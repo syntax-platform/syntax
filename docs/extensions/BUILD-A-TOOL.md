@@ -103,8 +103,8 @@ During alpha, compatible newer versions of installed extensions can update autom
 
 ## Source links and runnable examples
 
-- Native API types: [src/extensions/native/api.ts](../../src/extensions/native/api.ts)
-- Shared `@syntax/ui` and `@syntax/api` types: [src/extensions/native/sdk-types.d.ts](../../src/extensions/native/sdk-types.d.ts)
+- Native API types: [src/extensions/native/api.ts](../../app/src/extensions/native/api.ts)
+- Shared `@syntax/ui` and `@syntax/api` types: [src/extensions/native/sdk-types.d.ts](../../app/src/extensions/native/sdk-types.d.ts)
 - Tool starter template: [templates/native-extension/](../../templates/native-extension/)
 - Official tools (Quick Notes, Formula Playbook, Warm Paper Theme): `syntax-platform/syntax-official-extensions`
 - [Interactive tool example](https://syntax-platform.github.io/syntax-dev/storybook/?path=/story/examples-standalone-tool--quick-notes-tool)

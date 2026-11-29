@@ -67,7 +67,7 @@ The host download code expects a direct HTTPS manifest URL. Use HTTP on localhos
 
 ## Activation contract
 
-The [foundation API types](../../src/extensions/native/api.ts) describe the CommonJS export and the context Syntax provides. Export an `activate(context)` function. Register screens, commands, and cleanup callbacks during activation using lowercase alphanumeric/hyphen IDs (`^[a-z][a-z0-9-]{0,63}$`). Use the host's `react` and `react/jsx-runtime` imports so the screen uses the same React instance as Syntax. Call `context.openScreen(screenId)` from a command to open one of the extension's registered screens.
+The [foundation API types](../../app/src/extensions/native/api.ts) describe the CommonJS export and the context Syntax provides. Export an `activate(context)` function. Register screens, commands, and cleanup callbacks during activation using lowercase alphanumeric/hyphen IDs (`^[a-z][a-z0-9-]{0,63}$`). Use the host's `react` and `react/jsx-runtime` imports so the screen uses the same React instance as Syntax. Call `context.openScreen(screenId)` from a command to open one of the extension's registered screens.
 
 For light and dark theme consistency, extension screens can reference Syntax's core CSS custom properties (`--surface`, `--secondary`, `--text`, `--muted`, `--border`, `--font-sans`) or import live host modules from `@syntax/api` (`useSyntaxTheme`, `playSyntaxSound`) and `@syntax/ui` (`Button`, `Card`, `Badge`, `ProgressBar`, `Segmented`, `Toggle`, `Sema`, `LessonShell`, `LessonHeader`, `ChoiceGroup`, `WorkedSteps`, `CheckBar`, `CompletionCard`). The starter build marks `@syntax/api` and `@syntax/ui` as externals so installed courses automatically receive live host UI improvements without rebuilding.
 

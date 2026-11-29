@@ -34,3 +34,13 @@ node tests/parity/trace.mjs --a .parity/trace-original --b .parity/trace-candida
 ```
 
 Every script prints one JSON line per event. A golden or trace failure names the case or frame where results first differ, and a screenshot failure names the image and writes a difference image. Comparisons refuse folders from unfinished captures, and captures refuse to write into a folder that is not empty. The gate builds the original with its own dependencies, so Vite may write a temporary file inside the original's `node_modules`; tracked files are never changed.
+
+## Checking that a change leaves the current app untouched
+
+`targets-app.json` lists the current app's own screens: Home, Library, Settings, Profile, and Extensions. Use it for changes that must not alter what people see, such as moving files. Capture the build from before the change and the build from after it, then compare:
+
+```sh
+node tests/parity/capture.mjs --url http://127.0.0.1:5198/ --out .parity/app-before --targets tests/parity/targets-app.json
+node tests/parity/capture.mjs --url http://127.0.0.1:5199/ --out .parity/app-after --targets tests/parity/targets-app.json
+node tests/parity/compare.mjs --a .parity/app-before --b .parity/app-after --max-pixels 0
+```

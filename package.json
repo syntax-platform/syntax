@@ -1,0 +1,27 @@
+{
+  "name": "syntax",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "dev": "pnpm --filter @syntax/app dev",
+    "build": "pnpm --filter @syntax/app build",
+    "preview": "pnpm --filter @syntax/app preview",
+    "storybook": "pnpm --filter @syntax/app storybook",
+    "build-storybook": "pnpm --filter @syntax/app build-storybook",
+    "docs:build": "pnpm --filter syntax-docs-site build",
+    "extension:init": "node scripts/init-native-extension.mjs",
+    "extension:check": "node scripts/check-native-extension.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "test:parity": "node tests/parity/baseline-gate.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "^0.8.3",
+    "pixelmatch": "^7.2.0",
+    "playwright-core": "^1.65.1",
+    "pngjs": "^7.0.0"
+  }
+}

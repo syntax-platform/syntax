@@ -256,11 +256,11 @@ test('V1.2 MPM2D & second-subject courses: contrast, mobile CheckBar, keyboard n
     t.after(() => rm(work, { recursive: true, force: true }))
 
     await run(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', buildV1], {
-      cwd: REPO_ROOT,
+      cwd: join(REPO_ROOT, 'app'),
       env: { ...process.env, VITE_CHANNEL: 'dev', VITE_BASE: '/syntax-dev/', VITE_SYNTAX_UI_VERSION: '0.1.0' },
     })
     await run(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', buildV2], {
-      cwd: REPO_ROOT,
+      cwd: join(REPO_ROOT, 'app'),
       env: { ...process.env, VITE_CHANNEL: 'dev', VITE_BASE: '/syntax-dev/', VITE_SYNTAX_UI_VERSION: '0.2.0-live-update' },
     })
 

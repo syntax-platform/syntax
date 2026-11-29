@@ -18,8 +18,10 @@ const run = promisify(execFile)
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
 function runNpm(args, cwd) {
+  // The fixture projects are npm projects with npm lockfiles, so always use npm, even when
+  // pnpm started the tests (pnpm sets npm_execpath to itself).
   const npm = process.env.npm_execpath
-  if (npm) return run(process.execPath, [npm, ...args], { cwd })
+  if (npm && /npm-cli.c?js$/.test(npm)) return run(process.execPath, [npm, ...args], { cwd })
   if (process.platform === 'win32') {
     // The caller supplies only fixed npm arguments, never paths or user input.
     return run(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `npm ${args.join(' ')}`], { cwd })
@@ -36,7 +38,7 @@ test('an external checkout builds, checks, hosts, and activates a native fixture
   t.after(() => rm(work, { recursive: true, force: true }))
 
   await run(process.execPath, ['scripts/init-native-extension.mjs', destination], { cwd: root })
-  assert.deepEqual(await readFile(join(destination, 'syntax-api.d.ts')), await readFile(join(root, 'src/extensions/native/api.ts')))
+  assert.deepEqual(await readFile(join(destination, 'syntax-api.d.ts')), await readFile(join(root, 'app/src/extensions/native/api.ts')))
   await runNpm(['ci', '--no-audit', '--no-fund'], destination)
   await runNpm(['run', 'build'], destination)
   const first = await Promise.all([readFile(manifestPath), readFile(entryPath)])
@@ -179,7 +181,7 @@ test('an external checkout builds, checks, hosts, and activates a native fixture
   await t.test('production Dev approves only the pinned HTTPS package and rejects host and cache changes', async t => {
     const production = join(work, 'production-dev')
     await run(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', production], {
-      cwd: root,
+      cwd: join(root, 'app'),
       env: { ...process.env, VITE_CHANNEL: 'dev', VITE_BASE: '/syntax-dev/' },
     })
     const browser = await chromium.launch({ executablePath: resolveBrowserExecutable(), headless: true })

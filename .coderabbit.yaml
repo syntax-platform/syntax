@@ -15,14 +15,14 @@ reviews:
       - "feat/.*"
       - "fix/.*"
   path_filters:
-    - "src/**"
+    - "app/src/**"
     - "scripts/**"
     - "tests/**"
     - ".github/**"
-    - "!dist/**"
-    - "!public/assets/**"
+    - "!**/dist/**"
+    - "!app/public/assets/**"
   path_instructions:
-    - path: "src/extensions/**"
+    - path: "app/src/extensions/**"
       instructions: |
         Enforce strict browser isolation and ownership boundaries:
         1. Sandboxed extension iframes must NEVER combine allow-scripts with allow-same-origin or allow-top-navigation.
@@ -30,6 +30,6 @@ reviews:
         3. Blob URLs must not be revoked synchronously before the worker loads, and must always be revoked on settle/error/timeout.
         4. Host manifest records are authoritative; never trust extension-supplied IDs or safety flags.
         5. Termination/disable/reload must reject all pending promises and leave zero dangling workers, listeners, or UI contributions.
-    - path: "src/core/**"
+    - path: "app/src/core/**"
       instructions: |
         Verify Clerk auth and sync boundaries, zero eval/Function usage, and safe localStorage/cookie handling.

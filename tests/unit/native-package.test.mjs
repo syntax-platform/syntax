@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
-import { parseNativeManifest } from '../../src/extensions/native/manifest.ts'
-import { downloadNativePackage } from '../../src/extensions/native/package.ts'
-import { createNativeDevAuthorization, nativeMode } from '../../src/extensions/native/devPolicy.ts'
+import { parseNativeManifest } from '../../app/src/extensions/native/manifest.ts'
+import { downloadNativePackage } from '../../app/src/extensions/native/package.ts'
+import { createNativeDevAuthorization, nativeMode } from '../../app/src/extensions/native/devPolicy.ts'
 
 const entry = 'throw new Error("The package checker must not run this code.");'
 const manifest = {

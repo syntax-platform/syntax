@@ -83,8 +83,8 @@ Once installed, open **Library** to launch your course and see its live progress
 
 ## Source links and runnable examples
 
-- Native API types: [src/extensions/native/api.ts](../../src/extensions/native/api.ts)
-- Shared `@syntax/ui` and `@syntax/api` types: [src/extensions/native/sdk-types.d.ts](../../src/extensions/native/sdk-types.d.ts)
+- Native API types: [src/extensions/native/api.ts](../../app/src/extensions/native/api.ts)
+- Shared `@syntax/ui` and `@syntax/api` types: [src/extensions/native/sdk-types.d.ts](../../app/src/extensions/native/sdk-types.d.ts)
 - Subject-neutral starter template: [templates/native-course/](../../templates/native-course/)
 - Official courses (MPM2D Analytic Geometry and Binary & Logic Basics): `syntax-platform/syntax-official-extensions`
 - [Interactive course example](https://syntax-platform.github.io/syntax-dev/storybook/?path=/story/examples-starter-course-lesson--interactive-course)

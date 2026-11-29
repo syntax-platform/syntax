@@ -5,7 +5,7 @@ import {
   resolveExtensionAssets,
   satisfiesSemver,
   validateExtensionManifest,
-} from '../../src/extensions/manifest.ts'
+} from '../../app/src/extensions/manifest.ts'
 
 describe('extension manifest validation', () => {
   it('accepts a valid storyboard manifest', () => {

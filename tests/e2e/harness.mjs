@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '../..')
 const FIXTURES_DIR = path.resolve(REPO_ROOT, 'tests/fixtures/extensions')
+const APP_DIR = path.resolve(REPO_ROOT, 'app')
 
 const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
@@ -200,7 +201,7 @@ export async function startE2EHarness({ nativeStarterDirectory, channel, preview
     }
 
     if (pathname === '/sdk/syntax-view-v1.js') {
-      const sdkPath = path.resolve(REPO_ROOT, 'public/sdk/syntax-view-v1.js')
+      const sdkPath = path.resolve(APP_DIR, 'public/sdk/syntax-view-v1.js')
       res.writeHead(200, { 'Content-Type': MIME_TYPES['.js'] })
       fs.createReadStream(sdkPath).pipe(res)
       return
@@ -240,7 +241,7 @@ export async function startE2EHarness({ nativeStarterDirectory, channel, preview
 
   await new Promise(resolve => extServer.listen(extPort, '127.0.0.1', resolve))
 
-  const viteEntry = path.resolve(REPO_ROOT, 'node_modules/vite/bin/vite.js')
+  const viteEntry = path.resolve(APP_DIR, 'node_modules/vite/bin/vite.js')
   const viteProc = spawn(
     process.execPath,
     [
@@ -248,7 +249,7 @@ export async function startE2EHarness({ nativeStarterDirectory, channel, preview
       '--host', 'localhost', '--port', String(vitePort), '--strictPort',
     ],
     {
-      cwd: REPO_ROOT,
+      cwd: APP_DIR,
       env: channel ? { ...process.env, VITE_CHANNEL: channel } : process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,

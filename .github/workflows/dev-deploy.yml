@@ -36,13 +36,24 @@ jobs:
           git merge-base --is-ancestor "$target" "$GITHUB_SHA"
           git checkout --detach "$target"
           echo "sha=$target" >> "$GITHUB_OUTPUT"
+      - id: layout
+        name: Detect the layout of the commit being built
+        # Commits before the monorepo move are npm projects that build to dist/. Remove after S10 (DECISIONS B8).
+        run: |
+          if [ -f pnpm-workspace.yaml ]; then
+            { echo "pm=pnpm"; echo "install=pnpm install --frozen-lockfile"; echo "dist=app/dist"; } >> "$GITHUB_OUTPUT"
+          else
+            { echo "pm=npm"; echo "install=npm ci"; echo "dist=dist"; } >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.layout.outputs.pm == 'pnpm'
+        uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run test:unit
-      - run: npm run build
+          cache: ${{ steps.layout.outputs.pm }}
+      - run: ${{ steps.layout.outputs.install }}
+      - run: ${{ steps.layout.outputs.pm }} run test:unit
+      - run: ${{ steps.layout.outputs.pm }} run build
         env:
           VITE_BASE: /syntax-dev/
           VITE_CHANNEL: dev
@@ -51,11 +62,12 @@ jobs:
       - name: Record the Dev build commit
         env:
           DEPLOY_COMMIT: ${{ steps.commit.outputs.sha }}
-        run: printf '%s\n' "$DEPLOY_COMMIT" > dist/release-commit.txt
+          DIST: ${{ steps.layout.outputs.dist }}
+        run: printf '%s\n' "$DEPLOY_COMMIT" > "$DIST/release-commit.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: syntax-dev
-          path: dist/
+          path: ${{ steps.layout.outputs.dist }}/
           retention-days: 2
           if-no-files-found: error
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { NativeHost } from '../../src/extensions/native/host.ts'
-import { NativeRuntime } from '../../src/extensions/native/runtime.ts'
+import { NativeHost } from '../../app/src/extensions/native/host.ts'
+import { NativeRuntime } from '../../app/src/extensions/native/runtime.ts'
 
 function pkg(id, entry, version = '1.0.0') {
   return {

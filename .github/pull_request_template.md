@@ -19,4 +19,4 @@ Solve one underlying problem per pull request.
 
 ## Verification
 
-<!-- List exact commands run (for example: npm run build, npm run verify:graphs) and observed results. -->
+<!-- List exact commands run (for example: pnpm build, pnpm test:unit, pnpm test:parity) and observed results. -->
