@@ -65,6 +65,8 @@ Order of work: S0 (ground truth and parity harness) first, then S0.5 (vertical s
 
 The first pull request adds the extension and lesson contracts. On Windows, `pnpm typecheck` checked both packages, `pnpm test:unit` passed 67 tests including the message catalogue check, and `pnpm build` built the app. The manifest parser reports invalid required and optional fields in one pass.
 
+The first Linux CI run stopped before typechecking because Bash expanded the pnpm workspace filter. The script now quotes the filter so pnpm receives it as one argument.
+
 The stage remains in progress. Its end-to-end gate requires the install and recovery paths, the original choice control, and the authoring tools on Windows, Linux, and the exact Syntax Dev build.
 
 ## Block catalogue for S12
