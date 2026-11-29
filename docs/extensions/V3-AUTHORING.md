@@ -30,6 +30,8 @@ syntax dev
 
 Open **Extensions**, find **Local development**, and connect to the URL printed in the terminal. The active screen reloads after a successful build. The previous build stays available when the new code has an error.
 
+When Chromium asks for loopback network access on Syntax Dev, allow it so the site can reach the local CLI. If you previously blocked it, change **Loopback network** in the site's browser settings and reconnect.
+
 ## Package and install
 
 ```sh
