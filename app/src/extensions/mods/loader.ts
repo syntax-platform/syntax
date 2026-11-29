@@ -1,4 +1,5 @@
 import { HOST_MODULES, MOD_ASSET_RESOLVER, type ModManifest, type SyntaxMod } from '@syntax/sdk'
+import moduleShimUrl from 'es-module-shims?url'
 import { modScope, type ModInstall } from './repository'
 import { packagePath } from './package'
 
@@ -54,8 +55,8 @@ export async function prepareModWorker(): Promise<boolean> {
   }
 }
 
-async function importMod(url: string): Promise<SyntaxMod> {
-  const namespace = await import(/* @vite-ignore */ url)
+async function importMod(url: string, load = (path: string) => import(/* @vite-ignore */ path)): Promise<SyntaxMod> {
+  const namespace = await load(url)
   if (typeof namespace.default?.activate !== 'function') {
     throw new Error('The entry must export a mod with defineMod().')
   }
@@ -89,6 +90,32 @@ export function urlModLoader(base: URL, manifest: ModManifest, mode: 'service-wo
 }
 
 const relativeCssUrl = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/g
+const blobModules = new Map<string, string>()
+let moduleShim: Promise<typeof window.importShim> | undefined
+let supportsLateImportMaps: boolean | undefined
+
+function loadModuleShim() {
+  moduleShim ??= (async () => {
+    const hostMap = document.querySelector('script[data-syntax-host-modules]')?.textContent
+    if (!hostMap) throw new Error('The Syntax host module map is missing.')
+    const imports = (JSON.parse(hostMap) as { imports: Record<string, string> }).imports
+    window.esmsInitOptions = {
+      shimMode: true,
+      noLoadEventRetriggers: true,
+      revokeBlobURLs: true,
+      // Use the same React and SDK module instances as the application.
+      skip: Object.values(imports),
+      resolve: (specifier, parent, resolve) => blobModules.get(specifier) ?? resolve(specifier, parent),
+    }
+    await import(/* @vite-ignore */ moduleShimUrl)
+    window.importShim.addImportMap({ imports })
+    return window.importShim
+  })().catch(error => {
+    moduleShim = undefined
+    throw error
+  })
+  return moduleShim
+}
 
 async function blobModLoader({ files, manifest }: ModInstall): Promise<ModLoader> {
   const { init, parse } = await import('es-module-lexer/js')
@@ -107,7 +134,8 @@ async function blobModLoader({ files, manifest }: ModInstall): Promise<ModLoader
     return url
   }
   const dispose = () => {
-    for (const url of urls.values()) {
+    for (const [path, url] of urls) {
+      blobModules.delete(new URL(path, base).href)
       assetResolvers.delete(url)
       URL.revokeObjectURL(url)
     }
@@ -146,12 +174,20 @@ async function blobModLoader({ files, manifest }: ModInstall): Promise<ModLoader
       assetResolvers.set(url, assetUrl)
       imports[new URL(path, base).href] = url
     }
-    const map = document.createElement('script')
-    map.type = 'importmap'
-    map.textContent = JSON.stringify({ imports })
-    document.head.append(map)
-    map.remove()
-    return { mode: 'blob', assetUrl, load: () => importMod(assetUrl(manifest.entry)), dispose }
+    const entry = assetUrl(manifest.entry)
+    if (supportsLateImportMaps !== false && typeof import.meta.resolve === 'function') {
+      const map = document.createElement('script')
+      map.type = 'importmap'
+      map.textContent = JSON.stringify({ imports })
+      document.head.append(map)
+      map.remove()
+      // Firefox may ignore a second import map added after the app starts. Check without fetching.
+      supportsLateImportMaps = import.meta.resolve(new URL(manifest.entry, base).href) === entry
+      if (supportsLateImportMaps) return { mode: 'blob', assetUrl, load: () => importMod(entry), dispose }
+    }
+    for (const [specifier, url] of Object.entries(imports)) blobModules.set(specifier, url)
+    const shim = await loadModuleShim()
+    return { mode: 'blob', assetUrl, load: () => importMod(entry, shim), dispose }
   } catch (error) {
     dispose()
     throw error

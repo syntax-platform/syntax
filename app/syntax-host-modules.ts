@@ -59,7 +59,7 @@ export function syntaxHostModules(base: string): Plugin {
       order: 'pre',
       handler() {
         const imports = Object.fromEntries([...hostFiles].map(([file, specifier]) => [specifier, prefix + file]))
-        return [{ tag: 'script', attrs: { type: 'importmap' }, children: JSON.stringify({ imports }), injectTo: 'head-prepend' }]
+        return [{ tag: 'script', attrs: { type: 'importmap', 'data-syntax-host-modules': true }, children: JSON.stringify({ imports }), injectTo: 'head-prepend' }]
       },
     },
   }
