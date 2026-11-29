@@ -73,6 +73,8 @@ const TRACES = [
         handles: [...el.querySelectorAll('.bg-drag-handle')].map(h => h.getAttribute('aria-valuetext')),
         handlesLayer: el.querySelector('[data-layer="handles"]')?.innerHTML ?? null,
         svg: el.outerHTML,
+        // The page text around the graph: slope readouts and chips change as the handle moves.
+        page: el.closest('[data-page-kind]')?.innerText ?? null,
       }))
       const box = await handle.boundingBox()
       if (!box) throw new Error('The lesson 1 graph handle is not visible.')
@@ -99,6 +101,7 @@ const TRACES = [
 ]
 
 async function capture() {
+  if (fs.existsSync(args.out) && fs.readdirSync(args.out).length) throw new Error(`${args.out} is not empty. Capture into a new folder so old frames cannot mix in.`)
   fs.mkdirSync(args.out, { recursive: true })
   const browser = await chromium.launch({ executablePath: resolveBrowserExecutable(), headless: true, args: ['--disable-gpu'] })
   const summary = []
@@ -151,11 +154,24 @@ async function capture() {
   fs.writeFileSync(path.join(args.out, 'trace.json'), JSON.stringify({ url: args.url, summary }, null, 2))
 }
 
+// Reads one trace and refuses anything that is not a complete capture.
+function readTrace(dir, name) {
+  const manifest = path.join(dir, 'trace.json')
+  if (!fs.existsSync(manifest)) throw new Error(`${dir} has no trace.json, so its capture did not finish.`)
+  const listed = JSON.parse(fs.readFileSync(manifest, 'utf8')).summary.find(s => s.trace === name)
+  if (!listed) throw new Error(`${dir} did not capture the trace "${name}".`)
+  const frames = JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), 'utf8'))
+  if (!Array.isArray(frames) || frames.length === 0 || frames.length !== listed.frames) {
+    throw new Error(`${dir}/${name}.json is not the ${listed.frames}-frame capture listed in trace.json.`)
+  }
+  return frames
+}
+
 function compare() {
   let failed = 0
   for (const t of TRACES) {
-    const a = JSON.parse(fs.readFileSync(path.join(args.a, `${t.name}.json`), 'utf8'))
-    const b = JSON.parse(fs.readFileSync(path.join(args.b, `${t.name}.json`), 'utf8'))
+    const a = readTrace(args.a, t.name)
+    const b = readTrace(args.b, t.name)
     let first = -1
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
       if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) { first = i; break }

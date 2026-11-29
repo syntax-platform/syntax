@@ -71,6 +71,14 @@ let serverLog = ''
 const plain = data => String(data).replace(/\x1b\[[0-9;]*m/g, '')
 server.stdout.on('data', data => { serverLog += plain(data) })
 server.stderr.on('data', data => { serverLog += plain(data) })
+// Stop the preview server when the gate is interrupted, not only when it finishes.
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    server.kill()
+    log('parity.baseline.interrupted', { signal })
+    process.exit(130)
+  })
+}
 
 try {
   for (let i = 0; !serverLog.includes(url); i++) {

@@ -27,6 +27,7 @@ if (!args.url || !args.out) {
 const config = JSON.parse(fs.readFileSync(args.targets, 'utf8'))
 const targets = config.targets.filter(t => !args.only || t.name === args.only)
 if (targets.length === 0) throw new Error('No matching parity targets.')
+if (fs.existsSync(args.out) && fs.readdirSync(args.out).length) throw new Error(`${args.out} is not empty. Capture into a new folder so old screenshots cannot mix in.`)
 fs.mkdirSync(args.out, { recursive: true })
 
 const FREEZE_SCRIPT = `

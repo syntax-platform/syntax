@@ -169,11 +169,20 @@ export const SUITES = {
       const modes = {}
       for (const mode of ['display', 'interactive']) {
         const vp = g.buildViewport(scene, mode)
-        const handle = { id: 'probe', x: (bounds.xMin + bounds.xMax) / 2, y: (bounds.yMin + bounds.yMax) / 2 }
+        const cx = (bounds.xMin + bounds.xMax) / 2
+        const cy = (bounds.yMin + bounds.yMax) / 2
+        const free = { id: 'probe', x: cx, y: cy }
+        // The three branches of computeSnapLattice: explicit samples (some outside the view),
+        // a constraint callback (the shortest-distance exploration's line, and y = x), a grid.
+        const sampled = { ...free, snapSamples: [[bounds.xMin - 1, cy], [cx, cy], [bounds.xMax, bounds.yMax], [bounds.xMax + 0.5, bounds.yMin], [0, 0]] }
+        const onLine = { ...free, constrain: (x, y) => { const t = Math.max(0.5, Math.min(6, (x + 2 * (y + 10)) / 5)); const k = Math.round(t * 2) / 2; return [k, 2 * k - 10] } }
+        const diagonal = { ...free, constrain: x => [Math.round(x * 2) / 2, Math.round(x * 2) / 2] }
         modes[mode] = {
           viewport: viewportOut(vp, scene),
           cadence: g.computeAxisCadence(vp),
-          snap: [null, 0.5, 1].map(step => g.computeSnapLattice(vp, handle, step)),
+          snap: [null, 0.5, 1, 0].map(step => g.computeSnapLattice(vp, free, step)),
+          snapSamples: g.computeSnapLattice(vp, sampled, 1),
+          snapConstrained: [onLine, diagonal].map(h => g.computeSnapLattice(vp, h, null)),
         }
       }
       return {

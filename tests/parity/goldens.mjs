@@ -46,12 +46,22 @@ async function load(root, entries) {
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString('base64')}`)
 }
 
+const LAYOUTS = ['original', 'moved']
+
+// Resolves where each module is loaded from and says so, so a moved check can never quietly
+// test the original files instead.
 function modulePaths(root, layout) {
+  if (!LAYOUTS.includes(layout)) throw new Error(`Unknown layout "${layout}". Use one of: ${LAYOUTS.join(', ')}.`)
   const out = {}
   for (const [name, entry] of Object.entries(sources.modules)) {
-    const rel = layout === 'moved' && entry.moved ? entry.moved : entry.original
+    const moved = layout === 'moved' && Boolean(entry.moved)
+    const rel = moved ? entry.moved : entry.original
     if (!fs.existsSync(path.join(root, rel))) throw new Error(`Module "${name}" is missing at ${path.join(root, rel)}.`)
+    log('parity.goldens.module', { root, layout, module: name, path: rel, moved })
     out[name] = rel
+  }
+  if (layout === 'moved' && !Object.values(sources.modules).some(entry => entry.moved)) {
+    throw new Error('--b-layout moved was given, but no module in sources.json has a "moved" path yet.')
   }
   return out
 }
@@ -86,6 +96,7 @@ function firstDiff(a, b, at = '') {
 }
 
 async function compare() {
+  if (!LAYOUTS.includes(args['b-layout'])) throw new Error(`Unknown --b-layout "${args['b-layout']}". Use one of: ${LAYOUTS.join(', ')}.`)
   const a = path.resolve(args.a)
   const b = path.resolve(args.b)
   fs.mkdirSync(args.out, { recursive: true })

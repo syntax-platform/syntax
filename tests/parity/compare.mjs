@@ -28,7 +28,18 @@ if (!Number.isSafeInteger(maxPixels) || maxPixels < 0) throw new Error('--max-pi
 const diffDir = args.diff ?? path.join(path.dirname(args.b), `diff-${path.basename(args.a)}-${path.basename(args.b)}`)
 fs.mkdirSync(diffDir, { recursive: true })
 
-const pngs = dir => new Set(fs.readdirSync(dir).filter(f => f.endsWith('.png')))
+// Only screenshots listed in a finished capture's capture.json count, and the folder must hold
+// exactly those, so a partial or stale capture cannot pass.
+const pngs = dir => {
+  const manifest = path.join(dir, 'capture.json')
+  if (!fs.existsSync(manifest)) throw new Error(`${dir} has no capture.json, so its capture did not finish.`)
+  const listed = new Set(JSON.parse(fs.readFileSync(manifest, 'utf8')).results.map(r => r.file))
+  const onDisk = new Set(fs.readdirSync(dir).filter(f => f.endsWith('.png')))
+  const extra = [...onDisk].filter(f => !listed.has(f))
+  const missing = [...listed].filter(f => !onDisk.has(f))
+  if (extra.length || missing.length) throw new Error(`${dir} does not match its capture.json. Extra: ${extra.join(', ') || 'none'}. Missing: ${missing.join(', ') || 'none'}.`)
+  return listed
+}
 const setA = pngs(args.a)
 const setB = pngs(args.b)
 if (!setA.size || !setB.size) throw new Error('Each capture folder must contain screenshots.')

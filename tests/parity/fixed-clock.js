@@ -4,8 +4,10 @@
 // install() and pauseAt(), so performance.now() starts at a random offset and every animation
 // frame shifts. This clock starts at exactly 0 in every page and only moves when the test
 // calls window.__parityClock.advance(ms). Timers fire in time order (ties in creation order),
-// animation frames fire on fixed 60 Hz boundaries, and after each callback the page's queued
-// tasks (React renders and effects) get a fixed number of turns before the next one.
+// animation frames fire on fixed 60 Hz boundaries, and before each callback the page's queued
+// tasks (React renders and effects) get a fixed number of turns. Not covered, because the
+// original app's traced code does not read them: event.timeStamp, CSS and Web Animations
+// timing, and ResizeObserver delivery, which follow the real display.
 ;(() => {
   const FRAME = 1000 / 60
   const WALL_START = Date.parse('2026-01-15T15:00:01Z')
@@ -56,29 +58,50 @@
   })
   const settle = async () => { for (let i = 0; i < YIELD_TURNS; i++) await turn() }
 
+  // Earliest timer due by `until`, ties broken by creation order.
+  const dueBy = until => {
+    let next = null
+    for (const t of timers.values()) {
+      if (t.at > until + 1e-9) continue
+      if (!next || t.at < next.at - 1e-9 || (Math.abs(t.at - next.at) <= 1e-9 && t.id < next.id)) next = t
+    }
+    return next
+  }
+  // A page that keeps scheduling zero-delay work would never let time move; stop it loudly.
+  const MAX_CALLBACKS_PER_ADVANCE = 100000
+  let calls = 0
+  // Lets queued page work run, then fires every timer due by `until`, rechecking after each
+  // callback so work scheduled by that callback (or by tasks it queued) is not left behind.
+  const drain = async until => {
+    for (;;) {
+      await settle()
+      const next = dueBy(until)
+      if (!next) return
+      if (++calls > MAX_CALLBACKS_PER_ADVANCE) {
+        throw new Error(`fixed-clock: more than ${MAX_CALLBACKS_PER_ADVANCE} timer callbacks in one advance; the page is scheduling work in a loop.`)
+      }
+      now = Math.max(now, next.at)
+      if (next.every) next.at += next.every
+      else timers.delete(next.id)
+      try {
+        call(next.fn, next.kind === 'frame' ? [now] : next.args)
+      } catch (error) {
+        // Report it as an uncaught page error, without waiting on fake time.
+        queueMicrotask(() => { throw error })
+      }
+    }
+  }
+
   window.__parityClock = {
     now: () => now,
     async advance(ms) {
+      if (!(ms >= 0)) throw new Error(`fixed-clock: advance needs a time of 0 ms or more, got ${ms}.`)
       const target = now + ms
-      for (;;) {
-        let next = null
-        for (const t of timers.values()) {
-          if (t.at <= target + 1e-9 && (!next || t.at < next.at - 1e-9 || (Math.abs(t.at - next.at) <= 1e-9 && t.id < next.id))) next = t
-        }
-        if (!next) break
-        now = Math.max(now, next.at)
-        if (next.every) next.at += next.every
-        else timers.delete(next.id)
-        try {
-          call(next.fn, next.kind === 'frame' ? [next.at] : next.args)
-        } catch (error) {
-          // Report it as an uncaught page error, without waiting on fake time.
-          queueMicrotask(() => { throw error })
-        }
-        await settle()
-      }
+      calls = 0
+      await drain(target)
       now = target
-      await settle()
+      // Timers scheduled at exactly the target time by the last callbacks run now, not next step.
+      await drain(target)
     },
   }
 })()
