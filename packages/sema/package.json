@@ -1,0 +1,11 @@
+{
+  "name": "@syntax/sema",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The original Sema engine (bloub), moved from the app with no content changes.",
+  "type": "module",
+  "exports": {
+    ".": "./src/bloub/index.ts"
+  },
+  "license": "MIT"
+}

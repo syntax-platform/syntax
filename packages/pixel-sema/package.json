@@ -1,0 +1,29 @@
+{
+  "name": "@syntax/pixel-sema",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pixel art Sema: renders the original bloub engine's live 3D head as crisp pixel art, with a React component.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc -p .",
+    "sheet": "node scripts/render-sheet.mjs"
+  },
+  "dependencies": {
+    "@syntax/sema": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.24",
+    "react": "18.3.1",
+    "typescript": "5.9.2"
+  },
+  "license": "MIT"
+}
