@@ -14,8 +14,8 @@ Tools can add standalone screens and commands, attach optional panels inside tar
 Create a new folder outside the Syntax repository:
 
 ```bash
-npm ci
-npm run extension:init -- ../my-first-tool
+pnpm install
+pnpm extension:init ../my-first-tool
 cd ../my-first-tool
 npm ci
 ```

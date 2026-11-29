@@ -80,6 +80,10 @@ jobs:
             fi
           fi
           git checkout --detach "$APPROVED_SHA"
+          if [ ! -f package.json ]; then
+            echo "::error::The approved Beta commit $APPROVED_SHA has no root package.json, so it has no version. It is likely the rename-only step of the monorepo move; approve the commit after it." >&2
+            exit 1
+          fi
           version=$(node -p 'require("./package.json").version')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           {
@@ -98,8 +102,11 @@ jobs:
         run: |
           if [ -f pnpm-workspace.yaml ]; then
             { echo "pm=pnpm"; echo "install=pnpm install --frozen-lockfile"; echo "dist=app/dist"; } >> "$GITHUB_OUTPUT"
-          else
+          elif [ -f package.json ]; then
             { echo "pm=npm"; echo "install=npm ci"; echo "dist=dist"; } >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Commit $(git rev-parse --short HEAD) has neither pnpm-workspace.yaml nor a root package.json, so it cannot be built. It is likely the rename-only step of the monorepo move; choose the commit after it." >&2
+            exit 1
           fi
       - if: steps.layout.outputs.pm == 'pnpm'
         uses: pnpm/action-setup@v4

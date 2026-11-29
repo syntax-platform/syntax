@@ -10,11 +10,11 @@ For complete step-by-step guides from a fresh checkout through publishing and in
 From the Syntax checkout, use Node.js 24 or later. These commands create a project next to Syntax, install its locked dependencies, and build and check its package.
 
 ```sh
-npm ci
-npm run extension:init -- ../syntax-fixture
+pnpm install
+pnpm extension:init ../syntax-fixture
 npm --prefix ../syntax-fixture ci
 npm --prefix ../syntax-fixture run build
-npm run extension:check -- ../syntax-fixture/dist/manifest.json
+pnpm extension:check ../syntax-fixture/dist/manifest.json
 ```
 
 Use a destination folder that does not exist yet. In that folder, edit `index.tsx` to change the screen and command. Edit `syntaxExtension` and the release version in `package.json` to identify your extension (save `package.json` as UTF-8 without a BOM on Windows). The starter gets its TypeScript declarations from the host and computes the entry hash on each build. Note that npm 11.20+ may print a benign `allowScripts` warning for `esbuild`'s postinstall script during `npm ci`.
@@ -28,7 +28,7 @@ For the foundation fixture, the two build files were committed to the official e
 For the local walkthrough, start Syntax from the checkout. Use a fresh browser profile.
 
 ```sh
-npm run dev -- --host localhost --base /syntax-dev/
+pnpm dev --host localhost --base /syntax-dev/
 ```
 
 Open the server address printed by Vite with `/syntax-dev/#/extensions` as the path (or link directly using `/syntax-dev/#/extensions?native=<manifest-url>`). Under **Native extensions**, paste the fixture's manifest URL and select **Review native package**. Check its name, version, and source URL, then select **Install native package**. Use **Open** right from install success or from the extension card to see the screen. Press Ctrl+K or Command+K to run registered commands, including commands that call `context.openScreen(screenId)`.
@@ -44,9 +44,9 @@ Hosted Syntax Dev shares a browser origin with Stable. It may execute only packa
 Run the package check from the Syntax checkout with the repository dependencies installed.
 
 ```sh
-npm ci
-npm run extension:check -- path/to/manifest.json
-npm run extension:check -- --json path/to/manifest.json
+pnpm install
+pnpm extension:check path/to/manifest.json
+pnpm extension:check --json path/to/manifest.json
 ```
 
 The manifest describes one CommonJS entry. Put these fields in `manifest.json`.

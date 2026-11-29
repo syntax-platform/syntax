@@ -26,7 +26,7 @@ General-purpose, browser-native extension architecture for Syntax built on Silve
 ## Repository Hierarchy
 
 ```text
-src/extensions/
+app/src/extensions/
   plugos/
     LICENSE.md           # SilverBullet MIT license (Copyright 2022, Zef Hemel)
     UPSTREAM.md          # Upstream commit 53452e220a9b4e5643fb2b9a7ca2151be51b3ab3 & diffs
@@ -94,7 +94,7 @@ export async function createNote(ctx, body = '') {
 
 ### 3. `view/index.html` (Zero-Boilerplate View SDK)
 
-Use the official zero-dependency SDK (`public/sdk/syntax-view-v1.js`) to connect to Syntax, sync Light/Dark theme tokens automatically, auto-resize embedded widgets, and call your worker or Syntax documents:
+Use the official zero-dependency SDK (`app/public/sdk/syntax-view-v1.js`) to connect to Syntax, sync Light/Dark theme tokens automatically, auto-resize embedded widgets, and call your worker or Syntax documents:
 
 ```html
 <!doctype html>

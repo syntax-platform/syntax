@@ -14,8 +14,8 @@ Courses live in their own repository or package outside core Syntax. They use `@
 Create a new folder outside the Syntax repository:
 
 ```bash
-npm ci
-npm run extension:init -- ../my-first-course --course
+pnpm install
+pnpm extension:init ../my-first-course --course
 cd ../my-first-course
 npm ci
 ```

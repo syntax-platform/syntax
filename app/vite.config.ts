@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { syntaxHostModules } from './syntax-host-modules'
@@ -25,6 +26,8 @@ export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   return {
     base,
+    // Read .env files from the repository root, where they lived before the app moved into app/.
+    envDir: fileURLToPath(new URL('..', import.meta.url)),
     plugins: [syntaxHostModules(base), react(), rewritePublicCssUrls(base)],
     build: {
       rollupOptions: {
