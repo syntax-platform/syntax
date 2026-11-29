@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -275,7 +276,12 @@ test('V1.2 MPM2D & second-subject courses: contrast, mobile CheckBar, keyboard n
       const pathname = new URL(route.request().url()).pathname
       if (pathname === '/syntax-dev/') return route.fulfill({ path: join(activeHostDir, 'index.html') })
       if (/^\/syntax-dev\/(?:assets|__host)\/[\w.-]+$/.test(pathname)) {
-        return route.fulfill({ path: join(activeHostDir, pathname.slice('/syntax-dev/'.length)) })
+        const asset = pathname.slice('/syntax-dev/'.length)
+        const current = join(activeHostDir, asset)
+        if (existsSync(current)) return route.fulfill({ path: current })
+        // A page that loaded the first build may still request one of its hashed assets.
+        const previous = join(buildV1, asset)
+        if (asset.startsWith('assets/') && existsSync(previous)) return route.fulfill({ path: previous })
       }
       return route.fulfill({ status: 404 })
     })
@@ -298,6 +304,15 @@ test('V1.2 MPM2D & second-subject courses: contrast, mobile CheckBar, keyboard n
 
     // Swap ONLY the host build (extension main.js in IndexedDB is 100% untouched & un-rebuilt!)
     activeHostDir = buildV2
+    const previousChunk = (await readdir(join(buildV1, 'assets'))).find(
+      name => name.endsWith('.js') && !existsSync(join(buildV2, 'assets', name)),
+    )
+    assert.ok(previousChunk, 'The two builds must have at least one different JavaScript asset')
+    const previousAsset = await p.evaluate(async asset => {
+      const response = await fetch(`/syntax-dev/assets/${asset}`, { cache: 'no-store' })
+      return response.status
+    }, previousChunk)
+    assert.equal(previousAsset, 200, 'The old page can still fetch an asset from its own build')
     await p.reload()
     await p.locator('[data-syntax-ui="button"][data-syntax-ui-version="0.2.0-live-update"]').first().waitFor()
   })
