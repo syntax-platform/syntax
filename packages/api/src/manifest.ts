@@ -39,6 +39,12 @@ export type SyntaxManifest = z.output<typeof manifestSchema>
 
 const KNOWN_KEYS = Object.keys(manifestSchema.shape)
 
+function describeInvalidValue(value: unknown): string {
+  if (Array.isArray(value)) return 'array'
+  if (value !== null && typeof value === 'object') return 'object'
+  return String(value ?? '')
+}
+
 export type ManifestResult =
   | { ok: true; manifest: SyntaxManifest; diagnostics: Diagnostic[] }
   | { ok: false; diagnostics: Diagnostic[] }
@@ -68,7 +74,7 @@ export function parseManifest(input: string | unknown): ManifestResult {
     }
   }
   if (value.manifestVersion !== 1) found.push(diagnostic('MANIFEST_VERSION_INVALID'))
-  if (!isExtensionId(value.id)) found.push(diagnostic('MANIFEST_ID_INVALID', { id: String(value.id ?? '') }))
+  if (!isExtensionId(value.id)) found.push(diagnostic('MANIFEST_ID_INVALID', { id: describeInvalidValue(value.id) }))
   if (typeof value.name !== 'string' || !value.name.trim()) found.push(diagnostic('MANIFEST_NAME_EMPTY'))
   if (typeof value.version !== 'string' || !semver.valid(value.version)) found.push(diagnostic('MANIFEST_VERSION_NOT_SEMVER'))
   if (value.kind !== 'course' && value.kind !== 'tool') found.push(diagnostic('MANIFEST_KIND_INVALID'))
@@ -84,7 +90,7 @@ export function parseManifest(input: string | unknown): ManifestResult {
     }
     for (const [key, rangeValue] of Object.entries(map)) {
       if (!isExtensionId(key) || typeof rangeValue !== 'string' || semver.validRange(rangeValue) === null) {
-        found.push(diagnostic('MANIFEST_RELATION_INVALID', { field, key, value: String(rangeValue) }))
+        found.push(diagnostic('MANIFEST_RELATION_INVALID', { field, key, value: describeInvalidValue(rangeValue) }))
       }
     }
   }
@@ -92,10 +98,17 @@ export function parseManifest(input: string | unknown): ManifestResult {
   const breaks = value.breaks && typeof value.breaks === 'object' ? Object.keys(value.breaks) : []
   for (const key of requires.filter(id => breaks.includes(id))) found.push(diagnostic('MANIFEST_RELATION_CONFLICT', { key }))
 
-  // Anything the targeted checks above did not name (wrong types of optional fields) comes from zod.
+  // Zod supplies errors for the fields that do not have their own diagnostic.
   const parsed = manifestSchema.safeParse(value)
-  if (!parsed.success && found.length === 0) {
+  if (!parsed.success) {
     for (const issue of parsed.error.issues) {
+      if (issue.path.length === 0 && issue.code === 'unrecognized_keys') continue
+      const field = issue.path[0]
+      if (
+        field === 'manifestVersion' || field === 'id' || field === 'name' || field === 'version' ||
+        field === 'kind' || field === 'syntax' || field === 'description' ||
+        field === 'requires' || field === 'recommends' || field === 'breaks'
+      ) continue
       found.push(diagnostic('MANIFEST_FIELD_INVALID', { field: issue.path.join('.') || '(root)', problem: issue.message }))
     }
   }

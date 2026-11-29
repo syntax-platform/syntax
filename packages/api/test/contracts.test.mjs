@@ -85,6 +85,19 @@ test('every manifest problem gets its own catalogued code, all at once', () => {
   assert.equal(unknown.ok, false)
   assert.equal(unknown.diagnostics[0].code, 'MANIFEST_KEY_UNKNOWN')
   assert.match(unknown.diagnostics[0].hint, /Did you mean "requires"\?/)
+
+  const mixed = parseManifest({ ...valid, id: 'Intro', icon: 5, author: { name: 'example', extra: true } })
+  assert.equal(mixed.ok, false)
+  assert.deepEqual(mixed.diagnostics.map(d => d.code), [
+    'MANIFEST_ID_INVALID', 'MANIFEST_FIELD_INVALID', 'MANIFEST_FIELD_INVALID',
+  ])
+  assert.ok(mixed.diagnostics.some(d => d.hint.includes('"icon"')))
+  assert.ok(mixed.diagnostics.some(d => d.hint.includes('"author"')))
+
+  const invalidValue = { toString: null, valueOf: null }
+  assert.deepEqual(codes(JSON.stringify({ ...valid, id: invalidValue, requires: { 'ex.lib': invalidValue } })), [
+    'MANIFEST_ID_INVALID', 'MANIFEST_RELATION_INVALID',
+  ])
 })
 
 test('the syntax range check includes prereleases and rejects other majors', () => {

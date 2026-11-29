@@ -7,7 +7,7 @@ The state of the work lives here. Work on the first stage that is not done; fini
 | Stage | Status | Evidence |
 |---|---|---|
 | S0. Ground truth | Done | [S0 evidence](#s0-evidence): Dev serves [`a9332ef`](https://syntax-platform.github.io/syntax-dev/) |
-| S0.5. Vertical slice (first, before widening any layer) | In progress | [Plan](plans/S0.5.md); pull request 1 of 7 (contracts) |
+| S0.5. Vertical slice (first, before widening any layer) | In progress | [Plan](plans/S0.5.md) and [contract verification](#s05-contract-verification) |
 | S1. Diagnostics spine | Not started | |
 | S2. Runtime core | Not started | |
 | S3. API ladder | Not started | |
@@ -60,6 +60,12 @@ Order of work: S0 (ground truth and parity harness) first, then S0.5 (vertical s
 - **Independent reviews:** Codex reviewed the harness and found one false pass plus five gaps, all fixed in `f62cddb`. Codex reviewed the move and found four issues: three were fixed in `1c582dd`, and the docs-site lockfile drift was accepted and documented in #52. A Codex recheck on `a9332ef` confirmed seven findings fixed, the accepted docs lockfile drift documented, and two partly fixed. Comparing two deliberately shortened screenshot captures now needs an explicit `--partial` (this pull request). A Ctrl+C during a running capture still waits for that child process; it reaches the child directly, so this is accepted. Old-format traces do not match new ones; that has no effect, because the gate always captures both sides fresh.
 - **Known flaky test:** `tests/e2e/native-courses.test.mjs` ("picks up an updated host @syntax/ui control") can request a lazy chunk from the first build after switching to the second, and fail with `ENOENT`. It failed once on #50 and passed on a rerun. It tests the old runtime, which S10 deletes.
 - **Carried forward:** the component harness (tier 3) comes with the first moved package (DECISIONS B4). Dev's docs still come from the last Nightly, because the on-demand Dev deploy keeps the deployed docs; the next Nightly rebuilds them from the new layout.
+
+## S0.5 contract verification
+
+The first pull request adds the extension and lesson contracts. On Windows, `pnpm typecheck` checked both packages, `pnpm test:unit` passed 67 tests including the message catalogue check, and `pnpm build` built the app. The manifest parser reports invalid required and optional fields in one pass.
+
+The stage remains in progress. Its end-to-end gate requires the install and recovery paths, the original choice control, and the authoring tools on Windows, Linux, and the exact Syntax Dev build.
 
 ## Block catalogue for S12
 

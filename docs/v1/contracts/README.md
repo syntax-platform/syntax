@@ -2,7 +2,7 @@
 
 The exact interfaces between the parts of Syntax Extensions V1. They were written first in stage S0.5, before any layer widened.
 
-Each contract is code: TypeScript types and zod schemas in a package, so it compiles, is tested, and cannot drift from what runs (DECISIONS 22, plan S0.5-3). The files here say what each contract is for and give its version, its source, the decisions it implements, and the test that proves it. They never copy the types.
+The contracts live in TypeScript types and Zod schemas. Each page lists the contract's version, source, decisions, and tests. See [Decision 22](../DECISIONS.md) and the [S0.5 plan](../plans/S0.5.md).
 
 | Contract | Version | Source |
 |---|---|---|
