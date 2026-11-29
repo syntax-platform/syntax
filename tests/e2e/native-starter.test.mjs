@@ -194,7 +194,7 @@ test('an external checkout builds, checks, hosts, and activates a native fixture
       if (pathname === '/syntax-dev/' || pathname === '/syntax/') {
         return route.fulfill({ path: join(production, 'index.html') })
       }
-      if (/^\/syntax-dev\/assets\/[\w.-]+$/.test(pathname)) {
+      if (/^\/syntax-dev\/(?:assets|__host)\/[\w.-]+$/.test(pathname)) {
         return route.fulfill({ path: join(production, pathname.slice('/syntax-dev/'.length)) })
       }
       return route.fulfill({ status: 404 })

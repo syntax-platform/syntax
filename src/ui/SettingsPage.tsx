@@ -16,7 +16,7 @@ import {
   SEMA_SHAPES,
   SEMA_TAILS,
   type StateId,
-} from '../mascot/bloub'
+} from '../mascot/Sema'
 
 type StudioTab = 'shape' | 'semicolon' | 'expression' | 'motion'
 

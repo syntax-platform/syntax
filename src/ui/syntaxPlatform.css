@@ -3794,12 +3794,31 @@
 /* Community Hub listing preview screenshots & native v2 trust review */
 .sx-hub-previews {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
+
+.sx-hub-preview-button {
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.sx-hub-preview-popup {
+  width: min(65rem, calc(100% - 1.5rem));
+}
+.sx-hub-preview-popup > img {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  margin-block: .6rem;
+  object-fit: contain;
+}
+.sx-ui-dialog-backdrop[data-closed] { pointer-events: none; opacity: 0; }
 
 .sx-hub-preview-img {
   width: 100%;

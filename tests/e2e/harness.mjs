@@ -167,7 +167,7 @@ const MUTABLE_VIEW_HTML = `<!doctype html>
 </body>
 </html>`
 
-export async function startE2EHarness({ nativeStarterDirectory, channel } = {}) {
+export async function startE2EHarness({ nativeStarterDirectory, channel, previewBase } = {}) {
   const vitePort = await getFreePort('127.0.0.1')
   const extPort = await getFreePort('127.0.0.1')
   const appOrigin = `http://localhost:${vitePort}`
@@ -243,7 +243,10 @@ export async function startE2EHarness({ nativeStarterDirectory, channel } = {}) 
   const viteEntry = path.resolve(REPO_ROOT, 'node_modules/vite/bin/vite.js')
   const viteProc = spawn(
     process.execPath,
-    [viteEntry, '--host', 'localhost', '--port', String(vitePort), '--strictPort'],
+    [
+      viteEntry, ...(previewBase ? ['preview', '--base', previewBase] : []),
+      '--host', 'localhost', '--port', String(vitePort), '--strictPort',
+    ],
     {
       cwd: REPO_ROOT,
       env: channel ? { ...process.env, VITE_CHANNEL: channel } : process.env,
@@ -257,7 +260,7 @@ export async function startE2EHarness({ nativeStarterDirectory, channel } = {}) 
   viteProc.stderr?.on('data', d => { viteLog += d.toString() })
 
   try {
-    await waitForHttp(appOrigin)
+    await waitForHttp(appOrigin + (previewBase ?? '/'))
   } catch (err) {
     viteProc.kill()
     extServer.close()
@@ -271,6 +274,7 @@ export async function startE2EHarness({ nativeStarterDirectory, channel } = {}) 
 
   return {
     appOrigin,
+    appBase: appOrigin + (previewBase ?? '/'),
     extOrigin,
     browser,
     extUrl(relPath) {

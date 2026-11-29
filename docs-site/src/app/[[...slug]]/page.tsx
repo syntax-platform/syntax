@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
+import { StoryEmbed } from '@/components/StoryEmbed'
 import { source } from '@/lib/source'
 import { DOCS_BUILD_META } from '@/lib/buildMeta'
 
@@ -22,7 +23,7 @@ export default async function Page(props: { params: Promise<{ slug?: string[] }>
         Nightly source: <code>{DOCS_BUILD_META.shortSha}</code> ({DOCS_BUILD_META.releaseTag})
       </div>
       <DocsBody>
-        <MDX components={{ ...defaultMdxComponents }} />
+        <MDX components={{ ...defaultMdxComponents, StoryEmbed }} />
       </DocsBody>
     </DocsPage>
   )

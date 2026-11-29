@@ -1,3 +1,4 @@
+import { ModsPanel } from './ModsPanel'
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
@@ -462,6 +463,8 @@ export function ExtensionsPage({ onOpenCommunityHub, onNavigate }: ExtensionsPag
           onInitialUrlConsumed={() => setPendingNativeUrl(undefined)}
         />
       )}
+
+      <ModsPanel onNavigate={onNavigate} />
 
       <section className="sx-plugins-section" aria-label="Install extension from URL">
         <div className="sx-plugins-section-head">

@@ -1,3 +1,6 @@
+import '@syntax/ui/styles.css'
+import { STANDARD_SLOTS, SyntaxSlot } from '@syntax/sdk'
+import { bootMods, setModNavigator } from '../extensions/mods/host'
 import { channelStateKey } from '../core/channelState.ts'
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation } from 'wouter'
@@ -27,6 +30,7 @@ const SettingsPage = lazy(() =>
 const ExtensionsPage = lazy(() =>
   import('../ui/ExtensionsPage').then(m => ({ default: m.ExtensionsPage })),
 )
+const ModScreenPage = lazy(() => import('../ui/ModScreenPage').then(m => ({ default: m.ModScreenPage })))
 const NativeDevScreen = lazy(() =>
   import('../ui/NativeDevExtensions').then(m => ({ default: m.NativeDevScreen })),
 )
@@ -85,7 +89,7 @@ function parseRouteInfo(location: string): {
   if (clean === '/community' || clean.startsWith('/community/')) {
     return { clean, activeRoute: 'community' }
   }
-  if (clean.startsWith('/ext/') || nativeDevMode !== 'disabled' && clean.startsWith('/native-extension/')) {
+  if (clean.startsWith('/mod/') || clean.startsWith('/ext/') || nativeDevMode !== 'disabled' && clean.startsWith('/native-extension/')) {
     return { clean, activeRoute: null }
   }
   if (clean === '/' || clean === '' || clean === '/home') return { clean: '/', activeRoute: 'home' }
@@ -164,9 +168,11 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
   useEffect(() => {
     extensionManager.setNavigator(navigate)
     setNativeDevNavigator(navigate)
+    setModNavigator(navigate)
     return () => {
       extensionManager.setNavigator(null)
       setNativeDevNavigator(null)
+      setModNavigator()
     }
   }, [navigate])
 
@@ -175,6 +181,7 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
     const safeMode = isSafeMode()
     void extensionManager.boot({ safeMode })
     void bootNativeDev(safeMode)
+    void bootMods(safeMode)
     const cleanLoc = location.split('?')[0] || '/'
     if (safeMode && cleanLoc === '/') {
       setLocation('/extensions', { replace: true })
@@ -300,6 +307,7 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
         onPokeSema={() => emitSound('lightweight-choice')}
       />
 
+      <SyntaxSlot name={STANDARD_SLOTS.SHELL_HEADER_ACTIONS} />
       <Switch>
         <Route path="/">
           <SyntaxErrorBoundary scope="page:home" onExitScope={() => navigate('/library')}>
@@ -375,6 +383,14 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
               />
             </Suspense>
           </SyntaxErrorBoundary>
+        </Route>
+
+        <Route path="/mod/:id/:screenId">
+          {params => (
+            <Suspense fallback={<RouteLoadingFallback label="Loading mod" />}>
+              <ModScreenPage id={params.id} screenId={params.screenId} onNavigate={navigate} />
+            </Suspense>
+          )}
         </Route>
 
         <Route path="/ext/:extensionId/:viewId/:docId">

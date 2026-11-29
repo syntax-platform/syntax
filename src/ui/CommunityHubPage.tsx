@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Dialog } from '@base-ui/react/dialog'
 import { AlertTriangle, Check, Compass, Download, ExternalLink, Puzzle, RefreshCw, Search, ShieldAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -544,13 +545,19 @@ export function CommunityHubPage({
                     data-catalog-previews={entry.id}
                   >
                     {entry.previewImages.map((src, index) => (
-                      <img
-                        key={src}
-                        src={src}
-                        alt={`${entry.name} preview ${index + 1}`}
-                        loading="lazy"
-                        className="sx-hub-preview-img"
-                      />
+                      <Dialog.Root key={src}>
+                        <Dialog.Trigger className="sx-hub-preview-button" aria-label={`Enlarge ${entry.name} preview ${index + 1}`}>
+                          <img src={src} alt={`${entry.name} preview ${index + 1}`} loading="lazy" className="sx-hub-preview-img" />
+                        </Dialog.Trigger>
+                        <Dialog.Portal>
+                          <Dialog.Backdrop className="sx-ui-dialog-backdrop" />
+                          <Dialog.Popup className="sx-ui-dialog-popup sx-hub-preview-popup">
+                            <Dialog.Title>{entry.name}</Dialog.Title>
+                            <img src={src} alt={`${entry.name} preview ${index + 1}`} />
+                            <Dialog.Close className="sx-btn-ghost">Close preview</Dialog.Close>
+                          </Dialog.Popup>
+                        </Dialog.Portal>
+                      </Dialog.Root>
                     ))}
                   </div>
                 )}

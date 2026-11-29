@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { syntaxHostModules } from './syntax-host-modules'
 
 function rewritePublicCssUrls(base: string): Plugin {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
@@ -24,7 +25,7 @@ export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   return {
     base,
-    plugins: [react(), rewritePublicCssUrls(base)],
+    plugins: [syntaxHostModules(base), react(), rewritePublicCssUrls(base)],
     build: {
       rollupOptions: {
         output: {

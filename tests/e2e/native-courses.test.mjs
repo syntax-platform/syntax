@@ -275,7 +275,7 @@ test('V1.2 MPM2D & second-subject courses: contrast, mobile CheckBar, keyboard n
     await prodCtx.route(`${hostedOrigin}/**`, route => {
       const pathname = new URL(route.request().url()).pathname
       if (pathname === '/syntax-dev/') return route.fulfill({ path: join(activeHostDir, 'index.html') })
-      if (/^\/syntax-dev\/assets\/[\w.-]+$/.test(pathname)) {
+      if (/^\/syntax-dev\/(?:assets|__host)\/[\w.-]+$/.test(pathname)) {
         return route.fulfill({ path: join(activeHostDir, pathname.slice('/syntax-dev/'.length)) })
       }
       return route.fulfill({ status: 404 })

@@ -220,7 +220,7 @@ jobs:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: npm run build
 
-      - name: Build rolling Nightly docs and examples
+      - name: Build rolling Nightly docs
         if: needs.resolve.outputs.channel == 'nightly'
         env:
           SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
@@ -229,10 +229,8 @@ jobs:
         run: |
           npm --prefix docs-site ci
           npm --prefix docs-site run build
-          npm run build-storybook
           mv docs-site/out dist/docs
-          mv storybook-static dist/storybook
-          printf '%s\n' "$SYNTAX_DOCS_COMMIT" | tee dist/docs/release-commit.txt dist/storybook/release-commit.txt
+          printf '%s\n' "$SYNTAX_DOCS_COMMIT" > dist/docs/release-commit.txt
 
       - name: Prepare static site archive
         env:
@@ -459,12 +457,12 @@ jobs:
 
           for attempt in {1..24}; do
             all_match=true
-            for path in release-commit.txt docs/release-commit.txt storybook/release-commit.txt; do
+            for path in release-commit.txt docs/release-commit.txt; do
               actual=$(curl --silent --fail --max-time 10 "https://syntax-platform.github.io/syntax-dev/$path?run=$GITHUB_RUN_ID" || true)
               if [[ "$actual" != "$DEPLOY_COMMIT" ]]; then all_match=false; fi
             done
             if [[ "$all_match" == true ]]; then exit 0; fi
             sleep 10
           done
-          echo 'Dev, docs, and Storybook did not all serve the expected Nightly commit.' >&2
+          echo 'Dev and docs did not both serve the expected Nightly commit.' >&2
           exit 1

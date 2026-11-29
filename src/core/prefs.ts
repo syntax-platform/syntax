@@ -6,7 +6,7 @@ import {
   type SemaExpressionName,
   type SemaShapeName,
   type SemaTailName,
-} from '../mascot/bloub'
+} from '../mascot/Sema'
 
 const PREFS_KEY = channelStateKey('syntax.prefs.v1')
 const LEGACY_PREFS_KEY = channelStateKey('syntax.mpm2d.prefs.v1')

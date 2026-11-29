@@ -59,6 +59,12 @@ export async function resetDevState() {
   }
   if (typeof indexedDB !== 'undefined') {
     try {
+      const { clearModChannel } = await import('../extensions/mods/repository')
+      await clearModChannel()
+    } catch {
+      // The rest of Dev state can still be reset when mod storage is unavailable.
+    }
+    try {
       const databases = await indexedDB.databases()
       const ownedNames = databases.map(({ name }) => name).filter((name): name is string =>
         Boolean(name && (channelStatePrefix ? name.startsWith(channelStatePrefix) : name === 'syntax-extensions-v1')),

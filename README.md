@@ -13,51 +13,53 @@
 <p align="center">An open-source, extensible browser workspace and learning platform.</p>
 
 <p align="center">
-  <a href="https://syntax-platform.github.io/syntax/"><strong>Launch</strong></a> ·
-  <a href="https://syntax-platform.github.io/syntax-dev/">Syntax Dev</a> ·
-  <a href="https://github.com/syntax-platform/syntax-official-plugins">Official Extensions</a> ·
-  <a href="https://syntax-platform.github.io/syntax-community/">Community Hub</a> ·
-  <a href="https://github.com/syntax-platform/syntax/releases">Releases</a>
+  <a href="https://syntax-platform.github.io/syntax/"><img src="https://img.shields.io/badge/Launch_Syntax-456dff?style=for-the-badge" alt="Launch Syntax" /></a>
+  <a href="https://syntax-platform.github.io/syntax-dev/"><img src="https://img.shields.io/badge/Syntax_Dev-1c1c1c?style=for-the-badge" alt="Syntax Dev" /></a>
+  <a href="https://github.com/syntax-platform/syntax-sdks"><img src="https://img.shields.io/badge/SDKs-141414?style=for-the-badge&logo=typescript&logoColor=white" alt="Syntax SDKs" /></a>
+  <a href="https://github.com/syntax-platform/syntax-official-extensions"><img src="https://img.shields.io/badge/Official_Extensions-141414?style=for-the-badge&logo=github&logoColor=white" alt="Official Extensions" /></a>
+  <a href="https://syntax-platform.github.io/syntax-community/"><img src="https://img.shields.io/badge/Community_Hub-141414?style=for-the-badge" alt="Community Hub" /></a>
+  <a href="https://github.com/syntax-platform/syntax/releases"><img src="https://img.shields.io/badge/Releases-141414?style=for-the-badge&logo=github&logoColor=white" alt="Releases" /></a>
 </p>
 
-Syntax is a fast, browser-native workspace built around isolated extensions. Standalone tools, embedded extensions, interactive study engines, and courses install cleanly without being hardcoded into one monolith.
+Syntax is a browser-native workspace built around isolated mods and courses. Study tools, interactive engines, and lessons install into the workspace without being hardcoded into the core app.
 
-## What you get
+## What is included
 
-- **Isolated extensions.** Each extension runs background code in its own Web Worker and renders custom screens or auto-resizing embedded widgets inside opaque-origin sandboxed iframes, with a zero-dependency View SDK (`public/sdk/syntax-view-v1.js`). See [docs/extensions/ARCHITECTURE.md](docs/extensions/ARCHITECTURE.md).
-- **Zero-crash collaboration & user-owned data.** Extensions share capabilities through versioned services with live dependency healing, staged updates, pre-install review, Safe Mode recovery (`?safeMode=1`), per-extension document isolation, and portable `.syntaxdoc.json` export/import.
-- **Fast keyboard-first workspace.** Jump to any extension command, course, saved document, or setting with `Ctrl+K` / `Cmd+K`.
-- **Accounts, cloud sync, and offline backup.** Sign in with passkeys, Google, or Apple to sync preferences and installed extensions across devices, or export/import a local workspace backup file anytime.
-- **Sema.** An interactive companion that lives alongside your workspace.
-- **Open source.** Built in the open so anyone can write and share extensions via 1-click `#/extensions?install=...` links using plain ES modules and HTML.
+- **Core workspace shell**: Routing, Library, Mods manager (drag-and-drop `.syntax` bundles, URL install, and live local dev reload), command palette (`Ctrl+K` / `Cmd+K`), and rolling docs.
+- **Native mod runtime and official SDKs**: Full multi-file courses and mods run natively with shared live libraries (`@syntax/ui`, `@syntax/ui/math`, `@syntax/draw`), error-boundary isolation, tracked cleanup on disable, and Safe Mode recovery (`?safeMode=1`). Stable continues to support legacy v1 extensions cleanly.
+- **Accounts and sync**: Clerk authentication with cross-device preferences and legacy extension sync, plus workspace backup export and import. V3 packages and their data are stored in the local workspace.
+- **Sema**: Built-in companion that sits alongside the workspace.
 
 ## Ecosystem
 
 | Repository | Purpose |
 | :--- | :--- |
-| [`syntax`](https://github.com/syntax-platform/syntax) | Core Syntax web app, shell, and Extensions v1 runtime |
-| [`syntax-official-plugins`](https://github.com/syntax-platform/syntax-official-plugins) | Official courses and extensions maintained by the Syntax team |
-| [`syntax-community`](https://github.com/syntax-platform/syntax-community) | Community catalog for third-party extensions |
-| [`syntax-dev`](https://github.com/syntax-platform/syntax-dev) | Nightly pre-release builds deployed from `syntax` |
+| [`syntax`](https://github.com/syntax-platform/syntax) | Core web workspace, shell, Clerk sync, Library, Mods manager, and rolling docs |
+| [`syntax-sdks`](https://github.com/syntax-platform/syntax-sdks) | Official SDK and library monorepo (`@syntax/sdk`, `@syntax/ui`, `@syntax/ui/math`, `@syntax/draw`, `@syntax/vite-plugin`, `@syntax/cli`, and Storybook) |
+| [`syntax-official-extensions`](https://github.com/syntax-platform/syntax-official-extensions) | First-party courses and mods built with `syntax-sdks` (such as Analytic Geometry MPM2D) |
+| [`syntax-community`](https://github.com/syntax-platform/syntax-community) | Community discovery catalog |
+| [`syntax-dev`](https://github.com/syntax-platform/syntax-dev) | Nightly / Dev deployment target |
+| [`syntax-beta`](https://github.com/syntax-platform/syntax-beta) | Beta deployment target |
+| [`syntax-infra`](https://github.com/syntax-platform/syntax-infra) | PR preview deployment target |
 
 ## Development
 
 ```bash
 git clone https://github.com/syntax-platform/syntax.git
 cd syntax
-npm install
+npm ci
 npm run dev
 ```
 
 Useful scripts:
 
 - `npm run test:unit`: Run Node unit tests for manifest validation, semver, stores, services, and documents.
-- `npm run test:e2e`: Run the full 15-criterion Chromium end-to-end and soak suite against a live Vite dev server.
+- `npm run test:e2e`: Run the Chromium end-to-end suite against a live Vite dev server.
 - `npm run build`: Type-check (`tsc -b`) and build the production bundle.
 
 ## Contributing
 
-Bug reports, focused pull requests, and community extensions are welcome. Open an issue before starting large architectural changes.
+Bug reports, focused pull requests, and community mods are welcome. Open an issue before starting large architectural changes.
 
 ## License
 

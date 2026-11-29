@@ -1,0 +1,37 @@
+.sx-mod-panel { display: grid; gap: .9rem; }
+.sx-mod-drop, .sx-mod-card {
+  padding: .9rem;
+  border: 1px solid var(--border, #d7d7d7);
+  border-radius: 12px;
+  background: var(--surface, var(--sx-ui-card-bg));
+}
+.sx-mod-drop { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; border-style: dashed; }
+.sx-mod-drop[data-dragging] { outline: 2px solid var(--sx-ui-accent); }
+.sx-mod-drop > span, .sx-mod-card small, .sx-mod-card p { color: var(--sx-ui-muted); }
+.sx-mod-form { display: grid; gap: .35rem; }
+.sx-mod-form label { font-weight: 650; }
+.sx-mod-form > div, .sx-mod-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.sx-mod-form input {
+  flex: 1 1 14rem;
+  padding: .55rem .65rem;
+  border: 1px solid var(--sx-ui-border-strong);
+  border-radius: 8px;
+  background: var(--sx-ui-card-bg);
+  color: var(--sx-ui-text);
+  font: inherit;
+}
+.sx-mod-error { color: var(--sx-ui-danger); overflow-wrap: anywhere; }
+.sx-mod-card-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.sx-mod-card h3, .sx-mod-card p, .sx-mod-form p { margin: 0; }
+.sx-mod-card p { margin-block: .3rem; }
+.sx-mod-inspector { border-block-start: 1px solid var(--sx-ui-border); margin-block-start: .75rem; padding-block-start: .55rem; }
+.sx-mod-inspector button[aria-pressed='true'] { color: var(--sx-ui-accent); }
+.sx-mod-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.sx-mod-previews img { aspect-ratio: 16 / 9; width: 100%; object-fit: contain; background: var(--sx-ui-surface-subtle); border-radius: 8px; }
+.sx-mod-install { color: var(--sx-ui-text); }
+.sx-mod-install h2 { margin-block: 0 .3rem; }
+.sx-mod-install .sx-mod-actions { justify-content: flex-end; }
+.sx-mod-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; }
+.sx-mod-library-card { display: grid; gap: .35rem; color: var(--sx-ui-text); text-align: start; cursor: pointer; }
+.sx-mod-course-progress { display: grid; gap: .2rem; }
+.sx-mod-course-progress progress { width: 100%; accent-color: var(--sx-ui-accent); }

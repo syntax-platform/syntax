@@ -27,5 +27,4 @@ jobs:
       - run: npm --prefix docs-site run build
         env:
           SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
-      - run: npm run build-storybook
       - run: npm run test:e2e

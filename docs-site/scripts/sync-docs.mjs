@@ -21,7 +21,8 @@ const commitSha = resolveCommitSha()
 const shortSha = commitSha === 'main' ? 'main' : commitSha.slice(0, 8)
 const releaseTag = process.env.SYNTAX_DOCS_RELEASE_TAG?.trim() || `dev-${shortSha}`
 const sourceBase = `https://github.com/syntax-platform/syntax/blob/${commitSha}`
-const storybookUrl = process.env.SYNTAX_STORYBOOK_URL?.trim() || 'https://syntax-platform.github.io/syntax-dev/storybook/'
+const basePath = process.env.SYNTAX_DOCS_BASE_PATH || ''
+const storybookUrl = process.env.SYNTAX_STORYBOOK_URL?.trim() || 'https://syntax-platform.github.io/syntax-sdks/'
 
 function stripLeadingH1(markdown) {
   return markdown.replace(/^\uFEFF?# [^\r\n]+\r?\n+/, '')
@@ -32,6 +33,10 @@ function rewriteCanonicalLinks(markdown) {
     .replaceAll('](BUILD-A-COURSE.md)', '](/build-a-course/)')
     .replaceAll('](BUILD-A-TOOL.md)', '](/build-a-tool/)')
     .replaceAll('](NATIVE-AUTHORING.md)', '](/native-authoring/)')
+    .replace('[Interactive course example](https://syntax-platform.github.io/syntax-dev/storybook/?path=/story/examples-starter-course-lesson--interactive-course)',
+      `[Legacy course example source](${sourceBase}/src/ui/sdk/stories/CourseExample.stories.tsx)`)
+    .replace('[Interactive tool example](https://syntax-platform.github.io/syntax-dev/storybook/?path=/story/examples-standalone-tool--quick-notes-tool)',
+      `[Legacy tool example source](${sourceBase}/src/ui/sdk/stories/ToolExample.stories.tsx)`)
     .replace(/\]\(MASTER-PLAN\.md(#[^)]+)?\)/g, (_match, fragment = '') =>
       `](${sourceBase}/docs/extensions/MASTER-PLAN.md${fragment})`)
     .replace(/\]\(\.\.\/\.\.\/([^)]+)\)/g, (_match, relPath) => `](${sourceBase}/${relPath})`)
@@ -49,6 +54,7 @@ async function main() {
   releaseTag: ${JSON.stringify(releaseTag)},
   sourceBase: ${JSON.stringify(sourceBase)},
   storybookUrl: ${JSON.stringify(storybookUrl)},
+  basePath: ${JSON.stringify(basePath)},
 } as const
 `,
   )
@@ -62,47 +68,39 @@ async function main() {
   await writeFile(
     resolve(contentDir, 'meta.json'),
     JSON.stringify({
-      title: 'Syntax Extensions 2.0',
-      pages: ['index', 'build-a-course', 'build-a-tool', 'native-authoring', 'storybook'],
+      title: 'Syntax Docs',
+      pages: ['index', 'authoring', 'reference', 'storybook', '---Native v2---', 'build-a-course', 'build-a-tool', 'native-authoring'],
     }, null, 2) + '\n',
   )
 
   await writeFile(
     resolve(contentDir, 'index.mdx'),
     `---
-title: Syntax Extensions 2.0
-description: Rolling documentation for building courses, tools, and themes on Syntax Dev.
+title: Build with Syntax
+description: Develop and install courses and tools as .syntax packages.
+icon: BookOpen
 ---
 
-This rolling documentation site describes Nightly build \`${shortSha}\` (\`${releaseTag}\`). The live Dev app can run a different commit after an on-demand deployment.
+Syntax loads courses and tools from \`.syntax\` archives. Use Vite and React to build a classroom lesson with animated graphs or a tool with its own screen and commands.
 
-- **Exact source commit**: [\`${commitSha}\`](${sourceBase}/docs/extensions/MASTER-PLAN.md)
-- **Live Syntax Dev**: [syntax-platform.github.io/syntax-dev](https://syntax-platform.github.io/syntax-dev/)
-- **Live Component & Example Storybook**: [Open Storybook](${storybookUrl})
+- [Author a mod](/authoring/) to scaffold, test, and pack a project.
+- [Read the runtime reference](/reference/) for storage, asset loading, and lifecycle hooks.
+- [Explore the component stories](/storybook/) for the coordinate graph, walkthrough player, and drawing workspace.
 
-## Start Building
-
-- [Build a Course](/build-a-course/): Scaffold the subject-neutral course starter with \`--course\`, build a lesson with \`@syntax/ui\`, bundle lesson diagrams, and publish with separate listing screenshots.
-- [Build a Tool](/build-a-tool/): Create a standalone tool with a screen, \`Ctrl+K\` command, optional course tools, or an opt-in global theme.
-- [Native Runtime Reference](/native-authoring/): Manifest validation, trust review, crash recovery, and host contracts.
-- [UI & Example Storybook](/storybook/): Interactive \`@syntax/ui\` controls, learning primitives, and runnable course and tool examples.
-
-## Stable Source Links for Authors & Agents
-
-- Canonical Course Guide: [docs/extensions/BUILD-A-COURSE.md](${sourceBase}/docs/extensions/BUILD-A-COURSE.md)
-- Canonical Tool Guide: [docs/extensions/BUILD-A-TOOL.md](${sourceBase}/docs/extensions/BUILD-A-TOOL.md)
-- Native Extension API Types: [src/extensions/native/api.ts](${sourceBase}/src/extensions/native/api.ts)
-- Shared \`@syntax/api\` & \`@syntax/ui\` Types: [src/extensions/native/sdk-types.d.ts](${sourceBase}/src/extensions/native/sdk-types.d.ts)
-- Subject-Neutral Course Starter: [templates/native-course/](${sourceBase}/templates/native-course)
-- Tool Starter: [templates/native-extension/](${sourceBase}/templates/native-extension)
-- Repository Agent Skill (Courses): [.agents/skills/syntax-build-course/SKILL.md](${sourceBase}/.agents/skills/syntax-build-course/SKILL.md)
-- Repository Agent Skill (Tools): [.agents/skills/syntax-build-tool/SKILL.md](${sourceBase}/.agents/skills/syntax-build-tool/SKILL.md)
-
-## Reviewed Guides vs Generated Wikis
-
-Generated wikis such as DeepWiki can help browse repository structure, but their indexed revision can lag behind the rolling Dev build by several days. Keep these PR-reviewed guides and the commit-pinned TypeScript contracts above as the source of truth for building and testing against Syntax Dev.
+Native v2 packages use the [previous authoring workflow](/native-authoring/).
 `,
   )
+
+  for (const [folder, title, icon, file] of [
+    ['authoring', 'Author a .syntax mod', 'Pencil', 'V3-AUTHORING.md'],
+    ['reference', 'Mod runtime v3', 'Layers', 'V3-RUNTIME.md'],
+  ]) {
+    const directory = resolve(contentDir, folder)
+    const markdown = await readFile(resolve(repoRoot, 'docs/extensions', file), 'utf8')
+    await mkdir(directory, { recursive: true })
+    await writeFile(resolve(directory, 'meta.json'), JSON.stringify({ title, icon, pages: ['index'] }))
+    await writeFile(resolve(directory, 'index.mdx'), `---\ntitle: "${title}"\nicon: ${icon}\n---\n\n${stripLeadingH1(markdown)}`)
+  }
 
   await writeFile(
     resolve(contentDir, 'build-a-course.mdx'),
@@ -146,21 +144,28 @@ ${rewriteCanonicalLinks(stripLeadingH1(authoringMd))}
   await writeFile(
     resolve(contentDir, 'storybook.mdx'),
     `---
-title: UI & Example Storybook
-description: Interactive @syntax/ui controls, learning primitives, and runnable course and tool examples.
+title: Component stories
+description: Try the components that power Analytic Geometry.
+icon: FlaskConical
 ---
 
-Syntax exposes a live \`@syntax/ui\` module to installed native extensions so courses and tools stay visually cohesive and pick up host UI improvements without rebuilding.
+## Coordinate graph
 
-- **Open live Storybook**: [${storybookUrl}](${storybookUrl})
-- **Run locally**: \`npm run storybook\`
-- **Build static bundle**: \`npm run build-storybook\`
+Move point P with the pointer or arrow keys to see the perpendicular line move with it.
 
-## Included Stories
+<StoryEmbed story="math-coordinate-graph--perpendicular-lines" title="Coordinate graph" />
 
-- **Controls** ([Controls.stories.tsx](${sourceBase}/src/ui/sdk/stories/Controls.stories.tsx)): \`Button\`, \`Card\`, \`Badge\`, \`ProgressBar\`, \`Segmented\`, \`Toggle\`, and \`Sema\`.
-- **Starter Course Lesson** ([CourseExample.stories.tsx](${sourceBase}/src/ui/sdk/stories/CourseExample.stories.tsx)): Interactive 3-step lesson using \`LessonShell\`, \`LessonHeader\`, \`ChoiceGroup\`, \`WorkedSteps\`, \`CheckBar\`, \`CompletionCard\`, and a bundled SVG diagram.
-- **Standalone Tool** ([ToolExample.stories.tsx](${sourceBase}/src/ui/sdk/stories/ToolExample.stories.tsx)): Autosaved scratchpad built with \`@syntax/ui\`.
+## Manim walkthrough
+
+Play the original Analytic Geometry clip and step through the chapters. The Summary view contains the written explanation.
+
+<StoryEmbed story="learning-walkthrough--manim-walkthrough" title="Manim walkthrough" />
+
+## Drawing workspace
+
+Sketch alongside a lesson and resize the two panes.
+
+<StoryEmbed story="drawing-workspace--alongside-a-lesson" title="Drawing workspace" />
 `,
   )
 }

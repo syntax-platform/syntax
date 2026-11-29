@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner'
 import { useContributionStore } from '../extensions/contributions.ts'
 import { documentStore, type DocumentEnvelope } from '../extensions/documents.ts'
+import { runModCommand, useMods } from '../extensions/mods/host'
 import { extensionManager } from '../extensions/manager.ts'
 import {
   getNativeDevHost,
@@ -47,6 +48,8 @@ export function CommandPalette({
   onToggleTheme,
   onToggleSound,
 }: CommandPaletteProps) {
+  const mods = useMods(state => state.active)
+  const modCommands = [...mods.values()].flatMap(mod => [...mod.commands.values()].map(command => ({ manifest: mod.manifest, command })))
   const records = useExtensionStore(s => s.records)
   const runtimeById = useExtensionStore(s => s.runtime)
   const commands = useContributionStore(s => s.commands)
@@ -112,7 +115,7 @@ export function CommandPalette({
           No matching commands, views, or documents.
         </Command.Empty>
 
-        {(activeCommands.length > 0 || nativeCommands.length > 0) && (
+        {(activeCommands.length > 0 || nativeCommands.length > 0 || modCommands.length > 0) && (
           <Command.Group heading="Commands" className="sx-cmd-group">
             {activeCommands.map(cmd => {
               const ownerName = nameById.get(cmd.ownerId) ?? cmd.ownerId
@@ -137,6 +140,16 @@ export function CommandPalette({
                 </Command.Item>
               )
             })}
+            {modCommands.map(({ manifest, command }) => (
+              <Command.Item key={`mod:${manifest.id}:${command.id}`} value={command.title}
+                keywords={[manifest.name, ...(command.keywords ?? [])]}
+                onSelect={() => run(() => {
+                  void runModCommand(manifest.id, command.id).catch(error => toast.error(error instanceof Error ? error.message : String(error)))
+                })}>
+                <Terminal size={16} aria-hidden="true" />
+                <span>{command.title}</span>
+              </Command.Item>
+            ))}
             {nativeCommands.map(({ manifest, command }) => (
               <Command.Item
                 key={`native:${manifest.id}:${command.id}`}

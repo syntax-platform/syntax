@@ -1,3 +1,5 @@
+import { useMods } from '../extensions/mods/host'
+import { ModLibrary } from './ModLibrary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
@@ -42,6 +44,7 @@ export function LibraryPage({
   onOpenCommunityHub,
   onNavigate,
 }: LibraryPageProps) {
+  const mods = useMods(state => state.active)
   const records = useExtensionStore(s => s.records)
   const runtimeById = useExtensionStore(s => s.runtime)
   const safeMode = useExtensionStore(s => s.safeMode)
@@ -198,11 +201,12 @@ export function LibraryPage({
     }
   }
 
-  const totalAppsCount = pageViews.length + nativeScreens.length
+  const totalAppsCount = pageViews.length + nativeScreens.length + [...mods.values()].reduce((sum, mod) => sum + mod.screens.size, 0)
   const isEmptyState = totalAppsCount === 0 && embedViews.length === 0 && documents.length === 0
 
   return (
     <main className="sx-workspace-page sx-library-page" aria-label="Library">
+      <ModLibrary onNavigate={onNavigate} />
       <header className="sx-library-head">
         <div className="sx-library-head-copy">
           <h1>Library</h1>
