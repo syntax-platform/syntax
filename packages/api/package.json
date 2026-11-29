@@ -1,0 +1,29 @@
+{
+  "name": "@syntax/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Syntax extension API: defineExtension, the extension context, syntax.json, messages, diagnostics and events.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@syntax/lesson": "workspace:*",
+    "semver": "7.8.6",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.24",
+    "@types/semver": "^7.7.1",
+    "react": "18.3.1",
+    "typescript": "5.9.2"
+  }
+}
