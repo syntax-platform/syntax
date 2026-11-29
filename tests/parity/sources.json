@@ -6,7 +6,7 @@
     "labelLayout": { "original": "src/mpm2d/graph/labelLayout.ts" },
     "pageRules": { "original": "src/mpm2d/pageTypes.ts" },
     "worksheet": { "original": "src/mpm2d/pen/worksheetModel.ts" },
-    "sema": { "original": "src/mpm2d/mascot/bloub/index.ts" }
+    "sema": { "original": "src/mpm2d/mascot/bloub/index.ts", "moved": "packages/sema/src/bloub/index.ts" }
   },
   "data": {
     "UNIT2_LESSONS": "src/mpm2d/data/unit2Course.ts",
