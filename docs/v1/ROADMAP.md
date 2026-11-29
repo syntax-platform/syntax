@@ -7,7 +7,7 @@ The state of the work lives here. Work on the first stage that is not done; fini
 | Stage | Status | Evidence |
 |---|---|---|
 | S0. Ground truth | Done | [S0 evidence](#s0-evidence): Dev serves [`a9332ef`](https://syntax-platform.github.io/syntax-dev/) |
-| S0.5. Vertical slice (first, before widening any layer) | Not started | |
+| S0.5. Vertical slice (first, before widening any layer) | In progress | [Plan](plans/S0.5.md); pull request 1 of 7 (contracts) |
 | S1. Diagnostics spine | Not started | |
 | S2. Runtime core | Not started | |
 | S3. API ladder | Not started | |
