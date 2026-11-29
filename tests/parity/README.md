@@ -11,6 +11,8 @@ pnpm test:parity
 
 `pnpm test:parity` runs `baseline-gate.mjs`. It checks out the original commit in a separate worktree, builds it, serves the production build, and runs every check below twice against the original itself. The dev server is not used: on a cold start it can reload the page while it prepares dependencies, which makes timing unrepeatable. Any difference fails the gate. That proves the checks are repeatable before they are used to compare anything. Reports are saved under `.parity/`, and `--port` selects another port if the default is busy.
 
+CI passes `--parallel` to evaluate golden outputs and record both fixed-clock traces concurrently. Screenshot capture runs one browser at a time and still requires zero changed pixels.
+
 ## The checks
 
 | Check | Script | What it compares |

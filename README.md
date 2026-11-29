@@ -54,7 +54,7 @@ pnpm dev
 The repository is a pnpm workspace: the website is in `app/`, the docs site in `docs-site/`, and libraries go in `packages/`. Useful scripts, all run from the root:
 
 - `pnpm test:unit`: Run Node unit tests for manifest validation, semver, stores, services, and documents.
-- `pnpm test:e2e`: Run the Chromium end-to-end suite against a live Vite dev server.
+- `pnpm test:e2e`: Run the Chromium end-to-end suite. See the [browser test guide](tests/e2e/README.md) for Firefox and the published course.
 - `pnpm test:parity`: Check that the original app matches itself exactly (see `tests/parity/README.md`).
 - `pnpm build`: Type-check (`tsc -b`) and build the production bundle into `app/dist`.
 

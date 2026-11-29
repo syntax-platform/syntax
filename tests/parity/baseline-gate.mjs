@@ -8,10 +8,10 @@
 //   1. golden outputs of the pure modules (goldens.mjs), evaluated in two separate processes;
 //   2. behavior traces on a fixed clock (trace.mjs), recorded in two separate browser runs;
 //   3. page screenshots (capture.mjs), two runs, zero allowed differing pixels.
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { parseArgs } from 'node:util'
+import { parseArgs, promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const repo = path.resolve(import.meta.dirname, '../..')
@@ -20,6 +20,7 @@ const { values: args } = parseArgs({
     worktree: { type: 'string', default: path.resolve(repo, '..', 'syntax-baseline') },
     port: { type: 'string', default: '5190' },
     out: { type: 'string', default: path.join(repo, '.parity') },
+    parallel: { type: 'boolean' },
   },
 })
 const log = (event, data = {}) => console.log(JSON.stringify({ event, ...data }))
@@ -85,21 +86,37 @@ try {
     if (server.exitCode !== null || i === 120) throw new Error(`The baseline app did not start.\n${serverLog}`)
     await delay(500)
   }
-  const script = name => path.join(import.meta.dirname, name)
-
-  run(process.execPath, [script('goldens.mjs'), '--a', args.worktree, '--b', args.worktree, '--out', output])
-
-  const traceA = path.join(output, 'trace-a')
-  const traceB = path.join(output, 'trace-b')
-  run(process.execPath, [script('trace.mjs'), '--url', url, '--out', traceA])
-  run(process.execPath, [script('trace.mjs'), '--url', url, '--out', traceB])
-  run(process.execPath, [script('trace.mjs'), '--a', traceA, '--b', traceB])
-
-  const runA = path.join(output, 'run-a')
-  const runB = path.join(output, 'run-b')
-  run(process.execPath, [script('capture.mjs'), '--url', url, '--out', runA])
-  run(process.execPath, [script('capture.mjs'), '--url', url, '--out', runB])
-  run(process.execPath, [script('compare.mjs'), '--a', runA, '--b', runB, '--max-pixels', '0'])
+  const execute = promisify(execFile)
+  const check = async (name, ...flags) => {
+    const command = [path.join(import.meta.dirname, name), ...flags]
+    if (!args.parallel) return run(process.execPath, command)
+    try {
+      const { stdout, stderr } = await execute(process.execPath, command)
+      process.stdout.write(stdout)
+      process.stderr.write(stderr)
+    } catch (error) {
+      process.stdout.write(error.stdout ?? '')
+      process.stderr.write(error.stderr ?? '')
+      throw error
+    }
+  }
+  const goldens = () => check('goldens.mjs', '--a', args.worktree, '--b', args.worktree, '--out', output)
+  const trace = suffix => check('trace.mjs', '--url', url, '--out', path.join(output, `trace-${suffix}`))
+  if (args.parallel) {
+    // Fixed-clock traces have separate browsers and output directories.
+    const results = await Promise.allSettled([goldens(), trace('a'), trace('b')])
+    const failures = results.filter(result => result.status === 'rejected').map(result => result.reason)
+    if (failures.length) throw new AggregateError(failures, 'Parity recordings failed.')
+  } else {
+    await goldens()
+    await trace('a')
+    await trace('b')
+  }
+  await check('trace.mjs', '--a', path.join(output, 'trace-a'), '--b', path.join(output, 'trace-b'))
+  // Screenshot rasterization stays serial so CPU contention cannot shift pixels.
+  await check('capture.mjs', '--url', url, '--out', path.join(output, 'run-a'))
+  await check('capture.mjs', '--url', url, '--out', path.join(output, 'run-b'))
+  await check('compare.mjs', '--a', path.join(output, 'run-a'), '--b', path.join(output, 'run-b'), '--max-pixels', '0')
   log('parity.baseline.gate', { passed: true, commit: baseline, out: output })
 } finally {
   server.kill()

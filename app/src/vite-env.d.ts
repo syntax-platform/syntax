@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="es-module-shims" />
 
 declare module 'eruda' {
   const eruda: {

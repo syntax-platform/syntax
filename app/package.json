@@ -22,6 +22,7 @@
     "eruda-monitor": "^1.1.2",
     "eruda-touches": "^2.1.0",
     "es-module-lexer": "^3.0.5",
+    "es-module-shims": "2.8.4",
     "fflate": "^0.8.3",
     "framer-motion": "12.43.0",
     "lucide-react": "^1.80.0",

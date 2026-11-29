@@ -7,8 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { chromium } from 'playwright-core'
-import { resolveBrowserExecutable, startE2EHarness } from './harness.mjs'
+import { launchE2EBrowser, startE2EHarness } from './harness.mjs'
 
 const hostedOrigin = 'https://syntax-platform.github.io'
 const hostedDev = `${hostedOrigin}/syntax-dev/`
@@ -184,7 +183,7 @@ test('an external checkout builds, checks, hosts, and activates a native fixture
       cwd: join(root, 'app'),
       env: { ...process.env, VITE_CHANNEL: 'dev', VITE_BASE: '/syntax-dev/' },
     })
-    const browser = await chromium.launch({ executablePath: resolveBrowserExecutable(), headless: true })
+    const browser = await launchE2EBrowser()
     t.after(() => browser.close())
     const context = await browser.newContext()
     await context.addInitScript(() => {
