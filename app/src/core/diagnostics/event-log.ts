@@ -57,13 +57,22 @@ function clip(text: string | undefined, max: number): string | undefined {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
+/** Drops query strings and fragments from URLs, where tokens and learner input can hide. */
+export function stripUrlDetails(text: string): string {
+  return text.replace(/\b((?:https?|blob|file):\/\/[^\s?#'")]*)[?#][^\s'")]*/g, '$1')
+}
+
 function cleanData(data: EventData | undefined): EventData | undefined {
   if (!data) return undefined
   const out: EventData = {}
   for (const [key, value] of Object.entries(data)) {
-    if (typeof value === 'string') out[key] = clip(value, DATA_STRING_MAX) as string
-    else if (Array.isArray(value)) out[key] = value.slice(0, 20).map(item => (typeof item === 'string' ? (clip(item, DATA_STRING_MAX) as string) : item))
-    else if (value === null || typeof value === 'number' || typeof value === 'boolean') out[key] = value
+    if (typeof value === 'string') out[key] = clip(stripUrlDetails(value), DATA_STRING_MAX) as string
+    else if (Array.isArray(value)) {
+      out[key] = value
+        .slice(0, 20)
+        .filter((item): item is string | number => typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item)))
+        .map(item => (typeof item === 'string' ? (clip(stripUrlDetails(item), DATA_STRING_MAX) as string) : item))
+    } else if (value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) out[key] = value
   }
   return out
 }
@@ -71,17 +80,28 @@ function cleanData(data: EventData | undefined): EventData | undefined {
 function cleanCause(cause: SyntaxEvent['cause']): SyntaxEvent['cause'] {
   if (!cause) return undefined
   return {
-    name: cause.name,
-    message: clip(cause.message, CAUSE_MESSAGE_MAX) as string,
-    ...(cause.stack ? { stack: cause.stack.split('\n').slice(0, STACK_FRAMES_MAX + 1).join('\n') } : {}),
+    name: clip(String(cause.name), 80) as string,
+    message: clip(stripUrlDetails(String(cause.message)), CAUSE_MESSAGE_MAX) as string,
+    ...(cause.stack ? { stack: stripUrlDetails(String(cause.stack)).split('\n').slice(0, STACK_FRAMES_MAX + 1).map(line => clip(line, 300)).join('\n') } : {}),
     ...(cause.owner ? { owner: cause.owner } : {}),
   }
 }
 
-/** Turns anything thrown into the event cause shape. */
+/**
+ * Turns anything thrown into the event cause shape. An Error keeps its name, message and stack.
+ * Anything else keeps only its type: thrown objects can hold answers, tokens or other content,
+ * so they are never serialized. Never throws (circular objects, BigInt, hostile getters).
+ */
 export function causeOf(error: unknown): NonNullable<SyntaxEvent['cause']> {
-  if (error instanceof Error) return { name: error.name, message: error.message, ...(error.stack ? { stack: error.stack } : {}) }
-  return { name: 'NonError', message: typeof error === 'string' ? error : JSON.stringify(error) ?? String(error) }
+  try {
+    if (error instanceof Error) {
+      return { name: String(error.name), message: String(error.message), ...(typeof error.stack === 'string' ? { stack: error.stack } : {}) }
+    }
+  } catch {
+    // A hostile getter on an Error subclass falls through to the type-only description.
+  }
+  const type = error === null ? 'null' : Array.isArray(error) ? 'array' : typeof error
+  return { name: 'NonError', message: `A ${type} value was thrown instead of an Error.` }
 }
 
 export function createEventLog(options: EventLogOptions): EventLog {
@@ -90,7 +110,8 @@ export function createEventLog(options: EventLogOptions): EventLog {
   const ring: SyntaxEvent[] = []
   const listeners = new Set<(event: SyntaxEvent, kind: 'added' | 'folded') => void>()
   const lastByFoldKey = new Map<string, SyntaxEvent>()
-  const rate = new Map<string, { windowStart: number; count: number; dropped: number }>()
+  const rate = new Map<string, { windowStart: number; count: number; warned: boolean }>()
+  const foldKeyOf = new WeakMap<SyntaxEvent, string>()
   let sequence = 0
 
   const notify = (event: SyntaxEvent, kind: 'added' | 'folded') => {
@@ -108,7 +129,9 @@ export function createEventLog(options: EventLogOptions): EventLog {
     const at = now()
     const time = new Date(at).toISOString()
 
-    const foldKey = [input.event, input.extensionId ?? '', input.code ?? '', input.cause?.message ?? ''].join('\u0000')
+    // Extension lines fold only with the same level and message, so a different line is never hidden.
+    const extensionLine = input.event === 'extension.log' ? clip(input.message ?? '', MESSAGE_MAX) : ''
+    const foldKey = [input.event, input.level, input.extensionId ?? '', input.code ?? '', clip(input.cause?.message ?? '', CAUSE_MESSAGE_MAX), extensionLine].join('\u0000')
     const previous = lastByFoldKey.get(foldKey)
     if (previous && at - Date.parse(previous.lastTime ?? previous.time) < FOLD_WINDOW_MS) {
       previous.count = (previous.count ?? 1) + 1
@@ -136,7 +159,13 @@ export function createEventLog(options: EventLogOptions): EventLog {
       ...(input.data ? { data: cleanData(input.data) } : {}),
     }
     ring.push(event)
-    if (ring.length > ringSize) ring.splice(0, ring.length - ringSize)
+    foldKeyOf.set(event, foldKey)
+    while (ring.length > ringSize) {
+      // An evicted event can no longer absorb repeats.
+      const evicted = ring.shift() as SyntaxEvent
+      const key = foldKeyOf.get(evicted)
+      if (key !== undefined && lastByFoldKey.get(key) === evicted) lastByFoldKey.delete(key)
+    }
     lastByFoldKey.set(foldKey, event)
     if (lastByFoldKey.size > 1000) lastByFoldKey.delete(lastByFoldKey.keys().next().value as string)
     notify(event, 'added')
@@ -155,21 +184,27 @@ export function createEventLog(options: EventLogOptions): EventLog {
       // Extension lines are rate limited per extension; host events are only folded.
       if (input.event === 'extension.log' && input.extensionId) {
         const at = now()
-        const bucket = rate.get(input.extensionId) ?? { windowStart: at, count: 0, dropped: 0 }
+        const bucket = rate.get(input.extensionId) ?? { windowStart: at, count: 0, warned: false }
         if (at - bucket.windowStart >= RATE_WINDOW_MS) {
-          if (bucket.dropped > 0) {
-            add({
-              level: 'warn', event: 'log.rate-limited', extensionId: input.extensionId, code: 'EXT_LOG_RATE_LIMITED',
-              message: `Dropped ${bucket.dropped} log lines over the limit.`, data: { dropped: bucket.dropped, limit: RATE_LIMIT },
-            })
-          }
           bucket.windowStart = at
           bucket.count = 0
-          bucket.dropped = 0
+          bucket.warned = false
         }
         rate.set(input.extensionId, bucket)
+        if (rate.size > 200) {
+          for (const [id, b] of rate) if (at - b.windowStart >= RATE_WINDOW_MS) rate.delete(id)
+        }
         if (++bucket.count > RATE_LIMIT) {
-          bucket.dropped++
+          // One warning at the first dropped line of each window, so it appears even if the
+          // extension never logs again. Later windows fold into it with a count.
+          if (!bucket.warned) {
+            bucket.warned = true
+            add({
+              level: 'warn', event: 'log.rate-limited', extensionId: input.extensionId, code: 'EXT_LOG_RATE_LIMITED',
+              message: `Over ${RATE_LIMIT} log lines in 10 seconds; the rest of this window is dropped.`,
+              data: { limit: RATE_LIMIT, windowMs: RATE_WINDOW_MS },
+            })
+          }
           return undefined
         }
       }

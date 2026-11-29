@@ -14,13 +14,17 @@ import { AccountModal } from './ui/AccountModal'
 const diagnostics = startDiagnostics()
 initGlobalErrorCapture()
 
-function SyntaxRoot() {
-  const [localAuthOpen, setLocalAuthOpen] = useState(false)
-
-  // Ready once the shell has painted. The V1 runtime will also wait for activations to settle.
+// Inside the root error boundary: if the shell throws on first render, React discards this subtree
+// before committing, so a broken start never reaches ready or stable.
+function BootReady() {
   useEffect(() => {
     requestAnimationFrame(() => diagnostics.markReady())
   }, [])
+  return null
+}
+
+function SyntaxRoot() {
+  const [localAuthOpen, setLocalAuthOpen] = useState(false)
 
   function handleCloseLocalAuth() {
     setLocalAuthOpen(false)
@@ -34,6 +38,7 @@ function SyntaxRoot() {
           <AppShell />
           <AccountModal open={localAuthOpen} onClose={handleCloseLocalAuth} />
         </SyntaxAuthProvider>
+        <BootReady />
       </SyntaxErrorBoundary>
     </MotionConfig>
   )

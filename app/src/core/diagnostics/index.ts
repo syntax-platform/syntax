@@ -69,10 +69,17 @@ export function startDiagnostics(): Diagnostics {
   let decided: StartDecision | null = null
 
   try {
-    persistence = persistEventLog(log, `${channelStatePrefix}syntax-diagnostics`, error => {
-      persistenceOn = false
-      log.emit({ level: 'warn', event: 'storage.open.failed', phase: 'storage', code: 'STORAGE_UNAVAILABLE', message: 'Diagnostics are kept in memory only for this session.', cause: causeOf(error), hint: diagnostic('STORAGE_UNAVAILABLE').hint })
-    })
+    persistence = persistEventLog(
+      log,
+      `${channelStatePrefix}syntax-diagnostics`,
+      error => {
+        persistenceOn = false
+        log.emit({ level: 'warn', event: 'storage.open.failed', phase: 'storage', code: 'STORAGE_UNAVAILABLE', message: 'Diagnostics are kept in memory only for this session.', cause: causeOf(error), hint: diagnostic('STORAGE_UNAVAILABLE').hint })
+      },
+      error => {
+        log.emit({ level: 'warn', event: 'storage.write.failed', phase: 'storage', code: 'STORAGE_UNAVAILABLE', message: 'Old diagnostics could not be pruned; new ones are still saved.', cause: causeOf(error), hint: diagnostic('STORAGE_UNAVAILABLE').hint })
+      },
+    )
   } catch (error) {
     persistenceOn = false
     log.emit({ level: 'warn', event: 'storage.open.failed', phase: 'storage', code: 'STORAGE_UNAVAILABLE', cause: causeOf(error), hint: diagnostic('STORAGE_UNAVAILABLE').hint })
@@ -105,19 +112,24 @@ export function startDiagnostics(): Diagnostics {
 
   const decision = (async (): Promise<StartDecision> => {
     await holdLock()
-    journal.begin('normal')
-    const previous = journal.previous()
+    journal.begin('normal', { guarded: locks === 'held', hidden: document.visibilityState === 'hidden' })
+    // Query the locks before reading the records: a tab that closes in between then reads as
+    // closed, never as a dead page whose lock happened to be free.
     let held = new Set<string>()
+    let queryWorked = false
     if (locks === 'held') {
       try {
         const state = await navigator.locks.query()
         const prefix = lockName('')
         held = new Set((state.held ?? []).map(lock => lock.name ?? '').filter(name => name.startsWith(prefix)).map(name => name.slice(prefix.length)))
+        queryWorked = true
       } catch {
         locks = 'unavailable'
       }
     }
-    const result = decideStart({ url: new URL(window.location.href), previous, heldLocks: held, locksAvailable: locks === 'held' })
+    const previous = journal.previous()
+    const lockState = locks === 'held' && queryWorked ? 'held' : typeof navigator !== 'undefined' && navigator.locks ? 'unknown' : 'missing'
+    const result = decideStart({ url: new URL(window.location.href), previous, heldLocks: held, locks: lockState })
     if (result.mode !== 'normal') journal.setMode('safe')
     if (result.turnOff.length || result.failedStarts || result.sessionCrashes.length) {
       log.emit({
@@ -134,9 +146,20 @@ export function startDiagnostics(): Diagnostics {
   })()
 
   document.addEventListener('visibilitychange', () => journal.hidden(document.visibilityState === 'hidden'))
-  window.addEventListener('pagehide', () => {
+  // A page put in the back/forward cache is not running, so it is closed while it waits; if the
+  // browser restores it, it carries on in the phase it had and takes its lock again.
+  let phaseBeforeHide: Exclude<Journal['current']['phase'], 'booting' | 'closed'> | undefined
+  window.addEventListener('pagehide', event => {
+    const current = journal.current.phase
+    phaseBeforeHide = event.persisted && current !== 'booting' && current !== 'closed' ? current : undefined
     journal.phase('closed')
     void persistence?.flush()
+  })
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return
+    journal.hidden(document.visibilityState === 'hidden')
+    if (phaseBeforeHide) journal.phase(phaseBeforeHide)
+    navigator.locks?.request(lockName(session), { ifAvailable: true }, lock => (lock ? new Promise<void>(() => {}) : undefined)).catch(() => {})
   })
   window.addEventListener('error', event => {
     log.emit({ level: 'error', event: 'app.error.found', code: 'APP_UNCAUGHT_ERROR', cause: causeOf(event.error ?? event.message), hint: diagnostic('APP_UNCAUGHT_ERROR').hint })
