@@ -48,10 +48,13 @@ Order of work: S0 (ground truth and parity harness) first, then S0.5 (vertical s
 
 ## S0 local verification
 
-- The local `baseline-original` tag points to `eb8d86022c27327f622eb93d866711a43315e5cb`. On harness commit `896fe939985c594265b389589205028bd01f1c74`, two runs of `node tests/parity/baseline-gate.mjs --port 5193` compared 16 image pairs each. Both runs reported zero changed pixels and zero browser errors.
-- The original built with `npm run build`. Its `npm run verify:graphs` checked 335 scenes across 23 lessons with zero errors. `node --test tests/e2e/mpm2d-v3.test.mjs` on the harness branch passed all eight loader, viewport, and theme cases using the published course archive.
-- On the harness branch, `npm run build` succeeded, `npm run test:unit` passed 54 tests, and `npm run test:e2e` passed 20 tests with the separately verified course test skipped. The [live Dev build](https://syntax-platform.github.io/syntax-dev/) still serves `7201b462e3a21005a3a6729a233c5464d3ba6c37`, the commit before the V1 work.
-- S0 remains open. Its remaining work includes interaction traces and pure-function goldens, the repository move, and verification of the resulting build on Dev.
+Harness pull request: [#51](https://github.com/syntax-platform/syntax/pull/51), branch `feat/v1-s0-ground-truth`. The `baseline-original` tag (`eb8d86022c27327f622eb93d866711a43315e5cb`) is pushed to GitHub.
+
+- **Done: parity harness, tiers 1, 2 and 4.** `npm run test:parity` builds the original, serves the build, and runs each tier twice against it. On commit `f62cddb`, Windows, cold start: goldens over 23 lessons, 335 scenes, 59 answers and 128 pages all matched (mathParser 1,079 cases, geometry 335, labelLayout 335, pageRules 128, worksheet 128, sema 169). Traces `sema-home` (211 frames) and `graph-drag-lesson-1` (132 frames) matched. The 16 screenshot pairs had 0 changed pixels. The same gate passed on Linux CI in the "Parity with the original" job of #51.
+- **Mutation checks** show the harness catches real changes. A 1-pixel viewport change failed 335 geometry and 332 label cases. A spline tension change failed all 169 Sema cases, a tolerance change 19 grading cases, a page-rule change 51 page cases, and an emptied snap-samples branch 335 geometry cases. A 1% spring change failed the drag trace at frame 1, and a different blink seed failed the Sema trace at frame 189.
+- **Independent review** (Codex, medium) found one false pass (a misspelled `--b-layout` silently tested the original files) and five smaller gaps. All six were fixed in `f62cddb`, and each reproduction now fails with a clear message.
+- **Earlier checks:** the original built, and its `npm run verify:graphs` checked 335 scenes across 23 lessons with zero errors. On the harness branch, `npm run build` passed, `npm run test:unit` passed 54 tests, and `npm run test:e2e` passed 20 tests, with the course test skipped and then run separately (all eight cases passed).
+- **Remaining:** the monorepo move (branch `feat/v1-s0-monorepo`) with its before and after checks, then merging and verifying the exact build on [Syntax Dev](https://syntax-platform.github.io/syntax-dev/), which still serves `7201b462e3a21005a3a6729a233c5464d3ba6c37`. The component harness (tier 3) comes with the first moved package (DECISIONS B4).
 
 ## Block catalogue for S12
 

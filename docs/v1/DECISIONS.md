@@ -160,3 +160,17 @@ Decided: **drawing = keep the original system.** The original tldraw-based drawi
 | Profile activity charts (07) | Keep below "Your courses". |
 | Official courses need zero lesson-quality warnings to publish (09) | Yes; community courses see warnings only. |
 | Weekly benchmark size (09) | Start smaller (one run per task per model weekly), grow if costs allow. |
+
+## Decisions made while building
+
+Calls made during the stages, each with its reason. The owner may override any of them.
+
+| # | Stage | Decision | Why |
+|---|---|---|---|
+| B1 | S0 | Golden outputs run on plain Node with esbuild bundling (`tests/parity/goldens.mjs`), not Vitest. | The modules compared are pure TypeScript and the original already bundles with esbuild (`scripts/verify-graphs.mjs`). Adding a test framework in S0 would change the tooling the gate is meant to hold still. Vitest can come with the first package that needs TSX tests. |
+| B2 | S0 | The gate builds the original and serves the production build instead of the dev server. | On a cold start the dev server can reload the page while it prepares dependencies, which made traces differ between runs. A built bundle is also what learners actually load. |
+| B3 | S0 | Behavior traces use a small clock of our own (`tests/parity/fixed-clock.js`) instead of Playwright's clock. | Playwright replays its clock setup in each page using the real time between `install` and `pauseAt`, so `performance.now()` starts at a random offset. Traces differed in about one run in three. With our clock, every run since has matched. |
+| B4 | S0 | The component harness (tier 3 in spec 06 section 3.4) is built with the first moved package, not in S0. | It renders the original and the moved component side by side, and nothing has moved yet. S0 has the tiers that can run against the original alone: goldens, traces and page screenshots. |
+| B5 | S0 | The docs site stays at `docs-site/` during the monorepo move and joins the workspace as a package. It moves when the docs are rebuilt (S11). | `docs/` holds the plan itself (`docs/v1`), which sessions and tools refer to by path. Spec 06's tree would move those notes to `docs/internal/` and mix them with the site's source, breaking every link for no gain in S0. |
+| B6 | S0 | Test tooling (`playwright-core`, `pixelmatch`, `pngjs`, `esbuild`) is declared in the root `package.json`, which otherwise holds only scripts. | The tests live at the repository root and run against the app and the original side by side, so they belong to the workspace root rather than to `@syntax/app`. |
+| B7 | S0 | A pixel-art Sema is built as its own package, `@syntax/pixel-sema`, with new README banners drawn from code. It is not shown in the app yet. | The owner asked for it. The original Sema still moves to `@syntax/sema` with parity first (S4). Switching the app to the pixel version is a visible change, so it gets its own pull request afterwards with before and after screenshots. |
