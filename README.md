@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://syntax-platform.github.io/syntax/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="app/public/assets/syntax-pixel-banner-dark.png" />
-      <source media="(prefers-color-scheme: light)" srcset="app/public/assets/syntax-pixel-banner-light.png" />
+      <source media="(prefers-color-scheme: dark)" srcset="app/public/assets/syntax-pixel-banner-dark-animated.png" />
+      <source media="(prefers-color-scheme: light)" srcset="app/public/assets/syntax-pixel-banner-light-animated.png" />
       <img alt="Syntax" src="app/public/assets/syntax-pixel-banner-light.png" width="100%" />
     </picture>
   </a>
