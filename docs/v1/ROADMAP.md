@@ -7,7 +7,7 @@ The state of the work lives here. Work on the first stage that is not done; fini
 | Stage | Status | Evidence |
 |---|---|---|
 | S0. Ground truth | Done | [S0 evidence](#s0-evidence): Dev serves [`a9332ef`](https://syntax-platform.github.io/syntax-dev/) |
-| S0.5. Vertical slice (first, before widening any layer) | Not started | |
+| S0.5. Vertical slice (first, before widening any layer) | In progress | [Plan](plans/S0.5.md) and [contract verification](#s05-contract-verification) |
 | S1. Diagnostics spine | Not started | |
 | S2. Runtime core | Not started | |
 | S3. API ladder | Not started | |
@@ -60,6 +60,14 @@ Order of work: S0 (ground truth and parity harness) first, then S0.5 (vertical s
 - **Independent reviews:** Codex reviewed the harness and found one false pass plus five gaps, all fixed in `f62cddb`. Codex reviewed the move and found four issues: three were fixed in `1c582dd`, and the docs-site lockfile drift was accepted and documented in #52. A Codex recheck on `a9332ef` confirmed seven findings fixed, the accepted docs lockfile drift documented, and two partly fixed. Comparing two deliberately shortened screenshot captures now needs an explicit `--partial` (this pull request). A Ctrl+C during a running capture still waits for that child process; it reaches the child directly, so this is accepted. Old-format traces do not match new ones; that has no effect, because the gate always captures both sides fresh.
 - **Browser CI follow-up:** [PR #56](https://github.com/syntax-platform/syntax/pull/56) runs the full browser suite in four shards each on Firefox and Chromium, with the published MPM2D archive tested against a production Dev build in every loading path, theme, and viewport. The [first complete run](https://github.com/syntax-platform/syntax/actions/runs/46292124629) passed in 1 minute 52 seconds, compared with [2 minutes 58 seconds before the change](https://github.com/syntax-platform/syntax/actions/runs/46289227453). The parity gate still matched both traces and all 16 screenshot pairs exactly. The host update fixture now keeps the first build's hashed assets available during the swap, which addresses the intermittent `ENOENT` seen on #50.
 - **Carried forward:** the component harness (tier 3) comes with the first moved package (DECISIONS B4). Dev's docs still come from the last Nightly, because the on-demand Dev deploy keeps the deployed docs; the next Nightly rebuilds them from the new layout.
+
+## S0.5 contract verification
+
+The first pull request adds the extension and lesson contracts. On Windows, `pnpm typecheck` checked both packages, `pnpm test:unit` passed 67 tests including the message catalogue check, and `pnpm build` built the app. The manifest parser reports invalid required and optional fields in one pass.
+
+The first Linux CI run stopped before typechecking because Bash expanded the pnpm workspace filter. The script now quotes the filter so pnpm receives it as one argument.
+
+The stage remains in progress. Its end-to-end gate requires the install and recovery paths, the original choice control, and the authoring tools on Windows, Linux, and the exact Syntax Dev build.
 
 ## Block catalogue for S12
 
