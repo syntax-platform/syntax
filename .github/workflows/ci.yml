@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: syntax-ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     name: Typecheck, unit tests & build
@@ -16,18 +20,60 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-workspace
       - run: pnpm test:unit
       - run: pnpm build
+
+  docs:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
       - run: pnpm docs:build
         env:
           SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
-      - run: pnpm test:e2e
+
+  browser:
+    name: E2E (${{ matrix.browser }} ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-workspace
+      - name: Install the pinned browser and system dependencies
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          if [[ "$BROWSER" == chromium ]]; then
+            pnpm exec playwright-core install --with-deps --only-shell chromium
+          else
+            pnpm exec playwright-core install --with-deps firefox
+          fi
+      - name: Run browser scenarios
+        shell: bash
+        env:
+          SYNTAX_E2E_PINNED: '1'
+          SYNTAX_E2E_BUILD_COURSE_HOST: '1'
+          BROWSER: ${{ matrix.browser }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p test-results
+          pnpm test:e2e --browser "$BROWSER" --shard "$SHARD/4" --with-course 2>&1 | tee test-results/e2e.log
+      - name: Upload browser failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results/e2e.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   parity:
     name: Parity with the original
@@ -35,16 +81,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          # The gate checks out the original commit (tag baseline-original) beside this one.
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:parity --worktree "$RUNNER_TEMP/syntax-baseline"
+      - name: Fetch the original commit for parity
+        run: git fetch --no-tags --depth=1 origin refs/tags/baseline-original:refs/tags/baseline-original
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm test:parity --parallel --worktree "$RUNNER_TEMP/syntax-baseline"
       - name: Upload the parity report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -55,3 +95,15 @@ jobs:
             .parity/**/*.png
             .parity/**/trace-*/*.json
           retention-days: 7
+
+  check:
+    name: CI checks
+    if: always()
+    needs: [verify, docs, browser, parity]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every job
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"

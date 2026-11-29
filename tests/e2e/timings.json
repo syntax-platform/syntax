@@ -1,0 +1,11 @@
+{
+  "extensions.test.mjs": 40,
+  "mods-v3.test.mjs": 14,
+  "mpm2d-v3.test.mjs": 58,
+  "native-courses.test.mjs": 21,
+  "native-extensions.test.mjs": 5,
+  "native-quick-notes.test.mjs": 10,
+  "native-starter.test.mjs": 24,
+  "native-v13-ecosystem.test.mjs": 6,
+  "native-v14-publishing.test.mjs": 18
+}

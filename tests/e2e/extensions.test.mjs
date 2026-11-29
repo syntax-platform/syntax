@@ -33,7 +33,7 @@ async function installViaUi(page, url, base = '/') {
   await page.click('[data-testid="confirm-install-extension"]')
 }
 
-describe('Syntax Extensions v1 end-to-end acceptance suite (real Chromium)', () => {
+describe('Syntax Extensions v1 end-to-end acceptance suite', () => {
   before(async () => {
     harness = await startE2EHarness()
   })
@@ -51,10 +51,18 @@ describe('Syntax Extensions v1 end-to-end acceptance suite (real Chromium)', () 
         document.cookie = 'outside-syntax=keep; Path=/'
         for (const name of ['syntax-extensions-v1', 'syntax-dev-syntax-extensions-v1']) {
           await new Promise((resolve, reject) => {
-            const request = indexedDB.open(name)
+            const request = indexedDB.open(name, 1)
+            request.onupgradeneeded = () => {
+              const store = request.result.createObjectStore('documents', { keyPath: 'id' })
+              store.createIndex('type', 'type')
+              store.createIndex('updatedAt', 'updatedAt')
+            }
             request.onsuccess = () => {
-              request.result.close()
-              resolve()
+              const db = request.result
+              const tx = db.transaction('documents', 'readwrite')
+              tx.objectStore('documents').put({ id: 'reset-probe', value: name })
+              tx.oncomplete = () => { db.close(); resolve() }
+              tx.onabort = () => { db.close(); reject(tx.error) }
             }
             request.onerror = () => reject(request.error)
           })
@@ -74,21 +82,43 @@ describe('Syntax Extensions v1 end-to-end acceptance suite (real Chromium)', () 
           void resetDevState()
         }),
       ])
-      const state = await page.evaluate(async () => ({
-        stableActivity: localStorage.getItem('syntax.activity.v1'),
-        stableErrors: sessionStorage.getItem('syntax.recentErrors.v1'),
-        stableInstall: localStorage.getItem('syntax.extensions.v1'),
-        devExtensions: localStorage.getItem('syntax-dev-syntax.extensions.v1'),
-        unrelatedCookie: document.cookie.includes('outside-syntax=keep'),
-        databases: (await indexedDB.databases()).map(db => db.name),
-      }))
+      const state = await page.evaluate(async () => {
+        const readProbe = async name => {
+          if (!(await indexedDB.databases()).some(db => db.name === name)) return null
+          return new Promise((resolve, reject) => {
+            const request = indexedDB.open(name)
+            request.onerror = () => reject(request.error)
+            request.onsuccess = () => {
+              const db = request.result
+              if (!db.objectStoreNames.contains('documents')) {
+                db.close()
+                resolve(null)
+                return
+              }
+              const tx = db.transaction('documents')
+              const read = tx.objectStore('documents').get('reset-probe')
+              tx.oncomplete = () => { db.close(); resolve(read.result?.value ?? null) }
+              tx.onabort = () => { db.close(); reject(tx.error) }
+            }
+          })
+        }
+        return {
+          stableActivity: localStorage.getItem('syntax.activity.v1'),
+          stableErrors: sessionStorage.getItem('syntax.recentErrors.v1'),
+          stableInstall: localStorage.getItem('syntax.extensions.v1'),
+          devExtensions: localStorage.getItem('syntax-dev-syntax.extensions.v1'),
+          unrelatedCookie: document.cookie.includes('outside-syntax=keep'),
+          stableDocument: await readProbe('syntax-extensions-v1'),
+          devDocument: await readProbe('syntax-dev-syntax-extensions-v1'),
+        }
+      })
       assert.equal(state.stableActivity, '{"stable":true}')
       assert.equal(state.stableErrors, '[]')
       assert.equal(state.stableInstall, stableInstall)
       assert.equal(state.devExtensions, null)
       assert.equal(state.unrelatedCookie, true)
-      assert.ok(state.databases.includes('syntax-extensions-v1'))
-      assert.ok(!state.databases.includes('syntax-dev-syntax-extensions-v1'))
+      assert.equal(state.stableDocument, 'syntax-extensions-v1')
+      assert.equal(state.devDocument, null)
     } finally {
       await context.close()
     }
@@ -429,7 +459,7 @@ describe('Syntax Extensions v1 end-to-end acceptance suite (real Chromium)', () 
     }
   })
 
-  it('9-12. staged update rollback, late async reply drop, rogue view navigation guard, and strict CORS diagnostic', async () => {
+  it('9-11. staged update rollback, late async reply drop, and rogue view navigation guard', async () => {
     const { context, page, pageErrors } = await createCleanPage()
     try {
       harness.setMutableMode('v1')
@@ -503,15 +533,32 @@ describe('Syntax Extensions v1 end-to-end acceptance suite (real Chromium)', () 
       await page.waitForSelector('.sx-error-badge:has-text("VIEW_NAVIGATION_BLOCKED")')
       assert.equal(await page.locator('iframe.sx-ext-iframe').count(), 0)
 
-      // 12. Strict CORS (origin-specific ACAO instead of *) triggers VIEW_TIMEOUT diagnostic
+      assert.equal(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.map(e => e.message).join(' | ')}`)
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('12. rejects origin-specific CORS in an opaque view and explains how to fix it', async () => {
+    const { context, page, pageErrors } = await createCleanPage()
+    try {
+      await page.clock.install()
+      await page.goto(`${harness.appOrigin}/#/extensions`)
+      await page.waitForFunction(() => Boolean(window.__SYNTAX_EXTENSIONS__))
       await page.evaluate(
         url => window.__SYNTAX_EXTENSIONS__.manager.installFromUrl(url),
         harness.extUrl('strict-cors/extension.json'),
       )
-      await page.goto(`${harness.appOrigin}/#/ext/tj.strict-cors/main`)
-      await page.waitForSelector('.sx-ext-view-banner:has-text("Access-Control-Allow-Origin: *")', {
-        timeout: 9000,
-      })
+      const [moduleRequest] = await Promise.all([
+        page.waitForRequest(harness.extUrl('strict-cors/mod.js')),
+        page.goto(`${harness.appOrigin}/#/ext/tj.strict-cors/main`),
+      ])
+      // Engines differ in how they report the rejected response. The request and the view state are portable.
+      assert.equal((await moduleRequest.allHeaders()).origin, 'null')
+      await moduleRequest.frame().waitForLoadState('load')
+      await page.clock.fastForward(5000)
+      await page.getByRole('alert').filter({ hasText: 'Access-Control-Allow-Origin: *' }).waitFor({ timeout: 3000 })
+      assert.equal(await moduleRequest.frame().locator('#status').textContent(), 'waiting-for-module')
 
       assert.equal(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.map(e => e.message).join(' | ')}`)
     } finally {

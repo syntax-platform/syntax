@@ -4,7 +4,7 @@ import http from 'node:http'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { chromium, firefox } from 'playwright-core'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '../..')
@@ -48,6 +48,17 @@ export function resolveBrowserExecutable() {
     if (fs.existsSync(p)) return p
   }
   throw new Error('No Chromium/Edge binary found. Set SYNTAX_E2E_BROWSER.')
+}
+
+export function launchE2EBrowser() {
+  const name = process.env.SYNTAX_E2E_ENGINE ?? 'chromium'
+  if (name !== 'chromium' && name !== 'firefox') throw new Error(`Unknown browser engine: ${name}`)
+  if (name === 'firefox') return firefox.launch({ headless: true })
+  const useBundled = process.env.SYNTAX_E2E_PINNED === '1'
+  return chromium.launch({
+    headless: true,
+    executablePath: useBundled ? undefined : resolveBrowserExecutable(),
+  })
 }
 
 async function waitForHttp(url, timeoutMs = 20000) {
@@ -168,11 +179,10 @@ const MUTABLE_VIEW_HTML = `<!doctype html>
 </body>
 </html>`
 
-export async function startE2EHarness({ nativeStarterDirectory, channel, previewBase } = {}) {
+export async function startE2EHarness({ nativeStarterDirectory, channel, previewBase, previewDir, courseArchive } = {}) {
   const vitePort = await getFreePort('127.0.0.1')
-  const extPort = await getFreePort('127.0.0.1')
   const appOrigin = `http://localhost:${vitePort}`
-  const extOrigin = `http://127.0.0.1:${extPort}`
+  let extOrigin
 
   let mutableMode = 'v1'
 
@@ -197,6 +207,11 @@ export async function startE2EHarness({ nativeStarterDirectory, channel, preview
       const filename = path.basename(pathname)
       res.writeHead(200, { 'Content-Type': MIME_TYPES[path.extname(filename)] })
       fs.createReadStream(path.resolve(nativeStarterDirectory, filename)).pipe(res)
+      return
+    }
+
+    if (courseArchive && pathname === '/analytic-geometry-mpm2d.syntax') {
+      res.writeHead(200, { 'Content-Type': 'application/zip' }).end(courseArchive)
       return
     }
 
@@ -239,13 +254,18 @@ export async function startE2EHarness({ nativeStarterDirectory, channel, preview
     fs.createReadStream(absPath).pipe(res)
   })
 
-  await new Promise(resolve => extServer.listen(extPort, '127.0.0.1', resolve))
+  await new Promise((resolve, reject) => {
+    extServer.once('error', reject)
+    extServer.listen(0, '127.0.0.1', resolve)
+  })
+  extOrigin = `http://127.0.0.1:${extServer.address().port}`
 
   const viteEntry = path.resolve(APP_DIR, 'node_modules/vite/bin/vite.js')
   const viteProc = spawn(
     process.execPath,
     [
       viteEntry, ...(previewBase ? ['preview', '--base', previewBase] : []),
+      ...(previewDir ? ['--outDir', previewDir] : []),
       '--host', 'localhost', '--port', String(vitePort), '--strictPort',
     ],
     {
@@ -260,18 +280,16 @@ export async function startE2EHarness({ nativeStarterDirectory, channel, preview
   viteProc.stdout?.on('data', d => { viteLog += d.toString() })
   viteProc.stderr?.on('data', d => { viteLog += d.toString() })
 
+  let browser
   try {
     await waitForHttp(appOrigin + (previewBase ?? '/'))
+    if (viteProc.exitCode !== null) throw new Error(`Vite stopped with exit code ${viteProc.exitCode}.`)
+    browser = await launchE2EBrowser()
   } catch (err) {
     viteProc.kill()
     extServer.close()
     throw new Error(`${err.message}\nVite log:\n${viteLog}`)
   }
-
-  const browser = await chromium.launch({
-    executablePath: resolveBrowserExecutable(),
-    headless: true,
-  })
 
   return {
     appOrigin,

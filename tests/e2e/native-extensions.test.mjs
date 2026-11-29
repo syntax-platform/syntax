@@ -16,7 +16,7 @@ const broken = `
   };
 `
 
-test('native host persists verified installs and quarantines interrupted startup in Chromium', async t => {
+test('native host persists verified installs and quarantines interrupted startup', async t => {
   const harness = await startE2EHarness({ channel: 'preview' })
   t.after(() => harness.close())
   const context = await harness.browser.newContext()

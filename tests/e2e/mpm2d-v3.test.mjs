@@ -1,19 +1,49 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
-import { chromium } from 'playwright-core'
-import { resolveBrowserExecutable, startE2EHarness } from './harness.mjs'
+import { promisify } from 'node:util'
+import { launchE2EBrowser, startE2EHarness } from './harness.mjs'
 
 const packagePath = process.env.SYNTAX_E2E_MPM2D
-const archiveUrl = process.env.SYNTAX_E2E_MPM2D_URL
 const liveBase = process.env.SYNTAX_E2E_LIVE_BASE
 
-async function startCourseHarness() {
-  if (!liveBase) return startE2EHarness({ channel: 'dev', previewBase: process.env.SYNTAX_E2E_PREVIEW_BASE })
-  const base = new URL(liveBase)
-  if (!base.pathname.endsWith('/')) base.pathname += '/'
-  const browser = await chromium.launch({ executablePath: resolveBrowserExecutable(), headless: true })
-  return { appBase: base.href, browser, close: () => browser.close() }
+async function startCourseHarness(t, courseArchive) {
+  if (liveBase) {
+    const base = new URL(liveBase)
+    if (!base.pathname.endsWith('/')) base.pathname += '/'
+    const browser = await launchE2EBrowser()
+    t.after(() => browser.close())
+    return { appBase: base.href, browser }
+  }
+  let previewBase = process.env.SYNTAX_E2E_PREVIEW_BASE
+  let previewDir
+  if (!previewBase && process.env.SYNTAX_E2E_BUILD_COURSE_HOST === '1') {
+    previewBase = '/syntax-dev/'
+    previewDir = await mkdtemp(join(tmpdir(), 'syntax-course-host-'))
+    const run = promisify(execFile)
+    try {
+      await run(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', previewDir], {
+        cwd: new URL('../../app/', import.meta.url),
+        env: { ...process.env, VITE_CHANNEL: 'dev', VITE_BASE: previewBase },
+      })
+    } catch (error) {
+      await rm(previewDir, { recursive: true, force: true })
+      throw new Error(`Could not build the production course host.\n${error.stderr ?? error.message}`, { cause: error })
+    }
+  }
+  let harness
+  try {
+    harness = await startE2EHarness({ channel: 'dev', previewBase, previewDir, courseArchive })
+  } finally {
+    t.after(async () => {
+      await harness?.close()
+      if (previewDir) await rm(previewDir, { recursive: true, force: true })
+    })
+  }
+  return harness
 }
 
 async function completeSlopesLesson(page, appBase) {
@@ -49,8 +79,8 @@ async function completeSlopesLesson(page, appBase) {
 
 test('the packaged MPM2D course runs with each loader, viewport, and color mode', { skip: !packagePath }, async t => {
   const bundle = await readFile(packagePath)
-  const harness = await startCourseHarness()
-  t.after(() => harness.close())
+  const harness = await startCourseHarness(t, bundle)
+  const archiveUrl = process.env.SYNTAX_E2E_MPM2D_URL ?? harness.extUrl?.('analytic-geometry-mpm2d.syntax')
 
   for (const serviceWorkers of ['allow', 'block']) {
     for (const mobile of [false, true]) {
@@ -109,6 +139,7 @@ test('the packaged MPM2D course runs with each loader, viewport, and color mode'
             await page.getByRole('toolbar', { name: 'Drawing tools' }).waitFor()
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
             if (!mobile && theme === 'dark') await completeSlopesLesson(page, harness.appBase)
+            assert.deepEqual(errors, [], 'The course must complete without uncaught browser errors')
           } catch (error) {
             const snapshot = await page?.locator('main').first().innerText({ timeout: 1000 }).catch(() => '')
             throw new Error(`${error.message}\n${errors.join('\n')}\n${snapshot ?? ''}`)

@@ -15,6 +15,7 @@ const bundle = Buffer.from(zipSync({
     import { defineMod, useService, useSyntaxTheme } from '@syntax/sdk'
     import { useState, createElement } from 'react'
     import { Button } from '@syntax/ui'
+    import { subject } from './chunks/subject.js'
     export default defineMod({
       activate(ctx) {
         ctx.registerService({ id: 'example.geometry', version: '1.0.0', api: { label: 'service online' } })
@@ -32,18 +33,21 @@ const bundle = Buffer.from(zipSync({
         await ctx.progress.set({ completed: 1, total: 2 })
       }
       return createElement('div', { className: 'v3-test' },
-        createElement('h1', null, 'V3 geometry ' + theme),
+        createElement('h1', null, subject() + ' ' + theme),
         createElement('p', { role: 'status' }, detail),
         createElement('p', null, service.api?.label),
         createElement(Button, { onClick: open }, 'Read lesson asset'))
     }
   `),
-  'chunks/detail.js': strToU8("export const label = 'lazy module'"),
+  'chunks/subject.js': strToU8("import { describe } from './describe.js'; export const name = 'geometry'; export const subject = () => describe()"),
+  'chunks/describe.js': strToU8("import { name } from './subject.js'; export const describe = () => 'V3 ' + name"),
+  'chunks/detail.js': strToU8("export { label } from './content/lesson.js'"),
+  'chunks/content/lesson.js': strToU8("export const label = 'lazy module'"),
   'assets/work.txt': strToU8('algebra'),
   'main.css': strToU8('@layer exercise { .v3-test { --v3-probe: loaded; } }'),
 }))
 
-test('upload and redirected URL install load React, styles, lazy code, and assets in both paths', async t => {
+test('upload and redirected URL install load React, styles, cyclic imports, nested lazy code, and assets', async t => {
   const harness = await startE2EHarness({ channel: 'dev' })
   t.after(() => harness.close())
   const archiveServer = createServer((req, res) => {

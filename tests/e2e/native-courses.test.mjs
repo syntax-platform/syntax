@@ -7,8 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { chromium } from 'playwright-core'
-import { resolveBrowserExecutable, startE2EHarness } from './harness.mjs'
+import { launchE2EBrowser, startE2EHarness } from './harness.mjs'
 
 const run = promisify(execFile)
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -264,7 +263,7 @@ test('V1.2 MPM2D & second-subject courses: contrast, mobile CheckBar, keyboard n
       env: { ...process.env, VITE_CHANNEL: 'dev', VITE_BASE: '/syntax-dev/', VITE_SYNTAX_UI_VERSION: '0.2.0-live-update' },
     })
 
-    const browser = await chromium.launch({ executablePath: resolveBrowserExecutable(), headless: true })
+    const browser = await launchE2EBrowser()
     t.after(() => browser.close())
     const prodCtx = await browser.newContext()
     await prodCtx.addInitScript(() => {
