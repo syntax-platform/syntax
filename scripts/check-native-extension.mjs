@@ -6,7 +6,7 @@ import {
   assertNativeEntrySize,
   NativePackageError,
   parseNativeManifest,
-} from '../src/extensions/native/manifest.ts'
+} from '../app/src/extensions/native/manifest.ts'
 
 const args = process.argv.slice(2)
 const json = args[0] === '--json'

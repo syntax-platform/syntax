@@ -34,9 +34,9 @@ function rewriteCanonicalLinks(markdown) {
     .replaceAll('](BUILD-A-TOOL.md)', '](/build-a-tool/)')
     .replaceAll('](NATIVE-AUTHORING.md)', '](/native-authoring/)')
     .replace('[Interactive course example](https://syntax-platform.github.io/syntax-dev/storybook/?path=/story/examples-starter-course-lesson--interactive-course)',
-      `[Legacy course example source](${sourceBase}/src/ui/sdk/stories/CourseExample.stories.tsx)`)
+      `[Legacy course example source](${sourceBase}/app/src/ui/sdk/stories/CourseExample.stories.tsx)`)
     .replace('[Interactive tool example](https://syntax-platform.github.io/syntax-dev/storybook/?path=/story/examples-standalone-tool--quick-notes-tool)',
-      `[Legacy tool example source](${sourceBase}/src/ui/sdk/stories/ToolExample.stories.tsx)`)
+      `[Legacy tool example source](${sourceBase}/app/src/ui/sdk/stories/ToolExample.stories.tsx)`)
     .replace(/\]\(MASTER-PLAN\.md(#[^)]+)?\)/g, (_match, fragment = '') =>
       `](${sourceBase}/docs/extensions/MASTER-PLAN.md${fragment})`)
     .replace(/\]\(\.\.\/\.\.\/([^)]+)\)/g, (_match, relPath) => `](${sourceBase}/${relPath})`)

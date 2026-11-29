@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { fetchExtensionCatalog } from '../../src/extensions/catalog.ts'
-import { checkAndApplyNativeUpdates } from '../../src/extensions/native/autoUpdater.ts'
-import { NativeHost } from '../../src/extensions/native/host.ts'
-import { NativePackageError } from '../../src/extensions/native/manifest.ts'
+import { fetchExtensionCatalog } from '../../app/src/extensions/catalog.ts'
+import { checkAndApplyNativeUpdates } from '../../app/src/extensions/native/autoUpdater.ts'
+import { NativeHost } from '../../app/src/extensions/native/host.ts'
+import { NativePackageError } from '../../app/src/extensions/native/manifest.ts'
 
 function makeHost(remotePackages) {
   const records = new Map()

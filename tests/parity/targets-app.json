@@ -1,0 +1,15 @@
+{
+  "$comment": "Screens of the current Syntax app, captured before and after a change that must not alter them (for example the monorepo move). Compare a capture of the old build with a capture of the new one.",
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ],
+  "schemes": ["light", "dark"],
+  "targets": [
+    { "name": "home", "hash": "#/", "ready": "main[aria-label=\"Home\"]" },
+    { "name": "library", "hash": "#/library", "ready": "main[aria-label=\"Library\"]" },
+    { "name": "settings", "hash": "#/settings", "ready": "main[aria-label=\"Settings\"]" },
+    { "name": "profile", "hash": "#/profile", "ready": "main[aria-label=\"Profile\"]" },
+    { "name": "extensions", "hash": "#/extensions", "ready": "main[aria-label=\"Extensions\"]" }
+  ]
+}

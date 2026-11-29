@@ -1,0 +1,45 @@
+{
+  "name": "@syntax/app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@clerk/react": "^6.19.6",
+    "@clerk/themes": "^2.4.57",
+    "@syntax/draw": "https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-draw-0.1.0.tgz",
+    "@syntax/sdk": "https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-sdk-0.1.0.tgz",
+    "@syntax/ui": "https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-ui-0.1.0.tgz",
+    "agentation": "^3.1.2",
+    "cmdk": "^1.1.1",
+    "eruda": "^3.4.3",
+    "eruda-monitor": "^1.1.2",
+    "eruda-touches": "^2.1.0",
+    "es-module-lexer": "^3.0.5",
+    "fflate": "^0.8.3",
+    "framer-motion": "12.43.0",
+    "lucide-react": "^1.80.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-error-boundary": "^6.1.6",
+    "sonner": "2.0.7",
+    "wouter": "^3.13.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "^10.6.9",
+    "@types/react": "18.3.24",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "5.0.3",
+    "storybook": "^10.6.9",
+    "typescript": "5.9.2",
+    "vite": "7.3.8"
+  }
+}

@@ -1,20 +1,20 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { useContributionStore, qualifyContributionKey } from '../../src/extensions/contributions.ts'
-import { ExtensionServiceRegistry, findServiceCycle } from '../../src/extensions/services.ts'
+import { useContributionStore, qualifyContributionKey } from '../../app/src/extensions/contributions.ts'
+import { ExtensionServiceRegistry, findServiceCycle } from '../../app/src/extensions/services.ts'
 import {
   createMemoryDocumentStore,
   exportDocumentFilename,
   MAX_DOCUMENT_BYTES,
   parseImportedDocumentJson,
-} from '../../src/extensions/documents.ts'
-import { fetchExtensionManifest, validateExtensionManifest } from '../../src/extensions/manifest.ts'
-import { rewriteWorkerRelativeImports } from '../../src/extensions/plugos/workerSandbox.ts'
-import { createInitialRuntime, isSafeMode, useExtensionStore } from '../../src/extensions/store.ts'
-import { extensionDiagnostics } from '../../src/extensions/diagnostics.ts'
-import { extractRemoteCloudPayload } from '../../src/core/cloudSchema.ts'
-import { computeActivityStats } from '../../src/core/activity.ts'
-import { fetchExtensionCatalog } from '../../src/extensions/catalog.ts'
+} from '../../app/src/extensions/documents.ts'
+import { fetchExtensionManifest, validateExtensionManifest } from '../../app/src/extensions/manifest.ts'
+import { rewriteWorkerRelativeImports } from '../../app/src/extensions/plugos/workerSandbox.ts'
+import { createInitialRuntime, isSafeMode, useExtensionStore } from '../../app/src/extensions/store.ts'
+import { extensionDiagnostics } from '../../app/src/extensions/diagnostics.ts'
+import { extractRemoteCloudPayload } from '../../app/src/core/cloudSchema.ts'
+import { computeActivityStats } from '../../app/src/core/activity.ts'
+import { fetchExtensionCatalog } from '../../app/src/extensions/catalog.ts'
 
 describe('ContributionStore ownership and cleanup', () => {
   beforeEach(() => {

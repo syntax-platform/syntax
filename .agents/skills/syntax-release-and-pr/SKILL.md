@@ -31,7 +31,7 @@ Follow these rules on every PR:
    - `security(scope):` for security hardening
    - `chore(scope):`, `docs(scope):`, `refactor(scope):`, `test(scope):` for internal work skipped from top bullets
 3. **Keep `## Problem` and `## Change` concise and user-focused** (no em dashes, no implementation noise in the first paragraph).
-4. **Always fill `## Verification`** with exact commands (`npm run build`, `npm run verify:graphs`) and observed results.
+4. **Always fill `## Verification`** with exact commands (`pnpm build`, `pnpm test:unit`, `pnpm test:parity`) and observed results.
 
 ## Triggering Releases
 

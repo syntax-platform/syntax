@@ -1,9 +1,9 @@
 <p align="center">
   <a href="https://syntax-platform.github.io/syntax/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="public/assets/syntax-pixel-banner-dark.png" />
-      <source media="(prefers-color-scheme: light)" srcset="public/assets/syntax-pixel-banner-light.png" />
-      <img alt="Syntax" src="public/assets/syntax-pixel-banner-light.png" width="100%" />
+      <source media="(prefers-color-scheme: dark)" srcset="app/public/assets/syntax-pixel-banner-dark.png" />
+      <source media="(prefers-color-scheme: light)" srcset="app/public/assets/syntax-pixel-banner-light.png" />
+      <img alt="Syntax" src="app/public/assets/syntax-pixel-banner-light.png" width="100%" />
     </picture>
   </a>
 </p>
@@ -47,15 +47,16 @@ Syntax is a browser-native workspace built around isolated mods and courses. Stu
 ```bash
 git clone https://github.com/syntax-platform/syntax.git
 cd syntax
-npm ci
-npm run dev
+pnpm install
+pnpm dev
 ```
 
-Useful scripts:
+The repository is a pnpm workspace: the website is in `app/`, the docs site in `docs-site/`, and libraries go in `packages/`. Useful scripts, all run from the root:
 
-- `npm run test:unit`: Run Node unit tests for manifest validation, semver, stores, services, and documents.
-- `npm run test:e2e`: Run the Chromium end-to-end suite against a live Vite dev server.
-- `npm run build`: Type-check (`tsc -b`) and build the production bundle.
+- `pnpm test:unit`: Run Node unit tests for manifest validation, semver, stores, services, and documents.
+- `pnpm test:e2e`: Run the Chromium end-to-end suite against a live Vite dev server.
+- `pnpm test:parity`: Check that the original app matches itself exactly (see `tests/parity/README.md`).
+- `pnpm build`: Type-check (`tsc -b`) and build the production bundle into `app/dist`.
 
 ## Contributing
 

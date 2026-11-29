@@ -203,14 +203,31 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.ref }}
 
+      - name: Detect the layout of the commit being built
+        id: layout
+        # Commits before the monorepo move are npm projects that build to dist/. Remove after S10 (DECISIONS B8).
+        run: |
+          if [ -f pnpm-workspace.yaml ]; then
+            { echo "pm=pnpm"; echo "install=pnpm install --frozen-lockfile"; echo "dist=app/dist"; } >> "$GITHUB_OUTPUT"
+          elif [ -f package.json ]; then
+            { echo "pm=npm"; echo "install=npm ci"; echo "dist=dist"; } >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Commit $(git rev-parse --short HEAD) has neither pnpm-workspace.yaml nor a root package.json, so it cannot be built. It is likely the rename-only step of the monorepo move; choose the commit after it." >&2
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        if: steps.layout.outputs.pm == 'pnpm'
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ steps.layout.outputs.pm }}
 
       - name: Install dependencies
-        run: npm ci
+        run: ${{ steps.layout.outputs.install }}
 
       - name: Build production bundle
         env:
@@ -218,7 +235,7 @@ jobs:
           VITE_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-        run: npm run build
+        run: ${{ steps.layout.outputs.pm }} run build
 
       - name: Build rolling Nightly docs
         if: needs.resolve.outputs.channel == 'nightly'
@@ -226,19 +243,26 @@ jobs:
           SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
           SYNTAX_DOCS_COMMIT: ${{ needs.resolve.outputs.ref }}
           SYNTAX_DOCS_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          PM: ${{ steps.layout.outputs.pm }}
+          DIST: ${{ steps.layout.outputs.dist }}
         run: |
-          npm --prefix docs-site ci
-          npm --prefix docs-site run build
-          mv docs-site/out dist/docs
-          printf '%s\n' "$SYNTAX_DOCS_COMMIT" > dist/docs/release-commit.txt
+          if [ "$PM" = pnpm ]; then
+            pnpm docs:build
+          else
+            npm --prefix docs-site ci
+            npm --prefix docs-site run build
+          fi
+          mv docs-site/out "$DIST/docs"
+          printf '%s\n' "$SYNTAX_DOCS_COMMIT" > "$DIST/docs/release-commit.txt"
 
       - name: Prepare static site archive
         env:
           DEPLOY_COMMIT: ${{ needs.resolve.outputs.ref }}
+          DIST: ${{ steps.layout.outputs.dist }}
         run: |
-          touch dist/.nojekyll
-          printf '%s\n' "$DEPLOY_COMMIT" > dist/release-commit.txt
-          tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C dist .
+          touch "$DIST/.nojekyll"
+          printf '%s\n' "$DEPLOY_COMMIT" > "$DIST/release-commit.txt"
+          tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C "$DIST" .
 
       - name: Upload release bundle artifact
         uses: actions/upload-artifact@v4
@@ -252,7 +276,7 @@ jobs:
         if: needs.resolve.outputs.channel == 'stable'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: ./${{ steps.layout.outputs.dist }}
 
   release:
     name: Publish GitHub Release

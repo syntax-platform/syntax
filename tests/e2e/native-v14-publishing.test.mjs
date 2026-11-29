@@ -15,8 +15,10 @@ const run = promisify(execFile)
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
 function runNpm(args, cwd) {
+  // The fixture projects are npm projects with npm lockfiles, so always use npm, even when
+  // pnpm started the tests (pnpm sets npm_execpath to itself).
   const npm = process.env.npm_execpath
-  if (npm) return run(process.execPath, [npm, ...args], { cwd })
+  if (npm && /npm-cli.c?js$/.test(npm)) return run(process.execPath, [npm, ...args], { cwd })
   if (process.platform === 'win32') {
     return run(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `npm ${args.join(' ')}`], { cwd })
   }
@@ -242,8 +244,8 @@ test('V1.4 Build a Course & Build a Tool starters, Community Hub discovery with 
   await page.getByRole('heading', { name: 'Spotting Growing Patterns (v1.2.0)' }).waitFor()
 
   // 6. Run the interactive examples from the built Storybook.
-  const sbDir = resolve(root, 'storybook-static')
-  if (!existsSync(join(sbDir, 'iframe.html'))) await runNpm(['run', 'build-storybook'], root)
+  const sbDir = resolve(root, 'app/storybook-static')
+  if (!existsSync(join(sbDir, 'iframe.html'))) await runNpm(['run', 'build-storybook'], resolve(root, 'app'))
   await t.test('Storybook course and tool examples work', async () => {
     const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' }
     const sbServer = http.createServer(async (req, res) => {

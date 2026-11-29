@@ -16,18 +16,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run test:unit
-      - run: npm run build
-      - run: npm --prefix docs-site ci
-      - run: npm --prefix docs-site run build
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:unit
+      - run: pnpm build
+      - run: pnpm docs:build
         env:
           SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
-      - run: npm run test:e2e
+      - run: pnpm test:e2e
 
   parity:
     name: Parity with the original
@@ -38,12 +38,13 @@ jobs:
         with:
           # The gate checks out the original commit (tag baseline-original) beside this one.
           fetch-depth: 0
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run test:parity -- --worktree "$RUNNER_TEMP/syntax-baseline"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:parity --worktree "$RUNNER_TEMP/syntax-baseline"
       - name: Upload the parity report
         if: failure()
         uses: actions/upload-artifact@v4

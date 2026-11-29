@@ -35,8 +35,8 @@ if (!path || positional.length !== 1) {
     for (const file of files) {
       await copyFile(new URL(file, template), join(destination, file))
     }
-    await copyFile(new URL('../src/extensions/native/api.ts', import.meta.url), join(destination, 'syntax-api.d.ts'))
-    await copyFile(new URL('../src/extensions/native/sdk-types.d.ts', import.meta.url), join(destination, 'syntax-sdk.d.ts'))
+    await copyFile(new URL('../app/src/extensions/native/api.ts', import.meta.url), join(destination, 'syntax-api.d.ts'))
+    await copyFile(new URL('../app/src/extensions/native/sdk-types.d.ts', import.meta.url), join(destination, 'syntax-sdk.d.ts'))
     const label = templateKind === 'course' ? 'native course starter' : 'native extension starter'
     console.log(`Created the ${label} in ${destination}.`)
   } catch (error) {

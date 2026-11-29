@@ -24,11 +24,25 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - id: layout
+        name: Detect the layout of the commit being built
+        # Commits before the monorepo move are npm projects that build to dist/. Remove after S10 (DECISIONS B8).
+        run: |
+          if [ -f pnpm-workspace.yaml ]; then
+            { echo "pm=pnpm"; echo "install=pnpm install --frozen-lockfile"; echo "dist=app/dist"; } >> "$GITHUB_OUTPUT"
+          elif [ -f package.json ]; then
+            { echo "pm=npm"; echo "install=npm ci"; echo "dist=dist"; } >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Commit $(git rev-parse --short HEAD) has neither pnpm-workspace.yaml nor a root package.json, so it cannot be built. It is likely the rename-only step of the monorepo move; choose the commit after it." >&2
+            exit 1
+          fi
+      - if: steps.layout.outputs.pm == 'pnpm'
+        uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+          cache: ${{ steps.layout.outputs.pm }}
+      - run: ${{ steps.layout.outputs.install }}
       - name: Resolve preview base path
         id: base
         env:
@@ -43,18 +57,19 @@ jobs:
             process.stdout.write(`${prefix}/pr-${process.env.PR_NUMBER}/`);
           ')
           echo "preview_base=$preview_base" >> "$GITHUB_OUTPUT"
-      - run: npm run build
+      - run: ${{ steps.layout.outputs.pm }} run build
         env:
           VITE_BASE: ${{ steps.base.outputs.preview_base }}
           VITE_CHANNEL: preview
           VITE_CLERK_PUBLISHABLE_KEY: ''
-      - run: printf '%s\n' "$HEAD_SHA" > dist/preview-commit.txt
+      - run: printf '%s\n' "$HEAD_SHA" > "$DIST/preview-commit.txt"
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DIST: ${{ steps.layout.outputs.dist }}
       - uses: actions/upload-artifact@v4
         with:
           name: infra-preview
-          path: dist/
+          path: ${{ steps.layout.outputs.dist }}/
           retention-days: 2
           if-no-files-found: error
 
