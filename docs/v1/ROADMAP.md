@@ -48,9 +48,9 @@ Order of work: S0 (ground truth and parity harness) first, then S0.5 (vertical s
 
 ## S0 local verification
 
-- The local `baseline-original` tag points to `eb8d86022c27327f622eb93d866711a43315e5cb`. On harness commit `896fe939985c594265b389589205028bd01f1c74`, `node tests/parity/baseline-gate.mjs --port 5193` compared 16 image pairs. Zero pixels differed and neither capture reported browser errors.
-- `npm run verify:graphs` on the original checked 335 scenes across 23 lessons with zero errors. `node --test tests/e2e/mpm2d-v3.test.mjs` on the harness branch passed all eight loader, viewport, and theme cases using the published course archive.
-- The production build and 54 unit tests passed on the harness branch. The [live Dev build](https://syntax-platform.github.io/syntax-dev/) still serves `7201b462e3a21005a3a6729a233c5464d3ba6c37`, the commit before the V1 work.
+- The local `baseline-original` tag points to `eb8d86022c27327f622eb93d866711a43315e5cb`. On harness commit `896fe939985c594265b389589205028bd01f1c74`, two runs of `node tests/parity/baseline-gate.mjs --port 5193` compared 16 image pairs each. Both runs reported zero changed pixels and zero browser errors.
+- The original built with `npm run build`. Its `npm run verify:graphs` checked 335 scenes across 23 lessons with zero errors. `node --test tests/e2e/mpm2d-v3.test.mjs` on the harness branch passed all eight loader, viewport, and theme cases using the published course archive.
+- On the harness branch, `npm run build` succeeded, `npm run test:unit` passed 54 tests, and `npm run test:e2e` passed 20 tests with the separately verified course test skipped. The [live Dev build](https://syntax-platform.github.io/syntax-dev/) still serves `7201b462e3a21005a3a6729a233c5464d3ba6c37`, the commit before the V1 work.
 - S0 remains open. Its remaining work includes interaction traces and pure-function goldens, the repository move, and verification of the resulting build on Dev.
 
 ## Block catalogue for S12
