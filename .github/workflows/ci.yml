@@ -28,3 +28,29 @@ jobs:
         env:
           SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
       - run: npm run test:e2e
+
+  parity:
+    name: Parity with the original
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The gate checks out the original commit (tag baseline-original) beside this one.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:parity -- --worktree "$RUNNER_TEMP/syntax-baseline"
+      - name: Upload the parity report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-report
+          path: |
+            .parity/**/report.json
+            .parity/**/*.png
+            .parity/**/trace-*/*.json
+          retention-days: 7
