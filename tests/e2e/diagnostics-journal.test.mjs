@@ -13,11 +13,27 @@ const NO_CLEAN_CLOSE = `
   document.addEventListener('visibilitychange', event => event.stopImmediatePropagation(), true)
 `
 
+const TIMEOUT_MS = 30_000
+
+async function withTimeout(description, operation) {
+  let timeout
+  try {
+    return await Promise.race([
+      operation,
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(`Timed out ${description}`)), TIMEOUT_MS)
+      }),
+    ])
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 async function settledSnapshot(page) {
   await page.waitForFunction(() => {
     const s = window.__syntax?.diagnostics()
     return s && s.startDecision && s.journal.current.phase === 'ready'
-  }, null, { timeout: 30_000 })
+  }, null, { timeout: TIMEOUT_MS })
   return page.evaluate(() => window.__syntax.diagnostics())
 }
 
@@ -85,6 +101,37 @@ test('a page still open in another tab is not counted as dead', async t => {
   const snapshot = await settledSnapshot(other)
   assert.ok(snapshot.journal.previous.some(s => s.id === openSnapshot.session && s.phase !== 'closed'), 'the open tab has not finished')
   assert.equal(snapshot.startDecision.failedStarts, 0, 'its lock is held, so it is another tab, not a dead start')
+  assert.equal(snapshot.startDecision.mode, 'normal')
+})
+
+test('the boot journal records a renderer crash', {
+  skip: process.env.SYNTAX_E2E_ENGINE === 'firefox' && 'Playwright has no renderer crash API for Firefox',
+}, async t => {
+  const startup = startE2EHarness()
+  t.after(() => withTimeout('closing the browser and test servers', startup.then(harness => harness.close(), () => {})))
+  const { browser, appBase } = await withTimeout('starting the browser and test servers', startup)
+  const context = await withTimeout('creating the browser context', browser.newContext())
+
+  const open = async () => {
+    const page = await withTimeout('opening a tab', context.newPage())
+    await page.goto(appBase, { waitUntil: 'load', timeout: TIMEOUT_MS })
+    const snapshot = await withTimeout('waiting for the boot journal to reach ready', settledSnapshot(page))
+    return { page, snapshot }
+  }
+
+  const first = await open()
+  assert.equal(first.snapshot.locks, 'held')
+  const session = await withTimeout('attaching to the renderer', context.newCDPSession(first.page))
+  const crashed = first.page.waitForEvent('crash', { timeout: TIMEOUT_MS })
+  // Chromium signals the crash before the command settles. Closing the browser also closes this session.
+  void session.send('Page.crash').catch(() => {})
+  await crashed
+
+  const { snapshot } = await open()
+  const dead = snapshot.journal.previous.find(entry => entry.id === first.snapshot.session)
+  assert.ok(dead, 'the crashed session is still in the journal')
+  assert.notEqual(dead.phase, 'closed', 'the crashed session never wrote closed')
+  assert.equal(snapshot.startDecision.failedStarts, 1)
   assert.equal(snapshot.startDecision.mode, 'normal')
 })
 
