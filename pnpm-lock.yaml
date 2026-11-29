@@ -35,6 +35,9 @@ importers:
       '@clerk/themes':
         specifier: ^2.4.57
         version: 2.4.57(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@syntax/api':
+        specifier: workspace:*
+        version: link:../packages/api
       '@syntax/draw':
         specifier: https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-draw-0.1.0.tgz
         version: https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-draw-0.1.0.tgz(react-dom@18.3.1(react@18.3.1))(react@18.3.1)

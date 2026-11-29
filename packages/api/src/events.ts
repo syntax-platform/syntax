@@ -53,6 +53,7 @@ export interface SyntaxEvent {
  */
 export const HOST_EVENTS = [
   'app.started',
+  'app.error.found',
   'boot.ready',
   'boot.previous-start.found',
   'safe-mode.entered',

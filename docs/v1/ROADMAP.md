@@ -7,7 +7,7 @@ The state of the work lives here. Work on the first stage that is not done; fini
 | Stage | Status | Evidence |
 |---|---|---|
 | S0. Ground truth | Done | [S0 evidence](#s0-evidence): Dev serves [`a9332ef`](https://syntax-platform.github.io/syntax-dev/) |
-| S0.5. Vertical slice (first, before widening any layer) | In progress | [Plan](plans/S0.5.md) and [contract verification](#s05-contract-verification) |
+| S0.5. Vertical slice (first, before widening any layer) | In progress | [Plan](plans/S0.5.md) and [progress](#s05-progress): pull requests 1 and 2 of 7 |
 | S1. Diagnostics spine | Not started | |
 | S2. Runtime core | Not started | |
 | S3. API ladder | Not started | |
@@ -61,11 +61,13 @@ Order of work: S0 (ground truth and parity harness) first, then S0.5 (vertical s
 - **Browser CI follow-up:** [PR #56](https://github.com/syntax-platform/syntax/pull/56) runs the full browser suite in four shards each on Firefox and Chromium, with the published MPM2D archive tested against a production Dev build in every loading path, theme, and viewport. The [first complete run](https://github.com/syntax-platform/syntax/actions/runs/46292124629) passed in 1 minute 52 seconds, compared with [2 minutes 58 seconds before the change](https://github.com/syntax-platform/syntax/actions/runs/46289227453). The parity gate still matched both traces and all 16 screenshot pairs exactly. The host update fixture now keeps the first build's hashed assets available during the swap, which addresses the intermittent `ENOENT` seen on #50.
 - **Carried forward:** the component harness (tier 3) comes with the first moved package (DECISIONS B4). Dev's docs still come from the last Nightly, because the on-demand Dev deploy keeps the deployed docs; the next Nightly rebuilds them from the new layout.
 
-## S0.5 contract verification
+## S0.5 progress
 
-The first pull request adds the extension and lesson contracts. On Windows, `pnpm typecheck` checked both packages, `pnpm test:unit` passed 67 tests including the message catalogue check, and `pnpm build` built the app. The manifest parser reports invalid required and optional fields in one pass.
+**1. Contracts** (#55, merged). The first pull request adds the extension and lesson contracts. On Windows, `pnpm typecheck` checked both packages, `pnpm test:unit` passed 67 tests including the message catalogue check, and `pnpm build` built the app. The manifest parser reports invalid required and optional fields in one pass.
 
 The first Linux CI run stopped before typechecking because Bash expanded the pnpm workspace filter. The script now quotes the filter so pnpm receives it as one argument.
+
+**2. Diagnostics spine.** `app/src/core/diagnostics/` adds the `SyntaxEvent` log (in-memory ring of 5,000, folding of repeats within 60 seconds, 100 lines per 10 seconds for each extension), info-and-above persistence in IndexedDB (7 days or 50,000 events), and the boot journal: one record per page load, a Web Lock held for the page's life, and the pure start decision from spec 03 section 5.3. `window.__syntax.diagnostics()` returns one copyable snapshot. Every key is scoped to the channel, because Stable and Dev share an origin. Checks: 11 unit tests on the log, the journal and every start-decision rule. The browser test `tests/e2e/diagnostics-journal.test.mjs` passed in Chromium and Firefox: a page that dies (closed with no clean close and no visibility change, as a kill would leave it) is found by the next start, two deaths in a row enter Safe Mode, Safe Mode lasts until the person leaves it, and a page open in another tab is not counted as dead. Nothing reacts to Safe Mode yet; the runtime (pull request 3) obeys the decision and adds Leave Safe Mode.
 
 The stage remains in progress. Its end-to-end gate requires the install and recovery paths, the original choice control, and the authoring tools on Windows, Linux, and the exact Syntax Dev build.
 
