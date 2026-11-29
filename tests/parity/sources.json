@@ -1,0 +1,15 @@
+{
+  "$comment": "Pure modules checked by goldens.mjs. 'original' is the path at baseline-original (eb8d860). When a module moves, add 'moved' with its new path; goldens.mjs --b-layout moved then evaluates the moved copy against the original. Course data always comes from the original.",
+  "modules": {
+    "mathParser": { "original": "src/mpm2d/mathParser.ts" },
+    "geometry": { "original": "src/mpm2d/graph/math.ts" },
+    "labelLayout": { "original": "src/mpm2d/graph/labelLayout.ts" },
+    "pageRules": { "original": "src/mpm2d/pageTypes.ts" },
+    "worksheet": { "original": "src/mpm2d/pen/worksheetModel.ts" },
+    "sema": { "original": "src/mpm2d/mascot/bloub/index.ts" }
+  },
+  "data": {
+    "UNIT2_LESSONS": "src/mpm2d/data/unit2Course.ts",
+    "CATCHUP_LESSONS": "src/mpm2d/data/catchupCourses.ts"
+  }
+}

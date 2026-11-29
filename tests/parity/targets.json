@@ -1,0 +1,14 @@
+{
+  "$comment": "Screens captured from the original app (tag baseline-original, commit eb8d860) and from candidates. Add targets as packages move; never remove one without a DECISIONS.md entry.",
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900 },
+    { "name": "mobile", "width": 390, "height": 844 }
+  ],
+  "schemes": ["light", "dark"],
+  "targets": [
+    { "name": "home", "hash": "#/", "ready": "main.home-page" },
+    { "name": "library", "hash": "#/library", "ready": "main.sx-library-page" },
+    { "name": "course-path", "hash": "#/course/mpm2d-analytic-geometry", "ready": "main.mpm2d-outline" },
+    { "name": "lesson-1-first-page", "hash": "#/course/mpm2d-analytic-geometry/lesson/u2-l1-slopes", "ready": ".mpm2d-lesson-shell [data-page-kind=\"explore\"]" }
+  ]
+}
