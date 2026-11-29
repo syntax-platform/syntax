@@ -1,6 +1,6 @@
 // Compares two capture folders image by image.
 //
-//   node tests/parity/compare.mjs --a .parity/baseline --b .parity/candidate [--max-pixels 0] [--diff .parity/diff]
+//   node tests/parity/compare.mjs --a .parity/baseline --b .parity/candidate [--max-pixels 0] [--diff .parity/diff] [--partial]
 //
 // Exit 0 when every image pair differs by at most --max-pixels pixels and both folders hold the
 // same set of images; exit 1 otherwise. Prints one JSON summary line and writes report.json and
@@ -16,11 +16,12 @@ const { values: args } = parseArgs({
     a: { type: 'string' },
     b: { type: 'string' },
     'max-pixels': { type: 'string', default: '0' },
+    partial: { type: 'boolean', default: false },
     diff: { type: 'string' },
   },
 })
 if (!args.a || !args.b) {
-  console.error('Usage: node tests/parity/compare.mjs --a <folder> --b <folder> [--max-pixels 0] [--diff <folder>]')
+  console.error('Usage: node tests/parity/compare.mjs --a <folder> --b <folder> [--max-pixels 0] [--diff <folder>] [--partial]')
   process.exit(2)
 }
 const maxPixels = Number(args['max-pixels'])
@@ -33,7 +34,9 @@ fs.mkdirSync(diffDir, { recursive: true })
 const pngs = dir => {
   const manifest = path.join(dir, 'capture.json')
   if (!fs.existsSync(manifest)) throw new Error(`${dir} has no capture.json, so its capture did not finish.`)
-  const listed = new Set(JSON.parse(fs.readFileSync(manifest, 'utf8')).results.map(r => r.file))
+  const capture = JSON.parse(fs.readFileSync(manifest, 'utf8'))
+  if (capture.complete !== true && !args.partial) throw new Error(`${dir} is a partial capture (made with --only). Pass --partial to compare partial captures on purpose.`)
+  const listed = new Set(capture.results.map(r => r.file))
   const onDisk = new Set(fs.readdirSync(dir).filter(f => f.endsWith('.png')))
   const extra = [...onDisk].filter(f => !listed.has(f))
   const missing = [...listed].filter(f => !onDisk.has(f))

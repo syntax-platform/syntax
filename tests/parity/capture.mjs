@@ -90,5 +90,6 @@ try {
 } finally {
   await browser.close()
 }
-fs.writeFileSync(path.join(args.out, 'capture.json'), JSON.stringify({ url: args.url, results }, null, 2))
+// complete is false when --only limited the capture, so a comparison cannot mistake it for a full one.
+fs.writeFileSync(path.join(args.out, 'capture.json'), JSON.stringify({ url: args.url, complete: !args.only, results }, null, 2))
 console.log(JSON.stringify({ event: 'parity.capture.done', out: args.out, images: results.length, pageErrors: results.reduce((n, r) => n + r.errors.length, 0) }))
