@@ -119,10 +119,12 @@ test('V1.2 MPM2D & second-subject courses: contrast, mobile CheckBar, keyboard n
   // 1. Install both courses (triggers v1->v2 IndexedDB upgrade cleanly while preserving v1 data!)
   await page.goto(`${harness.appOrigin}/syntax-dev/#/extensions`)
   const native = page.getByRole('region', { name: 'Native extensions' })
-  for (const url of [mpm2dUrl, binaryUrl]) {
+  for (const [url, id] of [[mpm2dUrl, mpm2d.manifest.id], [binaryUrl, binary.manifest.id]]) {
     await native.getByRole('textbox', { name: 'Native manifest URL' }).fill(url)
     await native.getByRole('button', { name: 'Review native package' }).click()
     await native.getByRole('button', { name: 'Install native package' }).click()
+    // Wait for the Library list to include this install before opening a course.
+    await native.locator(`[data-native-install-success="${id}"]`).waitFor()
   }
 
   // Verify v1 data survived the v1 -> v2 upgrade and appears in Profile's Saved Course Data!
