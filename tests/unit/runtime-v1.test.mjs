@@ -18,7 +18,7 @@ function syntaxFile(files) {
     const data = typeof content === 'string' ? strToU8(content) : content
     entries[path] = [data, { level: /\.(png|mp4)$/.test(path) ? 0 : 6 }]
   }
-  return new Blob([zipSync(entries)])
+  return new Blob([zipSync(entries, { mtime: new Date(1980, 0, 1) })])
 }
 
 const base = { 'syntax.json': JSON.stringify(manifest), 'main.js': 'export default { activate() {} }' }

@@ -154,7 +154,12 @@ export interface Journal {
   phase(next: Exclude<SessionPhase, 'booting'>): void
   hidden(value: boolean): void
   step<T>(step: Omit<JournalStep, 'at'>, run: () => T): T
-  stepAsync<T>(step: Omit<JournalStep, 'at'>, run: () => Promise<T>): Promise<T>
+  /**
+   * Brackets async work. By default the step clears after the first macrotask, because only the
+   * synchronous part can freeze the page. With hold, it stays until the work settles: module
+   * evaluation starts later than the import() call that asks for it.
+   */
+  stepAsync<T>(step: Omit<JournalStep, 'at'>, run: () => Promise<T>, options?: { hold?: boolean }): Promise<T>
   screen(value: SessionEntry['screen'] | undefined): void
   markTurnedOff(extensionId: string): void
   markExitSafeMode(): void
@@ -300,11 +305,11 @@ export function createJournal(options: JournalOptions): Journal {
         }
       }
     },
-    async stepAsync(step, run) {
+    async stepAsync(step, run, stepOptions) {
       const full: JournalStep = { ...step, at: now() }
       entry = { ...entry, step: full }
       write()
-      clearStepSoon(full)
+      if (!stepOptions?.hold) clearStepSoon(full)
       try {
         return await run()
       } finally {

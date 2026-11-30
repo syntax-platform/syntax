@@ -3888,3 +3888,15 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* Safe Mode banner (V1 runtime). */
+.sx-safe-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 24px;
+  border-bottom: 1px solid currentColor;
+}
+.sx-safe-mode p { margin: 0; }

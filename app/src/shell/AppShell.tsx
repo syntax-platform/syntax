@@ -1,3 +1,6 @@
+import { startDiagnostics } from '../core/diagnostics'
+import { ExtensionScreen } from '../extensions/v1/ExtensionScreen'
+import { SafeModeBanner } from '../extensions/v1/SafeModeBanner'
 import '@syntax/ui/styles.css'
 import { STANDARD_SLOTS, SyntaxSlot } from '@syntax/sdk'
 import { bootMods, setModNavigator } from '../extensions/mods/host'
@@ -179,9 +182,13 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
   useEffect(() => {
     recordActivity('visit', 1)
     const safeMode = isSafeMode()
-    void extensionManager.boot({ safeMode })
-    void bootNativeDev(safeMode)
-    void bootMods(safeMode)
+    // Every runtime obeys the same start decision, so Safe Mode really pauses every extension.
+    void startDiagnostics().decision.then(decision => {
+      const paused = safeMode || decision.mode !== 'normal'
+      void extensionManager.boot({ safeMode: paused })
+      void bootNativeDev(paused)
+      void bootMods(paused)
+    })
     const cleanLoc = location.split('?')[0] || '/'
     if (safeMode && cleanLoc === '/') {
       setLocation('/extensions', { replace: true })
@@ -307,8 +314,12 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
         onPokeSema={() => emitSound('lightweight-choice')}
       />
 
+      <SafeModeBanner />
       <SyntaxSlot name={STANDARD_SLOTS.SHELL_HEADER_ACTIONS} />
       <Switch>
+        <Route path="/x/:extensionId/*?">
+          {params => <ExtensionScreen extensionId={params.extensionId ?? ''} path={params['*'] ?? ''} onLeave={() => navigate('/library')} />}
+        </Route>
         <Route path="/">
           <SyntaxErrorBoundary scope="page:home" onExitScope={() => navigate('/library')}>
             <HomePage

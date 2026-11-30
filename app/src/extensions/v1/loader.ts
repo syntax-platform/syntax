@@ -154,8 +154,8 @@ export async function prepareModuleGraph(input: {
       for (const item of [...imports].reverse()) {
         if (item.type === 'import-meta') continue
         if (item.type === 'dynamic') {
-          // Dynamic import(): route through the host resolver with the importing file's URL.
-          source = `${source.slice(0, item.importStart)}globalThis[Symbol.for("syntax.extension.import")](import.meta.url, ${source.slice(item.dynamicStart)}`
+          // Dynamic import(): route through the host resolver. dynamicStart is the opening bracket.
+          source = `${source.slice(0, item.importStart)}globalThis[Symbol.for("syntax.extension.import")](import.meta.url, ${source.slice(item.dynamicStart + 1)}`
           continue
         }
         const name = item.specifier

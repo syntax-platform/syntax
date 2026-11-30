@@ -31,14 +31,20 @@ export interface Diagnostics {
   readonly log: EventLog
   readonly journal: Journal
   readonly decision: Promise<StartDecision>
-  /** The shell has painted and every activation has settled or been marked slow. */
+  /** Keeps the start from counting as ready until this settles (activations settled or marked slow). */
+  holdReady(work: Promise<unknown>): void
+  /** Names the extension that owns a stack trace. Set by the extension runtime. */
+  setAttribution(ownerOfStack: (stack: string | undefined) => string | undefined): void
+  /** The shell has painted. The start is ready once held work has settled too. */
   markReady(): void
   snapshot(): DiagnosticsSnapshot
 }
 
 declare global {
   interface Window {
-    __syntax?: { diagnostics(): DiagnosticsSnapshot }
+    /** True when index.html is showing the static recovery page. */
+    __syntaxRecovery?: boolean
+    __syntax?: { diagnostics(): DiagnosticsSnapshot; extensions?: Record<string, (...args: never[]) => unknown> }
   }
 }
 
@@ -161,24 +167,38 @@ export function startDiagnostics(): Diagnostics {
     if (phaseBeforeHide) journal.phase(phaseBeforeHide)
     navigator.locks?.request(lockName(session), { ifAvailable: true }, lock => (lock ? new Promise<void>(() => {}) : undefined)).catch(() => {})
   })
+  let ownerOfStack: (stack: string | undefined) => string | undefined = () => undefined
+  const ownedCause = (error: unknown) => {
+    const cause = causeOf(error)
+    const extensionId = ownerOfStack(cause.stack)
+    return extensionId ? { ...cause, owner: { extensionId, confidence: 'certain' as const } } : cause
+  }
   window.addEventListener('error', event => {
-    log.emit({ level: 'error', event: 'app.error.found', code: 'APP_UNCAUGHT_ERROR', cause: causeOf(event.error ?? event.message), hint: diagnostic('APP_UNCAUGHT_ERROR').hint })
+    log.emit({ level: 'error', event: 'app.error.found', code: 'APP_UNCAUGHT_ERROR', cause: ownedCause(event.error ?? event.message), hint: diagnostic('APP_UNCAUGHT_ERROR').hint })
   })
   window.addEventListener('unhandledrejection', event => {
-    log.emit({ level: 'error', event: 'app.error.found', code: 'APP_UNCAUGHT_ERROR', cause: causeOf(event.reason), hint: diagnostic('APP_UNCAUGHT_ERROR').hint, data: { kind: 'unhandled-rejection' } })
+    log.emit({ level: 'error', event: 'app.error.found', code: 'APP_UNCAUGHT_ERROR', cause: ownedCause(event.reason), hint: diagnostic('APP_UNCAUGHT_ERROR').hint, data: { kind: 'unhandled-rejection' } })
   })
 
   log.emit({ level: 'info', event: 'app.started', phase: 'boot', data: { channel: channelStatePrefix || 'stable' } })
 
   let ready = false
+  const held: Promise<unknown>[] = []
   started = {
     log,
     journal,
     decision,
+    holdReady(work) {
+      held.push(work)
+    },
+    setAttribution(find) {
+      ownerOfStack = find
+    },
     markReady() {
       if (ready) return
       ready = true
-      void decision.then(() => {
+      void decision.then(() => Promise.allSettled(held)).then(() => {
+        if (journal.current.phase !== 'booting') return
         journal.phase('ready')
         log.emit({ level: 'info', event: 'boot.ready', phase: 'boot', durationMs: performance.now() })
         setTimeout(() => {

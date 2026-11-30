@@ -163,72 +163,73 @@ export function createRuntime(options: {
     log.emit({ level: 'info', event: 'extension.deactivate.succeeded', phase: 'deactivate', extensionId: id })
   }
 
+  /**
+   * Starts one extension. Resolves when it is active, has failed, or has taken 10 seconds; a slow
+   * start never holds up the others (spec 01 section 7.3) and finishes or fails whenever it settles.
+   */
   const activate = async (record: InstallRecord) => {
     const id = record.id
+    const startedAt = performance.now()
+    const scope = new Scope(id)
+    const step = { kind: 'activate' as const, extensionId: id, version: record.manifest.version, buildHash: record.revision }
     setStatus(id, { state: 'activating' })
-    const started = performance.now()
-    await diagnostics.journal.stepAsync({ kind: 'activate', extensionId: id, version: record.manifest.version, buildHash: record.revision }, async () => {
-      const scope = new Scope(id)
-      let graph: ModuleGraph
-      try {
-        graph = await prepareModuleGraph({ owner: id, files: await storage.files(record), host })
-      } catch (error) {
-        await scope.dispose()
-        if (error instanceof LoadError) return fail(record, error.code, error, 'load', error.values)
-        return fail(record, 'EXT_EVALUATE_THREW', error, 'load')
-      }
-      const run: Running = { scope, graph }
-      if (graph.stylesheet !== undefined) {
-        const style = document.createElement('style')
-        style.dataset.syntaxExtension = id
-        style.textContent = graph.stylesheet
-        document.head.append(style)
-        run.style = style
-      }
-      running.set(id, run)
+
+    const graph = await storage.files(record)
+      .then(files => prepareModuleGraph({ owner: id, files, host }))
+      .catch((error: unknown) => {
+        if (error instanceof LoadError) fail(record, error.code, error, 'load', error.values)
+        else fail(record, 'STORAGE_UNAVAILABLE', error, 'load')
+        return undefined
+      })
+    if (!graph) return
+
+    const run: Running = { scope, graph }
+    if (graph.stylesheet !== undefined) {
+      run.style = document.createElement('style')
+      run.style.dataset.syntaxExtension = id
+      run.style.textContent = graph.stylesheet
+      document.head.append(run.style)
+    }
+    running.set(id, run)
+    const current = () => running.get(id) === run
+    const giveUp = async (code: MessageCode, error: unknown, phase: 'evaluate' | 'activate') => {
+      if (!current()) return
+      await stop(id)
+      fail(record, code, error, phase)
+    }
+
+    // The journal step covers exactly the moments this extension's code can freeze the page:
+    // evaluating its modules, then the synchronous part of activate().
+    const work = (async () => {
       let definition: ExtensionDefinition | undefined
       try {
-        const module = await graph.import()
-        definition = module.default as ExtensionDefinition | undefined
+        definition = (await diagnostics.journal.stepAsync(step, () => graph.import(), { hold: true })).default as ExtensionDefinition | undefined
       } catch (error) {
-        await stop(id)
-        return fail(record, 'EXT_EVALUATE_THREW', error, 'evaluate')
+        return giveUp('EXT_EVALUATE_THREW', error, 'evaluate')
       }
-      if (!definition || typeof definition.activate !== 'function') {
-        await stop(id)
-        return fail(record, 'EXT_NO_DEFAULT_EXPORT', new Error('main.js has no default export with activate().'), 'evaluate')
+      if (!current()) return
+      if (typeof definition?.activate !== 'function') {
+        return giveUp('EXT_NO_DEFAULT_EXPORT', new Error('main.js has no default export with activate().'), 'evaluate')
       }
-      const succeed = () => {
-        if (running.get(id) !== run) return
-        setStatus(id, { state: 'active', since: Date.now() })
-        log.emit({ level: 'info', event: 'extension.activate.succeeded', phase: 'activate', extensionId: id, extensionVersion: record.manifest.version, durationMs: performance.now() - started })
-      }
-      const failActivate = async (error: unknown) => {
-        if (running.get(id) !== run) return
-        await stop(id)
-        fail(record, 'EXT_START_THREW', error, 'activate')
-      }
-      let result: Promise<unknown>
+      const ready = definition
       try {
-        result = Promise.resolve(definition.activate(makeContext(record, scope, graph)))
+        await diagnostics.journal.step(step, () => ready.activate(makeContext(record, scope, graph)))
       } catch (error) {
-        return failActivate(error)
+        return giveUp('EXT_START_THREW', error, 'activate')
       }
-      // A slow activate does not hold up the others (spec 01 section 7.3): after 10 seconds it is
-      // marked slow, the queue moves on, and it becomes active or fails whenever it settles.
-      let slowTimer: ReturnType<typeof setTimeout> | undefined
-      const slow = new Promise<'slow'>(resolve => { slowTimer = setTimeout(() => resolve('slow'), ACTIVATE_SLOW_MS) })
-      const outcome = await Promise.race([result.then(() => 'done' as const, error => ({ error })), slow])
-      clearTimeout(slowTimer)
-      if (outcome === 'slow') {
-        setStatus(id, { state: 'activating', slow: true })
-        log.emit({ level: 'warn', event: 'extension.activate.slow', phase: 'activate', extensionId: id, code: 'EXT_START_SLOW', data: { seconds: ACTIVATE_SLOW_MS / 1000 } })
-        result.then(succeed, error => serial(() => failActivate(error)))
-        return
-      }
-      if (outcome !== 'done') return failActivate(outcome.error)
-      succeed()
-    })
+      if (!current()) return
+      setStatus(id, { state: 'active', since: Date.now() })
+      log.emit({ level: 'info', event: 'extension.activate.succeeded', phase: 'activate', extensionId: id, extensionVersion: record.manifest.version, durationMs: performance.now() - startedAt })
+    })()
+
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const slow = new Promise<'slow'>(resolve => { timer = setTimeout(() => resolve('slow'), ACTIVATE_SLOW_MS) })
+    const outcome = await Promise.race([work, slow])
+    clearTimeout(timer)
+    if (outcome === 'slow' && current()) {
+      setStatus(id, { state: 'activating', slow: true })
+      log.emit({ level: 'warn', event: 'extension.activate.slow', phase: 'activate', extensionId: id, code: 'EXT_START_SLOW', hint: formatMessage(messages.EXT_START_SLOW.hint, { seconds: ACTIVATE_SLOW_MS / 1000 }), data: { seconds: ACTIVATE_SLOW_MS / 1000 } })
+    }
   }
 
   return {

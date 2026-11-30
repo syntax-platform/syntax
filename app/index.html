@@ -39,6 +39,36 @@
   </head>
   <body>
     <div id="root"></div>
+    <main id="syntax-recovery" hidden style="max-width: 36rem; margin: 10vh auto; padding: 0 16px; font: 16px/1.5 system-ui, sans-serif">
+      <h1>Syntax recovery</h1>
+      <p>This page works even when Syntax cannot start. Your progress is safe.</p>
+      <p><button type="button" id="syntax-recovery-safe">Start in Safe Mode</button> pauses every extension.</p>
+      <p><button type="button" id="syntax-recovery-normal">Start normally</button></p>
+    </main>
+    <script>
+      // Static recovery (spec 03 section 4.6): no bundle, no storage needed. The app is not loaded here.
+      ;(function () {
+        function go(safe) {
+          var url = new URL(window.location.href)
+          url.searchParams.delete('safe')
+          url.searchParams.delete('safeMode')
+          if (safe) url.searchParams.set('safeMode', '1')
+          url.hash = '#/library'
+          window.location.replace(url.href)
+          if (url.search === window.location.search) window.location.reload()
+        }
+        function check() {
+          if (window.location.hash.indexOf('#/recovery') !== 0) return false
+          document.getElementById('root').hidden = true
+          document.getElementById('syntax-recovery').hidden = false
+          return true
+        }
+        document.getElementById('syntax-recovery-safe').onclick = function () { go(true) }
+        document.getElementById('syntax-recovery-normal').onclick = function () { go(false) }
+        window.__syntaxRecovery = check()
+        window.addEventListener('hashchange', function () { if (check() && !window.__syntaxRecovery) window.location.reload() })
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
