@@ -49,16 +49,18 @@ async function load(root, entries) {
 const LAYOUTS = ['original', 'moved']
 
 // Resolves where each module is loaded from and says so, so a moved check can never quietly
-// test the original files instead.
-function modulePaths(root, layout) {
+// test the original files instead. In the moved layout, a module that has not moved yet comes
+// from the original checkout (originalRoot): the candidate repository no longer contains it.
+function modulePaths(root, layout, originalRoot) {
   if (!LAYOUTS.includes(layout)) throw new Error(`Unknown layout "${layout}". Use one of: ${LAYOUTS.join(', ')}.`)
   const out = {}
   for (const [name, entry] of Object.entries(sources.modules)) {
     const moved = layout === 'moved' && Boolean(entry.moved)
     const rel = moved ? entry.moved : entry.original
-    if (!fs.existsSync(path.join(root, rel))) throw new Error(`Module "${name}" is missing at ${path.join(root, rel)}.`)
-    log('parity.goldens.module', { root, layout, module: name, path: rel, moved })
-    out[name] = rel
+    const from = layout === 'moved' && !moved ? originalRoot : root
+    if (!fs.existsSync(path.join(from, rel))) throw new Error(`Module "${name}" is missing at ${path.join(from, rel)}.`)
+    log('parity.goldens.module', { root: from, layout, module: name, path: rel, moved })
+    out[name] = { root: from, rel }
   }
   if (layout === 'moved' && !Object.values(sources.modules).some(entry => entry.moved)) {
     throw new Error('--b-layout moved was given, but no module in sources.json has a "moved" path yet.')
@@ -70,7 +72,14 @@ function modulePaths(root, layout) {
 async function evaluate() {
   const root = path.resolve(args.evaluate)
   const data = await load(path.resolve(args.data), sources.data)
-  const mods = await load(root, modulePaths(root, args.layout))
+  // Bundle per root: moved modules from the candidate, the rest from the original.
+  const byRoot = new Map()
+  for (const [name, { root: from, rel }] of Object.entries(modulePaths(root, args.layout, path.resolve(args.data)))) {
+    if (!byRoot.has(from)) byRoot.set(from, {})
+    byRoot.get(from)[name] = rel
+  }
+  const mods = {}
+  for (const [from, entries] of byRoot) Object.assign(mods, await load(from, entries))
   const corpus = buildCorpus(Object.fromEntries(Object.keys(sources.data).map(k => [k, data[k][k]])))
   const results = {}
   for (const [suite, run] of Object.entries(SUITES)) {

@@ -21,7 +21,7 @@ CI passes `--parallel` to evaluate golden outputs and record both fixed-clock tr
 | Behavior traces | `trace.mjs`, `fixed-clock.js` | Opens the app on a clock that starts at zero and only moves when the test says so, drives a fixed pointer script, and after each scripted step records the drawn markup and the page text being traced. Playwright's built-in clock is not used, because it starts each page at a slightly different time. It covers Sema on Home (idle, cursor follow, poke) and a drag of the lesson 1 graph handle (fast flick, slow crawl, reversal, release). This catches tuning changes that screenshots miss. |
 | Page screenshots | `capture.mjs`, `compare.mjs` | Home, Library, the Analytic Geometry outline, and the first lesson page in light and dark, at desktop and mobile widths. Each screen starts with fresh storage, the reduced-motion Home artwork, and a paused clock. The route, screen, and theme are checked before saving. A pass requires zero changed pixels. |
 
-`sources.json` lists the modules the golden check loads. When a module moves, add its new path as `moved` and compare the moved copy against the original:
+`sources.json` lists the modules the golden check loads. When a module moves, add its new path as `moved` and compare the moved copy against the original. In the moved layout, modules that have not moved yet load from the original checkout, so only moved modules come from this repository. Every module's source is logged as a `parity.goldens.module` line:
 
 ```sh
 node tests/parity/goldens.mjs --a ../syntax-baseline --b . --b-layout moved
