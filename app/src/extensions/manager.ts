@@ -736,6 +736,9 @@ export class ExtensionManager {
                 if (latestStore.safeMode) return
                 const current = latestStore.records.find(r => r.id === rec.id)
                 if (!current || !current.enabled) return
+                const live = this.active.get(rec.id)
+                if (latestStore.runtime[rec.id]?.status === 'active' && live?.manifest.version === current.manifest.version
+                  && live.assets.manifestUrl === current.manifestUrl && JSON.stringify(live.manifest) === JSON.stringify(current.manifest)) return
                 try {
                   const assets = resolveExtensionAssets(current.manifestUrl, current.manifest)
                   await this.stageAndActivate(current.manifest, assets)

@@ -710,6 +710,15 @@ describe('Syntax Extensions v1 end-to-end acceptance suite', () => {
         ],
       )
 
+      const activation = await page.evaluate(async () => {
+        const { manager } = window.__SYNTAX_EXTENSIONS__
+        const before = manager.getActiveActivationId('tj.storyboard')
+        await manager.boot({ force: true })
+        return [before, manager.getActiveActivationId('tj.storyboard')]
+      })
+      assert.ok(activation[0])
+      assert.equal(activation[1], activation[0], 'boot keeps the already active revision')
+
       // Edit string, boolean, and number settings via the Extensions UI drawer
       await page.click('[data-extension-id="tj.storyboard"] button:has-text("Settings")')
       await page.waitForSelector('[data-extension-settings-panel="tj.storyboard"]')
@@ -756,6 +765,8 @@ describe('Syntax Extensions v1 end-to-end acceptance suite', () => {
       await page.goto(`${harness.appOrigin}/#/ext/tj.view-only/pad`)
       await page.waitForSelector('[data-extension-id="tj.view-only"][data-view-id="pad"][data-view-ready="true"]')
       const voFrame = page.frameLocator('iframe.sx-ext-iframe').first()
+      await page.waitForFunction(() => window.__SYNTAX_EXTENSIONS__.store.getState().booted)
+      await voFrame.locator('#vo-status:text-is("ready")').waitFor()
       await voFrame.locator('#vo-create').click()
       await voFrame.locator('#vo-status:has-text("created:")').waitFor()
 
