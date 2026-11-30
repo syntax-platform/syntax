@@ -101,3 +101,19 @@ test('a scope undoes children first, then cleanups in reverse, and reports failu
   assert.throws(() => scope.add(() => {}), /has stopped/)
   assert.deepEqual(await scope.dispose(), [], 'disposing twice is harmless')
 })
+
+test('ZIP rejects damaged stored and deflated members and trailing bytes', async () => {
+  const file = syntaxFile({ 'asset.png': 'stored bytes', 'main.js': 'deflated bytes'.repeat(100) })
+  const entries = await readZipEntries(file)
+  for (const entry of entries) {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const view = new DataView(bytes.buffer)
+    const directory = view.getUint32(bytes.length - 6, true)
+    const central = entry.path === 'asset.png' ? directory : directory + 46 + 'asset.png'.length
+    view.setUint32(central + 16, view.getUint32(central + 16, true) ^ 1, true)
+    const corrupt = new Blob([bytes])
+    const candidate = (await readZipEntries(corrupt)).find(value => value.path === entry.path)
+    await assert.rejects(readZipEntry(corrupt, candidate), { reason: 'corrupt' })
+  }
+  await assert.rejects(readZipEntries(new Blob([file, 'trailing'])), { reason: 'not-zip' })
+})

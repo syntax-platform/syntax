@@ -17,6 +17,8 @@ export interface ZipEntry {
   method: 0 | 8
   compressedSize: number
   size: number
+  crc: number
+  dataEnd: number
   /** Offset of the local file header. */
   offset: number
 }
@@ -40,7 +42,7 @@ export async function readZipEntries(file: Blob): Promise<ZipEntry[]> {
   const tail = await bytes(file, tailStart, file.size)
   let eocd = -1
   for (let i = tail.byteLength - 22; i >= 0; i--) {
-    if (tail.getUint32(i, true) === EOCD) {
+    if (tail.getUint32(i, true) === EOCD && i + 22 + tail.getUint16(i + 20, true) === tail.byteLength) {
       eocd = i
       break
     }
@@ -50,16 +52,22 @@ export async function readZipEntries(file: Blob): Promise<ZipEntry[]> {
   let dirSize = tail.getUint32(eocd + 12, true)
   let dirOffset = tail.getUint32(eocd + 16, true)
 
+  let directoryEnd = tailStart + eocd
+
   // ZIP64: the classic fields are saturated and a locator sits just before the record.
   if ((count === 0xffff || dirOffset === 0xffffffff) && eocd >= 20 && tail.getUint32(eocd - 20, true) === ZIP64_LOCATOR) {
     const zip64Offset = Number(tail.getBigUint64(eocd - 20 + 8, true))
+    directoryEnd = zip64Offset
+    if (!Number.isSafeInteger(zip64Offset) || zip64Offset + 56 > tailStart + eocd - 20) {
+      throw new ZipError('The ZIP64 directory record is damaged.', 'corrupt')
+    }
     const record = await bytes(file, zip64Offset, zip64Offset + 56)
     if (record.getUint32(0, true) !== ZIP64_EOCD) throw new ZipError('The ZIP64 directory record is damaged.', 'corrupt')
     count = Number(record.getBigUint64(32, true))
     dirSize = Number(record.getBigUint64(40, true))
     dirOffset = Number(record.getBigUint64(48, true))
   }
-  if (dirOffset + dirSize > file.size) throw new ZipError('The ZIP directory points past the end of the file.', 'corrupt')
+  if (!Number.isSafeInteger(dirOffset + dirSize) || !Number.isSafeInteger(count) || dirOffset + dirSize > directoryEnd) throw new ZipError('The ZIP directory points past the end of the file.', 'corrupt')
 
   const dir = await bytes(file, dirOffset, dirOffset + dirSize)
   const decoder = new TextDecoder('utf-8', { fatal: false })
@@ -69,12 +77,14 @@ export async function readZipEntries(file: Blob): Promise<ZipEntry[]> {
     if (at + 46 > dir.byteLength || dir.getUint32(at, true) !== CENTRAL) throw new ZipError('The ZIP directory is damaged.', 'corrupt')
     const flags = dir.getUint16(at + 8, true)
     const method = dir.getUint16(at + 10, true)
+    const crc = dir.getUint32(at + 16, true)
     let compressedSize = dir.getUint32(at + 20, true)
     let size = dir.getUint32(at + 24, true)
     const nameLength = dir.getUint16(at + 28, true)
     const extraLength = dir.getUint16(at + 30, true)
     const commentLength = dir.getUint16(at + 32, true)
     let offset = dir.getUint32(at + 42, true)
+    if (at + 46 + nameLength + extraLength + commentLength > dir.byteLength) throw new ZipError('The ZIP directory is damaged.', 'corrupt')
     const path = decoder.decode(new Uint8Array(dir.buffer, dir.byteOffset + at + 46, nameLength))
     // ZIP64 sizes and offset live in the extra field when the classic ones are saturated.
     let extra = at + 46 + nameLength
@@ -82,7 +92,10 @@ export async function readZipEntries(file: Blob): Promise<ZipEntry[]> {
     while (extra + 4 <= extraEnd) {
       const id = dir.getUint16(extra, true)
       const length = dir.getUint16(extra + 2, true)
+      if (extra + 4 + length > extraEnd) throw new ZipError('The ZIP directory is damaged.', 'corrupt')
       if (id === 0x0001) {
+        const needed = [size, compressedSize, offset].filter(value => value === 0xffffffff).length * 8
+        if (length < needed) throw new ZipError('The ZIP64 directory record is damaged.', 'corrupt')
         let field = extra + 4
         if (size === 0xffffffff) { size = Number(dir.getBigUint64(field, true)); field += 8 }
         if (compressedSize === 0xffffffff) { compressedSize = Number(dir.getBigUint64(field, true)); field += 8 }
@@ -94,19 +107,52 @@ export async function readZipEntries(file: Blob): Promise<ZipEntry[]> {
     if (flags & 0x1) throw new ZipError(`"${path}" is encrypted.`, 'unsupported')
     if (path.endsWith('/')) continue
     if (method !== 0 && method !== 8) throw new ZipError(`"${path}" uses an unsupported compression method (${method}).`, 'unsupported')
-    entries.push({ path, method, compressedSize, size, offset })
+    if (!Number.isSafeInteger(size) || !Number.isSafeInteger(offset + 30 + compressedSize) || offset + 30 + compressedSize > dirOffset) {
+      throw new ZipError(`The ZIP member "${path}" is outside the file data.`, 'corrupt')
+    }
+    entries.push({ path, method, compressedSize, size, offset, crc, dataEnd: dirOffset })
   }
   return entries
+}
+
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, byte) => {
+  for (let bit = 0; bit < 8; bit++) byte = (byte >>> 1) ^ (byte & 1 ? 0xedb88320 : 0)
+  return byte
+})
+
+async function crc32(blob: Blob): Promise<number> {
+  const reader = blob.stream().getReader()
+  let crc = 0xffffffff
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return (crc ^ 0xffffffff) >>> 0
+      for (const byte of value) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ byte) & 0xff]
+    }
+  } finally {
+    reader.releaseLock()
+  }
 }
 
 /** The entry's contents as a Blob: a slice for stored entries, inflated for deflated ones. */
 export async function readZipEntry(file: Blob, entry: ZipEntry, type = ''): Promise<Blob> {
   const header = await bytes(file, entry.offset, entry.offset + 30)
-  if (header.getUint32(0, true) !== LOCAL) throw new ZipError(`The local header of "${entry.path}" is damaged.`, 'corrupt')
+  if (header.byteLength !== 30 || header.getUint32(0, true) !== LOCAL || header.getUint16(8, true) !== entry.method) {
+    throw new ZipError(`The local header of "${entry.path}" is damaged.`, 'corrupt')
+  }
   const start = entry.offset + 30 + header.getUint16(26, true) + header.getUint16(28, true)
-  const raw = file.slice(start, start + entry.compressedSize, entry.method === 0 ? type : '')
-  if (entry.method === 0) return raw
-  const inflated = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()
-  if (inflated.size !== entry.size) throw new ZipError(`"${entry.path}" did not unpack to its recorded size.`, 'corrupt')
-  return type ? new Blob([inflated], { type }) : inflated
+  const end = start + entry.compressedSize
+  if (end > entry.dataEnd || end > file.size) throw new ZipError(`The ZIP member "${entry.path}" is outside the file data.`, 'corrupt')
+  const raw = file.slice(start, end, entry.method === 0 ? type : '')
+  let unpacked = raw
+  if (entry.method === 8) {
+    try {
+      unpacked = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()
+    } catch {
+      throw new ZipError(`"${entry.path}" could not be unpacked.`, 'corrupt')
+    }
+  }
+  if (unpacked.size !== entry.size) throw new ZipError(`"${entry.path}" did not unpack to its recorded size.`, 'corrupt')
+  if (await crc32(unpacked) !== entry.crc) throw new ZipError(`"${entry.path}" did not match its recorded checksum.`, 'corrupt')
+  return entry.method === 8 && type ? new Blob([unpacked], { type }) : unpacked
 }
