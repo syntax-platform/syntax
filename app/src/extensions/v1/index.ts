@@ -3,7 +3,7 @@
 import { toast } from 'sonner'
 import { useSyncExternalStore } from 'react'
 import { hostModules } from 'virtual:syntax/host-modules'
-import { diagnostic } from '@syntax/api'
+import { diagnostic, type Identifier } from '@syntax/api'
 import { causeOf, type Diagnostics, type StartDecision } from '../../core/diagnostics'
 import { channelStatePrefix } from '../../core/channelState'
 import { ownerOfStack } from './loader'
@@ -33,6 +33,7 @@ export function startExtensions(diagnostics: Diagnostics): Promise<void> {
     diagnostics.setAttribution(ownerOfStack)
     const decision = await diagnostics.decision
     update({ decision })
+    if (decision.mode === 'recovery') return
     try {
       const storage = await openExtensionStorage(`${channelStatePrefix}syntax-extension-installs`)
       // Blob modules cannot resolve path-only URLs, so host modules need absolute ones.
@@ -56,6 +57,7 @@ export function startExtensions(diagnostics: Diagnostics): Promise<void> {
           disable: runtime.disable,
           uninstall: runtime.uninstall,
           ownedBy: runtime.ownedBy,
+          runCommand: runV1Command,
         },
       }
       await runtime.start(decision)
@@ -65,6 +67,11 @@ export function startExtensions(diagnostics: Diagnostics): Promise<void> {
     }
   })()
   return started
+}
+
+/** Runs a registered command inside the owning extension's journal step. */
+export function runV1Command(id: Identifier): Promise<boolean> {
+  return state.runtime?.runCommand(id) ?? Promise.resolve(false)
 }
 
 /** Re-renders when installs, statuses, registrations or the start decision change. */

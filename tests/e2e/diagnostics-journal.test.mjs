@@ -135,3 +135,92 @@ test('the boot journal records a renderer crash', {
   assert.equal(snapshot.startDecision.mode, 'normal')
 })
 
+
+test('startup still honors Safe Mode after an asynchronous lock query changes the URL', async t => {
+  const harness = await startE2EHarness()
+  t.after(() => harness.close())
+  const page = await harness.browser.newPage()
+  await page.addInitScript(() => {
+    const query = navigator.locks.query.bind(navigator.locks)
+    navigator.locks.query = async () => {
+      const state = await query()
+      history.replaceState(null, '', location.pathname + location.hash)
+      return state
+    }
+  })
+  await page.goto(harness.appBase + '?safeMode=1#/library')
+  assert.equal((await settledSnapshot(page)).startDecision.mode, 'safe')
+})
+
+test('a session published after the lock snapshot is outside the startup decision', async t => {
+  const harness = await startE2EHarness()
+  t.after(() => harness.close())
+  const page = await harness.browser.newPage()
+  await page.addInitScript(() => {
+    const query = navigator.locks.query.bind(navigator.locks)
+    navigator.locks.query = async () => {
+      const state = await query()
+      const key = Object.keys(localStorage).find(key => key.includes('syntax.boot.v1:'))
+      const current = JSON.parse(localStorage[key])
+      localStorage[key.replace(current.id, 's_late')] = JSON.stringify({ ...current, id: 's_late' })
+      return state
+    }
+  })
+  await page.goto(harness.appBase)
+  const snapshot = await settledSnapshot(page)
+  assert.ok(snapshot.journal.previous.some(entry => entry.id === 's_late'))
+  assert.equal(snapshot.startDecision.failedStarts, 0)
+})
+
+for (const safe of [false, true]) {
+  test(`automatic recovery opens the static page and can start ${safe ? 'in Safe Mode' : 'normally'}`, async t => {
+    const harness = await startE2EHarness()
+    t.after(() => harness.close())
+    const context = await harness.browser.newContext()
+    const dead = await context.newPage()
+    await dead.addInitScript(NO_CLEAN_CLOSE)
+    await dead.goto(harness.appBase + '?safeMode=1#/library')
+    assert.equal((await settledSnapshot(dead)).startDecision.mode, 'safe')
+    await dead.close()
+    const page = await context.newPage()
+    await page.goto(harness.appBase + '#/library')
+    await page.getByRole('heading', { name: 'Syntax recovery' }).waitFor({ timeout: 8000 })
+    assert.equal(await page.evaluate(() => window.__syntax.diagnostics().startDecision.mode), 'recovery')
+    await page.getByRole('button', { name: safe ? 'Start in Safe Mode' : 'Start normally' }).click()
+    const snapshot = await settledSnapshot(page)
+    assert.equal(snapshot.startDecision.mode, safe ? 'safe' : 'normal')
+  })
+}
+
+test('a root shell crash after the readiness frame is scheduled never reaches ready', async t => {
+  const harness = await startE2EHarness()
+  t.after(() => harness.close())
+  const page = await harness.browser.newPage()
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame
+    window.requestAnimationFrame = function (callback) {
+      if (String(callback).includes('diagnostics.markReady()')) {
+        window.__crashRoot = true
+        window.dispatchEvent(new Event('syntax:test-crash-root'))
+      }
+      return frame.call(window, callback)
+    }
+  })
+  await page.route('**/src/shell/AppShell.tsx', async route => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace('const isDev = isDevEnvironment();', `const [, setCrash] = useState(false);
+        useEffect(() => {
+          const crash = () => setCrash(true);
+          window.addEventListener('syntax:test-crash-root', crash);
+          if (window.__crashRoot) crash();
+          return () => window.removeEventListener('syntax:test-crash-root', crash);
+        }, []);
+        if (window.__crashRoot) throw new Error('Shell crash fixture');
+        const isDev = isDevEnvironment();`)
+    await route.fulfill({ response, body })
+  })
+  await page.goto(harness.appBase)
+  await page.getByRole('heading', { name: 'Something broke inside this view' }).waitFor({ timeout: 8000 })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await page.evaluate(() => window.__syntax.diagnostics().journal.current.phase), 'booting')
+})

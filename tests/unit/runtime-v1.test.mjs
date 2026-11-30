@@ -4,6 +4,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { readZipEntries, readZipEntry } from '../../app/src/extensions/v1/zip.ts'
 import { isPackagePath, readPackage } from '../../app/src/extensions/v1/package.ts'
 import { Registry, RegistrationError } from '../../app/src/extensions/v1/registry.ts'
+import { prepareModuleGraph, ownerOfUrl } from '../../app/src/extensions/v1/loader.ts'
 import { Scope } from '../../app/src/extensions/v1/scope.ts'
 
 const manifest = {
@@ -116,4 +117,15 @@ test('ZIP rejects damaged stored and deflated members and trailing bytes', async
     await assert.rejects(readZipEntry(corrupt, candidate), { reason: 'corrupt' })
   }
   await assert.rejects(readZipEntries(new Blob([file, 'trailing'])), { reason: 'not-zip' })
+})
+
+test('a disposed module graph cannot make a fresh asset URL', async () => {
+  const owner = 'example.chem'
+  const files = new Map([['main.js', new Blob([base['main.js']])], ['asset.txt', new Blob(['asset'])]])
+  const graph = await prepareModuleGraph({ owner, files, host: {} })
+  const url = await graph.asset('asset.txt')
+  assert.equal(ownerOfUrl(url), owner)
+  graph.dispose()
+  assert.equal(ownerOfUrl(url), undefined)
+  await assert.rejects(graph.asset('asset.txt'), { code: 'EXT_CONTEXT_STOPPED' })
 })

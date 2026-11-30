@@ -37,6 +37,7 @@ export interface Diagnostics {
   setAttribution(ownerOfStack: (stack: string | undefined) => string | undefined): void
   /** The shell has painted. The start is ready once held work has settled too. */
   markReady(): void
+  markBootFailed(): void
   snapshot(): DiagnosticsSnapshot
 }
 
@@ -44,6 +45,7 @@ declare global {
   interface Window {
     /** True when index.html is showing the static recovery page. */
     __syntaxRecovery?: boolean
+    __syntaxShowRecovery?: () => void
     __syntax?: { diagnostics(): DiagnosticsSnapshot; extensions?: Record<string, (...args: never[]) => unknown> }
   }
 }
@@ -64,6 +66,7 @@ let started: Diagnostics | undefined
 
 export function startDiagnostics(): Diagnostics {
   if (started) return started
+  const startupUrl = new URL(window.location.href)
   const session = newSessionId()
   const syntaxVersion = import.meta.env.VITE_RELEASE_TAG || 'dev'
   const devMode = import.meta.env.DEV || import.meta.env.VITE_CHANNEL === 'dev'
@@ -119,8 +122,9 @@ export function startDiagnostics(): Diagnostics {
   const decision = (async (): Promise<StartDecision> => {
     await holdLock()
     journal.begin('normal', { guarded: locks === 'held', hidden: document.visibilityState === 'hidden' })
-    // Query the locks before reading the records: a tab that closes in between then reads as
-    // closed, never as a dead page whose lock happened to be free.
+    // A new tab can publish after the lock query. Only re-read the sessions we saw before it.
+    // Re-reading them also picks up any clean closes while the query was in flight.
+    const candidates = journal.previous().map(entry => entry.id)
     let held = new Set<string>()
     let queryWorked = false
     if (locks === 'held') {
@@ -133,10 +137,16 @@ export function startDiagnostics(): Diagnostics {
         locks = 'unavailable'
       }
     }
-    const previous = journal.previous()
+    const previous = journal.previous(candidates)
     const lockState = locks === 'held' && queryWorked ? 'held' : typeof navigator !== 'undefined' && navigator.locks ? 'unknown' : 'missing'
-    const result = decideStart({ url: new URL(window.location.href), previous, heldLocks: held, locks: lockState })
+    const result = decideStart({ url: startupUrl, previous, heldLocks: held, locks: lockState })
     if (result.mode !== 'normal') journal.setMode('safe')
+    if (startupUrl.searchParams.get('recoveryExit') === '1') {
+      journal.markExitSafeMode()
+      const currentUrl = new URL(window.location.href)
+      currentUrl.searchParams.delete('recoveryExit')
+      history.replaceState(history.state, '', currentUrl)
+    }
     if (result.turnOff.length || result.failedStarts || result.sessionCrashes.length) {
       log.emit({
         level: 'warn', event: 'boot.previous-start.found', phase: 'boot', code: 'BOOT_PREVIOUS_START_DIED',
@@ -183,6 +193,7 @@ export function startDiagnostics(): Diagnostics {
   log.emit({ level: 'info', event: 'app.started', phase: 'boot', data: { channel: channelStatePrefix || 'stable' } })
 
   let ready = false
+  let bootFailed = false
   const held: Promise<unknown>[] = []
   started = {
     log,
@@ -194,15 +205,18 @@ export function startDiagnostics(): Diagnostics {
     setAttribution(find) {
       ownerOfStack = find
     },
+    markBootFailed() {
+      bootFailed = true
+    },
     markReady() {
       if (ready) return
       ready = true
       void decision.then(() => Promise.allSettled(held)).then(() => {
-        if (journal.current.phase !== 'booting') return
+        if (bootFailed || decided?.mode === 'recovery' || journal.current.phase !== 'booting') return
         journal.phase('ready')
         log.emit({ level: 'info', event: 'boot.ready', phase: 'boot', durationMs: performance.now() })
         setTimeout(() => {
-          if (journal.current.phase === 'ready') journal.phase('stable')
+          if (!bootFailed && journal.current.phase === 'ready') journal.phase('stable')
         }, STABLE_AFTER_MS)
       })
     },

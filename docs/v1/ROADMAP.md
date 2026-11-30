@@ -71,6 +71,8 @@ The first Linux CI run stopped before typechecking because Bash expanded the pnp
 
 **3. Runtime core.** `app/src/extensions/v1/` installs, runs and stops `.syntax` extensions. If one fails, the rest of Syntax keeps working. Safe Mode pauses every extension system, and `#/recovery` works without the app. `tests/e2e/runtime-v1.test.mjs` passes its 8 checks on a production build in Chromium and Firefox. The engine has no install button yet (pull request 5). It does not resolve dependencies or limit extension styles to their own screens yet (S2).
 
+Two runtime follow-ups remain. S2 will keep source maps and stack ownership after an extension stops. S6 will hash large files in pieces.
+
 The stage remains in progress. Its end-to-end gate requires the install and recovery paths, the original choice control, and the authoring tools on Windows, Linux, and the exact Syntax Dev build.
 
 ## Block catalogue for S12

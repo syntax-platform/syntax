@@ -69,6 +69,7 @@ export const HOST_EVENTS = [
   'extension.deactivate.succeeded',
   'extension.cleanup.failed',
   'extension.render.failed',
+  'extension.command.failed',
   'extension.paused',
   'contribution.register.refused',
   'command.run.failed',

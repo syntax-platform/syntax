@@ -30,6 +30,7 @@ export interface SessionEntry {
   screen?: { extensionId: string; route: string }
   exitSafeMode?: true
   turnedOff?: string[]
+  handledSessions?: string[]
   /** False when the page could not hold its Web Lock; such a record never drives a decision. */
   guarded?: boolean
 }
@@ -52,8 +53,6 @@ export interface StartDecision {
   /** Dead sessions ignored because the page was hidden (mobile discard, background kill). */
   ignoredHidden: string[]
 }
-
-const KEEP_SESSIONS = 10
 
 /**
  * Decides how this start runs, from the previous sessions (newest first) and which of them are
@@ -99,16 +98,17 @@ export function decideStart(input: {
     } else deadIds.add(s.id)
   }
 
+  const handled = new Set<string>()
   for (const session of input.previous) {
-    if (!deadIds.has(session.id)) continue
-    if (session.step) {
+    if (deadIds.has(session.id) && session.step && !handled.has(session.id)) {
       decision.turnOff.push({ extensionId: session.step.extensionId, buildHash: session.step.buildHash, step: session.step, sessionId: session.id })
-    } else if (session.phase === 'stable') {
+    } else if (deadIds.has(session.id) && !session.step && session.phase === 'stable') {
       decision.sessionCrashes.push({
         sessionId: session.id,
         ...(session.screen ? { extensionId: session.screen.extensionId, route: session.screen.route } : {}),
       })
     }
+    for (const id of session.handledSessions ?? []) handled.add(id)
   }
 
   // Consecutive failed starts, newest first. A failed start is a dead start that never became
@@ -127,6 +127,7 @@ export function decideStart(input: {
   }
 
   if (manual) return { ...decision, mode: 'safe', reason: 'manual' }
+  if (input.url.searchParams.get('recoveryExit') === '1') return { ...decision, failedStarts: 0 }
   // Recovery only when the latest start was a Safe Mode start that died before settling.
   const latest = input.previous.find(s => !alive(s))
   if (latest && deadIds.has(latest.id) && latest.mode === 'safe' && latest.phase !== 'stable') return { ...decision, mode: 'recovery', reason: 'safe-mode-failed' }
@@ -154,17 +155,13 @@ export interface Journal {
   phase(next: Exclude<SessionPhase, 'booting'>): void
   hidden(value: boolean): void
   step<T>(step: Omit<JournalStep, 'at'>, run: () => T): T
-  /**
-   * Brackets async work. By default the step clears after the first macrotask, because only the
-   * synchronous part can freeze the page. With hold, it stays until the work settles: module
-   * evaluation starts later than the import() call that asks for it.
-   */
-  stepAsync<T>(step: Omit<JournalStep, 'at'>, run: () => Promise<T>, options?: { hold?: boolean }): Promise<T>
+  /** Starts a step and returns its own clear function. Also clears on the next macrotask. */
+  beginStep(step: Omit<JournalStep, 'at'>): () => void
   screen(value: SessionEntry['screen'] | undefined): void
-  markTurnedOff(extensionId: string): void
+  markHandled(sessionId: string, turnedOff?: string): void
   markExitSafeMode(): void
   /** Other sessions, newest first. */
-  previous(): SessionEntry[]
+  previous(ids?: readonly string[]): SessionEntry[]
 }
 
 const PHASES: readonly SessionPhase[] = ['booting', 'ready', 'stable', 'closed']
@@ -179,6 +176,7 @@ function isEntry(value: unknown, id: string): value is SessionEntry {
   if (s.guarded !== undefined && typeof s.guarded !== 'boolean') return false
   if (s.exitSafeMode !== undefined && s.exitSafeMode !== true) return false
   if (s.turnedOff !== undefined && !(Array.isArray(s.turnedOff) && s.turnedOff.every(t => typeof t === 'string'))) return false
+  if (s.handledSessions !== undefined && !(Array.isArray(s.handledSessions) && s.handledSessions.every(id => typeof id === 'string' && id.length > 0))) return false
   if (s.step !== undefined) {
     const step = s.step as Partial<JournalStep>
     if (!step || !STEP_KINDS.includes(step.kind as JournalStepKind) || typeof step.extensionId !== 'string' || typeof step.buildHash !== 'string') return false
@@ -211,26 +209,20 @@ export function createJournal(options: JournalOptions): Journal {
     }
   }
 
-  const readAll = (): SessionEntry[] => {
+  const readAll = (ids?: readonly string[]): SessionEntry[] => {
     const storage = options.storage
     if (!storage) return []
     const found: SessionEntry[] = []
     try {
-      // Collect keys first: deleting while enumerating would skip the next key.
-      const keys: string[] = []
-      for (let i = 0; i < storage.length; i++) {
-        const key = storage.key(i)
-        if (key?.startsWith(keyPrefix) && key !== keyPrefix + entry.id) keys.push(key)
-      }
+      const keys = ids?.map(id => keyPrefix + id) ?? Array.from({ length: storage.length }, (_, i) => storage.key(i))
       for (const key of keys) {
-        let parsed: unknown = null
+        if (!key?.startsWith(keyPrefix) || key === keyPrefix + entry.id) continue
         try {
-          parsed = JSON.parse(storage.getItem(key) ?? 'null')
+          const parsed: unknown = JSON.parse(storage.getItem(key) ?? 'null')
+          if (isEntry(parsed, key.slice(keyPrefix.length))) found.push(parsed)
         } catch {
-          parsed = null
+          // Ignore invalid records written by another session.
         }
-        if (isEntry(parsed, key.slice(keyPrefix.length))) found.push(parsed)
-        else storage.removeItem(key)
       }
     } catch {
       return []
@@ -238,30 +230,22 @@ export function createJournal(options: JournalOptions): Journal {
     return found.sort((a, b) => b.startedAt - a.startedAt)
   }
 
-  const prune = () => {
-    const storage = options.storage
-    if (!storage) return
-    // Only closed or day-old records are pruned, so another tab's live record is never removed.
-    const dayAgo = now() - 24 * 60 * 60 * 1000
-    for (const old of readAll().slice(KEEP_SESSIONS).filter(s => s.phase === 'closed' || s.startedAt < dayAgo)) {
-      try {
-        storage.removeItem(keyPrefix + old.id)
-      } catch {
-        return
-      }
+  const steps = new Map<symbol, JournalStep>()
+  const beginStep = (step: Omit<JournalStep, 'at'>, fallback: boolean) => {
+    const token = Symbol()
+    const full: JournalStep = { ...step, at: now() }
+    steps.set(token, full)
+    entry = { ...entry, step: full }
+    write()
+    const clear = () => {
+      if (!steps.delete(token) || entry.step !== full) return
+      const { step: _cleared, ...rest } = entry
+      const previous = [...steps.values()].at(-1)
+      entry = previous ? { ...rest, step: previous } : rest
+      write()
     }
-  }
-
-  const clearStepSoon = (step: JournalStep) => {
-    // Only the synchronous part of an async step can freeze the page, so clear after the first
-    // macrotask at the latest (spec 03 section 5.2).
-    setTimeout(() => {
-      if (entry.step === step) {
-        const { step: _cleared, ...rest } = entry
-        entry = rest
-        write()
-      }
-    }, 0)
+    if (fallback) setTimeout(clear, 0)
+    return clear
   }
 
   return {
@@ -275,7 +259,6 @@ export function createJournal(options: JournalOptions): Journal {
       begun = true
       entry = { ...entry, mode, phase: 'booting', startedAt: now(), guarded: state.guarded, hidden: state.hidden }
       write()
-      prune()
       return entry
     },
     setMode(mode) {
@@ -292,41 +275,25 @@ export function createJournal(options: JournalOptions): Journal {
       write()
     },
     step(step, run) {
-      const full: JournalStep = { ...step, at: now() }
-      entry = { ...entry, step: full }
-      write()
+      const clear = beginStep(step, false)
       try {
         return run()
       } finally {
-        if (entry.step === full) {
-          const { step: _cleared, ...rest } = entry
-          entry = rest
-          write()
-        }
+        clear()
       }
     },
-    async stepAsync(step, run, stepOptions) {
-      const full: JournalStep = { ...step, at: now() }
-      entry = { ...entry, step: full }
-      write()
-      if (!stepOptions?.hold) clearStepSoon(full)
-      try {
-        return await run()
-      } finally {
-        if (entry.step === full) {
-          const { step: _cleared, ...rest } = entry
-          entry = rest
-          write()
-        }
-      }
-    },
+    beginStep: step => beginStep(step, true),
     screen(value) {
       const { screen: _old, ...rest } = entry
       entry = value ? { ...rest, screen: value } : rest
       write()
     },
-    markTurnedOff(extensionId) {
-      entry = { ...entry, turnedOff: [...new Set([...(entry.turnedOff ?? []), extensionId])] }
+    markHandled(sessionId, turnedOff) {
+      entry = {
+        ...entry,
+        handledSessions: [...new Set([...(entry.handledSessions ?? []), sessionId])],
+        ...(turnedOff ? { turnedOff: [...new Set([...(entry.turnedOff ?? []), turnedOff])] } : {}),
+      }
       write()
     },
     markExitSafeMode() {

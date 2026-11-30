@@ -152,7 +152,7 @@ test('the journal writes nothing before begin, then only its own key', () => {
   assert.deepEqual([written.phase, written.guarded, written.hidden], ['booting', false, true])
 })
 
-test('the journal validates records, removes bad ones without skipping, and prunes only finished ones', () => {
+test('the journal ignores invalid records without editing other sessions', () => {
   const now = Date.parse('2026-11-29T12:00:00Z')
   const finished = Array.from({ length: 12 }, (_, i) => entry(`s_old${i}`, now - 100_000 + i))
   const live = entry('s_live', now - 200_000, { phase: 'ready' })
@@ -164,11 +164,15 @@ test('the journal validates records, removes bad ones without skipping, and prun
   storage.setItem('syntax.boot.v1:s_stable', JSON.stringify(entry('s_stable', now)))
   const journal = createJournal({ storage, prefix: 'syntax-dev-', session: 's_mine', syntaxVersion: 'x', now: () => now })
   guardedBegin(journal)
-  for (const bad of ['s_bad1', 's_bad2', 's_bad3', 's_bad4']) assert.ok(!storage.map.has(`${KEY}${bad}`), `${bad} removed`)
+  storage.setItem(`${KEY}s_bad5`, JSON.stringify(entry('s_bad5', now, { handledSessions: [23] })))
+  for (const bad of ['s_bad1', 's_bad2', 's_bad3', 's_bad4', 's_bad5']) {
+    assert.ok(storage.map.has(`${KEY}${bad}`))
+    assert.ok(!journal.previous().some(session => session.id === bad))
+  }
   assert.ok(storage.map.has('syntax.boot.v1:s_stable'), 'another channel is never touched')
   assert.ok(storage.map.has(`${KEY}s_live`), 'a record that has not closed is never pruned, even when old')
   const previous = journal.previous()
-  assert.equal(previous.filter(s => s.phase === 'closed').length, 10)
+  assert.equal(previous.filter(s => s.phase === 'closed').length, 12)
   assert.equal(previous[0].id, 's_old11')
 })
 
@@ -251,4 +255,21 @@ test('start decision: crashes after stable, Safe Mode failing, manual Safe Mode'
   assert.equal(later.mode, 'normal', 'a healthy start after a failed Safe Mode start clears recovery')
   assert.equal(decideStart({ url: new URL('https://x.test/?safeMode=1'), previous: [], heldLocks: new Set() }).mode, 'safe')
   assert.equal(decideStart({ url: new URL('https://x.test/?safeMode=1'), previous: [], heldLocks: new Set(), locks: 'unknown' }).mode, 'safe')
+})
+
+test('ending a nested journal step restores the outer step', () => {
+  const journal = createJournal({ storage: memoryStorage(), prefix: '', session: 's_mine', syntaxVersion: 'x' })
+  guardedBegin(journal)
+  journal.step(step, () => {
+    journal.step({ ...step, kind: 'command' }, () => assert.equal(journal.current.step.kind, 'command'))
+    assert.equal(journal.current.step?.kind, 'activate')
+  })
+  assert.equal(journal.current.step, undefined)
+})
+
+test('handled crash evidence suppresses a second turn off and still counts failed starts', () => {
+  const dead = entry('s_dead', 1, { phase: 'booting', step })
+  const handled = entry('s_handled', 2, { phase: 'booting', turnedOff: [step.extensionId], handledSessions: [dead.id] })
+  const result = decide([handled, dead])
+  assert.deepEqual([result.turnOff, result.failedStarts, result.mode], [[], 2, 'safe'])
 })

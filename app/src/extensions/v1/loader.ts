@@ -4,7 +4,7 @@
 // so code splitting works. No service worker, no import maps. Every URL is recorded as owned by
 // the extension, so a stack trace names it.
 import { init, parse } from 'es-module-lexer'
-import type { ExtensionId, MessageCode } from '@syntax/api'
+import { messages, type ExtensionId, type MessageCode } from '@syntax/api'
 
 export class LoadError extends Error {
   readonly code: MessageCode
@@ -24,6 +24,8 @@ interface GraphState {
   owner: ExtensionId
   urls: Map<string, string>
   host: Record<string, string>
+  assetUrl(path: string): string
+  onEvaluate?: () => void
 }
 
 export function ownerOfUrl(url: string): ExtensionId | undefined {
@@ -41,6 +43,7 @@ export function ownerOfStack(stack: string | undefined): ExtensionId | undefined
 }
 
 const IMPORT_RESOLVER = Symbol.for('syntax.extension.import')
+const EVALUATE = Symbol.for('syntax.extension.evaluate')
 
 function resolveRelative(importer: string, specifier: string): string | undefined {
   const base = new URL(importer, 'pkg:/root/')
@@ -52,17 +55,23 @@ function resolveRelative(importer: string, specifier: string): string | undefine
 function installResolver() {
   const holder = globalThis as unknown as Record<symbol, unknown>
   if (holder[IMPORT_RESOLVER]) return
-  holder[IMPORT_RESOLVER] = (importerUrl: string, specifier: unknown) => {
+  holder[EVALUATE] = (url: string) => owners.get(url)?.graph.onEvaluate?.()
+  holder[IMPORT_RESOLVER] = async (
+    importerUrl: string,
+    load: (url: string, options?: ImportCallOptions) => Promise<unknown>,
+    specifier: unknown,
+    options?: ImportCallOptions,
+  ) => {
     const from = owners.get(importerUrl)
     if (typeof specifier !== 'string') return Promise.reject(new TypeError('import() needs a string.'))
-    if (/^(?:https?|data|blob):/.test(specifier)) return import(/* @vite-ignore */ specifier)
+    if (/^(?:https?|data|blob):/.test(specifier)) return load(specifier, options)
     if (from && (specifier.startsWith('./') || specifier.startsWith('../'))) {
       const path = resolveRelative(from.path, specifier)
-      const url = path && from.graph.urls.get(path)
-      if (url) return import(/* @vite-ignore */ url)
+      const url = path && (path.endsWith('.json') ? from.graph.assetUrl(path) : from.graph.urls.get(path))
+      if (url) return load(url, options)
     }
     const host = from?.graph.host[specifier]
-    if (host) return import(/* @vite-ignore */ host)
+    if (host) return load(host, options)
     return Promise.reject(new LoadError(`Syntax does not provide "${specifier}".`, 'EXT_UNKNOWN_IMPORT', { specifier }))
   }
 }
@@ -84,11 +93,13 @@ export async function prepareModuleGraph(input: {
   /** Host module specifier to absolute URL. */
   host: Record<string, string>
   entry?: string
+  onEvaluate?: () => void
 }): Promise<ModuleGraph> {
   await init
   installResolver()
   const entry = input.entry ?? 'main.js'
-  const state: GraphState = { owner: input.owner, urls: new Map(), host: input.host }
+  const state: GraphState = { owner: input.owner, urls: new Map(), host: input.host, assetUrl, onEvaluate: input.onEvaluate }
+  let disposed = false
   const created: string[] = []
   const own = (url: string, path: string) => {
     created.push(url)
@@ -96,12 +107,24 @@ export async function prepareModuleGraph(input: {
     return url
   }
   const dispose = () => {
+    disposed = true
     for (const url of created) {
       owners.delete(url)
       URL.revokeObjectURL(url)
     }
     created.length = 0
     state.urls.clear()
+  }
+
+  function assetUrl(path: string): string {
+    if (disposed) throw new LoadError(messages.EXT_CONTEXT_STOPPED.hint, 'EXT_CONTEXT_STOPPED')
+    const existing = state.urls.get(path)
+    if (existing) return existing
+    const blob = input.files.get(path)
+    if (!blob) throw new LoadError(`The package has no file "${path}".`, 'PKG_PATH_INVALID', { path })
+    const url = own(URL.createObjectURL(blob), path)
+    state.urls.set(path, url)
+    return url
   }
 
   try {
@@ -119,10 +142,13 @@ export async function prepareModuleGraph(input: {
         const name = item.specifier
         if (name.startsWith('./') || name.startsWith('../')) {
           const target = resolveRelative(path, name)
-          if (!target || !input.files.has(target)) {
+          const codeTarget = target && /\.m?js$/.test(target)
+          const jsonTarget = target?.endsWith('.json') && item.attributes?.some(([key, value]) => key === 'type' && value === 'json')
+          if (!target || !input.files.has(target) || !(codeTarget || jsonTarget)) {
             throw new LoadError(`${path} imports ${name}, which is not in the package.`, 'EXT_UNKNOWN_IMPORT', { specifier: name, file: path })
           }
-          deps.add(target)
+          if (codeTarget) deps.add(target)
+          else assetUrl(target)
         } else if (!input.host[name] && !/^(?:https?|data):/.test(name)) {
           throw new LoadError(`Syntax does not provide "${name}".`, 'EXT_UNKNOWN_IMPORT', { specifier: name, file: path })
         }
@@ -154,8 +180,9 @@ export async function prepareModuleGraph(input: {
       for (const item of [...imports].reverse()) {
         if (item.type === 'import-meta') continue
         if (item.type === 'dynamic') {
-          // Dynamic import(): route through the host resolver. dynamicStart is the opening bracket.
-          source = `${source.slice(0, item.importStart)}globalThis[Symbol.for("syntax.extension.import")](import.meta.url, ${source.slice(item.dynamicStart + 1)}`
+          // Keep the native import in the blob so Vite cannot rewrite its options.
+          const resolve = 'globalThis[Symbol.for("syntax.extension.import")](import.meta.url, (url, options) => import(url, options), '
+          source = source.slice(0, item.importStart) + resolve + source.slice(item.dynamicStart + 1)
           continue
         }
         const name = item.specifier
@@ -165,17 +192,9 @@ export async function prepareModuleGraph(input: {
         source = source.slice(0, item.start) + url + source.slice(item.end)
       }
       source = source.replace(/\n\/\/# sourceMappingURL=[^\n]*\s*$/, '\n')
-      state.urls.set(path, own(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })), path))
-    }
-
-    const assetUrl = (path: string): string => {
-      const existing = state.urls.get(path)
-      if (existing) return existing
-      const blob = input.files.get(path)
-      if (!blob) throw new LoadError(`The package has no file "${path}".`, 'PKG_PATH_INVALID', { path })
-      const url = own(URL.createObjectURL(blob), path)
-      state.urls.set(path, url)
-      return url
+      if (source.startsWith('#!')) source = '//' + source.slice(2)
+      const blame = 'globalThis[Symbol.for("syntax.extension.evaluate")](import.meta.url);'
+      state.urls.set(path, own(URL.createObjectURL(new Blob([blame, source], { type: 'text/javascript' })), path))
     }
 
     let stylesheet: string | undefined
@@ -185,7 +204,8 @@ export async function prepareModuleGraph(input: {
         const value = (quoted ?? single ?? bare) as string
         if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(value)) return match
         const path = resolveRelative('styles.css', value.startsWith('.') ? value : `./${value}`)
-        return path && input.files.has(path) ? `url("${assetUrl(path)}")` : match
+        const fragment = value.includes('#') ? value.slice(value.indexOf('#')) : ''
+        return path && input.files.has(path) ? `url("${assetUrl(path)}${fragment}")` : match
       })
     }
 

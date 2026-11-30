@@ -53,20 +53,22 @@
           url.searchParams.delete('safe')
           url.searchParams.delete('safeMode')
           if (safe) url.searchParams.set('safeMode', '1')
+          url.searchParams.set('recoveryExit', '1')
           url.hash = '#/library'
           window.location.replace(url.href)
-          if (url.search === window.location.search) window.location.reload()
         }
-        function check() {
-          if (window.location.hash.indexOf('#/recovery') !== 0) return false
+        function show() {
+          window.__syntaxRecovery = true
           document.getElementById('root').hidden = true
           document.getElementById('syntax-recovery').hidden = false
-          return true
         }
+        window.__syntaxShowRecovery = show
         document.getElementById('syntax-recovery-safe').onclick = function () { go(true) }
         document.getElementById('syntax-recovery-normal').onclick = function () { go(false) }
-        window.__syntaxRecovery = check()
-        window.addEventListener('hashchange', function () { if (check() && !window.__syntaxRecovery) window.location.reload() })
+        if (window.location.hash.indexOf('#/recovery') === 0) show()
+        window.addEventListener('hashchange', function () {
+          if (!window.__syntaxRecovery && window.location.hash.indexOf('#/recovery') === 0) window.location.reload()
+        })
       })()
     </script>
     <script type="module" src="/src/main.tsx"></script>

@@ -9,15 +9,16 @@ import {
   type ExtensionId, type Identifier, type LogFields, type MessageCode, type Registration, type ScreenRegistration,
 } from '@syntax/api'
 import type { RegisteredBlock } from '@syntax/lesson'
-import type { Diagnostics, StartDecision } from '../../core/diagnostics'
+import type { Diagnostics, JournalStep, StartDecision } from '../../core/diagnostics'
 import { causeOf } from '../../core/diagnostics'
 import { LoadError, prepareModuleGraph, type ModuleGraph } from './loader.ts'
 import { readPackage } from './package.ts'
 import { RegistrationError, Registry } from './registry.ts'
-import { Scope } from './scope.ts'
+import { Scope, type Cleanup } from './scope.ts'
 import type { ExtensionStorage, InstallRecord } from './storage.ts'
 
 const ACTIVATE_SLOW_MS = 10_000
+const STOP_TIMEOUT_MS = 2_000
 
 export type ExtensionStatus =
   | { state: 'disabled' }
@@ -40,8 +41,13 @@ export interface Registries {
   commands: Registry<CommandRegistration>
 }
 
+type Revision = Pick<InstallRecord, 'id' | 'manifest' | 'revision'>
+
 interface Running {
+  record: Revision
   scope: Scope
+  cleanups: Set<Cleanup>
+  stopping?: Promise<void>
   graph: ModuleGraph
   style?: HTMLStyleElement
 }
@@ -88,7 +94,7 @@ export function createRuntime(options: {
     return next
   }
 
-  const fail = (record: InstallRecord, code: MessageCode, error: unknown, phase: 'load' | 'evaluate' | 'activate', values: Record<string, string> = {}) => {
+  const fail = (record: Revision, code: MessageCode, error: unknown, phase: 'load' | 'evaluate' | 'activate', values: Record<string, string> = {}) => {
     const name = record.manifest.name
     const spec = messages[code]
     const filled = { name, ...values }
@@ -105,18 +111,41 @@ export function createRuntime(options: {
     }
     setStatus(record.id, status)
     options.notify({ code, extensionId: record.id, title: status.title, body: status.body })
+    return diagnostic(code, filled)
   }
 
-  const makeContext = (record: InstallRecord, scope: Scope, graph: ModuleGraph): ExtensionContext => {
+  const storageFailure = (record: { id: ExtensionId; manifest?: Revision['manifest'] }, error: unknown, phase: 'install' | 'storage' | 'uninstall' | 'boot') => {
+    const quota = error instanceof DOMException && error.name === 'QuotaExceededError'
+    const problem = diagnostic(quota && record.manifest ? 'STORAGE_FULL' : 'STORAGE_UNAVAILABLE', record.manifest ? { name: record.manifest.name } : {})
+    log.emit({ level: 'error', event: 'storage.write.failed', phase, extensionId: record.id, code: problem.code, hint: problem.hint, cause: causeOf(error) })
+    return problem
+  }
+
+  const stepFor = (record: Revision, kind: JournalStep['kind'], detail?: string) => ({
+    kind, extensionId: record.id, version: record.manifest.version, buildHash: record.revision, detail,
+  })
+
+  const runCleanup = (run: Running, cleanup: Cleanup) => diagnostics.journal.step(stepFor(run.record, 'deactivate'), cleanup)
+  const cleanupFailed = (id: ExtensionId, label: string, error?: unknown) => {
+    log.emit({
+      level: 'warn', event: 'extension.cleanup.failed', phase: 'deactivate', extensionId: id, code: 'EXT_CLEANUP_FAILED',
+      ...(error === undefined ? {} : { cause: causeOf(error) }), data: { label },
+    })
+  }
+
+  const makeContext = (run: Running): ExtensionContext => {
+    const { record, scope, graph } = run
     const id = record.id
     const logLine = (level: 'debug' | 'info' | 'warn' | 'error') => (message: string, fields?: LogFields) => {
+      if (scope.disposed) return
       log.emit({ level, event: 'extension.log', source: 'extension', extensionId: id, extensionVersion: record.manifest.version, message: String(message), ...(fields ? { data: fields } : {}) })
     }
     const register = <T>(registry: Registry<T>, path: string, value: T): Registration => {
+      scope.assertAlive()
       try {
         const entry = registry.register(id, path, value)
         const remove = scope.add(entry.dispose, `${registry.key} ${entry.id}`)
-        return { id: entry.id, dispose: remove }
+        return { id: entry.id, dispose: () => { if (!scope.disposed) remove() } }
       } catch (error) {
         if (error instanceof RegistrationError) {
           log.emit({
@@ -135,6 +164,7 @@ export function createRuntime(options: {
       log: { debug: logLine('debug'), info: logLine('info'), warn: logLine('warn'), error: logLine('error') },
       courses: {
         register(course) {
+          scope.assertAlive()
           if (record.manifest.kind !== 'course') throw new Error('Only a course extension can register a course. Set "kind": "course" in syntax.json.')
           return register(registries.courses, 'course', course)
         },
@@ -142,48 +172,89 @@ export function createRuntime(options: {
       blocks: { register: block => register(registries.blocks, block.definition.id, block) },
       screens: { register: (path, screen) => register(registries.screens, path, screen) },
       commands: { register: (path, command) => register(registries.commands, path, command) },
-      asset: path => graph.asset(path),
-      onStop: cleanup => scope.add(cleanup, 'onStop'),
+      asset: async path => {
+        scope.assertAlive()
+        return graph.asset(path)
+      },
+      onStop(cleanup) {
+        scope.assertAlive()
+        const entry = () => cleanup()
+        run.cleanups.add(entry)
+        return () => {
+          if (scope.disposed || !run.cleanups.delete(entry)) return
+          try {
+            void Promise.resolve(runCleanup(run, entry)).catch(error => cleanupFailed(id, 'onStop', error))
+          } catch (error) {
+            cleanupFailed(id, 'onStop', error)
+          }
+        }
+      },
     }
   }
 
-  const stop = async (id: ExtensionId) => {
-    const run = running.get(id)
-    if (!run) return
-    running.delete(id)
-    const failures = await run.scope.dispose()
+  const stop = (run: Running) => run.stopping ??= (async () => {
+    const id = run.record.id
     run.style?.remove()
-    run.graph.dispose()
-    for (const failure of failures) {
-      log.emit({
-        level: 'warn', event: 'extension.cleanup.failed', phase: 'deactivate', extensionId: id, code: 'EXT_CLEANUP_FAILED',
-        cause: causeOf(failure.error), data: { label: failure.label },
-      })
+    const failures = await run.scope.dispose()
+    for (const failure of failures) cleanupFailed(id, failure.label, failure.error)
+
+    const pending = new Set([...run.cleanups].reverse())
+    run.cleanups.clear()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<void>(resolve => { timer = setTimeout(resolve, STOP_TIMEOUT_MS) })
+    const callbacks = Promise.all([...pending].map(async cleanup => {
+      try {
+        await runCleanup(run, cleanup)
+      } catch (error) {
+        if (pending.has(cleanup)) cleanupFailed(id, 'onStop', error)
+      } finally {
+        pending.delete(cleanup)
+      }
+    }))
+    try {
+      await Promise.race([deadline, callbacks])
+      for (const _ of pending) cleanupFailed(id, 'onStop')
+      pending.clear()
+    } finally {
+      clearTimeout(timer)
+      run.graph.dispose()
     }
     log.emit({ level: 'info', event: 'extension.deactivate.succeeded', phase: 'deactivate', extensionId: id })
+  })()
+
+  const stopCurrent = async (id: ExtensionId) => {
+    const run = running.get(id)
+    if (!run) return
+    await stop(run)
+    if (running.get(id) === run) running.delete(id)
   }
 
   /**
-   * Starts one extension. Resolves when it is active, has failed, or has taken 10 seconds; a slow
-   * start never holds up the others (spec 01 section 7.3) and finishes or fails whenever it settles.
+   * Starts one extension. A slow start releases the queue and can still settle later.
    */
-  const activate = async (record: InstallRecord) => {
+  const activate = async (record: Revision, readFiles: () => Promise<Map<string, Blob>>) => {
     const id = record.id
     const startedAt = performance.now()
-    const scope = new Scope(id)
-    const step = { kind: 'activate' as const, extensionId: id, version: record.manifest.version, buildHash: record.revision }
+    const step = stepFor(record, 'activate')
     setStatus(id, { state: 'activating' })
+    let files: Map<string, Blob>
+    try {
+      files = await readFiles()
+    } catch (error) {
+      return fail(record, 'STORAGE_UNAVAILABLE', error, 'load')
+    }
 
-    const graph = await storage.files(record)
-      .then(files => prepareModuleGraph({ owner: id, files, host }))
-      .catch((error: unknown) => {
-        if (error instanceof LoadError) fail(record, error.code, error, 'load', error.values)
-        else fail(record, 'STORAGE_UNAVAILABLE', error, 'load')
-        return undefined
-      })
-    if (!graph) return
+    let graph: ModuleGraph
+    try {
+      graph = await prepareModuleGraph({ owner: id, files, host, onEvaluate: () => diagnostics.journal.beginStep(step) })
+    } catch (error) {
+      return error instanceof LoadError
+        ? fail(record, error.code, error, 'load', error.values)
+        : fail(record, 'EXT_EVALUATE_THREW', error, 'evaluate')
+    }
 
-    const run: Running = { scope, graph }
+    const scope = new Scope(id)
+    const run: Running = { record, scope, graph, cleanups: new Set() }
     if (graph.stylesheet !== undefined) {
       run.style = document.createElement('style')
       run.style.dataset.syntaxExtension = id
@@ -191,31 +262,30 @@ export function createRuntime(options: {
       document.head.append(run.style)
     }
     running.set(id, run)
-    const current = () => running.get(id) === run
+    const current = () => running.get(id) === run && !scope.disposed
     const giveUp = async (code: MessageCode, error: unknown, phase: 'evaluate' | 'activate') => {
       if (!current()) return
-      await stop(id)
-      fail(record, code, error, phase)
+      await stop(run)
+      if (running.get(id) !== run) return
+      running.delete(id)
+      return fail(record, code, error, phase, error instanceof LoadError ? error.values : {})
     }
 
-    // The journal step covers exactly the moments this extension's code can freeze the page:
-    // evaluating its modules, then the synchronous part of activate().
     const work = (async () => {
       let definition: ExtensionDefinition | undefined
       try {
-        definition = (await diagnostics.journal.stepAsync(step, () => graph.import(), { hold: true })).default as ExtensionDefinition | undefined
+        definition = (await graph.import()).default as ExtensionDefinition | undefined
       } catch (error) {
-        return giveUp('EXT_EVALUATE_THREW', error, 'evaluate')
+        return giveUp(error instanceof LoadError ? error.code : 'EXT_EVALUATE_THREW', error, 'evaluate')
       }
       if (!current()) return
       if (typeof definition?.activate !== 'function') {
-        return giveUp('EXT_NO_DEFAULT_EXPORT', new Error('main.js has no default export with activate().'), 'evaluate')
+        return giveUp('EXT_NO_DEFAULT_EXPORT', undefined, 'evaluate')
       }
-      const ready = definition
       try {
-        await diagnostics.journal.step(step, () => ready.activate(makeContext(record, scope, graph)))
+        await diagnostics.journal.step(step, () => definition.activate(makeContext(run)))
       } catch (error) {
-        return giveUp('EXT_START_THREW', error, 'activate')
+        return giveUp(error instanceof LoadError ? error.code : 'EXT_START_THREW', error, 'activate')
       }
       if (!current()) return
       setStatus(id, { state: 'active', since: Date.now() })
@@ -226,11 +296,39 @@ export function createRuntime(options: {
     const slow = new Promise<'slow'>(resolve => { timer = setTimeout(() => resolve('slow'), ACTIVATE_SLOW_MS) })
     const outcome = await Promise.race([work, slow])
     clearTimeout(timer)
-    if (outcome === 'slow' && current()) {
+    if (outcome !== 'slow') return outcome
+    // If failure was already known at the deadline, finish its bounded cleanup before returning.
+    if (run.stopping) return work
+    if (current()) {
       setStatus(id, { state: 'activating', slow: true })
       log.emit({ level: 'warn', event: 'extension.activate.slow', phase: 'activate', extensionId: id, code: 'EXT_START_SLOW', hint: formatMessage(messages.EXT_START_SLOW.hint, { seconds: ACTIVATE_SLOW_MS / 1000 }), data: { seconds: ACTIVATE_SLOW_MS / 1000 } })
     }
   }
+
+  const startSaved = async (record: InstallRecord) => {
+    if (!record.enabled) setStatus(record.id, { state: 'disabled' })
+    else if (mode !== 'normal') setStatus(record.id, { state: 'paused', reason: 'safe-mode' })
+    else await activate(record, () => storage.files(record))
+  }
+
+  const changeEnabled = (id: ExtensionId, enabled: boolean) => serial(async () => {
+    let record: InstallRecord | undefined
+    try {
+      ({ record } = await storage.setEnabled(id, enabled))
+    } catch (error) {
+      const problem = storageFailure({ id, manifest: records.get(id)?.manifest }, error, 'storage')
+      throw Object.assign(new Error(problem.message), problem)
+    }
+    await stopCurrent(id)
+    if (record) {
+      records.set(id, record)
+      await startSaved(record)
+    } else {
+      records.delete(id)
+      statuses.delete(id)
+      changed()
+    }
+  })
 
   return {
     registries,
@@ -245,36 +343,40 @@ export function createRuntime(options: {
     },
     getVersion: () => version,
 
+    runningRecord: (id: ExtensionId) => {
+      const run = running.get(id)
+      return run && !run.scope.disposed ? run.record : undefined
+    },
+
     /** Obeys the start decision, then activates every enabled install in order. */
     start: (decision: StartDecision) => serial(async () => {
       mode = decision.mode
       for (const record of await storage.list()) records.set(record.id, record)
       for (const turnOff of decision.turnOff) {
-        const record = records.get(turnOff.extensionId as ExtensionId)
-        if (!record || record.revision !== turnOff.buildHash || !record.enabled) continue
-        await storage.setEnabled(record.id, false)
-        records.set(record.id, { ...record, enabled: false })
-        diagnostics.journal.markTurnedOff(record.id)
-        setStatus(record.id, { state: 'paused', reason: 'previous-start-died' })
-        log.emit({ level: 'warn', event: 'extension.paused', phase: 'boot', extensionId: record.id, code: 'BOOT_PREVIOUS_START_DIED' })
-        const spec = messages.BOOT_PREVIOUS_START_DIED
-        options.notify({ code: 'BOOT_PREVIOUS_START_DIED', extensionId: record.id, title: formatMessage(spec.title, { name: record.manifest.name }), body: formatMessage(spec.body, { name: record.manifest.name }) })
+        const id = turnOff.extensionId as ExtensionId
+        try {
+          const { record, changed: turnedOff } = await storage.setEnabled(id, false, turnOff.buildHash)
+          if (record) records.set(id, record)
+          else records.delete(id)
+          diagnostics.journal.markHandled(turnOff.sessionId, turnedOff ? id : undefined)
+          if (!record || !turnedOff) continue
+          setStatus(id, { state: 'paused', reason: 'previous-start-died' })
+          log.emit({ level: 'warn', event: 'extension.paused', phase: 'boot', extensionId: id, code: 'BOOT_PREVIOUS_START_DIED' })
+          const problem = diagnostic('BOOT_PREVIOUS_START_DIED', { name: record.manifest.name })
+          const spec = messages[problem.code]
+          const values = { name: record.manifest.name }
+          options.notify({ code: problem.code, extensionId: id, title: formatMessage(spec.title, values), body: formatMessage(spec.body, values) })
+        } catch (error) {
+          storageFailure({ id, manifest: records.get(id)?.manifest }, error, 'boot')
+        }
       }
       for (const record of records.values()) {
-        if (!record.enabled) {
-          if (!statuses.has(record.id)) setStatus(record.id, { state: 'disabled' })
-          continue
-        }
-        if (mode !== 'normal') {
-          setStatus(record.id, { state: 'paused', reason: 'safe-mode' })
-          continue
-        }
-        await activate(record)
+        if (!statuses.has(record.id)) await startSaved(record)
       }
       changed()
     }),
 
-    /** Reads, validates and stores a .syntax file, then starts it (unless in Safe Mode). */
+    /** Starts a candidate in memory before committing it as the installed revision. */
     installFile: (file: Blob): Promise<InstallOutcome> => serial(async () => {
       const read = await readPackage(file)
       if (!read.ok) {
@@ -282,59 +384,108 @@ export function createRuntime(options: {
         log.emit({ level: 'error', event: 'extension.install.failed', phase: 'install', code: first.code, hint: first.hint, data: { codes: read.diagnostics.map(d => d.code) } })
         return { ok: false, diagnostics: read.diagnostics }
       }
-      let stored: Awaited<ReturnType<ExtensionStorage['install']>>
+      const pkg = read.pkg
+      const id = pkg.manifest.id
+      let previous: InstallRecord | undefined
       try {
-        stored = await storage.install(read.pkg)
+        previous = await storage.get(id)
       } catch (error) {
-        const quota = error instanceof DOMException && error.name === 'QuotaExceededError'
-        const d = diagnostic(quota ? 'STORAGE_FULL' : 'STORAGE_UNAVAILABLE', { name: read.pkg.manifest.name })
-        log.emit({ level: 'error', event: 'storage.write.failed', phase: 'install', extensionId: read.pkg.manifest.id, code: d.code, hint: d.hint, cause: causeOf(error) })
-        return { ok: false, diagnostics: [d] }
+        return { ok: false, diagnostics: [storageFailure({ id, manifest: pkg.manifest }, error, 'install')] }
       }
-      const { record, unchanged } = stored
-      records.set(record.id, record)
-      log.emit({ level: 'info', event: 'extension.install.succeeded', phase: 'install', extensionId: record.id, extensionVersion: record.manifest.version, data: { unchanged, files: record.paths.length, bytes: record.bytes } })
-      if (!unchanged || !running.has(record.id)) {
-        await stop(record.id)
-        if (record.enabled && mode === 'normal') await activate(record)
-        else setStatus(record.id, mode === 'normal' ? { state: 'disabled' } : { state: 'paused', reason: 'safe-mode' })
+
+      const live = running.get(id)
+      const activateNow = mode === 'normal' && (previous?.enabled ?? true)
+      const keepLive = activateNow && live?.record.revision === pkg.revision && !live.scope.disposed
+      if (!keepLive) {
+        await stopCurrent(id)
+        if (activateNow) {
+          const problem = await activate({ id, manifest: pkg.manifest, revision: pkg.revision }, async () => pkg.files)
+          if (problem) {
+            if (previous) {
+              records.set(id, previous)
+              await startSaved(previous)
+            } else if (records.delete(id)) changed()
+            return { ok: false, diagnostics: [problem] }
+          }
+        }
       }
-      changed()
-      return { ok: true, record, unchanged }
+
+      let problem: ReturnType<typeof diagnostic>
+      let restore = previous
+      try {
+        const stored = await storage.install(pkg, previous)
+        if (stored.ok) {
+          const { record, unchanged } = stored
+          records.set(id, record)
+          if (!activateNow) await startSaved(record)
+          log.emit({ level: 'info', event: 'extension.install.succeeded', phase: 'install', extensionId: id, extensionVersion: record.manifest.version, data: { unchanged, files: record.paths.length, bytes: record.bytes } })
+          changed()
+          return { ok: true, record, unchanged }
+        }
+        problem = diagnostic('STORAGE_INSTALL_CHANGED', { name: pkg.manifest.name })
+        restore = stored.record
+      } catch (error) {
+        problem = storageFailure({ id, manifest: pkg.manifest }, error, 'install')
+      }
+
+      if (!keepLive || restore !== previous) {
+        await stopCurrent(id)
+        if (restore) {
+          records.set(id, restore)
+          await startSaved(restore)
+        } else {
+          records.delete(id)
+          statuses.delete(id)
+          changed()
+        }
+      }
+      return { ok: false, diagnostics: [problem] }
     }),
 
-    enable: (id: ExtensionId) => serial(async () => {
-      const record = records.get(id)
-      if (!record) return
-      await storage.setEnabled(id, true)
-      const next = { ...record, enabled: true }
-      records.set(id, next)
-      await stop(id)
-      if (mode === 'normal') await activate(next)
-      else setStatus(id, { state: 'paused', reason: 'safe-mode' })
-    }),
-
-    disable: (id: ExtensionId) => serial(async () => {
-      const record = records.get(id)
-      if (!record) return
-      await stop(id)
-      await storage.setEnabled(id, false)
-      records.set(id, { ...record, enabled: false })
-      setStatus(id, { state: 'disabled' })
-    }),
+    enable: (id: ExtensionId) => changeEnabled(id, true),
+    disable: (id: ExtensionId) => changeEnabled(id, false),
 
     uninstall: (id: ExtensionId) => serial(async () => {
-      await stop(id)
-      await storage.uninstall(id)
+      let removed: InstallRecord | undefined
+      try {
+        removed = await storage.uninstall(id)
+      } catch (error) {
+        const problem = storageFailure({ id, manifest: records.get(id)?.manifest }, error, 'uninstall')
+        throw Object.assign(new Error(problem.message), problem)
+      }
+      await stopCurrent(id)
       records.delete(id)
       statuses.delete(id)
-      log.emit({ level: 'info', event: 'extension.uninstall.succeeded', phase: 'uninstall', extensionId: id })
+      if (removed) log.emit({
+        level: 'info', event: 'extension.uninstall.succeeded', phase: 'uninstall',
+        extensionId: id, extensionVersion: removed.manifest.version,
+      })
       changed()
     }),
+
+    async runCommand(id: Identifier): Promise<boolean> {
+      const command = registries.commands.get(id)
+      const run = running.get(id.split(':', 1)[0] as ExtensionId)
+      if (!command || !run || run.scope.disposed) return false
+      try {
+        await diagnostics.journal.step(stepFor(run.record, 'command', id), () => command.run())
+        return true
+      } catch (error) {
+        const problem = diagnostic('COMMAND_THREW', { name: run.record.manifest.name })
+        log.emit({
+          level: 'error', event: 'extension.command.failed', phase: 'command', extensionId: run.record.id,
+          code: problem.code, hint: problem.hint, cause: causeOf(error), data: { commandId: id },
+        })
+        const spec = messages.COMMAND_THREW
+        const values = { name: run.record.manifest.name }
+        options.notify({ code: problem.code, extensionId: run.record.id, title: formatMessage(spec.title, values), body: formatMessage(spec.body, values) })
+        return false
+      }
+    },
 
     /** Everything an extension currently has registered, for leak checks and the inspector. */
     ownedBy: (id: ExtensionId): Identifier[] => Object.values(registries).flatMap(registry => registry.ownedBy(id)),
-    isRunning: (id: ExtensionId) => running.has(id),
+    isRunning: (id: ExtensionId) => running.get(id)?.scope.disposed === false,
   }
 }
 

@@ -1,7 +1,14 @@
+import { useLayoutEffect, useRef, type ComponentType } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
-import { diagnostic, formatMessage, messages, ACTION_LABELS, type Identifier } from '@syntax/api'
-import { causeOf, startDiagnostics } from '../../core/diagnostics'
+import { diagnostic, formatMessage, messages, ACTION_LABELS, type ExtensionId, type Identifier } from '@syntax/api'
+import { causeOf, startDiagnostics, type JournalStep } from '../../core/diagnostics'
 import { useExtensions } from './index'
+
+function ScreenContent({ component: Component, startRender }: { component: ComponentType; startRender(): () => void }) {
+  const clear = startRender()
+  useLayoutEffect(() => { clear() })
+  return <Component />
+}
 
 /**
  * Renders a screen an extension registered, at #/x/<extension id>/<path>. The boundary blames
@@ -10,9 +17,18 @@ import { useExtensions } from './index'
 export function ExtensionScreen({ extensionId, path, onLeave }: { extensionId: string; path: string; onLeave(): void }) {
   const { runtime } = useExtensions()
   const screen = runtime?.registries.screens.get(`${extensionId}:${path}` as Identifier)
-  const record = runtime?.installs().find(install => install.id === extensionId)
+  const installed = runtime?.installs().find(install => install.id === extensionId)
+  const record = runtime?.runningRecord(extensionId as ExtensionId) ?? installed
   const name = record?.manifest.name ?? 'This extension'
   const status = record && runtime?.status(record.id)
+  const { journal, log } = startDiagnostics()
+  const clearRender = useRef<(() => void) | undefined>(undefined)
+  const route = `/x/${extensionId}/${path}`
+  useLayoutEffect(() => {
+    if (!screen) return
+    journal.screen({ extensionId, route })
+    return () => journal.screen(undefined)
+  }, [journal, extensionId, route, screen])
 
   if (!screen) {
     const starting = !runtime || status?.state === 'activating'
@@ -27,14 +43,14 @@ export function ExtensionScreen({ extensionId, path, onLeave }: { extensionId: s
     )
   }
 
-  const Component = screen.component
   const problem = diagnostic('EXT_RENDER_THREW', { name })
   return (
     <ErrorBoundary
       resetKeys={[screen]}
       onError={(error, info) => {
+        clearRender.current?.()
         const cause = causeOf(error)
-        startDiagnostics().log.emit({
+        log.emit({
           level: 'error', event: 'extension.render.failed', phase: 'render', code: problem.code, hint: problem.hint,
           extensionId, extensionVersion: record?.manifest.version,
           cause: { ...cause, stack: cause.stack ?? info.componentStack ?? undefined, owner: { extensionId, confidence: 'certain' } },
@@ -49,7 +65,15 @@ export function ExtensionScreen({ extensionId, path, onLeave }: { extensionId: s
         </main>
       }
     >
-      <Component />
+      <ScreenContent component={screen.component} startRender={() => {
+        if (!record) return () => {}
+        const step: Omit<JournalStep, 'at'> = {
+          kind: 'render', extensionId, version: record.manifest.version, buildHash: record.revision, detail: route,
+        }
+        const clear = journal.beginStep(step)
+        clearRender.current = clear
+        return clear
+      }} />
     </ErrorBoundary>
   )
 }

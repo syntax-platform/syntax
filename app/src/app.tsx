@@ -20,7 +20,8 @@ initGlobalErrorCapture()
 // before committing, so a broken start never reaches ready or stable.
 function BootReady() {
   useEffect(() => {
-    requestAnimationFrame(() => diagnostics.markReady())
+    const frame = requestAnimationFrame(() => diagnostics.markReady())
+    return () => cancelAnimationFrame(frame)
   }, [])
   return null
 }
@@ -35,7 +36,7 @@ function SyntaxRoot() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <SyntaxErrorBoundary scope="app">
+      <SyntaxErrorBoundary scope="app" onError={diagnostics.markBootFailed}>
         <SyntaxAuthProvider onOpenLocalSignIn={() => setLocalAuthOpen(true)}>
           <AppShell />
           <AccountModal open={localAuthOpen} onClose={handleCloseLocalAuth} />
@@ -46,8 +47,14 @@ function SyntaxRoot() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <SyntaxRoot />
-  </React.StrictMode>,
-)
+void diagnostics.decision.then(decision => {
+  if (decision.mode === 'recovery') {
+    window.__syntaxShowRecovery?.()
+    return
+  }
+  createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <SyntaxRoot />
+    </React.StrictMode>,
+  )
+})

@@ -1,7 +1,6 @@
 // Installed extensions in IndexedDB (spec 01 section 4.1, spec 03 section 6.2). One record per
 // extension plus its files keyed by [revision, path]. Installing writes the new files and the
-// record in one transaction, then removes the previous revision's files, so an install either
-// lands completely or not at all.
+// record and removes the previous revision's unused files in the same transaction.
 import type { SyntaxManifest } from '@syntax/api'
 import type { SyntaxPackage } from './package.ts'
 
@@ -40,9 +39,11 @@ export interface ExtensionStorage {
   list(): Promise<InstallRecord[]>
   get(id: string): Promise<InstallRecord | undefined>
   /** Writes the package as the extension's current revision. Returns the record and whether it changed. */
-  install(pkg: SyntaxPackage, now?: number): Promise<{ record: InstallRecord; unchanged: boolean }>
-  setEnabled(id: string, enabled: boolean): Promise<void>
-  uninstall(id: string): Promise<void>
+  install(pkg: SyntaxPackage, expected: InstallRecord | undefined): Promise<
+    { ok: true; record: InstallRecord; unchanged: boolean } | { ok: false; record: InstallRecord | undefined }
+  >
+  setEnabled(id: string, enabled: boolean, revision?: string): Promise<{ record: InstallRecord | undefined; changed: boolean }>
+  uninstall(id: string): Promise<InstallRecord | undefined>
   files(record: InstallRecord): Promise<Map<string, Blob>>
 }
 
@@ -65,10 +66,12 @@ export function openExtensionStorage(name: string): Promise<ExtensionStorage> {
 }
 
 function storageFor(db: IDBDatabase): ExtensionStorage {
-  const deleteRevision = async (revision: string) => {
-    const tx = db.transaction(FILES, 'readwrite')
-    tx.objectStore(FILES).delete(IDBKeyRange.bound([revision, ''], [revision, '￿']))
-    await done(tx)
+  const deleteUnusedRevision = async (tx: IDBTransaction, record: InstallRecord) => {
+    const all: InstallRecord[] = await result(tx.objectStore(INSTALLS).getAll())
+    if (!all.some(install => install.revision === record.revision)) {
+      const files = tx.objectStore(FILES)
+      for (const path of record.paths) files.delete([record.revision, path])
+    }
   }
   return {
     async list() {
@@ -80,11 +83,21 @@ function storageFor(db: IDBDatabase): ExtensionStorage {
       const tx = db.transaction(INSTALLS, 'readonly')
       return (await result(tx.objectStore(INSTALLS).get(id))) as InstallRecord | undefined
     },
-    async install(pkg, now = Date.now()) {
-      const existing = await this.get(pkg.manifest.id)
-      if (existing?.revision === pkg.revision) {
-        return { record: existing, unchanged: true }
+    async install(pkg, expected) {
+      const tx = db.transaction([FILES, INSTALLS], 'readwrite')
+      const committed = done(tx)
+      void committed.catch(() => {})
+      const installs = tx.objectStore(INSTALLS)
+      const existing: InstallRecord | undefined = await result(installs.get(pkg.manifest.id))
+      if (existing?.revision !== expected?.revision || existing?.enabled !== expected?.enabled) {
+        await committed
+        return { ok: false, record: existing }
       }
+      if (existing?.revision === pkg.revision) {
+        await committed
+        return { ok: true, record: existing, unchanged: true }
+      }
+      const now = Date.now()
       const record: InstallRecord = {
         id: pkg.manifest.id,
         manifest: pkg.manifest,
@@ -96,30 +109,39 @@ function storageFor(db: IDBDatabase): ExtensionStorage {
         updatedAt: now,
         source: 'file',
       }
-      const tx = db.transaction([FILES, INSTALLS], 'readwrite')
-      for (const [path, blob] of pkg.files) tx.objectStore(FILES).put(blob, [pkg.revision, path])
-      tx.objectStore(INSTALLS).put(record)
-      await done(tx)
-      if (existing && existing.revision !== pkg.revision) await deleteRevision(existing.revision).catch(() => {})
-      return { record, unchanged: false }
+      const files = tx.objectStore(FILES)
+      for (const [path, blob] of pkg.files) files.put(blob, [pkg.revision, path])
+      installs.put(record)
+      if (existing) await deleteUnusedRevision(tx, existing)
+      await committed
+      return { ok: true, record, unchanged: false }
     },
-    async setEnabled(id, enabled) {
+    async setEnabled(id, enabled, revision) {
       const tx = db.transaction(INSTALLS, 'readwrite')
+      const committed = done(tx)
+      void committed.catch(() => {})
       const store = tx.objectStore(INSTALLS)
-      const req = store.get(id)
-      req.onsuccess = () => {
-        const record = req.result as InstallRecord | undefined
-        if (record && record.enabled !== enabled) store.put({ ...record, enabled })
+      let record: InstallRecord | undefined = await result(store.get(id))
+      const changed = !!record && record.enabled !== enabled && (revision === undefined || record.revision === revision)
+      if (changed && record) {
+        record = { ...record, enabled }
+        store.put(record)
       }
-      await done(tx)
+      await committed
+      return { record, changed }
     },
     async uninstall(id) {
-      const record = await this.get(id)
-      if (!record) return
       const tx = db.transaction([FILES, INSTALLS], 'readwrite')
-      tx.objectStore(INSTALLS).delete(id)
-      tx.objectStore(FILES).delete(IDBKeyRange.bound([record.revision, ''], [record.revision, '￿']))
-      await done(tx)
+      const committed = done(tx)
+      void committed.catch(() => {})
+      const installs = tx.objectStore(INSTALLS)
+      const record: InstallRecord | undefined = await result(installs.get(id))
+      if (record) {
+        installs.delete(id)
+        await deleteUnusedRevision(tx, record)
+      }
+      await committed
+      return record
     },
     async files(record) {
       const tx = db.transaction(FILES, 'readonly')

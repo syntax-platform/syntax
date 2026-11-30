@@ -2,6 +2,8 @@
 // section 6.2, the Obsidian Component pattern). Children are disposed first, then cleanups in
 // reverse order. A cleanup that throws is reported and the rest still run.
 
+import { messages } from '@syntax/api'
+
 export type Cleanup = () => void | Promise<void>
 
 export interface CleanupFailure {
@@ -33,9 +35,13 @@ export class Scope {
     return this.#cleanups.length + this.#children.size
   }
 
+  assertAlive(): void {
+    if (this.#disposed) throw new Error(messages.EXT_CONTEXT_STOPPED.title)
+  }
+
   /** Adds a cleanup. Returns a function that runs it early and forgets it. */
   add(run: Cleanup, label = 'cleanup'): () => void {
-    if (this.#disposed) throw new Error(`${this.label} has stopped; nothing more can be registered.`)
+    this.assertAlive()
     const item = { label, run }
     this.#cleanups.push(item)
     return () => {
@@ -47,6 +53,7 @@ export class Scope {
   }
 
   child(label: string): Scope {
+    this.assertAlive()
     const child = new Scope(`${this.label} / ${label}`)
     this.#children.add(child)
     this.add(() => {
@@ -59,17 +66,17 @@ export class Scope {
   async dispose(): Promise<CleanupFailure[]> {
     if (this.#disposed) return []
     this.#disposed = true
-    this.#controller.abort()
+    const pending = [...this.#children].map(child => child.dispose())
     const failures: CleanupFailure[] = []
-    for (const child of [...this.#children]) failures.push(...(await child.dispose()))
     while (this.#cleanups.length) {
       const { label, run } = this.#cleanups.pop()!
       try {
-        await run()
+        pending.push(Promise.resolve(run()).then(() => [], error => [{ label, error }]))
       } catch (error) {
         failures.push({ label, error })
       }
     }
-    return failures
+    this.#controller.abort()
+    return [...(await Promise.all(pending)).flat(), ...failures]
   }
 }

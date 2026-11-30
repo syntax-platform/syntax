@@ -164,6 +164,13 @@ export const messages = spec({
     hint: 'IndexedDB rejected the write with a quota error.',
   },
 
+  STORAGE_INSTALL_CHANGED: {
+    level: 'error', surface: 'inline', actions: ['openExtensions'],
+    title: '{name} changed in another tab',
+    body: 'Review the installed extension and try again.',
+    hint: 'The saved revision or enabled setting changed while this package was being installed.',
+  },
+
   // ----- Starting extensions -----
   EXT_EVALUATE_THREW: {
     level: 'error', surface: 'toast-persistent', actions: ['inspect', 'turnOnAgain'],
@@ -213,11 +220,23 @@ export const messages = spec({
     body: 'The rest of Syntax is fine. Reload to try again.',
     hint: 'A React component owned by the extension threw while rendering. Open the extension log for the component stack.',
   },
+  COMMAND_THREW: {
+    level: 'error', surface: 'toast-persistent', actions: ['inspect'],
+    title: 'A command in {name} stopped working',
+    body: 'Syntax could not finish the command.',
+    hint: 'Open the extension log to see where the command failed.',
+  },
+  EXT_CONTEXT_STOPPED: {
+    level: 'error', surface: 'log', actions: ['inspect'],
+    title: 'The extension has stopped',
+    body: 'A stopped extension cannot use its context.',
+    hint: 'Cancel pending extension work when the context signal is aborted.',
+  },
   EXT_CLEANUP_FAILED: {
     level: 'warn', surface: 'log', actions: ['inspect'],
     title: '{name} did not clean up fully',
     body: 'Syntax removed everything it could.',
-    hint: 'A cleanup ({label}) threw while the extension stopped. The others still ran.',
+    hint: 'A cleanup ({label}) failed or timed out while the extension stopped. The others still ran.',
   },
   EXT_LOG_RATE_LIMITED: {
     level: 'warn', surface: 'log', actions: ['inspect'],
