@@ -22,3 +22,8 @@ declare module 'eruda-touches' {
   const erudaTouches: unknown
   export default erudaTouches
 }
+
+declare module 'virtual:syntax/host-modules' {
+  /** Host module specifier to the absolute URL of its shim (V1 runtime). */
+  export const hostModules: Record<string, string>
+}

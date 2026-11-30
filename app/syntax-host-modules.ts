@@ -10,6 +10,21 @@ const hostFiles = new Map(HOST_MODULES.map((specifier, index) => [
   `${hostPrefix}${index}.js`, specifier,
 ]))
 
+// V1 host modules (DECISIONS B12): stable file names, so a name never changes meaning when the
+// list changes. The V1 loader rewrites extension imports to these URLs; there is no import map.
+export const V1_HOST_MODULES = {
+  react: 'react',
+  'react/jsx-runtime': 'react-jsx-runtime',
+  'react-dom': 'react-dom',
+  'react-dom/client': 'react-dom-client',
+  '@syntax/api': 'syntax-api',
+  '@syntax/lesson': 'syntax-lesson',
+  zod: 'zod',
+} as const
+const v1VirtualPrefix = '\0syntax-host-v1:'
+const v1TableId = 'virtual:syntax/host-modules'
+const v1Files = new Map(Object.entries(V1_HOST_MODULES).map(([specifier, name]) => [`${hostPrefix}v1/${name}.js`, specifier]))
+
 function shimSource(specifier: string) {
   if (specifier === 'react' || specifier.startsWith('react/') || specifier.startsWith('react-dom')) {
     const names = Object.keys(require(specifier)).filter(name => name !== 'default' && /^[\w$]+$/.test(name))
@@ -41,18 +56,29 @@ export function syntaxHostModules(base: string): Plugin {
       production = config.command === 'build'
     },
     resolveId(id) {
-      if (id.startsWith(hostVirtualPrefix)) return id
+      if (id === v1TableId) return '\0' + v1TableId
+      if (id.startsWith(hostVirtualPrefix) || id.startsWith(v1VirtualPrefix)) return id
       const path = id.startsWith(prefix) ? id.slice(prefix.length) : id
+      const v1 = v1Files.get(path)
+      if (v1) return v1VirtualPrefix + v1
       const specifier = hostFiles.get(path)
       return specifier && hostVirtualPrefix + specifier
     },
     load(id) {
+      if (id === '\0' + v1TableId) {
+        const table = Object.fromEntries([...v1Files].map(([file, specifier]) => [specifier, prefix + file]))
+        return `export const hostModules = ${JSON.stringify(table)};`
+      }
+      if (id.startsWith(v1VirtualPrefix)) return shimSource(id.slice(v1VirtualPrefix.length))
       return id.startsWith(hostVirtualPrefix) ? shimSource(id.slice(hostVirtualPrefix.length)) : undefined
     },
     buildStart() {
       if (!production) return
       for (const [fileName, specifier] of hostFiles) {
         this.emitFile({ type: 'chunk', id: hostVirtualPrefix + specifier, fileName, preserveSignature: 'strict' })
+      }
+      for (const [fileName, specifier] of v1Files) {
+        this.emitFile({ type: 'chunk', id: v1VirtualPrefix + specifier, fileName, preserveSignature: 'strict' })
       }
     },
     transformIndexHtml: {

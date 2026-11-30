@@ -15,6 +15,7 @@
     "@clerk/themes": "^2.4.57",
     "@syntax/api": "workspace:*",
     "@syntax/draw": "https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-draw-0.1.0.tgz",
+    "@syntax/lesson": "workspace:*",
     "@syntax/sdk": "https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-sdk-0.1.0.tgz",
     "@syntax/ui": "https://github.com/syntax-platform/syntax-sdks/releases/download/v0.3.0/syntax-ui-0.1.0.tgz",
     "agentation": "^3.1.2",
