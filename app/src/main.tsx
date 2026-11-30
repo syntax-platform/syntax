@@ -1,15 +1,27 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
 import './styles.css'
 import './ui/syntaxPlatform.css'
 import { SyntaxErrorBoundary } from './core/ErrorBoundary'
 import { initGlobalErrorCapture } from './core/logger'
+import { startDiagnostics } from './core/diagnostics'
 import { SyntaxAuthProvider } from './core/clerkAuth'
 import { AppShell } from './shell/AppShell'
 import { AccountModal } from './ui/AccountModal'
 
+// Diagnostics first: the boot journal must record this start before anything else can fail.
+const diagnostics = startDiagnostics()
 initGlobalErrorCapture()
+
+// Inside the root error boundary: if the shell throws on first render, React discards this subtree
+// before committing, so a broken start never reaches ready or stable.
+function BootReady() {
+  useEffect(() => {
+    requestAnimationFrame(() => diagnostics.markReady())
+  }, [])
+  return null
+}
 
 function SyntaxRoot() {
   const [localAuthOpen, setLocalAuthOpen] = useState(false)
@@ -26,6 +38,7 @@ function SyntaxRoot() {
           <AppShell />
           <AccountModal open={localAuthOpen} onClose={handleCloseLocalAuth} />
         </SyntaxAuthProvider>
+        <BootReady />
       </SyntaxErrorBoundary>
     </MotionConfig>
   )

@@ -219,6 +219,18 @@ export const messages = spec({
     body: 'Syntax removed everything it could.',
     hint: 'A cleanup ({label}) threw while the extension stopped. The others still ran.',
   },
+  EXT_LOG_RATE_LIMITED: {
+    level: 'warn', surface: 'log', actions: ['inspect'],
+    title: '{name} wrote too many log lines',
+    body: 'Some of its log lines were not kept.',
+    hint: 'ctx.log is limited to 100 lines per 10 seconds per extension. Log milestones and problems, not every frame or keystroke.',
+  },
+  APP_UNCAUGHT_ERROR: {
+    level: 'error', surface: 'log', actions: ['copyReport'],
+    title: 'Something went wrong in Syntax',
+    body: 'Syntax kept running.',
+    hint: 'An error reached the window without being caught. The cause has the stack; the owner is set when the stack points at an extension.',
+  },
   REGISTRY_ID_INVALID: {
     level: 'error', surface: 'log', actions: ['inspect'],
     title: '{name} tried to add something with an invalid id',
