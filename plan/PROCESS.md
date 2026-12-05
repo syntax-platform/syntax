@@ -101,6 +101,7 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 - How it is tested, and the cases.
 - At least two other ways it could have been written, and why this one is simpler or better. Simpler means fewer ideas to hold, not fewer characters.
 - What behaviour of the original it must match, and how that will be proved.
+- What it takes from the private reference study, if anything: the piece, and the line of the study's list that clears it (DECISIONS N32).
 
 A blueprint is small: if it is long, the part is too big and is split. It is concrete: real names, real signatures, real cases. It does not contain the code, because a reviewer must be able to judge the plan without it.
 

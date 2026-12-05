@@ -30,7 +30,7 @@ A course, a tool or a change to Syntax is real code with real power, like a mod 
 
 ### 6. Only our own work ships
 
-We study the best to understand why it is good. Nothing from another product, and nothing of unknown origin, goes into Syntax: no code, styles, text, artwork, sounds or fonts.
+We study the best to understand why it is good, and we use what we learn: how a screen is laid out and moves, how a lesson is paced, how code is organised. Another company's own material never goes into Syntax: not its code, lesson text, artwork, sounds, fonts or name. Nothing of unknown origin goes in either. `plan/DECISIONS.md` N32 draws the exact line.
 
 ## A note from the owner
 
@@ -59,7 +59,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 
 1. **Editing the original.** These are the reference that every comparison is made against: `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), and its own `.github/`, `.gitignore`, `.env.example`, `.coderabbit.yaml`, `README.md`, `ARCHITECTURE.md` and `COURSE_PLAN.md`. Change one file and the comparison proves nothing. Read them. Never edit them, and never build kept code on top of them. A trial may import from them unchanged. New files go in new folders at the root, each named in its blueprint. The one exception is a new workflow, which GitHub only reads from `.github/workflows/`: it may be added there with its blueprint, and the files already there are never changed.
 2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`. The original's skill that explained how to release was removed from this branch for that reason.
-3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private study repository, only written findings in our own words inform the design.
+3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private reference study you may use the design, the measured values and the way the code is organised. A piece of the study's own code comes in only when its blueprint names the line of the study's list that clears it (DECISIONS N32). The studied product's own files never come in, whatever was done to them: reformatted, renamed or translated.
 4. **Keeping code that has no blueprint.** This covers all code: product code, scripts, services and workflows. A part that others build on has its blueprint merged before its code. A leaf part, one that nothing else depends on, has its blueprint in the same pull request. A throwaway trial may come before either, on a `trial/` branch that is never merged. Code with no blueprint has no reason anyone can check. It will be sent back.
 
 ## How work is done here

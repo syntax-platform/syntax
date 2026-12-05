@@ -44,7 +44,7 @@ Know the ground before designing. Four subjects: the original app, why the earli
 Budget: 6 days of running and about 100 agent runs, from 2026-12-04.
 
 Check:
-- The private reference study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11). Its UI standard and its code-structure standard are written first (DECISIONS N31).
+- The private reference study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11). Its UI standard and its code-structure standard are written first (DECISIONS N31), with its list of its own code, which says how each piece was written (DECISIONS N32).
 - A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
 - Every research question in the queue has a report with sources. Where a decision rests on a report, a second agent has re-checked the claims it rests on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
