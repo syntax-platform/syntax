@@ -41,11 +41,11 @@ The seats:
 10. Compatibility across versions and between extensions.
 11. Performance on a mid-range phone.
 12. Accessibility: keyboard, screen reader, reduced motion.
-13. UI craft, judged against the private reference.
+13. UI craft, judged against the written findings of the reference study.
 14. Teaching quality: does this produce lessons that actually teach.
 15. Testing: can every part be checked automatically.
 16. Naming: is every name clear, short and hard to confuse.
-17. The owner's requirements register: which requirement does this break.
+17. The vision and the owner's requirements: what does this break.
 18. Earlier failures: which mistake from the four attempts does this repeat.
 19. A sceptic who argues that we should do nothing, or far less.
 20. A newcomer who reads only the documents and reports what they could not follow.
@@ -64,9 +64,9 @@ Every assumption the design depends on gets a small experiment before the design
 
 This is a rule of the codebase, not a preference. Nothing is merged because it works. It is merged when it has been shown to be the most organised, simplest and best way to write it. Unlimited help is what makes this affordable, so it is not skipped to save effort.
 
-**The codebase.** Its packages, folders, layers, what may import what, and the naming rules are chosen through sections 2 to 5 and written in `plan/design/` before the first product commit.
+**The codebase.** Its packages, folders, layers, what may import what, and the naming rules are chosen through sections 2 to 5 and written in `plan/design/` before the first product commit. That folder does not exist until the design milestones produce it.
 
-**Each part, before any code.** A part is one small unit: a module, a component, a function family. Before it is written, it gets a blueprint, and the blueprint is reviewed and merged first. A blueprint states:
+**Each part, before any code.** A part is one small unit: a module, a component, a function family. Before it is written, it gets a blueprint, and the blueprint is reviewed and merged first. A blueprint is one Markdown file at `plan/blueprints/<part>.md`, where `<part>` is the part's own name in lower case with hyphens. This applies to all code, tooling included (DECISIONS N20). A blueprint states:
 
 - What the part is for, in one sentence, and what it is not for.
 - Every file it adds and why that file exists.
@@ -75,7 +75,8 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 - The key lines: the algorithm in plain steps, the data shapes, the edge cases and what happens in each.
 - What it depends on, and what may depend on it.
 - How it is tested, and the cases.
-- At least two other ways it could have been written, and why this one is simpler or better.
+- At least two other ways it could have been written, and why this one is simpler or better. Simpler means fewer ideas to hold, not fewer characters.
+- What behaviour of the original it must match, and how that will be proved.
 
 **Blueprint review.** At least five critics, each from a different seat: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. For a part that others build on, the full council of section 3. The blueprint is revised until a round finds nothing serious.
 
@@ -100,7 +101,7 @@ Every piece of work passes these in order. Each stage is a different agent.
 
 Findings are fixed or answered in writing. Then the stage runs again.
 
-On top of these, every pull request into `next` is reviewed automatically when it is opened, so no change goes unread even if a stage is missed.
+On top of these, every pull request into `next` is reviewed automatically when it is opened and whenever it is pushed to, so no change goes unread even if a stage is missed.
 
 ## 8. The two tracks
 

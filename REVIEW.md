@@ -7,7 +7,7 @@ This branch is a rebuild done to an unusually high bar. Read `AGENTS.md` and `pl
 Mark a finding Important when any of these is true:
 
 - The change is wrong: a bug, a broken edge case, lost learner progress, or a way for an extension to break core Syntax.
-- Code was added without a merged blueprint, or it departs from its blueprint without the blueprint being changed first.
+- Code was added without a merged blueprint in `plan/blueprints/`, or it departs from its blueprint without the blueprint being changed first. This covers all code, tooling included.
 - A simpler way to write the same thing exists. Say what it is.
 - A line, file, option or abstraction has no stated reason to exist.
 - Something the owner tuned in the original would look or behave worse.
@@ -19,7 +19,7 @@ Mark a finding Important when any of these is true:
 ## Always check
 
 - Names: is each one clear, short and hard to confuse with another?
-- Is everything in the right place for the layout recorded in `plan/design/`?
+- Is everything in the right place? Once `plan/design/` exists, check against the layout recorded there.
 - Could anything be deleted with no loss?
 - Is the writing plain English, with no em dashes, in comments, messages and documents?
 - For changes under `plan/`: is it consistent with `plan/VISION.md`, and does `plan/STATE.md` still describe reality?

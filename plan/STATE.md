@@ -1,10 +1,6 @@
 # State
 
-Read this first. Last updated 2026-12-05, about 03:00 Eastern.
-
-## Start here
-
-[VISION.md](VISION.md) is the shared picture of what we are building. Everything else serves it.
+Last updated 2026-12-05, about 03:40 Eastern.
 
 ## Where we are
 
@@ -50,15 +46,14 @@ Forty-one questions in seven groups. Each gets one report, and a second agent th
 
 ## Waiting on the owner
 
-Nothing blocks work. Three open matters are the owner's (details under "For the owner" in ROADMAP.md):
+Nothing blocks work. Two open matters are the owner's:
 
 - Which of Sema's three colours becomes the real one.
-- What to do about material from another product that is already in the public repository.
-- Optionally, a second review route through GitHub's own runners.
+- What to do about material from another product that is already in the public repository (see "For the owner" in ROADMAP.md).
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed automatically before it is merged (DECISIONS N19). A service on the owner's always-on machine runs Claude Code on each open pull request within a few minutes of a push and posts the review as a comment. It follows `REVIEW.md` from `next`. How it works and how to check on it: `.review/README.md`.
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in its own pull request. Its first run, on the pull request that introduced these rules, returned 23 findings.
 
 ## What happened so far in this restart
 

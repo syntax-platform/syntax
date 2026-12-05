@@ -4,11 +4,9 @@ The rebuild is finished only when every milestone below is done, including the b
 
 ## For the owner
 
-Nothing blocks the rebuild. Two things are yours, and the second is optional:
+Nothing blocks the rebuild. One matter is yours to decide and is separate from it:
 
 - **Material from another product in the public repository.** The original commit, which is public, contains fonts, catalogue images and data, lesson text and other assets that appear to come from another product (see DECISIONS N10). The rebuild will not carry them forward. Whether to remove them from the existing public branches and history, or to make the repository private until `next` replaces `main`, is your call. A full list will be in the provenance audit (research question A7).
-
-- **Optional: a second route for automatic review.** Every pull request into `next` is already reviewed automatically by Claude Code running on your always-on machine (see `.review/README.md`). A second route through GitHub's own runners is ready in `.github/workflows/review.yml` and skips until it is switched on. It needs your browser and accounts: open Claude Code in the Syntax folder, type `/install-github-app`, and follow it. Nothing depends on this.
 
 ## Status
 
@@ -70,7 +68,7 @@ Check:
 
 Turn the design into build milestones.
 
-Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the organisation plans that must be written and reviewed before its code is started.
+Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the blueprints that must be written and reviewed before its code is started.
 
 ### Build milestones
 

@@ -56,6 +56,8 @@ Rejected: one designer and a few reviewers per decision (what the fourth attempt
 
 ## N8. Code organisation is decided before code is written (2026-12-05)
 
+Replaced by N18, which makes this stricter.
+
 A rule of the codebase. The packages, folders, layers and naming rules are designed and recorded before the first product commit. Before any part is implemented, an organisation plan for it (its files, what each exports, the order inside each file, names, dependencies and tests) is written, reviewed and merged. Each pull request names the plan it implements and is checked against it. A file with no place in a plan is not added.
 
 Why: the owner's rule: "every way how every line of code is orginized IS THOUGHT ABOUT before implemenation". The earlier attempts grew their structure while coding and ended with three runtimes side by side and duplicated code.
@@ -124,6 +126,8 @@ Why: the register showed that the original commit is not clean. Its plugin pages
 
 ## N15. The requirements register is binding (2026-12-05)
 
+Refined by N17: the register is read as the evidence behind the vision, not as a checklist.
+
 `research/B1-owner-requirements.md` in the planning folder is the record of what the owner asked for: 199 requirements traced to the owner's own words, 23 conflicts with the reading the evidence favours, what angered the owner, what the owner praised, and 37 asks never delivered. Every design document cites the rows it relies on. A new owner instruction adds a row and marks what it replaces. Before anything is put to the owner, the register is checked for an existing answer.
 
 Text the owner adopted from an AI draft counts as weak evidence. The register showed that several working assumptions were AI wording the owner never chose. They are open for design, each to be decided on evidence and recorded here, saying plainly where the result departs from the owner's last words:
@@ -135,6 +139,8 @@ Text the owner adopted from an AI draft counts as weak evidence. The register sh
 Why: earlier attempts worked from summaries. One summary held 17 items for a period in which the owner typed 92 messages, and the missing ones included the ranking of priorities. The most frequent cause of the owner's anger in the record is being ignored and having to repeat corrections.
 
 ## N16. Automated review without bought stars (2026-12-05)
+
+N19 records how the review is done.
 
 Pull requests on `next` get automated review that needs no star count. Stars are not bought or automated.
 
@@ -156,11 +162,18 @@ Why: the owner's words: "every line of code has to be planned, reviewed, and see
 
 ## N19. Every pull request into `next` is reviewed automatically (2026-12-05)
 
-Each pull request into `next` is reviewed by an AI reviewer when it is opened and when it changes, in addition to the review stages in PROCESS.md. Project skills and instruction files for AI agents are written for the `next` branch, modelled on how well-run projects write theirs, starting with the T3 Code repository.
+Each pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, in addition to the review stages in PROCESS.md. The reviewer follows `REVIEW.md`, read from `next` and never from the pull request, and it can only read. It runs on the owner's always-on machine, using Claude Code. The service itself is added in its own pull request, with its blueprint.
 
-How: a small service on the owner's always-on machine runs every three minutes. For each open pull request with no review at its latest commit, it runs Claude Code with read-only tools on a checkout of that commit, using the rules in `REVIEW.md` from `next`, and posts the result as a comment. The script and its installer are in `.review/`. A workflow for GitHub's own runners is kept as a second route and skips until the owner connects it.
+Project skills and an instruction file for AI agents are written for the `next` branch, modelled on how well-run projects write theirs, starting with the T3 Code repository.
 
-Why: the owner asked for both: "we can have Fable reviewing every PR as it comes in ... so set that up" and "We need some project skills and should look at" the T3 repository. Asked how, the owner said it should be automated through Claude Code, and that it should run on their always-on machine, not on the machine used for development.
+Why: the owner asked for both: "we can have Fable reviewing every PR as it comes in ... so set that up" and "We need some project skills and should look at" the T3 repository. The owner said the review should be automated through Claude Code and should run on their always-on machine, not on the development machine.
 
-Rejected: the hosted Code Review product (it needs a Team or Enterprise plan and chooses its own model); GitHub's runners as the only route (they need an app installed and a token stored as a secret, which only the owner can do, and they cannot reach the owner's own inference service); a reviewer started by hand for each pull request (it would be forgotten).
+Rejected: the hosted Code Review product (it needs a Team or Enterprise plan and chooses its own model); GitHub's own runners (they need an app installed and a token stored as a secret, and they cannot reach the owner's inference service); a reviewer started by hand for each pull request (it would be forgotten).
 
+## N20. The blueprint rule covers all code, including tooling (2026-12-05)
+
+The rule that a part has a merged blueprint before its code (N18) applies to every file of code in this repository: product code, scripts, services and workflows alike. Documents under `plan/`, instruction files and skills are not code and do not need one. They are still reviewed.
+
+Why: the first automatic review found that the review service itself arrived as 254 lines of script with no blueprint, in the same pull request that made "writing code before its blueprint is merged" one of the ways to hurt the project. PROCESS.md said "product code" while AGENTS.md and REVIEW.md said "code". One word, one rule: code. The service was taken out of that pull request and comes back with a blueprint.
+
+Rejected: exempting tooling (the review service runs on the owner's machine and reads untrusted text, and the review found two real security holes in it. Tooling is where a blueprint would have helped most).

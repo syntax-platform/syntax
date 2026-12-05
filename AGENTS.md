@@ -2,7 +2,9 @@
 
 Syntax is an open learning platform. A lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you exactly why. Courses are made from excellent ready-made pieces, so a teacher, a student or a small AI can make one that looks and works like the best.
 
-This branch, `next`, is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants. The new code has not been started. Read [plan/VISION.md](plan/VISION.md) before you do anything else.
+This branch, `next`, is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants. The new code has not been started.
+
+Read these in this order before you do anything else: [plan/VISION.md](plan/VISION.md) for what we are building, [plan/STATE.md](plan/STATE.md) for what is happening now, and [plan/PROCESS.md](plan/PROCESS.md) for how work is done.
 
 ## What we never compromise on
 
@@ -56,7 +58,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 1. **Editing the original.** `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/` are the reference that every comparison is made against. Change one file and the comparison proves nothing. Read them. Never edit them, and never build new code on top of them.
 2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`.
 3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private reference captures and the private study repository never enter this repository in any form. Only written findings, in our own words, inform the design.
-4. **Writing code before its blueprint is merged.** Code with no blueprint has no reason anyone can check. It will be sent back.
+4. **Writing code before its blueprint is merged.** This covers all code: product code, scripts, services and workflows. Code with no blueprint has no reason anyone can check. It will be sent back.
 
 ## How work is done here
 
@@ -101,7 +103,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 - Titles follow the conventional form in plain language: `docs(plan): record why the lesson player is one component`.
 - The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work.
 - Anything a person sees needs before and after images. Motion needs a short recording. Upload them to the pull request. Never commit them.
-- Every pull request is reviewed automatically against [REVIEW.md](REVIEW.md) within a few minutes of being opened or pushed to. Wait for the review before merging. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason.
+- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason.
 - One problem per pull request.
 
 ## Documents
@@ -116,10 +118,9 @@ There is no test suite and no linter yet. They arrive with the first build miles
 
 | Path | What it is |
 |---|---|
-| `plan/` | The plan. Start with [VISION.md](plan/VISION.md), then [STATE.md](plan/STATE.md). |
+| `plan/` | The plan. Blueprints go in `plan/blueprints/`. |
 | `.claude/skills/` | Skills for the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
 | `REVIEW.md` | What a reviewer checks on every pull request. |
-| `.review/` | The service that reviews every pull request into `next` automatically. See [.review/README.md](.review/README.md). |
 | `src/mpm2d/` | The original math course: the lesson player, the page types, the grader, the graphs (`graph/`), the drawing space (`pen/`), Sema (`mascot/`), the video walkthroughs (`walkthrough/`) and the lessons themselves (`data/`). Most of what the owner tuned is here. |
 | `src/lessons/`, `src/interactives/` | The original's second lesson player and its grid puzzles. The content is on the drop list. The way the puzzle reports its result to the player is worth understanding. |
 | `src/shell/`, `src/ui/`, `src/core/`, `src/courses/`, `src/stages/` | The original's app shell and screens. Remade, not kept. |

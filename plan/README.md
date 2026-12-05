@@ -1,13 +1,13 @@
 # The plan for the rebuild
 
-Syntax is being rebuilt on this branch (`next`), starting from the original app. This folder holds the plan. Read it before touching anything.
+Syntax is being rebuilt on this branch (`next`), starting from the original app. This folder holds the plan. The order to read it in is given once, in the root [AGENTS.md](../AGENTS.md).
 
 | File | What it holds |
 |---|---|
-| [VISION.md](VISION.md) | What we are building and why, in one place. An interpretation of everything the owner has said. Check it first when a design question comes up. |
+| [VISION.md](VISION.md) | What we are building and why, in one place. An interpretation of everything the owner has said. |
 | [GOAL.md](GOAL.md) | The standing goal, in the owner's terms. The file is the goal text and nothing else, and it stays under 4,000 characters so it can be pasted whole into `/goal`. The detail lives in PROCESS.md. |
-| [STATE.md](STATE.md) | What is happening right now, what is next, and what is waiting. Read this first in every session. Keep it current. |
-| [PROCESS.md](PROCESS.md) | How the work is done: research, many plans, councils of critics, proof, the rule that code organisation is decided before coding, and the review stages. |
+| [STATE.md](STATE.md) | What is happening right now, what is next, and what is waiting. Keep it current. |
+| [PROCESS.md](PROCESS.md) | How the work is done: research, many plans, councils of critics, proof, the rule that every part has a reviewed blueprint before its code, and the review stages. |
 | [ROADMAP.md](ROADMAP.md) | The milestones, their checks, and the evidence for each one that is done. |
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
 | `research/` | Research reports that are safe to publish. Added during the Understand milestone. |
@@ -19,7 +19,7 @@ Understand, design, prove, build. No product code is written until the design is
 
 ## What is on this branch
 
-`next` starts at the tag `baseline-original` (commit `eb8d860`): the original app with the math course, the lesson player, the graph system, the drawing workspace, video walkthroughs and Sema. The root `README.md`, `AGENTS.md` and `ARCHITECTURE.md` describe that original and are unchanged.
+`next` starts at the tag `baseline-original` (commit `eb8d860`): the original app with the math course, the lesson player, the graph system, the drawing workspace, video walkthroughs and Sema. Its source folders are unchanged and stay that way, because every comparison is made against them. The root `README.md` and `ARCHITECTURE.md` still describe that original. The root `AGENTS.md` now describes the rebuild; the original's is at `git show baseline-original:AGENTS.md`.
 
 `main` still holds the abandoned extension-system work and is what the live sites deploy from. It is left alone until `next` is ready to replace it.
 
