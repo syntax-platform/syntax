@@ -96,7 +96,47 @@ The new codebase is written from scratch, with its organisation decided first (N
 
 Why: the owner restated the scope: "It was a complete remaking of the whole codebase from scratch ... We have the example of the codebase, the things I wanted, and how I adjusted things over time. We are going to carry that forward in a much better way", and "the UI became terrible over time. The system was horrible, the libraries were outdated and bad". This refines N1: `next` begins at the original so that the example is in the branch's history and can be compared against, not so that the new code is built on top of it.
 
-Open until the requirements register is finished: where tuned work (the graph system, the grader, the lesson rules) is moved as it is, and where it is rebuilt. The first lesson study recommends moving, because the tuning is the asset. The codebase plans and their council decide this, with the comparison checks as the safety net either way.
+Settled by N13: whether a tuned part is moved as it is or rebuilt is decided piece by piece, under the rule that nothing the owner tuned may get worse.
 
 Rejected: patching the original in place (it carries three lesson systems, an earlier plugin layer and material that cannot ship); a rewrite that ignores the original (earlier rewrites lost the tuning).
+
+## N13. The one fixed rule: nothing the owner tuned may get worse (2026-12-05)
+
+The rebuild is a remake. The original is the specification of behaviour and feel, not a base and not a target. One rule is fixed: every part the owner tuned must look and work at least as well as before, proved by comparing with the original side by side, and then be raised to the Brilliant standard.
+
+Whether a tuned part is moved as it is or rebuilt is decided piece by piece. Moving proven code is the cheapest way to guarantee no regression, so it is the default for the graph system, the grader, the lesson rules, the drawing workspace and the Sema engine. It is a means, not a rule.
+
+Why: the requirements register read every owner message and found that "move, never rewrite" was wording from AI-drafted goal prompts, not the owner's. In the owner's own words the complaint is always about the result: the rewritten course, assets and drawing tool were worse. The owner's newest words are "a complete remaking of the whole codebase from scratch", with the original as "the example". The owner also calls the original "far, far, far from perfect". This replaces the "move tuned work" wording wherever it appears as a rule, including in GOAL.md, which is read in this light.
+
+Rejected: move everything and never rewrite (it would carry forward the earlier plugin layer and the three lesson systems); rewrite freely without comparison (every earlier rewrite that was not compared came out worse).
+
+## N14. A keep, remake, drop list for the original comes before design (2026-12-05)
+
+Before design starts, the original is sorted into three lists, recorded in `plan/design/`:
+
+- **Keep and carry forward** (the specification): the math course and its lesson behaviour, the graph system, the drawing workspace, the video walkthroughs, Sema.
+- **Remake**: the app shell and its screens, the lesson player's structure, progress storage, authoring.
+- **Drop**: the earlier plugin layer already inside the original (the Plugins page, the separate Community Hub, the JSON-only package format with its size cap, author-written "touches core" text, the HTML widget sandbox, theme packs, the account switcher, courses wired into the shell by name), and everything that fails the provenance audit (N10).
+
+UI the owner praised that exists only in the abandoned line is carried forward as requirements, not as code: the "welcome back" home, Ctrl+K search, reset buttons in Settings, per-course data deletion, and bottom tabs on phones.
+
+Why: the register showed that the original commit is not clean. Its plugin pages, hub, package format and sandbox were added two days before it, and the owner had attacked them before and after. "Keep what is good in the original" is only safe with an explicit list of what is not good in it.
+
+## N15. The requirements register is binding (2026-12-05)
+
+`research/B1-owner-requirements.md` in the planning folder is the record of what the owner asked for: 199 requirements traced to the owner's own words, 23 conflicts with the reading the evidence favours, what angered the owner, what the owner praised, and 37 asks never delivered. Every design document cites the rows it relies on. A new owner instruction adds a row and marks what it replaces. Before anything is put to the owner, the register is checked for an existing answer.
+
+Text the owner adopted from an AI draft counts as weak evidence. The register showed that several working assumptions were AI wording the owner never chose. They are open for design, each to be decided on evidence and recorded here, saying plainly where the result departs from the owner's last words:
+
+- **Where the libraries live.** The owner's last word was "a separate new repo", with a request for a senior engineer's view. One repository for everything was an AI choice.
+- **The setup command.** The owner wants commands that start with "create syntax" and say what they set up. Whether authors must use npm at all is undecided, and it sits badly with authors who do not use developer tools.
+- **Which references govern which screens.** Brilliant governs lessons, blocks and the general look. The owner's strongest praise for mobile navigation and the profile page went to another site and was never withdrawn.
+
+Why: earlier attempts worked from summaries. One summary held 17 items for a period in which the owner typed 92 messages, and the missing ones included the ranking of priorities. The most frequent cause of the owner's anger in the record is being ignored and having to repeat corrections.
+
+## N16. Automated review without bought stars (2026-12-05)
+
+Pull requests on `next` get automated review that needs no star count. Stars are not bought or automated.
+
+Why: an early message asked for a free service to reach ten GitHub stars so that a review tool would work. GitHub's Acceptable Use Policies name automated starring as abuse, and it would put the organisation's account at risk for a convenience. The aim (review on every pull request) is kept through the review stages in PROCESS.md.
 

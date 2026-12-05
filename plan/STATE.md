@@ -1,6 +1,6 @@
 # State
 
-Read this first. Last updated 2026-12-05, about 02:25 Eastern.
+Read this first. Last updated 2026-12-05, about 03:00 Eastern.
 
 ## Where we are
 
@@ -16,6 +16,8 @@ At most three agents run at once (DECISIONS N6). The working queue, with which a
 - `../syntax-next-planning/research/` and `private/`: finished reports.
 
 Done so far: the study of the original lesson system (2026-12-05). Its main findings: the lesson experience is the asset and should be kept exactly; the code is three separate lesson systems, not an engine; "Why?" shows filler in place of the authored explanations; no graded page lets the learner answer by acting on the figure; there are no tests. A provenance audit of the original was added to the queue after this report.
+
+The register of the owner's requirements is also done (2026-12-05): 199 requirements, 23 conflicts, 37 asks never delivered. What it changed: the rebuild is a remake under one fixed rule, that nothing the owner tuned may get worse (N13); the original needs a keep, remake, drop list before design, because it already contains an earlier plugin layer the owner attacked (N14); and several working assumptions were AI wording, now open for design (N15).
 
 ## The reference study
 
@@ -37,9 +39,10 @@ Forty-one questions in seven groups. Each gets one report, and a second agent th
 
 1. Keep the queue moving, three at a time, until every report exists. The slots stay full: the limit is on how many run together, not on how much is done.
 2. Have a second agent check each report's key claims, then read both.
-3. Write `plan/research/SYNTHESIS.md` and close M1.
-4. Start M2 with the experience, not the system. From here every important decision follows [PROCESS.md](PROCESS.md): many plans, a council of critics, attack until nothing serious is found, then proof.
-5. When the core queue is waiting, use the spare slot on the repository's public face (milestone R).
+3. Write the keep, remake, drop list for the original (N14).
+4. Write `plan/research/SYNTHESIS.md` and close M1.
+5. Start M2 with the experience, not the system. From here every important decision follows [PROCESS.md](PROCESS.md): many plans, a council of critics, attack until nothing serious is found, then proof.
+6. When the core queue is waiting, use the spare slot on the repository's public face (milestone R).
 
 ## Waiting on the owner
 

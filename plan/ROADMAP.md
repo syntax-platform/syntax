@@ -39,6 +39,7 @@ Check:
 - Every research question in the queue has a report with sources. A second agent has re-checked the claims the design is most likely to depend on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
 - A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved by the latest statement.
+- A keep, remake, drop list sorts every part of the original (DECISIONS N14).
 - Reports that are safe to publish are in `plan/research/`.
 
 ### M2. Design the experience
