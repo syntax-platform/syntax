@@ -74,7 +74,7 @@ What a learner sees and does, and what an author sees and does, before any syste
 Budget: set when M2 starts, in days of running and agent runs, and written here.
 
 Check:
-- Every chosen screen was judged against the reference study's UI standard, principle by principle, and the record says where it matches, where it exceeds and where it falls short (DECISIONS N31).
+- Every chosen screen of a kind the reference study's UI standard covers was judged against it, principle by principle, and the record says where it matches, where it exceeds and where it falls short (DECISIONS N31). Screens of a kind the standard could not see are listed, with what they were judged against instead (DECISIONS N15).
 - For each main screen and flow there are at least five alternative designs. The owner was sent two or three of them as working versions with real content, each labelled with what is finished and what is not, before any council sat. Any reaction is recorded.
 - The main lesson screen went before a full council. The other screens had five seats each. No decision had more than two rounds (see [PROCESS.md](PROCESS.md), sections 3 and 4). Each choice is recorded with the reason.
 - The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen, beside the reference build.

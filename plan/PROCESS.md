@@ -160,7 +160,7 @@ Stop signs. On any of these, new design and review work stops. Half a page is wr
 7. Something the owner tuned is worse beside the reference build.
 8. A second way of doing the same thing appears in the code.
 9. After the first slice, a week with more plan lines than product lines.
-10. The next thing the owner will open has no agent working on it, while slots go to process tooling or the public face.
+10. The next thing the owner will open, or the research the next design depends on, has no agent working on it, while slots or the orchestrator's own turns go to process tooling or the public face.
 11. The orchestrator agrees with the owner without stating the strongest fact against.
 
 ## 11. Slices
