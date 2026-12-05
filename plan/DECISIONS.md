@@ -80,3 +80,23 @@ Not done here: the material is already in the public repository's history. Chang
 
 Rejected: carrying the material forward and replacing it later (it would be built on and shipped in the meantime); deciding asset by asset as each comes up (things would slip through without an audit).
 
+## N11. A private reference study, kept apart from Syntax (2026-12-05)
+
+A separate private repository holds a comparative study of how one leading learning product builds its lessons. Its purpose is understanding: how a lesson is put together, how a problem behaves, how the pieces fit, and what makes the result good. The study rebuilds a readable model of that product's lesson runtime in order to understand it.
+
+The boundary is one-way and narrow. Only written findings, in our own words, may inform Syntax's design. No code, style, text, artwork, sound, font or name crosses over. People and agents designing Syntax read the study's findings folder and nothing else in it. Captured material and account data never enter any repository, and the study works only from material already captured, without signing in to anything.
+
+Why: the owner asked for it and set its nature: "it's comparative analysis, not something we're going to take. It's a private repo in the organization, purely for understanding and research purposes." The quality bar for Syntax is that product, so knowing how its quality is produced, especially how lessons are storyboarded, is worth real effort. Keeping the study in its own private repository, with its own rules and a guard script, keeps decision N10 (ship only our own work) safe.
+
+Rejected: doing this analysis inside the Syntax repository or planning folder (too easy for material to leak into the product); skipping it and working from screenshots alone (screenshots show the surface, not how lessons are structured).
+
+## N12. The codebase is written fresh; the original is the example (2026-12-05)
+
+The new codebase is written from scratch, with its organisation decided first (N8) and its libraries chosen fresh from current research. The original app, its history, and everything the owner said while shaping it are the example of what is wanted and how it was adjusted over time. Behaviour and tuning the owner likes are carried forward deliberately: each is written down, protected by a check that compares against the original, and then rebuilt or moved into the new structure. The original's code is not a base to patch.
+
+Why: the owner restated the scope: "It was a complete remaking of the whole codebase from scratch ... We have the example of the codebase, the things I wanted, and how I adjusted things over time. We are going to carry that forward in a much better way", and "the UI became terrible over time. The system was horrible, the libraries were outdated and bad". This refines N1: `next` begins at the original so that the example is in the branch's history and can be compared against, not so that the new code is built on top of it.
+
+Open until the requirements register is finished: where tuned work (the graph system, the grader, the lesson rules) is moved as it is, and where it is rebuilt. The first lesson study recommends moving, because the tuning is the asset. The codebase plans and their council decide this, with the comparison checks as the safety net either way.
+
+Rejected: patching the original in place (it carries three lesson systems, an earlier plugin layer and material that cannot ship); a rewrite that ignores the original (earlier rewrites lost the tuning).
+
