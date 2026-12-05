@@ -101,13 +101,13 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 - How it is tested, and the cases.
 - At least two other ways it could have been written, and why this one is simpler or better. Simpler means fewer ideas to hold, not fewer characters.
 - What behaviour of the original it must match, and how that will be proved.
-- What it takes from the private reference study, if anything: the piece, and the line of the study's list that clears it (DECISIONS N32).
+- What it takes from the private reference study, if anything: the piece, the entry of the study's code list that clears it, quoted, and who checked that entry (DECISIONS N32).
 
 A blueprint is small: if it is long, the part is too big and is split. It is concrete: real names, real signatures, real cases. It does not contain the code, because a reviewer must be able to judge the plan without it.
 
 **Blueprint review.** Five seats: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. The blueprint of a part that carries one of the decisions listed in section 3 as costly to undo gets the full council. Two rounds at most, under the rule in section 4 for what counts as serious. The seats sit when the pull request holding the blueprint is opened, so for a leaf part they see the blueprint and the code together. A part that others build on is one that another part imports, calls or reads the output of: its blueprint is reviewed and merged before the kept code. A leaf part is one that nothing else depends on (one screen, one lesson, one script, one service, one workflow): its blueprint is in the same pull request as its code and is read first.
 
-**Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart.
+**Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart. A piece of the private reference study's own code may be the first draft of a part when the conditions of DECISIONS N32 are met. It is then read line by line against the blueprint like any other code. For a part that others build on it counts as one of the two competing attempts, and the other is written from the blueprint alone by an implementer who has not read the piece. Before the first such blueprint is merged, five seats review DECISIONS N32 itself against the study's code list.
 
 **Machines hold the layout.** The layering and naming rules are written as lint rules and tests that fail the build. Reviewers do not check by eye what a machine can check.
 

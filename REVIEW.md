@@ -12,8 +12,8 @@ Mark a finding Important when any of these is true:
 - A simpler way to write the same thing exists. Say what it is.
 - A line, file, option or abstraction has no stated reason to exist.
 - Something the owner tuned in the original would look or behave worse.
-- Another company's own material, or material of unknown origin, is added: its code in any form (as shipped, reformatted, renamed or translated), lesson text, images, sounds, fonts, name or branding.
-- Code is said to come from the private reference study, and its blueprint does not name the line of the study's list that clears it (`plan/DECISIONS.md` N32).
+- Another company's own material, or material of unknown origin, is added: its code or stylesheets in any form (as shipped, reformatted, renamed or translated, or reproduced rule for rule or field for field), its names for messages, fields, classes or tokens, its text (lesson text and interface wording), images, sounds, fonts, name or branding.
+- Code is said to come from the private reference study, and its blueprint does not quote the entry of the study's code list that clears it, or does not say who checked that entry (`plan/DECISIONS.md` N32).
 - A decision in `plan/DECISIONS.md` is contradicted without a new decision recording why.
 - A file listed under "Editing the original" in `AGENTS.md` is edited. It is the reference and must not change.
 - An unusual situation is handled silently: no message for the person, no next step, or no log entry.
