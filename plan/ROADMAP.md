@@ -122,16 +122,16 @@ The starting order, in kept code. M4 may change it within the two rules in PROCE
 
 ### S. Sema polish
 
-Keep the current Sema and make it truly beautiful. The owner named four problems: the eyes jitter even when Sema is not moving, the tail needs improvement, the shading could look better, and the small purple patch can look bad.
+Keep the Sema the owner likes, and make it truly beautiful. That Sema is the earlier version, as DECISIONS N28 defines it. On 2026-12-04 the owner named four problems: the eyes jitter even when Sema is not moving, the tail needs improvement, the shading could look better, and the small purple patch can look bad. Their reaction of 2026-12-05 sets the third aside: the shading keeps the earlier version's tones (N28).
 
 Budget: 3 days of running from 2026-12-05, one agent at a time, and about 10 agent runs.
 
 Check:
 - A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the version before the fix.
-- Before and after sheets for the tail, the shading and the purple patch, in every expression, state, size and colour.
+- Before and after sheets, the earlier version beside the result, in every expression, state, size and colour. They show the tail changed, and the shading unchanged wherever the purple patch was not removed.
 - Drag, petting, tail grab and pointer follow work in both browsers.
 - An agent that did not build it, and that can see it (PROCESS.md, section 7), judges it ready to show the owner as polished.
-- That agent finds none of the owner's complaints of 2026-12-05 still true (DECISIONS N28): it has not done too much, the face moves as it did in the version the owner liked, the shading is not smoother than that version's at rest or while stretched, the stretch does not feel wrong, and the tail reads as the comma of a semicolon at rest and while pulled.
+- That agent finds none of the owner's complaints of 2026-12-05 still true (DECISIONS N28). It judges each of the owner's sentences on the frames the Sema agent pinned to that sentence, and on frames of its own. Two parts are measured as well: every visible difference from the earlier version traces to a problem the owner named, and the shading has no more tones than the earlier version's, at rest and while stretched. The tail reads as the comma of a semicolon at rest and while it is pulled, swung and let go. Where the owner has chosen between two running versions, their choice stands in for the sentence it settles.
 - The owner can open the result as a live preview.
 
 ### R. Repository face
