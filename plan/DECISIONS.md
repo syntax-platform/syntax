@@ -174,19 +174,19 @@ Rejected: the hosted Code Review product (it needs a Team or Enterprise plan and
 
 The rule that a part has a merged blueprint before its code (N18) applies to every file of code in this repository: product code, scripts, services and workflows alike. Documents under `plan/`, instruction files and skills are not code and do not need one. They are still reviewed.
 
-Why: the first automatic review found that the review service itself arrived as 254 lines of script with no blueprint, in the same pull request that made "writing code before its blueprint is merged" one of the ways to hurt the project. PROCESS.md said "product code" while AGENTS.md and REVIEW.md said "code". One word, one rule: code. The service was taken out of that pull request and comes back with a blueprint.
+Why: the first review found that the review service itself arrived as 254 lines of script with no blueprint, in the same pull request that made "writing code before its blueprint is merged" one of the ways to hurt the project. PROCESS.md said "product code" while AGENTS.md and REVIEW.md said "code". One word, one rule: code. The service was taken out of that pull request and comes back with a blueprint.
 
 Rejected: exempting tooling (the review service runs on the owner's machine and reads untrusted text, and the review found two real security holes in it. Tooling is where a blueprint would have helped most).
 
 ## N21. One instruction file for agents, and skills that point at the plan (2026-12-05)
 
-The root `AGENTS.md` is the single instruction file for AI agents on `next`. `CLAUDE.md` is one line that loads it. Three skills live in `.claude/skills/`: writing a blueprint, reviewing a change, and running a council. A skill says when to use it and how to start. Every rule it relies on is stated once, in `plan/PROCESS.md`, and the skill points there.
+The root `AGENTS.md` is the single instruction file for AI agents on `next`. `CLAUDE.md` is one line that loads it. Three skills live in `.claude/skills/`: writing a blueprint, reviewing a change, and running a council. A skill says when to use it and how to start. A rule that `plan/PROCESS.md` or `REVIEW.md` states is never restated in a skill. The skill points there.
 
 The file is modelled on how the T3 Code repository writes its own, in order and in spirit: what is never compromised, a note from the owner, the terms, the ways to cause harm, a list to walk before calling work done, where things are, what to read first by area, and taste. The words are our own.
 
-Why: the owner asked for project skills and for the instruction file to be as good as that repository's. The first automatic reviews showed what happens otherwise: the same lists were kept in three places and had already drifted apart.
+Why: the owner asked for project skills and for the instruction file to be as good as that repository's. The first reviews showed what happens otherwise: the same lists were kept in three places and had already drifted apart.
 
-One of the original's skills, `syntax-release-and-pr`, is removed from this branch. It told an agent how to trigger a release to the live sites, which is one of the things an agent here must never do, and agent tools offer a skill whenever its description matches. The original's other skills stay as part of the example.
+One of the original's skills, `syntax-release-and-pr`, is removed from this branch. It told an agent how to trigger a release to the live sites, which is one of the things an agent here must never do, and agent tools offer a skill whenever its description matches. The original's other skills stay as part of the example. The worst they can cause is an edit to the original, which review catches. A release cannot be undone.
 
 Rejected: keeping the original app's instruction file (it describes the example, not the rebuild); skills that restate the rules (they drift); a long instruction file (agents read it on every task, so every line costs).
 

@@ -17,7 +17,4 @@ description: Review a pull request, diff or piece of code in Syntax line by line
 
 ## Reporting
 
-- One finding per problem, with the file and line and the evidence.
-- When something could be simpler, write the simpler version.
-- Say what you checked and what you could not check.
-- Do not soften. Do not pad. A review that finds nothing says exactly what was examined.
+Report as `REVIEW.md` says, under "How to report".

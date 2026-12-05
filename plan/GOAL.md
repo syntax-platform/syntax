@@ -23,7 +23,7 @@ What good looks like
 - Extensions are real code that can change or add almost anything, like mods in a game. Nothing an extension does may break core Syntax.
 - Building on Syntax is as easy for an AI as building a React app. A small, cheap model can make a good interactive course.
 - Every screen meets the Brilliant bar. My private captures guide layout, hierarchy, spacing and states. Everything we ship is our own work, and private material never enters a repo.
-- Keep what is good in the original: the lessons, the graphs, the drawing workspace and Sema. Move tuned work, prove it behaves the same, then improve it. Polish Sema until it is beautiful.
+- Keep what is good in the original: the lessons, the graphs, the drawing workspace and Sema. Carry forward what I tuned, prove it is no worse, then improve it. Polish Sema until it is beautiful.
 - Keep every part simple. Prefer proven libraries. Give every unusual situation a clear message, a next step and a useful log entry. Choose names with care. Write plain English with no em dashes.
 
 Help
