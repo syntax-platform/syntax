@@ -286,7 +286,7 @@ Rejected: trusting measurements alone (they passed while the face got worse); a 
 
 ## N27. Stop sign 7 on Sema: the earlier version is the floor for every part (2026-12-05)
 
-Refined by N28: after the owner's own reaction, the work starts again from the earlier version, and the rework is no longer a candidate. N28 also says where each version is.
+Refined by N28: after the owner's own reaction, the work starts again from the earlier version, and the rework is no longer a candidate. N28 also says where each version is. Refined by N34: two parts of the third version fell under this floor, and they go back.
 
 Stop sign 7 was hit on 2026-12-05. Sema, which the owner likes, came out of the rework with a worse face than the version the owner had. The sign was not named when it was hit. This is its record.
 
@@ -300,7 +300,7 @@ Rejected: reverting the whole rework (it loses the jitter fix); patching the new
 
 ## N28. The owner's reaction to Sema: start again from the earlier version, and change less (2026-12-05)
 
-Refined by N33: how the banner art was made is now known.
+Refined by N33: how the banner art was made is now known. Refined by N34: the third version's verdict, and a fourth folder for the tail at rest.
 
 The owner looked at the reworked Sema on 2026-12-05, after the evaluator's verdict had been sent, and disliked it. This is stop sign 2 as well as 7: on 2026-12-04 the owner had said the Sema they had was "super good" and should be kept and polished, and the rework replaced how it is drawn. PROCESS.md section 0 says a reaction from the owner outranks any critic. This refines N27.
 
@@ -571,3 +571,63 @@ Rejected:
 - Waiting for a remade banner before fixing the header. A broken picture on the organisation's page is the first thing a visitor sees, and the fix was three addresses.
 - Drawing the banner by hand with no script. It could not be changed, made again, or shown to be ours.
 - Keeping the chosen candidate's script as it was written. This was the second wording of this decision. A blueprint written afterwards would describe the code, and its reader would check the script against a description of itself.
+
+## N34. Sema's third version: yes with caveats, and the tail at rest comes next as two choices (2026-12-05)
+
+Refines N27 and N28. Adds two sentences to PROCESS.md, section 0.
+
+What happened. The third version (N28) was finished in the early afternoon and went to a second evaluator, an agent that had built none of it. At about 16:04 Eastern, before that agent had finished, the owner wrote to the Sema agent directly: "Give me an HTML, like in your response, like you usually do it, that shows me the latest SEM that can interact with fully", and then "sema * not sem". The agent showed the third version inside the conversation at about 16:07, at commit `75514d9`, the build its tests ran on. Its label said that the evaluator had not given a verdict, and named three things that were not improved: the tail at rest, the head being much larger than the tail, and a pulled tail that reads as moved more than stretched. The owner has not reacted yet.
+
+Which rule that met. PROCESS.md section 0 says an evaluator compares a thing with the reference before it is sent. This was not sent: the owner asked for it. The owner's request outranks the order of the stages, and the agent was right to answer at once and to say what had not been judged. Section 0 now names that as its one exception. It also now says that a thing which can run inside the conversation is shown there as well as by link, because that is how the owner asked to see it.
+
+The verdict, in the late afternoon: **yes, with named caveats.** The evaluator's advice on how to show it: as the version the owner liked, with the jitter and the purple gone and a tail that stays a comma when it is pulled, and not as "the tail is fixed". An art pixel, below, is one block of the drawing: four screen pixels at the default size. For each of the owner's sentences (N28), would the owner still say it:
+
+- "It's a bit too much": no. Nothing was redrawn. The face's code and the page are byte for byte the earlier version's.
+- "I don't like how it moves on the face anymore": no. In each of seven recorded motions the eyes and the mouth sit, on average, less than one screen pixel from where the earlier version puts them.
+- "It's too smooth": no. The resting head has 11 colours where the earlier version's has 12, and the purple is at 0 pixels in every render that was counted.
+- "I don't like how it stretches, really weird, like dragging on it": less. The head's stretch is the earlier version's. The tail's is new, and the owner had not seen it before 16:07. Grabbed, it keeps its comma. Pulled down, it also grows only 3 art pixels where the earlier one grew 11, and held to one side it stays 28 to 39 screen pixels from the pointer.
+- "The tail is honestly the worst part": yes while it sits still, less while it is pulled.
+
+Why the tail at rest does not read as the comma of a semicolon at a glance. It is the earlier version's tail, which the owner had already said needs improvement. Measured, it hangs 3 art pixels under the head where the original's hangs 7, and it is half the head's width where the original's is about a third. Asked which punctuation mark Sema looks like, the seeing tool says a semicolon every time. Asked what a person sees in one second, it says a ball or a balloon with a separate blob under it.
+
+Two parts are worse than the earlier version, which N27 makes the floor for every part. Neither shows at the default settings.
+
+- At the largest pixel size the smile touches the left eye on 251 of 400 resting samples. In the earlier version it was 41. The hold that stopped the jitter keeps whichever pose it settles on, and at that size it settles on the joined one.
+- On the ink colour, on a dark background, the lower right edge of the head is hard to see on 48% of its arc. In the earlier version it was 8%, because the purple was what showed that edge.
+
+What the orchestrator checked itself. Three of the claims the next step rests on, each with one call of the seeing tool on the evaluator's own picture, with a question that did not say which side was the new one. The smile meets the left eye corner to corner in the third version and not in the earlier one (proof line 7865). The ink head loses its bottom edge on dark in the third version, and the earlier version's purple band closes it (4792). And of four paste-ups, the one with a slightly bigger tail was ranked the cutest, with its ground shadow against the bottom edge of the tile (5112). The evaluator's own two calls on those paste-ups had ranked the wider gap alone as the cutest. So the tool does not agree with itself on which of the two is cuter, and that is the owner's to settle with both in front of them.
+
+What is decided:
+
+1. **The third version is frozen** as it is at commit `75514d9`, in `trial/sema/lit-next/`. The owner has seen it, so from here it is a comparison, like the earlier version, and is never edited.
+2. **A fourth folder**, `trial/sema/lit-tail/`, begun as a copy of the third version, on the same trial branch.
+3. **The tail at rest, as two choices, and nothing further.** A: the gap under the head goes from 3 art pixels to 7, which is the original's own spacing, with the tail unchanged. B: that, and the tail about 1.2 times larger, the same shape. Both are built into one page with one control, so that the owner flips between "as it was", A and B in place. The owner picks. ROADMAP.md already says that the owner's choice between two running versions stands in for the sentence it settles.
+4. **The two parts above go back** to the earlier version's level: the smile kept one pixel clear of the eye at the largest size without bringing the jitter back, and an edge in the ink colour's own family on dark, not the purple. If either cannot be done well it is left as it is and reported.
+5. **The resting tail's tip moves one art pixel at a time.** The evaluator left this to the orchestrator. In the third version the tail holds still and then redraws, and about four times in ten seconds its tip jumps two art pixels in one frame, where the earlier version's never moved more than one and a quarter. The owner once rejected a pixel Sema as choppy, and a bigger tail shows a jump more. What the third version won is kept: the tail's edge no longer crawls (its picture was redrawn on 188 of 300 resting frames in the earlier version and on 7 in the third). If both cannot be had, the calm edge is kept and the numbers are reported.
+6. **Not touched:** the face, the cheeks, the shading, the colours, the outline, the breathing, the head's stretch, and how the tail moves when it is grabbed, swung and let go. Whether a grabbed tail feels right in the hand is something no still picture settles. It waits for the owner's own reaction.
+7. **Before the owner is shown the page**, an agent that built none of it judges it, with the third version as the floor for every part. Then it is shown inside the conversation and at the private address.
+8. **The preview address** showed the rework the owner disliked. Since about 17:35 it shows the third version, with the earlier version and the rework as the owner saw it beside it, each the file of the commit this record and N28 name (checked by comparing the published files' hashes with the commits'). The published page was looked at on a desk and a phone-sized screen (proof line 3045).
+
+What the owner was sent, at about 17:28: the verdict as a table of their own sentences, why the resting tail reads as a ball with a drop under it, the two choices being built, the two parts that go back, and that the feel of the tail in the hand is theirs to judge. It was the verdict on a page they already had, not a new thing to open.
+
+Is this a third review round on the same thing (stop sign 4)? No. Each of Sema's evaluations judged a different build: the rework, the third version, and next the page with the two choices. No build has been judged twice. The limit that does apply is the budget.
+
+The budget. Milestone S has three days from 2026-12-05 and about ten agent runs. N28 counted three. The second evaluation is the fourth, this step is the fifth, and its evaluator will be the sixth. About four are left. The two minutes in which the agent answered the owner's own request are not counted.
+
+The strongest facts against this course:
+
+- The owner has not reacted to the third version. Their first words may be about something else, the grabbed tail above all. Then this step is on the second thing they mind, not the first. It is taken anyway because they have named the resting tail twice, and it is unchanged.
+- The evidence for A and B is one screenshot cut and pasted, ranked by a model that disagreed with itself. It says where to look first. It does not say the owner will like either.
+- B changes the proportions of a Sema the owner called cute. That is why A exists and why "as it was" stays one press away.
+- A longer tail needs room under it, may show the tip's steps more, and may sink further into the ground shadow when the head is dragged down. A paste-up shows none of that. The evaluator checks each on the built page.
+- The edge of the ink colour on dark was tried once by the same agent and failed.
+
+Rejected:
+
+- Showing the third version as "the tail is fixed". At rest it is the same tail.
+- Redrawing the tail. The agent's one redraw looked worse under the head and was undone, and the owner's word for the rework was "too much".
+- A flat dark tail like the banner art's. On a paste-up it came last in both calls, and N33 has since found that art is not shown to be our own.
+- A tail one and a half times larger, or a gap wider than 7. On the paste-ups the first read as bottom heavy and the second as a tail that had come off.
+- The orchestrator or the agent picking between A and B. The tool cannot, and the owner can in a few seconds.
+- Waiting for the owner's reaction before doing anything. The resting tail is a complaint they have already made.
+- Changing how the grabbed tail stretches now. It is new, the owner has had it for an hour, and the two looks at it disagreed.
