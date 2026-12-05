@@ -1,17 +1,19 @@
 // Real time check: real clock and real display refresh, pointer parked. Counts changes of the face
-// while the rig is at rest. Run from the Syntax checkout: node trial/sema/lit/realtime.mjs
+// while the rig is at rest. Run from the Syntax checkout: node trial/sema/lit/realtime.mjs [--dir trial/sema/lit]
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 const playwright = createRequire(resolve(process.env.SEMA_TOOLS ?? 'package.json'))('playwright-core')
+const { values: args } = parseArgs({ options: { dir: { type: 'string', default: 'trial/sema/lit' } } })
 let failed = false
 for (const name of ['chromium', 'firefox']) {
   const browser = await playwright[name].launch()
   const page = await browser.newPage({ viewport: { width: 728, height: 660 } })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(pathToFileURL(resolve('trial/sema/lit/sema-lit.html')).href + '?rest=9999')
+  await page.goto(pathToFileURL(resolve(args.dir, 'sema-lit.html')).href + '?rest=9999')
   await page.waitForSelector('.stage[data-ready=true]')
   await page.waitForTimeout(1500)
   const out = await page.evaluate(() => new Promise(done => {

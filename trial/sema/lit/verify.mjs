@@ -1,16 +1,19 @@
-// Run from the Syntax checkout: node trial/sema/lit/verify.mjs
+// Run from the Syntax checkout: node trial/sema/lit/verify.mjs [--dir <folder holding a built sema-lit.html>]
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
 const { chromium, firefox } = createRequire(resolve(process.env.SEMA_TOOLS ?? 'package.json'))('playwright-core')
 // The original's Sema is read in place and must be exactly what the tag holds.
 execFileSync('git', ['diff', '--quiet', 'baseline-original', '--', 'src/mpm2d/mascot'])
 console.log("The original's Sema files are unchanged from the tag baseline-original.")
 
-const url = new URL('./sema-lit.html', import.meta.url).href
+const { values: args } = parseArgs({ options: { dir: { type: 'string' } } })
+const url = args.dir ? pathToFileURL(resolve(args.dir, 'sema-lit.html')).href : new URL('./sema-lit.html', import.meta.url).href
 for (const type of [chromium, firefox]) {
   const browser = await type.launch(), errors = []
   try {
