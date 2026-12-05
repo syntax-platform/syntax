@@ -88,7 +88,7 @@ The system underneath the experience: how extensions are written, loaded, isolat
 Budget: set when M3 starts, in days of running and agent runs, and written here.
 
 Check:
-- The sketches for the shape of the codebase, and the council on them, were judged against the reference study's code-structure standard (DECISIONS N31).
+- The council judged each family of sketches for the shape of the codebase against the reference study's code-structure standard, and the record says where the chosen one matches, where it exceeds and where it falls short (DECISIONS N31).
 - Each major decision has competing plans from independent designers: about fifty one-page sketches for the shape of the codebase, five to twelve for the others. The best three families for the codebase shape were each tried on the real lesson, as in T1, and the council judged those results.
 - Decisions that are costly to undo went before a full council; the others had five seats. No decision had more than two rounds. Serious findings, each showing its case, were fixed or shown wrong by experiment. What remained is written down as accepted, with the reason.
 - Each decision records how many things an author must learn, before and after its council.
