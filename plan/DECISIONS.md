@@ -170,6 +170,8 @@ Why: the owner's words: "every line of code has to be planned, reviewed, and see
 
 ## N19. Every pull request into `next` is reviewed automatically (2026-12-05)
 
+Refined by N23, which says which pull requests the service reviews and as whom, and by N24, which stops it at two reviews of one pull request.
+
 Each pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, in addition to the review stages in PROCESS.md. The reviewer follows `REVIEW.md`, read from `next` and never from the pull request, and it can only read. It runs on the owner's always-on machine, using Claude Code. The service itself is added in its own pull request, with its blueprint. This is how the aim of N16 is met.
 
 Why: the owner asked for it: "we can have Fable reviewing every PR as it comes in ... so set that up". The owner said the review should be automated through Claude Code and should run on their always-on machine, not on the development machine.
@@ -219,3 +221,39 @@ Why: the study of how the four attempts were run found that none failed for lack
 This is a different form from what the owner asked for in words (twenty critics, fifty plans, every line planned first). It is the same aim. The owner said on 2026-12-05 not to take the words too literally, and that the goal is something they will like and be happy with (N17). Twenty critics still sit on the decisions that are costly to undo. Fifty plans are still written for the codebase. Every line is still planned and reviewed. What changed is that a real lesson runs first, and the owner looks before the critics do. The owner is told this in plain words and can overrule it.
 
 Rejected: keeping the method as first written (it repeats the long silence of attempt 4); dropping councils and blueprints (the owner asked for them, and review found real faults within its first hour); daily written reports in place of links (the owner asked for reports eight times in one day and still did not believe them); showing the owner toys, bare technical demos or anything unlabelled (the owner reacts strongly to work that looks unfinished, so what is shown is the reference, real lessons from the real course, real screens with real content, Sema, and side-by-side comparisons, each labelled with what is finished and what is not).
+
+## N23. Which pull requests the review service reviews, and as whom (2026-12-05)
+
+Refines N19, which said every pull request is reviewed when it is opened. Refined by N25, which says how the reviewer is kept sealed. Three things are now decided:
+
+1. The service reviews a pull request once it is ready for review and comes from a branch in this repository. A draft waits until it stops being a draft.
+2. A pull request from a fork is not reviewed automatically. It is reviewed by hand on the review machine before it is merged, so the rule that nothing merges unread still holds.
+3. The service posts as a second GitHub account that can read and comment but cannot push. It trusts only that account's comments, and only those that have never been edited.
+
+Why: the repository is public, so reviewing a stranger's pull request automatically would let anyone start long runs on the owner's machine. A draft is its author saying "not ready". And a review that the reviewed party can mark as done is not a review: the agents that open pull requests use an account with admin access, which can post comments and can edit anyone's. A test on 2026-12-05 showed that GitHub keeps the first author's name on an edited comment and marks it as edited, so the mark is what the service checks.
+
+Rejected: reviewing forks automatically (above); posting as the account that opens pull requests (any agent using it could mark its own review as done); trusting every comment by the review account (an edit by another account keeps the author's name); a setting for which account to post as (there is no reason to change it, and it could undo the protection).
+
+## N24. The review service stops at two reviews of a pull request (2026-12-05)
+
+Refines N19, which said a pull request is reviewed whenever it is pushed to. The service reviews a pull request at most twice, counted by the different commits it has reviewed. The second review says in its last lines that it is the last. A push after it is not reviewed. A failure note is not a review and does not count.
+
+Why: PROCESS.md section 7 gives a pull request two rounds and says the service keeps to that "by itself", but the blueprint as first written reviewed every new head. The first pull request reviewed this way went four rounds (N22) and the blueprint's own went three, each finding new things, which is the loop N22 was written to end. A limit the service enforces is a limit that holds when nobody is counting.
+
+What it costs: a push that fixes the findings of the second review is not read by the automatic reviewer. PROCESS.md already says so, and what remains is answered in the pull request. Where a further review is really wanted there are two ways, and both leave a record: open a new pull request, or delete one of the review comments, which needs write access and which GitHub records in the pull request's timeline with the name of who did it.
+
+Rejected: reviewing every push (the loop); leaving the rule to authors and saying so in PROCESS.md (nobody counts, and three rounds had already happened); counting failure notes as rounds (an outage would use up a pull request's reviews).
+
+## N25. The reviewer is tested before every review, and the service stores no secret (2026-12-05)
+
+Refines N23. Three things are decided about how the review service keeps its promise that a pull request cannot weaken or take over its own review:
+
+1. Before every review the service runs one short test of the reviewer, the probe. It passes only if Claude Code answers, loaded no instruction file, ran no hook and started no tool server from the folder it was given, could not read outside that folder, and could not write a file. If the probe fails the run stops: nothing is posted and no attempt is counted against any commit.
+2. No version of Claude Code is written down or required. Claude Code updates itself, and the promise rests on how one version treats four flags. The probe tests what a version number would only stand for.
+3. The service stores no token. At the start of each run it asks `gh` for the review account's token and hands it only to its own `gh` calls.
+
+Why: the five-seat review of the blueprint showed that the first check of the seal planted too little to fail (removing a flag left it passing), that it ran only when the service's own folder changed, and that an outage beginning in the middle of a run would use up attempts. Tests on the review machine on 2026-12-05 then showed that one call of eight to nine seconds answers all of it: the probe passed five times out of five with the review's flags, and stopped when the flag that seals the reviewer was removed and when the reviewer was allowed one folder more. The same tests showed that `gh` gives the review account's token to a unit of the user's service manager, so a stored copy is not needed.
+
+What the probe does not show: two of the four flags can be removed without the probe noticing, because the first already blocks what they block. They are kept as a second layer, and the blueprint says so plainly.
+
+Rejected: a one-word ping once per run (it misses an outage that starts mid-run, and it proves only that the reviewer answers); refusing to run on any version but one (every update would stop all reviews until a person ran the checks, and nobody is watching); a token file (a second copy of a secret, an install step, and a step to remember for every run by hand).

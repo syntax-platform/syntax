@@ -64,7 +64,7 @@ Nothing blocks work. Two open matters are the owner's:
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in its own pull request, with its blueprint. Until it is merged, each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in two pull requests: first its blueprint (`plan/blueprints/review-service.md`), then its code. Until the code is merged, each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
 
 ## What happened so far in this restart
 
