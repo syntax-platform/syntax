@@ -4,7 +4,7 @@ Last updated 2026-12-05, about 04:30 Eastern.
 
 ## What the owner can open
 
-- **Last new thing: 2026-12-05.** The reference build, the unchanged original, at a private address on the owner's own network. The address is in `LINKS.md` in the planning folder, not here, because this repository is public. Look at: open "Slopes & Lines" and answer the first question, on a desk and on a phone.
+- **Last new thing: 2026-12-05.** The reference build, the unchanged original, at a private address on the owner's own network. The address is in `LINKS.md` in the planning folder, not here, because this repository is public. Look at: open "Slopes & Lines" and answer the first question, on a desk and on a phone. The owner was sent the link that day.
 - If the date above is more than two days old, that is a stop sign (PROCESS.md, section 10).
 
 ## Where we are
@@ -44,11 +44,11 @@ Forty-one questions in seven groups. Each gets one report. A second agent checks
 
 ## Next
 
-1. Finish the four reports T1 depends on: the provenance audit, the map of the original app, loading outside code in a browser, and (done) the original lesson system.
-2. Start T1: one real lesson of the math course in new code, in up to three shapes, at private addresses beside the reference build.
+1. Start T1 now: one real lesson of the math course in new code, in up to three shapes, at private addresses beside the reference build. Its first part needs no further research.
+2. Run the research the extension trial and the design need next: loading outside code in a browser, the provenance audit, and the map of the original app.
 3. Keep the rest of the research queue moving in the spare slots, three agents at a time.
 4. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
-5. Start M2 with the experience. The owner sees rough working versions of a screen before a council sits.
+5. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
 
 ## Waiting on the owner
 
@@ -67,3 +67,4 @@ Every pull request into `next` is reviewed before it is merged, against `REVIEW.
 - 2026-12-04, evening: about forty agents were started at once. The server restarted twice and every agent stopped. The count was cut to seven, then usage limits stopped those too.
 - 2026-12-05: the owner set the count at three. Research restarted from the agents' saved notes.
 - 2026-12-05: the vision, the rule that every line is planned and reviewed, and the instruction file for agents were written. That pull request was reviewed several times by the new reviewer, each review started by hand. The review service was taken out to be redone with a blueprint.
+- 2026-12-05, early morning: the study of how the earlier attempts were run landed. The method was changed so that the owner sees a running thing first (N22). The original was put up at a private address as the reference build, and the owner was sent the link.

@@ -7,8 +7,8 @@ State
 - Start each session by reading them and the recent git history. End each session with the work committed and STATE.md current.
 
 Order of work
-1. Understand. Study the original app, why each earlier attempt failed, everything I have said, and how the best real products and libraries solve each part. Use primary sources and current versions, never memory. A second agent checks what a decision rests on.
-2. Design. Decide what learners and authors see and do before the system underneath. For each important decision, get many independent plans (about fifty for the shape of the codebase), try the best on a real lesson, and put them before a council of about twenty critics who each attack from a different angle. Fix what they can show failing. Keep the simplest design that fully works.
+1. Understand. Study the original app, why each earlier attempt failed, everything I have said, and how the best real products and libraries solve each part. Use primary, current sources, never memory. A second agent checks what a decision rests on.
+2. Design. Decide what learners and authors see and do before the system underneath. For each important decision, get many independent plans (about fifty for the shape of the codebase), try the best on a real lesson, and put them before a council of critics (about twenty when it is costly to undo) who each attack from a different angle. Fix what they can show failing. Keep the simplest design that fully works.
 3. Prove. Start early: one real lesson in new code beside the original. Test every risky assumption with a small experiment. Have small AI models build a lesson with the proposed tools, and change the design where they struggle.
 4. Build. Start only once the design is recorded in plan/ and has survived that. Plan every line: each part gets a reviewed blueprint before its code is kept, and each change is read line by line against it (PROCESS.md). Build in thin slices.
 

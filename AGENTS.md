@@ -50,17 +50,17 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
 - **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
 - **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
-- **Blueprint**: the reviewed plan for one small part, written before its code.
+- **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
 - **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
 - **The reference build**: the original, unchanged, running at a private address, for side-by-side comparison.
-- **Trial**: throwaway code written to learn something. It is labelled, shown, and deleted.
+- **Trial**: throwaway code written to learn something. It lives on a `trial/` branch and never enters `next`.
 
 ## The four ways to hurt the project
 
-1. **Editing the original.** These are the reference that every comparison is made against: `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), and its own `.github/`, `.gitignore`, `.env.example`, `.coderabbit.yaml`, `README.md`, `ARCHITECTURE.md` and `COURSE_PLAN.md`. Change one file and the comparison proves nothing. Read them. Never edit them, and never build new code on top of them. New files go in new folders at the root, each named in its blueprint. The one exception is a new workflow, which GitHub only reads from `.github/workflows/`: it may be added there with its blueprint, and the files already there are never changed.
+1. **Editing the original.** These are the reference that every comparison is made against: `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), and its own `.github/`, `.gitignore`, `.env.example`, `.coderabbit.yaml`, `README.md`, `ARCHITECTURE.md` and `COURSE_PLAN.md`. Change one file and the comparison proves nothing. Read them. Never edit them, and never build kept code on top of them. A trial may import from them unchanged. New files go in new folders at the root, each named in its blueprint. The one exception is a new workflow, which GitHub only reads from `.github/workflows/`: it may be added there with its blueprint, and the files already there are never changed.
 2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`. The original's skill that explained how to release was removed from this branch for that reason.
 3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private study repository, only written findings in our own words inform the design.
-4. **Keeping code that has no blueprint.** This covers all code: product code, scripts, services and workflows. A part that others build on has its blueprint merged before its code. A leaf part (one screen, one block, one script) has its blueprint as the first commit of the same pull request. A throwaway trial may come before either, and is deleted. Code with no blueprint has no reason anyone can check. It will be sent back.
+4. **Keeping code that has no blueprint.** This covers all code: product code, scripts, services and workflows. A part that others build on has its blueprint merged before its code. A leaf part, one that nothing else depends on, has its blueprint in the same pull request. A throwaway trial may come before either, on a `trial/` branch that is never merged. Code with no blueprint has no reason anyone can check. It will be sent back.
 
 ## How work is done here
 
@@ -69,7 +69,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **The owner sees it first.** The original runs at a private address as the reference build. Every new piece is compared with it side by side, and the owner is sent something new to open every day the work runs.
 - **The order.** Understand, design, prove, build, with the proof started early: one real lesson runs in new code as a throwaway trial while research and design continue. No kept product code exists until its design is recorded in `plan/` and has survived critique.
 - **Research** is one focused question, one report with sources. A second agent checks the claims a decision is about to rest on.
-- **Decisions that shape the system** get many independent plans (about fifty one-page sketches for the shape of the codebase), real trials of the best three, then a council. A finding is serious only with a failing case, and there are two rounds at most.
+- **Decisions that shape the system** get many independent plans, then a council. The shape of the codebase gets about fifty one-page sketches and real trials of the best three. A finding is serious only if it shows its case, and there are two rounds at most.
 - **A part** gets a blueprint before its kept code. Use the `write-a-blueprint` skill.
 - **A change** is evaluated by an agent that did not write it, using the running thing, then read line by line against its blueprint. Use the `review-a-change` skill.
 - **Milestones have time budgets, and there are stop signs.** PROCESS.md, section 10.
@@ -154,7 +154,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 - Names are chosen, not accepted. If a name needs a comment to explain it, it is the wrong name.
 - Decide what the person sees before designing what is underneath.
 - A message tells the person what happened and what to do next, in words they would use themselves.
-- Nothing may look generated or unfinished: icons, motion, spacing, wording.
+- Nothing kept may look generated or unfinished: icons, motion, spacing, wording. What the owner is shown before that is labelled with what is finished and what is not.
 - Small pieces that can each be made perfect, not large ones that are roughly right.
 - Never show the owner a toy, or a document alone.
 - If a rule here fights the task in front of you, say so plainly and record the decision before you break it.

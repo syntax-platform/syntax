@@ -7,7 +7,7 @@ This branch is a rebuild done to an unusually high bar. Read `AGENTS.md` and `pl
 Mark a finding Important when any of these is true:
 
 - The change is wrong: a bug, a broken edge case, lost learner progress, or a way for an extension to break core Syntax.
-- Code was added without a blueprint in `plan/blueprints/`. For a part that others build on, the blueprint is merged before the code. For a leaf part, it is the first commit of the same pull request. This covers all code, tooling included.
+- Code was added without a blueprint in `plan/blueprints/`. For a part that others build on, the blueprint is merged before the code. For a leaf part, it is in the same pull request. This covers all code, tooling included. Trial code never enters `next`, so it is no exception.
 - Code departs from its blueprint, and the blueprint was not corrected in the same pull request with the change named in the description.
 - A simpler way to write the same thing exists. Say what it is.
 - A line, file, option or abstraction has no stated reason to exist.

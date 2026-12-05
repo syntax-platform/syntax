@@ -28,7 +28,7 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 
 **It never lets the learner down.** Progress is never lost. A broken extension never breaks Syntax. Every unusual situation has been thought about in advance: what the person sees, the exact words, what they can do next.
 
-**It is made with care that shows.** Nothing looks generated or unfinished. Names are chosen. Icons are drawn. Motion is smooth. The writing is plain and human. The code is held to the same standard as the screens: every part is planned, reviewed, and shown to be the simplest and best way to write it before it is written.
+**It is made with care that shows.** Nothing looks generated or unfinished. Names are chosen. Icons are drawn. Motion is smooth. The writing is plain and human. The code is held to the same standard as the screens: every part is planned, reviewed, and shown to be the simplest and best way to write it before it is kept.
 
 ## What carries forward
 
