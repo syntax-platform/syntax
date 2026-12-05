@@ -1,42 +1,39 @@
-# Working on Syntax MPM2D
+# Syntax, the `next` branch
 
-Syntax MPM2D is an interactive Grade 10 Analytic Geometry learning app modeled after Brilliant's lesson experience, augmented with:
+Syntax is an open learning platform. Lessons are things you do, not things you read, and anyone, including a small AI, can make a course out of excellent ready-made pieces. This branch is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants. The new code has not been started.
 
-1. **Pen Studio (`src/mpm2d/pen/`)** — Split-screen or full-screen `tldraw` math worksheet with paginated steps, scratch sheets, and a 3D drawer HUD.
-2. **Sema (`src/mpm2d/mascot/`)** — Parametric 3D spherical-eye semicolon companion (`Sema.tsx`, `semaEngine.ts`) with 16 Bloub expressions, 8 morph shapes, elastic drag-and-stretch physics, and idle roaming.
-3. **Guided Walkthrough Video System (`src/mpm2d/walkthrough/` + `manim-pipeline/`)** — Studio-grade kinetic math walkthroughs rendered with Manim Community Edition (`manim_syntax`), narrated with `en-US-AndrewNeural`, packaged into single per-lens MP4s (`visual.mp4`, `algebra.mp4`) with chapter cues and WebVTT captions, and played in React with **Video.js 10 (`@videojs/react`)** + **WinBox (`WinBoxWindow.tsx`)** + **`SemaStageRuntime.tsx`**.
+## Read first
 
-## Skills & Guides
+1. [plan/VISION.md](plan/VISION.md): what we are building and why. Check it before any design choice.
+2. [plan/STATE.md](plan/STATE.md): what is happening right now.
+3. [plan/PROCESS.md](plan/PROCESS.md): how work is done here. It is binding.
+4. [plan/DECISIONS.md](plan/DECISIONS.md): every decision, with its reason and what was rejected.
+5. [plan/ROADMAP.md](plan/ROADMAP.md): the milestones and their checks.
 
-Before modifying any part of the video system, read the workspace skills:
+## The rules that matter most
 
-- **`.agents/skills/syntax-walkthrough-video/SKILL.md`** — End-to-end architecture for the Video.js 10 player, WinBox floating/docked windows, `package.py` lens concatenation, and `SemaStageRuntime` overlay.
-- **`.agents/skills/videojs-react/SKILL.md`** — Video.js 10 (`@videojs/react`) component and hook reference (`createPlayer`, `Container`, `Video`, `Controls`, `TimeSlider.Chapters`, `useCreateTextTrack`).
-- **`manim-pipeline/SKILL.md`** — Manim Community scene authoring rules, `SyntaxGraph` isotropic 1:1 coordinate lock-on invariants, `SemaDirector` choreography API, and `SyntaxVerifier` compile gates.
+- **Order of work.** Understand, design, prove, build. No product code is written until its design is recorded in `plan/` and has survived critique.
+- **Every line is planned first.** Each small part gets a blueprint (its files, exports, order, key lines, edge cases and the alternatives it beat) that is reviewed and merged before the code. Code is then read line by line against it. See PROCESS.md section 6 and the `write-a-blueprint` skill.
+- **Nothing the owner tuned may get worse.** The original is the specification of behaviour and feel. Prove any change against it side by side.
+- **Rank every choice** by what it can do, then how reliably it works, then how simple it is, then how easy it is to extend.
+- **The simplest thing that fully works.** Use a proven library when a good one exists. Delete before adding.
+- **Only our own work or openly licensed work ships.** Nothing from another product, and nothing of unknown origin.
+- **Small pull requests into `next`.** Never commit directly. Leave `main` alone.
+- **Plain English, no em dashes,** in code comments, messages, documents and anything a person reads.
+- **Decide and record.** Do not ask the owner technical questions. Make the call a senior engineer and designer would make and write it in DECISIONS.md.
 
-## Hard Architectural Rules for Walkthrough Videos
+## What is in the tree today
 
-1. **Use Video.js 10 (`@videojs/react`), never hand-rolled `<video>` scrubbers or deprecated `@vidstack/react`.**
-   - Player state is created via `createPlayer({ features: videoFeatures })`.
-   - Timeline scrubbing and chapter markers use `<TimeSlider.Root>` + `<TimeSlider.Chapters>` backed by a `kind: 'chapters'` text track (`useCreateTextTrack`).
-2. **One continuous seekable MP4 per lens (`visual.mp4`, `algebra.mp4`), never per-beat file swapping.**
-   - Individual Manim beat renders live in `manim-pipeline/beats/<pageId>/`.
-   - Run `npm run package:walkthroughs` (`python manim-pipeline/package.py`) to concatenate beat clips into `public/assets/walkthroughs/<pageId>/<theme>/<lens>.mp4` with 0.5 s GOP keyframes (`-g 30`), merge `<lens>.sema.json` without duplicate timestamps, emit `<lens>.captions.vtt`, and generate `src/mpm2d/walkthrough/videoManifest.ts`.
-3. **Single source of truth for step titles and captions.**
-   - All human-readable step titles, equations, and bullet captions live in `src/mpm2d/walkthrough/walkthroughData.ts` keyed by `beatId` (`vis-1`, `alg-1`, etc.).
-   - `videoManifest.ts` stores only asset paths and chapter time ranges (`{ beatId, start, end }`).
-4. **WinBox (`WinBoxWindow.tsx`) owns the floating window titlebar.**
-   - When `WalkthroughContent` or `FormulaSheetContent` is rendered with `floating={true}` inside `WinBoxWindow`, never render a duplicate inner header titlebar. Pass window actions (`Dock`, `Print`) via `WinBoxWindow`'s `headerActions` prop.
-5. **Mathematical & geometric lock-on verification.**
-   - Every Manim graph scene in `manim-pipeline/scenes/` must use `SyntaxGraph(..., isotropic=True)` (default) so 90° screen rotations match $m_\perp = -1/m$.
-   - Every rotation or elevator slide must assert `self.verify.assert_perpendicular(...)`, `self.verify.assert_line_slope(...)`, and `self.verify.assert_line_through_points(...)` before the scene exits.
-6. **Voice lock.**
-   - All walkthrough narration uses `en-US-AndrewNeural` via `self.narrate("...<cue:id>...</cue>...")`. Never mix other TTS voices.
+| Path | What it is |
+|---|---|
+| `plan/` | The plan. The only part of this branch that is new. |
+| `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/`, `manim-pipeline/` | The original app, unchanged. Read it as the example. Do not build on it and do not edit it. |
+| `.claude/skills/` | Skills for working on the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
+| `REVIEW.md` | What a reviewer checks on every pull request. |
+| `README.md`, `ARCHITECTURE.md`, `.agents/skills/` | Written for the original app. They describe the example, not the rebuild. The original's own instruction file is at `git show baseline-original:AGENTS.md`. |
 
-## Commands
+The original contains an earlier plugin layer and material from another product. Neither carries forward (DECISIONS N10 and N14).
 
-- `npm run dev` — Start Vite dev server.
-- `npm run package:walkthroughs` — Package beat renders from `manim-pipeline/beats/` into per-lens MP4s, WebVTT captions, merged Sema tracks, and `videoManifest.ts`.
-- `npm run verify:walkthroughs` — Run the Manim geometric/layout compiler pass (`SyntaxVerifier`) and static no-slop linter.
-- `npm run render:walkthroughs` — Render Manim scenes via Docker and automatically run `package.py`.
-- `npm run build` — Run `tsc -b && vite build` (must pass with 0 errors before every commit).
+## Checking your work
+
+There is no test suite or linter yet. They arrive with the first build milestone. Until then the only command is `npm run build` for the original, which must keep passing because nothing in it should change.

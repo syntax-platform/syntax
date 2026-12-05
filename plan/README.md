@@ -4,6 +4,7 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 
 | File | What it holds |
 |---|---|
+| [VISION.md](VISION.md) | What we are building and why, in one place. An interpretation of everything the owner has said. Check it first when a design question comes up. |
 | [GOAL.md](GOAL.md) | The standing goal, in the owner's terms. The file is the goal text and nothing else, and it stays under 4,000 characters so it can be pasted whole into `/goal`. The detail lives in PROCESS.md. |
 | [STATE.md](STATE.md) | What is happening right now, what is next, and what is waiting. Read this first in every session. Keep it current. |
 | [PROCESS.md](PROCESS.md) | How the work is done: research, many plans, councils of critics, proof, the rule that code organisation is decided before coding, and the review stages. |

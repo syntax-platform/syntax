@@ -140,3 +140,23 @@ Pull requests on `next` get automated review that needs no star count. Stars are
 
 Why: an early message asked for a free service to reach ten GitHub stars so that a review tool would work. GitHub's Acceptable Use Policies name automated starring as abuse, and it would put the organisation's account at risk for a convenience. The aim (review on every pull request) is kept through the review stages in PROCESS.md.
 
+## N17. A shared vision comes before the requirements list (2026-12-05)
+
+`plan/VISION.md` states what we are building and why, as one picture. It is the first thing to check when a design question comes up. The requirements register (N15) is the evidence behind it and the place to look up what the owner said about a particular thing. Where a single remark in the register pulls against the vision, the vision wins, and the choice is made as a senior engineer and designer would make it and then shown to the owner as a real thing to open.
+
+Why: the owner asked for exactly this: "I'm not a developer so don't keenly take my words too much ... It's about us being on the same page, with you interpreting and outputting something that I will like and be happy with. That is the ultimate goal, not just satisfying the criteria of everything I've said, because maybe I didn't understand. I just picked one of your random question answers." This refines N15: the register stays binding as a record, and it is read for what the owner was after, not as a checklist.
+
+Rejected: treating all 199 rows as equal requirements (some were quick answers to questions the owner did not fully follow); ignoring the record and designing from taste alone (being ignored is the owner's most frequent complaint).
+
+## N18. Every line is planned, reviewed and proved (2026-12-05)
+
+Section 6 of PROCESS.md is strengthened from "organisation is planned" to "every line is planned, reviewed and shown to be the simplest and best way to write it". Each small part gets a blueprint that names its files, exports, the order inside each file, the key lines, the edge cases and the alternatives. The blueprint is reviewed by at least five critics and merged before code is written. Every pull request is then read line by line against its blueprint.
+
+Why: the owner's words: "every line of code has to be planned, reviewed, and seen as the simplest, best possible implementation. That way we actually know that every piece of code was proven to be the most organized, simplest, and best way to write it." Unlimited help makes this affordable. This replaces the lighter wording of N8.
+
+## N19. Every pull request into `next` is reviewed automatically (2026-12-05)
+
+Each pull request into `next` is reviewed by an AI reviewer when it is opened and when it changes, in addition to the review stages in PROCESS.md. Project skills and instruction files for AI agents are written for the `next` branch, modelled on how well-run projects write theirs, starting with the T3 Code repository.
+
+Why: the owner asked for both: "we can have Fable reviewing every PR as it comes in ... so set that up" and "We need some project skills and should look at" the T3 repository. How it is set up, and what the owner has to do once to switch it on, is recorded under "For the owner" in ROADMAP.md.
+

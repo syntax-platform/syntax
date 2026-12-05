@@ -2,6 +2,10 @@
 
 Read this first. Last updated 2026-12-05, about 03:00 Eastern.
 
+## Start here
+
+[VISION.md](VISION.md) is the shared picture of what we are building. Everything else serves it.
+
 ## Where we are
 
 Milestone M1, Understand. Research is running. No design or product code exists yet, by intent (see DECISIONS N3).
@@ -46,10 +50,15 @@ Forty-one questions in seven groups. Each gets one report, and a second agent th
 
 ## Waiting on the owner
 
-Nothing blocks work. Two open matters are the owner's:
+Nothing blocks work. Three open matters are the owner's (details under "For the owner" in ROADMAP.md):
 
 - Which of Sema's three colours becomes the real one.
-- What to do about material from another product that is already in the public repository (see "For the owner" in ROADMAP.md and DECISIONS N10).
+- What to do about material from another product that is already in the public repository.
+- Switching on automatic review of pull requests, which needs the owner's accounts.
+
+## Review of pull requests
+
+Every pull request into `next` is reviewed before it is merged (DECISIONS N19). The reviewer follows `REVIEW.md`. Until the automatic workflow is switched on, a reviewer agent does this and posts its findings on the pull request.
 
 ## What happened so far in this restart
 

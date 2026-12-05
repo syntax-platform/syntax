@@ -4,9 +4,11 @@ The rebuild is finished only when every milestone below is done, including the b
 
 ## For the owner
 
-Nothing blocks the rebuild. One matter is yours to decide and is separate from it:
+Nothing blocks the rebuild. Two things are yours:
 
 - **Material from another product in the public repository.** The original commit, which is public, contains fonts, catalogue images and data, lesson text and other assets that appear to come from another product (see DECISIONS N10). The rebuild will not carry them forward. Whether to remove them from the existing public branches and history, or to make the repository private until `next` replaces `main`, is your call. A full list will be in the provenance audit (research question A7).
+
+- **Switch on automatic review of every pull request.** The workflow and the reviewer's instructions are in the repository. Two things need your accounts and a browser, so only you can do them. The easy way: open Claude Code in the Syntax folder, type `/install-github-app`, and follow it. It installs the Claude app on the `syntax-platform` organisation and saves a sign-in token for the workflow. It will also offer to open a pull request with its own workflow files; let it, and that pull request will be tidied up afterwards. If your Claude sign-in cannot make a token, an API key saved as the repository secret `ANTHROPIC_API_KEY` works too. Until this is done, every pull request is still reviewed: a reviewer agent reads it with the same instructions and posts its findings on the pull request. The hosted "Code Review" product was not used because it needs a Team or Enterprise plan.
 
 ## Status
 
@@ -19,7 +21,7 @@ Nothing blocks the rebuild. One matter is yours to decide and is separate from i
 | M4. Plan the build | Not started | |
 | Build milestones | Not listed yet. M4 adds them here, one row each. | |
 | S. Sema polish (runs alongside) | In progress | |
-| R. Repository face (uses spare capacity) | Not started | |
+| R. Repository face (uses spare capacity) | Started: instruction file, review rules and three skills for `next` | |
 
 ## Milestones and checks
 
