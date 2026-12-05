@@ -26,7 +26,7 @@ The pull request that adds these files also changes three files outside the fold
 
 - `AGENTS.md`: a `.review-service/` row in the "Where things are" table, and one sentence beside "Wait for the review": if the latest commit of a ready pull request has had no review and no failure note for an hour, and the pull request has not had its two reviews, check that the service is running (`HOW-IT-RUNS.md`, "Is it running?").
 - `REVIEW.md`: one sentence naming the files the reviewer is given from `next` (the list in `RULE_FILES`), and that a rule file added later must be added to that list.
-- `plan/STATE.md`: the "Review of pull requests" paragraph says the service is running, and where to look when it is not.
+- `plan/STATE.md`: the "Review of pull requests" paragraph says the service does the reviewing, that it runs once `install.sh` has been run, and where to look to see whether it is running. It does not say "is running", because the service can only be installed after this folder is on `next`.
 
 There is no tests file. The service is checked by the live checks in section 7. Its logic is small, but it guards a promise (a pull request cannot weaken or skip its own review), so each part of that promise has a check that runs against the real programs.
 

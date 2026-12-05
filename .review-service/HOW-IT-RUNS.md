@@ -10,7 +10,7 @@ So a change to this folder is a change to what runs on the owner's machine. `nex
 
 ## What it does
 
-Every three minutes it lists the open pull requests into `next`. For each one that is ready for review, comes from this repository and has a latest commit it has not reviewed, it:
+Three minutes after each run ends, it lists the open pull requests into `next`. For each one that is ready for review, comes from this repository and has a latest commit it has not reviewed, it:
 
 1. Tests the reviewer (the probe, below).
 2. Checks the pull request out in a folder of its own.

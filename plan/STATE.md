@@ -57,7 +57,7 @@ Forty-one questions in seven groups. Each gets one report. A second agent checks
 1. Finish the first part of T1. As each shape of the lesson reports, the orchestrator plays it through beside the reference build, publishes it at a private address, has an agent that did not write it compare the two, and sends the owner the link. The third shape starts when a slot is free.
 2. Bring every part of Sema's face back to at least the earlier version (N27), on the branch `trial/sema-pixel`: the cheeks, the smile, the eyes, the breathing and the tail first. Have the result judged by a second agent that did not build it. Send it to the owner only when that agent says it is ready, and then record the evidence for S in ROADMAP.md.
 3. Run the research the extension trial and the design need next: loading outside code in a browser, the provenance audit, and the map of the original app.
-4. Tooling, which never takes a slot from the trial or from Sema. Bring the seeing tool into the repository with its blueprint (N26). Install the review service on the review machine once its code is merged.
+4. Tooling, which never takes a slot from the trial or from Sema. Bring the seeing tool into the repository with its blueprint (N26). Install the review service on the review machine once its code is merged, and record here that it runs.
 5. Keep the rest of the research queue moving in the spare slots, three agents at a time.
 6. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
 7. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
@@ -72,7 +72,7 @@ Nothing blocks work. Three open matters are the owner's:
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The review service does this by itself (`.review-service/`, its blueprint `plan/blueprints/review-service.md`, DECISIONS N23 to N25). It runs on the review machine every three minutes, reviews each ready pull request that comes from this repository, and stops at two reviews of one pull request (PROCESS.md, section 7). A pull request from a fork is reviewed by hand. It runs from `next`, so it started with the merge of the pull request that added it. That pull request was reviewed by the service's own code, run by hand from a separate clone. If a ready pull request has had no review and no failure note for an hour, see `.review-service/HOW-IT-RUNS.md`, "Is it running?".
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The review service does this by itself (`.review-service/`, its blueprint `plan/blueprints/review-service.md`, DECISIONS N23 to N25). On the review machine, three minutes after each run ends, it reviews each ready pull request that comes from this repository, and it stops at two reviews of one pull request (PROCESS.md, section 7). A pull request from a fork is reviewed by hand. The service runs once `install.sh` has been run on the review machine, which needs this folder to be on `next` first. `.review-service/HOW-IT-RUNS.md`, "Is it running?", shows whether it is running now: look there if a ready pull request has had no review and no failure note for an hour.
 
 ## What happened so far in this restart
 
