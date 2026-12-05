@@ -158,5 +158,9 @@ Why: the owner's words: "every line of code has to be planned, reviewed, and see
 
 Each pull request into `next` is reviewed by an AI reviewer when it is opened and when it changes, in addition to the review stages in PROCESS.md. Project skills and instruction files for AI agents are written for the `next` branch, modelled on how well-run projects write theirs, starting with the T3 Code repository.
 
-Why: the owner asked for both: "we can have Fable reviewing every PR as it comes in ... so set that up" and "We need some project skills and should look at" the T3 repository. How it is set up, and what the owner has to do once to switch it on, is recorded under "For the owner" in ROADMAP.md.
+How: a small service on the owner's always-on machine runs every three minutes. For each open pull request with no review at its latest commit, it runs Claude Code with read-only tools on a checkout of that commit, using the rules in `REVIEW.md` from `next`, and posts the result as a comment. The script and its installer are in `.review/`. A workflow for GitHub's own runners is kept as a second route and skips until the owner connects it.
+
+Why: the owner asked for both: "we can have Fable reviewing every PR as it comes in ... so set that up" and "We need some project skills and should look at" the T3 repository. Asked how, the owner said it should be automated through Claude Code, and that it should run on their always-on machine, not on the machine used for development.
+
+Rejected: the hosted Code Review product (it needs a Team or Enterprise plan and chooses its own model); GitHub's runners as the only route (they need an app installed and a token stored as a secret, which only the owner can do, and they cannot reach the owner's own inference service); a reviewer started by hand for each pull request (it would be forgotten).
 

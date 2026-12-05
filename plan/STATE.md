@@ -54,11 +54,11 @@ Nothing blocks work. Three open matters are the owner's (details under "For the 
 
 - Which of Sema's three colours becomes the real one.
 - What to do about material from another product that is already in the public repository.
-- Switching on automatic review of pull requests, which needs the owner's accounts.
+- Optionally, a second review route through GitHub's own runners.
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged (DECISIONS N19). The reviewer follows `REVIEW.md`. Until the automatic workflow is switched on, a reviewer agent does this and posts its findings on the pull request.
+Every pull request into `next` is reviewed automatically before it is merged (DECISIONS N19). A service on the owner's always-on machine runs Claude Code on each open pull request within a few minutes of a push and posts the review as a comment. It follows `REVIEW.md` from `next`. How it works and how to check on it: `.review/README.md`.
 
 ## What happened so far in this restart
 
