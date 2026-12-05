@@ -17,6 +17,8 @@ export const BLUSH: Record<string, number> = {
 }
 /** Moods that rest with their eyes closed. */
 export const LIDS: Record<string, number> = { proud: 1 }
+/** Moods with a heavy lid resting on the eye: its top edge is drawn flat. */
+export const DROOP: Record<string, number> = { sleepy: 1, yawn: 1 }
 /** Happy eyes bow upward into soft arches when they close. */
 export const ARCH: Record<string, number> = { happy: 1, laughing: 1, purr: 1, giggle: 1 }
 
@@ -30,6 +32,7 @@ export class FaceRig {
   arch = new Spring(0, 220, 24).at(.0008)
   teeth = new Spring(0, 200, 24).at(.0008)
   lids = new Spring(0, 160, 24).at(.0008)
+  droop = new Spring(0, 160, 24).at(.0008)
   /** Where the mouth sits below the eye line. Big eyes push it down. */
   drop = new Spring(.375, 200, 24).at(.0008)
   dragX = new Spring(0, 150, 12).at(.0008)
@@ -49,6 +52,7 @@ export class FaceRig {
     this.blush.step(BLUSH[key] ?? 0, dt)
     this.teeth.step(key === 'strain' && across > .6 ? 1 : 0, dt)
     this.lids.step(LIDS[key] ?? 0, dt)
+    this.droop.step(DROOP[key] ?? 0, dt)
     this.drop.step(Math.max(.375, eyeHeight + .13), dt)
     this.arch.step(ARCH[key] ?? 0, dt)
   }

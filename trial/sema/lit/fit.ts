@@ -55,10 +55,11 @@ export function span(radius: Radius, y: number) {
  *     only within the middle part of the row it is on.
  *  2. If an eye still lacks room, the pair slides toward more room (kept mirrored, so the face stays
  *     symmetric), then moves together, and only then gets smaller.
- * `eyes` are bloub's centres with the half sizes of the widest thing each eye is drawn as;
- * `margin` is the gap to keep from the outline.
+ * `eyes` are bloub's centres with the half sizes of the widest thing each eye is drawn as, and `core`,
+ * the half width of the eye itself;
+ * `margin` is the gap to keep from the outline, `apart` the gap to keep between the two eyes.
  */
-export function fitEyes(radius: Radius, eyes: { x: number; y: number; hw: number; hh: number }[], margin: number): EyeFit {
+export function fitEyes(radius: Radius, eyes: { x: number; y: number; hw: number; hh: number; core?: number }[], margin: number, apart = 0): EyeFit {
   if (!eyes.length) return { at: [], scale: 1, shift: { x: 0, y: 0 } }
   const mid = { x: eyes.reduce((s, e) => s + e.x, 0) / eyes.length, y: eyes.reduce((s, e) => s + e.y, 0) / eyes.length }
   // 1. Keep the pair inside the middle of its row. `reachX` is the pair's half width.
@@ -76,17 +77,20 @@ export function fitEyes(radius: Radius, eyes: { x: number; y: number; hw: number
       const p = { x: mid.x + (e.x - mid.x) * squeeze + dx, y: e.y + dy }
       least = Math.min(least, room(radius, p, e.hw * scale, e.hh * scale))
     }
+    // Two eyes are two shapes: they never close up into one.
+    if (eyes.length === 2 && Math.abs(eyes[1]!.x - eyes[0]!.x) * squeeze - ((eyes[0]!.core ?? eyes[0]!.hw) + (eyes[1]!.core ?? eyes[1]!.hw)) * scale < apart) return -Infinity
     return least
   }
   // 2. Try the least change first: no move, then small moves, then bringing the eyes together, then smaller eyes.
   const reach = Math.max(...eyes.map(e => e.hh)) * 1.5
   for (const scale of [1, .9, .8, .7, .62]) {
     let best: { dx: number; dy: number; squeeze: number; cost: number } | null = null
-    for (const squeeze of [1, .92, .84, .76]) for (let iy = -4; iy <= 6; iy++) for (let ix = -4; ix <= 4; ix++) {
+    // Bringing the eyes together, or moving them a little apart when they sit too close to each other.
+    for (const squeeze of [1, .92, .84, .76, 1.12, 1.25, 1.4]) for (let iy = -4; iy <= 6; iy++) for (let ix = -4; ix <= 4; ix++) {
       const dx = start.x + ix * reach / 6, dy = start.y + iy * reach / 6
       if (score(dx, dy, squeeze, scale) < margin) continue
       // Prefer staying put; moving sideways costs more than moving down, squeezing costs a little.
-      const cost = Math.abs(ix) * reach / 6 * 1.6 + Math.abs(iy) * reach / 6 + (1 - squeeze) * reach * 1.2
+      const cost = Math.abs(ix) * reach / 6 * 1.6 + Math.abs(iy) * reach / 6 + Math.abs(1 - squeeze) * reach * 1.2
       if (!best || cost < best.cost) best = { dx, dy, squeeze, cost }
     }
     if (best) return { at: eyes.map(e => ({ x: mid.x + (e.x - mid.x) * best!.squeeze + best!.dx, y: e.y + best!.dy })), scale, shift: { x: best.dx, y: best.dy } }

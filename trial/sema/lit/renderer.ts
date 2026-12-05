@@ -1,5 +1,6 @@
 import type { BotFrame } from '../../../src/mpm2d/mascot/bloub'
 import { Art, cleanup, dissolve, paint, pixelLine } from './art'
+import { Through, eyeCells, slantOf } from './eye'
 import { FaceRig } from './face'
 import { fitEyes, fitMouth } from './fit'
 import { Latch, Magnet, Spring, Steady, apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
@@ -18,6 +19,9 @@ export interface Extras { skin: string; face: string | null; lid: number; flick:
 export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
 export interface Canvases { ground: HTMLCanvasElement; tail: HTMLCanvasElement; body: HTMLCanvasElement; mouth: HTMLCanvasElement; eyes: [HTMLCanvasElement, HTMLCanvasElement] }
 type Pt = { x: number; y: number }
+type Cell = [number, number]
+/** How one eye is asked to look: half sizes in art pixels and its two angles, all held steady. */
+interface EyeLook { across: number; along: number; lean: number; tilt: number }
 
 /**
  * One drawn sprite. Its pixels are only rewritten when the art changes, and it moves by a CSS
@@ -64,6 +68,9 @@ function anchors(path: string) {
   return out
 }
 
+/** The grid cells a sprite at `n` lies on: one when it sits on the grid, two while it glides between them. */
+const spots = (n: number) => Math.abs(n - Math.round(n)) < .02 ? [Math.round(n)] : [Math.floor(n), Math.ceil(n)]
+
 const STEPS = 128
 /** Bloub units the outline may drift before the head is redrawn. Breath is about 1 unit, a morph is tens. */
 const OUTLINE_SLACK = 1.5
@@ -106,6 +113,8 @@ class EyeRig {
   /** How far the fit moved this eye from bloub's place, in head units. */
   fitX = new Latch(2.5, 3, 9); fitY = new Latch(2.5, 3, 9)
   wide = new Steady(.18); tall = new Steady(.18); lean = new Steady(.035); turn = new Steady(.04)
+  /** The eye's height when open, kept through a blink, so a blink moves nothing around the eye. */
+  open = new Through(.6)
   layer: Layer
   constructor(canvas: HTMLCanvasElement) { this.layer = new Layer(canvas) }
 }
@@ -139,6 +148,14 @@ export class LitRenderer {
   private eyes: [EyeRig, EyeRig]
   private lean = new Spring(0, 120, 11).at(.02)
   private mouthAt = { x: new Magnet(), y: new Magnet() }
+  /** Pixels the mouth is moved down to stay clear of an eye, and how long it has not needed to be. */
+  private mouthDrop = 0
+  /** The two eyes as last drawn, in whole pixels. For tests. */
+  eyeSizes: ({ w: number; h: number } | null)[] = []
+  private mouthEase = 0
+  /** Pixels each eye is moved outward to stay clear of the other, and how long it has not needed to be. */
+  private eyeApart = 0
+  private eyeEase = 0
   /** The fit of the face to this head, held in clean steps so it never trembles between two answers. */
   private eyeFit = { scale: new Latch(.08, 3, 9) }
   private mouthFit = { scale: new Latch(.1, 3, 9), lift: new Latch(3, 3, 9) }
@@ -363,6 +380,13 @@ export class LitRenderer {
         all[side - 1]!++
         if (tones[i]! <= 1 || tones[i] === GLOW) deep[side - 1]!++
       })
+      // Round the cheeks: a cheek pixel needs two cheek neighbours beside it.
+      for (let pass = 0; pass < 3; pass++) {
+        const drop: number[] = []
+        for (let i = BW; i < cheeks.length - BW; i++) if (cheeks[i] && +(cheeks[i - 1] === cheeks[i]) + +(cheeks[i + 1] === cheeks[i]) + +(cheeks[i - BW] === cheeks[i]) + +(cheeks[i + BW] === cheeks[i]) < 2) drop.push(i)
+        for (const i of drop) cheeks[i] = 0
+        if (!drop.length) break
+      }
       this.cheekAt = cheeks
       this.cheekTint = [deep[0]! * 2 > all[0]! ? 1 : 0, deep[1]! * 2 > all[1]! ? 1 : 0]
       if (hasHead && f.bodyAlpha > .9 && mean > 40) {
@@ -383,49 +407,95 @@ export class LitRenderer {
 
     /* ---- the face: its own sprites, gliding over the body and settling on its grid ---- */
     const lid = Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x))
-    /** Body cells covered by the eyes and the mouth this frame, so the cheeks can keep clear of them. */
-    const features = new Uint8Array(BW * BH)
-    const place = (sprite: Art, ax: number, ay: number, at: Pt, mx: Magnet, my: Magnet, layer: Layer) => {
-      // The magnet works on the feature's centre, in body art pixels, and pulls it onto the grid as it
-      // comes to rest. Sprites are even sized, so a centre on a grid line puts every pixel on the grid.
-      const gx = mx.step(at.x, 1, r.dt), gy = my.step(at.y, 1, r.dt)
-      layer.show(sprite, ax, ay, origin.x + (gx - BX) * v.px, origin.y + (gy - BY) * v.px, v)
-      const left = Math.round(gx - ax), top = Math.round(gy - ay)
-      sprite.cells.forEach((cell, i) => {
-        if (!cell) return
-        const x = left + i % sprite.w, y = top + Math.floor(i / sprite.w)
-        if (x >= 0 && y >= 0 && x < BW && y < BH) features[y * BW + x] = 1
-      })
+    const open = Math.max(.02, 1 - lid)
+    /** Body cells the eyes and the mouth cover, and the eyes with a one pixel border, so everything keeps clear of everything. */
+    const features = new Uint8Array(BW * BH), eyeZone = new Uint8Array(BW * BH)
+    /** Each eye's box on the body grid, left eye first, and how far the fit moved it, in art pixels. */
+    const eyeBox: ({ x0: number; x1: number; y0: number; y1: number; dx: number; dy: number } | null)[] = [null, null]
+    /** Marks a sprite's cells on the body grid. While it glides between two cells it counts as on both. */
+    const cover = (cells: Cell[], gx: number, gy: number, into: Uint8Array, grow = 0) => {
+      for (const ox of spots(gx)) for (const oy of spots(gy)) for (const [x, y] of cells)
+        for (let j = -grow; j <= grow; j++) for (let i = -grow; i <= grow; i++) {
+          const X = ox + x + i, Y = oy + y + j
+          if (X >= 0 && Y >= 0 && X < BW && Y < BH) into[Y * BW + X] = 1
+        }
     }
+    // A sprite is placed by its centre, in body art pixels. Its magnet pulls it onto the grid as it
+    // comes to rest. Sprites are even sized, so a centre on a grid line puts every pixel on the grid.
+    const show = (sprite: Art, ax: number, ay: number, gx: number, gy: number, layer: Layer) =>
+      layer.show(sprite, ax, ay, origin.x + (gx - BX) * v.px, origin.y + (gy - BY) * v.px, v)
+    // How each eye is asked to look, then the pair in whole pixels.
+    const looks = this.eyes.map((rig, i) => {
+      const eye = f.eyes[i]
+      return eye && hasFace && eye.alpha >= .4 ? this.eyeLook(rig, eye, M, unit) : null
+    })
     // Fit the eyes to this head: bloub's places when there is room, otherwise slid, brought together
     // or made smaller. Decided in head units, before the stretch, and held in clean steps.
     const wanted = f.eyes.map(eye => {
-      const m = numbers(eye.matrix), size = eyeSize(numbers(eye.d))
+      const m = numbers(eye.matrix), size = eyeSize(numbers(eye.d)), core = size.hw * Math.hypot(m[0]!, m[2]!)
       // Half sizes of the open eye: its frame narrows it as the head turns. A blink is ignored, so
       // closing the eyes never changes where they sit.
       // A leaning eye reaches sideways by its height times the lean, so that is part of its width.
       // The widest it is ever drawn: the closed lash line is 15% wider than the open eye.
-      return { x: m[4]! - hx, y: m[5]! - hy, hw: size.hw * Math.hypot(m[0]!, m[2]!) * 1.15 + size.hh * Math.abs(m[2]!) * .6 + unit * .5, hh: size.hh }
+      // `core` is the eye's own half width, which is what decides how close the two eyes may come.
+      return { x: m[4]! - hx, y: m[5]! - hy, hw: core * 1.15 + size.hh * Math.abs(m[2]!) * .6 + unit * .5, hh: size.hh, core }
     })
-    const eyeFit = hasFace && hasHead ? fitEyes(radius, wanted, unit * 2) : { at: wanted, scale: 1, shift: { x: 0, y: 0 } }
+    // Three pixels between the eyes before they are set on the grid leaves one or two after.
+    const eyeFit = hasFace && hasHead ? fitEyes(radius, wanted, unit * 2, unit * 3) : { at: wanted, scale: 1, shift: { x: 0, y: 0 } }
     // The mouth follows the eyes wherever the fit moved the face.
     const faceShift = { x: this.faceShift.x.step(eyeFit.shift.x, r.dt), y: this.faceShift.y.step(eyeFit.shift.y, r.dt) }
     const eyeScale = this.eyeFit.scale.step(eyeFit.scale, r.dt)
-    this.eyes.forEach((rig, i) => {
-      const eye = f.eyes[i]
-      const made = eye && hasFace && eye.alpha >= .4 ? this.eyeArt(rig, eye, M, unit, skin, lid, eyeScale) : null
-      if (!eye || !made) { rig.layer.hide(); return }
-      const m = numbers(eye.matrix), want = wanted[i]!, got = eyeFit.at[i] ?? want
+    const sizes = this.eyePair(looks, eyeScale, open)
+    this.eyeSizes = sizes
+    const middle = wanted.reduce((sum, w) => sum + w.x / wanted.length, 0)
+    const placed = this.eyes.map((rig, i) => {
+      const eye = f.eyes[i], size = sizes[i]
+      if (!eye || !size) { rig.layer.hide(); return null }
+      const want = wanted[i]!, got = eyeFit.at[i] ?? want, side = want.x < middle ? -1 : 1
+      const made = this.eyeArt(rig, size, side, skin, r.dt)
+      const m = numbers(eye.matrix)
       // The move the fit asked for, held in steps so it never trembles between two answers.
       const dx = rig.fitX.step(got.x - want.x, r.dt), dy = rig.fitY.step(got.y - want.y, r.dt)
-      place(made.art, made.ax, made.ay, toArt(m[4]! + dx, m[5]! + dy), rig.x, rig.y, rig.layer)
+      const at = toArt(m[4]! + dx, m[5]! + dy), moved = apply(M, dx, dy)
+      return { rig, made, side, gx: rig.x.step(at.x, 1, r.dt), gy: rig.y.step(at.y, 1, r.dt), dx: Math.round(moved.x / unit), dy: Math.round(moved.y / unit) }
     })
+    // Two eyes are two shapes. If they would touch (wide eyes on a narrow head), each steps a pixel outward.
+    const [first, second] = placed
+    if (first && second) {
+      const [a, b] = first.side < 0 ? [first, second] : [second, first]
+      const touch = (apart: number) => {
+        const mine = new Set<number>()
+        for (const ox of spots(a.gx - apart)) for (const oy of spots(a.gy)) for (const [x, y] of a.made.zone) mine.add((oy + y) * BW + ox + x)
+        for (const ox of spots(b.gx + apart)) for (const oy of spots(b.gy)) for (const [x, y] of b.made.zone)
+          for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (mine.has((oy + y + j) * BW + ox + x + i)) return true
+        return false
+      }
+      const need = !touch(0) ? 0 : !touch(1) ? 1 : 2
+      // Held like the mouth: apart at once, back together only after a pause and only while they are moving anyway.
+      if (need >= this.eyeApart) { this.eyeApart = need; this.eyeEase = 0 }
+      else if ((this.eyeEase += r.dt) > .4 && !(a.rig.x.resting && b.rig.x.resting)) { this.eyeApart = need; this.eyeEase = 0 }
+      a.gx -= this.eyeApart; b.gx += this.eyeApart
+    }
+    for (const p of placed) {
+      if (!p) continue
+      show(p.made.art, EYE_W / 2, EYE_H / 2, p.gx, p.gy, p.rig.layer)
+      cover(p.made.zone, p.gx, p.gy, features)
+      cover(p.made.zone, p.gx, p.gy, eyeZone, 1)
+      const xs = p.made.zone.map(c => c[0]), ys = p.made.zone.map(c => c[1])
+      if (xs.length) eyeBox[p.side < 0 ? 0 : 1] = { x0: Math.round(p.gx) + Math.min(...xs), x1: Math.round(p.gx) + Math.max(...xs),
+        y0: Math.round(p.gy) + Math.min(...ys), y1: Math.round(p.gy) + Math.max(...ys), dx: p.dx, dy: p.dy }
+    }
     const mouth = hasFace ? this.mouthArt(basis, { x: f.pose3d.offX * 100 + faceShift.x, y: f.pose3d.offY * 100 + faceShift.y }, radius, M, unit, skin, { x: hx, y: hy }) : null
-    if (mouth) place(mouth.art, mouth.ax, mouth.ay, mouth.at, this.mouthAt.x, this.mouthAt.y, this.mouth)
-    else this.mouth.hide()
+    if (mouth) {
+      const gx = this.mouthAt.x.step(mouth.at.x, 1, r.dt), gy = this.mouthAt.y.step(mouth.at.y, 1, r.dt)
+      const cells = this.clearMouth(mouth.art, mouth.ax, mouth.ay, gx, gy, eyeZone, on(1), r.dt)
+      show(mouth.art, mouth.ax, mouth.ay, gx, gy + this.mouthDrop, this.mouth)
+      cover(cells, gx, gy + this.mouthDrop, features)
+    } else this.mouth.hide()
 
     /* ---- the cheeks: flat pink, always with body colour between them and an eye or the mouth ---- */
-    if (hasFace) this.paintCheeks(art, features, skin)
+    // On a round head a cheek can turn out of sight and leave the other. On any other shape one cheek alone is a stray patch.
+    if (hasFace) this.paintCheeks(art, features, skin, eyeBox, BX + centre.x / unit, (Math.max(...radii) - least) / (mean || 1) < .1)
 
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, on(1))
     if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#8a2458', '#b02f5f', '#dc4166', '#f76272', '#ff8f8a', '#ffc2af'], glow: '#b02f5f' })
@@ -438,12 +508,22 @@ export class LitRenderer {
   }
 
   /**
-   * Paints the two cheeks onto the body. A cheek never touches an eye or the mouth: every cheek pixel
-   * keeps at least one pixel of body colour between it and them. What is left is tidied so it is a
-   * soft blob, and a cheek that has been squeezed down to a scrap is left out rather than shown as one.
+   * Paints the two cheeks onto the body. Each cheek belongs to its eye: where the fit moved the eye
+   * it goes too, and it never sits far from it. A cheek never touches an eye or the mouth and never
+   * sits on the rim of the head: every cheek pixel keeps at least one pixel of body colour to a
+   * feature and two to the outline. A cheek that would touch first moves a pixel or two down or
+   * toward the nose, whole. Only if there is no room is the part that touches left out, and then what
+   * is left is rounded, and a cheek that has lost half of itself is not shown rather than shown as a scrap.
    */
-  private paintCheeks(art: Art, features: Uint8Array, skin: Skin) {
-    const at = this.cheekAt, keep = new Uint8Array(BW * BH)
+  private paintCheeks(art: Art, features: Uint8Array, skin: Skin, eyes: ({ x0: number; x1: number; y0: number; y1: number; dx: number; dy: number } | null)[], centreX: number, round: boolean) {
+    const solid = this.headSolid
+    const inner = (x: number, y: number) => {
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+        const xx = x + i, yy = y + j
+        if (xx < 0 || yy < 0 || xx >= BW || yy >= BH || solid[yy * BW + xx] !== 1) return false
+      }
+      return true
+    }
     const near = (x: number, y: number) => {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         const xx = x + i, yy = y + j
@@ -451,20 +531,44 @@ export class LitRenderer {
       }
       return false
     }
-    for (let i = 0; i < at.length; i++) if (at[i] && !near(i % BW, Math.floor(i / BW))) keep[i] = at[i]!
-    // Round what is left: a cheek pixel needs two cheek neighbours beside it.
-    for (let pass = 0; pass < 3; pass++) {
-      const drop: number[] = []
-      for (let i = BW; i < keep.length - BW; i++) if (keep[i] && +(keep[i - 1] === keep[i]) + +(keep[i + 1] === keep[i]) + +(keep[i - BW] === keep[i]) + +(keep[i + BW] === keep[i]) < 2) drop.push(i)
-      for (const i of drop) keep[i] = 0
-      if (!drop.length) break
+    const sides: Cell[][] = [[], []]
+    this.cheekAt.forEach((side, i) => { if (side) sides[side - 1]!.push([i % BW, Math.floor(i / BW)]) })
+    // Each cheek goes where its eye went, and closes up to it if the head's shape left it far away.
+    sides.forEach((cells, k) => {
+      const eye = eyes[k]
+      if (!eye || cells.length < 6) return
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+      for (const c of cells) { c[0] += eye.dx; c[1] += eye.dy; x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]) }
+      const gapX = Math.max(0, x0 - eye.x1 - 1, eye.x0 - x1 - 1), gapY = Math.max(0, y0 - eye.y1 - 1, eye.y0 - y1 - 1)
+      const pullX = Math.max(0, gapX - 3) * (x0 > eye.x1 ? -1 : 1), pullY = Math.max(0, gapY - 3) * (y0 > eye.y1 ? -1 : 1)
+      for (const c of cells) { c[0] += pullX; c[1] += pullY }
+    })
+    // On a head that is not round, the cheek on the far side can come out as a scrap or not at all.
+    // It is then drawn as the near cheek, mirrored under its own eye, so the two are always a pair.
+    const [leftEye, rightEye] = eyes
+    if (!round && leftEye && rightEye) {
+      const big = sides[0]!.length >= sides[1]!.length ? 0 : 1, small = 1 - big, from = eyes[big]!, to = eyes[small]!
+      if (sides[big]!.length >= 6 && sides[small]!.length < sides[big]!.length * .6)
+        sides[small] = sides[big]!.map(([x, y]): Cell => [Math.round((to.x0 + to.x1 + from.x0 + from.x1) / 2) - x, y - from.y1 + to.y1])
     }
-    const size = [0, 0]
-    for (const side of keep) if (side) size[side - 1]!++
-    for (let i = 0; i < keep.length; i++) {
-      const side = keep[i]!
-      if (side && size[side - 1]! >= 6) art.cells[i] = skin.cheek[this.cheekTint[side - 1]!]!
-    }
+    const drawn = sides.map((cells): Cell[] | null => {
+      if (cells.length < 6) return null
+      const mid = cells.reduce((sum, c) => sum + c[0] / cells.length, 0), nose = mid < centreX ? 1 : -1
+      // Down, or in toward the nose, by as little as possible; outward only as a last resort. The rim is always kept clear.
+      for (const [dx, dy] of [[0, 0], [0, 1], [1, 0], [1, 1], [0, 2], [2, 0], [1, 2], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2], [-1, 0], [-1, 1], [-1, 2]] as const)
+        if (cells.every(([x, y]) => inner(x + dx * nose, y + dy) && !near(x + dx * nose, y + dy))) return cells.map(([x, y]): Cell => [x + dx * nose, y + dy])
+      // No room for the whole cheek: keep the part that is clear, rounded.
+      let keep = cells.filter(([x, y]) => inner(x, y) && !near(x, y))
+      for (let pass = 0; pass < 3; pass++) {
+        const has = new Set(keep.map(c => c[0] + ',' + c[1]))
+        const next = keep.filter(([x, y]) => +has.has((x - 1) + ',' + y) + +has.has((x + 1) + ',' + y) + +has.has(x + ',' + (y - 1)) + +has.has(x + ',' + (y + 1)) >= 2)
+        if (next.length === keep.length) break
+        keep = next
+      }
+      return keep.length >= 6 && keep.length * 2 >= cells.length ? keep : null
+    })
+    if (!round && (!drawn[0] || !drawn[1])) return
+    drawn.forEach((cells, k) => { if (cells) for (const [x, y] of cells) art.set(x, y, skin.cheek[this.cheekTint[k]!]!) })
   }
 
   /** A compact shine, seated on whole pixels where the form faces the light. */
@@ -488,65 +592,131 @@ export class LitRenderer {
     }
   }
 
+  /** What the engine asks of one eye, in art pixels, held steady so a breath never changes its outline. */
+  private eyeLook(rig: EyeRig, eye: BotFrame['eyes'][number], M: Deform, unit: number): EyeLook {
+    const full = eyeSize(numbers(eye.d))
+    const [a, b, c, g] = numbers(eye.matrix) as [number, number, number, number]
+    const A = M.a * a + M.c * b, B = M.b * a + M.d * b, C = M.a * c + M.c * g, D = M.b * c + M.d * g
+    const across = rig.wide.step(Math.hypot(A, B) * full.hw / unit), along = rig.tall.step(Math.hypot(C, D) * full.hh / unit)
+    // The eye's long axis leans with the head. A few degrees only makes a ragged edge, so small leans
+    // stand upright and real ones keep their angle.
+    const raw = rig.lean.step(Math.atan2(-C, D)), real = smooth(.27, .5, Math.abs(raw))
+    return { across, along, lean: raw * real, tilt: rig.turn.step(Math.atan2(B, A)) * real }
+  }
+
+  /**
+   * The two eyes in whole pixels. Eyes that are asked to be nearly the same are drawn the same: one
+   * size, and one amount of lean, together (a tilted head) or mirrored (a frown). So they read as a
+   * pair, and an eye turned far away never thins to a sliver.
+   */
+  private eyePair(looks: (EyeLook | null)[], scale: number, open: number) {
+    const wide = looks.map(l => l ? 2 * l.across * scale : 0), tall = looks.map(l => l ? 2 * l.along * scale * open : 0)
+    const lean = looks.map(l => l ? Math.tan(l.lean) : 0), tilt = looks.map(l => l ? Math.tan(l.tilt) : 0)
+    if (looks[0] && looks[1]) {
+      const sameWide = Math.abs(wide[0]! - wide[1]!) <= 1.4, sameTall = Math.abs(tall[0]! - tall[1]!) <= 1.4
+      if (sameWide) wide[0] = wide[1] = Math.max(wide[0]!, wide[1]!)
+      if (sameTall) tall[0] = tall[1] = (tall[0]! + tall[1]!) / 2
+      if (sameWide && sameTall) for (const angle of [lean, tilt]) {
+        const a = Math.abs(angle[0]!), b = Math.abs(angle[1]!)
+        if (Math.abs(a - b) < .22) { angle[0] = Math.sign(angle[0]!) * (a + b) / 2; angle[1] = Math.sign(angle[1]!) * (a + b) / 2 }
+      }
+    }
+    // An eye turned away from the viewer is narrower. A little of that only makes the pair look
+    // unequal, so it is not drawn; a real turn narrows the far eye a pixel at a time, never to a sliver.
+    const most = Math.max(...wide)
+    const turned = (w: number) => most * clamp(.6 + (w / (most || 1) - .5) * 4 / 3, .6, 1)
+    return looks.map((l, i) => l ? { w: Math.max(2, Math.round(turned(wide[i]!))), h: Math.max(1, Math.round(tall[i]!)), tall: tall[i]!, lean: lean[i]!, tilt: tilt[i]! } : null)
+  }
+
   /**
    * One eye as its own small sprite, drawn around its own centre. The centre is always at the same
    * place inside the sprite, so the shape never changes when the eye moves: only the sprite moves.
+   * `zone` is what the mouth and the cheeks keep clear of: the eye as it is when open.
    */
-  private eyeArt(rig: EyeRig, eye: BotFrame['eyes'][number], M: Deform, unit: number, skin: Skin, lid: number, scale: number) {
-    const happy = this.face.arch.x > .4
-    const full = eyeSize(numbers(eye.d)), size = { hw: full.hw * scale, hh: full.hh * scale }
-    const [a, b, c, g] = numbers(eye.matrix) as [number, number, number, number]
-    const A = M.a * a + M.c * b, B = M.b * a + M.d * b, C = M.a * c + M.c * g, D = M.b * c + M.d * g
-    // Size in art pixels across and along the eye, held steady so a breath never changes the outline.
-    const across = rig.wide.step(Math.hypot(A, B) * size.hw / unit), along = rig.tall.step(Math.hypot(C, D) * size.hh / unit)
-    // The eye's long axis leans with the head. A few degrees only makes a ragged edge, so small leans
-    // stand upright and real ones keep their angle.
-    const raw = rig.lean.step(Math.atan2(-C, D)), lean = raw * smooth(.27, .5, Math.abs(raw))
-    const tilt = rig.turn.step(Math.atan2(B, A)) * smooth(.27, .5, Math.abs(raw))
-    const open = Math.max(.02, 1 - lid), half = along * open
+  private eyeArt(rig: EyeRig, size: { w: number; h: number; tall: number; lean: number; tilt: number }, side: number, skin: Skin, dt: number) {
+    const happy = this.face.arch.x > .4, lidded = this.face.droop.x > .5
     // The sprite never changes size, so a blink or a mood change cannot move the eye.
-    const W = EYE_W, H = EYE_H
-    const art = new Art(W, H), cx = W / 2, cy = H / 2
-    if (half < 1.45) {
+    const W = EYE_W, H = EYE_H, art = new Art(W, H), cx = W / 2, cy = H / 2
+    // A tall eye leans only a little: more than that and it stops reading as an eye. A flat one keeps its slope.
+    const cellsOf = (h: number) => eyeCells({ w: size.w, h, lidded, side,
+      slant: h >= size.w ? slantOf(-size.lean, h, Math.max(2, Math.floor(h / 4))) : slantOf(size.tilt, size.w) })
+    const openTall = Math.round(rig.open.step(size.tall, dt))
+    const zone: Cell[] = openTall >= 3 ? cellsOf(openTall) : []
+    if (size.tall < 2.3) {
       // Closed: one drawn lash, bowed up when happy and down when resting.
-      const w = Math.max(2.4, across * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(Math.tan(tilt), -.6, .6)
-      const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: cx + t * w, y: cy + t * w * slope + bow * (.5 - t * t) } })
-      for (const [x, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) art.set(x, y + row, skin.eye)
-      return { art, ax: cx, ay: cy }
+      // It is drawn for a slope to one side and turned over for the other, so two closed eyes that
+      // slope against each other are mirror images, pixel for pixel.
+      const w = Math.max(2.4, size.w / 2 * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(size.tilt, -.6, .6)
+      const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: t * w, y: t * w * Math.abs(slope) + bow * (.5 - t * t) } })
+      for (const [lx, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) {
+        const x = slope < 0 ? -1 - lx : lx
+        art.set(cx + x, cy + y + row, skin.eye)
+        zone.push([x, y + row])
+      }
+      return { art, zone }
     }
-    // A capsule: `across` wide and `half` tall with fully round ends, its short axis along
-    // (cos tilt, sin tilt) and its long axis leaning. Half sizes land on quarter pixels, so the
-    // outline is one of a small set of clean shapes instead of a new one for every tiny change.
-    const q = (n: number) => Math.round(n * 4) / 4
-    const ux = Math.cos(tilt), uy = Math.sin(tilt), vx = -Math.sin(lean), vy = Math.cos(lean)
-    const det = ux * vy - uy * vx || 1e-6, wideHalf = q(across), tallHalf = Math.max(q(half), .75), rr = Math.min(wideHalf, tallHalf)
-    const cells: [number, number][] = [], taken = new Set<number>()
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = x + .5 - cx, dy = y + .5 - cy
-      const lx = (vy * dx - vx * dy) / det, ly = (-uy * dx + ux * dy) / det
-      const qx = Math.max(0, Math.abs(lx) - (wideHalf - rr)), qy = Math.max(0, Math.abs(ly) - (tallHalf - rr))
-      if (qx * qx + qy * qy <= rr * rr) { cells.push([x, y]); taken.add(y * W + x) }
-    }
-    if (!cells.length) return null
+    const cells = cellsOf(size.h), taken = new Set<number>()
+    for (const [x, y] of cells) { art.set(cx + x, cy + y, skin.eye); taken.add((cy + y) * W + cx + x); zone.push([x, y]) }
     const inside = (x: number, y: number) => x >= 0 && x < W && taken.has(y * W + x)
-    const top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
-    const left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
-    const tall = low - top + 1, wide = right - left + 1
-    for (const [x, y] of cells) art.set(x, y, skin.eye)
-    if (tall >= 6 && wide >= 4) {
-      const glow = Math.max(1, Math.round(tall * .24))
-      for (const [x, y] of cells) if (y < low && y >= low - glow && inside(x - 1, y) && inside(x + 1, y)) art.set(x, y, skin.iris)
+    const ys = cells.map(p => cy + p[1]), top = Math.min(...ys), low = Math.max(...ys)
+    const row = (y: number) => cells.filter(p => cy + p[1] === y).map(p => cx + p[0])
+    if (size.h >= 6 && size.w >= 4) {
+      const glow = Math.max(1, Math.round(size.h * .24))
+      for (const [px, py] of cells) { const x = cx + px, y = cy + py; if (y < low && y >= low - glow && inside(x - 1, y) && inside(x + 1, y)) art.set(x, y, skin.iris) }
     }
-    if (tall >= 5 && wide >= 3) {
+    if (size.h >= 4 && size.w >= 3) {
       // The main glint faces the key light, so it stays upper left whichever way Sema looks.
-      const big = tall >= 7 && wide >= 5 ? 2 : 1
-      const row = cells.filter(p => p[1] === top + 1).map(p => p[0])
-      const gx = (row.length ? Math.min(...row) : left) + (wide >= 4 ? 1 : 0)
+      const big = size.h >= 7 && size.w >= 5 ? 2 : 1
+      const gx = Math.min(...row(top + 1)) + (size.w >= 4 ? 1 : 0)
       for (let j = 0; j < big; j++) for (let i = 0; i < big; i++) if (inside(gx + i, top + 1 + j)) art.set(gx + i, top + 1 + j, skin.glint)
-      const foot = cells.filter(p => p[1] === low - 2).map(p => p[0])
+      const foot = row(low - 2)
       if (big > 1 && foot.length) art.set(Math.max(...foot) - 1, low - 2, skin.glint)
     }
-    return { art, ax: cx, ay: cy }
+    return { art, zone }
+  }
+
+  /**
+   * Keeps the mouth and the eyes apart. If the mouth would touch an eye it sits a pixel or two lower;
+   * where there is no room for that, the part that touches is left out. Returns the mouth's cells
+   * from its centre. `eyeZone` is the eyes with a one pixel border, `onHead` the head's own pixels.
+   */
+  private clearMouth(art: Art, ax: number, ay: number, gx: number, gy: number, eyeZone: Uint8Array, onHead: (x: number, y: number) => boolean, dt: number) {
+    const cells: Cell[] = []
+    art.cells.forEach((cell, i) => { if (cell) cells.push([i % art.w - ax, Math.floor(i / art.w) - ay]) })
+    const xs = spots(gx), ys = spots(gy)
+    const touches = ([x, y]: Cell, drop: number) => xs.some(ox => ys.some(oy => {
+      const X = ox + x, Y = oy + y + drop
+      return X >= 0 && Y >= 0 && X < BW && Y < BH && eyeZone[Y * BW + X] === 1
+    }))
+    const clear = (drop: number) => !cells.some(c => touches(c, drop))
+    // Lower only where the whole mouth stays on the face, a pixel in from the outline.
+    const fits = (drop: number) => cells.every(([x, y]) => xs.every(ox => ys.every(oy => {
+      const X = ox + x, Y = oy + y + drop
+      return onHead(X, Y) && onHead(X - 1, Y) && onHead(X + 1, Y) && onHead(X, Y + 1) && onHead(X, Y + 2)
+    })))
+    const need = clear(0) ? 0 : clear(1) && fits(1) ? 1 : clear(2) && fits(2) ? 2 : 0
+    // It drops at once. It comes back only after a pause and only while the face is moving anyway,
+    // so a passing glance never makes it hop and a resting mouth never moves.
+    if (need >= this.mouthDrop) { this.mouthDrop = need; this.mouthEase = 0 }
+    else if ((this.mouthEase += dt) > .4 && !(this.mouthAt.x.resting && this.mouthAt.y.resting)) { this.mouthDrop = need; this.mouthEase = 0 }
+    if (clear(this.mouthDrop)) return cells
+    // No room to move: leave out what touches, and keep the mouth in one piece.
+    const kept = cells.filter(c => !touches(c, this.mouthDrop)), seen = new Set<string>()
+    let best: Cell[] = []
+    for (const start of kept) {
+      if (seen.has(start.join())) continue
+      const part: Cell[] = [], todo = [start]
+      seen.add(start.join())
+      while (todo.length) {
+        const c = todo.pop()!
+        part.push(c)
+        for (const n of kept) if (!seen.has(n.join()) && Math.abs(n[0] - c[0]) <= 1 && Math.abs(n[1] - c[1]) <= 1) { seen.add(n.join()); todo.push(n) }
+      }
+      if (part.length > best.length) best = part
+    }
+    const keep = new Set(best.map(([x, y]) => (y + ay) * art.w + x + ax))
+    art.cells.forEach((cell, i) => { if (cell && !keep.has(i)) art.cells[i] = null })
+    return best
   }
 
   /** The mouth as its own sprite: wrapped around the head, then drawn around its own centre. */
@@ -593,7 +763,11 @@ export class LitRenderer {
     const art = new Art(S, S)
     const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
     if (gap < 2.2) {
-      for (const [x, y] of pixelLine(mid.filter(p => p.z > .08))) art.set(x, y, skin.mouth)
+      // A line that bends by less than a pixel is drawn straight. Its centre sits on a grid line, so
+      // drawn as it is it would straddle two rows and show a kink that is not in the expression.
+      const line = mid.filter(p => p.z > .08), heights = line.map(p => p.y)
+      const level = Math.max(...heights) - Math.min(...heights) < 1
+      for (const [x, y] of pixelLine(level ? line.map(p => ({ x: p.x, y: c + .5 })) : line)) art.set(x, y, skin.mouth)
     } else {
       const ring = [...upper, ...lower.reverse()]
       const hit = (px: number, py: number) => {
