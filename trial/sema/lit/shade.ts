@@ -31,7 +31,7 @@ export const SKINS: Record<string, Skin> = {
     label: 'Blueberry',
     ramp: ['#3a3a92', '#4852b8', '#5670da', '#6a94f0', '#8ebcfa', '#c6e7ff'],
     spec: '#ffffff', glow: '#5361c8',
-    cheek: ['#ee8fc4', '#e07fb6'],
+    cheek: ['#f78fb0', '#e97fa4'],
     eye: '#211a48', iris: '#4a3f96', glint: '#ffffff', mouth: '#211a48', inside: '#3b1746', tongue: '#ff7f9c',
   },
   cream: {
