@@ -127,11 +127,11 @@ Keep the Sema the owner likes, and make it truly beautiful. That Sema is the ear
 Budget: 3 days of running from 2026-12-05, one agent at a time, and about 10 agent runs.
 
 Check:
-- A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the version before the fix.
+- A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the earlier version (DECISIONS N28).
 - Before and after sheets, the earlier version beside the result, in every expression, state, size and colour. They show the tail changed, and the shading unchanged wherever the purple patch was not removed.
 - Drag, petting, tail grab and pointer follow work in both browsers.
 - An agent that did not build it, and that can see it (PROCESS.md, section 7), judges it ready to show the owner as polished.
-- That agent finds none of the owner's complaints of 2026-12-05 still true (DECISIONS N28). It judges each of the owner's sentences on the frames the Sema agent pinned to that sentence, and on frames of its own. Two parts are measured as well: every visible difference from the earlier version traces to a problem the owner named, and the shading has no more tones than the earlier version's, at rest and while stretched. The tail reads as the comma of a semicolon at rest and while it is pulled, swung and let go. Where the owner has chosen between two running versions, their choice stands in for the sentence it settles.
+- That agent finds none of the owner's complaints of 2026-12-05 still true (DECISIONS N28). It judges each of the owner's sentences on the frames the Sema agent pinned to that sentence, and on frames of its own. Two parts are measured as well. A pixel comparison of the before and after sheets lists every region that differs: each region is recorded with the problem of the owner's it answers, and a region with none fails the check. And a count of the tones on the head shows no more than the earlier version's, at rest and while stretched. The tail reads as the comma of a semicolon at rest and while it is pulled, swung and let go. Where the owner has chosen between two running versions, their choice stands in for the sentence it settles.
 - The owner can open the result as a live preview.
 
 ### R. Repository face
