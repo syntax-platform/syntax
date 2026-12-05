@@ -72,7 +72,7 @@ Rejected: letting structure emerge and refactoring later; a one-time architectur
 
 ## N9. Two tracks: core first, repository face with spare capacity (2026-12-05)
 
-Refined by N22, which says what "waiting" means now that research is pulled by need.
+Refined by N22, which says what "waiting" means now that research is pulled by need. Refined by N33: for part of one day the owner put the repository face among three basics, each with a slot.
 
 The core track (research, design, proof, build) always has first claim on the three agent slots. A second track improves the repository's public face: READMEs, the issues page with colourful pinned rules, and instruction files and skills for AI agents written after studying how well-run projects do theirs. It runs only when the core track is waiting.
 
@@ -494,39 +494,66 @@ Rejected:
 - A clearance signed by an agent of Syntax. It cannot open the product's file, so it could only confirm that an entry describes its piece.
 - Deciding per piece with no written list. N10 rejected the same for the original's assets: things slip through.
 
-## N33. Basics first, until the owner's infrastructure message arrives (2026-12-05)
+## N33. Basics first, until the owner's infrastructure message or the end of the day (2026-12-05)
 
-Refines N30. Departs, for a time, from PROCESS.md sections 1 and 10 and from what ROADMAP.md says of the repository face.
+Refines N9 and N30. Departs, for a time, from PROCESS.md sections 1, 8 and 10 and from what ROADMAP.md says of the repository face.
 
 What the owner said, at about 14:45 Eastern: "I will be sending a huge infrastructure message when I get home. Work on the basic fundamentals right now, like SEMA: pulling the review system, fixing the readmes, especially the organization readme. The header is broken. The banners are bad. Those things are non-negotiable, probably not changeable."
 
-How it is read. The message was spoken. Three basics are named, and each gets one of the three slots:
+How it is read. The message was spoken, so its punctuation is the transcriber's. Three basics are named, and each gets one of the three slots:
 
 - Sema.
-- The review system. "Pulling" is read as work on the pull request review system, which the owner asked that morning to finish and extend. It is not read as taking it out.
+- The review system.
 - The READMEs and banners, the organisation's page first.
 
-The last sentence is read as: these three have to be done whatever the infrastructure message says. It is not read as "leave the banners as they are", because the same message calls them bad and the owner asked on 2026-11-29 for them to be remade completely.
+Two parts of it can be heard more than one way.
 
-What this sets aside. N30 put a floor under research: one slot at least, while research the next trial or design depends on is outstanding. PROCESS.md section 10 and ROADMAP.md give the repository face spare slots only. Both give way to the owner's newer word, and neither is reworded, because the order is temporary. The second half of stop sign 10 does not count as hit while this decision holds.
+- "Pulling". It is read as the pull request review system, which the owner asked at midday to have finished and extended. It may belong to Sema instead: "Sema pulling", the way Sema stretches when it is pulled, which the owner disliked that day ("I don't like how it stretches, really weird, like dragging on it", N28). Both readings give the same three slots. Under the second, the pull is what the Sema slot looks at first, and it does: the third version changed how the tail behaves while it is pulled, and its evaluator judges the stretch against that sentence. It is not read as taking the review system out.
+- "Those things are non-negotiable, probably not changeable." It is read as: these three get done, and the infrastructure message is not expected to change that. It says the work is certain. It does not say how many slots the work holds once the message is here. It is not read as "leave the banners as they are". The same message calls them bad, and on 2026-11-29 the owner said: "our banners massively need to be improved because they're just completely broken so I want you to remake the banners completely." Two days before that the owner had praised one thing in the present banner, its small pixel Sema (N28 has the words). So the remake keeps that idea and replaces the rest.
 
-When it ends. A slot goes back to research, in N30's order, as soon as the basic that holds it is finished or is waiting on the owner. All three go back when the owner's message arrives, unless that message says otherwise. So the floor is set aside for as long as each basic needs its slot, and no longer.
+What this sets aside. Three rules give way to the owner's newer word, and none is reworded, because the order is temporary:
+
+- N30's floor under research (PROCESS.md, section 1).
+- The core track's first claim on the three slots (N9, N22 item 9, PROCESS.md section 8).
+- The repository face having spare slots only and no budget (N9, PROCESS.md sections 8 and 10, ROADMAP.md).
+
+The second half of stop sign 10 does not count as hit while this decision holds.
+
+When it ends. At the first of these:
+
+- A basic is finished, or is waiting on the owner. Its slot goes back to research at once, in N30's order.
+- The owner's message arrives. From then N9's and N30's order applies again, unless the message says otherwise. The three basics are still finished, each with the slot those decisions give it: the review system its one tooling slot (N30), Sema a slot while it is the next thing the owner will open (stop sign 10), and the repository face spare slots only.
+- The day ends, at midnight Eastern after 2026-12-05. The owner said the message would come "when I get home". If it has not come by then, N30's floor returns: one slot goes back to research, and it is the repository face's, which has the lowest claim (N9).
+
+So research is without a slot for the rest of one day at most.
+
+The repository face's budget under this decision. It had none, because it used spare slots only. While it holds a slot it has one: three agent runs (a builder, an evaluator that did not build it, and one round of fixes), and the limit of the day above. What is not done by then waits for spare slots.
 
 What was done at once:
 
 - The two research agents were stopped at saved points. The report on loading outside code in a browser was written from the results in hand, with what was not tested listed in it. The product study saved a draft of its UI standard and where it stopped.
 - The review system went to one agent, as N30 already had it.
-- The organisation's page asked for its header picture at an address that stopped existing when the `syntax` repository became a workspace, so the picture was broken in both themes. The three addresses were corrected in the organisation's profile repository and merged, and the live page was looked at in both themes (seeing tool, proof line 6560). The `syntax-dev` repository's README had the same fault and got the same fix.
-- An agent began remaking the banner and the README of the organisation's page. The owner is sent candidates on GitHub itself before anything replaces what is there.
+- The organisation's page showed a broken header picture in both themes. Its README names the banner in three places, for two picture files: one for a dark theme, one for a light theme, and the light one again as the fallback. All three named a folder that stopped existing when the `syntax` repository became a workspace. The three were corrected in the organisation's profile repository and merged. Both picture files then answered a request, and the live page was looked at in both themes (seeing tool, proof line 6560, one call on a picture of each theme).
+- The `syntax-dev` repository's README had the same fault in the same three places and got the same fix. Its page was looked at the same way (proof line 1444).
+- An agent began remaking the organisation's page: three candidate banners, each a different idea and each for a light and a dark theme, and one README. The owner is sent the candidates on GitHub itself, and one is chosen, before anything replaces what is there.
 
-Which rules those two fixes met. The goal says: "Leave `main` and the live sites alone until `next` is ready to replace them." That is read as the `main` branch of the `syntax` repository and the published sites. A README in another repository is neither, and the owner asked for the READMEs to be fixed. Before each merge it was checked that the merge publishes nothing: the profile repository has no workflow, and `syntax-dev` publishes from another branch and runs its one workflow on version tags only. No run started after either merge. Neither change had an automatic review, because the review covers pull requests into `next`. Each was three addresses in one file. The README on the `main` branch of `syntax` is not touched under this decision.
+Which rules those two fixes met. The goal says: "Leave `main` and the live sites alone until `next` is ready to replace them." That is read as the `main` branch of the `syntax` repository and the published sites. A README in another repository is neither, and the owner asked for the READMEs to be fixed. Before each merge it was checked that the merge publishes nothing: the profile repository has no workflow, and `syntax-dev` publishes from another branch and runs its one workflow on version tags only. No run started after either merge. Neither change had an automatic review, because that review covers pull requests into `next`. Each was three addresses in one file. The README on the `main` branch of `syntax` is not touched under this decision.
 
-The banners, and where they live. The present banner files are in the `syntax` repository's app folder, and two other repositories asked for them by address. That is why moving a folder broke two pages. Remade banners are kept in the organisation's profile repository, and every README asks for them there. Who made the present banner is not established (N28), so nothing of it is copied or traced: the idea is kept, a cute face over a comma that reads as a semicolon.
+Code and review for the remake. A candidate banner is drawn by a script, so that it can be changed and made again, and so that it is provably our own work (N10). That script is code we keep. It lives beside its output in the organisation's profile repository, not here. N20's rule is written for this repository, and the automatic review covers pull requests into `next`. Neither reaches the profile repository by itself, so this decision applies both by hand:
+
+- The chosen banner, its script and the README come in as one pull request to the profile repository. It carries a blueprint for the script, as a leaf part (PROCESS.md, section 6).
+- Before it is merged, an agent that did not write it reads the script line by line against the blueprint and the README against the owner's sentences. Its findings are answered on the pull request. Two rounds at most.
+- The candidates sit on a branch until then and replace nothing.
+
+Where the banners live. The present banner files are in the `syntax` repository's app folder, and two other repositories asked for them by address. That is why moving a folder broke two pages. Remade banners are kept in the organisation's profile repository, and every README asks for them there. Who made the present banner is not established (N28), so nothing of it is copied or traced: the idea is kept, a cute face over a comma that reads as a semicolon.
+
+What the owner was sent. At about 15:13 Eastern: that the three slots are on the three things named and what each is doing (for the review system: finishing it, installing it, then labels, closing, rare merges and choosing to add a reviewer's fixes; for the READMEs and banners: remade candidates to open on GitHub before anything is replaced), that the organisation's header loads again, with the link, and that research is paused at saved points. At about 15:27: the second header, what this order costs (neither design moves until the message arrives, and one word puts a slot back), and the one research result that landed. Neither message said in so many words how "pulling" or "non-negotiable" had been read. Each said what the slots are doing. Both readings are listed for the owner in STATE.md.
 
 The facts against:
 
-- At midday the owner called the screens and the extension system "the important things" and asked for foundation and research (N30). This order puts no slot on either. The owner was told that plainly at about 15:27, and that one word puts a slot back.
+- At midday the owner called the screens and the extension system "the important things" and asked for foundation and research (N30). This order puts no slot on either, for up to the rest of the day.
 - The infrastructure message may change how the repositories are laid out. A README written for today's layout may then be written twice. So the first stage is the organisation's page and its banner only, which do not depend on the layout.
-- If "pulling" meant something other than the pull request review system, a slot is on the wrong work. The owner asked for that system's new abilities the same morning, so the reading is likely and not certain.
+- "Pulling" may not mean the pull request review system. If it means Sema's pull, nothing is on the wrong work. If it means something else again, a slot may be.
+- A blueprint and a second reader for a script that draws a banner is more method than the script may deserve. It is applied because the owner's rule is that every line of kept code is planned and reviewed, and because the banner is the first thing a visitor sees.
 
-Rejected: keeping one slot on research as N30 has it (the owner named three things and there are three slots); stopping the research agents where they stood, with nothing saved (hours of measurement would be lost); remaking every README now (the layout may change within hours); waiting for a remade banner before fixing the header (a broken picture on the organisation's page is the first thing a visitor sees, and the fix was three addresses).
+Rejected: keeping one slot on research as N30 has it (the owner named three things and there are three slots); no end but the message's arrival (the first wording of this decision: research could then sit at no slot for as long as the message took); stopping the research agents where they stood, with nothing saved (hours of measurement would be lost); remaking every README now (the layout may change within hours); waiting for a remade banner before fixing the header (a broken picture on the organisation's page is the first thing a visitor sees, and the fix was three addresses); drawing the banner by hand with no script (it could not be changed, made again, or shown to be ours).
