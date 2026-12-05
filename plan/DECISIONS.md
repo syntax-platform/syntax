@@ -45,3 +45,25 @@ Research and design agents run at most three at a time. Each works alone on one 
 Why: starting about forty agents at once restarted the server twice and stopped all of them mid-run, and a first cut to seven still ran into usage limits. The owner then set the number: "actually do 3 subagents at a time" and "eventually process requests from the hundreds i just dont want to hit rate limits".
 
 Rejected: dozens of agents in parallel; agents that start helpers of their own.
+
+## N7. Every important decision goes through plans, a council, and proof (2026-12-05)
+
+The method in [PROCESS.md](PROCESS.md) is binding. For a decision that shapes the system or the product: independent designers write competing plans (about fifty for the shape of the codebase, five to twelve for others), the finalists go before a council of about twenty critics who each attack from a different seat, the chosen design is attacked again by fresh critics until a round finds nothing serious, and every assumption it depends on is proved by a small experiment.
+
+Why: the owner asked for exactly this depth: "get 20 differnet subagents to critic an idea", "councels are great ideas", "completely restarting the codebase having 50 deiffernet planns", "so much review so much research". Four earlier attempts were each designed once, by one mind, and built at speed. The limit of three agents at a time changes how long this takes, not how much is done.
+
+Rejected: one designer and a few reviewers per decision (what the fourth attempt did); voting without evidence (a council's count never outweighs one critic with proof).
+
+## N8. Code organisation is decided before code is written (2026-12-05)
+
+A rule of the codebase. The packages, folders, layers and naming rules are designed and recorded before the first product commit. Before any part is implemented, an organisation plan for it (its files, what each exports, the order inside each file, names, dependencies and tests) is written, reviewed and merged. Each pull request names the plan it implements and is checked against it. A file with no place in a plan is not added.
+
+Why: the owner's rule: "every way how every line of code is orginized IS THOUGHT ABOUT before implemenation". The earlier attempts grew their structure while coding and ended with three runtimes side by side and duplicated code.
+
+Rejected: letting structure emerge and refactoring later; a one-time architecture document that nobody checks code against.
+
+## N9. Two tracks: core first, repository face with spare capacity (2026-12-05)
+
+The core track (research, design, proof, build) always has first claim on the three agent slots. A second track improves the repository's public face: READMEs, the issues page with colourful pinned rules, and instruction files and skills for AI agents written after studying how well-run projects do theirs. It runs only when the core track is waiting.
+
+Why: the owner asked for this work and set its priority: "in the hours ahead when the way more important slots are done".

@@ -6,6 +6,7 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 |---|---|
 | [GOAL.md](GOAL.md) | The standing goal, in the owner's terms. |
 | [STATE.md](STATE.md) | What is happening right now, what is next, and what is waiting. Read this first in every session. Keep it current. |
+| [PROCESS.md](PROCESS.md) | How the work is done: research, many plans, councils of critics, proof, the rule that code organisation is decided before coding, and the review stages. |
 | [ROADMAP.md](ROADMAP.md) | The milestones, their checks, and the evidence for each one that is done. |
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
 | `research/` | Research reports that are safe to publish. Added during the Understand milestone. |

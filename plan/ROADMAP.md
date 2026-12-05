@@ -13,6 +13,7 @@ The rebuild is finished only when every milestone below is done, including the b
 | M4. Plan the build | Not started | |
 | Build milestones | Not listed yet. M4 adds them here, one row each. | |
 | S. Sema polish (runs alongside) | In progress | |
+| R. Repository face (uses spare capacity) | Not started | |
 
 ## Milestones and checks
 
@@ -27,7 +28,7 @@ Check: `next` exists at the original commit; the fourth attempt's pull request i
 Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem.
 
 Check:
-- Every research question in the queue has a report with sources, and the orchestrator has checked each report's key claims.
+- Every research question in the queue has a report with sources. A second agent has re-checked the claims the design is most likely to depend on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
 - A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved by the latest statement.
 - Reports that are safe to publish are in `plan/research/`.
@@ -37,7 +38,7 @@ Check:
 What a learner sees and does, and what an author sees and does, before any system design. Covers the product's screens, the lesson experience, how courses and tools are found, added and managed, and the authoring loop from an empty folder to a running lesson.
 
 Check:
-- For each main screen and flow there are at least three alternative designs, independent critiques of each, and a recorded choice with the reason.
+- For each main screen and flow there are at least five alternative designs, a council of about twenty critics has judged the finalists (see [PROCESS.md](PROCESS.md)), and the choice is recorded with the reason.
 - The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen.
 - Every unusual situation in those flows has its screen state, exact words and next step written down.
 - The authoring experience is written as the exact commands and files, and at least two alternative shapes were compared.
@@ -47,7 +48,9 @@ Check:
 The system underneath the experience: how extensions are written, loaded, isolated from the core, kept compatible, shared and tested; the lesson engine and block contract; the libraries; data and accounts; the repository and tooling.
 
 Check:
-- Each major decision has competing designs, independent critiques, and a record in DECISIONS.md of the choice and what was rejected.
+- Each major decision has competing plans from independent designers (about fifty for the shape of the codebase, five to twelve for the others), a council's verdict on the finalists, and a record in DECISIONS.md of the choice and what was rejected.
+- The chosen design was attacked again by fresh critics until a full round found nothing serious. Accepted problems are written down with the reason.
+- The organisation of the codebase is written down: packages, folders, layers, what may import what, and the naming rules.
 - Every assumption the design depends on has a small experiment that passed, with its code and output kept.
 - Small AI models were given the proposed tools and asked to build a lesson. The results are recorded, and the design was changed where they struggled.
 - The complete design is in `plan/design/`, and a reviewer who has seen none of the earlier work can follow it end to end.
@@ -56,7 +59,7 @@ Check:
 
 Turn the design into build milestones.
 
-Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer.
+Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the organisation plans that must be written and reviewed before its code is started.
 
 ### Build milestones
 
@@ -71,6 +74,15 @@ Check:
 - Before and after sheets for the tail, the shading and the purple patch, in every expression, state, size and colour.
 - Drag, petting, tail grab and pointer follow work in both browsers.
 - The owner can open the result as a live preview.
+
+### R. Repository face
+
+The public face of the repositories, done when the core work is waiting on something.
+
+Check:
+- The README of each repository in the organisation says plainly what it is, shows it, and tells a newcomer how to start. Banners and images render in light and dark.
+- The issues page has pinned issues that state the rules for reporting and contributing, clear and colourful, with labels and templates that match.
+- Instruction files and skills for AI agents exist for the `next` branch. They were written after studying how well-run projects write theirs, and a fresh agent given only those files can find its way around.
 
 ## M0 evidence
 
