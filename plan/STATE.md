@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-05, about 12:00 Eastern.
+Last updated 2026-12-05, about 12:35 Eastern.
 
 ## What the owner can open
 
@@ -10,6 +10,20 @@ Last updated 2026-12-05, about 12:00 Eastern.
 - If the date of the last new thing is more than two days old, that is a stop sign (PROCESS.md, section 10).
 
 ## Where we are
+
+Progress, milestone by milestone (the owner asked for it plainly on 2026-12-05):
+
+| Stage | Where it stands |
+|---|---|
+| M0, M0b. Fresh start, and the original running as the reference | Done |
+| M1. Understand | 3 of 41 research reports written. The reference study is at the first of seven stages. |
+| T1. Trial of one real lesson | One of three shapes built and evaluated, with three faults being fixed. A second is being built. Nothing sent to the owner yet. |
+| S. Sema | Restarted on 2026-12-05 from the earlier version (N28). |
+| M2. Design the experience, the screens included | Not started |
+| M3. Design the system, the extension system included, and prove it | Not started |
+| M4 and the build | Not started. No kept product code exists. |
+
+On 2026-12-05 two stop signs were hit and the owner named them (DECISIONS N30): for about eight and a half hours every merged pull request was about the method, the plan or the review service, and no report on a research question was finished. From now the orchestrator writes no tooling itself, one agent owns the review system, and free slots go first to the foundation of the two designs the owner called the important things: the screens and the extension system. Neither is built yet. The owner's order is foundation and research first.
 
 Milestone M1, Understand, with the reference build (M0b) done. The trial of one real lesson (T1) is running. The first shape of "Slopes & Lines", called blocks, is built on its trial branch: it plays from the first page to the completion screen at a desk size and a phone size with the keyboard alone. The orchestrator ran its checks again, published it at a private address, and walked it to the completion screen with its own script. An agent that did not write it compared it with the reference build on 2026-12-05, using the seeing tool as it now is, and its report gives the proof number of the call beside each look it relies on. By its report the pages match the reference in words, hints and grading (measured: 53 of 53 typed answers and 15 of 15 options graded the same), in positions (measured: within 0.6 of a pixel) and in timing. It judged the trial not yet fit to show, for three reasons. "Why?" showed the answer while a try remained. That was the trial brief's own fault: two of its behaviours conflicted, and DECISIONS N29 records how the brief was corrected. On the worked page one sentence contradicted its figure. On the one page the trial adds, where the learner answers by dragging a point, the answer line could be mistaken for another line. The orchestrator saw each of the three for itself in the evaluator's pictures (proof lines 1793, 9027 and 3488). The trial's builder is fixing those three. The orchestrator then runs the checks again and looks at the three fixes, and the trial goes to the owner with what is finished and what is not. A second shape is being built and a third follows. No kept product code exists yet.
 
@@ -40,7 +54,9 @@ The study of how the four earlier attempts were run is done too (2026-12-05). No
 
 ## The reference study
 
-A private comparative study of how one leading learning product builds its lessons runs alongside, in its own private repository (DECISIONS N11). It has seven stages: inventory, the runtime, lesson format and storyboards, building blocks, the player and screens, authoring, and a synthesis. Only its written findings inform Syntax's design.
+A private comparative study of how one leading learning product builds its lessons runs alongside, in its own private repository (DECISIONS N11). It has seven stages: inventory, the runtime, lesson format and storyboards, building blocks, the player and screens, authoring, and a synthesis. Only its written findings inform Syntax's design, and nothing is copied from it.
+
+Since 2026-12-05 it is also the quality bar for Syntax's screens and for how its code is organised: match it, then exceed it (DECISIONS N31). So it now owes two written standards before its other stages, a UI standard and a code-structure standard. Neither exists yet. The first stage is done (how a lesson and its player talk to each other). Its agents may look at the study's own rebuilt lessons with the seeing tool.
 
 ## The research questions
 
@@ -56,11 +72,11 @@ Forty-one questions in seven groups. Each gets one report. A second agent checks
 
 ## Next
 
-1. Finish the first part of T1. As each shape of the lesson reports, the orchestrator plays it through beside the reference build, publishes it at a private address, has an agent that did not write it compare the two, and sends the owner the link. The third shape starts when a slot is free.
+1. Finish what is already built and waiting, because the owner opens it. The first shape of T1 goes to the owner when its three fixes are in and looked at. The second shape gets its evaluator when it reports. The third shape waits behind the research in item 3.
 2. Sema, from the earlier version (N28), on the branch `trial/sema-pixel`: the eyes still at rest, then a tail that reads as the comma of a semicolon at rest and while it is pulled, swung and let go, with as little else changed as possible. Have the result judged against the owner's words by a second agent that did not build it. Send it to the owner only when that agent says it is ready, and then record the evidence for S in ROADMAP.md.
-3. Run the research the extension trial and the design need next: loading outside code in a browser, the provenance audit (the two banner pictures first, N28), and the map of the original app.
-4. Tooling, which never takes a slot from the trial or from Sema. Bring the seeing tool into the repository with its blueprint (N26). Write the review service to its blueprint, run its live checks on the review machine and install it.
-5. Keep the rest of the research queue moving in the spare slots, three agents at a time.
+3. The foundation of the two designs, which gets every other free slot, in this order (N30): the reference study's UI standard and code-structure standard (N31); how outside code is loaded in a browser; how Obsidian, VS Code and the Minecraft mod loaders build their extension systems; what makes a UI excellent; the original's screens against the study's UI standard. Then the provenance audit (the two banner pictures first, N28) and the map of the original app.
+4. The review system, in one slot at most, owned by one agent (N32): finish and install the code that is waiting, then labels, close, merge and adding a reviewer's fixes. The seeing tool's move into the repository (N26) follows in the same slot.
+5. Keep the rest of the research queue moving, three agents at a time.
 6. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
 7. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
 
@@ -70,11 +86,13 @@ Nothing blocks work. Three open matters are the owner's:
 
 - Which of Sema's three colours becomes the real one. The preview opens in "Blueberry", with "Cream" and "Ink" in its "Color" menu.
 - What to do about material from another product that is already in the public repository (see "For the owner" in ROADMAP.md).
-- The AI service these agents run on passes no picture to an agent that opens an image file. The seeing tool works around it for our own screenshots. It is not used on the owner's private captures, so no agent sees those today, and design is judged against written findings only (DECISIONS N26). That ends when the service is fixed at the source, or when the owner says the tool may be used on the captures. The owner was told of the fault on 2026-12-05.
+- The AI service these agents run on passes no picture to an agent that opens an image file. The seeing tool works around it for our own screenshots. It is not used on the owner's raw private captures, so no agent sees those today (DECISIONS N26). Since 2026-12-05 it may be used on the reference study's own rebuilt lessons, which the owner named as what is looked at (N31), so screens can be judged against something seen once the study writes its UI standard. For the raw captures, that ends when the service is fixed at the source, or when the owner says the tool may be used on them. The owner was told of the fault on 2026-12-05.
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The blueprint of the service that will do this automatically is merged (`plan/blueprints/review-service.md`, DECISIONS N23 to N25). Its code is the next pull request for it. Until that code is merged and installed, each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The blueprint of the service that will do this automatically is merged (`plan/blueprints/review-service.md`, DECISIONS N23 to N25). Its code is written and open as a pull request, and its live checks have run on the review machine from a separate clone, with their output on the pull request. In those checks it gave one real pull request both of its reviews. It is not installed: that follows the merge. Until then each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
+
+Every open pull request carries labels since 2026-12-05, set by hand for now: the state of its automatic review, its size, its area. The service is to set them itself, and to gain three more abilities after that: closing, merging in rare cases, and adding a reviewer's fixes when someone chooses that (DECISIONS N32). One agent owns that work.
 
 ## What happened so far in this restart
 
@@ -89,3 +107,4 @@ Every pull request into `next` is reviewed before it is merged, against `REVIEW.
 - 2026-12-05, morning: Sema's evaluator, the first agent to see it, judged the rework not ready. The eyes hold still and the purple wedge is gone, but the cheeks, the smile and several expressions got worse, and the head stopped breathing. The owner was sent the verdict as it stood. That is stop sign 7 (N27). The rework's code had been moved onto the branch `trial/sema-pixel`, and a new agent began repairing it there, with the earlier version as the floor.
 - 2026-12-05, morning: the first shape of the trial lesson was finished and published at a private address for its evaluator. The blueprint of the review service was merged after three automatic reviews and a five-seat review, with tests on the review machine behind it (N24, N25).
 - 2026-12-05, late morning: the owner looked at the reworked Sema and said it did too much: too smooth, the face moves worse, the stretch feels wrong, and the tail, the worst part, does not read as a semicolon. That is stop sign 2 on top of 7. The repair of the rework stopped, and a third version was started from the earlier version, the one the owner liked, changing as little as each named problem needs (N28). The owner was told the same hour. The first shape of the trial lesson came back from its evaluator: the pages match the reference, and three faults are being fixed before the owner is sent it. One of them came from the trial's own brief, and the correction to the brief is recorded (N29).
+- 2026-12-05, midday: the owner asked for labels on pull requests at once, for the review service to label, close and sometimes merge, and for a way to add a reviewer's fixes when chosen, after a study of how T3 Code does it (N32). Labels were put on every open pull request by hand. The owner then said the orchestrator should not be doing that work itself, that the screens and the extension system are the important things, and asked for the overall progress. It was given as a table: three of forty-one research reports, the two designs not started. Two stop signs were recorded (N30). The owner also named the private reference study as the quality bar for the screens and the code's organisation, and said that nothing is copied (N31).

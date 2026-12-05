@@ -90,6 +90,8 @@ Rejected: carrying the material forward and replacing it later (it would be buil
 
 ## N11. A private reference study, kept apart from Syntax (2026-12-05)
 
+Refined by N31: the study is also the quality bar for the screens and for how the code is organised.
+
 A separate private repository holds a comparative study of how one leading learning product builds its lessons. Its purpose is understanding: how a lesson is put together, how a problem behaves, how the pieces fit, and what makes the result good. The study rebuilds a readable model of that product's lesson runtime in order to understand it.
 
 The boundary is one-way and narrow. Only written findings, in our own words, may inform Syntax's design. No code, style, text, artwork, sound, font or name crosses over. People and agents designing Syntax read the study's findings folder and nothing else in it. Captured material and account data never enter any repository, and the study works only from material already captured, without signing in to anything.
@@ -238,6 +240,8 @@ Rejected: reviewing forks automatically (above); posting as the account that ope
 
 ## N24. The review service stops at two reviews of a pull request (2026-12-05)
 
+Refined by N32: the service is to gain four abilities, and the fourth may change how the two reviews are counted.
+
 Refines N19, which said a pull request is reviewed whenever it is pushed to. The service reviews a pull request at most twice, counted by the different commits it has reviewed. The second review says in its last lines that it is the last. A push after it is not reviewed. A failure note is not a review and does not count.
 
 Why: PROCESS.md section 7 gives a pull request two rounds and says the service keeps to that "by itself", but the blueprint as first written reviewed every new head. The first pull request reviewed this way went four rounds (N22) and the blueprint's own went three, each finding new things, which is the loop N22 was written to end. A limit the service enforces is a limit that holds when nobody is counting.
@@ -261,6 +265,8 @@ What the probe does not show: two of the four flags can be removed without the p
 Rejected: a one-word ping once per run (it misses an outage that starts mid-run, and it proves only that the reviewer answers); refusing to run on any version but one (every update would stop all reviews until a person ran the checks, and nobody is watching); a token file (a second copy of a secret, an install step, and a step to remember for every run by hand).
 
 ## N26. A look counts only if it could see (2026-12-05)
+
+Refined by N31: the seeing tool may now be used on screenshots of the study's own rebuilt lessons. The owner's raw captures stay closed to it.
 
 A judgement of how something looks is evidence only when it names the pictures and was made with a tool that proved, in that same call, that it could see. A measurement is evidence only for what it measures. This binds everyone who makes such a claim. It refines N22, which put an evaluator's comparison and the orchestrator's own look ahead of every send. PROCESS.md section 7 states the rule, AGENTS.md and the `review-a-change` skill point to it, and milestone S gains a check to match: an agent that did not build Sema, and that can see it, judges it ready.
 
@@ -340,3 +346,60 @@ Other ways, for the design to weigh:
 - Hiding "Why?" until a final state. The original offers it after two wrong tries, and a learner who is stuck needs it most then.
 - Showing the full explanation early, as the original does with the walkthrough off. It gives the answer away and makes the last try meaningless.
 - One explanation with a marked part to hide. The author must then write a single text that reads well with its middle cut out, which is harder than writing two short ones.
+
+## N30. Stop sign 10: the orchestrator stops building tooling, and free slots go to the two designs (2026-12-05)
+
+Stop signs 2 and 10 were hit on 2026-12-05. This is their record.
+
+What the owner said, about the review service: "You shouldn't be working on this. Once you fully finish this, I thought the hundreds of subagents that you run through would plan the UI and the unplugging system, which are important things." The message was spoken, and "unplugging system" is the plugin system, which this project calls the extension system. Then: "What's your overall project progress on this whole overarching thing because I don't know how much you're actually going through?" And, on building those two things now: "Not to swap those things, because you're going to do a terrible job, but you lay the foundation and do your research." It was the second correction of the same kind that day. About an hour earlier the owner had said of the Sema analysis that an agent should be doing it and that the orchestrator had more important work (N28).
+
+What was expected: tooling would use spare slots only, and the research behind the design would keep moving (N22, and STATE.md's own "Next" list). What happened: between about 03:45 and 12:30 on 2026-12-05, six pull requests were merged into `next` (#67, #69, #70, #68, #71, #75) and a seventh was opened (#72). Every one was about the method, the plan or the review service. The last report on a research question was finished at about 04:00 that day, and none in the eight and a half hours after it. In that time the lesson trial's first report and two evaluations did come in. Three of the forty-one research questions have a report. The three agent slots were on the lesson trial and on Sema, which are things the owner opens. The orchestrator's own turns went to writing and checking the review service. The assumption that failed: that work the orchestrator does itself costs no slot. It costs the one thing nothing else supplies: starting, steering and checking the research.
+
+The owner was answered the same hour with the plain table: what is done, what has not started, and how the day was spent.
+
+The one thing that changes is the approach:
+
+- **The orchestrator writes no tooling and does no detailed analysis itself.** It writes a brief, gives it to one agent, and judges what comes back. This is the goal's "you orchestrate and judge", applied.
+- **One agent owns the review system to the end** (N32). Tooling holds at most that one slot.
+- **Freed slots go to the foundation of the two designs first**, in this order: the reference study's two standards (N31); how outside code is loaded in a browser; how the leading extension systems are built (Obsidian, VS Code, the Minecraft mod loaders); what makes a UI excellent; the original's screens against the study's UI standard. The evaluators that a thing already built is waiting on (the second Sema evaluation, the second lesson shape's) keep their place, because the owner opens those. The third shape of the lesson trial waits behind this research.
+- **Nothing of the UI or the extension system is built yet.** The owner's order is foundation and research first. The roadmap already has it that way: M2 and M3 design them, with their competing plans and councils, before M4 plans the build.
+- **Progress is reported as a table of milestones**, whenever the owner asks and in STATE.md, with what has not started said as plainly as what is done.
+
+The fact against, stated so it is not lost: three agents run at once, and the three finished reports took between one and three hours each. So the research alone is a long run, and nothing in this decision makes it shorter. It only stops it being starved.
+
+Rejected: finishing the review system by the orchestrator's own hand first (it is what the owner said to stop); dropping the review system (the owner asked for more of it the same hour); starting to build the UI or the extension system to show progress (the owner said not to, and four earlier attempts began that way).
+
+## N31. The reference study is the quality bar for the screens and for the code's organisation (2026-12-05)
+
+What the owner said, spoken, so "hi" is "UI": "Also for the hi and reference for good system we look at our reimplementation in clean code of brilliant that we use for studying like its brilliant SDK that we also look at. It's good. It has good UI and good code structure. This was probably made by humans, so it's the closest thing that we are making in UI. It's already perfect, so that's what the quality would be up to match and exceed every time". And minutes later: "no stuff will be copied".
+
+The decision. The private reference study (N11) is the bar for two things: how Syntax's screens look and behave, and how its code is organised. Syntax matches the bar and then exceeds it. Nothing is copied. Rule 2 of the study and N10 stand unchanged: no code, style, colour value, typeface, artwork, sound, wording or name from the study, or from the product it studies, enters any Syntax repository. Only written findings cross over (N11).
+
+What changes:
+
+- **The study owes two written standards, before its other stages.** A UI standard: layout, hierarchy, spacing, states and motion, measured wherever that is possible, written as principles a critic can apply, each with its evidence, a test, and what breaking it looks like. And a code-structure standard: the parts and what each owns, what an author touches and what they never need to know, the names, how one part is kept from breaking another, how it is tested. Each also says where the reference is not excellent, because a bar that is only praise cannot be exceeded. Both are written in our own words as qualities, ratios, counts and timings.
+- **Critics and plans are judged against them.** Council seat 13 (PROCESS.md, section 3) judges screens against the UI standard. The sketches for the shape of the codebase, and the council on them, are judged against the code-structure standard. Milestones M2 and M3 each gain a check to match.
+- **The study's agents may look at the study's rebuilt lessons with the seeing tool.** N26 kept the tool away from the owner's private captures and from the study, as the owner's to allow. The owner has now named the rebuilt lessons as what "we look at", so screenshots of the study's own viewer may go through the tool. The pictures go only to the inference service the agents already run on. They are kept outside every Syntax repository. This is the orchestrator's reading of what the owner said, and it is written here so that it can be corrected.
+- **The owner's raw captures stay closed to the tool**, and account data is never touched. That part of N26 stands, and so does the open matter in STATE.md.
+
+The facts against. Today the bar is a name and not a document: the study is at the first of seven stages and has written neither standard. Until both exist, seat 13 and the code plans rest on what there is, and say so. The study's viewer runs lessons. It may not show every screen of the product, such as a home or a course page, and the UI standard must say what it could not see. And a rebuilt lesson shows how the reference behaves in our viewer, which is evidence about the reference only as far as the rebuild is faithful.
+
+Rejected: letting Syntax's designers read the study's code and viewer directly (N11 keeps them to findings, and reading the code is how copying starts); treating the bar as a specification to reproduce (the owner said to exceed it, and that nothing is copied); sending the raw captures through the tool as well (still the owner's to allow).
+
+## N32. The review service will label, close and merge pull requests and can add a reviewer's fixes, and one agent owns it (2026-12-05)
+
+What the owner said: "make sure the pr view thing can label, close, rarer merge prs, but most importantly label them right now, LOOK at t3 codes and its whole review system copy their files and stuff for agents and stuff and adapt it for us". And later, where "agile" is "agentic": "you should be able to, in agile review things, choose to auto-merge the reviewers' changes. I don't know how they do it in agile systems because I don't want to just auto-merge reviews, but I need a system so it can actually just add the reviews."
+
+Done at once, by hand: a first set of labels was created on the repository and put on every open pull request, for the state of the automatic review, the size, the area, and a few that say what may happen to it. They are adapted from T3 Code's. Until the service sets them itself they are kept true by hand.
+
+Decided:
+
+- **Four abilities, in this order**, each as its own small pull request with its blueprint and its live checks on the review machine: labels, close, merge, and adding a reviewer's fixes. Labels first, because the owner asked for them first.
+- **A study comes before the design**: T3 Code's review and triage system in full, from its repository, and how other agentic review tools add a reviewer's fixes to a pull request: who asks for it, what the fixer may touch, where the fix lands, what reviews it, and what stops a loop.
+- **What is taken from T3 Code.** Its code is under the MIT licence, so adapting it with credit is allowed. Taken: its scheme of labels, its rule that a pull request is closed only after a notice and a wait, a label that asks for a merge, its list of what may never be approved automatically, and the shape of what it gives agents (a contribution guide, a pull request template, a triage skill). Written in our own words for our own rules, with the source named. Not taken: its hosted reviewer, which is a paid outside service. The reviewer stays our own, on the review machine (N19).
+- **The lines the design is held to.** The model that reads a pull request stays sealed and read-only (N25): labelling, closing and merging are done by the script, from fixed rules. Nothing a pull request contains can cause a close, a merge or a fix: not its text, its files, or a comment or label from its author. Who asked is read from GitHub's own record, against a short list of logins kept in one place on `next`. A close is slow and can be stopped. A merge is rare: only when asked for by a listed login after the latest push, only when the review of that exact commit says ready and GitHub says it merges cleanly, and never for a pull request that touches the service's own folder, a rule file, `.github/` or a file of the original. Fixes are added only when someone on the list chooses that for one pull request. A fixer that is not the reviewer makes them. They arrive as a commit or a stacked pull request a person can see and undo, they are reviewed like any other change, and they are never merged by the same step. Each ability can be switched off in one place.
+- **Access.** Labelling and closing need the review account to have triage access, and merging or pushing a fix needs write access. That is more power for a program that runs a model on text others can influence, and it is the main risk of this decision. The blueprint says what each ability needs, the worst outcome if the model is steered, and what stops it. The orchestrator changes the access, not the agent, and only with the pull request that needs it. Whether `next` becomes a protected branch is decided with the merge ability.
+- **One agent owns all of it** (N30): the code that is waiting (the line review, the fixes, the install), then the study, the design and the four abilities. The orchestrator merges and changes settings.
+- **N24 may need to change.** It gives a pull request two automatic reviews. A commit of fixes is a push, so the fourth ability must say how the two are counted. If N24 has to change, that is a new decision, proposed with that blueprint.
+
+Rejected: letting the reviewer itself label, close or merge through tools (it reads text others wrote, and a model that can act on what it reads can be steered into acting); applying every review's fixes automatically (the owner said no to exactly that); a merge with no one asking for it (a review can miss things, as each one says at its foot); adopting T3 Code's hosted reviewer (a paid service that does not let the model be chosen, and a second way to do the same job).

@@ -53,7 +53,7 @@ The seats:
 10. Compatibility across versions and between extensions.
 11. Performance on a mid-range phone.
 12. Accessibility: keyboard, screen reader, reduced motion.
-13. UI craft, judged against the written findings of the reference study and the notes kept with the owner's private captures. No agent can see the captures today, and the verdict says so (DECISIONS N26).
+13. UI craft, judged against the reference study's UI standard, which is the bar to match and exceed (DECISIONS N31), and against the notes kept with the owner's private captures. Until that standard is written, the seat judges against the study's other findings and says so. No agent can see the captures today, and the verdict says that too (DECISIONS N26).
 14. Teaching quality: does this produce lessons that actually teach.
 15. Testing: can every part be checked automatically.
 16. Naming: is every name clear, short and hard to confuse.
