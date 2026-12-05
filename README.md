@@ -140,3 +140,4 @@ npm run dev
 [^1]: Every `GeoScene` diagram is checked mathematically by [`scripts/verify-graphs.mjs`](scripts/verify-graphs.mjs) on every build.
 
 <p align="right"><a href="#top">Back to top &uarr;</a></p>
+Edited by a test of the review service.
