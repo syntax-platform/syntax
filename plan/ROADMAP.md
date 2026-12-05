@@ -130,6 +130,7 @@ Check:
 - A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the version before the fix.
 - Before and after sheets for the tail, the shading and the purple patch, in every expression, state, size and colour.
 - Drag, petting, tail grab and pointer follow work in both browsers.
+- An agent that did not build it, and that can see it (PROCESS.md, section 7), judges it ready to show the owner as polished.
 - The owner can open the result as a live preview.
 
 ### R. Repository face
@@ -143,14 +144,15 @@ Check:
 
 ## M0b evidence
 
-Done on 2026-12-05. Every check below was run that day between 04:25 and 04:50 Eastern, after the service had been up for half an hour or more.
+Done on 2026-12-05. Every check below was run that day between 04:25 and 04:50 Eastern, after the service had been up for half an hour or more. The one exception is the look at the lesson, which was made at about 09:40 for the reason given with it.
 
 - **Where.** On the owner's always-on machine, reachable only on the owner's private network. The address is in `LINKS.md` in the planning folder and is not written here, because this repository is public. It is a small user service there (`syntax-reference.service`): `systemctl --user is-active` printed `active`, `is-enabled` printed `enabled`, and the user's `Linger` is `yes`, so it starts again after a restart with nobody signed in.
 - **What it is.** The original app, built from source identical to the tag. In a clean checkout of `next`, `git diff --quiet baseline-original HEAD -- . ':!plan' ':!.claude' ':!.agents' ':!AGENTS.md' ':!CLAUDE.md' ':!REVIEW.md'` exited 0: nothing the build can read differs from the tag, `shared/` included. A fresh `vite build` of that checkout was then compared with the served folder file by file: 356 files in each, and the list of SHA-256 hashes and names is identical (`diff` exited 0).
 - **It answers from another machine.** `curl` from the development machine: HTTP 200, 1,495 bytes.
-- **A real lesson plays.** A browser opened the course page, opened "Slopes & Lines", pressed Enter to continue past the first page (an interactive lab with two draggable points), pressed 3 to choose an answer on the second page ("A line has slope 3/4. What is the slope of a line perpendicular to it?") and Enter to check it. At 1440 by 900 and at 390 by 844 the page then showed "Continue" and "Why?", with 0 page errors in each run. The screenshots of both sizes were looked at when the build first went up: the lesson, its graph and the footer were drawn correctly.
+- **A real lesson plays.** A browser opened the course page, opened "Slopes & Lines", pressed Enter to continue past the first page (an interactive lab with two draggable points), pressed 3 to choose an answer on the second page ("A line has slope 3/4. What is the slope of a line perpendicular to it?") and Enter to check it. At 1440 by 900 and at 390 by 844 the page then showed "Continue" and "Why?", with 0 page errors in each run.
+- **How the lesson is drawn.** Looked at with the seeing tool at about 09:40 Eastern (DECISIONS N26 says why not earlier), on screenshots of the same page of the same build, taken by script at the same two sizes. Before the answer is checked, at 1440 by 900: the question, the graph, the four options and the footer are all drawn, and nothing is cut off (proof line 6988). At 390 by 844: the graph and the footer are drawn, and the fourth option sits under the footer until the page is scrolled. In a screenshot taken with the page scrolled to its end, all four options are clear of the footer (both pictures in one call, proof line 1742). The page scrolls by 110 pixels, measured in the browser. After the answer is checked the footer shows "Why?" and "Continue" at both sizes (both pictures in one call, proof line 9685). That call also reported a flaw in the original itself: each of the two lines on the graph runs through the start of its own label. A second call, on an enlarged cut of the desk screenshot, agreed (proof line 5903). It was not measured.
 - **The owner has the link.** It was sent in the working conversation on 2026-12-05 at about 04:40 Eastern, with what to look at.
-- **Not checked.** Whether the owner's own devices can reach the address, and whether the owner has opened it. Sign-in (the build has no account key, so it runs signed out and progress stays in that browser). Sound. Dark mode. A real phone, as opposed to a phone-sized browser window. The drawing space and the video walkthroughs.
+- **Not checked.** Whether the owner's own devices can reach the address, and whether the owner has opened it. Sign-in (the build has no account key, so it runs signed out and progress stays in that browser). Sound. Dark mode. A real phone, as opposed to a phone-sized browser window. The drawing space and the video walkthroughs. The page header: a look at an enlarged cut of the desk screenshot showed a green badge with a separate comma-shaped mark under it (proof line 2008). It is probably the small Sema and its tail, and that was not confirmed.
 
 ## M0 evidence
 
