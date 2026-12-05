@@ -15,7 +15,3 @@ What a blueprint must state, where the file goes, who reviews it, and what happe
 2. Read the layout and naming rules in `plan/design/`, once that folder exists.
 3. If the original app does the same job, read how it behaves there. That behaviour is the specification, and it may not get worse.
 4. Look for a proven library that already does this well. Check its current version, licence and health today.
-
-## After writing
-
-Open the pull request as `plan/PROCESS.md` section 6 says under "Blueprint review".

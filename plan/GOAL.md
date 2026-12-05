@@ -27,7 +27,7 @@ What good looks like
 - Keep every part simple. Prefer proven libraries. Give every unusual situation a clear message, a next step and a useful log entry. Choose names with care. Write plain English with no em dashes.
 
 Help
-- Usage is unlimited. Choose depth and checking over speed, every time.
+- Usage is unlimited. Spend depth on things that run, within budgets.
 - You orchestrate and judge. Use hundreds of subagents over time, at most three at once (Fable 5.2, extra high effort, fast mode, ultracode off), and check what they produce.
 - When the core work is waiting, improve the repo's public face: READMEs, the issues page, and instruction files for AI agents.
 

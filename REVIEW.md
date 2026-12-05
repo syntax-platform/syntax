@@ -30,7 +30,9 @@ Mark a finding Important when any of these is true:
 
 - Give evidence for every finding: the file and line, and for a claim about behaviour, the reason it follows from the code, not from a name.
 - When you say something could be simpler, show the simpler version.
-- When you say something could fail, give the failing case: the steps, and what goes wrong. A finding with neither is listed last, under "Not shown", and is not acted on.
+- When you say something could fail, give the failing case: the steps, and what goes wrong.
+- When you say a name is unclear, give the clearer name.
+- A finding that says "simpler", "could fail" or "unclear name" without showing its case is listed last, under "Not shown", and is not acted on.
 - Report every finding that has evidence. There is no limit on how many.
 - If you find nothing, say what you checked.
 - Do not soften, and do not pad.

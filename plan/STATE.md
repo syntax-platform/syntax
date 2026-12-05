@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-05, about 04:30 Eastern.
+Last updated 2026-12-05, about 05:05 Eastern.
 
 ## What the owner can open
 
@@ -9,7 +9,7 @@ Last updated 2026-12-05, about 04:30 Eastern.
 
 ## Where we are
 
-Milestone M1, Understand, with the reference build (T0) done. Research is running. The next thing the owner will open is a real lesson in new code, as a trial (T1). No kept product code exists yet.
+Milestone M1, Understand, with the reference build (M0b) done. Research is running. The next thing the owner will open is a real lesson in new code, as a trial (T1). No kept product code exists yet.
 
 ## Running now
 
@@ -59,7 +59,7 @@ Nothing blocks work. Two open matters are the owner's:
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in its own pull request, with its blueprint. Until it is merged, each review is started by hand on the review machine.
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in its own pull request, with its blueprint. Until it is merged, each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
 
 ## What happened so far in this restart
 

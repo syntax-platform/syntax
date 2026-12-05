@@ -31,9 +31,8 @@ One agent, one focused question, one report with sources.
 
 For any decision that shapes the system or the product, independent designers each write a plan without seeing the others. Each is given a different starting stance, so the plans really differ. Stances include: the fewest possible concepts; the most capable possible; closest to the original app; what a small AI model would find easiest; what a learner would never notice; the most boring proven technology; what a named real system would do.
 
-- The shape of the new codebase gets about 50 plans. Each is a sketch of about a page: the packages and layers, where a lesson, a block and an extension live, and what an author writes. A sketch is enough to tell families apart, and fifty complete designs could only be compared by reading, which is the test all four earlier designs passed.
+- The shape of the new codebase gets about 50 plans. Each is a sketch of about a page: the packages and layers, where a lesson, a block and an extension live, and what an author writes. A sketch is enough to tell families apart, and fifty complete designs could only be compared by reading, which is the test all four earlier designs passed. Similar sketches are grouped into families, the best three families go to trial (section 5), and a full written design is produced only for the family that wins.
 - Other major decisions get 5 to 12.
-- Similar plans are grouped into families. The best three families go to trial (section 5). A full written design is produced only for the family that wins.
 - For a screen, the plans are working versions with real content that can be opened. The owner is sent two or three of them, labelled, before a council sits.
 
 ## 3. Councils
@@ -77,7 +76,7 @@ The chosen design is revised to answer the council, then attacked once more by f
 
 ## 5. Prove it
 
-**The first experiment is a trial of the whole path.** One real lesson from the math course, with its graph and a graded answer, runs in new code at a private address beside the reference build. It starts as soon as the research it depends on is in, and does not wait for every report. Up to three candidate shapes are tried this way by different agents, about a day each. A second trial loads the same lesson as an extension through the thinnest possible seam. What it taught goes into the design.
+**The first experiment is a trial of the whole path.** One real lesson from the math course, with its graph and a graded answer, runs in new code at a private address beside the reference build. It starts as soon as the research it depends on is in, and does not wait for every report. Up to three candidate shapes are tried this way by different agents, about a day each. The first shapes are chosen by the orchestrator from the study of the original lesson system. The three families from the fifty sketches are tried the same way later, on the same lesson. A second trial loads the same lesson as an extension through the thinnest possible seam. What it taught goes into the design.
 
 **Where trial code lives.** Trial and experiment code lives on branches named `trial/<name>`. A trial branch is never merged into `next`, and nothing is copied from it into kept code: kept code is written fresh from its blueprint. A trial may import tuned parts of the original unchanged, such as the graph and the grader, because its question is the shape around them. It uses no font, sound, image or animation file of the original until the provenance audit has cleared it. The branch stays as the record, and what the trial taught is written in `plan/research/`.
 
@@ -105,7 +104,7 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 
 A blueprint is small: if it is long, the part is too big and is split. It is concrete: real names, real signatures, real cases. It does not contain the code, because a reviewer must be able to judge the plan without it.
 
-**Blueprint review.** Five seats: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. Two rounds at most, under the rule in section 4 for what counts as serious. A part that others build on is one that another part imports, calls or reads the output of: its blueprint is reviewed and merged before the kept code. A leaf part is one that nothing else depends on (one screen, one lesson, one script, one service, one workflow): its blueprint is in the same pull request as its code and is read first.
+**Blueprint review.** Five seats: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. The blueprint of a part that carries one of the decisions listed in section 3 as costly to undo gets the full council. Two rounds at most, under the rule in section 4 for what counts as serious. The seats sit when the pull request holding the blueprint is opened, so for a leaf part they see the blueprint and the code together. A part that others build on is one that another part imports, calls or reads the output of: its blueprint is reviewed and merged before the kept code. A leaf part is one that nothing else depends on (one screen, one lesson, one script, one service, one workflow): its blueprint is in the same pull request as its code and is read first.
 
 **Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart.
 
@@ -119,7 +118,7 @@ A blueprint is small: if it is long, the part is too big and is split. It is con
 
 ## 7. Review stages
 
-Every slice passes these in order. The builder never judges its own work. Work with no screen passes fewer: tooling and other code pass stages 2, 3 and 5, and documents pass stage 3.
+Every slice passes these in order. The builder never judges its own work. Work with no screen passes fewer: tooling and other code pass stages 2, 3 and 5. Documents pass stage 3, and the automatic review below is their read by someone who did not write them.
 
 1. **Done is agreed before code.** Half a page: the screen the owner will open, what they will do there, what they should notice, and the checks an evaluator will run.
 2. **Blueprint review**, for code (section 6).
@@ -130,7 +129,7 @@ Every slice passes these in order. The builder never judges its own work. Work w
 
 Once per milestone, not once per piece: a full correctness sweep with a failing test for each bug found, and a fresh-eyes read by an agent with no context.
 
-On top of these, every pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, so no change goes unread even if a stage is missed. A pull request does not merge without that review. Once the review service is merged this happens by itself. STATE.md says how it is done until then.
+On top of these, every pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, so no change goes unread even if a stage is missed. A pull request does not merge without that review. It counts toward the two rounds: after the second, what remains is answered in the pull request as fixed or as accepted with the reason, and the pull request merges or is closed. A push that only answers the second round is not reviewed again. Once the review service is merged this happens by itself. STATE.md says how it is done until then.
 
 ## 8. The two tracks
 
@@ -142,11 +141,11 @@ On top of these, every pull request into `next` is reviewed by an AI reviewer wh
 - Agents save notes to disk as they work, so an interruption costs little.
 - The live queue, with what is running, done and next, is kept in the planning folder beside the repository because it changes every few minutes. `plan/STATE.md` holds the summary.
 - Decisions go into `plan/DECISIONS.md` when they are made.
-- Every lesson learned becomes a check that can fail (a lint rule, a test, a step in the slice check), or is marked "not enforced". A rule that lives only in a document is not relied on.
+- Every lesson learned becomes a check that can fail (a lint rule, a test, a step in the slice check). Until it does, it is not relied on. The rules in this file are not enforced by any machine yet: they hold only as far as the orchestrator and the reviewers follow them, and the first build milestone turns the ones about code into checks.
 
 ## 10. Time budgets and stop signs
 
-Without a time limit there is always a better version. So each milestone gets a budget before it starts, in days of running and in agent runs, written in ROADMAP.md. When the budget runs out, the milestone does not get more by default. The orchestrator writes one page (what is done, what is cut, what was learned) and either narrows the scope or changes the approach. Scope is cut. The comparison with the reference build is never cut.
+Without a time limit there is always a better version. So each milestone gets a budget before it starts, in days of running and in agent runs, written in ROADMAP.md. The repository face has none: it uses spare slots only. When the budget runs out, the milestone does not get more by default. The orchestrator writes one page (what is done, what is cut, what was learned) and either narrows the scope or changes the approach. Scope is cut. The comparison with the reference build is never cut.
 
 Stop signs. On any of these, new design and review work stops. Half a page is written (what was expected, what happened, which assumption failed), the owner is sent the current state as a link, and one thing changes: the scope, or the approach.
 

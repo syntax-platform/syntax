@@ -13,9 +13,9 @@ Nothing blocks the rebuild. One matter is yours to decide and is separate from i
 | Milestone | Status | Evidence |
 |---|---|---|
 | M0. Fresh start | Done | [M0 evidence](#m0-evidence) |
-| T0. The reference build is running, and the owner has the link | Done | [T0 evidence](#t0-evidence) |
+| M0b. The reference build is running, and the owner has the link | Done | [M0b evidence](#m0b-evidence) |
 | M1. Understand | In progress | |
-| T1. One real lesson in new code, as a trial | Not started | |
+| T1. Trial: one real lesson in new code | In progress | |
 | M2. Design the experience | Not started | |
 | M3. Design the system and prove it | Not started | |
 | M4. Plan the build | Not started | |
@@ -31,7 +31,7 @@ A new branch from the original app, the abandoned attempt removed, and the plan 
 
 Check: `next` exists at the original commit; the fourth attempt's pull request is closed and its branches are gone; `plan/` is on `next`.
 
-### T0. The reference build
+### M0b. The reference build
 
 The original app, unchanged, at a private address the owner can open on a desk and on a phone. Every new piece is compared with it side by side (PROCESS.md, section 0).
 
@@ -52,9 +52,9 @@ Check:
 - A keep, remake, drop list sorts every part of the original (DECISIONS N14).
 - Reports that are safe to publish are in `plan/research/`.
 
-### T1. One real lesson in new code, as a trial
+### T1. Trial: one real lesson in new code
 
-The largest experiment, run early (PROCESS.md, section 5). One real lesson of the math course, "Slopes & Lines", with its graph and its graded answers, runs in new code at a private address beside the reference build. Up to three shapes are tried by different agents. A further trial loads the same lesson as an extension through the thinnest possible seam. Trial code lives on `trial/` branches and never enters `next`. What it teaches goes into the design.
+The largest experiment, run early (PROCESS.md, section 5). One real lesson of the math course, "Slopes & Lines", with its graph and its graded answers, runs in new code at a private address beside the reference build. Up to three shapes are tried by different agents. These first shapes are chosen by the orchestrator from the study of the original lesson system; the three families from the fifty sketches are tried later, in M3. A further trial loads the same lesson as an extension through the thinnest possible seam. Trial code lives on `trial/` branches and never enters `next`. What it teaches goes into the design.
 
 It starts now. Its first part needs only the study of the original lesson system, which is done. Until the provenance audit is in, a trial uses no font, sound, image or animation file from the original. The extension trial starts when the study of how outside code is loaded in a browser is in.
 
@@ -69,9 +69,9 @@ Check:
 
 ### M2. Design the experience
 
-Budget: set when M2 starts, in days of running and agent runs, and written here.
-
 What a learner sees and does, and what an author sees and does, before any system design. Covers the product's screens, the lesson experience, how courses and tools are found, added and managed, and the authoring loop from an empty folder to a running lesson.
+
+Budget: set when M2 starts, in days of running and agent runs, and written here.
 
 Check:
 - For each main screen and flow there are at least five alternative designs. The owner was sent two or three of them as working versions with real content, each labelled with what is finished and what is not, before any council sat. Any reaction is recorded.
@@ -82,9 +82,9 @@ Check:
 
 ### M3. Design the system and prove it
 
-Budget: set when M3 starts, in days of running and agent runs, and written here.
-
 The system underneath the experience: how extensions are written, loaded, isolated from the core, kept compatible, shared and tested; the lesson engine and block contract; the libraries; data and accounts; the repository and tooling.
+
+Budget: set when M3 starts, in days of running and agent runs, and written here.
 
 Check:
 - Each major decision has competing plans from independent designers: about fifty one-page sketches for the shape of the codebase, five to twelve for the others. The best three families for the codebase shape were each tried on the real lesson, as in T1, and the council judged those results.
@@ -97,9 +97,9 @@ Check:
 
 ### M4. Plan the build
 
-Budget: set when M4 starts, in days of running and agent runs, and written here.
-
 Turn the design into build milestones.
+
+Budget: set when M4 starts, in days of running and agent runs, and written here.
 
 Check: the build milestones are listed in this file as thin slices, in the starting order below unless the design gave a reason to change it. Each has a budget. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the blueprints its code needs.
 
@@ -122,9 +122,9 @@ The starting order, in kept code. M4 may change it within the two rules in PROCE
 
 ### S. Sema polish
 
-Budget: 3 days of running from 2026-12-05, one agent at a time.
-
 Keep the current Sema and make it truly beautiful. The owner named four problems: the eyes jitter even when Sema is not moving, the tail needs improvement, the shading could look better, and the small purple patch can look bad.
+
+Budget: 3 days of running from 2026-12-05, one agent at a time, and about 10 agent runs.
 
 Check:
 - A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the version before the fix.
@@ -141,15 +141,15 @@ Check:
 - The issues page has pinned issues that state the rules for reporting and contributing, clear and colourful, with labels and templates that match.
 - Instruction files and skills for AI agents exist for the `next` branch. They were written after studying how well-run projects write theirs, and a fresh agent given only those files can find its way around.
 
-## T0 evidence
+## M0b evidence
 
-Done on 2026-12-05. Every check below was run that day between 04:25 and 05:00 Eastern, after the service had been up for half an hour or more.
+Done on 2026-12-05. Every check below was run that day between 04:25 and 04:50 Eastern, after the service had been up for half an hour or more.
 
 - **Where.** On the owner's always-on machine, reachable only on the owner's private network. The address is in `LINKS.md` in the planning folder and is not written here, because this repository is public. It is a small user service there (`syntax-reference.service`): `systemctl --user is-active` printed `active`, `is-enabled` printed `enabled`, and the user's `Linger` is `yes`, so it starts again after a restart with nobody signed in.
 - **What it is.** The original app, built from source identical to the tag. In a clean checkout of `next`, `git diff --quiet baseline-original HEAD -- . ':!plan' ':!.claude' ':!.agents' ':!AGENTS.md' ':!CLAUDE.md' ':!REVIEW.md'` exited 0: nothing the build can read differs from the tag, `shared/` included. A fresh `vite build` of that checkout was then compared with the served folder file by file: 356 files in each, and the list of SHA-256 hashes and names is identical (`diff` exited 0).
 - **It answers from another machine.** `curl` from the development machine: HTTP 200, 1,495 bytes.
 - **A real lesson plays.** A browser opened the course page, opened "Slopes & Lines", pressed Enter to continue past the first page (an interactive lab with two draggable points), pressed 3 to choose an answer on the second page ("A line has slope 3/4. What is the slope of a line perpendicular to it?") and Enter to check it. At 1440 by 900 and at 390 by 844 the page then showed "Continue" and "Why?", with 0 page errors in each run. The screenshots of both sizes were looked at when the build first went up: the lesson, its graph and the footer were drawn correctly.
-- **The owner has the link.** It was sent in the working conversation on 2026-12-05 at about 04:45 Eastern, with what to look at.
+- **The owner has the link.** It was sent in the working conversation on 2026-12-05 at about 04:40 Eastern, with what to look at.
 - **Not checked.** Whether the owner's own devices can reach the address, and whether the owner has opened it. Sign-in (the build has no account key, so it runs signed out and progress stays in that browser). Sound. Dark mode. A real phone, as opposed to a phone-sized browser window. The drawing space and the video walkthroughs.
 
 ## M0 evidence

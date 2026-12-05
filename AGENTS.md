@@ -107,7 +107,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 - Titles follow the conventional form in plain language: `docs(plan): record why the lesson player is one component`.
 - The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work. The template GitHub offers is the original's and asks for less. Add the rest.
 - Anything a person sees needs before and after images. Motion needs a short recording. Upload them to the pull request. Never commit them.
-- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason.
+- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason. Two rounds at most, then it merges or is closed.
 - One problem per pull request.
 
 ## Documents
