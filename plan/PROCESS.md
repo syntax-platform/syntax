@@ -25,7 +25,7 @@ One agent, one focused question, one report with sources.
 - Every claim carries a link that was opened or a file and line. Anything unchecked is marked "Unverified".
 - A second agent checks the report by re-opening the sources behind the claims a decision is about to rest on, and reports which hold. This runs when a decision is about to depend on the report, not before.
 - The orchestrator reads the report and the check before using either.
-- Research is pulled by need. Each question names the trial, slice or decision that needs it. What the next one depends on comes first, and the rest fills spare slots.
+- Research is pulled by need. Each question names the trial, slice or decision that needs it. What the next one depends on comes first, and the rest fills spare slots. While research that the next trial or design depends on is outstanding, at least one of the three slots is on it (DECISIONS N30).
 
 ## 2. Many plans
 
@@ -46,14 +46,14 @@ The seats:
 3. A small, cheap AI model asked to build a course with this.
 4. A large AI agent doing the same, at speed.
 5. The author of a second extension that must work beside the first.
-6. The maintainer who must change the core a year from now without breaking anyone.
+6. The maintainer who must change the core a year from now without breaking anyone. How the code is organised is judged against the reference study's code-structure standard, once it is written (DECISIONS N31).
 7. Reliability: what breaks, and what the person sees when it does.
 8. Simplicity: what can be deleted, and which concept is one too many.
 9. Capability: what an extension still cannot do, and whether that matters.
 10. Compatibility across versions and between extensions.
 11. Performance on a mid-range phone.
 12. Accessibility: keyboard, screen reader, reduced motion.
-13. UI craft, judged against the written findings of the reference study and the notes kept with the owner's private captures. No agent can see the captures today, and the verdict says so (DECISIONS N26).
+13. UI craft, judged against the reference study's UI standard, which is the bar to match and exceed (DECISIONS N31), for the kinds of screen that standard covers, and against the notes kept with the owner's private captures. A screen of a kind the standard could not see is judged as DECISIONS N15 decides, and the verdict names what it was judged against. Until that standard is written, the seat judges against the study's other findings and says so. No agent can see the captures today, and the verdict says that too (DECISIONS N26).
 14. Teaching quality: does this produce lessons that actually teach.
 15. Testing: can every part be checked automatically.
 16. Naming: is every name clear, short and hard to confuse.
@@ -160,7 +160,7 @@ Stop signs. On any of these, new design and review work stops. Half a page is wr
 7. Something the owner tuned is worse beside the reference build.
 8. A second way of doing the same thing appears in the code.
 9. After the first slice, a week with more plan lines than product lines.
-10. The next thing the owner will open has no agent working on it, while slots go to process tooling or the public face.
+10. The next thing the owner will open has no agent working on it, or the research the next trial or design depends on has none.
 11. The orchestrator agrees with the owner without stating the strongest fact against.
 
 ## 11. Slices
