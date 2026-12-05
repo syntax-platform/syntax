@@ -53,10 +53,11 @@ Nothing blocks work. Two open matters are the owner's:
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in its own pull request. Its first run, on the pull request that introduced these rules, returned 23 findings.
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in its own pull request, with its blueprint. Until it is merged, each review is started by hand on the review machine.
 
 ## What happened so far in this restart
 
 - 2026-12-04: the owner ended the earlier attempts and asked for a rebuild from the original. `next` was created, the fourth attempt was removed, and research began.
 - 2026-12-04, evening: about forty agents were started at once. The server restarted twice and every agent stopped. The count was cut to seven, then usage limits stopped those too.
 - 2026-12-05: the owner set the count at three. Research restarted from the agents' saved notes.
+- 2026-12-05: the vision, the rule that every line is planned and reviewed, and the instruction file for agents were written. The first two automatic reviews ran on that pull request and returned 23 and then 19 findings, all of which held. The review service was taken out to be redone with a blueprint.

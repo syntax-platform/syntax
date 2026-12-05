@@ -20,7 +20,7 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 
 **The lesson is the product.** Everything else exists to get a learner into a great lesson and an author to a great lesson faster. The standard for how a lesson looks, moves and responds is the best product in the world at this, and we hold every screen to it. Our own work, in our own style, at that level.
 
-**The quality is in the pieces, not in the author.** An author should not need taste, design skill or engineering skill to make something excellent. The interactive pieces, the lesson player, the feedback, the motion and the sound are already excellent, and a course is made by combining them. This is how a small AI can make a great course: it is not being asked to be great, only to choose and fill in.
+**The quality is in the pieces, not in the author.** An author should not need taste, design skill or engineering skill to make something excellent. The interactive pieces, the lesson player, the feedback, the motion and the sound are already excellent, and a course is made by combining them. This is how a small AI can make a great course: it is not being asked to be great, only to choose good pieces and combine them.
 
 **It is one system.** Courses, tools and changes to Syntax are all made the same way, loaded the same way, shared the same way and managed in one place. There is one lesson player, one way progress is saved, one set of interactive pieces. A person learns it once.
 
@@ -36,7 +36,7 @@ The owner built an original version of Syntax by hand and shaped it over many se
 
 In particular:
 
-- **The lesson experience**: one clear button, three tries while learning and one when being checked, typing mistakes that cost nothing, a hint written for each wrong answer, answers judged by meaning and not by spelling, and picking up exactly where you left off.
+- **The lesson experience**: one clear button, three tries while learning (two on each step of a problem solved in steps) and one when being checked, typing mistakes that cost nothing, a hint written for each wrong answer, answers judged by meaning and not by spelling, and picking up exactly where you left off.
 - **The graphs**, which the owner spent days tuning.
 - **The drawing space** for working a problem out by hand.
 - **The guided video walkthroughs.**

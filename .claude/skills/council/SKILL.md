@@ -12,7 +12,7 @@ The seats, the form each critic returns, and how the verdicts are weighed are in
 ## Running one
 
 - Give every critic the same material and exactly one seat from that list.
-- Run at most three critics at a time.
+- At most three agents run at once, critics included.
 - Tally the verdicts, then read every serious problem. One critic with evidence outweighs twenty verdicts without any.
 - Revise, then put the revision before fresh critics who have not seen it. Repeat until a full round finds nothing serious.
 - Record the outcome in `plan/DECISIONS.md`, including problems that were accepted and why.

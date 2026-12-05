@@ -13,7 +13,7 @@ Mark a finding Important when any of these is true:
 - Something the owner tuned in the original would look or behave worse.
 - Material from another product, or of unknown origin, is added: fonts, images, sounds, text, styles or code.
 - A decision in `plan/DECISIONS.md` is contradicted without a new decision recording why.
-- A file under the original app (`src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/`, `manim-pipeline/`) is edited. It is the reference and must not change.
+- A file listed under "Editing the original" in `AGENTS.md` is edited. It is the reference and must not change.
 - An unusual situation is handled silently: no message for the person, no next step, or no log entry.
 
 ## Always check

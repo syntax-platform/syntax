@@ -3,7 +3,7 @@ Rebuild Syntax from the ground up on the `next` branch of the syntax repo, start
 Every earlier extension system is abandoned. Learn from them, reuse nothing, and design the new one from a blank page.
 
 State
-- The plan/ folder on `next` holds the state, not this prompt: STATE.md, PROCESS.md (the binding method), ROADMAP.md and DECISIONS.md.
+- The plan/ folder on `next` holds the state, not this prompt: VISION.md, STATE.md, PROCESS.md (the binding method), ROADMAP.md and DECISIONS.md.
 - Start each session by reading them and the recent git history. End each session with the work committed and STATE.md current.
 
 Order of work

@@ -66,7 +66,7 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 
 **The codebase.** Its packages, folders, layers, what may import what, and the naming rules are chosen through sections 2 to 5 and written in `plan/design/` before the first product commit. That folder does not exist until the design milestones produce it.
 
-**Each part, before any code.** A part is one small unit: a module, a component, a function family. Before it is written, it gets a blueprint, and the blueprint is reviewed and merged first. A blueprint is one Markdown file at `plan/blueprints/<part>.md`, where `<part>` is the part's own name in lower case with hyphens. This applies to all code, tooling included (DECISIONS N20). A blueprint states:
+**Each part, before any code.** A part is one small unit: a module, a component, a function family, a script, a service or a workflow. Before it is written, it gets a blueprint, and the blueprint is reviewed and merged first. A blueprint is one Markdown file at `plan/blueprints/<part>.md`, where `<part>` is the part's own name in lower case with hyphens, for example `plan/blueprints/review-service.md`. Until `plan/design/` exists, a blueprint may only cover tooling, and it says so in its first line. This applies to all code, tooling included (DECISIONS N20). A blueprint states:
 
 - What the part is for, in one sentence, and what it is not for.
 - Every file it adds and why that file exists.
@@ -86,11 +86,11 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 
 **The competing attempt.** For parts that matter most, a second implementer writes the same blueprint independently. The two are compared, and the better one is kept, or the best of both.
 
-**The record.** The blueprint stays beside the code as the reason the code is the way it is. When the code changes, the blueprint changes with it.
+**The record.** The blueprint stays in the repository as the reason the code is the way it is. When the code changes, the blueprint changes with it.
 
 ## 7. Review stages
 
-Every piece of work passes these in order. Each stage is a different agent.
+Every piece of work passes these in order. Each stage is a different agent. Stages 1 and 4 apply to code, since only code has a blueprint.
 
 1. **Blueprint review.** The blueprint of section 6, before code.
 2. **Self-check.** The implementer runs the checks and shows the output.

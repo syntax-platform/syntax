@@ -1,6 +1,6 @@
 # The plan for the rebuild
 
-Syntax is being rebuilt on this branch (`next`), starting from the original app. This folder holds the plan. The order to read it in is given once, in the root [AGENTS.md](../AGENTS.md).
+Syntax is being rebuilt on this branch (`next`), starting from the original app. This folder holds the plan. The order to read it in is in the root [AGENTS.md](../AGENTS.md).
 
 | File | What it holds |
 |---|---|
@@ -12,6 +12,7 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
 | `research/` | Research reports that are safe to publish. Added during the Understand milestone. |
 | `design/` | The design. Added during the Design milestone. |
+| `blueprints/` | The reviewed plan for each small part of the code, one file per part. Added with the first code. |
 
 ## The order of work
 
@@ -19,7 +20,7 @@ Understand, design, prove, build. No product code is written until the design is
 
 ## What is on this branch
 
-`next` starts at the tag `baseline-original` (commit `eb8d860`): the original app with the math course, the lesson player, the graph system, the drawing workspace, video walkthroughs and Sema. Its source folders are unchanged and stay that way, because every comparison is made against them. The root `README.md` and `ARCHITECTURE.md` still describe that original. The root `AGENTS.md` now describes the rebuild; the original's is at `git show baseline-original:AGENTS.md`.
+`next` starts at the tag `baseline-original` (commit `eb8d860`): the original app with the math course, the lesson player, the graph system, the drawing workspace, video walkthroughs and Sema. Its source is unchanged and stays that way, because every comparison is made against it. The exact list is in the root `AGENTS.md`. The root `README.md` and `ARCHITECTURE.md` still describe that original. The root `AGENTS.md` now describes the rebuild; the original's is at `git show baseline-original:AGENTS.md`.
 
 `main` still holds the abandoned extension-system work and is what the live sites deploy from. It is left alone until `next` is ready to replace it.
 
