@@ -26,7 +26,7 @@ Understand, design, prove, build, with the proof started early: one real lesson 
 
 ## What stays out of the repo
 
-- The owner's private reference captures of another product. They guide layout, hierarchy, spacing and states. Nothing from them is copied.
+- The owner's private reference captures of another product. They guide layout, hierarchy, spacing and states. The captures themselves never enter the repository. What may be used from the private study of that product is in DECISIONS N32.
 - Raw copies of the owner's messages.
 - Working notes and scratch files of research agents.
 

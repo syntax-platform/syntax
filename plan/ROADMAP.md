@@ -44,7 +44,7 @@ Know the ground before designing. Four subjects: the original app, why the earli
 Budget: 6 days of running and about 100 agent runs, from 2026-12-04.
 
 Check:
-- The private reference study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11). Its UI standard and its code-structure standard are written first (DECISIONS N31).
+- The private product study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11). Its UI standard and its code-structure standard are written first (DECISIONS N31), with its code origin list, which says how each piece of its own code was written (DECISIONS N32).
 - A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
 - Every research question in the queue has a report with sources. Where a decision rests on a report, a second agent has re-checked the claims it rests on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
@@ -74,7 +74,7 @@ What a learner sees and does, and what an author sees and does, before any syste
 Budget: set when M2 starts, in days of running and agent runs, and written here.
 
 Check:
-- Every chosen screen of a kind the reference study's UI standard covers was judged against it, principle by principle, and the record says where it matches, where it exceeds and where it falls short (DECISIONS N31). Screens of a kind the standard could not see are listed, with what they were judged against instead (DECISIONS N15).
+- Every chosen screen of a kind the product study's UI standard covers was judged against it, principle by principle, and the record says where it matches, where it exceeds and where it falls short (DECISIONS N31). Screens of a kind the standard could not see are listed, with what they were judged against instead (DECISIONS N15).
 - For each main screen and flow there are at least five alternative designs. The owner was sent two or three of them as working versions with real content, each labelled with what is finished and what is not, before any council sat. Any reaction is recorded.
 - The main lesson screen went before a full council. The other screens had five seats each. No decision had more than two rounds (see [PROCESS.md](PROCESS.md), sections 3 and 4). Each choice is recorded with the reason.
 - The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen, beside the reference build.
@@ -88,7 +88,7 @@ The system underneath the experience: how extensions are written, loaded, isolat
 Budget: set when M3 starts, in days of running and agent runs, and written here.
 
 Check:
-- The council judged each family of sketches for the shape of the codebase against the reference study's code-structure standard, and the record says where the chosen one matches, where it exceeds and where it falls short (DECISIONS N31).
+- The council judged each family of sketches for the shape of the codebase against the product study's code-structure standard, and the record says where the chosen one matches, where it exceeds and where it falls short (DECISIONS N31).
 - Each major decision has competing plans from independent designers: about fifty one-page sketches for the shape of the codebase, five to twelve for the others. The best three families for the codebase shape were each tried on the real lesson, as in T1, and the council judged those results.
 - Decisions that are costly to undo went before a full council; the others had five seats. No decision had more than two rounds. Serious findings, each showing its case, were fixed or shown wrong by experiment. What remained is written down as accepted, with the reason.
 - Each decision records how many things an author must learn, before and after its council.

@@ -36,6 +36,8 @@ Why: the state must live with the code so any session can pick it up. The origin
 
 ## N5. Private material stays out of the repo (2026-12-04)
 
+Refined by N32, which says what may be used from the private product study. The captures themselves still enter no repository.
+
 The owner's private reference captures, raw copies of the owner's messages, and agents' working notes stay in a planning folder outside the repository. The reference captures guide layout, hierarchy, spacing and states only. Code, styles, artwork, wording and branding are our own.
 
 Why: the repository is public, and the owner asked that private study material stay out of public repositories.
@@ -78,6 +80,8 @@ Why: the owner asked for this work and set its priority: "in the hours ahead whe
 
 ## N10. The rebuild ships only our own work or openly licensed work (2026-12-05)
 
+Refined by N32, which says when code written in the private product study counts as our own.
+
 Nothing of third-party or unknown origin is carried into the new system: not fonts, sounds, images, animation files, catalogue data or lesson content. Each asset and each piece of content in the original is audited. It is kept only if it is shown to be our own work or under a licence that lets an open project ship it. Everything else is replaced by our own work or dropped.
 
 Why: the goal says "Everything we ship is our own work". A first look at the original found material that appears to come from another product: three font families that look commercial, a course catalogue whose own comments call it "captured", 242 catalogue images with another site's file names, lesson text for the Thinking in Code course described in its comments as captured, and animation and sound files of unknown origin. The repository is public and has no licence file.
@@ -88,9 +92,9 @@ Not done here: the material is already in the public repository's history. Chang
 
 Rejected: carrying the material forward and replacing it later (it would be built on and shipped in the meantime); deciding asset by asset as each comes up (things would slip through without an audit).
 
-## N11. A private reference study, kept apart from Syntax (2026-12-05)
+## N11. A private product study, kept apart from Syntax (2026-12-05)
 
-Refined by N31: the study is also the quality bar for the screens and for how the code is organised. Its own agents may look at its rebuilt lessons with the seeing tool. Who reads what in the study is otherwise unchanged until the decision N31 points to.
+Refined by N31: the study is also the quality bar for the screens and for how the code is organised. Its own agents may look at its rebuilt lessons with the seeing tool. Who reads what in the study is otherwise unchanged until the decision N31 points to. That decision is N32: things from the study are taken into Syntax, and agents designing Syntax may read a piece of its code once that piece has passed its origin check.
 
 A separate private repository holds a comparative study of how one leading learning product builds its lessons. Its purpose is understanding: how a lesson is put together, how a problem behaves, how the pieces fit, and what makes the result good. The study rebuilds a readable model of that product's lesson runtime in order to understand it.
 
@@ -101,6 +105,8 @@ Why: the owner asked for it and set its nature: "it's comparative analysis, not 
 Rejected: doing this analysis inside the Syntax repository or planning folder (too easy for material to leak into the product); skipping it and working from screenshots alone (screenshots show the surface, not how lessons are structured).
 
 ## N12. The codebase is written fresh; the original is the example (2026-12-05)
+
+Refined by N32: a piece of the private product study's own code may be the first draft of a part, under conditions.
 
 The new codebase is written from scratch, with every part planned first (N18) and its libraries chosen fresh from current research. The original app, its history, and everything the owner said while shaping it are the example of what is wanted and how it was adjusted over time. Behaviour and tuning the owner likes are carried forward deliberately: each is written down, protected by a check that compares against the original, and then rebuilt or moved into the new structure. The original's code is not a base to patch.
 
@@ -204,7 +210,7 @@ Rejected: keeping the original app's instruction file (it describes the example,
 
 ## N22. The owner sees it first, and the depth is spent on running things (2026-12-05)
 
-Refined by N26: a look counts only if it could see.
+Refined by N26: a look counts only if it could see. Refined by N32: a piece of the private product study's own code may be the first draft of kept code, which a trial's code may not.
 
 The method keeps its depth and changes where the depth goes. This refines N3, N7, N9, N18 and N20, and each of those now points here. The changes, all written out in PROCESS.md:
 
@@ -264,7 +270,7 @@ Rejected: a one-word ping once per run (it misses an outage that starts mid-run,
 
 ## N26. A look counts only if it could see (2026-12-05)
 
-Refined by N31: the seeing tool may now be used on screenshots of the study's own rebuilt lessons. The owner's raw captures stay closed to it.
+Refined by N31: the seeing tool may now be used on screenshots of the study's own rebuilt lessons. The owner's raw captures stay closed to it. N32 says which agents may do so.
 
 A judgement of how something looks is evidence only when it names the pictures and was made with a tool that proved, in that same call, that it could see. A measurement is evidence only for what it measures. This binds everyone who makes such a claim. It refines N22, which put an evaluator's comparison and the orchestrator's own look ahead of every send. PROCESS.md section 7 states the rule, AGENTS.md and the `review-a-change` skill point to it, and milestone S gains a check to match: an agent that did not build Sema, and that can see it, judges it ready.
 
@@ -274,7 +280,7 @@ What changed: a small tool sends pictures and one question to the model in a way
 
 Where the tool lives: today it is one script in the planning folder, `tools/see.py`. That is a gap, not an exemption. It is kept code that the method depends on, so N20 covers it, and a session on another machine cannot pick it up from the repository. It comes into the repository in its own pull request, with its blueprint, as a leaf part (N22). Until that is merged, the copy in the planning folder is the one in use.
 
-The owner's private captures: the goal says they guide layout, hierarchy, spacing and states. Council seat 13 judges against them, and research question A5 compares the original's screens with them. Today no agent can see them. Opened as a file a capture arrives as nothing, and the captures are not sent through the tool. The tool was written in a morning for our own screenshots, and widening what is done with the owner's private material is the owner's call, not an agent's. The decision that applies is N5: private material stays private and out of this repository. So until the service passes pictures to agents, or the owner says the tool may be used on the captures, seat 13 and A5 rest on written material only: the notes kept with the captures, and the written findings of the reference study (N11). A critic in that seat says in its verdict that it saw no capture. A description of how a capture looks that was written before 2026-12-05 is treated as unchecked, because its writer may not have seen it either. This is listed for the owner in STATE.md, with the fault itself.
+The owner's private captures: the goal says they guide layout, hierarchy, spacing and states. Council seat 13 judges against them, and research question A5 compares the original's screens with them. Today no agent can see them. Opened as a file a capture arrives as nothing, and the captures are not sent through the tool. The tool was written in a morning for our own screenshots, and widening what is done with the owner's private material is the owner's call, not an agent's. The decision that applies is N5: private material stays private and out of this repository. So until the service passes pictures to agents, or the owner says the tool may be used on the captures, seat 13 and A5 rest on written material only: the notes kept with the captures, and the written findings of the product study (N11). A critic in that seat says in its verdict that it saw no capture. A description of how a capture looks that was written before 2026-12-05 is treated as unchecked, because its writer may not have seen it either. This is listed for the owner in STATE.md, with the fault itself.
 
 Rejected: trusting measurements alone (they passed while the face got worse); a tool tested once (the fault is silent, so it could come back unnoticed); waiting for the service to be fixed before judging anything by sight (the owner has been told, and work does not wait on it); sending the owner's private captures through the tool on an agent's own authority (seat 13 could then see, but it widens what is done with private material, and that is the owner's to allow); leaving the tool outside the repository for good (the method would rest on code that no review has read).
 
@@ -358,7 +364,7 @@ Stop sign 10. As it was written: "The next thing the owner will open has no agen
 - Sign 10 now reads: "The next thing the owner will open has no agent working on it, or the research the next trial or design depends on has none." It is checked by looking at what is running. It does not turn on what counts as tooling.
 - Section 1 gains a floor: while research that the next trial or design depends on is outstanding, at least one of the three slots is on it.
 
-By the new wording the sign was hit for more than eight hours, from about 05:00 on 2026-12-05, when the reference study's first stage ended, until about 13:30, when the first slot to come free went to the study of how outside code is loaded in a browser.
+By the new wording the sign was hit for more than eight hours, from about 05:00 on 2026-12-05, when the product study's first stage ended, until about 13:30, when the first slot to come free went to the study of how outside code is loaded in a browser.
 
 What the owner was sent. The same hour, in the conversation: the progress as a plain table, with what is done, what has not started, and how the day was spent. No link went with it, because nothing new was ready to open. That departs from section 10, which asks for a link and not a report, and N28 did the same that morning. The cure is the one N22 names: a thing to open. The next one is the first shape of the lesson trial, once its fixes have been looked at.
 
@@ -369,7 +375,7 @@ The one thing that changes is the approach:
 - **The orchestrator writes no tooling, and does no analysis that an agent can be briefed to do.** It writes a brief, gives it to one agent, and judges what comes back. Reading every report, checking the claims a decision rests on, and the synthesis stay its own (N6, and PROCESS.md section 1). This is the goal's "you orchestrate and judge", applied.
 - **One agent owns the review system to the end.** Tooling holds at most that one slot.
 - **Research always holds at least one slot**, while any that the next trial or design depends on is outstanding (the floor above). So at most two slots are on things already built and on tooling together.
-- **The order of that research.** First, how outside code is loaded in a browser: the next trial, the lesson loaded as an extension, cannot start without it (ROADMAP.md, T1), and PROCESS.md section 1 puts what the next trial depends on first. Then the reference study's two standards and its list of its own rebuilt code (N31). Then how the leading extension systems are built (Obsidian, VS Code, the Minecraft mod loaders), what makes a UI excellent, and the original's screens against the study's UI standard. The evaluators that a thing already built is waiting on (the second Sema evaluation, the second lesson shape's) take the other slots, because the owner opens those. The third shape of the lesson trial waits behind this research.
+- **The order of that research.** First, how outside code is loaded in a browser: the next trial, the lesson loaded as an extension, cannot start without it (ROADMAP.md, T1), and PROCESS.md section 1 puts what the next trial depends on first. Then the product study's two standards and its list of its own rebuilt code (N31). Then how the leading extension systems are built (Obsidian, VS Code, the Minecraft mod loaders), what makes a UI excellent, and the original's screens against the study's UI standard. The evaluators that a thing already built is waiting on (the second Sema evaluation, the second lesson shape's) take the other slots, because the owner opens those. The third shape of the lesson trial waits behind this research.
 - **Nothing of the UI or the extension system is built yet.** The owner's order is foundation and research first. The roadmap already has it that way: M2 and M3 design them, with their competing plans and councils, before M4 plans the build.
 - **Progress is reported as a table of milestones**, whenever the owner asks and in STATE.md, with what has not started said as plainly as what is done.
 
@@ -377,9 +383,11 @@ The fact against, stated so it is not lost: three agents run at once, and the th
 
 Rejected: finishing the review system by the orchestrator's own hand first (it is what the owner said to stop); dropping the review system (the owner asked for more of it the same hour); starting to build the UI or the extension system to show progress (the owner said not to, and four earlier attempts began that way); giving research only the slots that happen to come free (with the trial, Sema and the review system holding three, it would have none).
 
-## N31. The reference study is the quality bar for the screens and for the code's organisation (2026-12-05)
+## N31. The product study is the quality bar for the screens and for the code's organisation (2026-12-05)
 
-What the owner said of the private reference study (N11), in a spoken message: "It has good UI and good code structure." "It's already perfect, so that's what the quality would be up to match and exceed every time". They called it something "we look at".
+Refined by N32, which decides what is taken from the study and who may read it.
+
+What the owner said of the private product study (N11), in a spoken message: "It has good UI and good code structure." "It's already perfect, so that's what the quality would be up to match and exceed every time". They called it something "we look at".
 
 The decision. The study is the bar for two things: how Syntax's screens look and behave, and how its code is organised. Syntax matches the bar and then exceeds it.
 
@@ -402,3 +410,84 @@ The seeing tool, as it is today. It refuses, before anything is sent, any pictur
 The facts against. Today the bar is a name and not a document: the study is at the first of seven stages and has written neither standard. Until both exist, seat 13 and seat 6 rest on what there is, and say so. A UI standard written before the study's own stage on the player and screens may be thin, and it must say what it could not see or measure. And a rebuilt lesson shows how the studied product behaves in the study's viewer, which is evidence about that product only as far as the study's copy of its behaviour is faithful.
 
 Rejected: a bar that is only praise (the owner said to exceed it); sending the raw captures through the tool as well (still the owner's to allow); letting agents that design Syntax look at the study's rebuilt lessons under this decision (N11 keeps them to the findings, and changing that belongs with the decision on what is taken); deciding in this same record what may be copied (it changes the rule files and deserves its own review).
+
+## N32. What is taken from the product study, and what never is (2026-12-05)
+
+Refines N5, N10, N11, N12, N22, N26 and N31.
+
+Two names change with this decision. "The reference study" (N11, N31) is "the product study" in every file from now, because the old name was one word away from "the reference build", which is a different thing. The file in which the study records where its own code came from is "the code origin list".
+
+What the owner said. The orchestrator had told the owner that nothing from the private product study would be copied (N31 has how that happened). The owner: "NO, i meant, no, stuff WILL be copied". That morning the owner had set the study up as "comparative analysis, not something we're going to take" (N11). The newer words replace those. Of the study's rebuilt code the owner had said, the same hour: "It's good. It has good UI and good code structure." The goal's sentence is not replaced, and this decision is read under it: "Everything we ship is our own work, and private material never enters a repo."
+
+The decision is three lists, and the checks the first two wait behind.
+
+**Taken.** Whatever the study finds about how the studied product is designed and built:
+
+- how a screen is laid out: its hierarchy, spacing and sizes, and every state of every control, with the measured values;
+- how it moves: what moves, for how long, and with what easing;
+- how a lesson is put together and paced;
+- how the code is organised: the parts, the boundaries between them, what an author touches, and the shape of the messages between a lesson and its player.
+
+These are used directly, and a measured value may be used as it is: a spacing step, a size, a duration, an easing. What is taken is the structure and the numbers. What is not taken is the product's own expression of them: its names for messages, fields, classes and tokens, its interface wording, and any reproduction of one of its files rule for rule or field for field. A message in Syntax is designed for Syntax, under Syntax's names, and may carry the same information. A stylesheet in Syntax is written for Syntax's own components and may use the same numbers.
+
+How a design gets them. From the study's written findings, and from nowhere else: its two standards (N31), and the earlier findings that N11 already lets agents of Syntax read. Each of those files marks every name and every piece of wording that is the product's as theirs. A study agent that did not write the file checks the marking against the capture and says so in the file's first lines. A design may cite a file only after that. A name marked as theirs is never used in Syntax.
+
+**Read, and taken, after a check: the study's own code.** The study's rebuilt lesson runtime and viewer were written by our agents, with the product's shipped code open. The study keeps a code origin list, a file in its findings folder with one entry for each piece of that code. A piece passes its origin check when two things hold:
+
+1. Its entry says how the piece was written: from behaviour seen on the page and in recorded messages, or from an idea in the product's code set down in a different shape. A piece whose structure follows the product's own file function by function is not ours, however it was tidied, renamed or translated.
+2. A study agent that did not write the piece has compared it with the product's own file for the same job, with that file open, and has added to the entry what it compared and what it found. It confirms two things: that the structure of the piece is not the structure of that file, and that no name, wording or field layout of the product remains in the piece. Only a study agent can do this, because only the study's agents open the capture. An agent of Syntax cannot make this check and does not sign it.
+
+Before a piece has passed, no agent of Syntax reads it. After, two things are allowed:
+
+- An agent of Syntax whose brief names the piece may read it.
+- The piece may be the first draft of kept code, when the part's blueprint says so. The blueprint gives the study's commit, the path of the entry, and the thread of the agent that checked it, so that someone with access to the study can confirm all three. The code then passes the same line review as any other (PROCESS.md, section 6). Coming from the study is a source, not a pass: each line is still shown to be needed and to be the simplest way to write it.
+
+A piece that does not pass is written fresh from the standards.
+
+What the automatic review can check. It cannot open the study. So it checks only that a blueprint which says it takes a piece gives those three things, and it says that this is all it checked. It cannot catch a piece that is not declared, and it cannot tell a name of the product from a name of Syntax's. Two guards stand in for it. Only a piece that has passed is ever given to an agent of Syntax. And before a blueprint that cites the study is merged, a study agent compares the blueprint's names and wording with the product's, as the study has recorded them, and the pull request says which agent did and what it found.
+
+How this sits with code written fresh. N12 says the codebase is written from scratch, and N22 that nothing is copied from a trial branch into kept code. A study piece is a third case, and not because its code is better. It was written by agents in hours, as a trial's is, and no reviewer has judged it. The owner called it good, and the owner is not a developer and says so. So a study piece gets no credit for quality. It is read line by line against its blueprint. For a part that others build on it counts as one of the two competing attempts, the other is written from the blueprint alone by an implementer who has not read the piece, and the simpler one that passes the same checks is kept. The reason for the third case is the owner's direction, and one fact. An agent that designs Syntax to this bar has to read how the bar is built, and what it has read it will write. So the origin check is needed for reading alone. Once a piece has passed it, a rule against using that piece as a first draft would add a rule and remove no risk.
+
+**Never taken.** The other company's own material: its code and stylesheets as they shipped, in any form; its text, which means its lesson text and its interface wording; its pictures, artwork, sounds and fonts; its name and branding. The raw capture and account data enter no repository (N5, N11). Syntax keeps its own name, wording, artwork, sounds, typeface and colours.
+
+Who sees what. The raw capture is opened only by the study's own agents. No earlier decision says so in those words, so this one does. Agents of Syntax do not run the study's viewer, because it shows captured lessons. They are given pictures of it, taken by a study agent and kept beside the study's checkout, in no repository, and they look at those with the seeing tool, as the study's own agents do under N31. This departs from N26 in the same way N31 does, for more agents: a picture of a rebuilt lesson shows a captured lesson's words and figures. Of the study's findings folder, agents of Syntax read what N11 already allowed, and each standard once it has been checked.
+
+What may be taken is not what must be. How far Syntax's look follows the study is decided screen by screen in M2, where the owner is sent working versions to react to. Two rules already bound it: nothing the owner tuned may get worse (N13), and which reference governs which screen is still open (N15). The bar is to exceed the studied product, not to reproduce it (N31).
+
+When each part comes into use. On merge, this decision changes what the rule files say, and it changes nothing that any agent may do. Every permission above waits for three things: the two standards, written and checked; the code origin list; and a review of this decision by five seats with those in front of them. The seats: the owner's requirements, what a public repository may hold, simplicity, the maintainer a year from now, and a sceptic. Until then agents of Syntax read what N11 allowed and no more, no agent of Syntax is given a standard, and no design cites a measured value from the study.
+
+What changes with this decision, in the same pull request:
+
+- `AGENTS.md`: section 6 of "What we never compromise on", the third of "The four ways to hurt the project", and a new entry under "Terminology".
+- `REVIEW.md`: what is Important about outside material, and a new line for a blueprint that takes or cites the study without saying where its check can be found.
+- `plan/VISION.md`: the line "Not a copy".
+- `plan/README.md`: what is said of the owner's captures.
+- `plan/PROCESS.md`, section 6: a blueprint states what it takes from the study, "Writing" says a study piece may be the first draft, and "The competing attempt" says what the other attempt is then written from.
+- `plan/ROADMAP.md`: M1's check on the study names the code origin list.
+- Every file: the two names above.
+
+Why the line is drawn here. What is learned by studying a product, how it is laid out, how it moves, how its code is organised, is ours to use. A file the other company made is not ours to publish, and this repository is public. The owner's own goal rules that out, and N10's audit exists to remove such files from the original. The owner said "stuff" and did not say how far. This line takes everything that makes the studied product good and leaves out only what is not ours to publish.
+
+What the owner was sent. At about 12:40 Eastern, the same hour: the three lists in plain words; that Syntax's designers and builders may read the study's code and its viewer; the one line kept and the reason; that the newer words are read as replacing the morning's and not the goal's; and the first fact below. That message did not say that looking at the viewer sends pictures of it through the seeing tool. The owner had been told of that route at about 12:20, for the study's own agents (N31). At 14:29 Eastern, before this decision was merged, the owner was told two more things in one message. First, that agents designing Syntax's screens will look at pictures of the rebuilt lessons, taken by the study's agent and sent through the same seeing tool to the same service, with the raw capture closed to it, and that one word from the owner stops it. Second, that an agent of Syntax reads a piece of the rebuilt code only after its origin check, which is tighter than the 12:40 message said. Both were told, not asked. STATE.md lists them for the owner.
+
+How this was reviewed. By the automatic review of its pull request, twice, and by no council. N31 called this the costliest part to get wrong, and PROCESS.md section 3 gives a decision five seats. They have not sat, because until the standards and the code origin list exist there is only wording to judge, and N22 moved the depth of review off wording and onto real things. That is why nothing above comes into use before they sit. An earlier wording of this paragraph said that the part which can do harm had not come into use. The second automatic review showed that to be false: that wording let agents of Syntax read unchecked code from the day of the merge.
+
+The facts against:
+
+- "Ours" is not yet shown for any piece. The study's code was written by agents that had the product's shipped code open. So no piece is read or moved until the code origin list exists and the entry for that piece has been checked.
+- The second check is made by another agent of the same study, under the same instructions. It is a second look, not an outside one. The same is true of the check on a blueprint's names.
+- The owner did not say "code". "Stuff" is read as including it, because the owner had called that code good the same hour, was told at about 12:40 that it may move, and has not objected. If that reading is wrong, the middle list goes and nothing else changes.
+- The owner may have meant more than this line allows: the product's own lessons, or its artwork. If so, that is the owner's to say, and the answer turns on what a public repository may hold, not on this decision. STATE.md lists it for the owner.
+- A look built from another product's spacing, sizes and motion will resemble it. `AGENTS.md` and `plan/VISION.md` both say "in our own style". This decision does not settle how close is too close. M2 does, with the owner looking. A stylesheet that uses the same numbers for every state of every control may also come close to reproducing one rule for rule. No case exists yet, and the five seats are asked it.
+- A piece moved from the study was not written from its blueprint. The line review and the competing attempt are the guards, and neither has yet been run on a single line of product code.
+
+Rejected:
+
+- Findings only, as before. The owner said the opposite, and corrected the orchestrator for writing it.
+- Taking everything, the product's own files included. The repository is public, and the goal and N10 forbid it.
+- Moving the study's code in bulk as a base to build on. N12: no base to patch, and every earlier attempt that started on a base failed.
+- Treating the study's code exactly as trial code: read by Syntax's agents, never moved. The second automatic review put this forward as the simpler version. It deletes the first-draft rule and keeps the risk, which comes from reading a piece and not from moving it. So the origin check would still be needed, and with the check in place a rule against moving buys nothing. It would also give the owner less than "stuff WILL be copied" for a second time.
+- Letting Syntax's agents read the study's code before it is checked. This was an earlier wording of this decision. What an agent has read it will write, and no reviewer of Syntax could tell.
+- Letting code move while keeping Syntax's agents to the findings. They would review code they may not read.
+- A clearance signed by an agent of Syntax. It cannot open the product's file, so it could only confirm that an entry describes its piece.
+- Deciding per piece with no written list. N10 rejected the same for the original's assets: things slip through.
