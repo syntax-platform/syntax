@@ -12,7 +12,7 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
 | `research/` | Research reports that are safe to publish. Added during the Understand milestone. |
 | `design/` | The design. Added during the Design milestone. |
-| `blueprints/` | The reviewed plan for each small part of the code, one file per part. Added with the first code. |
+| `blueprints/` | The reviewed plan for each small part of the code, one file per part. Added with the first blueprint, before any code. |
 
 ## The order of work
 

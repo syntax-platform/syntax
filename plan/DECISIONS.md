@@ -186,5 +186,7 @@ The file is modelled on how the T3 Code repository writes its own, in order and 
 
 Why: the owner asked for project skills and for the instruction file to be as good as that repository's. The first automatic reviews showed what happens otherwise: the same lists were kept in three places and had already drifted apart.
 
+One of the original's skills, `syntax-release-and-pr`, is removed from this branch. It told an agent how to trigger a release to the live sites, which is one of the things an agent here must never do, and agent tools offer a skill whenever its description matches. The original's other skills stay as part of the example.
+
 Rejected: keeping the original app's instruction file (it describes the example, not the rebuild); skills that restate the rules (they drift); a long instruction file (agents read it on every task, so every line costs).
 

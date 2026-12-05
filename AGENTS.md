@@ -2,7 +2,7 @@
 
 Syntax is an open learning platform. A lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you exactly why. Courses are made from excellent ready-made pieces, so a teacher, a student or a small AI can make one that looks and works like the best.
 
-This branch, `next`, is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants. The new code has not been started.
+This branch, `next`, is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants.
 
 Read these in this order before you do anything else: [plan/VISION.md](plan/VISION.md) for what we are building, [plan/STATE.md](plan/STATE.md) for what is happening now, and [plan/PROCESS.md](plan/PROCESS.md) for how work is done.
 
@@ -42,11 +42,11 @@ The owner is not a developer, and has said so. They dictate by voice, so read th
 
 > "It's about us being on the same page, with you interpreting and outputting something that I will like and be happy with. That is the ultimate goal, not just satisfying the criteria of everything I've said."
 
-So: understand what the owner is after, decide as a senior engineer and designer would, and show a real thing they can open. Do not ask them technical questions. Do not agree with a doubt before checking the facts. Usage is unlimited, so depth is never cut to save effort.
+So: understand what the owner is after, decide as a senior engineer and designer would, and show a real thing they can open. When choices compete, rank them by what it can do, then how reliably it works, then how simple it is, then how easy it is to extend. Do not ask them technical questions. Do not agree with a doubt before checking the facts. Usage is unlimited, so depth is never cut to save effort.
 
 ## Terminology
 
-- **you** is the agent reading this file. **The owner** is the person who owns Syntax and judges the result. **We** is everyone building it.
+- **you** is the agent reading this file. **The owner** is the person who owns Syntax and judges the result. **We** is everyone working on the rebuild.
 - **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
 - **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
 - **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
@@ -55,9 +55,9 @@ So: understand what the owner is after, decide as a senior engineer and designer
 
 ## The four ways to hurt the project
 
-1. **Editing the original.** `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, plus the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), are the reference that every comparison is made against. Change one file and the comparison proves nothing. Read them. Never edit them, and never build new code on top of them.
-2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`.
-3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private reference captures and the private study repository never enter this repository in any form. Only written findings, in our own words, inform the design.
+1. **Editing the original.** These are the reference that every comparison is made against: `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), and its own `.github/`, `.gitignore`, `.env.example`, `.coderabbit.yaml`, `README.md`, `ARCHITECTURE.md` and `COURSE_PLAN.md`. Change one file and the comparison proves nothing. Read them. Never edit them, and never build new code on top of them. New files go in new folders at the root, each named in its blueprint.
+2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`. The original's skill that explained how to release was removed from this branch for that reason.
+3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private study repository, only written findings in our own words inform the design.
 4. **Writing code before its blueprint is merged.** This covers all code: product code, scripts, services and workflows. Code with no blueprint has no reason anyone can check. It will be sent back.
 
 ## How work is done here
@@ -101,7 +101,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 
 - Small pull requests into `next`. Never commit to `next` directly.
 - Titles follow the conventional form in plain language: `docs(plan): record why the lesson player is one component`.
-- The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work.
+- The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work. The template GitHub offers is the original's and asks for less. Add the rest.
 - Anything a person sees needs before and after images. Motion needs a short recording. Upload them to the pull request. Never commit them.
 - Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason.
 - One problem per pull request.
@@ -124,9 +124,9 @@ There is no test suite and no linter yet. They arrive with the first build miles
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
 | `src/mpm2d/` | The original math course: the lesson player, the page types, the grader, the graphs (`graph/`), the drawing space (`pen/`), Sema (`mascot/`), the video walkthroughs (`walkthrough/`) and the lessons themselves (`data/`). Most of what the owner tuned is here. |
 | `src/lessons/`, `src/interactives/` | The original's second lesson player and its grid puzzles. The content is on the drop list. The way the puzzle reports its result to the player is worth understanding. |
-| `src/shell/`, `src/ui/`, `src/core/`, `src/courses/`, `src/stages/` | The original's app shell and screens. Remade, not kept. |
-| `src/contracts/`, `src/packages/`, parts of `src/core/` and `src/ui/` | An earlier plugin layer that the owner rejected. Dropped. |
-| `README.md`, `ARCHITECTURE.md`, `.agents/skills/` | Written for the original. They describe the example, not the rebuild. The original's own version of this file is at `git show baseline-original:AGENTS.md`. |
+| `src/app/`, `src/shell/`, `src/ui/`, `src/core/`, `src/courses/`, `src/stages/`, `src/services/`, `src/settings/`, `src/you/`, `src/reports/` | The original's app shell, screens and stores. Remade, not kept. Some files in `src/core/` and `src/ui/` belong to the next row. |
+| `src/contracts/`, `src/packages/`, and in `src/core/` and `src/ui/` the package, registry, sandbox, community, theme-pack, plugin and hub files | An earlier plugin layer that the owner rejected. Dropped. The full keep, remake, drop list is decision N14's and will be in `plan/design/`. |
+| `README.md`, `ARCHITECTURE.md`, `COURSE_PLAN.md`, `.agents/skills/` | Written for the original. They describe the example, not the rebuild. Do not follow them for work on the rebuild. The original's own version of this file is at `git show baseline-original:AGENTS.md`. |
 
 ### What to read before working in an area
 
@@ -143,13 +143,12 @@ There is no test suite and no linter yet. They arrive with the first build miles
 
 ## Taste
 
-- Delete before you add. The best change removes an idea.
+- The best change removes an idea.
 - One way to do each thing. A second way needs a reason that is written down.
 - Names are chosen, not accepted. If a name needs a comment to explain it, it is the wrong name.
 - Decide what the person sees before designing what is underneath.
 - A message tells the person what happened and what to do next, in words they would use themselves.
 - Nothing may look generated or unfinished: icons, motion, spacing, wording.
 - Small pieces that can each be made perfect, not large ones that are roughly right.
-- Rank every choice by what it can do, then how reliably it works, then how simple it is, then how easy it is to extend.
-- Show the owner a real thing to open, never a toy and never a document alone.
+- Never show the owner a toy, or a document alone.
 - If a rule here fights the task in front of you, say so plainly and record the decision before you break it.

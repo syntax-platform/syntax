@@ -41,7 +41,7 @@ The seats:
 10. Compatibility across versions and between extensions.
 11. Performance on a mid-range phone.
 12. Accessibility: keyboard, screen reader, reduced motion.
-13. UI craft, judged against the written findings of the reference study.
+13. UI craft, judged against the owner's private captures and the written findings of the reference study.
 14. Teaching quality: does this produce lessons that actually teach.
 15. Testing: can every part be checked automatically.
 16. Naming: is every name clear, short and hard to confuse.
@@ -101,7 +101,7 @@ Every piece of work passes these in order. Each stage is a different agent. Stag
 
 Findings are fixed or answered in writing. Then the stage runs again.
 
-On top of these, every pull request into `next` is reviewed automatically when it is opened and whenever it is pushed to, so no change goes unread even if a stage is missed.
+On top of these, every pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, so no change goes unread even if a stage is missed. Once the review service is merged this happens by itself. STATE.md says how it is done until then.
 
 ## 8. The two tracks
 

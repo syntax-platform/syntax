@@ -5,14 +5,11 @@ description: Put an idea, design or blueprint before a council of independent cr
 
 # Council
 
-A council is about twenty independent critics judging one thing. Each has a seat and attacks from that seat only. No critic sees another's verdict.
-
-The seats, the form each critic returns, and how the verdicts are weighed are in `plan/PROCESS.md`, sections 3 and 4. Read them there. They are kept in one place so they cannot drift.
+The seats, the form each critic returns, how verdicts are weighed, and when to stop are in `plan/PROCESS.md`, sections 3 and 4. Read them there. They are kept in one place so they cannot drift.
 
 ## Running one
 
-- Give every critic the same material and exactly one seat from that list.
-- At most three agents run at once, critics included.
-- Tally the verdicts, then read every serious problem. One critic with evidence outweighs twenty verdicts without any.
-- Revise, then put the revision before fresh critics who have not seen it. Repeat until a full round finds nothing serious.
+- Give every critic the same material and exactly one seat from that list. No critic sees another's verdict.
+- Tally the verdicts, then read every serious problem.
+- Revise, then put the revision before fresh critics who have not seen it.
 - Record the outcome in `plan/DECISIONS.md`, including problems that were accepted and why.

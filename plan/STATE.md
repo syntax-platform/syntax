@@ -60,4 +60,4 @@ Every pull request into `next` is reviewed before it is merged, against `REVIEW.
 - 2026-12-04: the owner ended the earlier attempts and asked for a rebuild from the original. `next` was created, the fourth attempt was removed, and research began.
 - 2026-12-04, evening: about forty agents were started at once. The server restarted twice and every agent stopped. The count was cut to seven, then usage limits stopped those too.
 - 2026-12-05: the owner set the count at three. Research restarted from the agents' saved notes.
-- 2026-12-05: the vision, the rule that every line is planned and reviewed, and the instruction file for agents were written. The first two automatic reviews ran on that pull request and returned 23 and then 19 findings, all of which held. The review service was taken out to be redone with a blueprint.
+- 2026-12-05: the vision, the rule that every line is planned and reviewed, and the instruction file for agents were written. The first three reviews by the new reviewer, each started by hand, ran on that pull request and returned 23, 19 and 12 findings, all of which held. The review service was taken out to be redone with a blueprint.

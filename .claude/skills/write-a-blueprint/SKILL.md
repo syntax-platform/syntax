@@ -1,6 +1,6 @@
 ---
 name: write-a-blueprint
-description: Write the blueprint for a part of Syntax before any code for it exists. Use before implementing a module, component, function family, script or service, or when asked to plan how code will be organised. Not for reviewing code that already exists.
+description: Write the blueprint for a part of Syntax before any code for it exists. Use before implementing any part, or when asked to plan how code will be organised. Not for reviewing code that already exists.
 ---
 
 # Write a blueprint
