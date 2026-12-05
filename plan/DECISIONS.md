@@ -257,3 +257,13 @@ Why: the five-seat review of the blueprint showed that the first check of the se
 What the probe does not show: two of the four flags can be removed without the probe noticing, because the first already blocks what they block. They are kept as a second layer, and the blueprint says so plainly.
 
 Rejected: a one-word ping once per run (it misses an outage that starts mid-run, and it proves only that the reviewer answers); refusing to run on any version but one (every update would stop all reviews until a person ran the checks, and nobody is watching); a token file (a second copy of a secret, an install step, and a step to remember for every run by hand).
+
+## N26. A look counts only if it could see (2026-12-05)
+
+A claim about how something looks is evidence only when it names the pictures and rests on a tool that has been shown to see, or on a measurement, and says which. This binds builders, evaluators and the orchestrator. It refines N22, which put an evaluator's comparison and the orchestrator's own look ahead of every send. PROCESS.md section 7 states the rule, AGENTS.md points to it, and milestone S gains a check to match: an agent that did not build Sema, and that can see it, judges it ready.
+
+Why: on 2026-12-05 a test with a known answer (a picture of a random number) showed that, on the service these agents run on, a picture opened as a file reaches the model as nothing, with no error. A picture placed directly in a message is seen. So every "I looked at the screenshots" written before that, by the orchestrator and by every agent, was not a look. The cost showed at once. The rework of Sema fixed what could be measured (the eyes hold still at rest, the wedge colour is gone) and damaged what had to be seen (the cheeks, the smile, several expressions), and it was sent to the owner on the strength of measurements. The first agent that could see judged it not ready.
+
+What changed: a small tool in the planning folder sends pictures and one question to the model in a way that is seen, and prints the answer. It was tested on a picture its user had not seen. Every brief names it, and an evaluator's report lists the pictures it put through it. The tool describes and can be wrong, so a finding made by sight is ranked only when a measurement or a second picture agrees. It is used only on our own screenshots and renders.
+
+Rejected: trusting measurements alone (they passed while the face got worse); waiting for the service to be fixed before judging anything by sight (the owner has been told, and work does not wait on it); sending the owner's private captures through the tool (they are private, and N10 keeps them out of everything we ship).

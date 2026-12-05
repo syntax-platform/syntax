@@ -130,6 +130,7 @@ Check:
 - A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the version before the fix.
 - Before and after sheets for the tail, the shading and the purple patch, in every expression, state, size and colour.
 - Drag, petting, tail grab and pointer follow work in both browsers.
+- An agent that did not build it, and that can see it (PROCESS.md, section 7), judges it ready to show the owner as polished.
 - The owner can open the result as a live preview.
 
 ### R. Repository face

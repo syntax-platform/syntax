@@ -129,6 +129,8 @@ Every slice passes these in order. The builder never judges its own work. Work w
 
 Once per milestone, not once per piece: a full correctness sweep with a failing test for each bug found, and a fresh-eyes read by an agent with no context.
 
+**A look must be able to see.** An agent that opens an image file may receive no picture at all, with no error, and not know it. So a claim about how something looks counts only when it names the pictures and rests on one of two things, and says which: a tool that has been shown to see, by a test on a picture whose content its user could not know, or a measurement. This binds the builder in stage 3, the evaluator in stage 4, and the orchestrator's own look before anything is sent (section 0). The seeing tool is `tools/see.py` in the planning folder. It describes, and it can be wrong, so a finding made by sight is ranked only when a measurement or a second picture agrees (DECISIONS N26).
+
 On top of these, every pull request into `next` is reviewed by an AI reviewer once it is ready for review and whenever it is pushed to after that, so no change goes unread even if a stage is missed. One from a fork is reviewed by hand (DECISIONS N23). A pull request does not merge without that review. It counts toward the two rounds: after the second, what remains is answered in the pull request as fixed or as accepted with the reason, and the pull request merges or is closed. A push that only answers the second round is not reviewed again. Once the review service is merged this happens by itself: the service stops at two reviews of one pull request (DECISIONS N24). STATE.md says how it is done until then.
 
 ## 8. The two tracks

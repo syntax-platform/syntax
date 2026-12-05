@@ -99,6 +99,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 - `npm run dev` serves the original on port 5189, for looking at how something behaves.
 - `npm run verify:graphs` checks the original's graph scenes.
 - For a change under `plan/`: every link resolves, nothing contradicts [plan/VISION.md](plan/VISION.md), and there is not one em dash.
+- A picture you open as a file may reach you as nothing, with no error. A claim about how something looks counts only with a tool shown to see, or a measurement, behind it ([plan/PROCESS.md](plan/PROCESS.md), section 7).
 - Say what you checked and what you did not. "Not run" is an acceptable answer. A guess presented as a result is not.
 
 ## Pull requests

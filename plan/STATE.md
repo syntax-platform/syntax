@@ -1,19 +1,21 @@
 # State
 
-Last updated 2026-12-05, about 06:10 Eastern.
+Last updated 2026-12-05, about 09:30 Eastern.
 
 ## What the owner can open
 
-- **Last new thing: 2026-12-05.** Sema, reworked, as a preview page at a private address, with the earlier version beside it for comparison. Look at: leave the pointer still for ten seconds and watch the eyes, then pull the head, grab the tail and stroke it, then try the Triangle and Droplet shapes. Not finished: it is a preview page and Sema is not in the app; no agent but its builder has evaluated it, which should have come first; heads with flat sides are still lit as if they were round. The owner was sent the link that day.
+- **Last new thing: 2026-12-05.** Sema, reworked, as a preview page at a private address, with the earlier version beside it for comparison. Look at: leave the pointer still for ten seconds and watch the eyes, then pull the head, grab the tail and stroke it. Not finished, and not ready to be called polished: an evaluator that did not build it judged it later that day ("Where we are" has the verdict). The eyes hold still, but the face got worse in the same rework, and it is being fixed. It is a preview page and Sema is not in the app. The owner was sent the link, and then the evaluator's verdict, that day.
 - **Also open, since 2026-12-05:** the reference build, the unchanged original, at a private address on the owner's own network. Look at: open "Slopes & Lines" and answer the first question, on a desk and on a phone.
 - The addresses are in `LINKS.md` in the planning folder, not here, because this repository is public.
 - If the date of the last new thing is more than two days old, that is a stop sign (PROCESS.md, section 10).
 
 ## Where we are
 
-Milestone M1, Understand, with the reference build (M0b) done. Research is running. The trial of one real lesson (T1) has started: two shapes of "Slopes & Lines" are being built by separate agents, each on its own trial branch, and a third follows. The first shape to finish is the next thing the owner will open. No kept product code exists yet.
+Milestone M1, Understand, with the reference build (M0b) done. The trial of one real lesson (T1) is running. The first shape of "Slopes & Lines", called blocks, is built on its trial branch: it plays from the first page to the completion screen at a desk size and a phone size with the keyboard alone. The orchestrator ran its checks again and published it at a private address. An agent that did not write it is comparing it with the reference build, and it goes to the owner when that agent reports. A second shape is being built and a third follows. No kept product code exists yet.
 
-Sema's rework (S) is not done. What the orchestrator ran again itself: the frame test for steady eyes passes in Chromium and Firefox, at 60 and at 144 frames a second, and fails on the earlier version; drag, petting, tail grab and pointer follow work in both browsers. These are measurements, not a judgement of how it looks. Before and after sheets exist for every expression, state, size and colour. Its code is throwaway. It is kept in a folder outside the repository, with a dated copy in the planning folder, and it reads the original's Sema engine unchanged. It still has to move onto a `trial/` branch (PROCESS.md, section 5).
+Sema's rework (S) is not done. An evaluator that did not build it gave its verdict on 2026-12-05: not ready to show as polished. Of the four problems the owner named, the eye jitter at rest is fixed (the evaluator's own real-time test, in Chromium and Firefox, found no change that was undone on the next frame, and found 23 and 24 in the earlier version) and the purple wedge is gone. The tail is cleaner but less of a comma, and the shading is flatter. And the face got worse: the right cheek is now purple and both cheeks are about twice the size, the smile touches the left eye at rest, some expressions have eyes that do not match, and the head no longer breathes. The orchestrator put the evaluator's pictures of the first two through the seeing tool itself, and they show what the evaluator says. A new agent is fixing these on the branch `trial/sema-pixel`, where the rework's code now lives. It reads the original's Sema engine unchanged. A second evaluator judges the result before the owner is sent it again.
+
+Why the face got worse: the agents here could not see pictures. On 2026-12-05 a test with a known answer showed that an image file opened by an agent arrives as nothing, with no error. So every "looked at the screenshots" written before that, by the orchestrator and by every agent, was not a look. The rework fixed what could be measured and damaged what had to be seen. A small tool in the planning folder now shows pictures to a model in a way that is seen, every brief names it, and a claim about how something looks counts only with that tool or a measurement behind it (DECISIONS N26).
 
 ## Running now
 
@@ -49,22 +51,24 @@ Forty-one questions in seven groups. Each gets one report. A second agent checks
 ## Next
 
 1. Finish the first part of T1. As each shape of the lesson reports, the orchestrator plays it through beside the reference build, publishes it at a private address, has an agent that did not write it compare the two, and sends the owner the link. The third shape starts when a slot is free.
-2. Move Sema's code onto a `trial/` branch. Have the rework evaluated by an agent that did not build it, in every expression and state, and tell the owner what it finds. Then fix what it shows on that branch, and record the evidence for S in ROADMAP.md.
+2. Fix what Sema's evaluator found, on the branch `trial/sema-pixel`: the cheeks, the smile, the eyes, the breathing and the tail first. Have the result judged by a second agent that did not build it. Send it to the owner only when that agent says it is ready, and then record the evidence for S in ROADMAP.md.
 3. Run the research the extension trial and the design need next: loading outside code in a browser, the provenance audit, and the map of the original app.
-4. Keep the rest of the research queue moving in the spare slots, three agents at a time.
-5. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
-6. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
+4. Write the review service to its blueprint, in a spare slot: it is tooling, and it does not take a slot from the trial or from Sema. Run its live checks on the review machine and install it.
+5. Keep the rest of the research queue moving in the spare slots, three agents at a time.
+6. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
+7. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
 
 ## Waiting on the owner
 
-Nothing blocks work. Two open matters are the owner's:
+Nothing blocks work. Three open matters are the owner's:
 
 - Which of Sema's three colours becomes the real one. The preview opens in "Blueberry", with "Cream" and "Ink" in its "Color" menu.
 - What to do about material from another product that is already in the public repository (see "For the owner" in ROADMAP.md).
+- The AI service these agents run on passes no picture to an agent that opens an image file. The seeing tool works around it. The owner was told on 2026-12-05 and may be able to fix it at the source.
 
 ## Review of pull requests
 
-Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The service that does this automatically is being added in two pull requests: first its blueprint (`plan/blueprints/review-service.md`), then its code. Until the code is merged, each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
+Every pull request into `next` is reviewed before it is merged, against `REVIEW.md` (DECISIONS N19). The blueprint of the service that will do this automatically is merged (`plan/blueprints/review-service.md`, DECISIONS N23 to N25). Its code is the next pull request for it. Until that code is merged and installed, each review is started by hand on the review machine, and it counts toward the two rounds a pull request gets (PROCESS.md, section 7).
 
 ## What happened so far in this restart
 
@@ -75,3 +79,6 @@ Every pull request into `next` is reviewed before it is merged, against `REVIEW.
 - 2026-12-05, early morning: the study of how the earlier attempts were run landed. The method was changed so that the owner sees a running thing first (N22). The original was put up at a private address as the reference build, and the owner was sent the link.
 - 2026-12-05, morning: the Sema agent finished. The eyes now hold still at rest, the tail, the shading and the purple patch were reworked, and faces fit every head shape. The orchestrator ran the tests again, published the preview at a private address with the earlier version beside it, and sent the owner the link. The trial of one real lesson began, two shapes at once.
 - 2026-12-05, morning: that send broke a rule. PROCESS.md, section 0, says an evaluator compares a thing with the reference before it is sent, and no agent but its builder had evaluated Sema. This was the orchestrator's mistake, not a decision: it treated its own measurements as enough. The message to the owner did say that the evaluation had not happened. The rework's code was also written in a folder outside the repository, not on a `trial/` branch as section 5 requires: the work began before that rule existed and was not moved when the rule came in.
+- 2026-12-05, morning: a test showed that agents here receive no picture when they open an image file. Nobody had really looked at any screenshot. A tool that can see was written, tested on a picture its user had not seen, and given to every agent. The owner was told (N26).
+- 2026-12-05, morning: Sema's evaluator, the first agent to see it, judged the rework not ready. The eyes hold still and the purple wedge is gone, but the cheeks, the smile and several expressions got worse, and the head stopped breathing. The owner was sent the verdict as it stood. The rework's code had been moved onto the branch `trial/sema-pixel`, and a new agent began fixing it there.
+- 2026-12-05, morning: the first shape of the trial lesson was finished and published at a private address for its evaluator. The blueprint of the review service was merged after three automatic reviews and a five-seat review, with tests on the review machine behind it (N24, N25).
