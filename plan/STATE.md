@@ -31,10 +31,11 @@ Forty questions in seven groups. Each gets one report.
 
 ## Next
 
-1. Keep the queue moving, three at a time, until every report exists.
-2. Read each report as it lands and check its key claims.
+1. Keep the queue moving, three at a time, until every report exists. The slots stay full: the limit is on how many run together, not on how much is done.
+2. Have a second agent check each report's key claims, then read both.
 3. Write `plan/research/SYNTHESIS.md` and close M1.
-4. Start M2 with the experience, not the system.
+4. Start M2 with the experience, not the system. From here every important decision follows [PROCESS.md](PROCESS.md): many plans, a council of critics, attack until nothing serious is found, then proof.
+5. When the core queue is waiting, use the spare slot on the repository's public face (milestone R).
 
 ## Waiting on the owner
 
