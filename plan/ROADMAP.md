@@ -21,7 +21,7 @@ Nothing blocks the rebuild. One matter is yours to decide and is separate from i
 | M4. Plan the build | Not started | |
 | Build milestones | Not listed yet. M4 adds them here, one row each. | |
 | S. Sema polish (runs alongside) | In progress | |
-| R. Repository face (uses spare capacity) | Started: instruction file, review rules and three skills for `next` | |
+| R. Repository face (uses spare capacity, and one slot for a time under DECISIONS N33) | Started: instruction file, review rules and three skills for `next`. The organisation's page and `syntax-dev` show their header picture again. The banner and the README of the organisation's page are being remade. | |
 
 ## Milestones and checks
 
