@@ -1,0 +1,26 @@
+=== 60 Hz ===
+chromium: 1098 frames at rest. Eyes changed on 0 of them (0 screen pixels). The rest of Sema changed on 0 (0 pixels).
+chromium: the eye, mouth and head layers changed on 0 rest frames (direct check of their pixels and position).
+chromium: the comma glided on 78 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 23 times (1.3 per second).
+chromium: while the gaze moved, the eyes moved on 234 frames: 2 steps straight back, 0 shape flips.
+chromium: 1301 frames in motion. 224 had pixels flip straight back (14744 pixels).
+firefox: 1098 frames at rest. Eyes changed on 0 of them (0 screen pixels). The rest of Sema changed on 0 (0 pixels).
+firefox: the eye, mouth and head layers changed on 0 rest frames (direct check of their pixels and position).
+firefox: the comma glided on 78 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 23 times (1.3 per second).
+firefox: while the gaze moved, the eyes moved on 234 frames: 2 steps straight back, 0 shape flips.
+firefox: 1301 frames in motion. 224 had pixels flip straight back (14744 pixels).
+PASS: at rest the eyes and the rest of Sema are identical from frame to frame.
+exit code 0
+=== 144 Hz ===
+chromium: 2610 frames at rest. Eyes changed on 0 of them (0 screen pixels). The rest of Sema changed on 0 (0 pixels).
+chromium: the eye, mouth and head layers changed on 0 rest frames (direct check of their pixels and position).
+chromium: the comma glided on 79 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 23 times (1.3 per second).
+chromium: while the gaze moved, the eyes moved on 397 frames: 1 steps straight back, 0 shape flips.
+chromium: 3149 frames in motion. 294 had pixels flip straight back (10561 pixels).
+firefox: 2610 frames at rest. Eyes changed on 0 of them (0 screen pixels). The rest of Sema changed on 0 (0 pixels).
+firefox: the eye, mouth and head layers changed on 0 rest frames (direct check of their pixels and position).
+firefox: the comma glided on 79 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 23 times (1.3 per second).
+firefox: while the gaze moved, the eyes moved on 397 frames: 1 steps straight back, 0 shape flips.
+firefox: 3149 frames in motion. 294 had pixels flip straight back (10561 pixels).
+PASS: at rest the eyes and the rest of Sema are identical from frame to frame.
+exit code 0

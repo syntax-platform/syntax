@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sema, lit pixel art</title>
+<style>
+{{css}}
+#sema-lit { max-width: 770px; margin-inline: auto; display: grid; gap: 12px; font: 14px/1.5 var(--font-sans, system-ui, sans-serif); color: var(--foreground, CanvasText); }
+#sema-lit .stage { position: relative; height: 500px; overflow: hidden; display: grid; place-content: center; background: #efeaf0; color: #51496a; border-radius: var(--radius, 12px); touch-action: none; }
+#sema-lit .stage[data-theme="dark"] { background: #262b3e; color: #c9cde6; }
+#sema-lit .stage p { position: absolute; bottom: 8px; inset-inline: 12px; margin: 0; text-align: center; font-size: 12px; pointer-events: none; }
+#sema-lit canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: crisp-edges; image-rendering: pixelated; pointer-events: none; }
+#sema-lit .stage[data-finish="original"] canvas { display: none; }
+#sema-lit .mascot { position: relative; padding-bottom: 14px; }
+#sema-lit .stage[data-finish="lit"][data-ready="true"] .mascot { opacity: 0; }
+#sema-lit .stage:focus-within { outline: 2px solid var(--ring, #7b8fe8); outline-offset: 2px; }
+#sema-lit .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+#sema-lit label { font-size: 12px; display: grid; gap: 3px; }
+#sema-lit select { border-radius: 7px; border: 1px solid var(--border, #767e87); padding: 5px 6px; height: 33px; font: inherit; background: var(--card, Canvas); color: inherit; }
+#sema-lit .toggle { display: flex; align-items: center; min-height: 33px; gap: 5px; }
+</style>
+</head>
+<body>
+<section id="sema-lit" aria-label="Sema character study">
+  <div class="stage" data-theme="light" data-finish="lit">
+    <canvas id="ground" aria-hidden="true"></canvas>
+    <canvas id="tail" aria-hidden="true"></canvas>
+    <canvas id="body" aria-hidden="true"></canvas>
+    <canvas id="mouth" aria-hidden="true"></canvas>
+    <canvas id="eye0" aria-hidden="true"></canvas>
+    <canvas id="eye1" aria-hidden="true"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div class="mascot"></div>
+    <p>Pull the head. Grab the tail. Stroke side to side. Poke five times fast. Or leave it alone.</p>
+  </div>
+  <div class="controls">
+    <label>Color <select id="skin"></select></label>
+    <label>Shape <select id="shape"></select></label>
+    <label>Pixel size <select id="px"><option value="4">4 px</option><option value="3">3 px</option><option value="5">5 px</option></select></label>
+    <label>Background <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Expression <select id="expression"></select></label>
+    <label>Animation <select id="state"></select></label>
+    <label>Finish <select id="finish"><option value="lit">Lit pixel art</option><option value="original">Original</option></select></label>
+    <label class="toggle"><input type="checkbox" id="follow" checked> Follow pointer</label>
+  </div>
+</section>
+<script>{{script}}</script>
+</body>
+</html>

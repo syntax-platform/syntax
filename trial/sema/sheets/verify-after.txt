@@ -1,0 +1,4 @@
+15 engine files match eb8d860 byte for byte.
+chromium: 70 identical rig snapshots, pull and recovery, solid pixels, pet, dizzy, tail grab, keyboard, sleep and wake, 125% scaling, 1.5 ms per frame at 3 px.
+firefox: 70 identical rig snapshots, pull and recovery, solid pixels, pet, dizzy, tail grab, keyboard, sleep and wake, 125% scaling, 1.6 ms per frame at 3 px.
+exit code 0

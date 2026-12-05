@@ -1,0 +1,4 @@
+chromium, real time, 15 s: 60 frames per second, 503 frames at rest, face changed on 0 of them. page errors: none
+firefox, real time, 15 s: 143 frames per second, 1199 frames at rest, face changed on 0 of them. page errors: none
+PASS: in real time, at the browser's own frame rate, the face is still at rest.
+exit code 0

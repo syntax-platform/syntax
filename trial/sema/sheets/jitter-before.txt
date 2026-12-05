@@ -1,0 +1,22 @@
+=== 60 Hz ===
+chromium: 1098 frames at rest. Eyes changed on 49 of them (5258 screen pixels). The rest of Sema changed on 928 (93894 pixels).
+chromium: the comma glided on 0 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 0 times (0.0 per second).
+chromium: 1301 frames in motion. 486 had pixels flip straight back (16775 pixels).
+  first eye changes at rest: t=2.97s 304px, t=3.32s 224px, t=3.38s 16px, t=4.02s 16px, t=4.15s 4px, t=4.28s 224px, t=6.68s 192px, t=6.83s 4px
+firefox: 1098 frames at rest. Eyes changed on 49 of them (5258 screen pixels). The rest of Sema changed on 928 (93894 pixels).
+firefox: the comma glided on 0 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 0 times (0.0 per second).
+firefox: 1301 frames in motion. 486 had pixels flip straight back (16775 pixels).
+  first eye changes at rest: t=2.97s 304px, t=3.32s 224px, t=3.38s 16px, t=4.02s 16px, t=4.15s 4px, t=4.28s 224px, t=6.68s 192px, t=6.83s 4px
+AssertionError [ERR_ASSERTION]: FAIL: Sema changes on screen while at rest.
+exit code 1
+=== 144 Hz ===
+chromium: 2610 frames at rest. Eyes changed on 57 of them (5006 screen pixels). The rest of Sema changed on 1640 (103642 pixels).
+chromium: the comma glided on 0 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 0 times (0.0 per second).
+chromium: 3149 frames in motion. 879 had pixels flip straight back (21257 pixels).
+  first eye changes at rest: t=2.96s 304px, t=3.31s 224px, t=3.39s 16px, t=4.02s 16px, t=4.15s 4px, t=4.27s 224px, t=6.68s 192px, t=6.83s 4px
+firefox: 2610 frames at rest. Eyes changed on 57 of them (5006 screen pixels). The rest of Sema changed on 1640 (103642 pixels).
+firefox: the comma glided on 0 rest frames (0 jumps of more than one device pixel, 0 steps straight back) and took a new pose 0 times (0.0 per second).
+firefox: 3149 frames in motion. 879 had pixels flip straight back (21257 pixels).
+  first eye changes at rest: t=2.96s 304px, t=3.31s 224px, t=3.39s 16px, t=4.02s 16px, t=4.15s 4px, t=4.27s 224px, t=6.68s 192px, t=6.83s 4px
+AssertionError [ERR_ASSERTION]: FAIL: Sema changes on screen while at rest.
+exit code 1

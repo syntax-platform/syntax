@@ -1,0 +1,4 @@
+chromium: 171 faces checked (9 shapes x 16 expressions and 3 pulls each, 14564 feature pixels). 0 have a feature off the head or touching its edge.
+firefox: 171 faces checked (9 shapes x 16 expressions and 3 pulls each, 14567 feature pixels). 0 have a feature off the head or touching its edge.
+PASS: on every shape, expression and pull, the eyes and mouth stay on the face.
+exit code 0
