@@ -103,7 +103,7 @@ Every piece of work passes these in order. Each stage is a different agent. Stag
 
 Findings are fixed or answered in writing. Then the stage runs again.
 
-On top of these, every pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, so no change goes unread even if a stage is missed. Once the review service is merged this happens by itself. STATE.md says how it is done until then.
+On top of these, every pull request into `next` from a branch in this repository is reviewed by an AI reviewer once it is ready for review and whenever it is pushed to, so no change goes unread even if a stage is missed. Once the review service is merged this happens by itself. STATE.md says how it is done until then.
 
 ## 8. The two tracks
 
