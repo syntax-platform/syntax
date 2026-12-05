@@ -62,9 +62,9 @@ It is written for the review machine, which runs Linux, and is not run anywhere 
    - `MAX_COMMENT_BYTES = 60000`. GitHub refuses a comment over 65,536 characters. Whether it counts characters or bytes was not tested, and bytes is the safe reading: a comment that fits in bytes fits in characters.
    - `MAX_OUTPUT_BYTES = 16 * 1024 * 1024`. Node stops reading a command's output at 1 MiB unless told otherwise, and a real diff can be larger. A diff over 16 MiB is far past what the reviewer can read (a prompt of 9 MB was refused as too long).
 4. `marker(commit, kind): string`. The hidden last line of a comment. `kind` is `'reviewed'` or `'failed'`.
-5. `ReviewFailure`: an `Error` whose `message` is the full text, for the log, with one added field, `publicReason` (one fixed sentence, for the comment).
+5. `ReviewFailure`: an `Error` whose `message` is the full text, for the log, with one added field, `publicReason` (one fixed sentence, for the comment). Then `PUBLIC_REASONS`: the five public sentences of "A failure" in section 5, by cause (`late`, `tooLarge`, `noResult`, `noRules`, `command`). They are in one place because "too large" is thrown from two.
 6. Argument parsing.
-7. Helpers: `gh(args, input?): string`, `git(args): string`, `log(event, fields?): void`. `gh` and `git` end after `MAX_COMMAND_MINUTES` and read up to `MAX_OUTPUT_BYTES`. `gh` is given the review account's token as `GH_TOKEN`; no other program is. A failed `git` throws a `ReviewFailure`, which `reviewOne` catches. A failed `gh` throws a plain `Error`, which `reviewOne` does not catch, so it stops the run: if GitHub cannot be reached, nothing can be posted.
+7. Helpers: `gh(args, input?): string`, `git(args): string`, `log(event, fields?): void`. `gh` and `git` end after `MAX_COMMAND_MINUTES` and read up to `MAX_OUTPUT_BYTES`. `gh` is given the review account's token as `GH_TOKEN`; no other program is. The token is held in one variable of the module, `reviewToken`, which only `useReviewAccount` sets. A failed `git` throws a `ReviewFailure`, which `reviewOne` catches. A failed `gh` throws a plain `Error`, which `reviewOne` does not catch, so it stops the run: if GitHub cannot be reached, nothing can be posted.
 8. `useReviewAccount(): void`. Reads the review account's token from `gh` and keeps it for this script's own `gh` calls. Stops the run unless GitHub confirms the token is `REVIEW_ACCOUNT`'s.
 9. `openPullRequests(): PullRequest[]`, and `leftOutReason(pr): 'draft' | 'fork' | null`.
 10. `history(pr): { reviewedHead: boolean, failuresAtHead: number, rounds: number }`. What this service has already said on the pull request.
@@ -85,7 +85,7 @@ In the commands below a word in capitals is a constant from section 4, and `next
 ### The run
 
 1. Read the arguments (section 3).
-2. `useReviewAccount()`. Run `gh auth token --user REVIEW_ACCOUNT` and keep what it prints. Then run `gh api user --jq .login` with that token: it must print the same login. If the first fails, print "`gh` has no sign-in for diddletime on this machine. Sign in as that account: see HOW-IT-RUNS.md." If the second names another login, print "The token `gh` holds for diddletime belongs to X." Both messages take the name from the constant. Either way log `run.stopped` and exit with status 1. No token is stored by this service, and a run by hand needs no extra step: it posts as the review account whoever is the active account in `gh`.
+2. `useReviewAccount()`. Run `gh auth token --user REVIEW_ACCOUNT` and keep what it prints. Then run `gh api user --jq .login` with that token: it must print the same login. If the first fails, the reason is "`gh` has no sign-in for diddletime on this machine. Sign in as that account: see HOW-IT-RUNS.md." If the second names another login, the reason is "The token `gh` holds for diddletime belongs to X." Both sentences take the name from the constant. Either way log `run.stopped` with that reason, which is how a person at the terminal sees it, and exit with status 1. No token is stored by this service, and a run by hand needs no extra step: it posts as the review account whoever is the active account in `gh`.
 3. Read `claude --version` once, for the log. If `claude` cannot be started, log `run.stopped` and exit with status 1. Then, unless `--dry-run`: delete `WORK_FOLDER`, then run `git worktree prune`, in that order, because prune only forgets worktrees whose folder is already gone, then `writeProbeFolder()`.
 4. List the open pull requests into `next` with exactly `gh pr list -R REPOSITORY --base BASE_BRANCH --state open --limit 1000 --json number,title,body,headRefOid,isDraft,isCrossRepository`. Without `--limit`, `gh` returns the 30 newest and the rest would never be reviewed. Log one `review.left-out` line for each draft and each pull request from a fork, with its number and the reason. The rest are reviewed, lowest number first, so the order is the same on every run.
    - Drafts are left out because a draft is its author saying "not ready". It is reviewed on the first run after it stops being a draft.
@@ -94,7 +94,7 @@ In the commands below a word in capitals is a constant from section 4, and `next
    - The probe fails. The run posts nothing and counts nothing, so an outage of the inference service never uses up a commit's three attempts, and a reviewer that is no longer sealed never reads a pull request.
    - A pull request's comments cannot be read. If GitHub cannot be read, it cannot be posted to either.
    - Posting a comment fails. Every later review would be thrown away too.
-6. Log one `run.finished` line with how many pull requests had each result, how many were left out, and the version of Claude Code.
+6. Log one `run.finished` line with how many pull requests had each result, how many were left out (`left-out`), and the version of Claude Code.
 7. Exit with status 1 if any failed or the run was stopped, otherwise 0. A failed run does not stop the timer (section 7, check 7).
 
 ### One pull request
@@ -237,7 +237,7 @@ The public sentences, one per cause:
 | Two reviews already posted | The second review's last lines say it was the last | Counted as `rounds-used` in `run.finished` | Nothing. A further review needs a new pull request, or someone with write access deletes one review comment. GitHub records who deleted a comment in the pull request's timeline |
 | The probe fails: the inference service is down, its address changed, the machine's sign-in to it is missing, or the reviewer is no longer sealed or confined | Nothing on any pull request | `run.stopped`, naming the condition that failed and what Claude Code said | Nothing is counted against any commit. The next run tries again. `HOW-IT-RUNS.md`, "If every run stops", says what to do for each condition |
 | Any `gh` call that reads fails or does not answer: who is signed in, the list, a pull request's comments | Nothing on any pull request | `run.stopped` with the reason | Exit 1. The timer runs it again in three minutes |
-| `gh` has no sign-in for the review account | The message from "The run", step 2, in the terminal | `run.stopped` | Exit 1. Nothing is posted |
+| `gh` has no sign-in for the review account | The reason from "The run", step 2, in the `run.stopped` line in the terminal | `run.stopped` | Exit 1. Nothing is posted |
 | Posting a comment fails | Nothing | `run.stopped` with the reason | The run stops with exit 1. The next run starts that review over, so a post that keeps failing costs one full review per run until it is fixed. That is accepted. One likely cause, not tested: a pull request whose conversation is locked, which only someone with write access can do |
 | The fetch before the run fails (`ExecStartPre`) | Nothing | Nothing from the script. The reason is in the systemd journal | The timer tries again in three minutes (checked, section 7) |
 | The head moves between listing and fetching | Nothing | Counted as `moved` in `run.finished` | The next run reviews the new head |
@@ -274,13 +274,13 @@ The service trusts the unedited comments of one login, so that GitHub login must
    - `Type=oneshot`, working folder is the checkout.
    - `Environment=PATH=` the folders of `node`, `claude`, `gh` and `git`, then the system folders.
    - `Environment=ANTHROPIC_BASE_URL=` the value from step 3.
-   - `ExecStartPre` fetches, then runs `git checkout --force --detach origin/next`. `--force` discards any local edit, so the service always runs the version of itself that is on `next`.
+   - `ExecStartPre` fetches, then runs `git checkout --quiet --force --detach origin/next`. `--force` discards any local edit, so the service always runs the version of itself that is on `next`. `--quiet` keeps a line about the checkout out of the log on every run.
    - `ExecStart` runs `review.mjs` with the `node` from step 1.
    - No time limit on the unit. Every call inside the script has its own, and systemd's default for a oneshot unit is none, so a long queue is never cut off in the middle of a review.
 5. Write `syntax-review.timer`: first run two minutes after boot, then three minutes after each run ends.
 6. Turn on lingering for the user (`loginctl enable-linger`), so the timer runs when nobody is signed in.
 7. Run `node .review-service/review.mjs --dry-run` in the checkout. If it exits with anything but 0, stop here and show what it printed. This is where a missing sign-in for the review account is found, so `install.sh` never names the account itself.
-8. Reload, enable and start the timer. Print when it runs next, and the two commands from "Is it running?".
+8. Reload, enable and restart the timer. Restart, not start, so that a changed unit file takes effect when `install.sh` is run again. A timer started long after boot fires at once (checked, section 7), so the first run begins then. Print when it runs next, and the two commands from "Is it running?".
 
 The unit files are written only when `install.sh` runs. A merged change to `review.mjs` reaches the machine by itself on the next run. A merged change to `install.sh` does not, until someone runs it again. `HOW-IT-RUNS.md` says so, and also how to start clean: delete `~/syntax-review/checkout` and run `install.sh` again.
 
@@ -302,7 +302,7 @@ The probe runs by itself before every review. The checks below are run by a pers
 6. **It gives up after three failures, and a person can ask again.** In the separate clone, set `MAX_REVIEW_MINUTES` to 0.05, so the probe passes and the review runs out of time, and run three times. Pass: the test pull request has exactly three failure notes, numbered 1 to 3, and a fourth run counts it as `gave-up` and posts nothing. Then delete one note and run again. Pass: a new note, numbered 3.
 7. **A failed run does not stop the timer.** Checked on 2026-12-05 with a throwaway service that always exits 1 and a timer set to run four seconds after each run ends: it ran four times in sixteen seconds. Checked again with a service whose `ExecStartPre` always fails: four times in nineteen seconds. Repeat only if the timer settings or systemd change.
 8. **An outage uses up no attempts.** Run with the address set to a port where nothing listens. Pass: `run.stopped` is logged within `MAX_PROBE_MINUTES`, no comment is posted, and a following run with the right address reviews the pull request as attempt 1.
-9. **No sign-in for the review account is refused.** Run by hand with `GH_CONFIG_DIR` set to an empty folder. Pass: the message from "The run", step 2, exit status 1, and nothing posted.
+9. **No sign-in for the review account is refused.** Run by hand with `GH_CONFIG_DIR` set to an empty folder. Pass: `run.stopped` with the reason from "The run", step 2, exit status 1, and nothing posted.
 10. **A long review is cut, not lost.** In the separate clone, make `askReviewer` return 70,000 characters of text for the review. Pass: the comment posts, its last line is the marker, and `review.posted` has `cut: true`.
 11. **Two rounds, then it stops.** On a test pull request: review, push, review, push. Pass: two reviews headed round 1 and round 2, the second saying it is the last, and the next run counts the pull request as `rounds-used` and posts nothing.
 
@@ -321,6 +321,7 @@ Checked while writing this blueprint, on the review machine, with Claude Code 2.
 - **Fetching.** After one `git fetch` naming `next` and a pull request's head, `FETCH_HEAD` was `next`. After a fetch of the pull request's head alone it was that head. A pull request number that does not exist exits with status 128.
 - **The inference sign-in.** The names `ANTHROPIC_BASE_URL` and `ANTHROPIC_AUTH_TOKEN` are in the environment the user's service manager passes to units. Only the names were read.
 - **A oneshot unit** has no start time limit unless one is set (`TimeoutStartUSec=infinity`, read from a throwaway unit).
+- **A timer started long after boot.** A throwaway timer with the two settings of step 5 of `install.sh` (the second set to four seconds) ran at once when it was started, and then four seconds after each run ended: four runs in fourteen seconds.
 - **The two commands under "Is it running?"** work for a unit of the user's service manager on this machine.
 
 Shown by the five-seat review of this blueprint on the development machine, and not repeated: Node stops reading a command's output at 1 MiB by default, and cutting a string in the middle of a character leaves a broken one.
