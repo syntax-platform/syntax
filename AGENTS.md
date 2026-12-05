@@ -1,42 +1,154 @@
-# Working on Syntax MPM2D
+# Syntax
 
-Syntax MPM2D is an interactive Grade 10 Analytic Geometry learning app modeled after Brilliant's lesson experience, augmented with:
+Syntax is an open learning platform. A lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you exactly why. Courses are made from excellent ready-made pieces, so a teacher, a student or a small AI can make one that looks and works like the best.
 
-1. **Pen Studio (`src/mpm2d/pen/`)** — Split-screen or full-screen `tldraw` math worksheet with paginated steps, scratch sheets, and a 3D drawer HUD.
-2. **Sema (`src/mpm2d/mascot/`)** — Parametric 3D spherical-eye semicolon companion (`Sema.tsx`, `semaEngine.ts`) with 16 Bloub expressions, 8 morph shapes, elastic drag-and-stretch physics, and idle roaming.
-3. **Guided Walkthrough Video System (`src/mpm2d/walkthrough/` + `manim-pipeline/`)** — Studio-grade kinetic math walkthroughs rendered with Manim Community Edition (`manim_syntax`), narrated with `en-US-AndrewNeural`, packaged into single per-lens MP4s (`visual.mp4`, `algebra.mp4`) with chapter cues and WebVTT captions, and played in React with **Video.js 10 (`@videojs/react`)** + **WinBox (`WinBoxWindow.tsx`)** + **`SemaStageRuntime.tsx`**.
+This branch, `next`, is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants.
 
-## Skills & Guides
+Read these in this order before you do anything else: [plan/VISION.md](plan/VISION.md) for what we are building, [plan/STATE.md](plan/STATE.md) for what is happening now, and [plan/PROCESS.md](plan/PROCESS.md) for how work is done.
 
-Before modifying any part of the video system, read the workspace skills:
+## What we never compromise on
 
-- **`.agents/skills/syntax-walkthrough-video/SKILL.md`** — End-to-end architecture for the Video.js 10 player, WinBox floating/docked windows, `package.py` lens concatenation, and `SemaStageRuntime` overlay.
-- **`.agents/skills/videojs-react/SKILL.md`** — Video.js 10 (`@videojs/react`) component and hook reference (`createPlayer`, `Container`, `Video`, `Controls`, `TimeSlider.Chapters`, `useCreateTextTrack`).
-- **`manim-pipeline/SKILL.md`** — Manim Community scene authoring rules, `SyntaxGraph` isotropic 1:1 coordinate lock-on invariants, `SemaDirector` choreography API, and `SyntaxVerifier` compile gates.
+### 1. The lesson is the product
 
-## Hard Architectural Rules for Walkthrough Videos
+Everything else exists to get a learner into a great lesson, and an author to a great lesson faster. Every screen is held to the standard of the best learning product in the world. Our own work, in our own style, at that level.
 
-1. **Use Video.js 10 (`@videojs/react`), never hand-rolled `<video>` scrubbers or deprecated `@vidstack/react`.**
-   - Player state is created via `createPlayer({ features: videoFeatures })`.
-   - Timeline scrubbing and chapter markers use `<TimeSlider.Root>` + `<TimeSlider.Chapters>` backed by a `kind: 'chapters'` text track (`useCreateTextTrack`).
-2. **One continuous seekable MP4 per lens (`visual.mp4`, `algebra.mp4`), never per-beat file swapping.**
-   - Individual Manim beat renders live in `manim-pipeline/beats/<pageId>/`.
-   - Run `npm run package:walkthroughs` (`python manim-pipeline/package.py`) to concatenate beat clips into `public/assets/walkthroughs/<pageId>/<theme>/<lens>.mp4` with 0.5 s GOP keyframes (`-g 30`), merge `<lens>.sema.json` without duplicate timestamps, emit `<lens>.captions.vtt`, and generate `src/mpm2d/walkthrough/videoManifest.ts`.
-3. **Single source of truth for step titles and captions.**
-   - All human-readable step titles, equations, and bullet captions live in `src/mpm2d/walkthrough/walkthroughData.ts` keyed by `beatId` (`vis-1`, `alg-1`, etc.).
-   - `videoManifest.ts` stores only asset paths and chapter time ranges (`{ beatId, start, end }`).
-4. **WinBox (`WinBoxWindow.tsx`) owns the floating window titlebar.**
-   - When `WalkthroughContent` or `FormulaSheetContent` is rendered with `floating={true}` inside `WinBoxWindow`, never render a duplicate inner header titlebar. Pass window actions (`Dock`, `Print`) via `WinBoxWindow`'s `headerActions` prop.
-5. **Mathematical & geometric lock-on verification.**
-   - Every Manim graph scene in `manim-pipeline/scenes/` must use `SyntaxGraph(..., isotropic=True)` (default) so 90° screen rotations match $m_\perp = -1/m$.
-   - Every rotation or elevator slide must assert `self.verify.assert_perpendicular(...)`, `self.verify.assert_line_slope(...)`, and `self.verify.assert_line_through_points(...)` before the scene exits.
-6. **Voice lock.**
-   - All walkthrough narration uses `en-US-AndrewNeural` via `self.narrate("...<cue:id>...</cue>...")`. Never mix other TTS voices.
+### 2. Nothing the owner tuned may get worse
 
-## Commands
+The owner built the original by hand over many sessions: how forgiving a wrong answer is, how a graph moves, how the drawing space opens. That is the specification. Any change that touches it is proved against the original side by side. Every earlier rewrite that came out worse cost the owner an entire attempt.
 
-- `npm run dev` — Start Vite dev server.
-- `npm run package:walkthroughs` — Package beat renders from `manim-pipeline/beats/` into per-lens MP4s, WebVTT captions, merged Sema tracks, and `videoManifest.ts`.
-- `npm run verify:walkthroughs` — Run the Manim geometric/layout compiler pass (`SyntaxVerifier`) and static no-slop linter.
-- `npm run render:walkthroughs` — Render Manim scenes via Docker and automatically run `package.py`.
-- `npm run build` — Run `tsc -b && vite build` (must pass with 0 errors before every commit).
+### 3. Simple all the way down
+
+The simplest thing that fully works, in every part. Fewer ideas, each one obvious. Complexity is how four earlier attempts failed. Use a proven library when a good one exists. Delete before you add.
+
+### 4. Every line is planned before it is written
+
+Nothing is merged because it works. It is merged when it has been shown to be the most organised, simplest and best way to write it. Each small part gets a reviewed blueprint first, and each change is read line by line against it.
+
+### 5. Extensions are real code, and they can never break Syntax
+
+A course, a tool or a change to Syntax is real code with real power, like a mod in a game. There is no permission system and no approval list. The one protection is that core Syntax keeps working whatever an extension does.
+
+### 6. Only our own work ships
+
+We study the best to understand why it is good. Nothing from another product, and nothing of unknown origin, goes into Syntax: no code, styles, text, artwork, sounds or fonts.
+
+## A note from the owner
+
+The owner is not a developer, and has said so. They dictate by voice, so read their messages for meaning. These are their words:
+
+> "Simple, because making complex stuff simple at the low level is massively what makes good projects."
+
+> "Every line of code has to be planned, reviewed, and seen as the simplest, best possible implementation. That way we actually know that every piece of code was proven to be the most organized, simplest, and best way to write it."
+
+> "It's about us being on the same page, with you interpreting and outputting something that I will like and be happy with. That is the ultimate goal, not just satisfying the criteria of everything I've said."
+
+So: understand what the owner is after, decide as a senior engineer and designer would, and show a real thing they can open. When choices compete, rank them by what it can do, then how reliably it works, then how simple it is, then how easy it is to extend. Do not ask them technical questions. Do not agree with a doubt before checking the facts. Usage is unlimited, so depth is never cut to save effort.
+
+## Terminology
+
+- **you** is the agent reading this file. **The owner** is the person who owns Syntax and judges the result. **We** is everyone working on the rebuild.
+- **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
+- **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
+- **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
+- **Blueprint**: the reviewed plan for one small part, written before its code.
+- **Council**: about twenty independent critics, each attacking one idea from a different seat.
+
+## The four ways to hurt the project
+
+1. **Editing the original.** These are the reference that every comparison is made against: `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), and its own `.github/`, `.gitignore`, `.env.example`, `.coderabbit.yaml`, `README.md`, `ARCHITECTURE.md` and `COURSE_PLAN.md`. Change one file and the comparison proves nothing. Read them. Never edit them, and never build new code on top of them. New files go in new folders at the root, each named in its blueprint. The one exception is a new workflow, which GitHub only reads from `.github/workflows/`: it may be added there with its blueprint, and the files already there are never changed.
+2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`. The original's skill that explained how to release was removed from this branch for that reason.
+3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private study repository, only written findings in our own words inform the design.
+4. **Writing code before its blueprint is merged.** This covers all code: product code, scripts, services and workflows. Code with no blueprint has no reason anyone can check. It will be sent back.
+
+## How work is done here
+
+[plan/PROCESS.md](plan/PROCESS.md) is binding. In short:
+
+- **The order.** Understand, design, prove, build. No product code exists until its design is recorded in `plan/` and has survived critique.
+- **Research** is one focused question, one report with sources, then a second agent checks the claims that matter.
+- **Decisions that shape the system** get many independent plans (about fifty for the shape of the codebase), then a council, then fresh critics until a round finds nothing serious, then an experiment for every assumption.
+- **A part** gets a blueprint, reviewed by at least five critics and merged before its code. Use the `write-a-blueprint` skill.
+- **A change** is read line by line against its blueprint. Use the `review-a-change` skill.
+- **At most three agents run at once.** The total can be in the hundreds. The limit is on how many run together, never on how much is done.
+- **Record decisions when you make them** in [plan/DECISIONS.md](plan/DECISIONS.md), with the reason and what was rejected. Keep [plan/STATE.md](plan/STATE.md) true.
+
+## Check every side
+
+The most common failure on this project is a change that is right where its author looked and wrong everywhere else. Before calling anything done, walk this list and say which entries applied:
+
+- **The three people.** The learner, the author and the builder. Good for one and worse for another is not done.
+- **Against the original.** Wherever the original does the same job, compare side by side.
+- **Screens.** A desk and a phone, light and dark.
+- **Input.** Mouse, touch and keyboard. The original can be finished with the keyboard alone, so the rebuild can too.
+- **Motion and sound.** Reduced motion honoured. Sound off works.
+- **Unusual situations.** Each one has a message for the person, a next step, and a log entry. Nothing fails silently.
+- **Saved progress.** Never lost: on reload, on an update, when an extension is removed.
+- **A broken extension.** Core Syntax keeps working.
+- **A small AI.** Could a small, cheap model use this correctly on its first or second try?
+- **The record.** Is anything in `plan/` now untrue? Fix it in the same pull request.
+
+## Checking your work
+
+There is no test suite and no linter yet. They arrive with the first build milestone, and this section will name the commands then.
+
+- `npm ci`, then `npm run build`, builds the original. It must keep passing, because nothing in the original should change.
+- `npm run dev` serves the original on port 5189, for looking at how something behaves.
+- `npm run verify:graphs` checks the original's graph scenes.
+- For a change under `plan/`: every link resolves, nothing contradicts [plan/VISION.md](plan/VISION.md), and there is not one em dash.
+- Say what you checked and what you did not. "Not run" is an acceptable answer. A guess presented as a result is not.
+
+## Pull requests
+
+- Small pull requests into `next`. Never commit to `next` directly.
+- Titles follow the conventional form in plain language: `docs(plan): record why the lesson player is one component`.
+- The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work. The template GitHub offers is the original's and asks for less. Add the rest.
+- Anything a person sees needs before and after images. Motion needs a short recording. Upload them to the pull request. Never commit them.
+- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason.
+- One problem per pull request.
+
+## Documents
+
+- `plan/` holds the plan: the vision, the state, the method, the decisions and the milestones. It lives in the repository on purpose, because a session can end at any moment and the next one must be able to pick up from the files alone.
+- Research notes, agent scratch files, private reference material and raw copies of the owner's messages stay in the planning folder beside the checkout (`../syntax-next-planning`). They are never committed.
+- Write down decisions and their reasons, limits that span several parts, and traps that cannot be seen from the code. Do not write what the code already says. Anything that can drift will.
+- When a decision changes, rewrite the text that is now wrong. Do not add a second account beside the first. The exception is `plan/DECISIONS.md`, where the old decision stays and both point at each other.
+- Plain English. No em dashes, anywhere: code comments, messages a person sees, documents, commit messages.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `plan/` | The plan. Blueprints go in `plan/blueprints/`. |
+| `.claude/skills/` | Skills for the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
+| `REVIEW.md` | What a reviewer checks on every pull request. |
+| `CLAUDE.md` | One line that makes Claude Code load this file. |
+| `src/mpm2d/` | The original math course: the lesson player, the page types, the grader, the graphs (`graph/`), the drawing space (`pen/`), Sema (`mascot/`), the video walkthroughs (`walkthrough/`) and the lessons themselves (`data/`). Most of what the owner tuned is here. |
+| `src/lessons/`, `src/interactives/` | The original's second lesson player and its grid puzzles. The content is on the drop list. The way the puzzle reports its result to the player is worth understanding. |
+| `src/app/`, `src/shell/`, `src/ui/`, `src/core/`, `src/courses/`, `src/stages/`, `src/services/`, `src/settings/`, `src/you/`, `src/reports/` | The original's app shell, screens and stores. Remade, not kept. Some files in `src/core/` and `src/ui/` belong to the next row. |
+| `src/contracts/`, `src/packages/`, and in `src/core/` and `src/ui/` the package, registry, sandbox, community, theme-pack, plugin and hub files | An earlier plugin layer that the owner rejected. Dropped. The full keep, remake, drop list is decision N14's and will be in `plan/design/`. |
+| `README.md`, `ARCHITECTURE.md`, `COURSE_PLAN.md`, `.agents/skills/` | Written for the original. They describe the example, not the rebuild. Do not follow them for work on the rebuild. The original's own version of this file is at `git show baseline-original:AGENTS.md`. |
+
+### What to read before working in an area
+
+| Area | Read first |
+|---|---|
+| Any design choice | [plan/VISION.md](plan/VISION.md) |
+| What is happening now, and what is next | [plan/STATE.md](plan/STATE.md) |
+| How a piece of work must be done | [plan/PROCESS.md](plan/PROCESS.md) |
+| Why something is the way it is | [plan/DECISIONS.md](plan/DECISIONS.md) |
+| What "done" means for a milestone | [plan/ROADMAP.md](plan/ROADMAP.md) |
+| What the owner has asked for, in their words | `research/B1-owner-requirements.md` in the planning folder |
+| How lessons work in the original | `research/A2-original-lesson-system.md` in the planning folder |
+| Reviewing a pull request | [REVIEW.md](REVIEW.md) and the `review-a-change` skill |
+
+## Taste
+
+- The best change removes an idea.
+- One way to do each thing. A second way needs a reason that is written down.
+- Names are chosen, not accepted. If a name needs a comment to explain it, it is the wrong name.
+- Decide what the person sees before designing what is underneath.
+- A message tells the person what happened and what to do next, in words they would use themselves.
+- Nothing may look generated or unfinished: icons, motion, spacing, wording.
+- Small pieces that can each be made perfect, not large ones that are roughly right.
+- Never show the owner a toy, or a document alone.
+- If a rule here fights the task in front of you, say so plainly and record the decision before you break it.

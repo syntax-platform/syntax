@@ -19,7 +19,7 @@ Nothing blocks the rebuild. One matter is yours to decide and is separate from i
 | M4. Plan the build | Not started | |
 | Build milestones | Not listed yet. M4 adds them here, one row each. | |
 | S. Sema polish (runs alongside) | In progress | |
-| R. Repository face (uses spare capacity) | Not started | |
+| R. Repository face (uses spare capacity) | Started: instruction file, review rules and three skills for `next` | |
 
 ## Milestones and checks
 
@@ -38,7 +38,7 @@ Check:
 - A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
 - Every research question in the queue has a report with sources. A second agent has re-checked the claims the design is most likely to depend on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
-- A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved by the latest statement.
+- A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved as DECISIONS N17 describes.
 - A keep, remake, drop list sorts every part of the original (DECISIONS N14).
 - Reports that are safe to publish are in `plan/research/`.
 
@@ -68,7 +68,7 @@ Check:
 
 Turn the design into build milestones.
 
-Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the organisation plans that must be written and reviewed before its code is started.
+Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the blueprints that must be written and reviewed before its code is started.
 
 ### Build milestones
 

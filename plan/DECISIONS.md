@@ -56,6 +56,8 @@ Rejected: one designer and a few reviewers per decision (what the fourth attempt
 
 ## N8. Code organisation is decided before code is written (2026-12-05)
 
+Replaced by N18, which makes this stricter.
+
 A rule of the codebase. The packages, folders, layers and naming rules are designed and recorded before the first product commit. Before any part is implemented, an organisation plan for it (its files, what each exports, the order inside each file, names, dependencies and tests) is written, reviewed and merged. Each pull request names the plan it implements and is checked against it. A file with no place in a plan is not added.
 
 Why: the owner's rule: "every way how every line of code is orginized IS THOUGHT ABOUT before implemenation". The earlier attempts grew their structure while coding and ended with three runtimes side by side and duplicated code.
@@ -92,7 +94,7 @@ Rejected: doing this analysis inside the Syntax repository or planning folder (t
 
 ## N12. The codebase is written fresh; the original is the example (2026-12-05)
 
-The new codebase is written from scratch, with its organisation decided first (N8) and its libraries chosen fresh from current research. The original app, its history, and everything the owner said while shaping it are the example of what is wanted and how it was adjusted over time. Behaviour and tuning the owner likes are carried forward deliberately: each is written down, protected by a check that compares against the original, and then rebuilt or moved into the new structure. The original's code is not a base to patch.
+The new codebase is written from scratch, with every part planned first (N18) and its libraries chosen fresh from current research. The original app, its history, and everything the owner said while shaping it are the example of what is wanted and how it was adjusted over time. Behaviour and tuning the owner likes are carried forward deliberately: each is written down, protected by a check that compares against the original, and then rebuilt or moved into the new structure. The original's code is not a base to patch.
 
 Why: the owner restated the scope: "It was a complete remaking of the whole codebase from scratch ... We have the example of the codebase, the things I wanted, and how I adjusted things over time. We are going to carry that forward in a much better way", and "the UI became terrible over time. The system was horrible, the libraries were outdated and bad". This refines N1: `next` begins at the original so that the example is in the branch's history and can be compared against, not so that the new code is built on top of it.
 
@@ -124,6 +126,8 @@ Why: the register showed that the original commit is not clean. Its plugin pages
 
 ## N15. The requirements register is binding (2026-12-05)
 
+Refined by N17: the register is read as the evidence behind the vision, not as a checklist.
+
 `research/B1-owner-requirements.md` in the planning folder is the record of what the owner asked for: 199 requirements traced to the owner's own words, 23 conflicts with the reading the evidence favours, what angered the owner, what the owner praised, and 37 asks never delivered. Every design document cites the rows it relies on. A new owner instruction adds a row and marks what it replaces. Before anything is put to the owner, the register is checked for an existing answer.
 
 Text the owner adopted from an AI draft counts as weak evidence. The register showed that several working assumptions were AI wording the owner never chose. They are open for design, each to be decided on evidence and recorded here, saying plainly where the result departs from the owner's last words:
@@ -136,7 +140,53 @@ Why: earlier attempts worked from summaries. One summary held 17 items for a per
 
 ## N16. Automated review without bought stars (2026-12-05)
 
+N19 records how the review is done.
+
 Pull requests on `next` get automated review that needs no star count. Stars are not bought or automated.
 
 Why: an early message asked for a free service to reach ten GitHub stars so that a review tool would work. GitHub's Acceptable Use Policies name automated starring as abuse, and it would put the organisation's account at risk for a convenience. The aim (review on every pull request) is kept through the review stages in PROCESS.md.
+
+## N17. A shared vision comes before the requirements list (2026-12-05)
+
+`plan/VISION.md` states what we are building and why, as one picture. It is the first thing to check when a design question comes up. The requirements register (N15) is the evidence behind it and the place to look up what the owner said about a particular thing. Where a single remark in the register pulls against the vision, the vision wins, and the choice is made as a senior engineer and designer would make it and then shown to the owner as a real thing to open.
+
+Why: the owner asked for exactly this: "I'm not a developer so don't keenly take my words too much ... It's about us being on the same page, with you interpreting and outputting something that I will like and be happy with. That is the ultimate goal, not just satisfying the criteria of everything I've said, because maybe I didn't understand. I just picked one of your random question answers." This refines N15: the register stays binding as a record, and it is read for what the owner was after, not as a checklist.
+
+Rejected: treating all 199 rows as equal requirements (some were quick answers to questions the owner did not fully follow); ignoring the record and designing from taste alone (being ignored is the owner's most frequent complaint).
+
+## N18. Every line is planned, reviewed and proved (2026-12-05)
+
+N20 says what this covers.
+
+Section 6 of PROCESS.md is strengthened from "organisation is planned" to "every line is planned, reviewed and shown to be the simplest and best way to write it". Each small part gets a blueprint that names its files, exports, the order inside each file, the key lines, the edge cases and the alternatives. The blueprint is reviewed by at least five critics and merged before code is written. Every pull request is then read line by line against its blueprint.
+
+Why: the owner's words: "every line of code has to be planned, reviewed, and seen as the simplest, best possible implementation. That way we actually know that every piece of code was proven to be the most organized, simplest, and best way to write it." Unlimited help makes this affordable. This replaces the lighter wording of N8.
+
+## N19. Every pull request into `next` is reviewed automatically (2026-12-05)
+
+Each pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, in addition to the review stages in PROCESS.md. The reviewer follows `REVIEW.md`, read from `next` and never from the pull request, and it can only read. It runs on the owner's always-on machine, using Claude Code. The service itself is added in its own pull request, with its blueprint. This is how the aim of N16 is met.
+
+Why: the owner asked for it: "we can have Fable reviewing every PR as it comes in ... so set that up". The owner said the review should be automated through Claude Code and should run on their always-on machine, not on the development machine.
+
+Rejected: the hosted Code Review product (it needs a Team or Enterprise plan and chooses its own model); GitHub's own runners (they need an app installed and a token stored as a secret, and they cannot reach the owner's inference service); a reviewer started by hand for each pull request (it would be forgotten).
+
+## N20. The blueprint rule covers all code, including tooling (2026-12-05)
+
+The rule that a part has a merged blueprint before its code (N18) applies to every file of code in this repository: product code, scripts, services and workflows alike. Documents under `plan/`, instruction files and skills are not code and do not need one. They are still reviewed.
+
+Why: the first review found that the review service itself arrived as 254 lines of script with no blueprint, in the same pull request that made "writing code before its blueprint is merged" one of the ways to hurt the project. PROCESS.md said "product code" while AGENTS.md and REVIEW.md said "code". One word, one rule: code. The service was taken out of that pull request and comes back with a blueprint.
+
+Rejected: exempting tooling (the review service runs on the owner's machine and reads untrusted text, and the review found two real security holes in it. Tooling is where a blueprint would have helped most).
+
+## N21. One instruction file for agents, and skills that point at the plan (2026-12-05)
+
+The root `AGENTS.md` is the single instruction file for AI agents on `next`. `CLAUDE.md` is one line that loads it. Three skills live in `.claude/skills/`: writing a blueprint, reviewing a change, and running a council. A skill says when to use it and how to start. A rule that `plan/PROCESS.md` or `REVIEW.md` states is never restated in a skill. The skill points there.
+
+The file is modelled on how the T3 Code repository writes its own, in order and in spirit: what is never compromised, a note from the owner, the terms, the ways to cause harm, a list to walk before calling work done, where things are, what to read first by area, and taste. The words are our own.
+
+Why: the owner asked for project skills and for the instruction file to be as good as that repository's. The first reviews showed what happens otherwise: the same lists were kept in three places and had already drifted apart.
+
+One of the original's skills, `syntax-release-and-pr`, is removed from this branch. It told an agent how to trigger a release to the live sites, which is one of the things an agent here must never do, and agent tools offer a skill whenever its description matches. The original's other skills stay as part of the example. The worst they can cause is an edit to the original, which review catches. A release cannot be undone.
+
+Rejected: keeping the original app's instruction file (it describes the example, not the rebuild); skills that restate the rules (they drift); a long instruction file (agents read it on every task, so every line costs).
 
