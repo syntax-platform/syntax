@@ -1,0 +1,83 @@
+# Roadmap
+
+The rebuild is finished only when every milestone below is done, including the build milestones that M4 adds. A milestone is done when its check passes and the evidence is recorded under it.
+
+## Status
+
+| Milestone | Status | Evidence |
+|---|---|---|
+| M0. Fresh start | Done | [M0 evidence](#m0-evidence) |
+| M1. Understand | In progress | |
+| M2. Design the experience | Not started | |
+| M3. Design the system and prove it | Not started | |
+| M4. Plan the build | Not started | |
+| Build milestones | Not listed yet. M4 adds them here, one row each. | |
+| S. Sema polish (runs alongside) | In progress | |
+
+## Milestones and checks
+
+### M0. Fresh start
+
+A new branch from the original app, the abandoned attempt removed, and the plan in place.
+
+Check: `next` exists at the original commit; the fourth attempt's pull request is closed and its branches are gone; `plan/` is on `next`.
+
+### M1. Understand
+
+Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem.
+
+Check:
+- Every research question in the queue has a report with sources, and the orchestrator has checked each report's key claims.
+- `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
+- A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved by the latest statement.
+- Reports that are safe to publish are in `plan/research/`.
+
+### M2. Design the experience
+
+What a learner sees and does, and what an author sees and does, before any system design. Covers the product's screens, the lesson experience, how courses and tools are found, added and managed, and the authoring loop from an empty folder to a running lesson.
+
+Check:
+- For each main screen and flow there are at least three alternative designs, independent critiques of each, and a recorded choice with the reason.
+- The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen.
+- Every unusual situation in those flows has its screen state, exact words and next step written down.
+- The authoring experience is written as the exact commands and files, and at least two alternative shapes were compared.
+
+### M3. Design the system and prove it
+
+The system underneath the experience: how extensions are written, loaded, isolated from the core, kept compatible, shared and tested; the lesson engine and block contract; the libraries; data and accounts; the repository and tooling.
+
+Check:
+- Each major decision has competing designs, independent critiques, and a record in DECISIONS.md of the choice and what was rejected.
+- Every assumption the design depends on has a small experiment that passed, with its code and output kept.
+- Small AI models were given the proposed tools and asked to build a lesson. The results are recorded, and the design was changed where they struggled.
+- The complete design is in `plan/design/`, and a reviewer who has seen none of the earlier work can follow it end to end.
+
+### M4. Plan the build
+
+Turn the design into build milestones.
+
+Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer.
+
+### Build milestones
+
+Added by M4. Each is done only when its check passes on the exact build at the live preview, with the commands, output, commit and link recorded here.
+
+### S. Sema polish
+
+Keep the current Sema and make it truly beautiful. The owner named four problems: the eyes jitter even when Sema is not moving, the tail needs improvement, the shading could look better, and the small purple patch can look bad.
+
+Check:
+- A test that compares consecutive frames shows the eyes perfectly steady at rest, in Chromium and Firefox. The same test fails on the version before the fix.
+- Before and after sheets for the tail, the shading and the purple patch, in every expression, state, size and colour.
+- Drag, petting, tail grab and pointer follow work in both browsers.
+- The owner can open the result as a live preview.
+
+## M0 evidence
+
+Done on 2026-12-04.
+
+- **New branch.** `git ls-remote --heads origin next` returns `eb8d86022c27327f622eb93d866711a43315e5cb refs/heads/next`, the commit of the tag `baseline-original`.
+- **The original builds.** In a checkout of `next`, `npm ci` and `npm run build` finished without errors ("built in 13.25s"), and the built app answers at a local preview address with HTTP 200.
+- **The abandoned attempt is removed.** Pull request #60 is closed without merging. Ten remote branches were deleted: `docs/v1-roadmap`, `docs/v1-s0-done`, `feat/v1-s0-ground-truth`, `feat/v1-s0-monorepo`, `feat/v1-s05-contracts`, `feat/v1-s05-diagnostics`, `feat/v1-s05-lesson`, `feat/v1-s05-runtime`, `fix/parity-moved-layout` and `test/journal-real-crash`. Nine local checkouts of that attempt were deleted. A git bundle of the work is kept on the owner's machine.
+- **Left in place on purpose.** `main` still contains the parts of that attempt that were merged before the restart (pull requests #50 to #59), because the live sites deploy from `main`. They go away when `next` replaces `main`.
+- **The plan is in place.** This folder.

@@ -1,0 +1,47 @@
+# State
+
+Read this first. Last updated 2026-12-05, about 01:00 Eastern.
+
+## Where we are
+
+Milestone M1, Understand. Research is running. No design or product code exists yet, by intent (see DECISIONS N3).
+
+## Running now
+
+At most three agents run at once (DECISIONS N6). The working queue, with which agents are running, done and next, is kept in the planning folder beside the repository, because it changes every few minutes:
+
+- `../syntax-next-planning/scratch/orchestrator/QUEUE.md`: the order, and the status of each question.
+- `../syntax-next-planning/scratch/orchestrator/threads.json`: the thread of each research agent, so it can be resumed.
+- `../syntax-next-planning/scratch/<id>/`: each agent's own notes.
+- `../syntax-next-planning/research/` and `private/`: finished reports.
+
+The first three: Sema polish, the register of the owner's requirements, and the study of the original lesson system.
+
+## The research questions
+
+Forty questions in seven groups. Each gets one report.
+
+- **A. The original app:** the whole app mapped; the lesson system; graphs and math; drawing and video walkthroughs; its screens compared with the owner's private reference; a quality audit.
+- **B. What went wrong before:** the register of everything the owner asked for; the first three attempts; the fourth attempt; how the work was run.
+- **C. How others build extension systems:** Obsidian; VS Code; Minecraft mod loaders; other game mod systems; web apps with plugins; loading outside code in a browser; hooks and patching; keeping the core alive when an extension breaks; staying compatible across versions; sharing and installing.
+- **D. Authoring:** what makes the best developer tools easy; designing for AI authors; today's AI building tools.
+- **E. Lessons:** open systems for interactive content; the anatomy of lessons in the private reference; libraries for interactivity; learning science; testing lesson content automatically.
+- **F. Foundations:** app framework; UI foundation; data, sync and accounts; repository, tooling and release; messages and logs; speed, offline use, phones and accessibility.
+- **G. Product:** the best learning products; how products present extensions to ordinary people; what makes UI excellent; what exists today in the repositories and live sites; names and licences.
+
+## Next
+
+1. Keep the queue moving, three at a time, until every report exists.
+2. Read each report as it lands and check its key claims.
+3. Write `plan/research/SYNTHESIS.md` and close M1.
+4. Start M2 with the experience, not the system.
+
+## Waiting on the owner
+
+Nothing. One open choice does not block work: which of Sema's three colours becomes the real one.
+
+## What happened so far in this restart
+
+- 2026-12-04: the owner ended the earlier attempts and asked for a rebuild from the original. `next` was created, the fourth attempt was removed, and research began.
+- 2026-12-04, evening: about forty agents were started at once. The server restarted twice and every agent stopped. The count was cut to seven, then usage limits stopped those too.
+- 2026-12-05: the owner set the count at three. Research restarted from the agents' saved notes.
