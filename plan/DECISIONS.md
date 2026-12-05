@@ -276,6 +276,8 @@ Rejected: trusting measurements alone (they passed while the face got worse); a 
 
 ## N27. Stop sign 7 on Sema: the earlier version is the floor for every part (2026-12-05)
 
+Refined by N28: after the owner's own reaction, the work starts again from the earlier version, and the rework is no longer a candidate.
+
 Stop sign 7 was hit on 2026-12-05. Sema, which the owner likes, came out of the rework with a worse face than the version the owner had. The sign was not named when it was hit. This is its record.
 
 What was expected: a rework that fixed the four things the owner named and left the rest as good as before. What happened: an evaluator found two of the four fixed and the face worse. The assumption that failed: that the builder, and the orchestrator checking it, could see what had been drawn (N26).
@@ -285,3 +287,24 @@ What the sign asks for, and what was done. The owner was sent the verdict as it 
 Revert, part by part. PROCESS.md section 7, stage 4, says a change that makes something the owner tuned worse is reverted, not patched. The rework is not reverted whole, because that would throw away the fix for the eye jitter, the first thing the owner asked for, which a real-time test in two browsers shows is fixed. So the rule is applied to each part of the face, and the earlier version is the floor. The fixer's brief makes going back to the earlier version's drawing the first choice wherever it was better. Where the fixer redraws a part instead, the second evaluator compares that part with the earlier version, and a part that is still worse goes back to the earlier version's.
 
 Rejected: reverting the whole rework (it loses the jitter fix); patching the new face forward with no floor (stage 4 forbids it, and it is how the face got worse); taking the preview down (it shows both versions side by side, the owner has been told what is wrong with the new one, and nothing of the rework is in `next`).
+
+## N28. The owner's reaction to Sema: start again from the version they liked, and change less (2026-12-05)
+
+The owner looked at the reworked Sema on 2026-12-05, after the evaluator's verdict had been sent, and disliked it. This is stop sign 2 as well as 7: on 2026-12-04 the owner had said the Sema they had was "super good" and should be kept and polished, and the rework replaced how it is drawn. PROCESS.md section 0 says a reaction from the owner outranks any critic. This refines N27.
+
+What the owner said, in their words (spoken, so "semicolon-y" came through the transcription in other spellings): "It's a bit too much." "I don't like how it moves on the face anymore." "It's too smooth and I don't like the tail." "I don't like how it stretches, really weird, like dragging on it." "The tail is honestly the worst part." It does not look like a semicolon. "When I stretch on the face, the shading looks a little bit weird. It looks a little too smooth." And the goal: "I'm trying to make it look cute" and like a semicolon. They agree with the evaluator's verdict.
+
+What was expected: that fixing the four named problems would read as polish. What happened: the owner sees a different Sema, and likes it less. The assumption that failed: that "polish" could be answered by redrawing, as long as the four problems measured as fixed. The evaluator weighed the face at rest. The owner weighs how it moves, how smooth it is, and above all the tail.
+
+The one thing that changes is the approach:
+
+- **A third version starts from the earlier version**, the one the owner liked. The rework stays on the trial branch as a record and is no longer a candidate. The earlier version itself is never edited.
+- **Each change answers one thing the owner named, and is the smallest change that fixes it.** It is shown beside the earlier version, and undone if it is not better in the owner's terms.
+- **The order.** First the eyes hold still at rest, with the smallest part of the rework's fix that does it, and the earlier version's way of moving the face kept. Then the tail: it reads as the comma of a semicolon, at rest and while it is pulled, swung and let go. That is now the most important visual task. Then the purple patch, only if removing it does not smooth the shading. The shading keeps the earlier version's few, clear tones.
+- **A reference of our own for "cute" and "a semicolon"**: the pixel Sema in the banner art, `public/assets/syntax-pixel-banner-light.png` and `-dark.png`. On 2026-11-27 the owner said of it: "Not only is that the closest thing to actually looking like, or ever looking like, a semicolon, but it actually looks cute." It guides the reading and the proportions. It is not pasted in.
+- **Who looks.** The Sema agent pins each of the owner's sentences to something it can show, frame by frame, before it changes code. The owner said the orchestrator should not be doing that work itself, so the orchestrator checks a sample of the agent's claims and no more. The second evaluator judges against the owner's sentences first, then N27's floor, which stays: no part may be worse than the earlier version.
+- Milestone S gains a check to match (ROADMAP.md).
+
+The strongest facts against this course, stated so they are not lost. First, the rework's fix for the jitter draws the eyes and the mouth separately from the head so that they hold to the pixel grid at rest. That may be the very thing that changed how the face moves. If the fix cannot come over without that cost, the agent says so and the choice is shown to the owner as two running versions. Second, going back does not fix the tail. One look at one drag in each version found that neither holds the comma while pulled: the earlier version's tail swells into a drop and the rework's goes nearly straight (seeing tool, proof line 9400; a single call, so by the rule in PROCESS.md section 7 it is a lead for the Sema agent to confirm, not yet a finding). If it holds, the tail needs new work, on the earlier version. Third, the owner saw the rework as it was before any repair. A repair of what the evaluator found was under way on the branch, and nobody had judged it. Its brief was aimed at the face at rest, not at smoothness, the stretch or how the tail moves, so it would not have answered what the owner said.
+
+Rejected: going on repairing the rework part by part, as N27 had it (the owner's complaint is about the whole feel, and "too much" is plain); going back to the earlier version and stopping (it keeps the jitter, the owner's first complaint, and a tail the owner calls the worst part); designing a new Sema (the owner asked to keep this one); the orchestrator doing the frame-by-frame analysis itself (the owner said not to).

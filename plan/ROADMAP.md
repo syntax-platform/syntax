@@ -131,6 +131,7 @@ Check:
 - Before and after sheets for the tail, the shading and the purple patch, in every expression, state, size and colour.
 - Drag, petting, tail grab and pointer follow work in both browsers.
 - An agent that did not build it, and that can see it (PROCESS.md, section 7), judges it ready to show the owner as polished.
+- That agent finds none of the owner's complaints of 2026-12-05 still true (DECISIONS N28): it has not done too much, the face moves as it did in the version the owner liked, the shading is not smoother than that version's at rest or while stretched, the stretch does not feel wrong, and the tail reads as the comma of a semicolon at rest and while pulled.
 - The owner can open the result as a live preview.
 
 ### R. Repository face
