@@ -125,6 +125,10 @@ export class LitRenderer {
   private headKey = ''
   private headArt = new Art(BW, BH)
   private headSolid = new Uint8Array(BW * BH)
+  /** Where each cheek lies on the head: 0 none, 1 the left cheek, 2 the right. Kept with the head's skin. */
+  private cheekAt = new Uint8Array(BW * BH)
+  /** Which of the two pinks each cheek takes: 0 the pink, 1 the deeper pink for a cheek in deep shadow. */
+  private cheekTint: [number, number] = [0, 0]
   private outlineVersion = 0
   private blushSize = new Latch(.25, 3, 9)
   headAt = { x: 0, y: 0 }
@@ -337,16 +341,10 @@ export class LitRenderer {
         const R = radius(X, Y), d: V3 = [X / R, Y / R, z]
         if (dot(d, basis.f) <= 0) continue
         const a = dot(d, basis.right), b = dot(d, basis.down)
-        // A wide, shallow oval under each eye. Its size follows the mood in a few clean steps.
-        for (const side of [-1, 1]) if (((a - side * .5) / (.15 + .03 * blush)) ** 2 + ((b - .31) / (.07 + .02 * blush)) ** 2 < 1 && blush > .4) cheeks[i] = 1
+        // A small oval under each eye, the size it had before the rework. It grows with the mood in a few clean steps.
+        for (const side of [-1, 1]) if (blush > .4 && ((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < blush - .04) cheeks[i] = side < 0 ? 1 : 2
       }
       const tones = paint(lit, BW, BH, EDGES)
-      // Round the cheeks' ends: a cheek pixel needs two cheek neighbours beside it.
-      for (let pass = 0; pass < 2; pass++) {
-        const drop: number[] = []
-        for (let i = BW; i < cheeks.length - BW; i++) if (cheeks[i] && cheeks[i - 1]! + cheeks[i + 1]! + cheeks[i - BW]! + cheeks[i + BW]! < 2) drop.push(i)
-        for (const i of drop) cheeks[i] = 0
-      }
       cleanup(tones, BW, BH)
       // Reflected light: a soft crescent inside the shadow. It is kept only where it forms a real shape.
       glowBand(tones, glow, BW, BH)
@@ -354,8 +352,19 @@ export class LitRenderer {
       tones.forEach((t, i) => {
         if (t < 0 || !dissolve(i % BW, Math.floor(i / BW), f.bodyAlpha)) return
         solidNow[i] = 1
-        skinArt.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
+        skinArt.cells[i] = toneColor(skin, t)
       })
+      // Each cheek is one flat pink. A cheek that lies mostly in deep shadow takes the same pink a
+      // little deeper, never another hue, so the two always read as a pair.
+      const deep = [0, 0], all = [0, 0]
+      cheeks.forEach((side, i) => {
+        if (!side) return
+        if (!solidNow[i]) { cheeks[i] = 0; return }
+        all[side - 1]!++
+        if (tones[i]! <= 1 || tones[i] === GLOW) deep[side - 1]!++
+      })
+      this.cheekAt = cheeks
+      this.cheekTint = [deep[0]! * 2 > all[0]! ? 1 : 0, deep[1]! * 2 > all[1]! ? 1 : 0]
       if (hasHead && f.bodyAlpha > .9 && mean > 40) {
         const sx = Math.hypot(M.a, M.b) / unit, sy = Math.hypot(M.c, M.d) / unit
         this.stampShine(skinArt, c.x, c.y, mean * sx, mean * sy, (x, y) => x >= 0 && y >= 0 && x < BW && y < BH && solidNow[y * BW + x] === 1, skin)
@@ -368,26 +377,25 @@ export class LitRenderer {
     this.headArt.cells.forEach((cell, i) => { if (cell) art.cells[i] = cell })
     const on = (which: number) => (x: number, y: number) => x >= 0 && y >= 0 && x < BW && y < BH && solid[y * BW + x] === which
 
-
-    if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, on(1))
-    if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#8a2458', '#b02f5f', '#dc4166', '#f76272', '#ff8f8a', '#ffc2af'], glow: '#b02f5f' })
-    if (!f.dotsBehind) dots()
-    arcs('front')
-
     const origin = { x: v.ox + r.headX * v.scale, y: v.oy + r.headY * v.scale }
-    // Same grid, same anchor, same rounding: the tail and the head can never drift apart by a pixel.
-    this.hook.show(tailArt, BX, BY, origin.x + this.floatAt.x * v.px, origin.y + this.floatAt.y * v.px, v)
-    this.body.show(art, BX, BY, origin.x, origin.y, v)
     const centre = apply(M, hx, hy)
     this.headAt = { x: origin.x + centre.x * v.scale, y: origin.y + centre.y * v.scale }
 
     /* ---- the face: its own sprites, gliding over the body and settling on its grid ---- */
     const lid = Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x))
+    /** Body cells covered by the eyes and the mouth this frame, so the cheeks can keep clear of them. */
+    const features = new Uint8Array(BW * BH)
     const place = (sprite: Art, ax: number, ay: number, at: Pt, mx: Magnet, my: Magnet, layer: Layer) => {
       // The magnet works on the feature's centre, in body art pixels, and pulls it onto the grid as it
       // comes to rest. Sprites are even sized, so a centre on a grid line puts every pixel on the grid.
       const gx = mx.step(at.x, 1, r.dt), gy = my.step(at.y, 1, r.dt)
       layer.show(sprite, ax, ay, origin.x + (gx - BX) * v.px, origin.y + (gy - BY) * v.px, v)
+      const left = Math.round(gx - ax), top = Math.round(gy - ay)
+      sprite.cells.forEach((cell, i) => {
+        if (!cell) return
+        const x = left + i % sprite.w, y = top + Math.floor(i / sprite.w)
+        if (x >= 0 && y >= 0 && x < BW && y < BH) features[y * BW + x] = 1
+      })
     }
     // Fit the eyes to this head: bloub's places when there is room, otherwise slid, brought together
     // or made smaller. Decided in head units, before the stretch, and held in clean steps.
@@ -415,6 +423,48 @@ export class LitRenderer {
     const mouth = hasFace ? this.mouthArt(basis, { x: f.pose3d.offX * 100 + faceShift.x, y: f.pose3d.offY * 100 + faceShift.y }, radius, M, unit, skin, { x: hx, y: hy }) : null
     if (mouth) place(mouth.art, mouth.ax, mouth.ay, mouth.at, this.mouthAt.x, this.mouthAt.y, this.mouth)
     else this.mouth.hide()
+
+    /* ---- the cheeks: flat pink, always with body colour between them and an eye or the mouth ---- */
+    if (hasFace) this.paintCheeks(art, features, skin)
+
+    if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, on(1))
+    if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#8a2458', '#b02f5f', '#dc4166', '#f76272', '#ff8f8a', '#ffc2af'], glow: '#b02f5f' })
+    if (!f.dotsBehind) dots()
+    arcs('front')
+
+    // Same grid, same anchor, same rounding: the tail and the head can never drift apart by a pixel.
+    this.hook.show(tailArt, BX, BY, origin.x + this.floatAt.x * v.px, origin.y + this.floatAt.y * v.px, v)
+    this.body.show(art, BX, BY, origin.x, origin.y, v)
+  }
+
+  /**
+   * Paints the two cheeks onto the body. A cheek never touches an eye or the mouth: every cheek pixel
+   * keeps at least one pixel of body colour between it and them. What is left is tidied so it is a
+   * soft blob, and a cheek that has been squeezed down to a scrap is left out rather than shown as one.
+   */
+  private paintCheeks(art: Art, features: Uint8Array, skin: Skin) {
+    const at = this.cheekAt, keep = new Uint8Array(BW * BH)
+    const near = (x: number, y: number) => {
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const xx = x + i, yy = y + j
+        if (xx >= 0 && yy >= 0 && xx < BW && yy < BH && features[yy * BW + xx]) return true
+      }
+      return false
+    }
+    for (let i = 0; i < at.length; i++) if (at[i] && !near(i % BW, Math.floor(i / BW))) keep[i] = at[i]!
+    // Round what is left: a cheek pixel needs two cheek neighbours beside it.
+    for (let pass = 0; pass < 3; pass++) {
+      const drop: number[] = []
+      for (let i = BW; i < keep.length - BW; i++) if (keep[i] && +(keep[i - 1] === keep[i]) + +(keep[i + 1] === keep[i]) + +(keep[i - BW] === keep[i]) + +(keep[i + BW] === keep[i]) < 2) drop.push(i)
+      for (const i of drop) keep[i] = 0
+      if (!drop.length) break
+    }
+    const size = [0, 0]
+    for (const side of keep) if (side) size[side - 1]!++
+    for (let i = 0; i < keep.length; i++) {
+      const side = keep[i]!
+      if (side && size[side - 1]! >= 6) art.cells[i] = skin.cheek[this.cheekTint[side - 1]!]!
+    }
   }
 
   /** A compact shine, seated on whole pixels where the form faces the light. */

@@ -13,8 +13,11 @@ export interface Skin {
   spec: string
   /** Reflected light in the shadow: between ramp[1] and ramp[2] in brightness. */
   glow: string
-  /** Cheek colours, one per ramp step, so cheeks take the same light as the skin. */
-  blush: string[]
+  /**
+   * Cheek colours: the pink, and the same pink a little deeper for a cheek that lies on the shaded
+   * side. One hue for both, so the two cheeks always read as a pair and never as a patch of purple.
+   */
+  cheek: [string, string]
   eye: string
   iris: string
   glint: string
@@ -28,21 +31,21 @@ export const SKINS: Record<string, Skin> = {
     label: 'Blueberry',
     ramp: ['#3a3a92', '#4852b8', '#5670da', '#6a94f0', '#8ebcfa', '#c6e7ff'],
     spec: '#ffffff', glow: '#5361c8',
-    blush: ['#7a3f97', '#9a52b0', '#c26bc2', '#ea8cc6', '#f8a9cf', '#ffcde0'],
+    cheek: ['#ee8fc4', '#e07fb6'],
     eye: '#211a48', iris: '#4a3f96', glint: '#ffffff', mouth: '#211a48', inside: '#3b1746', tongue: '#ff7f9c',
   },
   cream: {
     label: 'Cream',
     ramp: ['#9a8cbf', '#b6a9d5', '#d3c9e6', '#ebe4f1', '#faf5f4', '#fffdf7'],
     spec: '#ffffff', glow: '#c5b9de',
-    blush: ['#b877a6', '#d28fb2', '#e9a4bb', '#f7b6c4', '#ffc6cd', '#ffd9dc'],
+    cheek: ['#f7b3c4', '#eea3b8'],
     eye: '#2b2148', iris: '#5d4a91', glint: '#ffffff', mouth: '#2b2148', inside: '#4b1d45', tongue: '#ff7f9c',
   },
   ink: {
     label: 'Ink',
     ramp: ['#131129', '#1d1e42', '#2b3062', '#3e4a86', '#6272ae', '#9db0e0'],
     spec: '#eef4ff', glow: '#252653',
-    blush: ['#4f2656', '#6c3368', '#8f457b', '#b75b8d', '#d679a2', '#ec9fba'],
+    cheek: ['#e2809f', '#cf6f90'],
     eye: '#fff4dc', iris: '#e3c9c4', glint: '#ffffff', mouth: '#fff4dc', inside: '#0e0b20', tongue: '#ff7f9c',
   },
 }
