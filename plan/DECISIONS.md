@@ -20,6 +20,8 @@ What was removed: pull request #60 was closed without merging. The ten remote br
 
 ## N3. Understand, design, prove, build (2026-12-04)
 
+Refined by N22: the proof starts early. One real lesson runs in new code as a trial while research and design continue.
+
 Work happens in that order. No product code is written until the design is recorded in `plan/` and has survived independent critique. During design the owner is shown real screens, not only documents. Risky ideas are tested with small experiments before the design depends on them. Building then happens in thin slices, each ending in something the owner can open.
 
 Why: the owner asked for this ("Actually properly do the research this time", "plan this out to be as simple and good as possible. Every part."). The fourth attempt also showed the opposite risk: days of work with little the owner could look at. Showing screens during design and working in thin slices afterwards addresses both.
@@ -48,6 +50,8 @@ Rejected: dozens of agents in parallel; agents that start helpers of their own.
 
 ## N7. Every important decision goes through plans, a council, and proof (2026-12-05)
 
+Refined by N22: the same depth, spent on running things, with a cap on rounds. N22 also corrects the reason given below: the earlier attempts did have plans and critics.
+
 The method in [PROCESS.md](PROCESS.md) is binding. For a decision that shapes the system or the product: independent designers write competing plans (about fifty for the shape of the codebase, five to twelve for others), the finalists go before a council of about twenty critics who each attack from a different seat, the chosen design is attacked again by fresh critics until a round finds nothing serious, and every assumption it depends on is proved by a small experiment.
 
 Why: the owner asked for exactly this depth: "get 20 differnet subagents to critic an idea", "councels are great ideas", "completely restarting the codebase having 50 deiffernet planns", "so much review so much research". Four earlier attempts were each designed once, by one mind, and built at speed. The limit of three agents at a time changes how long this takes, not how much is done.
@@ -65,6 +69,8 @@ Why: the owner's rule: "every way how every line of code is orginized IS THOUGHT
 Rejected: letting structure emerge and refactoring later; a one-time architecture document that nobody checks code against.
 
 ## N9. Two tracks: core first, repository face with spare capacity (2026-12-05)
+
+Refined by N22, which says what "waiting" means now that research is pulled by need.
 
 The core track (research, design, proof, build) always has first claim on the three agent slots. A second track improves the repository's public face: READMEs, the issues page with colourful pinned rules, and instruction files and skills for AI agents written after studying how well-run projects do theirs. It runs only when the core track is waiting.
 
@@ -156,7 +162,7 @@ Rejected: treating all 199 rows as equal requirements (some were quick answers t
 
 ## N18. Every line is planned, reviewed and proved (2026-12-05)
 
-N20 says what this covers.
+N20 says what this covers. N22 changes how the plan is made: a throwaway trial may come first, and a leaf part's blueprint travels in the same pull request as its code.
 
 Section 6 of PROCESS.md is strengthened from "organisation is planned" to "every line is planned, reviewed and shown to be the simplest and best way to write it". Each small part gets a blueprint that names its files, exports, the order inside each file, the key lines, the edge cases and the alternatives. The blueprint is reviewed by at least five critics and merged before code is written. Every pull request is then read line by line against its blueprint.
 
@@ -171,6 +177,8 @@ Why: the owner asked for it: "we can have Fable reviewing every PR as it comes i
 Rejected: the hosted Code Review product (it needs a Team or Enterprise plan and chooses its own model); GitHub's own runners (they need an app installed and a token stored as a secret, and they cannot reach the owner's inference service); a reviewer started by hand for each pull request (it would be forgotten).
 
 ## N20. The blueprint rule covers all code, including tooling (2026-12-05)
+
+Refined by N22: a leaf part's blueprint may be in the same pull request as its code. The rule still covers all code.
 
 The rule that a part has a merged blueprint before its code (N18) applies to every file of code in this repository: product code, scripts, services and workflows alike. Documents under `plan/`, instruction files and skills are not code and do not need one. They are still reviewed.
 
@@ -190,3 +198,24 @@ One of the original's skills, `syntax-release-and-pr`, is removed from this bran
 
 Rejected: keeping the original app's instruction file (it describes the example, not the rebuild); skills that restate the rules (they drift); a long instruction file (agents read it on every task, so every line costs).
 
+## N22. The owner sees it first, and the depth is spent on running things (2026-12-05)
+
+The method keeps its depth and changes where the depth goes. This refines N3, N7, N9, N18 and N20, and each of those now points here. The changes, all written out in PROCESS.md:
+
+1. **The reference build.** The original app runs at a private address the owner can open. Every new piece is compared with it side by side.
+2. **Something new to open every day the work runs.** Two days without is a stop sign.
+3. **A trial of the whole path, early.** One real lesson of the math course in new code, in up to three shapes, then the same lesson as an extension. It runs while research and design continue. Trial code lives on `trial/` branches and never enters `next`. (Refines N3.)
+4. **Research is pulled by need.** What the next trial, slice or decision depends on comes first. The second check of a report runs when a decision is about to rest on it, not on every report.
+5. **The codebase shape is chosen by trial.** About fifty one-page sketches, the best three families tried on the real lesson, and the council judges the results. A full design is written only for the winner. (Refines N7.)
+6. **Councils have a size and a stop.** About twenty seats where a decision is costly to undo, five otherwise. A finding is serious only if it shows its case: the failing case, the simpler version, or the clearer name. Two rounds at most on one decision. The number of things an author must learn is counted before and after. (Refines N7.)
+7. **Blueprints meet real code.** A throwaway trial may come before the blueprint. A part that others build on still has its blueprint merged first. A leaf part's blueprint is in the same pull request as its code. Where writing the code shows the blueprint was wrong, the blueprint is corrected in that pull request. Machines hold the layout. For a part that others build on, two implementers write it and the simpler one is kept. A blueprint gets five seats. The full council sits only on blueprints that carry a decision that is costly to undo, where before it sat on every part that others build on: most such parts are small, and twenty critics on each would cost more than writing the part twice and comparing. (Refines N18 and N20.)
+8. **Review stages follow the slice.** Done is agreed before code. An evaluator that did not write the code uses the running preview beside the reference. Line review has two rounds at most, and the automatic review of a pull request counts toward them. The full correctness sweep and the fresh-eyes read move from every piece to once per milestone. A lesson learned is relied on only once a machine checks it.
+9. **What "waiting" means for the second track.** The public face uses a slot when nothing that the next trial, slice or decision depends on needs one. (Refines N9.)
+10. **Budgets and stop signs.** Each milestone has a budget in days of running and agent runs, and PROCESS.md lists the stop signs.
+11. **A starting order for the build slices**, in ROADMAP.md, with the real course in every slice and the extension seam in by the second.
+
+Why: the study of how the four attempts were run found that none failed for lack of plans or critics. Attempt 4 had ten designs, four critiques and outside reviews, and its own simplicity critic counted 149 things an author would have to learn. What every attempt lacked was the owner looking at a running thing: the first real look came 9 to 23 hours in, or never, and each ended in a rejection. The same study estimated that the method as first written would put about 1,500 agent runs, five days at best, between the owner and the first screen, and twelve before a working lesson, which is longer than attempt 4 lasted. Those are estimates, and the study says they could be wrong by a factor of two either way. No second agent has checked the study. The orchestrator re-checked these of its claims against their sources, and they held: attempt 4's ten designs of 10,411 lines and four critiques of 437, the simplicity critic's "149 to 106", the three owner quotes, 55 of 60 pull requests merged at a median of 3.1 minutes with one review among them, and the four review rounds on this branch. One figure did not match the orchestrator's own count and is not used. The hours to each first look and the estimates of runs and days are Unverified. The first live review loop on this branch went four rounds and never came back empty. And the owner has said the same thing in their own words many times: "what is new that I ... see and test in the browser", "I don't believe you that this plugin system is working", "this is my third reset and I don't know if we've made a lot of progress".
+
+This is a different form from what the owner asked for in words (twenty critics, fifty plans, every line planned first). It is the same aim. The owner said on 2026-12-05 not to take the words too literally, and that the goal is something they will like and be happy with (N17). Twenty critics still sit on the decisions that are costly to undo. Fifty plans are still written for the codebase. Every line is still planned and reviewed. What changed is that a real lesson runs first, and the owner looks before the critics do. The owner is told this in plain words and can overrule it.
+
+Rejected: keeping the method as first written (it repeats the long silence of attempt 4); dropping councils and blueprints (the owner asked for them, and review found real faults within its first hour); daily written reports in place of links (the owner asked for reports eight times in one day and still did not believe them); showing the owner toys, bare technical demos or anything unlabelled (the owner reacts strongly to work that looks unfinished, so what is shown is the reference, real lessons from the real course, real screens with real content, Sema, and side-by-side comparisons, each labelled with what is finished and what is not).
