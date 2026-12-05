@@ -2,6 +2,12 @@
 
 The rebuild is finished only when every milestone below is done, including the build milestones that M4 adds. A milestone is done when its check passes and the evidence is recorded under it.
 
+## For the owner
+
+Nothing blocks the rebuild. One matter is yours to decide and is separate from it:
+
+- **Material from another product in the public repository.** The original commit, which is public, contains fonts, catalogue images and data, lesson text and other assets that appear to come from another product (see DECISIONS N10). The rebuild will not carry them forward. Whether to remove them from the existing public branches and history, or to make the repository private until `next` replaces `main`, is your call. A full list will be in the provenance audit (research question A7).
+
 ## Status
 
 | Milestone | Status | Evidence |
@@ -28,6 +34,7 @@ Check: `next` exists at the original commit; the fourth attempt's pull request i
 Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem.
 
 Check:
+- A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
 - Every research question in the queue has a report with sources. A second agent has re-checked the claims the design is most likely to depend on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
 - A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved by the latest statement.

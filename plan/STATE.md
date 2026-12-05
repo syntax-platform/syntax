@@ -1,6 +1,6 @@
 # State
 
-Read this first. Last updated 2026-12-05, about 01:00 Eastern.
+Read this first. Last updated 2026-12-05, about 01:30 Eastern.
 
 ## Where we are
 
@@ -15,13 +15,13 @@ At most three agents run at once (DECISIONS N6). The working queue, with which a
 - `../syntax-next-planning/scratch/<id>/`: each agent's own notes.
 - `../syntax-next-planning/research/` and `private/`: finished reports.
 
-The first three: Sema polish, the register of the owner's requirements, and the study of the original lesson system.
+Done so far: the study of the original lesson system (2026-12-05). Its main findings: the lesson experience is the asset and should be kept exactly; the code is three separate lesson systems, not an engine; "Why?" shows filler in place of the authored explanations; no graded page lets the learner answer by acting on the figure; there are no tests. A provenance audit of the original was added to the queue after this report.
 
 ## The research questions
 
-Forty questions in seven groups. Each gets one report.
+Forty-one questions in seven groups. Each gets one report, and a second agent then checks it.
 
-- **A. The original app:** the whole app mapped; the lesson system; graphs and math; drawing and video walkthroughs; its screens compared with the owner's private reference; a quality audit.
+- **A. The original app:** the whole app mapped; the lesson system; graphs and math; drawing and video walkthroughs; its screens compared with the owner's private reference; a quality audit; a provenance audit of every asset and piece of content.
 - **B. What went wrong before:** the register of everything the owner asked for; the first three attempts; the fourth attempt; how the work was run.
 - **C. How others build extension systems:** Obsidian; VS Code; Minecraft mod loaders; other game mod systems; web apps with plugins; loading outside code in a browser; hooks and patching; keeping the core alive when an extension breaks; staying compatible across versions; sharing and installing.
 - **D. Authoring:** what makes the best developer tools easy; designing for AI authors; today's AI building tools.
@@ -39,7 +39,10 @@ Forty questions in seven groups. Each gets one report.
 
 ## Waiting on the owner
 
-Nothing. One open choice does not block work: which of Sema's three colours becomes the real one.
+Nothing blocks work. Two open matters are the owner's:
+
+- Which of Sema's three colours becomes the real one.
+- What to do about material from another product that is already in the public repository (see "For the owner" in ROADMAP.md and DECISIONS N10).
 
 ## What happened so far in this restart
 
