@@ -276,6 +276,8 @@ Rejected: trusting measurements alone (they passed while the face got worse); a 
 
 ## N27. Stop sign 7 on Sema: the earlier version is the floor for every part (2026-12-05)
 
+Refined by N28: after the owner's own reaction, the work starts again from the earlier version, and the rework is no longer a candidate. N28 also says where each version is.
+
 Stop sign 7 was hit on 2026-12-05. Sema, which the owner likes, came out of the rework with a worse face than the version the owner had. The sign was not named when it was hit. This is its record.
 
 What was expected: a rework that fixed the four things the owner named and left the rest as good as before. What happened: an evaluator found two of the four fixed and the face worse. The assumption that failed: that the builder, and the orchestrator checking it, could see what had been drawn (N26).
@@ -285,3 +287,56 @@ What the sign asks for, and what was done. The owner was sent the verdict as it 
 Revert, part by part. PROCESS.md section 7, stage 4, says a change that makes something the owner tuned worse is reverted, not patched. The rework is not reverted whole, because that would throw away the fix for the eye jitter, the first thing the owner asked for, which a real-time test in two browsers shows is fixed. So the rule is applied to each part of the face, and the earlier version is the floor. The fixer's brief makes going back to the earlier version's drawing the first choice wherever it was better. Where the fixer redraws a part instead, the second evaluator compares that part with the earlier version, and a part that is still worse goes back to the earlier version's.
 
 Rejected: reverting the whole rework (it loses the jitter fix); patching the new face forward with no floor (stage 4 forbids it, and it is how the face got worse); taking the preview down (it shows both versions side by side, the owner has been told what is wrong with the new one, and nothing of the rework is in `next`).
+
+## N28. The owner's reaction to Sema: start again from the earlier version, and change less (2026-12-05)
+
+The owner looked at the reworked Sema on 2026-12-05, after the evaluator's verdict had been sent, and disliked it. This is stop sign 2 as well as 7: on 2026-12-04 the owner had said the Sema they had was "super good" and should be kept and polished, and the rework replaced how it is drawn. PROCESS.md section 0 says a reaction from the owner outranks any critic. This refines N27.
+
+What the owner said, in their words: "It's a bit too much." "I don't like how it moves on the face anymore." "It's too smooth and I don't like the tail." "I don't like how it stretches, really weird, like dragging on it." "The tail is honestly the worst part." The tail does not look like a semicolon (the owner speaks their messages, and the transcription spelt the word two other ways). "When I stretch on the face, the shading looks a little bit weird. It looks a little too smooth." And the goal: "I'm trying to make it look cute" and like a semicolon. They agree with the evaluator's verdict.
+
+What was expected: that fixing the four named problems would read as polish. What happened: the owner sees a different Sema, and likes it less. The assumption that failed: that "polish" could be answered by redrawing, as long as the four problems measured as fixed. The evaluator weighed the face at rest. The owner weighs how it moves, how smooth it is, and above all the tail.
+
+Three versions are named here, and in STATE.md and ROADMAP.md, by these names only. All three are folders on the branch `trial/sema-pixel`, which is never merged into `next`.
+
+- **The earlier version**: `trial/sema/lit-before/`, as it is at commit `723e744`. This is the pixel Sema the owner called "super good" on 2026-12-04, and the one shown beside the rework on the preview page. It is not the original's Sema. The original (`src/mpm2d/mascot/`) draws Sema as smooth shapes, and the earlier version reads that engine unchanged and redraws each frame as pixel art with shading.
+- **The rework**: `trial/sema/lit/` at the same commit. This is what the owner saw and disliked. The repair of it that had begun is saved in the commits after that one, up to `75abcc9`.
+- **The third version**: `trial/sema/lit-next/`, begun as a copy of the earlier version.
+
+The one thing that changes is the approach:
+
+- **The third version starts from the earlier version.** The rework stays on the branch as a record and is no longer a candidate. The earlier version's folder is never edited.
+- **Each change answers one thing the owner named, and is the smallest change that fixes it.** It is shown beside the earlier version, and undone if it is not better in the owner's terms.
+- **The order.** First the eyes hold still at rest, with the smallest part of the rework's fix that does it, and the earlier version's way of moving the face kept. Then the tail: it reads as the comma of a semicolon, at rest and while it is pulled, swung and let go. That is now the most important visual task. Then the purple patch, only if removing it does not smooth the shading.
+- **The shading is set aside.** On 2026-12-04 the owner said the shading could look better. Their reaction to the rework, which changed it, is that it is too smooth. So the third version keeps the earlier version's few, clear tones, and the earlier request is not worked on. It is raised again only if the owner asks. Milestone S in ROADMAP.md now says so.
+- **A reference for "cute" and "a semicolon"**: the pixel Sema in the banner art, `public/assets/syntax-pixel-banner-light.png` and `-dark.png`. On 2026-11-27 the owner said of it: "Not only is that the closest thing to actually looking like, or ever looking like, a semicolon, but it actually looks cute." Who made it is not established. The files came into the repository on 2026-11-26 (commit `4c0c016`), and the provenance audit (question A7) has not run, so N10 has not cleared them. Until it has, the art is used as the owner's own description is used: for what reads as cute and as a semicolon. One look at the light banner found flat blocks of colour, few tones and a dark outline (seeing tool, proof line 1928; a single call, so a lead for the Sema agent to confirm, as PROCESS.md section 7 has it). These are qualities to aim for, not shapes to follow. No pixel, shape or proportion is copied or traced from it. These two files go first in A7.
+- **Who looks.** The Sema agent pins each of the owner's sentences to something it can show, frame by frame, before it changes code. The orchestrator had begun that analysis itself, and the owner said (2026-12-05): "the sub-agent should be doing this. You have more important work to work on." So the analysis is the agent's. The orchestrator's own look before anything is sent (PROCESS.md, section 0) stays, and it checks a sample of the agent's claims. The second evaluator judges against the owner's sentences first, then N27's floor, which stays: no part may be worse than the earlier version.
+- Milestone S gains a check to match (ROADMAP.md).
+
+What stopped and what did not. The repair of the rework stopped, and its work was saved on the branch. No new design or review work was started: N29, recorded beside this decision, corrects a trial's brief and decides nothing about the design. The lesson trial went on being built and fixed, and the review service's checks went on on the review machine. Neither touches Sema.
+
+What the owner was sent. A message the same hour: the change of approach in plain words, that the shading keeps the tones it had and is not smoothed further, and both caveats below (the jitter fix may be part of what changed how the face moves, in which case they get two running versions to choose from; and going back does not fix the tail). When the third version is sent, its label says again that the shading was left as it was, and why, so the owner need not repeat the earlier request to have it heard. The page they already have still shows the rework beside the earlier version. No new link was sent, because there is nothing new to open yet.
+
+The budget. Milestone S has three days from 2026-12-05 and about ten agent runs. Three are used: the rework, its evaluation, and the repair, whose agent is now making the third version in the same run. About seven are left.
+
+The strongest facts against this course, stated so they are not lost. First, the rework's fix for the jitter draws the eyes and the mouth separately from the head so that they hold to the pixel grid at rest. That may be the very thing that changed how the face moves. If the fix cannot come over without that cost, the agent says so and the choice is shown to the owner as two running versions. Second, going back does not fix the tail. One look at one drag in each version found that neither holds the comma while pulled: the earlier version's tail swells into a drop and the rework's goes nearly straight (seeing tool, proof line 9400; a single call, so by the rule in PROCESS.md section 7 it is a lead for the Sema agent to confirm, not yet a finding). If it holds, the tail needs new work in the third version. Third, the owner saw the rework as it was before any repair. A repair of what the evaluator found was under way on the branch, and nobody had judged it. Its brief was aimed at the face at rest, not at smoothness, the stretch or how the tail moves, so it would not have answered what the owner said.
+
+Rejected: going on repairing the rework part by part, as N27 had it (the owner's complaint is about the whole feel, and "too much" is plain); going back to the earlier version and stopping (it keeps the jitter, the owner's first complaint, and a tail the owner had already asked to have improved); designing a new Sema (the owner asked to keep this one); the orchestrator doing the frame-by-frame analysis itself (the owner said not to).
+
+## N29. In the lesson trial, "Why?" does not show the answer while a try remains (2026-12-05)
+
+This corrects the brief of the lesson trial (T1). It is not a decision about the lesson design. The lesson and block contract is one of the decisions PROCESS.md section 3 lists as costly to undo, so the design settles this question by the method in sections 2 to 4, and the rule written here is one candidate for it.
+
+The rule in the trial. A page's explanation has two parts, both written by the author. **The method** says how to get to the answer and never gives it, and its figure is the given figure, never the solved one. **The full explanation** has the answer. While a try remains, "Why?" opens the method. In a final state (correct, or out of tries) it opens the full explanation. A page that has a full explanation and no method does not offer "Why?" while a try remains, and the trial's check of the lesson names every such page, so its author is told.
+
+What it costs an author: one more thing to learn and to write, the method.
+
+Why: the trial's brief asked for two behaviours that conflict. The right answer is not shown while tries remain. And "Why?" appears from the second wrong try and opens the explanation the author wrote. The first shape built both, so with one try left "Why?" showed the answer on four of its pages. Its evaluator found it. In its default setup the original does not meet the conflict, because "Why?" there opens a walkthrough window, which on most pages holds general sentences and not the author's explanation (STATE.md, "Done so far"). With the walkthrough switched off in its settings, the original opens the full explanation from the second wrong try, answer included.
+
+The name. The brief first called the method a "nudge". The original already has a field of that name on a typed-answer page (`src/mpm2d/pageTypes.ts`): a one-line cue added to the message after a wrong answer, which is a different thing. So the trial says "the method", and its builders were told.
+
+Other ways, for the design to weigh:
+
+- While a try remains, "Why?" opens the original's own help that gives no answer ("Guided hints"), which is built from text already on the page, so the author writes nothing new. Not used in the trial: on most pages that help is general sentences and not the author's work (the study of the original found filler in the help menu on 112 of 128 pages). Where a page has steps of its own it is a real option.
+- Hiding "Why?" until a final state. The original offers it after two wrong tries, and a learner who is stuck needs it most then.
+- Showing the full explanation early, as the original does with the walkthrough off. It gives the answer away and makes the last try meaningless.
+- One explanation with a marked part to hide. The author must then write a single text that reads well with its middle cut out, which is harder than writing two short ones.
