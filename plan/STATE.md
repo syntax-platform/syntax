@@ -1,6 +1,6 @@
 # State
 
-Read this first. Last updated 2026-12-05, about 01:30 Eastern.
+Read this first. Last updated 2026-12-05, about 02:25 Eastern.
 
 ## Where we are
 
@@ -16,6 +16,10 @@ At most three agents run at once (DECISIONS N6). The working queue, with which a
 - `../syntax-next-planning/research/` and `private/`: finished reports.
 
 Done so far: the study of the original lesson system (2026-12-05). Its main findings: the lesson experience is the asset and should be kept exactly; the code is three separate lesson systems, not an engine; "Why?" shows filler in place of the authored explanations; no graded page lets the learner answer by acting on the figure; there are no tests. A provenance audit of the original was added to the queue after this report.
+
+## The reference study
+
+A private comparative study of how one leading learning product builds its lessons runs alongside, in its own private repository (DECISIONS N11). It has seven stages: inventory, the runtime, lesson format and storyboards, building blocks, the player and screens, authoring, and a synthesis. Only its written findings inform Syntax's design.
 
 ## The research questions
 

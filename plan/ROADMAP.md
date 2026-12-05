@@ -34,6 +34,7 @@ Check: `next` exists at the original commit; the fourth attempt's pull request i
 Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem.
 
 Check:
+- The private reference study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11).
 - A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
 - Every research question in the queue has a report with sources. A second agent has re-checked the claims the design is most likely to depend on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
