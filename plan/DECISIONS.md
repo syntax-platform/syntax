@@ -67,3 +67,16 @@ Rejected: letting structure emerge and refactoring later; a one-time architectur
 The core track (research, design, proof, build) always has first claim on the three agent slots. A second track improves the repository's public face: READMEs, the issues page with colourful pinned rules, and instruction files and skills for AI agents written after studying how well-run projects do theirs. It runs only when the core track is waiting.
 
 Why: the owner asked for this work and set its priority: "in the hours ahead when the way more important slots are done".
+
+## N10. The rebuild ships only our own work or openly licensed work (2026-12-05)
+
+Nothing of third-party or unknown origin is carried into the new system: not fonts, sounds, images, animation files, catalogue data or lesson content. Each asset and each piece of content in the original is audited. It is kept only if it is shown to be our own work or under a licence that lets an open project ship it. Everything else is replaced by our own work or dropped.
+
+Why: the goal says "Everything we ship is our own work". A first look at the original found material that appears to come from another product: three font families that look commercial, a course catalogue whose own comments call it "captured", 242 catalogue images with another site's file names, lesson text for the Thinking in Code course described in its comments as captured, and animation and sound files of unknown origin. The repository is public and has no licence file.
+
+What this means for "keep what is good in the original": the owner's math course, the lesson behaviour, the graph system, the drawing workspace and Sema stay. The captured catalogue and Topics page, the Thinking in Code content, and any font, sound, image or animation that the audit cannot clear do not. The good ideas in that material (for example an interactive that reports its own result to the player) are kept as ideas and rebuilt as our own.
+
+Not done here: the material is already in the public repository's history. Changing or removing public history is the owner's decision, so it is written at the top of ROADMAP.md under "For the owner". It does not block the rebuild.
+
+Rejected: carrying the material forward and replacing it later (it would be built on and shipped in the meantime); deciding asset by asset as each comes up (things would slip through without an audit).
+
