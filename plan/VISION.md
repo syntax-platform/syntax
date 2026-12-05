@@ -28,7 +28,7 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 
 **It never lets the learner down.** Progress is never lost. A broken extension never breaks Syntax. Every unusual situation has been thought about in advance: what the person sees, the exact words, what they can do next.
 
-**It is made with care that shows.** Nothing looks generated or unfinished. Names are chosen. Icons are drawn. Motion is smooth. The writing is plain and human. The code is held to the same standard as the screens: every part is planned, reviewed, and shown to be the simplest and best way to write it before it is written.
+**It is made with care that shows.** Nothing looks generated or unfinished. Names are chosen. Icons are drawn. Motion is smooth. The writing is plain and human. The code is held to the same standard as the screens: every part is planned, reviewed, and shown to be the simplest and best way to write it before it is kept.
 
 ## What carries forward
 
@@ -65,4 +65,4 @@ In particular:
 
 The owner is not a developer and has said so. What matters is that the owner and the team share this picture and that the result is something the owner is happy with. A stray remark or a quick answer to a technical question is not a specification. When something the owner said seems to pull against this vision, we think about what they were after, decide as a senior engineer and designer would, and show the result. We show real things to open, early and often. We do not ask the owner to make technical choices.
 
-We have unlimited time and help. We use it to get each part right: research first, many competing plans, councils of critics, proof by experiment, every line planned and reviewed. Then we build in thin slices, each one something the owner can open.
+We have unlimited help. We use it to get each part right: research, many competing plans, real trials, councils of critics, every line planned and reviewed. The owner's time and patience are not unlimited, so the depth goes into things that run, and the owner is shown something new to open every day the work runs.
