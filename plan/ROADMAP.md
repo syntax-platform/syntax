@@ -21,7 +21,7 @@ Nothing blocks the rebuild. One matter is yours to decide and is separate from i
 | M4. Plan the build | Not started | |
 | Build milestones | Not listed yet. M4 adds them here, one row each. | |
 | S. Sema polish (runs alongside) | In progress | |
-| R. Repository face (uses spare capacity; for part of 2026-12-05 one slot with a budget, DECISIONS N33) | Started: instruction file, review rules and three skills for `next`. The organisation's page and `syntax-dev` show their header picture again. The banner and the README of the organisation's page are being remade. | |
+| R. Repository face (uses spare capacity) | Started: instruction file, review rules and three skills for `next`. The organisation's page and `syntax-dev` show their header picture again. The banner and the README of the organisation's page are being remade (DECISIONS N33). | |
 
 ## Milestones and checks
 
@@ -138,7 +138,7 @@ Check:
 
 ### R. Repository face
 
-The public face of the repositories, done when the core work is waiting on something. It has no budget of its own: it uses spare slots only. The one exception is DECISIONS N33: for part of 2026-12-05 it holds one slot, with a budget of three agent runs that ends at midnight Eastern after that day.
+The public face of the repositories, done when the core work is waiting on something. It has no budget of its own: it uses spare slots only. DECISIONS N33 set this aside for part of 2026-12-05, and gives its budget for that time.
 
 Check:
 - The README of each repository in the organisation says plainly what it is, shows it, and tells a newcomer how to start. Banners and images render in light and dark.
