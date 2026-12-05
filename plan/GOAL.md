@@ -7,13 +7,13 @@ State
 - Start each session by reading them and the recent git history. End each session with the work committed and STATE.md current.
 
 Order of work
-1. Understand. Study the original app, why each earlier attempt failed, everything I have said, and how the best real products and libraries solve each part. Use primary sources and current versions, never memory. A second agent checks each report.
-2. Design. Decide what learners and authors see and do before the system underneath. For each important decision, get many independent plans (about fifty for the shape of the codebase), put the best before a council of about twenty critics who each attack from a different angle, and repeat until a round finds nothing serious. Keep the simplest design that fully works.
-3. Prove. Test every risky assumption with a small experiment. Have small AI models build a lesson with the proposed tools, and change the design where they struggle.
-4. Build. Start only once the design is recorded in plan/ and has survived that. Plan every line before writing it: each part gets a reviewed blueprint first, and each change is read line by line against it (PROCESS.md). Build in thin slices.
+1. Understand. Study the original app, why each earlier attempt failed, everything I have said, and how the best real products and libraries solve each part. Use primary sources and current versions, never memory. A second agent checks what a decision rests on.
+2. Design. Decide what learners and authors see and do before the system underneath. For each important decision, get many independent plans (about fifty for the shape of the codebase), try the best on a real lesson, and put them before a council of about twenty critics who each attack from a different angle. Fix what they can show failing. Keep the simplest design that fully works.
+3. Prove. Start early: one real lesson in new code beside the original. Test every risky assumption with a small experiment. Have small AI models build a lesson with the proposed tools, and change the design where they struggle.
+4. Build. Start only once the design is recorded in plan/ and has survived that. Plan every line: each part gets a reviewed blueprint before its code is kept, and each change is read line by line against it (PROCESS.md). Build in thin slices.
 
 Rules
-- Show me real things I can open, not only documents. Every build slice ends with a live preview and screenshots.
+- Show me a new real thing to open every day the work runs, not only documents. Every build slice ends with a live preview and screenshots.
 - A milestone is done only when its check passes, and a build milestone only on the exact build at the live preview. Show the commands and output here, then record the evidence, commit and link in ROADMAP.md.
 - Make small pull requests into `next`, never direct commits. Leave `main` and the live sites alone until `next` is ready to replace them.
 - Do not ask me questions. Decide as a senior engineer and designer would, and record it in DECISIONS.md. If I voice a doubt, check the facts before changing course.

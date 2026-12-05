@@ -7,7 +7,7 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 | [VISION.md](VISION.md) | What we are building and why, in one place. An interpretation of everything the owner has said. |
 | [GOAL.md](GOAL.md) | The standing goal, in the owner's terms. The file is the goal text and nothing else, and it stays under 4,000 characters so it can be pasted whole into `/goal`. The detail lives in PROCESS.md. |
 | [STATE.md](STATE.md) | What is happening right now, what is next, and what is waiting. Keep it current. |
-| [PROCESS.md](PROCESS.md) | How the work is done: research, many plans, councils of critics, proof, the rule that every part has a reviewed blueprint before its code, and the review stages. |
+| [PROCESS.md](PROCESS.md) | How the work is done: the owner sees it first, research, many plans, real trials, councils of critics, the rule that every part has a reviewed blueprint before its code is kept, the review stages, and the time budgets and stop signs. |
 | [ROADMAP.md](ROADMAP.md) | The milestones, their checks, and the evidence for each one that is done. |
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
 | `research/` | Research reports that are safe to publish. Added during the Understand milestone. |
@@ -16,7 +16,7 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 
 ## The order of work
 
-Understand, design, prove, build. No product code is written until the design is recorded here and has survived critique. See [GOAL.md](GOAL.md).
+Understand, design, prove, build, with the proof started early: one real lesson runs in new code as a throwaway trial while research and design continue. No product code is kept until the design is recorded here and has survived critique. See [GOAL.md](GOAL.md) and [PROCESS.md](PROCESS.md).
 
 ## What is on this branch
 

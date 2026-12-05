@@ -20,6 +20,8 @@ What was removed: pull request #60 was closed without merging. The ten remote br
 
 ## N3. Understand, design, prove, build (2026-12-04)
 
+Refined by N22: the proof starts early. One real lesson runs in new code as a trial while research and design continue.
+
 Work happens in that order. No product code is written until the design is recorded in `plan/` and has survived independent critique. During design the owner is shown real screens, not only documents. Risky ideas are tested with small experiments before the design depends on them. Building then happens in thin slices, each ending in something the owner can open.
 
 Why: the owner asked for this ("Actually properly do the research this time", "plan this out to be as simple and good as possible. Every part."). The fourth attempt also showed the opposite risk: days of work with little the owner could look at. Showing screens during design and working in thin slices afterwards addresses both.
@@ -47,6 +49,8 @@ Why: starting about forty agents at once restarted the server twice and stopped 
 Rejected: dozens of agents in parallel; agents that start helpers of their own.
 
 ## N7. Every important decision goes through plans, a council, and proof (2026-12-05)
+
+Refined by N22: the same depth, spent on running things, with a cap on rounds. N22 also corrects the reason given below: the earlier attempts did have plans and critics.
 
 The method in [PROCESS.md](PROCESS.md) is binding. For a decision that shapes the system or the product: independent designers write competing plans (about fifty for the shape of the codebase, five to twelve for others), the finalists go before a council of about twenty critics who each attack from a different seat, the chosen design is attacked again by fresh critics until a round finds nothing serious, and every assumption it depends on is proved by a small experiment.
 
@@ -156,7 +160,7 @@ Rejected: treating all 199 rows as equal requirements (some were quick answers t
 
 ## N18. Every line is planned, reviewed and proved (2026-12-05)
 
-N20 says what this covers.
+N20 says what this covers. N22 changes how the plan is made: a throwaway trial may come first, and a leaf part's blueprint travels in the same pull request as its code.
 
 Section 6 of PROCESS.md is strengthened from "organisation is planned" to "every line is planned, reviewed and shown to be the simplest and best way to write it". Each small part gets a blueprint that names its files, exports, the order inside each file, the key lines, the edge cases and the alternatives. The blueprint is reviewed by at least five critics and merged before code is written. Every pull request is then read line by line against its blueprint.
 
@@ -189,4 +193,23 @@ Why: the owner asked for project skills and for the instruction file to be as go
 One of the original's skills, `syntax-release-and-pr`, is removed from this branch. It told an agent how to trigger a release to the live sites, which is one of the things an agent here must never do, and agent tools offer a skill whenever its description matches. The original's other skills stay as part of the example. The worst they can cause is an edit to the original, which review catches. A release cannot be undone.
 
 Rejected: keeping the original app's instruction file (it describes the example, not the rebuild); skills that restate the rules (they drift); a long instruction file (agents read it on every task, so every line costs).
+
+## N22. The owner sees it first, and the depth is spent on running things (2026-12-05)
+
+The method keeps its depth and changes where the depth goes. Six changes, all in PROCESS.md:
+
+1. **The reference build.** The original app runs at a private address the owner can open. Every new piece is compared with it side by side.
+2. **Something new to open every day the work runs.** Two days without is a stop sign.
+3. **A trial of the whole path, early.** One real lesson of the math course in new code, in up to three candidate shapes, then the same lesson as an extension. It runs while research and design continue. Trial code is thrown away.
+4. **The codebase shape is chosen by trial.** About fifty one-page sketches, the best three families tried on the real lesson, and the council judges the results. A full design is written only for the winner.
+5. **Review has a stop.** A finding is serious only with a failing case. Two rounds at most on one decision. The number of things an author must learn is counted before and after.
+6. **Blueprints meet real code.** A throwaway trial may come before the blueprint. A part that others build on still has its blueprint merged first. A leaf part's blueprint is the first commit of the same pull request. Machines hold the layout. For a part that others build on, two implementers write it and the simpler one is kept.
+
+Each milestone has a time budget, and PROCESS.md lists the stop signs.
+
+Why: the study of how the four attempts were run found that none failed for lack of plans or critics. Attempt 4 had ten designs, four critiques and outside reviews, and its own simplicity critic counted 149 things an author would have to learn. What every attempt lacked was the owner looking at a running thing: the first real look came 9 to 23 hours in, or never, and each ended in a rejection. The same study estimated that the method as first written would put about 1,500 agent runs, five days at best, between the owner and the first screen, and twelve before a working lesson, which is longer than attempt 4 lasted. The first live review loop on this branch went four rounds and never came back empty. And the owner has said the same thing in their own words many times: "what is new that I ... see and test in the browser", "I don't believe you that this plugin system is working", "this is my third reset and I don't know if we've made a lot of progress".
+
+This is a different form from what the owner asked for in words (twenty critics, fifty plans, every line planned first). It is the same aim. The owner said on 2026-12-05 not to take the words too literally, and that the goal is something they will like and be happy with (N17). Twenty critics still sit on the decisions that are costly to undo. Fifty plans are still written for the codebase. Every line is still planned and reviewed. What changed is that a real lesson runs first, and the owner looks before the critics do.
+
+Rejected: keeping the method as first written (it repeats the long silence of attempt 4); dropping councils and blueprints (the owner asked for them, and review found real faults within its first hour); daily written reports in place of links (the owner asked for reports eight times in one day and still did not believe them); showing rough trials of anything at all (the owner reacts strongly to work that looks unfinished, so only the reference, real lessons and side-by-side comparisons are shown, each labelled).
 

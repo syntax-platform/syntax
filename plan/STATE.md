@@ -1,10 +1,15 @@
 # State
 
-Last updated 2026-12-05, about 03:40 Eastern.
+Last updated 2026-12-05, about 04:30 Eastern.
+
+## What the owner can open
+
+- **Last new thing: 2026-12-05.** The reference build, the unchanged original, at a private address on the owner's own network. The address is in `LINKS.md` in the planning folder, not here, because this repository is public. Look at: open "Slopes & Lines" and answer the first question, on a desk and on a phone.
+- If the date above is more than two days old, that is a stop sign (PROCESS.md, section 10).
 
 ## Where we are
 
-Milestone M1, Understand. Research is running. No design or product code exists yet, by intent (see DECISIONS N3).
+Milestone M1, Understand, with the reference build (T0) done. Research is running. The next thing the owner will open is a real lesson in new code, as a trial (T1). No kept product code exists yet.
 
 ## Running now
 
@@ -19,13 +24,15 @@ Done so far: the study of the original lesson system (2026-12-05). Its main find
 
 The register of the owner's requirements is also done (2026-12-05): 199 requirements, 23 conflicts, 37 asks never delivered. What it changed: the rebuild is a remake under one fixed rule, that nothing the owner tuned may get worse (N13); the original needs a keep, remake, drop list before design, because it already contains an earlier plugin layer the owner attacked (N14); and several working assumptions were AI wording, now open for design (N15).
 
+The study of how the four earlier attempts were run is done too (2026-12-05). None failed for lack of plans or critics. Each was shown to the owner late, and each first look ended in a rejection. What it changed: the method now puts a running thing in front of the owner first (N22).
+
 ## The reference study
 
 A private comparative study of how one leading learning product builds its lessons runs alongside, in its own private repository (DECISIONS N11). It has seven stages: inventory, the runtime, lesson format and storyboards, building blocks, the player and screens, authoring, and a synthesis. Only its written findings inform Syntax's design.
 
 ## The research questions
 
-Forty-one questions in seven groups. Each gets one report, and a second agent then checks it.
+Forty-one questions in seven groups. Each gets one report. A second agent checks the claims a decision is about to rest on.
 
 - **A. The original app:** the whole app mapped; the lesson system; graphs and math; drawing and video walkthroughs; its screens compared with the owner's private reference; a quality audit; a provenance audit of every asset and piece of content.
 - **B. What went wrong before:** the register of everything the owner asked for; the first three attempts; the fourth attempt; how the work was run.
@@ -37,12 +44,11 @@ Forty-one questions in seven groups. Each gets one report, and a second agent th
 
 ## Next
 
-1. Keep the queue moving, three at a time, until every report exists. The slots stay full: the limit is on how many run together, not on how much is done.
-2. Have a second agent check each report's key claims, then read both.
-3. Write the keep, remake, drop list for the original (N14).
-4. Write `plan/research/SYNTHESIS.md` and close M1.
-5. Start M2 with the experience, not the system. From here every important decision follows [PROCESS.md](PROCESS.md): many plans, a council of critics, attack until nothing serious is found, then proof.
-6. When the core queue is waiting, use the spare slot on the repository's public face (milestone R).
+1. Finish the four reports T1 depends on: the provenance audit, the map of the original app, loading outside code in a browser, and (done) the original lesson system.
+2. Start T1: one real lesson of the math course in new code, in up to three shapes, at private addresses beside the reference build.
+3. Keep the rest of the research queue moving in the spare slots, three agents at a time.
+4. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
+5. Start M2 with the experience. The owner sees rough working versions of a screen before a council sits.
 
 ## Waiting on the owner
 

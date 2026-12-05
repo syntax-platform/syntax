@@ -7,7 +7,8 @@ This branch is a rebuild done to an unusually high bar. Read `AGENTS.md` and `pl
 Mark a finding Important when any of these is true:
 
 - The change is wrong: a bug, a broken edge case, lost learner progress, or a way for an extension to break core Syntax.
-- Code was added without a merged blueprint in `plan/blueprints/`, or it departs from its blueprint without the blueprint being changed first. This covers all code, tooling included.
+- Code was added without a blueprint in `plan/blueprints/`. For a part that others build on, the blueprint is merged before the code. For a leaf part, it is the first commit of the same pull request. This covers all code, tooling included.
+- Code departs from its blueprint, and the blueprint was not corrected in the same pull request with the change named in the description.
 - A simpler way to write the same thing exists. Say what it is.
 - A line, file, option or abstraction has no stated reason to exist.
 - Something the owner tuned in the original would look or behave worse.
@@ -29,7 +30,8 @@ Mark a finding Important when any of these is true:
 
 - Give evidence for every finding: the file and line, and for a claim about behaviour, the reason it follows from the code, not from a name.
 - When you say something could be simpler, show the simpler version.
-- Do not cap the number of findings. On this project a long, careful review is wanted.
+- When you say something could fail, give the failing case: the steps, and what goes wrong. A finding with neither is listed last, under "Not shown", and is not acted on.
+- Report every finding that has evidence. There is no limit on how many.
 - If you find nothing, say what you checked.
 - Do not soften, and do not pad.
 

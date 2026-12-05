@@ -65,4 +65,4 @@ In particular:
 
 The owner is not a developer and has said so. What matters is that the owner and the team share this picture and that the result is something the owner is happy with. A stray remark or a quick answer to a technical question is not a specification. When something the owner said seems to pull against this vision, we think about what they were after, decide as a senior engineer and designer would, and show the result. We show real things to open, early and often. We do not ask the owner to make technical choices.
 
-We have unlimited time and help. We use it to get each part right: research first, many competing plans, councils of critics, proof by experiment, every line planned and reviewed. Then we build in thin slices, each one something the owner can open.
+We have unlimited help. We use it to get each part right: research, many competing plans, real trials, councils of critics, every line planned and reviewed. The owner's time and patience are not unlimited, so the depth goes into things that run, and the owner is shown something new to open every day the work runs.

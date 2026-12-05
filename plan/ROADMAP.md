@@ -13,7 +13,9 @@ Nothing blocks the rebuild. One matter is yours to decide and is separate from i
 | Milestone | Status | Evidence |
 |---|---|---|
 | M0. Fresh start | Done | [M0 evidence](#m0-evidence) |
+| T0. The reference build is open to the owner | Done | [T0 evidence](#t0-evidence) |
 | M1. Understand | In progress | |
+| T1. One real lesson in new code, as a trial | Not started | |
 | M2. Design the experience | Not started | |
 | M3. Design the system and prove it | Not started | |
 | M4. Plan the build | Not started | |
@@ -29,37 +31,66 @@ A new branch from the original app, the abandoned attempt removed, and the plan 
 
 Check: `next` exists at the original commit; the fourth attempt's pull request is closed and its branches are gone; `plan/` is on `next`.
 
+### T0. The reference build
+
+The original app, unchanged, at a private address the owner can open on a desk and on a phone. Every new piece is compared with it side by side (PROCESS.md, section 0).
+
+Check: the address answers from another machine on the owner's private network; a real lesson can be opened and a problem answered, at a desk-sized and a phone-sized screen, with no page errors; the build is from source identical to the tag `baseline-original`.
+
 ### M1. Understand
 
-Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem.
+Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem. Research is pulled by need: what the next trial, slice or decision depends on comes first, and the rest fills spare slots. M1 does not hold up T1.
+
+Budget: 6 days of running and about 100 agent runs, from 2026-12-04.
 
 Check:
 - The private reference study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11).
 - A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
-- Every research question in the queue has a report with sources. A second agent has re-checked the claims the design is most likely to depend on, and the orchestrator has read both.
+- Every research question in the queue has a report with sources. Where a decision rests on a report, a second agent has re-checked the claims it rests on, and the orchestrator has read both.
 - `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
 - A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved as DECISIONS N17 describes.
 - A keep, remake, drop list sorts every part of the original (DECISIONS N14).
 - Reports that are safe to publish are in `plan/research/`.
 
+### T1. One real lesson in new code, as a trial
+
+The largest experiment, run early (PROCESS.md, section 5). One real lesson of the math course, with its graph and a graded answer, runs in new code at a private address beside the reference build. Up to three candidate shapes are tried by different agents. A second trial loads the same lesson as an extension through the thinnest possible seam. Trial code is thrown away. What it teaches goes into the design.
+
+It starts when four things are in: the study of the original lesson system, the provenance audit (so the lesson used is free to use), the map of the original app, and the study of how outside code is loaded in a browser.
+
+Budget: 7 days of running from the day it starts. If the owner cannot open a real lesson in new code by then, the approach is changed, not extended.
+
+Check:
+- The owner can open at least two trial versions of the same lesson at private addresses, each beside the reference build, on a desk and on a phone.
+- An evaluator that did not write them has played the lesson in each and in the reference, and listed what is the same, what is better and what is missing.
+- For each shape: the number of files, the number of things an author must learn, and what a small AI did when asked to change the lesson.
+- At least one trial loads the lesson as an extension, and a deliberately broken copy leaves the rest of the page working.
+- What was learned is written in `plan/research/`, and the trial code is deleted from every branch that will be kept.
+
 ### M2. Design the experience
+
+Budget: set when M2 starts, in days of running and agent runs, and written here.
 
 What a learner sees and does, and what an author sees and does, before any system design. Covers the product's screens, the lesson experience, how courses and tools are found, added and managed, and the authoring loop from an empty folder to a running lesson.
 
 Check:
-- For each main screen and flow there are at least five alternative designs, a council of about twenty critics has judged the finalists (see [PROCESS.md](PROCESS.md)), and the choice is recorded with the reason.
-- The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen.
+- For each main screen and flow there are at least five alternative designs. The owner was sent two or three of them as rough working versions before any council sat, and any reaction is recorded.
+- The main lesson screen went before a full council. The other screens had five seats each. No decision had more than two rounds (see [PROCESS.md](PROCESS.md), sections 3 and 4). Each choice is recorded with the reason.
+- The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen, beside the reference build.
 - Every unusual situation in those flows has its screen state, exact words and next step written down.
 - The authoring experience is written as the exact commands and files, and at least two alternative shapes were compared.
 
 ### M3. Design the system and prove it
 
+Budget: set when M3 starts, in days of running and agent runs, and written here.
+
 The system underneath the experience: how extensions are written, loaded, isolated from the core, kept compatible, shared and tested; the lesson engine and block contract; the libraries; data and accounts; the repository and tooling.
 
 Check:
-- Each major decision has competing plans from independent designers (about fifty for the shape of the codebase, five to twelve for the others), a council's verdict on the finalists, and a record in DECISIONS.md of the choice and what was rejected.
-- The chosen design was attacked again by fresh critics until a full round found nothing serious. Accepted problems are written down with the reason.
-- The organisation of the codebase is written down: packages, folders, layers, what may import what, and the naming rules.
+- Each major decision has competing plans from independent designers: about fifty one-page sketches for the shape of the codebase, five to twelve for the others. The best three families for the codebase shape were tried on the real lesson (T1), and the council judged those results.
+- Decisions that are costly to undo went before a full council; the others had five seats. No decision had more than two rounds. Serious findings, each with a failing case, were fixed or shown wrong by experiment. What remained is written down as accepted, with the reason.
+- Each decision records how many things an author must learn, before and after its council.
+- The organisation of the codebase is written down: packages, folders, layers, what may import what, and the naming rules. The layering and naming rules also exist as lint rules or tests that fail the build.
 - Every assumption the design depends on has a small experiment that passed, with its code and output kept.
 - Small AI models were given the proposed tools and asked to build a lesson. The results are recorded, and the design was changed where they struggled.
 - The complete design is in `plan/design/`, and a reviewer who has seen none of the earlier work can follow it end to end.
@@ -68,7 +99,7 @@ Check:
 
 Turn the design into build milestones.
 
-Check: the build milestones are listed in this file as thin slices. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the blueprints that must be written and reviewed before its code is started.
+Check: the build milestones are listed in this file as thin slices, in the order given in PROCESS.md section 11 unless the design gave a reason to change it. Each has a budget. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the blueprints that must be written and reviewed before its code is started.
 
 ### Build milestones
 
@@ -92,6 +123,16 @@ Check:
 - The README of each repository in the organisation says plainly what it is, shows it, and tells a newcomer how to start. Banners and images render in light and dark.
 - The issues page has pinned issues that state the rules for reporting and contributing, clear and colourful, with labels and templates that match.
 - Instruction files and skills for AI agents exist for the `next` branch. They were written after studying how well-run projects write theirs, and a fresh agent given only those files can find its way around.
+
+## T0 evidence
+
+Done on 2026-12-05. Every check below was run again at 04:25 Eastern that day, after the service had been up for about half an hour.
+
+- **Where.** On the owner's always-on machine, reachable only on the owner's private network. The address is in `LINKS.md` in the planning folder and is not written here, because this repository is public. It is a small user service there (`syntax-reference.service`): `systemctl --user is-active` printed `active`, `is-enabled` printed `enabled`, and the user's `Linger` is `yes`, so it starts again after a restart with nobody signed in.
+- **What it is.** The original app, built from source identical to the tag. In the checkout the build came from, `git diff --quiet baseline-original HEAD -- src public index.html package.json package-lock.json vite.config.ts tsconfig.json` exited 0. The served folder holds the same 356 files as that build, and `index.html` has the same SHA-256 in both places.
+- **It answers from another machine.** `curl` from the development machine: HTTP 200, 1,495 bytes.
+- **A real lesson plays.** A browser opened the course page, opened "Slopes & Lines", pressed Enter to continue past the first page (an interactive lab with two draggable points), pressed 3 to choose an answer on the second page ("A line has slope 3/4. What is the slope of a line perpendicular to it?") and Enter to check it. At 1440 by 900 and at 390 by 844 the page then showed "Continue" and "Why?", with 0 page errors in each run. The screenshots of both sizes were looked at when the build first went up: the lesson, its graph and the footer were drawn correctly.
+- **Not checked.** Sign-in (the build has no account key, so it runs signed out and progress stays in that browser). Sound. Dark mode. A real phone, as opposed to a phone-sized browser window. The drawing space and the video walkthroughs. Whether the owner's own devices can reach the address.
 
 ## M0 evidence
 
