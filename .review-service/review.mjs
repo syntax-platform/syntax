@@ -233,7 +233,7 @@ function askReviewer(folder, prompt, minutes) {
   if (reply?.is_error === true && result.includes('Prompt is too long')) {
     throw new ReviewFailure('The prompt was too long for Claude Code.', PUBLIC_REASONS.tooLarge)
   }
-  const cameBack = [ran.error?.message, ran.stdout, ran.stderr].filter(Boolean).join(' ').trim().slice(0, 300)
+  const cameBack = (result || [ran.error?.message, ran.stdout, ran.stderr].filter(Boolean).join(' ')).trim().slice(0, 300)
   throw new ReviewFailure(`Claude Code returned no result (exit status ${ran.status}): ${cameBack}`, PUBLIC_REASONS.noResult)
 }
 

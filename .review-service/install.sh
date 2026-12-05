@@ -90,7 +90,7 @@ WantedBy=timers.target
 UNIT
 
 # 6. So the timer runs when nobody is signed in.
-loginctl enable-linger "$USER"
+loginctl enable-linger "$(id -un)"
 
 # 7. A dry run. A missing sign-in for the review account is found here.
 if ! (cd "$CHECKOUT" && node .review-service/review.mjs --dry-run); then
