@@ -12,8 +12,8 @@ Mark a finding Important when any of these is true:
 - A simpler way to write the same thing exists. Say what it is.
 - A line, file, option or abstraction has no stated reason to exist.
 - Something the owner tuned in the original would look or behave worse.
-- Another company's own material, or material of unknown origin, is added: its code or stylesheets in any form (as shipped, reformatted, renamed or translated, or reproduced rule for rule or field for field), its names for messages, fields, classes or tokens, its text (lesson text and interface wording), images, sounds, fonts, name or branding.
-- Code is said to come from the private reference study, and its blueprint does not quote the entry of the study's code list that clears it, or does not say who checked that entry (`plan/DECISIONS.md` N32).
+- Someone else's material, or material of unknown origin, is added: code or stylesheets in any form (as shipped, reformatted, renamed or translated, or reproduced rule for rule or field for field), another product's names for messages, fields, classes or tokens, text (lesson text and interface wording), images, sounds, fonts, name or branding. Openly licensed work that `plan/DECISIONS.md` N10 allows is the exception.
+- A blueprint takes code from the private product study and does not give the study's commit, the path of the piece's entry in the study's code origin list, and the thread of the agent that checked it. Or a blueprint cites the study, and the pull request does not say which study agent compared its names and wording with the product's (`plan/DECISIONS.md` N32). You cannot open the study, so check that these are present and say that is all you checked.
 - A decision in `plan/DECISIONS.md` is contradicted without a new decision recording why.
 - A file listed under "Editing the original" in `AGENTS.md` is edited. It is the reference and must not change.
 - An unusual situation is handled silently: no message for the person, no next step, or no log entry.

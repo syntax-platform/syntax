@@ -46,14 +46,14 @@ The seats:
 3. A small, cheap AI model asked to build a course with this.
 4. A large AI agent doing the same, at speed.
 5. The author of a second extension that must work beside the first.
-6. The maintainer who must change the core a year from now without breaking anyone. How the code is organised is judged against the reference study's code-structure standard, once it is written (DECISIONS N31).
+6. The maintainer who must change the core a year from now without breaking anyone. How the code is organised is judged against the product study's code-structure standard, once it is written (DECISIONS N31).
 7. Reliability: what breaks, and what the person sees when it does.
 8. Simplicity: what can be deleted, and which concept is one too many.
 9. Capability: what an extension still cannot do, and whether that matters.
 10. Compatibility across versions and between extensions.
 11. Performance on a mid-range phone.
 12. Accessibility: keyboard, screen reader, reduced motion.
-13. UI craft, judged against the reference study's UI standard, which is the bar to match and exceed (DECISIONS N31), for the kinds of screen that standard covers, and against the notes kept with the owner's private captures. A screen of a kind the standard could not see is judged as DECISIONS N15 decides, and the verdict names what it was judged against. Until that standard is written, the seat judges against the study's other findings and says so. No agent can see the captures today, and the verdict says that too (DECISIONS N26).
+13. UI craft, judged against the product study's UI standard, which is the bar to match and exceed (DECISIONS N31), for the kinds of screen that standard covers, and against the notes kept with the owner's private captures. A screen of a kind the standard could not see is judged as DECISIONS N15 decides, and the verdict names what it was judged against. Until that standard is written, the seat judges against the study's other findings and says so. No agent can see the captures today, and the verdict says that too (DECISIONS N26).
 14. Teaching quality: does this produce lessons that actually teach.
 15. Testing: can every part be checked automatically.
 16. Naming: is every name clear, short and hard to confuse.
@@ -101,19 +101,19 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 - How it is tested, and the cases.
 - At least two other ways it could have been written, and why this one is simpler or better. Simpler means fewer ideas to hold, not fewer characters.
 - What behaviour of the original it must match, and how that will be proved.
-- What it takes from the private reference study, if anything: the piece, the entry of the study's code list that clears it, quoted, and who checked that entry (DECISIONS N32).
+- What it takes from the private product study, if anything: the piece, the study's commit, the path of the piece's entry in the study's code origin list, and the thread of the agent that checked it (DECISIONS N32).
 
 A blueprint is small: if it is long, the part is too big and is split. It is concrete: real names, real signatures, real cases. It does not contain the code, because a reviewer must be able to judge the plan without it.
 
 **Blueprint review.** Five seats: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. The blueprint of a part that carries one of the decisions listed in section 3 as costly to undo gets the full council. Two rounds at most, under the rule in section 4 for what counts as serious. The seats sit when the pull request holding the blueprint is opened, so for a leaf part they see the blueprint and the code together. A part that others build on is one that another part imports, calls or reads the output of: its blueprint is reviewed and merged before the kept code. A leaf part is one that nothing else depends on (one screen, one lesson, one script, one service, one workflow): its blueprint is in the same pull request as its code and is read first.
 
-**Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart. A piece of the private reference study's own code may be the first draft of a part when the conditions of DECISIONS N32 are met. It is then read line by line against the blueprint like any other code. For a part that others build on it counts as one of the two competing attempts, and the other is written from the blueprint alone by an implementer who has not read the piece. Before the first such blueprint is merged, five seats review DECISIONS N32 itself against the study's code list.
+**Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart. A piece of the product study's own code may be the first draft, under DECISIONS N32.
 
 **Machines hold the layout.** The layering and naming rules are written as lint rules and tests that fail the build. Reviewers do not check by eye what a machine can check.
 
 **Line review.** Every pull request is read line by line against its blueprint by reviewers who did not write it. For each line the question is the same: is this needed, is it in the right place, is it named well, and is there a simpler way to say it. A line nobody can justify is removed. A file with no place in a blueprint is not added.
 
-**The competing attempt.** For a part that others build on, two implementers write it from the same blueprint, independently. The simpler one that passes the same checks is kept, or the best of both. Reading a plan cannot prove a part is the simplest way to write it. Comparing two real versions can.
+**The competing attempt.** For a part that others build on, two implementers write it from the same blueprint, independently. Where one attempt starts from a piece of the product study's own code (DECISIONS N32), the other is written from the blueprint alone by an implementer who has not read that piece. The simpler one that passes the same checks is kept, or the best of both. Reading a plan cannot prove a part is the simplest way to write it. Comparing two real versions can.
 
 **The record.** The blueprint stays in the repository as the reason the code is the way it is. When the code changes, the blueprint changes with it.
 
