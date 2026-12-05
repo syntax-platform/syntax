@@ -170,6 +170,8 @@ Why: the owner's words: "every line of code has to be planned, reviewed, and see
 
 ## N19. Every pull request into `next` is reviewed automatically (2026-12-05)
 
+Refined by N23, which says which pull requests the service reviews and as whom.
+
 Each pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, in addition to the review stages in PROCESS.md. The reviewer follows `REVIEW.md`, read from `next` and never from the pull request, and it can only read. It runs on the owner's always-on machine, using Claude Code. The service itself is added in its own pull request, with its blueprint. This is how the aim of N16 is met.
 
 Why: the owner asked for it: "we can have Fable reviewing every PR as it comes in ... so set that up". The owner said the review should be automated through Claude Code and should run on their always-on machine, not on the development machine.
@@ -219,3 +221,15 @@ Why: the study of how the four attempts were run found that none failed for lack
 This is a different form from what the owner asked for in words (twenty critics, fifty plans, every line planned first). It is the same aim. The owner said on 2026-12-05 not to take the words too literally, and that the goal is something they will like and be happy with (N17). Twenty critics still sit on the decisions that are costly to undo. Fifty plans are still written for the codebase. Every line is still planned and reviewed. What changed is that a real lesson runs first, and the owner looks before the critics do. The owner is told this in plain words and can overrule it.
 
 Rejected: keeping the method as first written (it repeats the long silence of attempt 4); dropping councils and blueprints (the owner asked for them, and review found real faults within its first hour); daily written reports in place of links (the owner asked for reports eight times in one day and still did not believe them); showing the owner toys, bare technical demos or anything unlabelled (the owner reacts strongly to work that looks unfinished, so what is shown is the reference, real lessons from the real course, real screens with real content, Sema, and side-by-side comparisons, each labelled with what is finished and what is not).
+
+## N23. Which pull requests the review service reviews, and as whom (2026-12-05)
+
+Refines N19, which said every pull request is reviewed when it is opened. Three things are now decided:
+
+1. The service reviews a pull request once it is ready for review and comes from a branch in this repository. A draft waits until it stops being a draft.
+2. A pull request from a fork is not reviewed automatically. It is reviewed by hand on the review machine before it is merged, so the rule that nothing merges unread still holds.
+3. The service posts as a second GitHub account that can read and comment but cannot push. It trusts only that account's comments, and only those that have never been edited.
+
+Why: the repository is public, so reviewing a stranger's pull request automatically would let anyone start long runs on the owner's machine. A draft is its author saying "not ready". And a review that the reviewed party can mark as done is not a review: the agents that open pull requests use an account with admin access, which can post comments and can edit anyone's. A test on 2026-12-05 showed that GitHub keeps the first author's name on an edited comment and marks it as edited, so the mark is what the service checks.
+
+Rejected: reviewing forks automatically (above); posting as the account that opens pull requests (any agent using it could mark its own review as done); trusting every comment by the review account (an edit by another account keeps the author's name); a setting for which account to post as (there is no reason to change it, and it could undo the protection).
