@@ -78,6 +78,8 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 - At least two other ways it could have been written, and why this one is simpler or better. Simpler means fewer ideas to hold, not fewer characters.
 - What behaviour of the original it must match, and how that will be proved.
 
+A blueprint is small: if it is long, the part is too big and is split. It is concrete: real names, real signatures, real cases. It does not contain the code, because a reviewer must be able to judge the plan without it.
+
 **Blueprint review.** At least five critics, each from a different seat: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. For a part that others build on, the full council of section 3. The blueprint is revised until a round finds nothing serious.
 
 **Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is changed first, in its own pull request, and reviewed again.

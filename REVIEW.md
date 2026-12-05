@@ -31,6 +31,7 @@ Mark a finding Important when any of these is true:
 - When you say something could be simpler, show the simpler version.
 - Do not cap the number of findings. On this project a long, careful review is wanted.
 - If you find nothing, say what you checked.
+- Do not soften, and do not pad.
 
 ## Do not report
 
