@@ -1,15 +1,17 @@
 # State
 
-Last updated 2026-12-05, about 05:05 Eastern.
+Last updated 2026-12-05, about 06:10 Eastern.
 
 ## What the owner can open
 
-- **Last new thing: 2026-12-05.** The reference build, the unchanged original, at a private address on the owner's own network. The address is in `LINKS.md` in the planning folder, not here, because this repository is public. Look at: open "Slopes & Lines" and answer the first question, on a desk and on a phone. The owner was sent the link that day.
-- If the date above is more than two days old, that is a stop sign (PROCESS.md, section 10).
+- **Last new thing: 2026-12-05.** Sema, reworked, as a preview page at a private address, with the earlier version beside it for comparison. Look at: leave the pointer still for ten seconds and watch the eyes, then pull the head, grab the tail and stroke it, then try the Triangle and Droplet shapes. Not finished: it is a preview page and Sema is not in the app; an agent that did not build it has not evaluated it yet; heads with flat sides are still lit as if they were round. The owner was sent the link that day.
+- **Also open, since 2026-12-05:** the reference build, the unchanged original, at a private address on the owner's own network. Look at: open "Slopes & Lines" and answer the first question, on a desk and on a phone.
+- The addresses are in `LINKS.md` in the planning folder, not here, because this repository is public.
+- If the date of the last new thing is more than two days old, that is a stop sign (PROCESS.md, section 10).
 
 ## Where we are
 
-Milestone M1, Understand, with the reference build (M0b) done. Research is running. The next thing the owner will open is a real lesson in new code, as a trial (T1). No kept product code exists yet.
+Milestone M1, Understand, with the reference build (M0b) done. Research is running. The trial of one real lesson (T1) has started: two shapes of "Slopes & Lines" are being built by separate agents, each on its own trial branch, and a third follows. It is the next thing the owner will open. Sema's rework (S) passed the tests in its check when the orchestrator ran them again, and now waits for an evaluator. No kept product code exists yet.
 
 ## Running now
 
@@ -44,17 +46,18 @@ Forty-one questions in seven groups. Each gets one report. A second agent checks
 
 ## Next
 
-1. Start T1 now: one real lesson of the math course in new code, in up to three shapes, at private addresses beside the reference build. Its first part needs no further research.
-2. Run the research the extension trial and the design need next: loading outside code in a browser, the provenance audit, and the map of the original app.
-3. Keep the rest of the research queue moving in the spare slots, three agents at a time.
-4. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
-5. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
+1. Finish the first part of T1. As each shape of the lesson reports, the orchestrator plays it through beside the reference build, publishes it at a private address, has an agent that did not write it compare the two, and sends the owner the link. The third shape starts when a slot is free.
+2. Have Sema's rework evaluated by an agent that did not build it, in every expression and state, then record the evidence for S in ROADMAP.md.
+3. Run the research the extension trial and the design need next: loading outside code in a browser, the provenance audit, and the map of the original app.
+4. Keep the rest of the research queue moving in the spare slots, three agents at a time.
+5. Write the keep, remake, drop list for the original (N14), then `plan/research/SYNTHESIS.md`, and close M1.
+6. Start M2 with the experience. The owner is sent working versions of a screen, labelled, before a council sits.
 
 ## Waiting on the owner
 
 Nothing blocks work. Two open matters are the owner's:
 
-- Which of Sema's three colours becomes the real one.
+- Which of Sema's three colours becomes the real one. The preview opens in Blueberry, with Cream and Ink in its Color menu.
 - What to do about material from another product that is already in the public repository (see "For the owner" in ROADMAP.md).
 
 ## Review of pull requests
@@ -68,3 +71,4 @@ Every pull request into `next` is reviewed before it is merged, against `REVIEW.
 - 2026-12-05: the owner set the count at three. Research restarted from the agents' saved notes.
 - 2026-12-05: the vision, the rule that every line is planned and reviewed, and the instruction file for agents were written. That pull request was reviewed several times by the new reviewer, each review started by hand. The review service was taken out to be redone with a blueprint.
 - 2026-12-05, early morning: the study of how the earlier attempts were run landed. The method was changed so that the owner sees a running thing first (N22). The original was put up at a private address as the reference build, and the owner was sent the link.
+- 2026-12-05, morning: the Sema agent finished. The eyes now hold still at rest, the tail, the shading and the purple patch were reworked, and faces fit every head shape. The orchestrator ran the tests again, published the preview at a private address with the earlier version beside it, and sent the owner the link. The trial of one real lesson began, two shapes at once.
