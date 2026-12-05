@@ -164,7 +164,7 @@ Why: the owner's words: "every line of code has to be planned, reviewed, and see
 
 ## N19. Every pull request into `next` is reviewed automatically (2026-12-05)
 
-Each pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, in addition to the review stages in PROCESS.md. The reviewer follows `REVIEW.md`, read from `next` and never from the pull request, and it can only read. It runs on the owner's always-on machine, using Claude Code. The service itself is added in its own pull request, with its blueprint. This is how the aim of N16 is met.
+Each pull request into `next` is reviewed by an AI reviewer when it is opened and whenever it is pushed to, in addition to the review stages in PROCESS.md. The reviewer follows `REVIEW.md`, read from `next` and never from the pull request, and it can only read. It runs on the owner's always-on machine, using Claude Code. The service itself is added in two pull requests: its blueprint first, then its code. This is how the aim of N16 is met.
 
 Why: the owner asked for it: "we can have Fable reviewing every PR as it comes in ... so set that up". The owner said the review should be automated through Claude Code and should run on their always-on machine, not on the development machine.
 
