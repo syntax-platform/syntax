@@ -110,7 +110,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 - Titles follow the conventional form in plain language: `docs(plan): record why the lesson player is one component`.
 - The body says what the problem was, what changed, what was checked and what was not. It ends with the model that did the work. The template GitHub offers is the original's and asks for less. Add the rest.
 - Anything a person sees needs before and after images. Motion needs a short recording. Upload them to the pull request. Never commit them.
-- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason. Two rounds at most, then it merges or is closed.
+- Every pull request is reviewed against [REVIEW.md](REVIEW.md) before it is merged. Wait for the review. If the latest commit of a ready pull request has had no review and no failure note for an hour, and the pull request has not had its two reviews, check that the service is running (`.review-service/HOW-IT-RUNS.md`, "Is it running?"). Check each finding against the source. Fix the real ones. Answer the rest in writing with the reason. Two rounds at most, then it merges or is closed.
 - One problem per pull request.
 
 ## Documents
@@ -128,6 +128,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 | `plan/` | The plan. Blueprints go in `plan/blueprints/`. |
 | `.claude/skills/` | Skills for the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
 | `REVIEW.md` | What a reviewer checks on every pull request. |
+| `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
 | `src/mpm2d/` | The original math course: the lesson player, the page types, the grader, the graphs (`graph/`), the drawing space (`pen/`), Sema (`mascot/`), the video walkthroughs (`walkthrough/`) and the lessons themselves (`data/`). Most of what the owner tuned is here. |
 | `src/lessons/`, `src/interactives/` | The original's second lesson player and its grid puzzles. The content is on the drop list. The way the puzzle reports its result to the player is worth understanding. |

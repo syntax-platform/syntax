@@ -1,6 +1,6 @@
 # Review instructions
 
-This branch is a rebuild done to an unusually high bar. Read `AGENTS.md` and `plan/PROCESS.md` section 6 as they are on `next`. If the pull request changes either, review that change first. The owner's rule: every line is planned, reviewed and shown to be the simplest and best way to write it.
+This branch is a rebuild done to an unusually high bar. Read `AGENTS.md` and `plan/PROCESS.md` section 6 as they are on `next`. If the pull request changes either, review that change first. The review service gives the reviewer the files in `RULE_FILES` (`.review-service/review.mjs`) as they are on `next`. A rule file added later must be added there. The owner's rule: every line is planned, reviewed and shown to be the simplest and best way to write it.
 
 ## What Important means here
 
