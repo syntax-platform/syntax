@@ -2,14 +2,14 @@
 
 This is the method for the rebuild. Four earlier attempts did not fail for lack of plans or critics: each had both. They were built in the wrong order, checked by their own builders, and shown to the owner late. Every first look ended in a rejection. So this method puts two things ahead of everything else: the owner sees a real thing early and often, and what is real is judged before what is written.
 
-Usage is unlimited, so depth is never cut to save effort. Only one thing is limited: at most three agents run at the same moment, so the rest wait in a queue. The queue is kept long and the three slots are kept full. Depth is spent on things that run, not on documents about them.
+Usage is unlimited, so depth is never cut to save effort. Only one thing is limited: at most four agents run at the same moment (DECISIONS N35), so the rest wait in a queue. The queue is kept long and the four slots are kept full. Depth is spent on things that run, not on documents about them.
 
 ## 0. The owner sees it first
 
 In four attempts the only verdict that held was the owner's, looking at a running thing. So:
 
 - **The reference build.** The original app, unchanged, runs at a private address the owner can open on a desk and on a phone. Every new piece is compared with it side by side. It stays up until the owner has accepted its replacement. It is private because the original holds material that cannot ship (DECISIONS N10).
-- **Something new to open, every day the work runs.** A link, the one thing to look at, and what changed since the last one. A thing that can run inside the conversation the owner is reading is shown there as well as by link, both from the same commit, which the label names (DECISIONS N34). Research and design are not exempt: while they run, the new thing is the next trial of the real lesson, a Sema preview, or one behaviour of the original shown beside what will replace it. Two days without is the first stop sign in section 10. The first lines of `STATE.md` give the date of the last new thing the owner could open and what it was. This repository is public, so private addresses are never written in it: they are in `LINKS.md` in the planning folder, and the owner is sent them directly.
+- **Something new to open, every day the work runs.** A link, the one thing to look at, and what changed since the last one. A thing that can run inside the conversation the owner is reading is shown there as well as by link, both from the same commit, which the label names (DECISIONS N34). Every milestone in ROADMAP.md names what the owner opens when it is done (DECISIONS N35). Research and design are not exempt: while they run, the new thing is the next trial of the real lesson, a Sema preview, or one behaviour of the original shown beside what will replace it. Two days without is the first stop sign in section 10. The first lines of `STATE.md` give the date of the last new thing the owner could open and what it was. This repository is public, so private addresses are never written in it: they are in `LINKS.md` in the planning folder, and the owner is sent them directly.
 - **Shown, not asked.** No reply is needed for work to continue. A reaction from the owner is recorded with its date and link, and it outranks any critic.
 - **Only real things.** The reference, real lessons from the real course, real screens with real content, Sema, and side-by-side comparisons, each labelled with what is finished and what is not. Never a toy, never a link that needs setup, never a report in place of a link. Before anything is sent, an evaluator has compared it with the reference and the orchestrator has looked at it (section 7, "A look must be able to see"). The one exception is the owner's own request, which outranks the order of the stages in section 7: when the owner asks an agent for a thing directly, the agent gives it at once, with a label that says it has not been judged yet and what is known to be unfinished. The evaluation still runs, and the owner is sent its verdict (DECISIONS N34).
 
@@ -25,7 +25,7 @@ One agent, one focused question, one report with sources.
 - Every claim carries a link that was opened or a file and line. Anything unchecked is marked "Unverified".
 - A second agent checks the report by re-opening the sources behind the claims a decision is about to rest on, and reports which hold. This runs when a decision is about to depend on the report, not before.
 - The orchestrator reads the report and the check before using either.
-- Research is pulled by need. Each question names the trial, slice or decision that needs it. What the next one depends on comes first, and the rest fills spare slots. While research that the next trial or design depends on is outstanding, at least one of the three slots is on it (DECISIONS N30).
+- Research is pulled by need. Each question names the trial, slice or decision that needs it. What the next one depends on comes first, and the rest fills spare slots. While research that the next trial or design depends on is outstanding, at least one of the four slots is on it (DECISIONS N30, N35).
 
 ## 2. Many plans
 
@@ -86,11 +86,11 @@ Every assumption the design depends on gets a small experiment before the design
 
 This is a rule of the codebase, not a preference. Nothing is merged because it works. It is merged when it has been shown to be the most organised, simplest and best way to write it. Unlimited help is what makes this affordable, so it is not skipped to save effort.
 
-**The codebase.** Its packages, folders, layers, what may import what, and the naming rules are chosen through sections 2 to 5 and written in `plan/design/` before the first product commit. That folder does not exist until the design milestones produce it.
+**The codebase.** Its packages, folders, layers, what may import what, and the naming rules are chosen through sections 2 to 5 and written in `plan/design/` before the first product commit. That folder does not exist until the milestones in ROADMAP.md produce it: the shape of a component comes first, in milestone 2, and the organisation of the codebase in milestone 4.
 
 **A trial may come first.** Before a blueprint is written, the implementer may write a throwaway trial of the part, a few hours at most, on a trial branch (section 5). A blueprint that has met real code is a better plan than a guess. The blueprint is written from what the trial taught, and the kept code is written fresh from the blueprint.
 
-**Each part, before any kept code.** A part is one small unit: a module, a component, a function family, a script, a service or a workflow. Before its code is kept, it gets a blueprint, and the blueprint is reviewed. "Blueprint review" below says when it must also be merged first. A blueprint is one Markdown file at `plan/blueprints/<part>.md`, where `<part>` is the part's own name in lower case with hyphens, for example `plan/blueprints/review-service.md`. Until `plan/design/` exists, a blueprint may only cover tooling, and it says so in its first line. This applies to all code, tooling included (DECISIONS N20). A blueprint states:
+**Each part, before any kept code.** A part is one small unit: a module, a component, a function family, a script, a service or a workflow. Before its code is kept, it gets a blueprint, and the blueprint is reviewed. "Blueprint review" below says when it must also be merged first. A blueprint is one Markdown file at `plan/blueprints/<part>.md`, where `<part>` is the part's own name in lower case with hyphens, for example `plan/blueprints/review-service.md`. Until the organisation of the codebase is written in `plan/design/` (milestone 4 of ROADMAP.md), a blueprint may only cover tooling, and it says so in its first line. This applies to all code, tooling included (DECISIONS N20). A blueprint states:
 
 - What the part is for, in one sentence, and what it is not for.
 - Every file it adds and why that file exists.
@@ -136,8 +136,8 @@ On top of these, every pull request into `next` is reviewed by an AI reviewer on
 
 ## 8. The two tracks
 
-- **Core track.** Research, design, proof and build of the product. It always has first claim on the three slots.
-- **Polish track.** The repository's public face: readable, attractive READMEs; the issues page with clear, colourful pinned rules and labels; instruction files and skills for AI agents, written after studying how well-run projects write theirs. It uses a slot only when the core track is waiting: when nothing that the next trial, slice or decision depends on needs one.
+- **Core track.** Research, design, proof and build of the product: the numbered milestones in ROADMAP.md. It always has first claim on the four slots. Of the four, at least two are on the system (milestones 1 to 6) whenever one of those has work that can start, and one is on the look (milestones 7 to 9) whenever it has (DECISIONS N35).
+- **Polish track.** The jobs ROADMAP.md lists as alongside. A public beta address, and the repository's public face: readable, attractive READMEs; the issues page with clear, colourful pinned rules and labels; instruction files and skills for AI agents, written after studying how well-run projects write theirs. It uses a slot only when the core track is waiting: when nothing that the next trial, slice or decision depends on needs one.
 
 ## 9. Keeping state
 
@@ -148,7 +148,7 @@ On top of these, every pull request into `next` is reviewed by an AI reviewer on
 
 ## 10. Time budgets and stop signs
 
-Without a time limit there is always a better version. So each milestone gets a budget before it starts, in days of running and in agent runs, written in ROADMAP.md. The repository face has none: it uses spare slots only. When the budget runs out, the milestone does not get more by default. The orchestrator writes one page (what is done, what is cut, what was learned) and either narrows the scope or changes the approach. Scope is cut. The comparison with the reference build is never cut.
+Without a time limit there is always a better version. So each milestone gets a budget before it starts, in days of running and in agent runs, written in ROADMAP.md. The jobs that run alongside have none: they use spare slots only. When the budget runs out, the milestone does not get more by default. The orchestrator writes one page (what is done, what is cut, what was learned) and either narrows the scope or changes the approach. Scope is cut. The comparison with the reference build is never cut.
 
 Stop signs. On any of these, new design and review work stops. Half a page is written (what was expected, what happened, which assumption failed), the owner is sent the current state as a link, and one thing changes: the scope, or the approach.
 
@@ -166,4 +166,4 @@ Stop signs. On any of these, new design and review work stops. Half a page is wr
 
 ## 11. Slices
 
-A slice is something a learner or an author does from start to finish in the real app, at a private address the owner can open. A slice with no screen is not a slice. It fits in a day or two of running; if it does not, it is split or its scope is cut, never its quality. The real course is in every slice, and the extension seam is in by the second. The starting order is in ROADMAP.md under "Build milestones".
+A slice is something a learner or an author does from start to finish in the real app, at a private address the owner can open. A slice with no screen is not a slice. It fits in a day or two of running; if it does not, it is split or its scope is cut, never its quality. The real course is in every slice. The first slice is one real lesson (milestone 4 of ROADMAP.md), and the next loads it as an extension (milestone 5). A milestone's slices are listed in ROADMAP.md under it before it starts.

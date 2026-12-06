@@ -1,29 +1,41 @@
 # Roadmap
 
-The rebuild is finished only when every milestone below is done, including the build milestones that M4 adds. A milestone is done when its check passes and the evidence is recorded under it.
+The rebuild is finished only when every milestone below is done. A milestone is done when its check passes and the evidence is recorded under it.
 
 ## For the owner
 
-Nothing blocks the rebuild. One matter is yours to decide and is separate from it:
+Nothing blocks the rebuild. Two matters are yours to decide and are separate from it:
 
-- **Material from another product in the public repository.** The original commit, which is public, contains fonts, catalogue images and data, lesson text and other assets that appear to come from another product (see DECISIONS N10). The rebuild will not carry them forward. Whether to remove them from the existing public branches and history, or to make the repository private until `next` replaces `main`, is your call. A full list will be in the provenance audit (research question A7).
+- **Material from another product in the public repository.** The original commit, which is public, contains fonts, catalogue images and data, lesson text and other assets that appear to come from another product (see DECISIONS N10). The rebuild will not carry them forward. Whether to remove them from the existing public branches and history, or to make the repository private until `next` replaces `main`, is your call. A full list will be in the provenance audit, which milestone 4 owes.
+- **A licence.** GitHub reports no licence for any of the organisation's eight public repositories (read on 2026-12-05). GitHub's own guidance is that without one nobody else may copy, change or share the code. So the READMEs do not say "open source" until you choose a licence. Nothing else waits on it.
 
 ## Status
+
+The milestones are in the order the owner set on 2026-12-05 (DECISIONS N35): the system, then the look, then skills, then the MCP. Every one ends in something the owner opens. A number with no letter before it is a milestone of this roadmap. The names M1 to M4, T1, S and R belong to the roadmap before it, and "The roadmap before this one" below says where each went.
 
 | Milestone | Status | Evidence |
 |---|---|---|
 | M0. Fresh start | Done | [M0 evidence](#m0-evidence) |
 | M0b. The reference build is running, and the owner has the link | Done | [M0b evidence](#m0b-evidence) |
-| M1. Understand | In progress | |
-| T1. Trial: one real lesson in new code | In progress | |
-| M2. Design the experience | Not started | |
-| M3. Design the system and prove it | Not started | |
-| M4. Plan the build | Not started | |
-| Build milestones | Not listed yet. M4 adds them here, one row each. | |
-| S. Sema polish (runs alongside) | In progress | |
-| R. Repository face (uses spare capacity) | Started: instruction file, review rules and three skills for `next`. The organisation's page and `syntax-dev` show their header picture again. The banner and the README of the organisation's page are being remade (DECISIONS N33). | |
+| 1. Map every component | In progress | |
+| 2. The shape every component shares | Briefed. It starts when a slot is free. | |
+| 3. The first wave of components | Not started | |
+| 4. One real lesson, in code we keep | Not started | |
+| 5. Courses live outside Syntax | Not started | |
+| 6. The author's kit | Not started | |
+| 7. The look, measured | In progress | |
+| 8. Every main screen | Not started | |
+| 9. Sema | In progress | |
+| 10. Skills | Not started | |
+| 11. The Syntax MCP | Not started | |
+| 12. "Make me a math course" | Not started | |
+| A. The organisation's page (alongside) | Three banners are drawn and judged. Fixes are owed before the owner is shown them. | |
+| B. The repositories, put in order (alongside) | Started under the old name R: an instruction file, review rules and three skills for `next`, and two header pictures repaired. | |
+| C. A real beta (alongside) | Not started | |
 
 ## Milestones and checks
+
+A milestone is done when its check passes and the evidence is recorded under it. One that builds kept code is done only on the exact build at the live preview, with the commands, output, commit and link recorded here. Each gets its budget before it starts (PROCESS.md, section 10). Where a budget below says "set when it starts", that is when it is written here. A milestone that builds kept code is split into slices before it starts, each ending in something the owner opens and each naming the blueprints its code needs (PROCESS.md, section 11).
 
 ### M0. Fresh start
 
@@ -37,94 +49,150 @@ The original app, unchanged, at a private address the owner can open on a desk a
 
 Check: the address answers from another machine on the owner's private network; a real lesson can be opened and a problem answered, at a desk-sized and a phone-sized screen, with no page errors; the build is from source identical to the tag `baseline-original`; the owner has been sent the address.
 
-### M1. Understand
+## The system
 
-Know the ground before designing. Four subjects: the original app, why the earlier attempts failed, everything the owner has asked for, and how the best real products and libraries solve each part of the problem. Research is pulled by need: what the next trial, slice or decision depends on comes first, and the rest fills spare slots. M1 does not hold up T1.
+The most important part, in the owner's words. At least two of the four agent slots are on these six milestones whenever one of them has work that can start (PROCESS.md, section 8).
 
-Budget: 6 days of running and about 100 agent runs, from 2026-12-04.
+### 1. Map every component
 
-Check:
-- The private product study has finished its synthesis, and its findings have been read into the research synthesis (DECISIONS N11). Its UI standard and its code-structure standard are written first (DECISIONS N31), with its code origin list, which says how each piece of its own code was written (DECISIONS N32).
-- A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10).
-- Every research question in the queue has a report with sources. Where a decision rests on a report, a second agent has re-checked the claims it rests on, and the orchestrator has read both.
-- `plan/research/SYNTHESIS.md` states what was learned, what it means for the design, and what is still unknown.
-- A register of the owner's requirements exists, each traced to the owner's own words, with conflicts resolved as DECISIONS N17 describes.
-- A keep, remake, drop list sorts every part of the original (DECISIONS N14).
-- Reports that are safe to publish are in `plan/research/`.
+A component is one thing a learner does in a lesson: choose an answer, type a number, drag a point on a graph. The private workshop (DECISIONS N35) holds a very large number of them. This milestone counts every kind, names each kind in our own words, and ranks the kinds for rebuilding.
 
-### T1. Trial: one real lesson in new code
+The owner opens: a board with one tile for each kind, showing how many there are, how hard it is to rebuild, and whether it is rebuilt. It is the board that fills up from here on.
 
-The largest experiment, run early (PROCESS.md, section 5). One real lesson of the math course, "Slopes & Lines", with its graph and its graded answers, runs in new code at a private address beside the reference build. Up to three shapes are tried by different agents. These first shapes are chosen by the orchestrator from the study of the original lesson system; the three families from the fifty sketches are tried later, in M3. A further trial loads the same lesson as an extension through the thinnest possible seam. Trial code lives on `trial/` branches and never enters `next`. What it teaches goes into the design.
-
-It starts now. Its first part needs only the study of the original lesson system, which is done. Until the provenance audit is in, a trial uses no font, sound, image or animation file from the original. The extension trial starts when the study of how outside code is loaded in a browser is in.
-
-Budget: 7 days of running from 2026-12-05, and about 30 agent runs. If the owner cannot open a real lesson in new code by then, the approach is changed, not extended.
+Budget: 1 day of running from 2026-12-05, and about 4 agent runs.
 
 Check:
-- The owner has been sent at least two trial versions of the same lesson at private addresses, each beside the reference build, for a desk and for a phone.
-- An evaluator that did not write them has played the lesson in each and in the reference, and listed what is the same, what is better and what is missing.
-- For each shape: the number of files, the number of things an author must learn, and what a small AI did when asked to change the lesson.
-- At least one trial loads the lesson as an extension, and a deliberately broken copy leaves the rest of the page working.
-- What was learned is written in `plan/research/`, naming each trial branch. No trial code is in `next`.
+- Every interactive in the workshop's inventory is counted under a kind or counted as a one-off, and the rule that tells one kind from another is written down.
+- The kinds are grouped into waves, with the share of all interactives and of all graded problems that each wave would cover. The first three kinds to rebuild are named, with the reason.
+- An agent that did not make the count has recounted a sample and agrees. It has also confirmed that the report kept for Syntax holds none of the studied product's names, wording or lesson text (DECISIONS N35).
+- The owner has been shown the board inside the conversation.
 
-### M2. Design the experience
+### 2. The shape every component shares
 
-What a learner sees and does, and what an author sees and does, before any system design. Covers the product's screens, the lesson experience, how courses and tools are found, added and managed, and the authoring loop from an empty folder to a running lesson.
+Hundreds of components will be written in one shape, so the shape is found first, on three real ones from "Slopes & Lines": choose one answer, type a number or an expression, drag a point on a graph. A component is declared once: what it takes in, what state it is in, and what can be done to it. Its reference page, the check a lesson passes before it runs, and the controls an AI uses to play it are all produced from that one declaration.
 
-Budget: set when M2 starts, in days of running and agent runs, and written here.
+The owner opens: a workbench. On one side the component as a learner sees it, in every state. On the other what an AI sees, with buttons that drive it.
 
-Check:
-- Every chosen screen of a kind the product study's UI standard covers was judged against it, principle by principle, and the record says where it matches, where it exceeds and where it falls short (DECISIONS N31). Screens of a kind the standard could not see are listed, with what they were judged against instead (DECISIONS N15).
-- For each main screen and flow there are at least five alternative designs. The owner was sent two or three of them as working versions with real content, each labelled with what is finished and what is not, before any council sat. Any reaction is recorded.
-- The main lesson screen went before a full council. The other screens had five seats each. No decision had more than two rounds (see [PROCESS.md](PROCESS.md), sections 3 and 4). Each choice is recorded with the reason.
-- The owner can open the chosen screens as a working preview, in light and dark, on a desktop and a phone-sized screen, beside the reference build.
-- Every unusual situation in those flows has its screen state, exact words and next step written down.
-- The authoring experience is written as the exact commands and files, and at least two alternative shapes were compared.
+Budget: 2 days of running from the day it starts, and about 30 agent runs, most of them council seats.
 
-### M3. Design the system and prove it
-
-The system underneath the experience: how extensions are written, loaded, isolated from the core, kept compatible, shared and tested; the lesson engine and block contract; the libraries; data and accounts; the repository and tooling.
-
-Budget: set when M3 starts, in days of running and agent runs, and written here.
+Rests on: the first two shapes of the lesson trial, and the study of how an AI learns, builds and drives a UI (both in the planning folder).
 
 Check:
-- The council judged each family of sketches for the shape of the codebase against the product study's code-structure standard, and the record says where the chosen one matches, where it exceeds and where it falls short (DECISIONS N31).
-- Each major decision has competing plans from independent designers: about fifty one-page sketches for the shape of the codebase, five to twelve for the others. The best three families for the codebase shape were each tried on the real lesson, as in T1, and the council judged those results.
-- Decisions that are costly to undo went before a full council; the others had five seats. No decision had more than two rounds. Serious findings, each showing its case, were fixed or shown wrong by experiment. What remained is written down as accepted, with the reason.
-- Each decision records how many things an author must learn, before and after its council.
-- The organisation of the codebase is written down: packages, folders, layers, what may import what, and the naming rules. The layering and naming rules also exist as lint rules or tests that fail the build.
-- Every assumption the design depends on has a small experiment that passed, with its code and output kept.
-- Small AI models were given the proposed tools and asked to build a lesson. The results are recorded, and the design was changed where they struggled.
+- On each of the three components, one call from an AI answers, presses Check and reads back that the answer was right. Ordinary browser tools can do the same by role and name.
+- A lesson with each of seven kinds of mistake is refused before it runs, with a message that says what to write.
+- A small, cheap model adds a fourth component from the reference pages and one guide, and a script proves the result without the model's word for it. Where the model struggled, the shape changed, not the instructions (PROCESS.md, section 5).
+- The shape went before a full council with the workbench in front of it, because the component contract is costly to undo (PROCESS.md, section 3). No more than two rounds. The record says how many things the writer of a component must learn, before and after.
+- The chosen shape is written in `plan/design/`, and what the trials taught is in `plan/research/`, naming each trial branch. No trial code is in `next`.
+
+### 3. The first wave of components
+
+The most used kinds, about ten, as milestone 1 ranks them, rebuilt in the workshop in our own code and in the shape milestone 2 chose. After this wave one agent is always rebuilding, wave after wave, until the board is full.
+
+The owner opens: the board. A rebuilt tile opens that component in the workbench.
+
+Budget: set when it starts.
+
+Check:
+- Each rebuilt component has every state (empty, answered, right, wrong, out of tries, answer shown) and works by touch and by keyboard, in light and dark.
+- An agent that did not build it has used it beside the interactive it rebuilds, and listed what is the same, what is better and what is missing.
+- Each has its entry in the workshop's code origin list, saying how it was written (DECISIONS N32).
+- The five seats that DECISIONS N32 names have sat once, with the first rebuilt components and their entries in front of them (DECISIONS N35), and their findings are answered.
+- The board shows how many kinds are rebuilt, and the share of all interactives that a lesson made only from rebuilt components could cover.
+
+### 4. One real lesson, in code we keep
+
+The first kept product code on `next`: the lesson player, and "Slopes & Lines" built from components in the shared shape. How the codebase is laid out is decided before its first line.
+
+The owner opens: the lesson at a preview address, beside the reference build.
+
+Budget: set when it starts.
+
+Check:
+- The shape of the codebase has about fifty one-page sketches from independent designers. The best three families were each tried on the real lesson, and a full council judged those results (PROCESS.md, sections 2, 3 and 5), against the workshop's code-structure standard where one exists (DECISIONS N31).
+- The organisation of the codebase is written in `plan/design/`: packages, folders, layers, what may import what, and the naming rules. The layering and naming rules also exist as lint rules or tests that fail the build.
+- Every part has a reviewed blueprint, and every change passed the review stages (PROCESS.md, sections 6 and 7). A component that came from the workshop crossed as DECISIONS N35 says.
+- A provenance audit lists every asset and piece of content in the original as ours, openly licensed, or to be replaced (DECISIONS N10). A keep, remake, drop list sorts every part of the original (DECISIONS N14).
+- An agent that did not write it has played it beside the reference build on a desk and on a phone, in light and dark, by keyboard alone. The thirteen behaviours measured in the lesson trial match, and nothing the owner tuned is worse (DECISIONS N13).
+- An AI plays it from the first page to the last through the components' own controls.
+- Whether Storybook becomes the workbench for the kept library was tried on these components and decided.
+
+### 5. Courses live outside Syntax
+
+The extension system, designed from a blank page. An extension is real code, like a mod in a game: it can add a course, a component, a page or a tool. The math course moves out of core Syntax into a folder of its own and is loaded as an extension.
+
+Its slices, in order (PROCESS.md, section 11): the same lesson loaded as an extension; a deliberately broken extension is added and Syntax carries on; one unit, with progress saved and picked up where the learner left off; an extension that adds a new component; a course added by file or by link, and shared; then the rest of the math course, a unit at a time, with the drawing space and the video walkthroughs.
+
+The owner opens: Syntax with the course added from outside, and a switch that loads a deliberately broken extension.
+
+Budget: set when it starts.
+
+Research it pulls: how Obsidian, VS Code and the Minecraft mod loaders build their extension systems; hooks and patching; staying compatible across versions; sharing and installing. The study of how outside code is loaded in a browser is written. A second agent checks the claims the design rests on.
+
+Check:
+- The design has five to twelve competing plans. How extensions are loaded and kept from breaking the core, and the format of saved data, each went before a full council. No decision had more than two rounds, and every assumption the design depends on has a small experiment that passed.
+- Core Syntax with nothing added contains no course.
+- A broken extension of every kind that was tried leaves the shell, the library, settings and the place where extensions are managed working, in the Chromium, Firefox and WebKit engines.
+- An extension adds a new component, and it appears in the reference and on the board with no change to core Syntax.
+- The whole math course is at least as good as the original on a desk and on a phone, unit by unit, by the judgement of an agent that did not build it, beside the reference build.
+
+### 6. The author's kit
+
+What an author uses to make a course, whether a person or an AI: one command from an empty folder to a running lesson, a checker that explains every mistake, and reference pages produced from the components themselves, so they are never out of date. This is the SDK, which the owner asked to have designed again from nothing.
+
+The owner opens: a lesson a small, cheap model built with the kit, and the record of how it went.
+
+Budget: set when it starts.
+
+Research it pulls: what makes the best developer tools easy; designing for AI authors; today's AI building tools.
+
+Check:
+- The authoring experience is written as the exact commands and files. At least two shapes were compared, one of them for an author who uses no developer tools.
+- A small, cheap model, given the kit and an idea, builds a correct lesson three times out of three with no help. Each is judged by a script and by an agent that can see it.
+- A second course, in another subject, is built without changing core Syntax.
+- Every error the model met told it what to do next. Where it struggled, the kit changed.
 - The complete design is in `plan/design/`, and a reviewer who has seen none of the earlier work can follow it end to end.
 
-### M4. Plan the build
+## The look
 
-Turn the design into build milestones.
+Second in the owner's order. One slot whenever it has work that can start.
 
-Budget: set when M4 starts, in days of running and agent runs, and written here.
+### 7. The look, measured
 
-Check: the build milestones are listed in this file as thin slices, in the starting order below unless the design gave a reason to change it. Each has a budget. Each one ends in something the owner can open, and each has a check that runs against the exact build at the live preview. The first slice goes end to end through every layer. Each slice names the blueprints its code needs.
+The owner named one site as the bar for how Syntax's own screens look, and called it made by a person, not generated. Its name is in the planning folder. This milestone finds out what makes it read that way, measured screen by screen as a visitor would see it, on a desk and on a phone, and writes it as rules. Then Syntax's library page is built once to that bar, as a trial.
 
-### Build milestones
+The owner opens: the library page, at desk and phone widths, in light and dark, with tabs at the bottom on a phone.
 
-Added by M4. Each is done only when its check passes on the exact build at the live preview, with the commands, output, commit and link recorded here.
+Budget: 1 day of running from 2026-12-05, and about 3 agent runs.
 
-The starting order, in kept code. M4 may change it within the two rules in PROCESS.md section 11:
+Check:
+- Ten to fifteen rules, ranked, each with the number or picture that shows it, a test, and what breaking it looks like.
+- Each main screen of the original is set beside its nearest relative on that site, with the first three changes that would close most of the gap.
+- An agent that did not build the trial page has judged it against every rule, and what falls short is listed.
+- The owner has been shown the page inside the conversation.
+- Nothing of that site's code, artwork, wording or name is in the page.
 
-1. One real lesson of the math course, with its graph and a graded answer, beside the reference build.
-2. The same lesson, loaded as an extension.
-3. One unit, with progress saved and picked up where the learner left off.
-4. A deliberately broken extension is added, and Syntax carries on.
-5. The rest of the math course, a unit at a time, until the whole course is at least as good as the original on a desk and on a phone.
-6. A small AI builds a second course in another subject with the tools.
-7. Home and Library.
-8. Managing extensions.
-9. Authoring tools.
-10. Sharing.
+### 8. Every main screen
 
-### S. Sema polish
+Home, the library, a course page, the frame around a lesson, the profile with a view of the learner's activity, settings, and the one place where extensions are managed. Each is a working page with real content. For the important ones the owner picks between two or three.
 
-Keep the Sema the owner likes, and make it truly beautiful. That Sema is the earlier version, as DECISIONS N28 defines it. On 2026-12-04 the owner named four problems: the eyes jitter even when Sema is not moving, the tail needs improvement, the shading could look better, and the small purple patch can look bad. Their reaction of 2026-12-05 sets the third aside: the shading keeps the earlier version's tones (N28).
+The owner opens: each screen, beside the original.
+
+Budget: set when it starts.
+
+Research it pulls: the best learning products; how products present extensions to ordinary people; the UI foundation, where shadcn's component code is the first candidate for Syntax's own screens.
+
+Check:
+- For each main screen and flow there are at least five alternative designs. The owner was sent two or three of them as working versions with real content, each labelled with what is finished and what is not, before any council sat. Any reaction is recorded.
+- The main lesson screen went before a full council, and the other screens had five seats each. No decision had more than two rounds.
+- Each chosen screen was judged against the rules of milestone 7, and, for the kinds of screen it covers, against the workshop's UI standard (DECISIONS N31). The record says where it matches, where it exceeds and where it falls short.
+- Every unusual situation in those flows has its screen state, exact words and next step written down.
+- The chosen screens are in the app at the beta address, in light and dark, on a desk and on a phone-sized screen.
+
+### 9. Sema
+
+Keep the Sema the owner likes, and make it truly beautiful. That Sema is the earlier version, as DECISIONS N28 defines it. On 2026-12-04 the owner named four problems: the eyes jitter even when Sema is not moving, the tail needs improvement, the shading could look better, and the small purple patch can look bad. Their reaction of 2026-12-05 sets the third aside: the shading keeps the earlier version's tones (N28). This milestone was called S, and its budget and check are unchanged.
+
+The owner opens: one page with two choices for the tail at rest, and picks. Then Sema in the new screens.
 
 Budget: 3 days of running from 2026-12-05, one agent at a time, and about 10 agent runs.
 
@@ -136,14 +204,105 @@ Check:
 - That agent finds none of the owner's complaints of 2026-12-05 still true (DECISIONS N28). It judges each of the owner's sentences on the frames the Sema agent pinned to that sentence, and on frames of its own. Two parts are measured as well. A pixel comparison of the before and after sheets lists every region that differs: each region is recorded with the problem of the owner's it answers, and a region with none fails the check. And a count of the tones on the head shows no more than the earlier version's, at rest and while stretched. The tail reads as the comma of a semicolon at rest and while it is pulled, swung and let go. Where the owner has chosen between two running versions, their choice stands in for the sentence it settles.
 - The owner can open the result as a live preview.
 
-### R. Repository face
+## The skills
 
-The public face of the repositories, done when the core work is waiting on something. It has no budget of its own: it uses spare slots only. DECISIONS N33 set this aside for part of 2026-12-05, and gives its budget for that time.
+Third in the owner's order.
+
+### 10. Skills
+
+A skill is a set of written instructions that steers an AI to good work on one job. Three come first: make a lesson, make a component, test a course. Then one for each job, dozens in the end.
+
+The owner opens: a page of every skill, with what a small, cheap model made with it and without it.
+
+Budget: set when it starts.
+
+Research it pulls: how well-run projects write their skills and instruction files.
 
 Check:
-- The README of each repository in the organisation says plainly what it is, shows it, and tells a newcomer how to start. Banners and images render in light and dark.
+- For each kept skill, a small model with the skill did better on the same task than the same model without it, judged by a script and by an agent that can see the result. A skill that does not win is rewritten or dropped.
+
+## The MCP
+
+Last in the owner's order, and what the rest is for.
+
+### 11. The Syntax MCP
+
+One server that hands any AI the whole kit. Through it a model finds a component, reads its reference, checks a course, opens a preview and clicks through it. It must work for a model shut in a browser that can install and download nothing.
+
+The owner opens: Claude or ChatGPT with the server connected. They ask for a lesson, and its preview appears in the conversation.
+
+Budget: set when it starts.
+
+Check:
+- The design has five to twelve competing plans and five seats.
+- A model in a browser that can install nothing connects to it, and builds, checks and plays a lesson from start to finish. This was tried in at least two AI products.
+- Every tool's errors say what to do next.
+
+### 12. "Make me a math course"
+
+The final exam, in the owner's words: a weak model in a browser is handed the Syntax MCP, an assignment is pasted in, and it makes a course in one go.
+
+The owner opens: the course it made.
+
+Budget: set when it starts.
+
+Check:
+- Three different assignments gave three courses, each made in one go with no help.
+- Every problem in each course was checked by script. An agent that can see has judged each course against the rules of milestone 7 and the quality of the reference build.
+- The owner has opened each.
+- Each line of "How we know we are there" in VISION.md is shown true, with its evidence.
+- `next` is ready to replace `main`. The replacement itself waits for the owner's word.
+
+## Alongside
+
+These use slots only when the milestones above are waiting (PROCESS.md, section 8). They have no budget of their own.
+
+### A. The organisation's page
+
+The banner and the README of the organisation's page on GitHub, remade (DECISIONS N33).
+
+The owner opens: three banner candidates, inside the conversation and on GitHub, and picks one.
+
+Check:
+- The three candidates are drawn by our own scripts, show no box around them in light or dark, and an agent that did not draw them has judged them.
+- The README says what Syntax is for and what is true of it today, and every link in it works.
+- The owner has picked. The script that draws the chosen banner is written again from a blueprint and read by a second agent.
+
+### B. The repositories, put in order
+
+What each repository in the organisation is for, written on one page. A proposal says what happens to each one. Nothing that a live site reads is moved or archived until `next` replaces `main`.
+
+The owner opens: the organisation on GitHub.
+
+Check:
+- The README of each repository says plainly what it is, shows it, and tells a newcomer how to start. Banners and images render in light and dark.
 - The issues page has pinned issues that state the rules for reporting and contributing, clear and colourful, with labels and templates that match.
 - Instruction files and skills for AI agents exist for the `next` branch. They were written after studying how well-run projects write theirs, and a fresh agent given only those files can find its way around.
+
+### C. A real beta
+
+Today's previews open only on the owner's own network. From the first kept code, every change merged into `next` appears at a public beta address, apart from the live sites.
+
+The owner opens: the beta, on any device.
+
+Check:
+- The address opens from outside the owner's network, and the page names the commit it shows.
+- It holds only kept code, which ships only our own or openly licensed work (DECISIONS N10).
+- The live sites and `main` are unchanged by it.
+
+## The roadmap before this one
+
+Until 2026-12-05 the roadmap ran M1 Understand, T1 the lesson trial, M2 Design the experience, M3 Design the system, M4 Plan the build, then ten build milestones, with S Sema and R Repository face alongside. DECISIONS N35 says why it was redrawn. What it owed is kept, except where this table says otherwise:
+
+| Before | Now |
+|---|---|
+| M1. Understand | No longer a milestone of its own. Research is pulled by the milestone that needs it, and each one above names what it pulls. Five reports are written: the original lesson system, the register of the owner's requirements, how the earlier attempts were run, loading outside code in a browser, and how an AI learns, builds and drives a UI. The provenance audit and the keep, remake, drop list are owed by milestone 4. The workshop's code origin list is owed by milestone 3, its code-structure standard by milestone 4, and its UI standard by milestone 8. Three things M1 owed are no longer owed as it had them. The list of forty research questions is not owed as a whole: a question gets its report when a milestone needs it. One synthesis file gives way to what each milestone writes in `plan/research/`. And the study's seven stages are not done in order: the count of milestone 1 takes the place of its stage on building blocks, and its stages on how a lesson is storyboarded and on authoring are pulled by milestones 6 and 10. |
+| T1. The lesson trial | Its first shape is with the owner. Its second is built and with the owner, and gets no evaluator of its own. Its third is not built (DECISIONS N35). What they taught feeds milestones 2 and 4. The trial of a small model moves to milestone 2, and the trial that loads the lesson as an extension to milestone 5. |
+| M2. Design the experience | Milestones 7 and 8, and the authoring experience in milestone 6. |
+| M3. Design the system and prove it | Milestones 2, 4, 5 and 6. |
+| M4. Plan the build | This roadmap. Its ten build milestones are the slices of milestones 4 and 5, with authoring in 6, the screens in 8 and sharing in 5. |
+| S. Sema polish | Milestone 9, unchanged. |
+| R. Repository face | A and B. |
 
 ## M0b evidence
 

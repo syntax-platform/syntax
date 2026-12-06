@@ -30,7 +30,7 @@ A course, a tool or a change to Syntax is real code with real power, like a mod 
 
 ### 6. Only our own work ships
 
-We study the best to understand why it is good, and we use what we learn: how a screen is laid out and moves, how a lesson is paced, how code is organised. Someone else's material never goes into Syntax, whether a company's or a person's: not code or stylesheets, text (lesson text and interface wording), artwork, sounds, fonts or a name. Nothing of unknown origin goes in either. Openly licensed work is the one exception (`plan/DECISIONS.md` N10). N32 draws the exact line for the private product study.
+We study the best to understand why it is good, and we use what we learn: how a screen is laid out and moves, how a lesson is paced, how code is organised. Someone else's material never goes into Syntax, whether a company's or a person's: not code or stylesheets, text (lesson text and interface wording), artwork, sounds, fonts or a name. Nothing of unknown origin goes in either. Openly licensed work is the one exception (`plan/DECISIONS.md` N10). N32 draws the exact line for the private product study, and N35 says when a component rebuilt there may cross.
 
 ## A note from the owner
 
@@ -49,11 +49,12 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **you** is the agent reading this file. **The owner** is the person who owns Syntax and judges the result. **We** is everyone working on the rebuild.
 - **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
 - **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
+- **Component**: one thing a learner does in a lesson, such as choosing an answer, typing a number or dragging a point. Older files say "block" or "piece" for the same thing.
 - **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
 - **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
 - **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
 - **The reference build**: the original, unchanged, running at a private address, for side-by-side comparison.
-- **The product study**: the private study of another product (DECISIONS N11, N32).
+- **The product study**: the private study of another product (DECISIONS N11, N32). Also called **the workshop** since DECISIONS N35: its own agents rebuild every kind of component there, in our own code.
 - **Trial**: throwaway code written to learn something. It lives on a `trial/` branch and never enters `next`.
 
 ## The four ways to hurt the project
@@ -68,13 +69,13 @@ So: understand what the owner is after, decide as a senior engineer and designer
 [plan/PROCESS.md](plan/PROCESS.md) is binding. In short:
 
 - **The owner sees it first.** The original runs at a private address as the reference build. Every new piece is compared with it side by side, and the owner is sent something new to open every day the work runs.
-- **The order.** Understand, design, prove, build, with the proof started early: one real lesson runs in new code as a throwaway trial while research and design continue. No kept product code exists until its design is recorded in `plan/` and has survived critique.
+- **The order.** The owner set it (DECISIONS N35): the system first, then the look, then skills, then the Syntax MCP. [plan/ROADMAP.md](plan/ROADMAP.md) has the milestones, and each ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No kept product code exists until its design is recorded in `plan/` and has survived critique.
 - **Research** is one focused question, one report with sources. A second agent checks the claims a decision is about to rest on.
 - **Decisions that shape the system** get many independent plans, then a council. The shape of the codebase gets about fifty one-page sketches and real trials of the best three. A finding is serious only if it shows its case, and there are two rounds at most.
 - **A part** gets a blueprint before its kept code. Use the `write-a-blueprint` skill.
 - **A change** is evaluated by an agent that did not write it, using the running thing, then read line by line against its blueprint. Use the `review-a-change` skill.
 - **Milestones have time budgets, and there are stop signs.** PROCESS.md, section 10.
-- **At most three agents run at once.** The total can be in the hundreds. The limit is on how many run together, never on how much is done.
+- **At most four agents run at once** (DECISIONS N35). The total can be in the hundreds. The limit is on how many run together, never on how much is done.
 - **Record decisions when you make them** in [plan/DECISIONS.md](plan/DECISIONS.md), with the reason and what was rejected. Keep [plan/STATE.md](plan/STATE.md) true.
 
 ## Check every side

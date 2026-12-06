@@ -28,7 +28,7 @@ What good looks like
 
 Help
 - Usage is unlimited. Spend depth on things that run, within budgets.
-- You orchestrate and judge. Use hundreds of subagents over time, at most three at once (Fable 5.2, extra high effort, fast mode, ultracode off), and check what they produce.
+- You orchestrate and judge. Use hundreds of subagents over time, at most four at once (Opus 5.5, extra high effort, fast mode, ultracode off), and check what they produce.
 - When the core work is waiting, improve the repo's public face: READMEs, the issues page, and instruction files for AI agents.
 
 Finish when every milestone in plan/ROADMAP.md is marked done with its evidence shown in this conversation. Also finish if a blocker only I can remove is written at the top of ROADMAP.md and stated here, and all other work is done.

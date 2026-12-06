@@ -20,7 +20,7 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 
 **The lesson is the product.** Everything else exists to get a learner into a great lesson and an author to a great lesson faster. The standard for how a lesson looks, moves and responds is the best product in the world at this, and we hold every screen to it. Our own work, in our own style, at that level.
 
-**The quality is in the pieces, not in the author.** An author should not need taste, design skill or engineering skill to make something excellent. The interactive pieces, the lesson player, the feedback, the motion and the sound are already excellent, and a course is made by combining them. This is how a small AI can make a great course: it is not being asked to be great, only to choose good pieces and combine them.
+**The quality is in the pieces, not in the author.** An author should not need taste, design skill or engineering skill to make something excellent. The interactive pieces, the lesson player, the feedback, the motion and the sound are already excellent, and a course is made by combining them. This is how a small AI can make a great course: it is not being asked to be great, only to choose good pieces and combine them. So there are a great many pieces, hundreds in the end, and each is made so that an AI can find it, use it and test what it made.
 
 **It is one system.** Courses, tools and changes to Syntax are all made the same way, loaded the same way, shared the same way and managed in one place. There is one lesson player, one way progress is saved, one set of interactive pieces. A person learns it once.
 
@@ -29,6 +29,15 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 **It never lets the learner down.** Progress is never lost. A broken extension never breaks Syntax. Every unusual situation has been thought about in advance: what the person sees, the exact words, what they can do next.
 
 **It is made with care that shows.** Nothing looks generated or unfinished. Names are chosen. Icons are drawn. Motion is smooth. The writing is plain and human. The code is held to the same standard as the screens: every part is planned, reviewed, and shown to be the simplest and best way to write it before it is kept.
+
+## What comes first
+
+The owner set the order on 2026-12-05 (DECISIONS N35).
+
+1. **The system.** A very large library of components, each one excellent, the kit an author builds with, and extensions on top. Courses live outside core Syntax, the math course included.
+2. **The look.** Every screen beautiful, and plainly made with taste.
+3. **Skills.** Written instructions that steer an AI to good work, one for each job.
+4. **One Syntax MCP**, last. It hands any AI all of the above, and it is what the rest is for: a weak model in a browser, which can install nothing, is asked for a course and given an assignment, makes a good one in one go, and plays it to check it.
 
 ## What carries forward
 
@@ -56,6 +65,7 @@ In particular:
 
 - The owner opens the math course in the new Syntax and it looks and feels at least as good as the original, on a desk and on a phone.
 - A small, cheap AI is given the tools and an idea, and produces a course the owner would be happy to show someone.
+- A weak model in a browser, which can install nothing, is handed the Syntax MCP and an assignment, and makes a good course in one go.
 - A second course in a different subject is made without changing Syntax itself.
 - A deliberately broken extension is installed, and Syntax carries on as if nothing happened.
 - The owner looks at any screen and it holds up next to the best.
