@@ -50,6 +50,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
 - **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
 - **Component**: one thing a learner does in a lesson, such as choosing an answer, typing a number or dragging a point. Older files say "block" or "piece" for the same thing. The buttons, menus and dialogs of the website's own screens are **controls**.
+- **The player**: what a question sits in during a lesson: the check, the tries, the feedback, moving on. **The lesson's header and end screen** are around it, and are the website's own. **The site frame**: what is on every screen of the website, the header and the tabs at the bottom on a phone.
 - **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
 - **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
 - **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
@@ -70,13 +71,13 @@ So: understand what the owner is after, decide as a senior engineer and designer
 
 - **The owner sees it first.** The original runs at a private address as the reference build. Every new piece is compared with it side by side, and the owner is sent something new to open every day the work runs.
 - **Write so the owner can follow.** The owner reads agents' threads. Say what a person would see, in plain words, with no inside names, and explain a term the first time you use it. Show the thing inside the conversation as soon as it can be looked at, labelled as not yet judged. If the owner writes to you directly, answer them first (PROCESS.md, section 0).
-- **The order.** The owner set it (DECISIONS N36): the website's own screens first, with the lesson's components rebuilt beside them by one agent that never stops. Then the extension system, as one whole. Offering it to an AI through an MCP server is last. [plan/ROADMAP.md](plan/ROADMAP.md) has the milestones, and each ends in something the owner opens. A screen is a text file before it is built. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No kept product code exists until its design is recorded in `plan/` and has survived critique.
+- **The order.** The owner set the order (DECISIONS N36). [plan/ROADMAP.md](plan/ROADMAP.md) has it, and each milestone ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No kept product code exists until its design is recorded in `plan/` and has survived critique.
 - **Research** is one focused question, one report with sources. A second agent checks the claims a decision is about to rest on.
 - **Decisions that shape the system** get many independent plans, then a council. The shape of the codebase gets about fifty one-page sketches and real trials of the best three. A finding is serious only if it shows its case, and there are two rounds at most.
 - **A part** gets a blueprint before its kept code. Use the `write-a-blueprint` skill.
 - **A change** is evaluated by an agent that did not write it, using the running thing, then read line by line against its blueprint. Use the `review-a-change` skill.
 - **Milestones have time budgets, and there are stop signs.** PROCESS.md, section 10.
-- **The owner sets how many agents run at once** (DECISIONS N36, item 8, and N37, item 1), and [plan/STATE.md](plan/STATE.md) gives today's count. The total can be in the hundreds. The limit is on how many run together, never on how much is done. Planning and kept code run on Fable 5.2. A faster model is for research, ideas and testing, and a second agent checks its reports.
+- **The owner sets how many agents run at once** (DECISIONS N36, item 8, and N37, item 1), and [plan/STATE.md](plan/STATE.md) gives today's count. The total can be in the hundreds. The limit is on how many run together, never on how much is done. The models are named in DECISIONS N36, item 8: one for planning and kept code, and a faster one for research, ideas and testing, whose reports a second agent checks.
 - **Record decisions when you make them** in [plan/DECISIONS.md](plan/DECISIONS.md), with the reason and what was rejected. Keep [plan/STATE.md](plan/STATE.md) true.
 
 ## Check every side

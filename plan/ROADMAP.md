@@ -19,8 +19,8 @@ The order is the owner's, set on the evening of 2026-12-05 (DECISIONS N36, which
 | M0b. The reference build is running, and the owner has the link | Done | [M0b evidence](#m0b-evidence) |
 | 1. The map of every screen | Drawn, and shown to the owner. The walk by a second agent is owed. | |
 | 2. The rules of the look, and the library | In progress. The owner liked the library's first draft and rejected its rework, with seven rulings. | |
-| 3. Every main screen | Not started | |
-| 4. The website, in code we keep | Not started | |
+| 3. Every main screen | In progress: Home is drafted beside the library | |
+| 4. The website, in code we keep | Not started. Two of its checks run ahead: the audit of the original with the keep, remake, drop list, and the research on how the codebase is organised. | |
 | 5. Every kind of component, counted | Counted. The recount by a second agent is owed before the board is shown. | |
 | 6. The lesson player and the first three components | In progress. The player and the first kind are built and shown in a workbench. | |
 | 7. One real lesson and its course page, in code we keep | Not started | |
@@ -36,7 +36,7 @@ The order is the owner's, set on the evening of 2026-12-05 (DECISIONS N36, which
 
 ## Milestones and checks
 
-A milestone that builds kept code is done only on the exact build at the live preview, with the commands, output, commit and link recorded here. Each milestone gets its budget before it starts (PROCESS.md, section 10). Where a budget below says "set when it starts", that is when it is written here. One that builds kept code is split into slices before it starts, each ending in something the owner opens and each naming the blueprints its code needs (PROCESS.md, section 11).
+A milestone that builds kept code is done only on the exact build at the live preview, with the commands, output, commit and link recorded here. Each milestone gets its budget before it starts (PROCESS.md, section 10). Where a budget below says "set when it starts", that is when it is written here. Work pulled ahead of a milestone is counted against its budget when the budget is set. One that builds kept code is split into slices before it starts, each ending in something the owner opens and each naming the blueprints its code needs (PROCESS.md, section 11).
 
 ### M0. Fresh start
 
@@ -56,14 +56,14 @@ First in the owner's order. One agent slot is always on these four milestones, a
 
 ### 1. The map of every screen
 
-Before one screen can be written well, somebody has to say which screens exist, what is on screen everywhere (the header, the tabs at the bottom on a phone, where search, the account and Sema live), how a person moves between screens, and what things are called. The map is drawn from the register of the owner's requirements and from both versions the owner shaped by hand: the original, and the latest Dev site (DECISIONS N36).
+Before one screen can be written well, somebody has to say which screens exist, what is on screen everywhere, which is the site frame (the header, the tabs at the bottom on a phone, where search, the account and Sema live), how a person moves between screens, and what things are called. The map is drawn from the register of the owner's requirements and from both versions the owner shaped by hand: the original, and the latest Dev site (DECISIONS N36).
 
 The owner opens: a page with every screen as a tile. A tile opens that screen's outline.
 
 Budget: 1 day of running from 2026-12-05, and about 4 agent runs.
 
 Check:
-- The map lists every screen with what it is for and the rows of the register behind it. It gives the frame, chosen from at least two alternatives and with no hidden menu, the five journeys that matter most with their tap counts, and the product's words.
+- The map lists every screen with what it is for and the rows of the register behind it. It gives the site frame, chosen from at least two alternatives and with no hidden menu, the five journeys that matter most with their tap counts, and the product's words.
 - For every screen it says what the original has, what the Dev site has, and which the map follows.
 - An agent that did not write it has walked the five journeys on both versions and on the map, and its findings are answered.
 - The map is in `plan/design/screens/`, and the owner has been shown the page inside the conversation.
@@ -84,16 +84,16 @@ Check:
 - A builder given only the finished file, the rules and the map built the page. Every guess the builder had to make was reported, and the file was corrected.
 - An agent that built none of it has judged the page against the file and every rule, at desk and phone widths, in light and dark. What falls short is listed.
 - Nothing of that site's code, artwork, wording, fonts or name is in the page or in the files.
-- An agent that did not build the private rebuild has confirmed that it holds none of that site's own files and none of the works the site lists, and that the lines of DECISIONS N36, item 15, as changed by N37, item 6, were kept.
+- An agent that did not build the private rebuild has confirmed that it holds none of that site's own files and none of the works the site lists, and that the lines written in that job's brief, kept in the planning folder, were kept (DECISIONS N36, item 15, and N37, item 6).
 - The owner has been shown the page inside the conversation, and their reaction is recorded.
 
 ### 3. Every main screen
 
-Every other main screen the map names goes through the same method, in the order the map gives: the home, search, the profile with its view of the learner's activity, settings, the first visit, the frame around a lesson and the screen at a lesson's end, and the one place where courses and tools are managed. A course's own page is not here: it is built with the lesson, in milestone 7.
+Every other main screen the map names goes through the same method, in the order the map gives: the home, search, the profile with its view of the learner's activity, settings, the first visit, the lesson's header and end screen, and the one place where courses and tools are managed. A course's own page is not here: it is built with the lesson, in milestone 7.
 
 The owner opens: each screen as it is built, beside the original and the Dev site.
 
-Budget: set when it starts. About 30 agent runs a screen, and fewer where a reviewer takes two or three screens at once.
+Budget: 6 days of running from 2026-12-06, and about 200 agent runs. About 30 agent runs a screen, and fewer where a reviewer takes two or three screens at once.
 
 Check:
 - Each screen's file went through the method and is in `plan/design/screens/`.
@@ -142,7 +142,7 @@ Check:
 
 ### 6. The lesson player and the first three components
 
-Built in the product study, in our own code: the player, which is the frame a question sits in (the check, the tries, the feedback, moving on), and the first three kinds the count named. Each component is declared once: what it takes in, what state it is in, and what can be done to it. Its reference page and the controls an AI uses to play it are produced from that one declaration (DECISIONS N35, item 7).
+Built in the product study, in our own code: the player, which is what a question sits in (the check, the tries, the feedback, moving on), and the first three kinds the count named. Each component is declared once: what it takes in, what state it is in, and what can be done to it. Its reference page and the controls an AI uses to play it are produced from that one declaration (DECISIONS N35, item 7).
 
 The owner opens: a workbench. A component as a learner meets it, in the player, with a real question, and under it what an AI sees.
 
@@ -170,6 +170,8 @@ Check:
 - Each component crossed as DECISIONS N35, item 5, says: after its origin check, named in a blueprint, as a first draft, and read line by line.
 - The product study's UI standard is written for the kinds of screen this milestone builds, and an agent of the study that did not write it has checked its marking (DECISIONS N32). The lesson page and the course page were judged against it.
 - What an author writes for a lesson is written in `plan/design/`, and it went before a full council (PROCESS.md, section 3). Two rounds at most.
+- The lesson page as a learner sees it went before a full council, with the running page in front of it (PROCESS.md, section 3). Two rounds at most.
+- The course's own page has a text file that went through the method in PROCESS.md, section 2, before its kept code was written.
 - The graph behaves the same as in the reference build or better, by an agent that did not write it (DECISIONS N13).
 - An agent that did not write it has played the lesson on a desk and on a phone, in light and dark, by keyboard alone.
 - An AI plays it from the first page to the last through the components' own controls.
@@ -331,7 +333,7 @@ Until 2026-12-05 the roadmap ran M1 Understand, T1 the lesson trial, M2 Design t
 | Before 2026-12-05 | Now |
 |---|---|
 | M1. Understand | No longer a milestone of its own. Research is pulled by the milestone that needs it, and each one above names what it pulls. Five reports are written: the original lesson system, the register of the owner's requirements, how the earlier attempts were run, loading outside code in a browser, and how an AI learns, builds and drives a UI. The provenance audit and the keep, remake, drop list are owed by milestone 4. The study's code origin list is owed by milestone 6, its code-structure standard by milestone 4, and its UI standard by milestone 7. Three things M1 owed are no longer owed as it had them. The list of forty research questions is not owed as a whole: a question gets its report when a milestone needs it. One synthesis file gives way to what each milestone writes in `plan/research/`. And the study's seven stages are not done in order: the count of milestone 5 takes the place of its stage on building blocks, and its stages on how a lesson is storyboarded and on authoring are pulled by milestones 7 and 11. |
-| T1. The lesson trial | Ended by the owner's reaction (DECISIONS N36). Two shapes were built and shown. The owner rejected the lesson page that both reproduce. The second shape's evaluation and the third shape are not owed. The trial of a small model moves to milestone 7, and the trial that loads the lesson as an extension to milestone 10. |
+| T1. The lesson trial | Ended by the owner's reaction (DECISIONS N36). Two shapes were built and shown. The owner rejected the lesson page that both reproduce. The second shape's evaluation and the third shape are not owed. The trial of a small model moves to milestone 7, and the trial that loads the lesson as an extension to milestone 10. What the trial taught is owed as a write-up in `plan/research/`, before milestone 7 starts. |
 | M2. Design the experience | Milestones 1 to 3, and the authoring experience in milestone 11. |
 | M3. Design the system and prove it | Milestones 4, 6, 7, 10 and 11. |
 | M4. Plan the build | This roadmap. |
