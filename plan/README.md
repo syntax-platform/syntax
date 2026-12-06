@@ -11,12 +11,12 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 | [ROADMAP.md](ROADMAP.md) | The milestones, their checks, and the evidence for each one that is done. |
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
 | `research/` | Research reports that are safe to publish. Added with the first one. |
-| `design/` | The design. Added by milestone 2 of ROADMAP.md. |
+| `design/` | The design. `design/screens/` holds one text file for each screen, from milestone 1 of ROADMAP.md. The layout of the codebase is added by milestone 4. |
 | `blueprints/` | The reviewed plan for each small part of the code, one file per part. Added with the first blueprint. |
 
 ## The order of work
 
-The owner set the order on 2026-12-05 (DECISIONS N35): the system first, then the look, then skills, then the Syntax MCP. [ROADMAP.md](ROADMAP.md) has the milestones, and each ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No product code is kept until its design is recorded here and has survived critique. See [GOAL.md](GOAL.md) and [PROCESS.md](PROCESS.md).
+The owner set the order on the evening of 2026-12-05 (DECISIONS N36): the website's own screens first, with the lesson's components rebuilt beside them, then the extension system as one whole, and offering it to an AI through an MCP server last. [ROADMAP.md](ROADMAP.md) has the milestones, and each ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No product code is kept until its design is recorded here and has survived critique. See [GOAL.md](GOAL.md) and [PROCESS.md](PROCESS.md).
 
 ## What is on this branch
 

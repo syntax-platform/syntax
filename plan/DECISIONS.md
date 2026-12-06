@@ -44,7 +44,7 @@ Why: the repository is public, and the owner asked that private study material s
 
 ## N6. At most three agents run at once (2026-12-05)
 
-Refined by N35: the owner raised the count to four, and named the model the agents run on.
+Refined by N35: the owner raised the count to four, and named the model the agents run on. Refined by N36: five, then ten, on Fable 5.2, with a fast model for research and testing (its item 8).
 
 Research and design agents run at most three at a time. Each works alone on one focused question, saves notes as it goes, and writes one report. When one finishes, the next in the queue starts. The total can run into the hundreds over time. The orchestrator reads every report, checks its key claims, and does the synthesis.
 
@@ -74,7 +74,7 @@ Rejected: letting structure emerge and refactoring later; a one-time architectur
 
 ## N9. Two tracks: core first, repository face with spare capacity (2026-12-05)
 
-Refined by N22, which says what "waiting" means now that research is pulled by need. Refined by N33: for part of one day the owner put the repository face among three basics, each with a slot. Refined by N35: there are four slots, and the repository face is among three jobs that run alongside the milestones.
+Refined by N22, which says what "waiting" means now that research is pulled by need. Refined by N33: for part of one day the owner put the repository face among three basics, each with a slot. Refined by N35: there are four slots, and the repository face is among three jobs that run alongside the milestones. Refined by N36: the screens and the lesson share the core track, and the public beta moves into milestone 4 (its items 1 and 8).
 
 The core track (research, design, proof, build) always has first claim on the three agent slots. A second track improves the repository's public face: READMEs, the issues page with colourful pinned rules, and instruction files and skills for AI agents written after studying how well-run projects do theirs. It runs only when the core track is waiting.
 
@@ -96,7 +96,7 @@ Rejected: carrying the material forward and replacing it later (it would be buil
 
 ## N11. A private product study, kept apart from Syntax (2026-12-05)
 
-Refined by N31: the study is also the quality bar for the screens and for how the code is organised. Its own agents may look at its rebuilt lessons with the seeing tool. Who reads what in the study is otherwise unchanged until the decision N31 points to. That decision is N32: things from the study are taken into Syntax, and agents designing Syntax may read a piece of its code once that piece has passed its origin check. Refined by N35: the study is also the workshop, where every kind of component is rebuilt as the base of Syntax's component library.
+Refined by N31: the study is also the quality bar for the screens and for how the code is organised. Its own agents may look at its rebuilt lessons with the seeing tool. Who reads what in the study is otherwise unchanged until the decision N31 points to. That decision is N32: things from the study are taken into Syntax, and agents designing Syntax may read a piece of its code once that piece has passed its origin check. Refined by N35: the study's own agents also rebuild every kind of component there, as the base of Syntax's component library. Refined by N36: it keeps one name, the product study (its item 12).
 
 A separate private repository holds a comparative study of how one leading learning product builds its lessons. Its purpose is understanding: how a lesson is put together, how a problem behaves, how the pieces fit, and what makes the result good. The study rebuilds a readable model of that product's lesson runtime in order to understand it.
 
@@ -120,6 +120,8 @@ Rejected: patching the original in place (it carries three lesson systems, an ea
 
 ## N13. The one fixed rule: nothing the owner tuned may get worse (2026-12-05)
 
+Refined by N36: for the lesson page, the frame a question sits in and the question components, the original is no longer the floor. The rule stands for everything else the owner tuned (its item 5).
+
 The rebuild is a remake. The original is the specification of behaviour and feel, not a base and not a target. One rule is fixed: every part the owner tuned must look and work at least as well as before, proved by comparing with the original side by side, and then be raised to the Brilliant standard.
 
 Whether a tuned part is moved as it is or rebuilt is decided piece by piece. Moving proven code is the cheapest way to guarantee no regression, so it is the default for the graph system, the grader, the lesson rules, the drawing workspace and the Sema engine. It is a means, not a rule.
@@ -129,6 +131,8 @@ Why: the requirements register read every owner message and found that "move, ne
 Rejected: move everything and never rewrite (it would carry forward the earlier plugin layer and the three lesson systems); rewrite freely without comparison (every earlier rewrite that was not compared came out worse).
 
 ## N14. A keep, remake, drop list for the original comes before design (2026-12-05)
+
+Refined by N36: from the original's lesson system only the graph with its slider is kept, and the course's content. How a lesson is presented is rebuilt (its item 5).
 
 Before design starts, the original is sorted into three lists, recorded in `plan/design/`:
 
@@ -142,7 +146,7 @@ Why: the register showed that the original commit is not clean. Its plugin pages
 
 ## N15. The requirements register is binding (2026-12-05)
 
-Refined by N17: the register is read as the evidence behind the vision, not as a checklist.
+Refined by N17: the register is read as the evidence behind the vision, not as a checklist. Refined by N36: its third open item, which references govern which screens, is settled (its item 4).
 
 `research/B1-owner-requirements.md` in the planning folder is the record of what the owner asked for: 199 requirements traced to the owner's own words, 23 conflicts with the reading the evidence favours, what angered the owner, what the owner praised, and 37 asks never delivered. Every design document cites the rows it relies on. A new owner instruction adds a row and marks what it replaces. Before anything is put to the owner, the register is checked for an existing answer.
 
@@ -212,7 +216,7 @@ Rejected: keeping the original app's instruction file (it describes the example,
 
 ## N22. The owner sees it first, and the depth is spent on running things (2026-12-05)
 
-Refined by N26: a look counts only if it could see. Refined by N32: a piece of the private product study's own code may be the first draft of kept code, which a trial's code may not. Refined by N33: for part of one day the repository face held a slot of its own, which item 9 gives it only when the core track is waiting. Refined by N34: the owner's own direct request is the one exception to the evaluator's and the orchestrator's look before a send. Refined by N35: one new thing a day was not enough, and every milestone now ends in something the owner opens.
+Refined by N26: a look counts only if it could see. Refined by N32: a piece of the private product study's own code may be the first draft of kept code, which a trial's code may not. Refined by N33: for part of one day the repository face held a slot of its own, which item 9 gives it only when the core track is waiting. Refined by N34: the owner's own direct request is the one exception to the evaluator's and the orchestrator's look before a send. Refined by N35: one new thing a day was not enough, and every milestone now ends in something the owner opens. Refined by N36: a screen is a text file before it is built, and work is shown to the owner as it is made (its items 2 and 18).
 
 The method keeps its depth and changes where the depth goes. This refines N3, N7, N9, N18 and N20, and each of those now points here. The changes, all written out in PROCESS.md:
 
@@ -288,7 +292,7 @@ Rejected: trusting measurements alone (they passed while the face got worse); a 
 
 ## N27. Stop sign 7 on Sema: the earlier version is the floor for every part (2026-12-05)
 
-Refined by N28: after the owner's own reaction, the work starts again from the earlier version, and the rework is no longer a candidate. N28 also says where each version is. Refined by N34: two parts of the third version fell under this floor, and a third, the resting tail's tip, is a trade. They are repaired to the earlier version's level, or reported to the owner as still under it. N34 names stop sign 7 for them.
+Refined by N28: after the owner's own reaction, the work starts again from the earlier version, and the rework is no longer a candidate. N28 also says where each version is. Refined by N34: two parts of the third version fell under this floor, and a third, the resting tail's tip, is a trade. They are repaired to the earlier version's level, or reported to the owner as still under it. N34 names stop sign 7 for them. Refined by N36: the face is drawn again as true pixel art, and each candidate is compared blind with what it replaces before it is shown (its item 9).
 
 Stop sign 7 was hit on 2026-12-05. Sema, which the owner likes, came out of the rework with a worse face than the version the owner had. The sign was not named when it was hit. This is its record.
 
@@ -302,7 +306,7 @@ Rejected: reverting the whole rework (it loses the jitter fix); patching the new
 
 ## N28. The owner's reaction to Sema: start again from the earlier version, and change less (2026-12-05)
 
-Refined by N33: how the banner art was made is now known. Refined by N34: the third version's verdict, and a fourth version, for the tail at rest.
+Refined by N33: how the banner art was made is now known. Refined by N34: the third version's verdict, and a fourth version, for the tail at rest. Refined by N36: the owner chose tail A, then widened the goal, and true pixel art replaces "change less" for how Sema is drawn (its item 9).
 
 The owner looked at the reworked Sema on 2026-12-05, after the evaluator's verdict had been sent, and disliked it. This is stop sign 2 as well as 7: on 2026-12-04 the owner had said the Sema they had was "super good" and should be kept and polished, and the rework replaced how it is drawn. PROCESS.md section 0 says a reaction from the owner outranks any critic. This refines N27.
 
@@ -338,6 +342,8 @@ Rejected: going on repairing the rework part by part, as N27 had it (the owner's
 
 ## N29. In the lesson trial, "Why?" does not show the answer while a try remains (2026-12-05)
 
+Refined by N36: the lesson trial is over, and this rule is no longer a candidate for the design (its items 5 and 6).
+
 This corrects the brief of the lesson trial (T1). It is not a decision about the lesson design. The lesson and block contract is one of the decisions PROCESS.md section 3 lists as costly to undo, so the design settles this question by the method in sections 2 to 4, and the rule written here is one candidate for it.
 
 The rule in the trial. A page's explanation has two parts, both written by the author. **The method** says how to get to the answer and never gives it, and its figure is the given figure, never the solved one. **The full explanation** has the answer. While a try remains, "Why?" opens the method. In a final state (correct, or out of tries) it opens the full explanation. A page that has a full explanation and no method does not offer "Why?" while a try remains, and the trial's check of the lesson names every such page, so its author is told.
@@ -357,7 +363,7 @@ Other ways, for the design to weigh:
 
 ## N30. Stop sign 2: the orchestrator stops building tooling, and research always holds a slot (2026-12-05)
 
-Refined by N33: the owner put three basics first for a time, and the research floor is set aside while each of them needs its slot. Refined by N35: the floor stands, inside four slots of which two are on the system.
+Refined by N33: the owner put three basics first for a time, and the research floor is set aside while each of them needs its slot. Refined by N35: the floor stands, inside four slots of which two are on the system. Refined by N36: both floors are counted inside the core track's share (its item 8).
 
 Stop sign 2 was hit on 2026-12-05: the owner repeated a correction. This is its record. Stop sign 10 describes something close to what happened and did not fit as it was worded, so it is amended in the same pull request (below).
 
@@ -391,7 +397,7 @@ Rejected: finishing the review system by the orchestrator's own hand first (it i
 
 ## N31. The product study is the quality bar for the screens and for the code's organisation (2026-12-05)
 
-Refined by N32, which decides what is taken from the study and who may read it. Refined by N35: the two standards no longer come before the study's other work.
+Refined by N32, which decides what is taken from the study and who may read it. Refined by N35: the two standards no longer come before the study's other work. Refined by N36: the study is the bar for the lesson page, its components and a course's own page. The website's own screens have a bar of their own (its item 4).
 
 What the owner said of the private product study (N11), in a spoken message: "It has good UI and good code structure." "It's already perfect, so that's what the quality would be up to match and exceed every time". They called it something "we look at".
 
@@ -500,7 +506,7 @@ Rejected:
 
 ## N33. Basics first, until the owner's infrastructure message or the end of the day (2026-12-05)
 
-Refines N9, N22, N28 and N30. Departs, for a time, from PROCESS.md sections 1, 8 and 10. Ended by N35: the owner's message arrived at about 17:47 Eastern.
+Refines N9, N22, N28 and N30. Departs, for a time, from PROCESS.md sections 1, 8 and 10. Its slot order was ended by N35: the owner's message arrived at about 17:47 Eastern. Its rules for the banners stand. Refined by N36: all three banners are used (its item 10).
 
 What the owner said, at about 14:45 Eastern: "I will be sending a huge infrastructure message when I get home. Work on the basic fundamentals right now, like SEMA: pulling the review system, fixing the readmes, especially the organization readme. The header is broken. The banners are bad. Those things are non-negotiable, probably not changeable."
 
@@ -576,7 +582,7 @@ Rejected:
 
 ## N34. Sema's third version: yes with caveats, and the tail at rest comes next as two choices (2026-12-05)
 
-Refines N22, N26, N27 and N28. Changes PROCESS.md, section 0. Departs from N27 and from PROCESS.md section 7, stage 4, for two parts (point 4 below).
+Refines N22, N26, N27 and N28. Changes PROCESS.md, section 0. Departs from N27 and from PROCESS.md section 7, stage 4, for two parts (point 4 below). Refined by N36: the exception for the owner's own request becomes the usual way of working, and the owner chose between the two tails (its items 9 and 18).
 
 What happened. The third version (N28) was finished in the early afternoon and went to a second evaluator, an agent that had built none of it. At about 16:04 Eastern, before that agent had finished, the owner wrote to the Sema agent directly: "Give me an HTML, like in your response, like you usually do it, that shows me the latest SEM that can interact with fully", and then "sema * not sem". The agent showed the third version inside the conversation at about 16:07, at commit `75514d9`, the build its tests ran on. Its label said that the evaluator had not given a verdict, and named three things that were not improved: the tail at rest, the head being much larger than the tail, and a pulled tail that reads as moved more than stretched. The owner has not reacted yet.
 
@@ -641,7 +647,7 @@ Rejected:
 
 ## N35. The owner's whole picture: the system first, and the roadmap redrawn (2026-12-05)
 
-Refines N3, N6, N9, N11, N22, N30, N31 and N32. Ends N33, and with it the two readings of the owner's earlier message that STATE.md listed for them. Replaces the milestones in ROADMAP.md. Changes PROCESS.md (its opening and sections 0, 1, 6, 8, 10 and 11), GOAL.md, VISION.md, AGENTS.md and `plan/README.md`, a few lines each.
+Refines N3, N6, N9, N11, N22, N30, N31 and N32. Ends the slot order of N33, and with it the two readings of the owner's earlier message that STATE.md listed for them. N33's rules for the banners stand. Refined by N36, which replaces the order and the milestones, and corrects two sentences here. Replaces the milestones in ROADMAP.md. Changes PROCESS.md (its opening and sections 0, 1, 6, 8, 10 and 11), GOAL.md, VISION.md, AGENTS.md and `plan/README.md`, a few lines each.
 
 What the owner said, at about 17:47 Eastern, in one long spoken message. It is kept word for word in the planning folder and not here (`plan/README.md`). In their words:
 
@@ -658,7 +664,7 @@ This is stop sign 2 (PROCESS.md, section 10): at about 20:40 the owner asked wha
 
 The decision:
 
-1. **The order is the owner's, and the roadmap is redrawn to it.** Twelve milestones in four groups: the system (1 to 6), the look (7 to 9), skills (10), the MCP (11 and 12). Three jobs run alongside: the organisation's page, the repositories, a real beta. Every milestone names what the owner opens when it is done. ROADMAP.md has them, and says where each part of the roadmap before it went. Nothing that roadmap owed is dropped.
+1. **The order is the owner's, and the roadmap is redrawn to it.** Twelve milestones in four groups: the system (1 to 6), the look (7 to 9), skills (10), the MCP (11 and 12). Three jobs run alongside: the organisation's page, the repositories, a real beta. Every milestone names what the owner opens when it is done. ROADMAP.md has them, and says where each part of the roadmap before it went. What that roadmap owed is kept, except the things its table names.
 2. **Understand, design, prove and build are no longer four stages of the whole (N3).** Each milestone does its own. Research is pulled by the milestone that needs it and is no longer a milestone itself. The method in PROCESS.md is unchanged: many plans, councils, trials, blueprints and the review stages apply inside each milestone.
 3. **Four agents at once, where N6 said three.** They run on Claude Opus 5.5, at extra high effort, in fast mode, with ultracode off. Fable 5.2 is kept for the orchestrator, and for an agent whose planning job is among the most important. Of the four slots, at least two are on the system whenever one of its milestones has work that can start, and one is on the look whenever it has. N30's floor stands, inside those: research that the next thing depends on has an agent.
 4. **The private study gains a second job, and a name for it: the workshop.** It stays private, under N5 and N11's rules for the capture and for account data. In it the study's own agents rebuild every kind of component in our own code and our own structure, from what the interactive does and from reading the product's code to understand an idea. That is how the study's code was always written (N32). What is new is the purpose and the scale: the rebuilt components are to become the base of Syntax's component library.
@@ -690,3 +696,103 @@ Rejected:
 - Moving the workshop's code into `next` in bulk, or letting agents of Syntax read it before its check, to go faster (N12, N32).
 - Keeping the two standards as a gate on rebuilt code. The owner put the rebuilding first, and a standard says nothing about where a component's code came from.
 - Dropping the five seats. They were never about wording, and they now have something real to judge.
+
+## N36. The owner's evening: the screens first, the lesson rebuilt to the best, and the extension system as one whole (2026-12-05)
+
+Replaces the order of N35 (its items 1 and 3, and the milestones), and corrects two sentences of N35 in place (below). Refines N6, N9, N11, N13, N14, N15, N22, N27, N28, N29, N30, N31, N33, N34 and N35. Changes PROCESS.md (its opening and sections 0, 1, 2, 3, 5, 6, 7, 8, 9 and 11), ROADMAP.md, GOAL.md, VISION.md, AGENTS.md and `plan/README.md`, and two lines each of `REVIEW.md` and the `write-a-blueprint` skill. Three departures from PROCESS.md are named below.
+
+At about 21:13 Eastern the owner opened the four things sent at about 20:50 (N35) and answered in one spoken message. They said more in a dozen messages until midnight, several typed straight to an agent. All of it is kept word for word in the planning folder and not here (`plan/README.md`). The short phrases that decide an item are quoted in it.
+
+The decision:
+
+1. **The order.** The owner: "the extension system is kind of hard right now, and the MCP is not being done at all, not until our base of the website is absolutely perfect". First, the website's own screens: milestones 1 to 4 of ROADMAP.md. Beside them from the first day, the lesson: one agent is always rebuilding components in the product study (5 to 8). Sema is finished (9). Then the extension system, the author's kit and skills (10 to 12), designed as one whole, with their research running now (item 16). Offering all of it to an AI through an MCP server is last (13 and 14), and is not started before the owner has said the website is right. N35's twelve milestones are fourteen, and ROADMAP.md says where each went. What N35's roadmap owed is kept, except the things ROADMAP.md's two tables name.
+
+2. **How a screen is made.** The owner: "We're not actually making the UI, we're doing text files", with "dozens of subagents" perfecting each. One text file for each screen, in plain English: what the screen is for, who arrives and wanting what, what the eye lands on, the page from top to bottom on a desk and on a phone, every state, the exact words, and what is deliberately left off. Three writers draft it alone, each from a different stance, and an agent that wrote none of them merges the three. Twelve reviewers attack it, each from one seat, under the finding rule of PROCESS.md section 4, and every finding is answered. Twelve fresh reviewers attack the revision. There is no third round. A builder who has only the finished file, the rules of the look and the map builds the page, an agent that built none of it judges it, and the owner is shown it. Their reaction changes the file and the page together. A map of every screen comes before any one screen's file. PROCESS.md section 2 has this, and the files live in `plan/design/screens/`.
+
+3. **Both versions are evidence.** Every agent that designs or judges a screen is given the original and the latest Dev site, which the owner went on shaping by hand after the original. Where the two differ, the Dev site is the later statement of what the owner wants, and the file says which it follows and why. The extension system inside the Dev site is not a model for anything (N1).
+
+4. **Which bar governs which screen.** This settles the third open item of N15. The website's own screens (the home, the library, search, the profile, settings, the first visit, the frame around a lesson, the place where courses and tools are managed) are judged against the rules of the look, which milestone 2 writes from the site the owner named, and they are to be better than it. The lesson page, its components and a course's own page are judged against the product study's standards (N31) and are to be better than them. N31 is narrowed to those. Council seat 13 (PROCESS.md, section 3) names which of the two it judged against.
+
+5. **The floor has moved for the lesson page.** The owner looked at a faithful rebuild of the original's lesson page and called it "just a worse version" of the best product's: "I spent a long time designing but it's not as good". Two faults they named: an answer is judged the moment a thing is clicked, and the Check and Skip buttons move from their place. So for the lesson page, the frame a question sits in and the question components, the bar is the product study's standard, and the original is no longer the floor (N13). One part of the original's lesson system is kept: "the graph thing with the sliding thing that was custom". N13 stands as written for that graph, the drawing space, the video walkthroughs, Sema, and everything else the owner tuned outside the lesson page. The math course's content carries forward: its lessons, questions, hints and answers. How they are presented does not. N14's first list is read with this change, and N29's rule about "Why?" is no longer a candidate for the design.
+
+6. **The lesson trial is over.** Its third shape is not built, and its second gets no evaluation. What it leaves: proof that the original's behaviour can be matched in new code, and a checker for lesson files. The branches stay as the record (PROCESS.md, section 5).
+
+7. **One agent is always rebuilding, and it has milestones.** The owner: "Always have a subagent dedicated to slowly chipping away at that". The product study's builder rebuilds the lesson player and then one kind of component after another, in our own code, in the order the count gives (N35, items 4 to 6, stand whole). Milestone 6 is the player and the first three kinds. Milestone 8 is every kind, as kept code on `next`, each wave with its own budget.
+
+8. **The slots, and which model does what.** Four became five at about 22:30, and ten at about 23:57, with "4-5 ultrafast max at a time". Long-running agents, and anything that plans or writes kept code, run on Fable 5.2 at extra high effort in fast mode. That replaces N35's choice of Opus 5.5. The fast model, GPT-6.2 Astra Ultrafast at extra high effort, is for what the owner trusts it for: "great for research, great for ideation, great for testing", and quick work on a well-scoped job. They trust it "way, way less" for planning and for code that is kept, so a second agent re-opens its sources before a decision rests on one of its reports (PROCESS.md, section 1). The jobs that hold a slot: the screens, the lesson rebuild, Sema, the private rebuild of item 15, the research of items 16 and 17, and the trial of item 16. N30's two floors are counted inside these: the review system's tooling slot comes from the core track's share while it has work, and research that the next step depends on has an agent (PROCESS.md, section 8).
+
+9. **Sema: tail A, then a wider goal, true pixel art, and shown whole.** The owner chose A for the tail at rest, with more space above the tail. At about 22:13 they widened the goal and gave it to one agent with no fixed list. What holds Sema back, in their words: the tail "doesn't look like semicolon", and "I hate how it stretches when I grab it"; the face changes form while it moves; the changes between expressions are "not smooth enough"; and the shadow is bad under a big stretch. They asked whether Sema is smooth art put through a pixelator. It is: each eye is a smooth shape, and a pixel is drawn where its centre falls inside. So true pixel art, drawn on the grid and moved in whole pixels, is now the approach. This supersedes N28's "change less" for how Sema is drawn, and keeps N28's taste: cute, a semicolon, the earlier tones. What they like stays: how beautiful Sema is, and the tail being smaller than the head. The end goal is theirs: "dynamic page-based lighting", at almost no cost, with the tool chosen by measurement. At about 23:50 they rejected the first three true-pixel tails, with one direction left ("the slanted one could be worked on"), and said "You didn't even do everything": a part shown alone read as unfinished. So Sema is shown whole, and judged harder first: candidates are compared blind and in pairs with what they replace, by an agent that can see, and at most two are shown. Milestone 9 has the check and the budget.
+
+10. **All three banners are used** (N33): "It's not like we're picking a candidate." The first goes on the organisation's page and the main repository, the other two on other repositories. The buttons under them go back to lettering that reads as easily as GitHub's default badges. N33's rules for the banners stand: drawn by our own script, written again from a blueprint, read by a second agent.
+
+11. **The organisation is reorganised**, as a proposal the owner sees before anything moves (ROADMAP.md, B).
+
+12. **One name for the private study.** N35 gave the product study a second name, a syllable away from "the workbench", which is a page the owner opens. The one name is the product study, and its second job is said in words: its own agents rebuild components there. N35's text is left as written, apart from the two corrections below.
+
+13. **The word "component", made exact.** A component is one thing a learner does in a lesson (N35, item 10). The buttons, menus and dialogs of the website's own screens are called controls. PROCESS.md section 6 now lists a part as "a module, a control, a function family", and what section 3 called "the lesson and block contract" is "the component contract and what an author writes for a lesson".
+
+14. **The owner's rulings on the library page.** At about 22:30 the owner opened a rework of the library's first draft, which they had liked ("This is already quite good"), and rejected it: "It was just worse." Seven rulings, which the library's file quotes and the page keeps (ROADMAP.md, milestone 2):
+    - The card is the thing you press, with no Continue button on it: "Why put the Continue button before you could just click on the thing?"
+    - Far less text on a card: "I hate how much text you add on actual courses."
+    - The tabs at the top are the outlined kind, with the pill that slides, never the underline: "I like the outlined version".
+    - The Profile button stays: "I like the Profile button".
+    - The part of the page that offers more courses is rethought from nothing.
+    - The page for adding a course, and all its wording, are rethought from nothing. The button that opens it is liked.
+    - The first draft was better than its rework, and "that still had room for improvement".
+
+    The fact against the third: in the Dev site's code the underline is still the default, and the original has only the underline. The owner said they had made the outlined one the default. Their word outranks the code, and the file says so.
+
+15. **The admired site is rebuilt whole, privately, as a reference.** The site the owner named as the bar for the look (N35) is not named in this repository. The owner asked for all of its UI, rebuilt by us in our own code, in a private repository of their own outside the organisation: "We can use it as a reference". It is not Syntax, and nothing of it enters this repository. One agent does it. Six lines hold:
+    1. Their files stay out of every repository.
+    2. The rebuild is code we wrote, never theirs copied or translated.
+    3. No sign-in and no account: only what a signed-out visitor's browser is sent.
+    4. None of the works the site lists.
+    5. Fonts and icons only from their own open sources.
+    6. A person's pace, and the site's own rules read first.
+
+    There are three references in all: that site for how a website's own screens feel, the product study for the lesson, and a second learning product, studied from its public pages, for how a lesson feels. That last is the orchestrator's reading of one sentence, and the owner was told it. The facts against: the site's robots file tells named AI crawlers to stay out, so this job must stay as small as one visitor's one download. And no agent here can say what the law allows. The lines are drawn where a public project is most exposed, and they are the owner's to move.
+
+16. **The extension system is one whole system, and its research runs now.** It still waits to be built (item 1). The owner said what it is: "its own whole thing", with five agents of its own when it starts: a command-line tool for building extensions, the tooling, the testing, the good practice and the documentation. "We're not making an MCP. We're making a beautiful, fundamentally thought-out, constructed system." It is drawn from "something someone's already thought of": products that designed an extension system and have lived with it, read from their own sources and then used for real. The person it is for sees none of it ("A teacher won't know about MCP or all this"), so it is thought about as journeys from start to finish before any part. How the tool is installed is settled and "unimportant": a plugin for coding agents. The subject is "the primitives, the low-level things": what an AI is handed, and "how we can really force them all to make something good". It starts with a kit made for an agent, tried on the tool from Vercel that the evening's research identified (N35, item 7), which the owner confirmed is the one they meant.
+
+    The orchestrator's answer is thinking under trial, not a design: four locks, each closing what the one before leaves open. One: the pieces will not let it be bad. A component owns how it looks, how it judges an answer and how it behaves, and the AI says only what to ask and what is true. Two: the system leads, and the AI fills in small blanks, one checked step at a time. Three: the AI takes its own course before anyone else does, and a course that has not been walked cannot be shared. Four: one exam, sat by a weak model and scored by a script, and climbed by small changes to a piece or a step, never by a longer instruction. A trial of the four started around midnight: a small real lesson, the things an AI uses built two ways (on that tool, and as the smallest thing of our own that does the same), and a first exam of six assignments. No library is adopted.
+
+17. **The codebase is organised with mods in mind.** The owner: code quality so good that "every line will be scrutinized", components and libraries shared "to make the codebase as small as possible", and the website's own UI built "laying the foundation for mods", so that a mod can later change a screen directly and safely. This does not start the extension system. Milestone 4 owes it, as a line of its check, and its research runs now.
+
+18. **How agents write for the owner.** The owner reads the agents' threads, and asked for "way more useful and more user-facing updates so I actually understand what they're doing". So an agent's updates say what a person would see, in plain words, with no inside names, and a term is explained in half a sentence the first time. The thing itself is shown inside the conversation the moment it can be looked at. When the owner writes to an agent directly, the agent answers them first, does what they ask, and passes their words to the orchestrator. This makes standing the exception in PROCESS.md section 0 for the owner's own request: work is shown as it is made, labelled as not yet judged, and its evaluation follows. What is called finished is still judged first, and item 9 is stricter for Sema.
+
+Three departures from PROCESS.md, each named:
+
+- **Section 0, three things shown unjudged.** The second shape of the lesson trial, Sema's fourth version and the library's first draft were shown at about 20:50 with no evaluation (N35, item 9), under the exception for the owner's own request. That exception says the evaluation still runs. None ran. The owner rejected the lesson page the second shape reproduces, and reacted to the other two within the half hour, so each was replaced by what they asked for next. Sema and the library are judged in their new form, by the checks of milestones 9 and 2.
+- **Section 0, the count of components.** The orchestrator opened the product study's count and its board before the second agent's check that N35, item 6, asks for. Nothing from them was shown to the owner or written here beyond numbers. The check now comes before the board is shown and before the names of the kinds are written here, and STATE.md's order says so.
+- **Section 2, screens.** It asked for working versions of a screen to be sent to the owner before any council sat. The owner asked for the opposite order: the file first. Section 2 is changed.
+
+Mistakes, named plainly:
+
+- The orchestrator misread the owner's sentence about the Dev site's top bar, wrote the misreading into two briefs, and corrected it within the hour: the name in the top left stays, and the small Sema beside it is what the owner removed.
+- Two attempts to explain the extension system were rejected. A page of five switches made the idea small ("It's not simple, like a mod"), against PROCESS.md section 0, which already says never a toy. A picture of how a toolkit's parts fit was the generic thing.
+- A fresh browser window opened by an agent signed itself into an account of the owner's. The site it was visiting saw a signed-out visitor. The profile folders were deleted, and browsers are now started so that they cannot sign in.
+
+Two corrections inside N35. Its text stays as written except two sentences that were false when they were written, and a pointer cannot make a false sentence true. Item 1 said "Nothing that roadmap owed is dropped", while the roadmap's own table named things no longer owed. It now reads "What that roadmap owed is kept, except the things its table names." The header said "Ends N33", while the roadmap still relied on N33's rules for the banners. It now says that N33's slot order ends and its rules for the banners stand.
+
+This is stop sign 2 (PROCESS.md, section 10), for the fourth time that day: the owner corrected the order four hours after N35 set it. The earlier three are N28, N30 and N35. What was expected: that the order of the 17:47 message, the system first, would hold. What happened: shown four real things, the owner liked one screen, rejected the lesson, and reordered around what they saw. Which assumption failed: that an order could be fixed from a description before the owner had seen the pieces. What changes is the order above. The owner was sent the state at about 21:37.
+
+The facts against:
+
+- Fourteen milestones, and only 1, 2, 5, 6 and 9 have a budget. The first kept code is milestone 4.
+- The method spends about thirty agent runs on a screen before the owner sees it built, and reviewers asked to find problems always find some (PROCESS.md, section 4). The two-round rule and the finding rule have not been tried on a screen yet. A text file may also read well and build badly. The library goes the whole way through first for both reasons.
+- The rules of the look come from one site and one study, and no second agent has checked them against it yet.
+- Moving the lesson's floor rests on one reaction to one trial page, and the original's lesson was shaped by the owner over many sessions. The reference build stays up, so the owner can set the two side by side at any time.
+- The order changed twice in four hours. Each change rests on the owner's words after seeing real things, which outrank a plan (PROCESS.md, section 0).
+- Nothing rebuilt in the product study has passed an origin check yet, and the five seats of N32 have not sat.
+- Ten agents at once is watched: about forty at once restarted the server twice on 2026-12-04 (STATE.md).
+- The four locks are one evening's thinking, and no measurement supports them yet. The quick research behind them was written fast, from documentation, and none of it had been checked when this was decided.
+- A teacher installing one thing depends on what each AI product lets a person who is not a developer install. That is their rule and not ours.
+
+Rejected:
+
+- Keeping N35's order and adding the screens to it. The owner's words are plain: the extension system waits and the MCP is not started.
+- Dropping the lesson work until the screens are done, or keeping the original's lesson page as the floor and polishing it.
+- Rebuilding a second product component by component as well. One is already studied, and the owner's next sentence names it.
+- A third review round for a screen's file, or "dozens" of reviewers in one round. Twenty-four across two rounds is dozens, and stop sign 4 stands.
+- Naming the admired site here, or keeping its files where an agent of Syntax can read them.
+- Adopting the tool from Vercel, or any library, on the strength of one evening. It is tried beside the smallest thing of our own, and the numbers decide.

@@ -10,11 +10,11 @@ Read these in this order before you do anything else: [plan/VISION.md](plan/VISI
 
 ### 1. The lesson is the product
 
-Everything else exists to get a learner into a great lesson, and an author to a great lesson faster. Every screen is held to the standard of the best learning product in the world. Our own work, in our own style, at that level.
+Everything else exists to get a learner into a great lesson, and an author to a great lesson faster. The lesson is held to the standard of the best learning product in the world, and the website's own screens to a second bar the owner named (`plan/DECISIONS.md` N36, item 4). Our own work, in our own style, at that level.
 
 ### 2. Nothing the owner tuned may get worse
 
-The owner built the original by hand over many sessions: how forgiving a wrong answer is, how a graph moves, how the drawing space opens. That is the specification. Any change that touches it is proved against the original side by side. Every earlier rewrite that came out worse cost the owner an entire attempt.
+The owner built the original by hand over many sessions: how forgiving a wrong answer is, how a graph moves, how the drawing space opens. That is the specification. Any change that touches it is proved against the original side by side. Every earlier rewrite that came out worse cost the owner an entire attempt. One exception is the owner's own: the lesson page. They judged a faithful rebuild of it short of the best, so it is rebuilt to the product study's standard, and from it only the graph with its slider is kept (`plan/DECISIONS.md` N36, item 5).
 
 ### 3. Simple all the way down
 
@@ -49,12 +49,12 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **you** is the agent reading this file. **The owner** is the person who owns Syntax and judges the result. **We** is everyone working on the rebuild.
 - **Learner**: someone taking a course. **Author**: someone, or some AI, making a course. **Builder**: someone changing Syntax itself.
 - **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
-- **Component**: one thing a learner does in a lesson, such as choosing an answer, typing a number or dragging a point. Older files say "block" or "piece" for the same thing.
+- **Component**: one thing a learner does in a lesson, such as choosing an answer, typing a number or dragging a point. Older files say "block" or "piece" for the same thing. The buttons, menus and dialogs of the website's own screens are **controls**.
 - **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
 - **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
 - **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
 - **The reference build**: the original, unchanged, running at a private address, for side-by-side comparison.
-- **The product study**: the private study of another product (DECISIONS N11, N32). Also called **the workshop** since DECISIONS N35: its own agents rebuild every kind of component there, in our own code.
+- **The product study**: the private study of another product (DECISIONS N11, N32). Its own agents also rebuild every kind of component there, in our own code (N35). It has one name (N36, item 12).
 - **Trial**: throwaway code written to learn something. It lives on a `trial/` branch and never enters `next`.
 
 ## The four ways to hurt the project
@@ -69,13 +69,14 @@ So: understand what the owner is after, decide as a senior engineer and designer
 [plan/PROCESS.md](plan/PROCESS.md) is binding. In short:
 
 - **The owner sees it first.** The original runs at a private address as the reference build. Every new piece is compared with it side by side, and the owner is sent something new to open every day the work runs.
-- **The order.** The owner set it (DECISIONS N35): the system first, then the look, then skills, then the Syntax MCP. [plan/ROADMAP.md](plan/ROADMAP.md) has the milestones, and each ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No kept product code exists until its design is recorded in `plan/` and has survived critique.
+- **Write so the owner can follow.** The owner reads agents' threads. Say what a person would see, in plain words, with no inside names, and explain a term the first time you use it. Show the thing inside the conversation as soon as it can be looked at, labelled as not yet judged. If the owner writes to you directly, answer them first (PROCESS.md, section 0).
+- **The order.** The owner set it (DECISIONS N36): the website's own screens first, with the lesson's components rebuilt beside them by one agent that never stops. Then the extension system, as one whole. Offering it to an AI through an MCP server is last. [plan/ROADMAP.md](plan/ROADMAP.md) has the milestones, and each ends in something the owner opens. A screen is a text file before it is built. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No kept product code exists until its design is recorded in `plan/` and has survived critique.
 - **Research** is one focused question, one report with sources. A second agent checks the claims a decision is about to rest on.
 - **Decisions that shape the system** get many independent plans, then a council. The shape of the codebase gets about fifty one-page sketches and real trials of the best three. A finding is serious only if it shows its case, and there are two rounds at most.
 - **A part** gets a blueprint before its kept code. Use the `write-a-blueprint` skill.
 - **A change** is evaluated by an agent that did not write it, using the running thing, then read line by line against its blueprint. Use the `review-a-change` skill.
 - **Milestones have time budgets, and there are stop signs.** PROCESS.md, section 10.
-- **At most four agents run at once** (DECISIONS N35). The total can be in the hundreds. The limit is on how many run together, never on how much is done.
+- **The owner sets how many agents run at once** (DECISIONS N36, item 8), and [plan/STATE.md](plan/STATE.md) gives today's count. The total can be in the hundreds. The limit is on how many run together, never on how much is done. Planning and kept code run on Fable 5.2. A faster model is for research, ideas and testing, and a second agent checks its reports.
 - **Record decisions when you make them** in [plan/DECISIONS.md](plan/DECISIONS.md), with the reason and what was rejected. Keep [plan/STATE.md](plan/STATE.md) true.
 
 ## Check every side
@@ -95,7 +96,7 @@ The most common failure on this project is a change that is right where its auth
 
 ## Checking your work
 
-There is no test suite and no linter yet. They arrive with the first build milestone, and this section will name the commands then.
+There is no test suite and no linter yet. They arrive with milestone 4 of [plan/ROADMAP.md](plan/ROADMAP.md), and this section will name the commands then.
 
 - `npm ci`, then `npm run build`, builds the original. It must keep passing, because nothing in the original should change.
 - `npm run dev` serves the original on port 5189, for looking at how something behaves.
