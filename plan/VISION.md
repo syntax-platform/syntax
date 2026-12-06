@@ -49,7 +49,7 @@ In particular:
 - **Not a form to fill in.** A course is a real project with real power, not a data file. The structure is there to help, never to limit.
 - **Not locked down.** There is no permission system, no approval list, no security theatre. Builders are trusted. The only protection is that Syntax itself keeps working.
 - **Not complicated.** If it needs a long explanation, it is wrong.
-- **Not a copy.** We study the best to understand why it is good. What we ship is ours.
+- **Not a copy.** We study the best to understand why it is good, and we use what we learn. What we ship is ours: someone else's files, words and artwork never go in.
 - **Not themed, capped or padded.** No theme system for now, no arbitrary size limits, no features nobody asked for.
 
 ## How we know we are there

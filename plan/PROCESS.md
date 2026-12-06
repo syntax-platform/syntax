@@ -9,9 +9,9 @@ Usage is unlimited, so depth is never cut to save effort. Only one thing is limi
 In four attempts the only verdict that held was the owner's, looking at a running thing. So:
 
 - **The reference build.** The original app, unchanged, runs at a private address the owner can open on a desk and on a phone. Every new piece is compared with it side by side. It stays up until the owner has accepted its replacement. It is private because the original holds material that cannot ship (DECISIONS N10).
-- **Something new to open, every day the work runs.** A link, the one thing to look at, and what changed since the last one. Research and design are not exempt: while they run, the new thing is the next trial of the real lesson, a Sema preview, or one behaviour of the original shown beside what will replace it. Two days without is the first stop sign in section 10. The first lines of `STATE.md` give the date of the last new thing the owner could open and what it was. This repository is public, so private addresses are never written in it: they are in `LINKS.md` in the planning folder, and the owner is sent them directly.
+- **Something new to open, every day the work runs.** A link, the one thing to look at, and what changed since the last one. A thing that can run inside the conversation the owner is reading is shown there as well as by link, both from the same commit, which the label names (DECISIONS N34). Research and design are not exempt: while they run, the new thing is the next trial of the real lesson, a Sema preview, or one behaviour of the original shown beside what will replace it. Two days without is the first stop sign in section 10. The first lines of `STATE.md` give the date of the last new thing the owner could open and what it was. This repository is public, so private addresses are never written in it: they are in `LINKS.md` in the planning folder, and the owner is sent them directly.
 - **Shown, not asked.** No reply is needed for work to continue. A reaction from the owner is recorded with its date and link, and it outranks any critic.
-- **Only real things.** The reference, real lessons from the real course, real screens with real content, Sema, and side-by-side comparisons, each labelled with what is finished and what is not. Never a toy, never a link that needs setup, never a report in place of a link. Before anything is sent, an evaluator has compared it with the reference and the orchestrator has looked at it (section 7, "A look must be able to see").
+- **Only real things.** The reference, real lessons from the real course, real screens with real content, Sema, and side-by-side comparisons, each labelled with what is finished and what is not. Never a toy, never a link that needs setup, never a report in place of a link. Before anything is sent, an evaluator has compared it with the reference and the orchestrator has looked at it (section 7, "A look must be able to see"). The one exception is the owner's own request, which outranks the order of the stages in section 7: when the owner asks an agent for a thing directly, the agent gives it at once, with a label that says it has not been judged yet and what is known to be unfinished. The evaluation still runs, and the owner is sent its verdict (DECISIONS N34).
 
 ## The principle
 
@@ -25,7 +25,7 @@ One agent, one focused question, one report with sources.
 - Every claim carries a link that was opened or a file and line. Anything unchecked is marked "Unverified".
 - A second agent checks the report by re-opening the sources behind the claims a decision is about to rest on, and reports which hold. This runs when a decision is about to depend on the report, not before.
 - The orchestrator reads the report and the check before using either.
-- Research is pulled by need. Each question names the trial, slice or decision that needs it. What the next one depends on comes first, and the rest fills spare slots.
+- Research is pulled by need. Each question names the trial, slice or decision that needs it. What the next one depends on comes first, and the rest fills spare slots. While research that the next trial or design depends on is outstanding, at least one of the three slots is on it (DECISIONS N30).
 
 ## 2. Many plans
 
@@ -46,14 +46,14 @@ The seats:
 3. A small, cheap AI model asked to build a course with this.
 4. A large AI agent doing the same, at speed.
 5. The author of a second extension that must work beside the first.
-6. The maintainer who must change the core a year from now without breaking anyone.
+6. The maintainer who must change the core a year from now without breaking anyone. How the code is organised is judged against the product study's code-structure standard, once it is written (DECISIONS N31).
 7. Reliability: what breaks, and what the person sees when it does.
 8. Simplicity: what can be deleted, and which concept is one too many.
 9. Capability: what an extension still cannot do, and whether that matters.
 10. Compatibility across versions and between extensions.
 11. Performance on a mid-range phone.
 12. Accessibility: keyboard, screen reader, reduced motion.
-13. UI craft, judged against the written findings of the reference study and the notes kept with the owner's private captures. No agent can see the captures today, and the verdict says so (DECISIONS N26).
+13. UI craft, judged against the product study's UI standard, which is the bar to match and exceed (DECISIONS N31), for the kinds of screen that standard covers, and against the notes kept with the owner's private captures. A screen of a kind the standard could not see is judged as DECISIONS N15 decides, and the verdict names what it was judged against. Until that standard is written, the seat judges against the study's other findings and says so. No agent can see the captures today, and the verdict says that too (DECISIONS N26).
 14. Teaching quality: does this produce lessons that actually teach.
 15. Testing: can every part be checked automatically.
 16. Naming: is every name clear, short and hard to confuse.
@@ -101,18 +101,19 @@ This is a rule of the codebase, not a preference. Nothing is merged because it w
 - How it is tested, and the cases.
 - At least two other ways it could have been written, and why this one is simpler or better. Simpler means fewer ideas to hold, not fewer characters.
 - What behaviour of the original it must match, and how that will be proved.
+- What it takes from the private product study, if anything: the piece, the study's commit, the path of the piece's entry in the study's code origin list, and the thread of the agent that checked it (DECISIONS N32).
 
 A blueprint is small: if it is long, the part is too big and is split. It is concrete: real names, real signatures, real cases. It does not contain the code, because a reviewer must be able to judge the plan without it.
 
 **Blueprint review.** Five seats: simplicity (what can be deleted), naming, the maintainer a year from now, a small AI that must use or change it, and correctness at the edges. The blueprint of a part that carries one of the decisions listed in section 3 as costly to undo gets the full council. Two rounds at most, under the rule in section 4 for what counts as serious. The seats sit when the pull request holding the blueprint is opened, so for a leaf part they see the blueprint and the code together. A part that others build on is one that another part imports, calls or reads the output of: its blueprint is reviewed and merged before the kept code. A leaf part is one that nothing else depends on (one screen, one lesson, one script, one service, one workflow): its blueprint is in the same pull request as its code and is read first.
 
-**Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart.
+**Writing.** The code follows the blueprint. Where writing it shows the blueprint was wrong, the blueprint is corrected in the same pull request and the change is named in the description, so the two never drift apart. A piece of the product study's own code may be the first draft, under DECISIONS N32.
 
 **Machines hold the layout.** The layering and naming rules are written as lint rules and tests that fail the build. Reviewers do not check by eye what a machine can check.
 
 **Line review.** Every pull request is read line by line against its blueprint by reviewers who did not write it. For each line the question is the same: is this needed, is it in the right place, is it named well, and is there a simpler way to say it. A line nobody can justify is removed. A file with no place in a blueprint is not added.
 
-**The competing attempt.** For a part that others build on, two implementers write it from the same blueprint, independently. The simpler one that passes the same checks is kept, or the best of both. Reading a plan cannot prove a part is the simplest way to write it. Comparing two real versions can.
+**The competing attempt.** For a part that others build on, two implementers write it from the same blueprint, independently. Where one attempt starts from a piece of the product study's own code (DECISIONS N32), the other is written from the blueprint alone by an implementer who has not read that piece. The simpler one that passes the same checks is kept, or the best of both. Reading a plan cannot prove a part is the simplest way to write it. Comparing two real versions can.
 
 **The record.** The blueprint stays in the repository as the reason the code is the way it is. When the code changes, the blueprint changes with it.
 
@@ -160,7 +161,7 @@ Stop signs. On any of these, new design and review work stops. Half a page is wr
 7. Something the owner tuned is worse beside the reference build.
 8. A second way of doing the same thing appears in the code.
 9. After the first slice, a week with more plan lines than product lines.
-10. The next thing the owner will open has no agent working on it, while slots go to process tooling or the public face.
+10. The next thing the owner will open has no agent working on it, or the research the next trial or design depends on has none.
 11. The orchestrator agrees with the owner without stating the strongest fact against.
 
 ## 11. Slices
