@@ -76,7 +76,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **A part** gets a blueprint before its kept code. Use the `write-a-blueprint` skill.
 - **A change** is evaluated by an agent that did not write it, using the running thing, then read line by line against its blueprint. Use the `review-a-change` skill.
 - **Milestones have time budgets, and there are stop signs.** PROCESS.md, section 10.
-- **The owner sets how many agents run at once** (DECISIONS N36, item 8), and [plan/STATE.md](plan/STATE.md) gives today's count. The total can be in the hundreds. The limit is on how many run together, never on how much is done. Planning and kept code run on Fable 5.2. A faster model is for research, ideas and testing, and a second agent checks its reports.
+- **The owner sets how many agents run at once** (DECISIONS N36, item 8, and N37, item 1), and [plan/STATE.md](plan/STATE.md) gives today's count. The total can be in the hundreds. The limit is on how many run together, never on how much is done. Planning and kept code run on Fable 5.2. A faster model is for research, ideas and testing, and a second agent checks its reports.
 - **Record decisions when you make them** in [plan/DECISIONS.md](plan/DECISIONS.md), with the reason and what was rejected. Keep [plan/STATE.md](plan/STATE.md) true.
 
 ## Check every side

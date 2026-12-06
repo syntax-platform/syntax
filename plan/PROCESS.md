@@ -2,7 +2,7 @@
 
 This is the method for the rebuild. Four earlier attempts did not fail for lack of plans or critics: each had both. They were built in the wrong order, checked by their own builders, and shown to the owner late. Every first look ended in a rejection. So this method puts two things ahead of everything else: the owner sees a real thing early and often, and what is real is judged before what is written.
 
-Usage is unlimited, so depth is never cut to save effort. Only one thing is limited: how many agents run at the same moment. The owner sets that count and has raised it more than once (DECISIONS N36, item 8), and `STATE.md` gives today's. The rest wait in a queue. The queue is kept long and the slots are kept full. Depth is spent on things that run, not on documents about them.
+Usage is unlimited, so depth is never cut to save effort. Only one thing is limited: how many agents run at the same moment. The owner sets that count and has raised it more than once (DECISIONS N36, item 8, and N37, item 1), and `STATE.md` gives today's. The rest wait in a queue. The queue is kept long and the slots are kept full. Depth is spent on things that run, not on documents about them.
 
 ## 0. The owner sees it first
 
@@ -81,7 +81,7 @@ The chosen design is revised to answer the council, then attacked once more by f
 
 **Where trial code lives.** Trial and experiment code lives on branches named `trial/<name>`. A trial branch is never merged into `next`, and nothing is copied from it into kept code: kept code is written fresh from its blueprint. A trial may import tuned parts of the original unchanged, such as the graph and the grader, because its question is the shape around them. It uses no font, sound, image or animation file of the original until the provenance audit has cleared it. The branch stays as the record, and what the trial taught is written in `plan/research/`.
 
-Every assumption the design depends on gets a small experiment before the design is accepted. Its code stays on its trial branch and its output is recorded. Small AI models are given the proposed tools and asked to build a lesson; where they struggle, the design changes, not the instructions.
+Every assumption the design depends on gets a small experiment before the design is accepted. Its code stays on its trial branch and its output is recorded. Small AI models are given the proposed tools and asked to build a lesson; where they struggle, the design changes, not the instructions. A small or weak model is the kind a person gets free in a browser chat, and each such test reports the steps a course took beside its score (DECISIONS N37, item 3).
 
 ## 6. Every line is planned, reviewed and proved before it is kept
 
@@ -137,7 +137,7 @@ On top of these, every pull request into `next` is reviewed by an AI reviewer on
 
 ## 8. The two tracks
 
-- **Core track.** Research, design, proof and build of the product: the numbered milestones in ROADMAP.md. It always has first claim on the slots. One agent owns the screens (milestones 1 to 4), and a screen's writers and reviewers join it when a file is ready for them. One agent is always rebuilding the lesson's components (milestones 5 to 8), and that slot is never given to anything else. Sema has one (milestone 9). The research and the trials of the extension system (milestones 10 to 12) hold slots while those milestones wait to be built. N30's two floors are counted inside this track: the review system's one tooling slot is taken from its share while it has work, and research that the next step depends on has an agent (DECISIONS N36, item 8).
+- **Core track.** Research, design, proof and build of the product: the numbered milestones in ROADMAP.md. It always has first claim on the slots. One agent owns the screens (milestones 1 to 4), and a screen's writers and reviewers join it when a file is ready for them. One agent is always rebuilding the lesson's components (milestones 5 to 8), and that slot is never given to anything else. Sema has one (milestone 9). The research and the trials of the extension system (milestones 10 to 12) hold slots while those milestones wait to be built. N30's two floors are counted inside this track: the review system's one tooling slot is taken from its share while it has work, and research that the next step depends on has an agent (DECISIONS N36, item 8). Four standing testers and their lead check what the system makes, in a loop that does not end (DECISIONS N37, item 2).
 - **Polish track.** The jobs ROADMAP.md lists as alongside: the repository's public face. Readable, attractive READMEs; the issues page with clear, colourful pinned rules and labels; instruction files and skills for AI agents, written after studying how well-run projects write theirs. The public beta address is no longer here: it is part of milestone 4. This track uses a slot only when the core track is waiting: when nothing that the next trial, slice or decision depends on needs one.
 
 ## 9. Keeping state

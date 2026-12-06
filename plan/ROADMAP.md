@@ -70,9 +70,9 @@ Check:
 
 ### 2. The rules of the look, and the library
 
-The owner named one site as the bar for how Syntax's own screens look, and called it made by a person, not generated. Its name is in the planning folder. This milestone writes down what makes it read that way, as rules with tests. Then it takes one screen, the library, the whole way through the method: the file, two rounds of reviewers, the built page, the owner. The owner said of the library's first draft on 2026-12-05: "This is already quite good", and "it's our own and I like what you did". Two hours later they opened a reworked page and rejected it: "It was just worse." Their seven rulings on the library are in DECISIONS N36, item 14.
+The owner named one site as the bar for how Syntax's own screens look, and called it made by a person, not generated. Its name is in the planning folder. This milestone writes down what makes it read that way, as rules with tests. Then it takes one screen, the library, the whole way through the method: the file, two rounds of reviewers, the built page, the owner. The owner said of the library's first draft on 2026-12-05: "This is already quite good", and "it's our own and I like what you did". Two hours later they opened a reworked page and rejected it: "It was just worse." Their seven rulings on the library are in DECISIONS N36, item 14. What they said of the two pages that followed is in N37, item 5.
 
-The same evening the owner asked for more than a study of that site from pictures: all of its UI, rebuilt by us in our own code from what a signed-out visitor's browser is sent, in a private repository of the owner's own, as a reference that the designers of Syntax's screens can open. One agent does that, for as long as it takes. It is not part of Syntax, and nothing of it enters this repository (DECISIONS N36, item 15).
+The same evening the owner asked for more than a study of that site from pictures: all of its UI, rebuilt by us in our own code from what the site sends a browser, in a private repository of the owner's own, as a reference that the designers of Syntax's screens can open. One agent does that, for as long as it takes. It is not part of Syntax, and nothing of it enters this repository (DECISIONS N36, item 15). After midnight the owner changed one of its lines for this one job, and the rebuild started again from a complete download (N37, item 6).
 
 The owner opens: the library page built from its finished file, at desk and phone widths, in light and dark, with tabs at the bottom on a phone.
 
@@ -84,7 +84,7 @@ Check:
 - A builder given only the finished file, the rules and the map built the page. Every guess the builder had to make was reported, and the file was corrected.
 - An agent that built none of it has judged the page against the file and every rule, at desk and phone widths, in light and dark. What falls short is listed.
 - Nothing of that site's code, artwork, wording, fonts or name is in the page or in the files.
-- An agent that did not build the private rebuild has confirmed that it holds none of that site's own files and none of the works the site lists, and that no account was used to make it (DECISIONS N36, item 15).
+- An agent that did not build the private rebuild has confirmed that it holds none of that site's own files and none of the works the site lists, and that the lines of DECISIONS N36, item 15, as changed by N37, item 6, were kept.
 - The owner has been shown the page inside the conversation, and their reaction is recorded.
 
 ### 3. Every main screen
@@ -173,7 +173,7 @@ Check:
 - The graph behaves the same as in the reference build or better, by an agent that did not write it (DECISIONS N13).
 - An agent that did not write it has played the lesson on a desk and on a phone, in light and dark, by keyboard alone.
 - An AI plays it from the first page to the last through the components' own controls.
-- A small, cheap model, given only the components' reference pages and one guide, writes a new lesson. A script proves the result without the model's word for it. Where the model struggled, the shape changed, not the instructions (PROCESS.md, section 5).
+- A small, cheap model, given only the components' reference pages and one guide, writes a new lesson. A script proves the result without the model's word for it. Where the model struggled, the shape changed, not the instructions (PROCESS.md, section 5). The record gives the steps it took beside its score: the calls to the model, the time on the clock, and what a person had to do (DECISIONS N37, item 3).
 
 ### 8. Every kind of component, rebuilt
 
@@ -217,7 +217,7 @@ Check:
 
 These three wait. The owner on 2026-12-05: "the extension system is kind of hard right now". They start when milestones 4 and 7 are done, or when the owner says. Each gets its budget when it starts.
 
-Later that evening the owner said what it is: "its own whole thing". Not a way to load code, and not a switch that changes a part, but one system: the kit an author builds with, one command-line tool to start, run, check, test and share an extension, the tests, the good practice and the documentation, made so that a weak AI can find its way through all of it. It is designed as one thing, as a project of its own with five agents when it starts, and its design covers milestones 10 to 12 before any of them is built. It is not invented from nothing: it is drawn from products that have already designed such a system and lived with it (DECISIONS N36, item 16). Until it starts, two things run: that research, and a trial of what an AI is handed.
+Later that evening the owner said what it is: "its own whole thing". Not a way to load code, and not a switch that changes a part, but one system: the kit an author builds with, one command-line tool to start, run, check, test and share an extension, the tests, the good practice and the documentation, made so that a weak AI can find its way through all of it. It is designed as one thing, as a project of its own with five agents when it starts, and its design covers milestones 10 to 12 before any of them is built. It is not invented from nothing: it is drawn from products that have already designed such a system and lived with it (DECISIONS N36, item 16). Until it starts, two things run: that research, and a trial of what an AI is handed. After midnight the owner added three things to it: what counts as a weak model, answers that are worked out and never typed, and standing testers (N37, items 2 to 4).
 
 ### 10. Courses live outside Syntax
 
@@ -247,14 +247,14 @@ Research it pulls: what makes the best developer tools easy; designing for AI au
 Check:
 - The authoring experience is written as the exact commands and files. At least two shapes were compared, one of them for an author who uses no developer tools.
 - Every ability of the kit is a command of that one tool, so a person, a script and an AI all use the same thing.
-- A small, cheap model, given the kit and an idea, builds a correct lesson three times out of three with no help. Each is judged by a script and by an agent that can see it.
+- A small, cheap model, given the kit and an idea, builds a correct lesson three times out of three with no help. Each is judged by a script and by an agent that can see it. Each record gives the steps it took beside its score (DECISIONS N37, item 3).
 - A second course, in another subject, is built without changing core Syntax.
 - Every error the model met told it what to do next. Where it struggled, the kit changed.
 - The complete design is in `plan/design/`, and a reviewer who has seen none of the earlier work can follow it end to end.
 
 ### 12. Skills
 
-A skill is a set of written instructions that steers an AI to good work on one job. Three come first: make a lesson, make a component, test a course. Then one for each job, dozens in the end.
+A skill is a set of written instructions that steers an AI to good work on one job. Three come first: make a lesson, make a component, test a course. Then one for each job, dozens in the end. They are written from the testers' record of where a small model goes wrong (DECISIONS N37, item 2).
 
 The owner opens: a page of every skill, with what a small, cheap model made with it and without it.
 
@@ -269,7 +269,7 @@ Not started before the owner has said the website is right. The owner on 2026-12
 
 ### 13. The kit's commands, offered to an AI
 
-One MCP server that hands any AI the whole kit. Through it a model finds a component, reads its reference, checks a course, opens a preview and clicks through it. It must work for a model shut in a browser that can install and download nothing.
+One MCP server that hands any AI the whole kit. Through it a model finds a component, reads its reference, checks a course, opens a preview and clicks through it. It must work for a model shut in a browser that can install and download nothing. Later it also shows Syntax's own screens inside the chat. Nothing is built for that yet (DECISIONS N37, item 7).
 
 The owner opens: Claude or ChatGPT with the server connected. They ask for a lesson, and its preview appears in the conversation.
 
@@ -290,7 +290,7 @@ The owner opens: the course it made.
 Budget: set when it starts.
 
 Check:
-- Three different assignments gave three courses, each made in one go with no help.
+- Three different assignments gave three courses, each made in one go with no help. The record of each gives the steps it took (DECISIONS N37, item 3).
 - Every problem in each course was checked by script. An agent that can see has judged each course against the rules of milestone 2 and the lesson standard of milestone 7.
 - The owner has opened each.
 - Each line of "How we know we are there" in VISION.md is shown true, with its evidence.
