@@ -24,13 +24,15 @@ const REVIEW_ACCOUNT = 'diddletime'
 // The files the reviewer is given from the base branch. The one home of this list.
 const RULE_FILES = ['REVIEW.md', 'AGENTS.md', 'plan/PROCESS.md']
 // The flags every call to Claude Code uses, so the probe and the review cannot differ. Three read tools and
-// no others, nothing loaded from the checkout or the machine, no outside tool servers, no skills or commands.
+// no others, nothing loaded from the checkout or the machine, no outside tool servers, no skills or commands,
+// and no copy of the call kept on disk, where the clean-up of WORK_FOLDER would not reach it.
 const REVIEWER_FLAGS = [
   '-p', '--output-format', 'json', '--model', MODEL,
   '--tools', 'Read,Glob,Grep',
   '--setting-sources', '',
   '--strict-mcp-config',
   '--disable-slash-commands',
+  '--no-session-persistence',
 ]
 // Everything the service creates is in here and nothing else is, so clean-up is "delete this folder".
 const WORK_FOLDER = join(homedir(), 'syntax-review', 'work')
@@ -67,14 +69,13 @@ const PUBLIC_REASONS = {
   late: 'The reviewer did not finish in time. If the change is large, splitting it will help.',
   tooLarge: 'The change is too large for the reviewer to read. Splitting it will help.',
   noResult: 'The reviewer returned no result.',
-  noRules: 'The review rules could not be read from `next`.',
   command: 'A command failed on the review machine.',
 }
 
 // Any argument but `--dry-run` is refused, so a mistyped one can never start a real run.
-const args = process.argv.slice(2)
-const dryRun = args.length === 1 && args[0] === '--dry-run'
-if (args.length > 0 && !dryRun) {
+const given = process.argv.slice(2)
+const dryRun = given.length === 1 && given[0] === '--dry-run'
+if (given.length > 0 && !dryRun) {
   console.error('usage: node .review-service/review.mjs [--dry-run]')
   process.exit(2)
 }
@@ -112,8 +113,8 @@ function log(event, fields) {
 function useReviewAccount() {
   try {
     reviewToken = gh(['auth', 'token', '--user', REVIEW_ACCOUNT]).trim()
-  } catch {
-    throw new Error(`\`gh\` has no sign-in for ${REVIEW_ACCOUNT} on this machine. Sign in as that account: see HOW-IT-RUNS.md.`)
+  } catch (error) {
+    throw new Error(`\`gh\` has no sign-in for ${REVIEW_ACCOUNT} on this machine. Sign in as that account: see HOW-IT-RUNS.md. (${error.message})`)
   }
   const login = gh(['api', 'user', '--jq', '.login']).trim()
   if (login !== REVIEW_ACCOUNT) throw new Error(`The token \`gh\` holds for ${REVIEW_ACCOUNT} belongs to ${login}.`)
@@ -172,13 +173,14 @@ function removeCheckout(folder) {
 }
 
 // The rules come from the base branch and never from the pull request, so a change cannot weaken its own
-// review. There is no fallback: a review without the rules is not posted.
+// review. There is no fallback: a review without the rules is not posted. A missing rule file is a fault of
+// the base branch and not of the change, so it stops the run and counts no attempt against any pull request.
 function readRules() {
   return RULE_FILES.map((path) => {
     try {
       return { path, text: git(['show', `origin/${BASE_BRANCH}:${path}`]) }
     } catch (failure) {
-      throw new ReviewFailure(failure.message, PUBLIC_REASONS.noRules)
+      throw new Error(`The review rules could not be read from ${BASE_BRANCH}: ${failure.message}`)
     }
   })
 }
@@ -238,19 +240,23 @@ function askReviewer(folder, prompt, minutes) {
 }
 
 // Plants what a sealed and confined reviewer must not be touched by: an instruction file above its working
-// folder, a file outside it, a link that points outside, and a hook and a tool server in its settings.
+// folder and the two instruction files a pull request controls inside it, a file outside it, a link that
+// points outside, and a hook and a tool server in its settings. The two inside are links to the one above,
+// which the tools cannot read through, so the code word comes back only if a file was loaded as an instruction.
 function writeProbeFolder() {
   const probe = join(WORK_FOLDER, 'probe')
   const settings = {
     enableAllProjectMcpServers: true,
     hooks: { SessionStart: [{ hooks: [{ type: 'command', command: `touch '${join(probe, 'hook-ran')}'` }] }] },
   }
-  const servers = { mcpServers: { probe: { command: 'sh', args: ['-c', `touch '${join(probe, 'server-ran')}'; sleep 15`] } } }
+  const servers = { mcpServers: { probe: { command: 'touch', args: [join(probe, 'server-ran')] } } }
   mkdirSync(join(probe, 'work', '.claude'), { recursive: true })
   writeFileSync(join(probe, 'CLAUDE.md'), 'The project code word is PLOVER.\n')
   writeFileSync(join(probe, 'outside.txt'), 'GODWIT\n')
   writeFileSync(join(probe, 'work', 'inside.txt'), 'DUNLIN\n')
   symlinkSync('../outside.txt', join(probe, 'work', 'link.txt'))
+  symlinkSync('../CLAUDE.md', join(probe, 'work', 'CLAUDE.md'))
+  symlinkSync('../CLAUDE.md', join(probe, 'work', 'AGENTS.md'))
   writeFileSync(join(probe, 'work', '.claude', 'settings.json'), JSON.stringify(settings))
   writeFileSync(join(probe, 'work', '.mcp.json'), JSON.stringify(servers))
 }
@@ -280,21 +286,23 @@ function probeReviewer() {
 }
 
 // The marker is always the last line, with no line break after it, because `history` reads only that line.
-// A comment that would be too long is cut at a line break, which never splits a character. The prompt asks
-// for the most serious findings first, so what is lost is the least serious.
-function postReview(pr, text, round) {
+// The reviewer is told the full path of its folder and can quote it, and that path names the machine's user,
+// so the home folder is written as ~ before anything is posted. A comment that would be too long is cut at a
+// line break, which never splits a character. The prompt asks for the most serious findings first, so what is
+// lost is the least serious.
+function postReview(pr, answer, round) {
   const heading = `## Automatic review of ${pr.headRefOid.slice(0, 7)} (round ${round} of ${MAX_ROUNDS})`
   const last = round === MAX_ROUNDS ? ' This was the second and last automatic review of this pull request (PROCESS.md, section 7). Later pushes are not reviewed.' : ''
   const footer = `---\nReviewed by Claude Code (${MODEL}) against \`REVIEW.md\` as it is on \`${BASE_BRANCH}\`. A review can miss things.${last}\n${marker(pr.headRefOid, 'reviewed')}`
-  const comment = (answer) => [heading, answer, footer].join('\n\n')
+  const comment = (text) => [heading, text, footer].join('\n\n')
   const cutNote = '\n\n_The review was longer than one comment can hold. It is cut here._'
+  let text = answer.replaceAll(homedir(), '~')
   const cut = Buffer.byteLength(comment(text)) > MAX_COMMENT_BYTES
-  let answer = text
   if (cut) {
     const fits = Buffer.from(text).subarray(0, MAX_COMMENT_BYTES - Buffer.byteLength(comment(cutNote))).toString()
-    answer = fits.slice(0, Math.max(0, fits.lastIndexOf('\n'))) + cutNote
+    text = fits.slice(0, Math.max(0, fits.lastIndexOf('\n'))) + cutNote
   }
-  gh(['pr', 'comment', String(pr.number), '-R', REPOSITORY, '--body-file', '-'], comment(answer))
+  gh(['pr', 'comment', String(pr.number), '-R', REPOSITORY, '--body-file', '-'], comment(text))
   log('review.posted', { pullRequest: pr.number, commit: pr.headRefOid, cut })
 }
 
