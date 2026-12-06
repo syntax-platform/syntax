@@ -334,13 +334,9 @@ function reviewOne(pr) {
   probeReviewer()
   log('review.started', { pullRequest: pr.number, commit: pr.headRefOid })
   // Two fetches: after one fetch that names two refs, FETCH_HEAD is the first of them. The first is never the
-  // change's fault, so its failure stops the run and counts no attempt. The second can be (a change too large
-  // to fetch in time), so it is counted like the rest of the review.
-  try {
-    git(['fetch', '--quiet', 'origin', BASE_BRANCH])
-  } catch (failure) {
-    throw new Error(`The fetch of ${BASE_BRANCH} failed: ${failure.message}`)
-  }
+  // change's fault, so it is outside the `try`: its failure stops the run and counts no attempt. The second
+  // can be (a change too large to fetch in time), so it is counted like the rest of the review.
+  git(['fetch', '--quiet', 'origin', BASE_BRANCH])
   let folder
   try {
     git(['fetch', '--quiet', 'origin', `refs/pull/${pr.number}/head`])

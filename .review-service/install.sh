@@ -46,7 +46,7 @@ else
 fi
 git -C "$CHECKOUT" checkout --quiet --force --detach "origin/$BASE_BRANCH"
 
-# 3. A dry run with the node the service will use, before anything else is changed. A missing sign-in for
+# 3. A dry run with the node the service will use, before anything but the checkout is changed. A missing sign-in for
 #    the review account is found here.
 if ! (cd "$CHECKOUT" && node .review-service/review.mjs --dry-run); then
   echo 'The dry run failed, so nothing but the checkout was changed. What it printed is above.' >&2

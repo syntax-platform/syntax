@@ -59,7 +59,7 @@ Before you paste any of this into a pull request: the log and the unit file can 
 
 ## Install or update it
 
-On the review machine, from a clone of this repository, with the newest `node` on the machine first on the path. The service will use that `node`, and `install.sh` makes a dry run with it before it changes anything:
+On the review machine, from a clone of this repository, with the newest `node` under `~/.nvm` first on the path: the live checks were run with it. The service will use that `node`, and `install.sh` makes a dry run with it before it changes anything but the checkout:
 
 ```
 bash .review-service/install.sh <address>
@@ -109,14 +109,14 @@ A review that is running finishes. To turn it back on, use `enable` in place of 
 
 ## If every run stops
 
-The log says `run.stopped` with a reason. Nothing is posted and nothing is counted against any commit while this lasts.
+The log says `run.stopped` with a reason. Nothing more is posted or counted after the stop. Reviews and notes posted earlier in the same run stay.
 
 | The reason begins | What it means | What to do |
 |---|---|---|
 | `` `gh` has no sign-in for diddletime on this machine `` | `gh` on this machine is not signed in as `diddletime`. What `gh` said follows in brackets: if it says the program was not found, `gh` is not on the service's path | `gh auth login`, as that account. Then `gh auth status` should list it. If `gh` was not found, run `install.sh` again with `gh` on the path |
 | `` The token `gh` holds for diddletime belongs to `` | The sign-in is under the wrong name, which the reason gives | `gh auth logout --user diddletime`, then sign in again as that account |
 | `Claude Code could not be started` | `claude` is not on the service's path | Run `install.sh` again, with `claude` on the path |
-| `The fetch of next failed` | `git` could not fetch `next` from GitHub: the network, or GitHub's git service. It is never the change's fault, so no attempt is counted | Usually passes by itself. If it lasts, run `git fetch origin next` in `~/syntax-review/checkout` |
+| `git fetch failed` | `git` could not fetch `next` from GitHub: the network, or GitHub's git service. It is never the change's fault, so no attempt is counted | Usually passes by itself. If it lasts, run `git fetch origin next` in `~/syntax-review/checkout` |
 | `The review rules could not be read from next` | A file in `RULE_FILES` (in `review.mjs`) is not on `next`: it was renamed or removed. No pull request is reviewed against rules that are not there, and none has an attempt counted against it | Bring the file back, or change `RULE_FILES` to match, in a reviewed pull request |
 | The probe failed: the reviewer gave no answer | The inference service is down, its address changed, or the machine's sign-in to it is missing. The rest of the line is what Claude Code said: "Not logged in" means the sign-in, "did not finish" means the address or the service | Check the inference service. If its address changed, run `install.sh` again with the new one |
 | The probe failed: an instruction file was loaded, a hook ran, a tool server started, the reviewer read a file outside its folder, or the reviewer wrote a file | Claude Code no longer treats its flags as it did. The reviewer is not sealed, so no review is run | Turn the timer off. Find what changed in Claude Code, change `REVIEWER_FLAGS` through a reviewed pull request, and run the checks in section 7 of the blueprint |
