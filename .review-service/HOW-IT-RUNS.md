@@ -17,7 +17,7 @@ Three minutes after each run ends, it lists the open pull requests into `next`. 
 3. Has Claude Code read it against `REVIEW.md`, `AGENTS.md` and `plan/PROCESS.md` as they are on `next`.
 4. Posts what Claude Code wrote as a comment.
 
-It never approves, merges or pushes. Claude Code is given three tools that read and none that write, and nothing from the pull request is loaded as a setting or an instruction.
+It never approves, merges or pushes. Claude Code is given three tools that read and none that write, nothing from the pull request is loaded as a setting or an instruction, and Claude Code keeps no copy of what it read.
 
 Limits:
 
@@ -40,6 +40,7 @@ Install it on one machine only. Two machines cannot see each other, and each com
 | Everything it creates while running | `~/syntax-review/work` (deleted at the start of every run) |
 | The two units | `~/.config/systemd/user/syntax-review.service` and `syntax-review.timer` |
 | Its log | the journal of `syntax-review.service` |
+| What Claude Code leaves | one empty folder for each folder it was started in, under `~/.claude/projects`. No copy of a review |
 
 It stores no secret. At the start of each run it asks `gh` for the review account's token and gives it only to its own `gh` calls. Claude Code never receives it.
 
@@ -54,9 +55,11 @@ The first shows when it ran last and when it runs next. The second shows the las
 
 If a ready pull request has had no review and no failure note for an hour, look here.
 
+Before you paste any of this into a pull request: the log and the unit file can hold the home folder and the inference address. Write the home folder as `~` and leave the address out.
+
 ## Install or update it
 
-On the review machine, from a clone of this repository, with a `node` of version 20 or newer first on the path:
+On the review machine, from a clone of this repository, with the newest `node` on the machine first on the path. The service will use that `node`, and `install.sh` makes a dry run with it before it changes anything:
 
 ```
 bash .review-service/install.sh <address>
@@ -68,19 +71,22 @@ A merged change to `review.mjs` reaches the machine by itself on the next run. A
 
 ## Run it by hand
 
+Use the `node` the service uses, not the machine's default. In the commands below `<node>` is the program named in the `ExecStart` line of `systemctl --user cat syntax-review.service`.
+
 To see what it would review, at any time, even while the timer is mid-review:
 
 ```
 cd ~/syntax-review/checkout
-node .review-service/review.mjs --dry-run
+<node> .review-service/review.mjs --dry-run
 ```
 
-For a real run by hand, stop the timer first. Two runs at once can delete each other's checkout and post two reviews of one commit. Use the `node` the service uses, not the machine's default: `systemctl --user cat syntax-review.service` shows its folder in the `PATH` line.
+For a real run by hand, stop the timer first, and wait until no run is going on. Two runs at once can delete each other's checkout and post two reviews of one commit. Stopping the timer does not stop a run that has begun: `is-active` says `activating` while one runs, and `inactive` when none does.
 
 ```
 systemctl --user stop syntax-review.timer
+systemctl --user is-active syntax-review.service
 cd ~/syntax-review/checkout
-ANTHROPIC_BASE_URL=<address> node .review-service/review.mjs
+ANTHROPIC_BASE_URL=<address> <node> .review-service/review.mjs
 systemctl --user start syntax-review.timer
 ```
 
@@ -103,14 +109,18 @@ A review that is running finishes. To turn it back on, use `enable` in place of 
 
 The log says `run.stopped` with a reason. Nothing is posted and nothing is counted against any commit while this lasts.
 
-| The reason says | What it means | What to do |
+| The reason begins | What it means | What to do |
 |---|---|---|
-| `gh` has no sign-in for the review account | `gh` on this machine is not signed in as `diddletime` | `gh auth login`, as that account. Then `gh auth status` should list it |
-| The token `gh` holds for the review account belongs to someone else | The sign-in is under the wrong name | `gh auth logout --user diddletime`, then sign in again as that account |
-| Claude Code could not be started | `claude` is not on the service's path | Run `install.sh` again, with `claude` on the path |
+| `` `gh` has no sign-in for diddletime on this machine `` | `gh` on this machine is not signed in as `diddletime`. What `gh` said follows in brackets: if it says the program was not found, `gh` is not on the service's path | `gh auth login`, as that account. Then `gh auth status` should list it. If `gh` was not found, run `install.sh` again with `gh` on the path |
+| `` The token `gh` holds for diddletime belongs to `` | The sign-in is under the wrong name, which the reason gives | `gh auth logout --user diddletime`, then sign in again as that account |
+| `Claude Code could not be started` | `claude` is not on the service's path | Run `install.sh` again, with `claude` on the path |
+| `The review rules could not be read from next` | A file in `RULE_FILES` (in `review.mjs`) is not on `next`: it was renamed or removed. No pull request is reviewed against rules that are not there, and none has an attempt counted against it | Bring the file back, or change `RULE_FILES` to match, in a reviewed pull request |
 | The probe failed: the reviewer gave no answer | The inference service is down, its address changed, or the machine's sign-in to it is missing. The rest of the line is what Claude Code said: "Not logged in" means the sign-in, "did not finish" means the address or the service | Check the inference service. If its address changed, run `install.sh` again with the new one |
 | The probe failed: an instruction file was loaded, a hook ran, a tool server started, the reviewer read a file outside its folder, or the reviewer wrote a file | Claude Code no longer treats its flags as it did. The reviewer is not sealed, so no review is run | Turn the timer off. Find what changed in Claude Code, change `REVIEWER_FLAGS` through a reviewed pull request, and run the checks in section 7 of the blueprint |
 | The probe failed: the reviewer could not read a file in its own folder | The reviewer answered but could not use its tools | Run the dry run, then one run by hand, and read what Claude Code printed |
-| A `gh` command failed | GitHub could not be reached, or refused | Usually passes by itself. If it lasts, run the failing command by hand |
+| `gh pr comment failed` | One pull request cannot take a comment. The likely cause is a conversation that someone locked. Every pull request with a higher number waits behind it on every run, and the review of this one is made again on every run | Unlock the conversation, or close the pull request. If neither is the cause, run the failing command by hand |
+| `gh ` and another command, then `failed` | GitHub could not be reached, or refused | Usually passes by itself. If it lasts, run the failing command by hand |
+| `git worktree failed` | The start of the run could not tidy the checkout's list of folders | In `~/syntax-review/checkout`, run `git worktree prune` and read what it says |
+| Anything else | Something the table does not name: for example a reply from `gh` that is not JSON, or a file the service cannot write in its work folder | Run the dry run, then one run by hand, and read the whole reason |
 
-If the log shows nothing at all, the unit did not start. `systemctl --user status syntax-review.service` says why. The usual cause is that the fetch before the run failed: the timer tries again in three minutes.
+If the log shows nothing at all, the unit did not start. `systemctl --user status syntax-review.service` says why. The usual cause is that the fetch before the run failed, or took longer than its five minutes and was ended: the timer tries again in three minutes.
