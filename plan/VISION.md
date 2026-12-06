@@ -18,9 +18,9 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 
 ## What makes it good
 
-**The lesson is the product.** Everything else exists to get a learner into a great lesson and an author to a great lesson faster. The standard for how a lesson looks, moves and responds is the best product in the world at this, and we hold every screen to it. Our own work, in our own style, at that level.
+**The lesson is the product.** Everything else exists to get a learner into a great lesson and an author to a great lesson faster. The standard for how a lesson looks, moves and responds is the best product in the world at this. The website's own screens are held to a second bar, a site the owner admires for how it looks, and are to be better than it. Our own work, in our own style, at that level.
 
-**The quality is in the pieces, not in the author.** An author should not need taste, design skill or engineering skill to make something excellent. The interactive pieces, the lesson player, the feedback, the motion and the sound are already excellent, and a course is made by combining them. This is how a small AI can make a great course: it is not being asked to be great, only to choose good pieces and combine them.
+**The quality is in the pieces, not in the author.** An author should not need taste, design skill or engineering skill to make something excellent. The interactive pieces, the lesson player, the feedback, the motion and the sound are already excellent, and a course is made by combining them. This is how a small AI can make a great course: it is not being asked to be great, only to choose good pieces and combine them. So there are a great many components, hundreds in the end, and each is made so that an AI can find it, use it and test what it made.
 
 **It is one system.** Courses, tools and changes to Syntax are all made the same way, loaded the same way, shared the same way and managed in one place. There is one lesson player, one way progress is saved, one set of interactive pieces. A person learns it once.
 
@@ -30,13 +30,22 @@ What makes Syntax different is who makes the lessons. Today, lessons of that qua
 
 **It is made with care that shows.** Nothing looks generated or unfinished. Names are chosen. Icons are drawn. Motion is smooth. The writing is plain and human. The code is held to the same standard as the screens: every part is planned, reviewed, and shown to be the simplest and best way to write it before it is kept.
 
+## What comes first
+
+The owner set the order on the evening of 2026-12-05, after opening the first real things (DECISIONS N36, which replaces the order of N35).
+
+1. **The website's own screens.** Every one beautiful, and plainly made with taste. Each is planned as a text file and attacked before it is built.
+2. **The lesson, beside them from the first day.** A very large library of components, each one excellent, rebuilt one kind after another by an agent that never stops.
+3. **The extension system, as one whole.** The kit an author builds with, its one command-line tool, its tests and its documentation, and skills: written instructions that steer an AI to good work, one for each job. Courses live outside core Syntax, the math course included.
+4. **The kit offered to any AI, last**, and not before the owner says the website is right. It is what the rest is for: a weak model in a browser, which can install nothing, is asked for a course and given an assignment, makes a good one in one go, and plays it to check it.
+
 ## What carries forward
 
-The owner built an original version of Syntax by hand and shaped it over many sessions. It is the record of what the owner wants: how a lesson should feel, how forgiving a wrong answer should be, how a graph should move, how the drawing space should open. All of that carries forward, and none of it may get worse. The code is new. The feel is kept and then raised.
+The owner built an original version of Syntax by hand and shaped it over many sessions. It is the record of what the owner wants: how a lesson should feel, how forgiving a wrong answer should be, how a graph should move, how the drawing space should open. All of that carries forward, and none of it may get worse, with one exception the owner made: the lesson page (DECISIONS N36, item 5). The code is new. The feel is kept and then raised.
 
 In particular:
 
-- **The lesson experience**: one clear button, three tries while learning (two on each step of a problem solved in steps) and one when being checked, typing mistakes that cost nothing, a hint written for each wrong answer, answers judged by meaning and not by spelling, and picking up exactly where you left off.
+- **The lesson experience**, as evidence and no longer as a floor. The owner judged a faithful rebuild of the original's lesson page short of the best, so the lesson page is rebuilt to the standard of the best product in the world, and then past it. What the owner built into the original still says what they want: one clear button, tries that forgive, typing mistakes that cost nothing, a hint written for each wrong answer, answers judged by meaning and not by spelling, and picking up exactly where you left off.
 - **The graphs**, which the owner spent days tuning.
 - **The drawing space** for working a problem out by hand.
 - **The guided video walkthroughs.**
@@ -54,8 +63,9 @@ In particular:
 
 ## How we know we are there
 
-- The owner opens the math course in the new Syntax and it looks and feels at least as good as the original, on a desk and on a phone.
+- The owner opens the math course in the new Syntax, and its lessons hold up next to the best product in the world, on a desk and on a phone. Everything else the owner tuned is at least as good as the original.
 - A small, cheap AI is given the tools and an idea, and produces a course the owner would be happy to show someone.
+- A weak model in a browser, which can install nothing, is handed the Syntax MCP and an assignment, and makes a good course in one go.
 - A second course in a different subject is made without changing Syntax itself.
 - A deliberately broken extension is installed, and Syntax carries on as if nothing happened.
 - The owner looks at any screen and it holds up next to the best.

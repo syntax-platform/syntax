@@ -11,7 +11,7 @@ Mark a finding Important when any of these is true:
 - Code departs from its blueprint, and the blueprint was not corrected in the same pull request with the change named in the description.
 - A simpler way to write the same thing exists. Say what it is.
 - A line, file, option or abstraction has no stated reason to exist.
-- Something the owner tuned in the original would look or behave worse.
+- Something the owner tuned in the original would look or behave worse. The lesson page is the exception, apart from its graph: it is rebuilt to a higher bar (`plan/DECISIONS.md` N36, item 5).
 - Someone else's material, or material of unknown origin, is added: code or stylesheets in any form (as shipped, reformatted, renamed or translated, or reproduced rule for rule or field for field), another product's names for messages, fields, classes or tokens, text (lesson text and interface wording), images, sounds, fonts, name or branding. Openly licensed work that `plan/DECISIONS.md` N10 allows is the exception.
 - A blueprint takes code from the private product study and does not give the study's commit, the path of the piece's entry in the study's code origin list, and the thread of the agent that checked it. Or a blueprint cites the study, and the pull request does not say which study agent compared its names and wording with the product's (`plan/DECISIONS.md` N32). You cannot open the study, so check that these are present and say that is all you checked.
 - A decision in `plan/DECISIONS.md` is contradicted without a new decision recording why.
@@ -21,7 +21,7 @@ Mark a finding Important when any of these is true:
 ## Always check
 
 - Names: is each one clear, short and hard to confuse with another?
-- Is everything in the right place? Once `plan/design/` exists, check against the layout recorded there.
+- Is everything in the right place? Once the layout of the codebase is recorded in `plan/design/` (milestone 4 of `plan/ROADMAP.md`), check against it.
 - Could anything be deleted with no loss?
 - Is the writing plain English, with no em dashes, in comments, messages and documents?
 - For changes under `plan/`: is it consistent with `plan/VISION.md`, and does `plan/STATE.md` still describe reality?

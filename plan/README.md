@@ -10,13 +10,13 @@ Syntax is being rebuilt on this branch (`next`), starting from the original app.
 | [PROCESS.md](PROCESS.md) | How the work is done: the owner sees it first, research, many plans, real trials, councils of critics, the rule that every part has a reviewed blueprint before its code is kept, the review stages, and the time budgets and stop signs. |
 | [ROADMAP.md](ROADMAP.md) | The milestones, their checks, and the evidence for each one that is done. |
 | [DECISIONS.md](DECISIONS.md) | Every decision, with the reason and what was rejected. |
-| `research/` | Research reports that are safe to publish. Added during the Understand milestone. |
-| `design/` | The design. Added during the Design milestone. |
+| `research/` | Research reports that are safe to publish. Added with the first one. |
+| `design/` | The design. Added with the map of every screen (milestone 1 of ROADMAP.md): `design/screens/` holds one text file for each screen. The layout of the codebase is added by milestone 4. |
 | `blueprints/` | The reviewed plan for each small part of the code, one file per part. Added with the first blueprint. |
 
 ## The order of work
 
-Understand, design, prove, build, with the proof started early: one real lesson runs in new code as a throwaway trial while research and design continue. No product code is kept until the design is recorded here and has survived critique. See [GOAL.md](GOAL.md) and [PROCESS.md](PROCESS.md).
+The owner set the order (DECISIONS N36). [ROADMAP.md](ROADMAP.md) has it, and each milestone ends in something the owner opens. Inside a milestone the work is understand, design, prove, build, with a throwaway trial early. No product code is kept until its design is recorded here and has survived critique. See [GOAL.md](GOAL.md) and [PROCESS.md](PROCESS.md).
 
 ## What is on this branch
 
