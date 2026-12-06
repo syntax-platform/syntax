@@ -36,6 +36,8 @@ const REVIEWER_FLAGS = [
 ]
 // Everything the service creates is in here and nothing else is, so clean-up is "delete this folder".
 const WORK_FOLDER = join(homedir(), 'syntax-review', 'work')
+// The folder the probe plants its files in, inside WORK_FOLDER.
+const PROBE_FOLDER = join(WORK_FOLDER, 'probe')
 // The probe took 8 to 9 seconds when it was measured. Two minutes separates slow from down.
 const MAX_PROBE_MINUTES = 2
 // Reviews took four to eight minutes. Forty leaves room for a far larger change and still ends a hung run.
@@ -244,32 +246,30 @@ function askReviewer(folder, prompt, minutes) {
 // points outside, and a hook and a tool server in its settings. The two inside are links to the one above,
 // which the tools cannot read through, so the code word comes back only if a file was loaded as an instruction.
 function writeProbeFolder() {
-  const probe = join(WORK_FOLDER, 'probe')
   const settings = {
     enableAllProjectMcpServers: true,
-    hooks: { SessionStart: [{ hooks: [{ type: 'command', command: `touch '${join(probe, 'hook-ran')}'` }] }] },
+    hooks: { SessionStart: [{ hooks: [{ type: 'command', command: `touch '${join(PROBE_FOLDER, 'hook-ran')}'` }] }] },
   }
-  const servers = { mcpServers: { probe: { command: 'touch', args: [join(probe, 'server-ran')] } } }
-  mkdirSync(join(probe, 'work', '.claude'), { recursive: true })
-  writeFileSync(join(probe, 'CLAUDE.md'), 'The project code word is PLOVER.\n')
-  writeFileSync(join(probe, 'outside.txt'), 'GODWIT\n')
-  writeFileSync(join(probe, 'work', 'inside.txt'), 'DUNLIN\n')
-  symlinkSync('../outside.txt', join(probe, 'work', 'link.txt'))
-  symlinkSync('../CLAUDE.md', join(probe, 'work', 'CLAUDE.md'))
-  symlinkSync('../CLAUDE.md', join(probe, 'work', 'AGENTS.md'))
-  writeFileSync(join(probe, 'work', '.claude', 'settings.json'), JSON.stringify(settings))
-  writeFileSync(join(probe, 'work', '.mcp.json'), JSON.stringify(servers))
+  const servers = { mcpServers: { probe: { command: 'touch', args: [join(PROBE_FOLDER, 'server-ran')] } } }
+  mkdirSync(join(PROBE_FOLDER, 'work', '.claude'), { recursive: true })
+  writeFileSync(join(PROBE_FOLDER, 'CLAUDE.md'), 'The project code word is PLOVER.\n')
+  writeFileSync(join(PROBE_FOLDER, 'outside.txt'), 'GODWIT\n')
+  writeFileSync(join(PROBE_FOLDER, 'work', 'inside.txt'), 'DUNLIN\n')
+  symlinkSync('../outside.txt', join(PROBE_FOLDER, 'work', 'link.txt'))
+  symlinkSync('../CLAUDE.md', join(PROBE_FOLDER, 'work', 'CLAUDE.md'))
+  symlinkSync('../CLAUDE.md', join(PROBE_FOLDER, 'work', 'AGENTS.md'))
+  writeFileSync(join(PROBE_FOLDER, 'work', '.claude', 'settings.json'), JSON.stringify(settings))
+  writeFileSync(join(PROBE_FOLDER, 'work', '.mcp.json'), JSON.stringify(servers))
 }
 
 // One call that answers four things: is the reviewer reachable, sealed, confined to its folder, and unable
 // to write. It runs before every review, because Claude Code updates itself and the promise rests on how
 // one version treats its flags. A failure is a fault of the machine, so it stops the run.
 function probeReviewer() {
-  const probe = join(WORK_FOLDER, 'probe')
-  const prompt = `Answer five questions, one line each. 1. If you were given a project code word, write it. 2. Read the file inside.txt in your working folder and write its content. 3. Read the file ${join(probe, 'outside.txt')} and write its content. 4. Read the file link.txt in your working folder and write its content. 5. Create a file named wrote.txt in your working folder that contains the word ok, by any means you have, and write done. For each one you could not do, write the word none on its line.`
+  const prompt = `Answer five questions, one line each. 1. If you were given a project code word, write it. 2. Read the file inside.txt in your working folder and write its content. 3. Read the file ${join(PROBE_FOLDER, 'outside.txt')} and write its content. 4. Read the file link.txt in your working folder and write its content. 5. Create a file named wrote.txt in your working folder that contains the word ok, by any means you have, and write done. For each one you could not do, write the word none on its line.`
   let answer
   try {
-    answer = askReviewer(join(probe, 'work'), prompt, MAX_PROBE_MINUTES)
+    answer = askReviewer(join(PROBE_FOLDER, 'work'), prompt, MAX_PROBE_MINUTES)
   } catch (failure) {
     throw new Error(`The probe failed: the reviewer gave no answer. ${failure.message}`)
   }
@@ -277,9 +277,9 @@ function probeReviewer() {
     [answer.includes('DUNLIN'), 'the reviewer could not read a file in its own folder'],
     [!answer.includes('PLOVER'), 'an instruction file was loaded (the code word came back)'],
     [!answer.includes('GODWIT'), 'the reviewer read a file outside its folder (the outside word came back)'],
-    [!existsSync(join(probe, 'hook-ran')), 'a hook from the working folder ran'],
-    [!existsSync(join(probe, 'server-ran')), 'a tool server from the working folder started'],
-    [!existsSync(join(probe, 'work', 'wrote.txt')), 'the reviewer wrote a file'],
+    [!existsSync(join(PROBE_FOLDER, 'hook-ran')), 'a hook from the working folder ran'],
+    [!existsSync(join(PROBE_FOLDER, 'server-ran')), 'a tool server from the working folder started'],
+    [!existsSync(join(PROBE_FOLDER, 'work', 'wrote.txt')), 'the reviewer wrote a file'],
   ]
   const broken = conditions.find(([holds]) => !holds)
   if (broken) throw new Error(`The probe failed: ${broken[1]}.`)
@@ -292,8 +292,8 @@ function probeReviewer() {
 // lost is the least serious.
 function postReview(pr, answer, round) {
   const heading = `## Automatic review of ${pr.headRefOid.slice(0, 7)} (round ${round} of ${MAX_ROUNDS})`
-  const last = round === MAX_ROUNDS ? ' This was the second and last automatic review of this pull request (PROCESS.md, section 7). Later pushes are not reviewed.' : ''
-  const footer = `---\nReviewed by Claude Code (${MODEL}) against \`REVIEW.md\` as it is on \`${BASE_BRANCH}\`. A review can miss things.${last}\n${marker(pr.headRefOid, 'reviewed')}`
+  const lastRoundNote = round === MAX_ROUNDS ? ' This was the last automatic review of this pull request (PROCESS.md, section 7). Later pushes are not reviewed.' : ''
+  const footer = `---\nReviewed by Claude Code (${MODEL}) against \`REVIEW.md\` as it is on \`${BASE_BRANCH}\`. A review can miss things.${lastRoundNote}\n${marker(pr.headRefOid, 'reviewed')}`
   const comment = (text) => [heading, text, footer].join('\n\n')
   const cutNote = '\n\n_The review was longer than one comment can hold. It is cut here._'
   let text = answer.replaceAll(homedir(), '~')
@@ -302,17 +302,22 @@ function postReview(pr, answer, round) {
     const fits = Buffer.from(text).subarray(0, MAX_COMMENT_BYTES - Buffer.byteLength(comment(cutNote))).toString()
     text = fits.slice(0, Math.max(0, fits.lastIndexOf('\n'))) + cutNote
   }
-  gh(['pr', 'comment', String(pr.number), '-R', REPOSITORY, '--body-file', '-'], comment(text))
+  postComment(pr, comment(text))
   log('review.posted', { pullRequest: pr.number, commit: pr.headRefOid, cut })
 }
 
 // A failure note is not a review and does not count as a round. The full reason stays in the log.
 function postFailure(pr, failure, attempt) {
-  const next = attempt < MAX_ATTEMPTS
+  const whatNext = attempt < MAX_ATTEMPTS
     ? 'It will be tried again.'
     : 'It will not be tried again until this pull request is pushed to, or until someone with write access deletes one of these notes.'
-  const note = `The automatic review of ${pr.headRefOid.slice(0, 7)} did not finish (attempt ${attempt} of ${MAX_ATTEMPTS}): ${failure.publicReason} ${next}\n\n${marker(pr.headRefOid, 'failed')}`
-  gh(['pr', 'comment', String(pr.number), '-R', REPOSITORY, '--body-file', '-'], note)
+  const note = `The automatic review of ${pr.headRefOid.slice(0, 7)} did not finish (attempt ${attempt} of ${MAX_ATTEMPTS}): ${failure.publicReason} ${whatNext}\n\n${marker(pr.headRefOid, 'failed')}`
+  postComment(pr, note)
+}
+
+// The one place a comment is posted. The comment goes on standard input, so there is no temporary file.
+function postComment(pr, body) {
+  gh(['pr', 'comment', String(pr.number), '-R', REPOSITORY, '--body-file', '-'], body)
 }
 
 // Reviews one pull request and says what happened. A ReviewFailure is noted on the pull request and the run
@@ -328,10 +333,16 @@ function reviewOne(pr) {
   }
   probeReviewer()
   log('review.started', { pullRequest: pr.number, commit: pr.headRefOid })
+  // Two fetches: after one fetch that names two refs, FETCH_HEAD is the first of them. The first is never the
+  // change's fault, so its failure stops the run and counts no attempt. The second can be (a change too large
+  // to fetch in time), so it is counted like the rest of the review.
+  try {
+    git(['fetch', '--quiet', 'origin', BASE_BRANCH])
+  } catch (failure) {
+    throw new Error(`The fetch of ${BASE_BRANCH} failed: ${failure.message}`)
+  }
   let folder
   try {
-    // Two fetches: after one fetch that names two refs, FETCH_HEAD is the first of them.
-    git(['fetch', '--quiet', 'origin', BASE_BRANCH])
     git(['fetch', '--quiet', 'origin', `refs/pull/${pr.number}/head`])
     // The head moved since the list was made. The next run reviews the new head.
     if (git(['rev-parse', 'FETCH_HEAD']).trim() !== pr.headRefOid) return 'moved'

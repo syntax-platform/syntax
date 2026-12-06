@@ -127,7 +127,7 @@ There is no test suite and no linter yet. They arrive with the first build miles
 | `plan/` | The plan. Blueprints go in `plan/blueprints/`. |
 | `.claude/skills/` | Skills for the rebuild: `write-a-blueprint`, `review-a-change`, `council`. |
 | `REVIEW.md` | What a reviewer checks on every pull request. |
-| `.review-service/` | The service that reviews every pull request into `next`, on the review machine. Whatever is on `next` in this folder runs on the owner's machine within minutes: read `HOW-IT-RUNS.md` there before changing it. |
+| `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
 | `src/mpm2d/` | The original math course: the lesson player, the page types, the grader, the graphs (`graph/`), the drawing space (`pen/`), Sema (`mascot/`), the video walkthroughs (`walkthrough/`) and the lessons themselves (`data/`). Most of what the owner tuned is here. |
 | `src/lessons/`, `src/interactives/` | The original's second lesson player and its grid puzzles. The content is on the drop list. The way the puzzle reports its result to the player is worth understanding. |

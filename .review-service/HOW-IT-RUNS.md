@@ -4,7 +4,7 @@ For a person. The plan behind it is [plan/blueprints/review-service.md](../plan/
 
 ## Read this first: the trap
 
-The review machine runs whatever `.review-service/review.mjs` is on `next`, within three minutes of a change to `next`. It runs it with the review account's sign-in to GitHub and with the machine's sign-in to the inference service.
+The review machine runs whatever `.review-service/review.mjs` is on `next`, from the first run that starts after a change to `next`: at most three minutes after the run going on at that moment ends. It runs it with the review account's sign-in to GitHub and with the machine's sign-in to the inference service.
 
 So a change to this folder is a change to what runs on the owner's machine. `next` is not a protected branch today, so that covers a direct push by anyone with write access as well as a merge. Review a change here as you would review a change to a server.
 
@@ -67,6 +67,8 @@ bash .review-service/install.sh <address>
 
 `<address>` is the full address Claude Code must use for the inference service. It is an argument because the machine sets `ANTHROPIC_BASE_URL` for every program to an address nothing listens on.
 
+If `install.sh` says `ANTHROPIC_AUTH_TOKEN` is not in the environment of the user's service manager: that manager takes its variables from `/etc/environment` and from files in `~/.config/environment.d/` (`man environment.d`). Today the name comes from `/etc/environment`. Make sure it is set in one of them, run `systemctl --user daemon-reload`, and run `install.sh` again. Never print the value.
+
 A merged change to `review.mjs` reaches the machine by itself on the next run. A merged change to `install.sh` does not: run it again. To start clean, delete `~/syntax-review/checkout` and run it again.
 
 ## Run it by hand
@@ -80,7 +82,7 @@ cd ~/syntax-review/checkout
 <node> .review-service/review.mjs --dry-run
 ```
 
-For a real run by hand, stop the timer first, and wait until no run is going on. Two runs at once can delete each other's checkout and post two reviews of one commit. Stopping the timer does not stop a run that has begun: `is-active` says `activating` while one runs, and `inactive` when none does.
+For a real run by hand, stop the timer first, and wait until no run is going on. Two runs at once can delete each other's checkout and post two reviews of one commit. Stopping the timer does not stop a run that has begun: `is-active` says `activating` while one runs. Anything else (`inactive`, or `failed` after a run that ended with exit status 1) means no run is going on.
 
 ```
 systemctl --user stop syntax-review.timer
@@ -114,6 +116,7 @@ The log says `run.stopped` with a reason. Nothing is posted and nothing is count
 | `` `gh` has no sign-in for diddletime on this machine `` | `gh` on this machine is not signed in as `diddletime`. What `gh` said follows in brackets: if it says the program was not found, `gh` is not on the service's path | `gh auth login`, as that account. Then `gh auth status` should list it. If `gh` was not found, run `install.sh` again with `gh` on the path |
 | `` The token `gh` holds for diddletime belongs to `` | The sign-in is under the wrong name, which the reason gives | `gh auth logout --user diddletime`, then sign in again as that account |
 | `Claude Code could not be started` | `claude` is not on the service's path | Run `install.sh` again, with `claude` on the path |
+| `The fetch of next failed` | `git` could not fetch `next` from GitHub: the network, or GitHub's git service. It is never the change's fault, so no attempt is counted | Usually passes by itself. If it lasts, run `git fetch origin next` in `~/syntax-review/checkout` |
 | `The review rules could not be read from next` | A file in `RULE_FILES` (in `review.mjs`) is not on `next`: it was renamed or removed. No pull request is reviewed against rules that are not there, and none has an attempt counted against it | Bring the file back, or change `RULE_FILES` to match, in a reviewed pull request |
 | The probe failed: the reviewer gave no answer | The inference service is down, its address changed, or the machine's sign-in to it is missing. The rest of the line is what Claude Code said: "Not logged in" means the sign-in, "did not finish" means the address or the service | Check the inference service. If its address changed, run `install.sh` again with the new one |
 | The probe failed: an instruction file was loaded, a hook ran, a tool server started, the reviewer read a file outside its folder, or the reviewer wrote a file | Claude Code no longer treats its flags as it did. The reviewer is not sealed, so no review is run | Turn the timer off. Find what changed in Claude Code, change `REVIEWER_FLAGS` through a reviewed pull request, and run the checks in section 7 of the blueprint |

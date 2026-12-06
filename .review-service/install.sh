@@ -14,9 +14,11 @@ CHECKOUT="$HOME/syntax-review/checkout"
 UNIT_FOLDER="$HOME/.config/systemd/user"
 
 address="${1:-}"
-if [[ "$address" != http* ]]; then
+# Exactly one argument, with no space and no %, so an address pasted with a space cannot install its first half,
+# and systemd cannot read a % in it as one of its own codes.
+if [[ $# -ne 1 || "$address" != http* || "$address" == *[[:space:]%]* ]]; then
   echo 'usage: bash .review-service/install.sh <address>' >&2
-  echo '<address> is the full address of the inference service, starting with http.' >&2
+  echo '<address> is the full address of the inference service, starting with http, with no space or %.' >&2
   exit 2
 fi
 
@@ -31,7 +33,7 @@ done
 unit_variable_names="$(systemctl --user show-environment | cut -d= -f1)"
 if ! grep -qx 'ANTHROPIC_AUTH_TOKEN' <<< "$unit_variable_names"; then
   echo "ANTHROPIC_AUTH_TOKEN is not in the environment of the user's service manager, so Claude Code could not sign in to the inference service from a unit." >&2
-  echo 'See HOW-IT-RUNS.md, "If every run stops".' >&2
+  echo 'See HOW-IT-RUNS.md, "Install or update it".' >&2
   exit 1
 fi
 
@@ -47,7 +49,7 @@ git -C "$CHECKOUT" checkout --quiet --force --detach "origin/$BASE_BRANCH"
 # 3. A dry run with the node the service will use, before anything else is changed. A missing sign-in for
 #    the review account is found here.
 if ! (cd "$CHECKOUT" && node .review-service/review.mjs --dry-run); then
-  echo 'The dry run failed, so nothing was changed. What it printed is above.' >&2
+  echo 'The dry run failed, so nothing but the checkout was changed. What it printed is above.' >&2
   echo 'See HOW-IT-RUNS.md, "If every run stops".' >&2
   exit 1
 fi

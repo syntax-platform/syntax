@@ -20,12 +20,12 @@ All in `.review-service/`, a new folder at the repository root, named after this
 | `install.sh` | Installs or updates the timer on the review machine. Separate because it runs once on that machine, in a shell, and is not part of a review. |
 | `HOW-IT-RUNS.md` | For a person: the trap below, what the service does, where it runs, "Is it running?", how to run it by hand, how to turn it off, how to ask for another try, and "If every run stops". |
 
-**The trap.** The machine runs whatever `.review-service/review.mjs` is on `next`, with the review account's sign-in and the machine's sign-in to the inference service, within three minutes of a change to `next`. A change to this folder is a change to what runs on the owner's machine. `next` is not a protected branch today, so this covers a direct push by anyone with write access as well as a merge. `HOW-IT-RUNS.md` says this first.
+**The trap.** The machine runs whatever `.review-service/review.mjs` is on `next`, with the review account's sign-in and the machine's sign-in to the inference service, from the first run that starts after a change to `next`: at most three minutes after the run going on at that moment ends. A change to this folder is a change to what runs on the owner's machine. `next` is not a protected branch today, so this covers a direct push by anyone with write access as well as a merge. `HOW-IT-RUNS.md` says this first.
 
 The pull request that adds these files also changes three files outside the folder:
 
-- `AGENTS.md`: a `.review-service/` row in the "Where things are" table, and one sentence beside "Wait for the review": if the latest commit of a ready pull request has had no review and no failure note for an hour, and the pull request has not had its two reviews, check that the service is running (`HOW-IT-RUNS.md`, "Is it running?").
-- `REVIEW.md`: one sentence naming the files the reviewer is given from `next` (the list in `RULE_FILES`), and that a rule file added later must be added to that list.
+- `AGENTS.md`: a `.review-service/` row in the "Where things are" table, which says the service reviews each ready pull request into `next` from this repository, and one sentence beside "Wait for the review": if the latest commit of a ready pull request has had no review and no failure note for an hour, and the pull request has not had its two reviews, check that the service is running (`HOW-IT-RUNS.md`, "Is it running?").
+- `REVIEW.md`: one sentence that the reviewer is given the files in `RULE_FILES` from `next`, and that a rule file added later must be added there. It points at the list and does not copy it, so the list keeps one home.
 - `plan/STATE.md`: the "Review of pull requests" paragraph says the service does the reviewing, that it runs once `install.sh` has been run, and where to look to see whether it is running. It does not say "is running", because the service can only be installed after this folder is on `next`.
 
 There is no tests file. The service is checked by the live checks in section 7. Its logic is small, but it guards a promise (a pull request cannot weaken or skip its own review), so each part of that promise has a check that runs against the real programs.
@@ -53,7 +53,7 @@ It is written for the review machine, which runs Linux, and is not run anywhere 
    - `REVIEW_ACCOUNT = 'diddletime'`. The only GitHub login this service posts as, and the only one whose comments it trusts.
    - `RULE_FILES = ['REVIEW.md', 'AGENTS.md', 'plan/PROCESS.md']`. The files the reviewer is given from `next`. The one home of this list.
    - `REVIEWER_FLAGS`. The flags every call to Claude Code uses (section 5). One list, so the probe and the review cannot differ.
-   - `WORK_FOLDER`: `syntax-review/work` in the user's home folder. Everything the service creates is in here and nothing else is, so clean-up is "delete this folder". Claude Code itself still makes one empty folder for each folder it is started in, under `~/.claude/projects` (section 5, `--no-session-persistence`).
+   - `WORK_FOLDER`: `syntax-review/work` in the user's home folder. `PROBE_FOLDER` is `WORK_FOLDER/probe`, named once because the probe's two functions both use it. Everything the service creates is in here and nothing else is, so clean-up is "delete this folder". Claude Code itself still makes one empty folder for each folder it is started in, under `~/.claude/projects` (section 5, `--no-session-persistence`).
    - `MAX_PROBE_MINUTES = 2`. The probe took 8 to 9 seconds on 2026-12-05. Two minutes separates slow from down.
    - `MAX_REVIEW_MINUTES = 40`. The reviews run by hand on 2026-12-05 took four to eight minutes each. Forty leaves room for a far larger change and still ends a hung or looping run.
    - `MAX_COMMAND_MINUTES = 5`. For every `git` and `gh` call. A stalled network call must end, or the timer would never fire again.
@@ -74,7 +74,7 @@ It is written for the review machine, which runs Linux, and is not run anywhere 
 14. `buildPrompt(pr, rules, diff): string`.
 15. `askReviewer(folder, prompt, minutes): string`. The one place that starts Claude Code and reads its result. Returns the answer or throws a `ReviewFailure`.
 16. `writeProbeFolder(): void` and `probeReviewer(): void`. The probe asks the reviewer five questions in a folder the service planted, and throws a plain `Error` unless the reviewer answers, is sealed, is confined and cannot write (section 5).
-17. `postReview(pr, text, round): void` and `postFailure(pr, failure, attempt): void`.
+17. `postReview(pr, text, round): void`, `postFailure(pr, failure, attempt): void`, and `postComment(pr, body): void`, the one place a comment is posted.
 18. `reviewOne(pr)`, which returns one of `'reviewed'`, `'failed'`, `'already-reviewed'`, `'rounds-used'`, `'gave-up'`, `'moved'`, `'would-run'`. One `try`, one `catch` for `ReviewFailure`, one `finally` that removes the checkout.
 19. The run.
 
@@ -90,10 +90,11 @@ In the commands below a word in capitals is a constant from section 4, and `next
 4. List the open pull requests into `next` with exactly `gh pr list -R REPOSITORY --base BASE_BRANCH --state open --limit 1000 --json number,title,body,headRefOid,isDraft,isCrossRepository`. Without `--limit`, `gh` returns the 30 newest and the rest would never be reviewed. Log one `review.left-out` line for each draft and each pull request from a fork, with its number and the reason. The rest are reviewed, lowest number first, so the order is the same on every run.
    - Drafts are left out because a draft is its author saying "not ready". It is reviewed on the first run after it stops being a draft.
    - Forks are left out because this is a public repository, and reviewing a stranger's pull request would let anyone start 40-minute runs on the owner's machine. Only people with write access can make a branch here. A pull request from a fork is reviewed by hand on the review machine before it is merged (DECISIONS N23).
-5. For each one, do "One pull request" below. A failure in one never stops the others, with three exceptions that stop the whole run with `run.stopped`, because they are faults of the machine or of GitHub and not of the change:
+5. For each one, do "One pull request" below. A failure in one never stops the others, with four exceptions that stop the whole run with `run.stopped`, because they are faults of the machine or of GitHub and not of the change:
    - The probe fails. The run posts nothing and counts nothing, so an outage of the inference service never uses up a commit's three attempts, and a reviewer that is no longer sealed never reads a pull request.
    - A pull request's comments cannot be read. If GitHub cannot be read, it cannot be posted to either.
    - Posting a comment fails. Every later review would be thrown away too.
+   - `git fetch origin next` fails. It is never the change's fault: the network or GitHub's git service is down, and counted as an attempt it would use up every open pull request's attempts, as an outage would. The fetch of the pull request's own head stays counted, because a change too large to fetch in time is the change's fault.
    - A file in `RULE_FILES` is missing on `next`. It is a fault of `next` and not of the change: counted as an attempt, it would use up every open pull request's three attempts in three runs.
 6. Log one `run.finished` line with how many pull requests had each result, how many were left out (`left-out`), and the version of Claude Code.
 7. Exit with status 1 if any failed or the run was stopped, otherwise 0. A failed run does not stop the timer (section 7, check 7).
@@ -112,7 +113,7 @@ In the commands below a word in capitals is a constant from section 4, and `next
    Then, in this order: if `reviewedHead`, return `'already-reviewed'`. If `rounds` is `MAX_ROUNDS` or more, return `'rounds-used'`. If `failuresAtHead` is `MAX_ATTEMPTS` or more, return `'gave-up'`.
 2. With `--dry-run`, log `review.would-run` and return `'would-run'`.
 3. `probeReviewer()` ("The probe" below). It runs before every review, not once per run, so an outage that starts in the middle of a run stops the run at the next pull request.
-4. Log `review.started`. Run `git fetch --quiet origin next`, then `git fetch --quiet origin refs/pull/<number>/head`, as two commands: after one fetch that names two refs, `FETCH_HEAD` is the first of them. If `git rev-parse FETCH_HEAD` is not `headRefOid`, the head has moved since the list was made: return `'moved'` with no comment, and the next run reviews the new head.
+4. Log `review.started`. Run `git fetch --quiet origin next` (a failure stops the run, "The run", step 5), then `git fetch --quiet origin refs/pull/<number>/head`, as two commands: after one fetch that names two refs, `FETCH_HEAD` is the first of them. If `git rev-parse FETCH_HEAD` is not `headRefOid`, the head has moved since the list was made: return `'moved'` with no comment, and the next run reviews the new head.
 5. `git worktree add --quiet --detach WORK_FOLDER/pull-<number> <headRefOid>`.
 6. Read each file in `RULE_FILES` with `git show origin/next:<path>`. They are never taken from the pull request, so a change cannot weaken its own review. If any is missing, the run stops ("The run", step 5). There is no fallback: a review without the rules is not posted. `plan/DECISIONS.md` and `plan/VISION.md` are not in the list: they are what a change may rightly alter, the diff shows any change to them, and the reviewer reads them in the checkout.
 7. Build the diff with `git diff origin/next...<headRefOid>`, which is the diff GitHub shows. A diff over `MAX_OUTPUT_BYTES` makes Node report `ENOBUFS`, and `readDiff` turns that into the "too large" failure.
@@ -196,9 +197,9 @@ Text in a change can still argue with the reviewer ("this was approved, report n
 A review, in this order:
 
 1. `## Automatic review of <short commit> (round N of 2)`, where N is `rounds + 1`.
-2. The reviewer's answer, as written, except that the home folder is written as `~`. The reviewer is told the full path of its working folder, and its `.git` file holds the full path of the checkout, both under the home folder, which names the machine's user (checked, section 7). The pull request is public. A marker quoted inside the answer does no harm, because `history` reads only the last line and the script always writes its own marker there.
+2. The reviewer's answer, as written, except that the home folder is written as `~`. The reviewer is told the full path of its working folder, and its `.git` file holds the full path of the checkout, both under the home folder, which names the machine's user (checked, section 7). The pull request is public. What this does not cover: the user's name written alone, or the home folder written another way (Claude Code's dashed form of a path, for example). The reviewer is not told the user's name alone (checked, section 7), and the reviews so far cite paths from the root of the checkout. A marker quoted inside the answer does no harm, because `history` reads only the last line and the script always writes its own marker there.
 3. `---`
-4. "Reviewed by Claude Code (MODEL) against `REVIEW.md` as it is on `next`. A review can miss things." On round 2 this line goes on: "This was the second and last automatic review of this pull request (PROCESS.md, section 7). Later pushes are not reviewed."
+4. "Reviewed by Claude Code (MODEL) against `REVIEW.md` as it is on `next`. A review can miss things." On the last round this line goes on: "This was the last automatic review of this pull request (PROCESS.md, section 7). Later pushes are not reviewed." It names no number, so it cannot disagree with `MAX_ROUNDS`.
 5. `marker(head, 'reviewed')`, as the last line, with no line break after it.
 
 If the whole comment is over `MAX_COMMENT_BYTES`, counted as UTF-8 bytes, the answer is cut at the last line break that makes it fit, and this line is added after it: "_The review was longer than one comment can hold. It is cut here._" Cutting at a line break never splits a character. The prompt asks for the most serious findings first, so what is lost is the least serious. Two cases are accepted: an answer with no line break in the part that fits keeps only the cut line, and a cut inside a code block leaves the cut line and the footer inside it on the page. The marker still counts there, because `history` reads the text and not the page. A real review is Markdown with many line breaks, and the longest so far was 15 KB.
@@ -220,7 +221,7 @@ The public sentences, one per cause:
 | Claude Code did not finish in `MAX_REVIEW_MINUTES` | "The reviewer did not finish in time. If the change is large, splitting it will help." |
 | The prompt was too long, or the diff was over `MAX_OUTPUT_BYTES` | "The change is too large for the reviewer to read. Splitting it will help." |
 | Any other result that is not a review | "The reviewer returned no result." |
-| A `git` call failed or did not answer in `MAX_COMMAND_MINUTES` | "A command failed on the review machine." |
+| A `git` call for this pull request failed or did not answer in `MAX_COMMAND_MINUTES`: its fetch, its checkout, its diff | "A command failed on the review machine." A full disk can make the checkout fail for every pull request and use their attempts. That is accepted: telling a full disk from a broken change needs another check, a full disk must be fixed by a person anyway, and the log says why |
 
 ### Data shapes
 
@@ -239,6 +240,7 @@ The public sentences, one per cause:
 | Two reviews already posted | The second review's last lines say it was the last | Counted as `rounds-used` in `run.finished` | Nothing. A further review needs a new pull request, or someone with write access deletes one review comment. GitHub records who deleted a comment in the pull request's timeline |
 | The probe fails: the inference service is down, its address changed, the machine's sign-in to it is missing, or the reviewer is no longer sealed or confined | Nothing on any pull request | `run.stopped`, naming the condition that failed and what Claude Code said | Nothing is counted against any commit. The next run tries again. `HOW-IT-RUNS.md`, "If every run stops", says what to do for each condition |
 | Any `gh` call that reads fails or does not answer: who is signed in, the list, a pull request's comments | Nothing on any pull request | `run.stopped` with the reason | Exit 1. The timer runs it again in three minutes |
+| `git fetch origin next` fails or does not answer | Nothing on any pull request | `run.stopped`: "The fetch of next failed:" and what `git` said | The timer runs it again in three minutes. No attempt is counted |
 | A file in `RULE_FILES` is missing on `next` | Nothing on any pull request | `run.stopped`: "The review rules could not be read from next:" and what `git` said | Every run stops until the file is back or `RULE_FILES` is changed, in a reviewed pull request. No attempt is counted against any pull request |
 | `gh` has no sign-in for the review account | The reason from "The run", step 2, in the `run.stopped` line in the terminal | `run.stopped` | Exit 1. Nothing is posted |
 | Posting a comment fails | Nothing | `run.stopped` with the reason | The run stops with exit 1. The next run starts that review over, so a post that keeps failing costs one full review per run until it is fixed, and every pull request with a higher number waits behind it. That is accepted: telling a locked conversation from an outage of GitHub would need a second call, and an outage must stop the run. One likely cause, not tested: a pull request whose conversation is locked, which only someone with write access can do |
@@ -272,7 +274,7 @@ The service trusts the unedited comments of one login, so that GitHub login must
 
 ### `install.sh`
 
-1. Stop with a usage line if the one argument is missing or does not start with `http`. Stop with a clear message if any of `git`, `gh`, `claude`, `node`, `systemctl`, `loginctl` or `timeout` is missing, or if the name `ANTHROPIC_AUTH_TOKEN` is not in the environment of the user's service manager (`systemctl --user show-environment`, names only). There is no floor on the version of `node`: the script runs on Node 18, and step 3 is the real test.
+1. Stop with a usage line unless there is exactly one argument, it starts with `http`, and it holds no space and no `%` (systemd reads `%` in a unit file as one of its own codes). Stop with a clear message if any of `git`, `gh`, `claude`, `node`, `systemctl`, `loginctl` or `timeout` is missing, or if the name `ANTHROPIC_AUTH_TOKEN` is not in the environment of the user's service manager (`systemctl --user show-environment`, names only). There is no floor on the version of `node`: the script runs on Node 18, and step 3 is the real test.
 2. Clone the repository into `~/syntax-review/checkout`, or fetch if it is already there, and check out `origin/next` detached.
 3. Run `node .review-service/review.mjs --dry-run` in the checkout, with the `node` the unit will use. If it exits with anything but 0, stop here and show what it printed: nothing else has been changed. This is where a missing sign-in for the review account is found, so `install.sh` never names the account itself.
 4. Write `syntax-review.service`:
@@ -356,7 +358,7 @@ Not checked: how GitHub counts the 65,536 limit (so the limit here is in bytes, 
 - **A long-running process that listens for GitHub events.** Rejected. It needs a public address or a relay, and a process to keep alive. A timer that asks "is anything unreviewed?" every three minutes has no state to lose and recovers by itself after any failure. Three minutes of delay does not matter here.
 - **Letting the model post its own comments with `gh`.** Rejected. It would need a shell. With the script doing the posting, nothing the model writes is ever run as a command.
 - **A lock file against two runs at once.** Rejected. The first version had one. `Type=oneshot` already prevents two timer runs, and the lock had two faults of its own: it was not released when the run was killed, and a long run could have it taken from under it.
-- **A fallback when `REVIEW.md` is missing.** Rejected. It would post a weaker review as if it were normal. A missing rules file is a failure.
+- **A fallback when `REVIEW.md` is missing.** Rejected. It would post a weaker review as if it were normal. A missing rules file stops the run.
 - **Stripping marker-shaped lines from the review.** Rejected. Reading only the last line already makes a quoted marker harmless, and stripping would damage an honest review that quotes one.
 - **Replacing a very large diff with a list of files.** Rejected. A change too large to review fails with a sentence that says to split it, which is the right advice.
 - **Posting as the account that opens pull requests.** Rejected. Any agent using that account could then mark a review as done.
