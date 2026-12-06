@@ -349,7 +349,7 @@ Checked during the line review of the code (2026-12-05, Claude Code 2.1.334 on t
 
 Shown by the five-seat review of this blueprint on the development machine, and not repeated: Node stops reading a command's output at 1 MiB by default, and cutting a string in the middle of a character leaves a broken one.
 
-Not checked: how GitHub counts the 65,536 limit (so the limit here is in bytes, the safe reading); a pull request whose conversation is really locked; how fast GitHub lets one account comment. The service has not run as a timer yet. Its first timer run follows the merge: the agent that owns the review system runs `install.sh`, confirms that a timer run ends with `run.finished`, and records it in `plan/STATE.md`. Before the merge, `install.sh` was run in a throwaway home folder on the review machine with `systemctl` and `loginctl` replaced by stubs, and `systemd-analyze --user verify` passed on the two unit files it wrote.
+Not checked: how GitHub counts the 65,536 limit (so the limit here is in bytes, the safe reading); a pull request whose conversation is really locked; how fast GitHub lets one account comment. After the merge, on 2026-12-05, the agent that owns the review system ran `install.sh` on the review machine, and the first timer run ended with `run.finished` (recorded in `plan/STATE.md`). Before the merge, `install.sh` was run in a throwaway home folder on the review machine with `systemctl` and `loginctl` replaced by stubs, and `systemd-analyze --user verify` passed on the two unit files it wrote.
 
 ## 8. Alternatives
 
