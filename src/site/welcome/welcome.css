@@ -307,8 +307,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .sx-welcome-alt-card:hover .sx-lib-cover {
-    outline-color: var(--sx-border-strong);
+  .sx-welcome-alt-card:hover .sx-welcome-alt-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
   }
 }
 

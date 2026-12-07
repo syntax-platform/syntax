@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { Search, X } from 'lucide-react'
+import { logInfo } from '../log'
 import {
   buildSearchGroups,
   type SearchGroupId,
@@ -211,6 +212,11 @@ export function SearchField({
 
   function handleSelectItem(item: SearchNavigableItem) {
     if (item.kind === 'recent') {
+      logInfo('search', 'search.selected', `Selected recent "${item.entry.title}".`, {
+        kind: item.entry.kind,
+        id: item.entry.id,
+        path: item.entry.path,
+      })
       searchContext?.onRecordRecent?.({
         id: item.entry.id,
         kind: item.entry.kind,
@@ -242,6 +248,10 @@ export function SearchField({
     }
 
     if (row.kind === 'setting') {
+      logInfo('search', 'search.setting_selected', `Ran setting "${row.setting.action}".`, {
+        action: row.setting.action,
+        query: value,
+      })
       closePanel(false)
       onChange('')
       searchContext?.onSettingAction(row.setting.action)
@@ -249,6 +259,12 @@ export function SearchField({
     }
 
     if (row.kind === 'your-course' || row.kind === 'more-to-add') {
+      logInfo('course', 'course.pressed', `Opened course "${row.course.name}" from search.`, {
+        courseId: row.course.id,
+        courseName: row.course.name,
+        source: 'search',
+        query: value,
+      })
       searchContext?.onRecordRecent?.({
         id: row.course.id,
         kind: 'course',
@@ -265,6 +281,13 @@ export function SearchField({
     }
 
     if (row.kind === 'lesson') {
+      logInfo('course', 'lesson.pressed', `Opened lesson "${row.lesson.title}" from search.`, {
+        courseId: row.lesson.courseId,
+        lessonId: row.lesson.id,
+        lessonName: row.lesson.title,
+        source: 'search',
+        query: value,
+      })
       const parentCourse = index.installedCourses.find(c => c.id === row.lesson.courseId)
       searchContext?.onRecordRecent?.({
         id: `lesson:${row.lesson.courseId}:${row.lesson.id}`,
@@ -325,7 +348,14 @@ export function SearchField({
             }
           }}
           onChange={event => {
-            onChange(event.target.value)
+            const nextVal = event.target.value
+            onChange(nextVal)
+            if (nextVal.trim().length >= 2) {
+              logInfo('search', 'search.query', `Searched for "${nextVal.trim()}".`, {
+                query: nextVal.trim(),
+                mode,
+              })
+            }
             if (!isInPlaceMode || forcedGlobalOpen) {
               setOpen(true)
             }

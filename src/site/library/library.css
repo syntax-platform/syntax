@@ -564,8 +564,10 @@
     color: var(--sx-ink);
   }
 
-  .sx-lib-card:not(.is-unavailable):hover .sx-lib-cover {
-    outline-color: var(--sx-border-strong);
+  .sx-lib-card:not(.is-unavailable):hover .sx-library-card-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
   }
 
   .sx-lib-search-more:hover,

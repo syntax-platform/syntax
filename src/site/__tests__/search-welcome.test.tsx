@@ -421,7 +421,7 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
 
     expect(screen.getByTestId('page-welcome')).toBeTruthy()
     expect(screen.getByText('Learn by doing.')).toBeTruthy()
-    expect(screen.getByTestId('welcome-sema').querySelector('svg.sema-svg')).toBeTruthy()
+    expect(screen.getByTestId('welcome-sema').querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
 
     const deskBar = screen.getByTestId('desktop-bar')
     expect(deskBar.querySelector('[data-nav-tab="home"]')?.getAttribute('aria-current')).toBe('page')

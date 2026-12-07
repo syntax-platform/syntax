@@ -15,9 +15,10 @@ export function SyntaxMark({
 }: SyntaxMarkProps) {
   const activeChannel = channel ?? getChannel()
   const channelLabel = getChannelLabel(activeChannel)
-  const isRainbow = channelLabel !== null
   const destinationName = targetPath === '/library' ? 'Library' : 'Home'
-  const spokenLabel = `Syntax, go to ${destinationName}`
+  const spokenLabel = channelLabel
+    ? `Syntax ${channelLabel} ${destinationName}`
+    : `Syntax ${destinationName}`
 
   return (
     <a
@@ -25,6 +26,7 @@ export function SyntaxMark({
       className={compact ? 'sx-mark sx-mark-compact sx-pressable' : 'sx-mark sx-pressable'}
       aria-label={spokenLabel}
       data-channel={activeChannel}
+      data-testid="syntax-mark"
       onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
@@ -32,12 +34,6 @@ export function SyntaxMark({
       }}
     >
       <span className="sx-mark-word">Syntax</span>
-      <span
-        className={isRainbow ? 'sx-mark-semicolon sx-mark-rainbow' : 'sx-mark-semicolon'}
-        aria-hidden="true"
-      >
-        ;
-      </span>
       {channelLabel && (
         <span className="sx-mark-channel sx-mark-rainbow" data-testid="channel-badge">
           {channelLabel}

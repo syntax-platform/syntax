@@ -1,50 +1,53 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { getChannel, type SyntaxChannel } from './channel'
+import { ErrorScreen } from './components/ErrorScreen'
 import { logError } from './log'
 
-interface SiteRootErrorBoundaryProps {
+export interface SiteRootErrorBoundaryProps {
+  channel?: SyntaxChannel
   children: ReactNode
 }
 
 interface SiteRootErrorBoundaryState {
   error: Error | null
+  componentStack: string | null
 }
 
 export class SiteRootErrorBoundary extends Component<
   SiteRootErrorBoundaryProps,
   SiteRootErrorBoundaryState
 > {
-  state: SiteRootErrorBoundaryState = { error: null }
+  state: SiteRootErrorBoundaryState = { error: null, componentStack: null }
 
-  static getDerivedStateFromError(error: Error): SiteRootErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<SiteRootErrorBoundaryState> {
     return { error }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    const componentStack = info.componentStack?.trim() ?? null
+    this.setState({ componentStack })
     logError('app', 'app.unhandled_error', 'Syntax hit an unexpected error.', {
       error: error.message,
-      componentStack: info.componentStack?.trim().slice(0, 300),
+      stack: error.stack,
+      componentStack: componentStack?.slice(0, 600),
     })
   }
 
   render(): ReactNode {
     if (this.state.error) {
       return (
-        <main className="sx-site-root" role="alert" data-testid="app-error-state">
-          <section className="sx-state-block">
-            <h1 className="sx-state-heading">Syntax couldn&apos;t load</h1>
-            <p className="sx-state-copy">
-              Your saved courses and settings are still on this device. Try loading again.
-            </p>
-            <div className="sx-state-actions">
-              <button
-                type="button"
-                className="sx-site-btn-primary sx-pressable"
-                onClick={() => this.setState({ error: null })}
-              >
-                Try again
-              </button>
-            </div>
-          </section>
+        <main className="sx-site-root">
+          <ErrorScreen
+            heading="Syntax couldn't load"
+            copy="Your saved courses and settings are still on this device. Try loading again."
+            error={this.state.error}
+            componentStack={this.state.componentStack}
+            channel={this.props.channel ?? getChannel()}
+            primaryLabel="Try again"
+            onPrimary={() => this.setState({ error: null, componentStack: null })}
+            testId="app-error-state"
+            fullPage={true}
+          />
         </main>
       )
     }

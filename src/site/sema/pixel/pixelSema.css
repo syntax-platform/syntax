@@ -1,0 +1,27 @@
+.sx-pixel-sema {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.sx-pixel-sema.is-interactive {
+  cursor: grab;
+}
+
+.sx-pixel-sema.is-interactive:active {
+  cursor: grabbing;
+}
+
+.sx-pixel-sema-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  pointer-events: none;
+}

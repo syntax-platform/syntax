@@ -1,0 +1,57 @@
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
+import type { SyntaxChannel } from '../channel'
+
+const LazyAgentationOverlay = lazy(() => import('./AgentationOverlay'))
+
+export function shouldLoadAgentation(channel: SyntaxChannel): boolean {
+  return channel === 'dev' || channel === 'beta' || channel === 'local'
+}
+
+class AgentationErrorBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) return null
+    return this.props.children
+  }
+}
+
+export interface AgentationHostProps {
+  channel: SyntaxChannel
+}
+
+export function AgentationHost({ channel }: AgentationHostProps) {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true,
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(min-width: 769px)')
+    const sync = () => setIsDesktop(mq.matches || window.innerWidth > 768)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  if (!shouldLoadAgentation(channel) || !isDesktop) {
+    return null
+  }
+
+  return (
+    <div data-testid="agentation-host" data-channel={channel}>
+      <AgentationErrorBoundary>
+        <Suspense fallback={null}>
+          <LazyAgentationOverlay channel={channel} />
+        </Suspense>
+      </AgentationErrorBoundary>
+    </div>
+  )
+}

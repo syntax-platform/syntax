@@ -55,7 +55,7 @@ describe('Settings screen (/settings)', () => {
     render(<SiteApp channelOverride="dev" routerHook={loc1.hook} />)
 
     expect(screen.getByTestId('page-settings')).toBeTruthy()
-    expect(screen.getByTestId('settings-sema').querySelector('svg.sema-svg')).toBeTruthy()
+    expect(screen.getByTestId('settings-sema').querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
 
     const colorCapsule = screen.getByTestId('settings-color-mode')
     fireEvent.click(within(colorCapsule).getByText('Dark'))

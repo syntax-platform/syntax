@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { X } from 'lucide-react'
+import { BookOpen, Search, X } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -269,6 +269,39 @@ export function HomePage({
     [openingLead, fixture?.openLessonShouldFail, onOpenLesson, onNavigate],
   )
 
+  const inProgressCount = useMemo(
+    () =>
+      liveCourses.filter(
+        c => !(c.totalLessons > 0 && c.completedLessons >= c.totalLessons) && (c.completedLessons > 0 || c.hasOpenedLesson),
+      ).length,
+    [liveCourses],
+  )
+
+  const welcomeSummaryLine = useMemo(() => {
+    if (quietGreetingLine) return quietGreetingLine
+    if (liveCourses.length === 0) {
+      return 'Add a course to start building your Library.'
+    }
+    const parts = [
+      `${liveCourses.length} ${liveCourses.length === 1 ? 'course' : 'courses'}`,
+      inProgressCount > 0 ? `${inProgressCount} in progress` : null,
+    ].filter(Boolean)
+    return parts.join(' · ')
+  }, [quietGreetingLine, liveCourses.length, inProgressCount])
+
+  const isMac =
+    typeof navigator !== 'undefined' &&
+    /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl+K'
+
+  const handleOpenQuickSearch = useCallback(() => {
+    const searchInput = document.querySelector<HTMLInputElement>('.sx-search-input')
+    if (searchInput) {
+      searchInput.focus()
+      searchInput.select()
+    }
+  }, [])
+
   const greetingText =
     resolvedSignedIn && resolvedFirstName
       ? `Welcome back, ${resolvedFirstName}`
@@ -341,6 +374,12 @@ export function HomePage({
 
             const navigateCourse = () => {
               if (cardUnavailable) return
+              logInfo('course', 'course.pressed', `Opened course "${course.name}".`, {
+                courseId: course.id,
+                courseName: course.name,
+                source: 'home',
+                row: options.kind,
+              })
               onNavigate(coursePath)
             }
 
@@ -394,18 +433,42 @@ export function HomePage({
       data-testid="page-home"
       data-activity-state={isFixtureLoading ? 'loading' : activityState}
     >
-      {/* Greeting + Sema + Reserved quiet line */}
-      <header className="sx-home-greeting-region" data-testid="home-greeting">
-        <div className="sx-home-greeting-row">
-          <HomeSema lookingAtStateButton={lookingAtStateButton} />
-          <h1 className="sx-home-greeting-title" title={greetingText}>
-            {greetingText}
-          </h1>
+      {/* Welcome back tab (matched to origin/main .sx-profile-hero) */}
+      <section className="sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
+        <div className="sx-home-welcome-identity">
+          <div className="sx-home-welcome-sema-wrap">
+            <HomeSema lookingAtStateButton={lookingAtStateButton} size={52} />
+          </div>
+          <div className="sx-home-welcome-titles">
+            <h1 className="sx-home-welcome-title" title={greetingText}>
+              {greetingText}
+            </h1>
+            <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
+              {welcomeSummaryLine}
+            </p>
+          </div>
         </div>
-        <div className="sx-home-quiet-slot" data-testid="home-quiet-line">
-          {quietGreetingLine}
+
+        <div className="sx-home-welcome-actions">
+          <button
+            type="button"
+            className="sx-home-hero-secondary"
+            onClick={handleOpenQuickSearch}
+          >
+            <Search size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Quick Search</span>
+            <kbd className="sx-home-hero-kbd">{shortcutLabel}</kbd>
+          </button>
+          <button
+            type="button"
+            className="sx-home-hero-primary"
+            onClick={() => onNavigate('/library')}
+          >
+            <BookOpen size={15} strokeWidth={1.85} aria-hidden="true" />
+            <span>Open Library</span>
+          </button>
         </div>
-      </header>
+      </section>
 
       {/* Lead or Loading Skeleton or Section 7 State Block */}
       {isFixtureLoading ? (

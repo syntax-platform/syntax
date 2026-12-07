@@ -1,0 +1,363 @@
+import type { BotFrame } from '../bloub'
+import { Art, cleanup, dissolve, pixelLine } from './art'
+import { FaceRig } from './face'
+import { Spring, apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
+import { SKINS, tinted, tone, toneColor, type Skin } from './shade'
+import { Tail, tubeAt, type Ball, type TailPose } from './tail'
+
+/** What the build's read only hook reports after every tick of the untouched original rig. */
+export interface RigFrame {
+  f: BotFrame; clock: number; dt: number
+  headX: number; headY: number; angle: number; stretch: number; pokeX: number; pokeY: number
+  expr: string; dragging: boolean; reacting: boolean; speak: number
+  tail: TailPose & { alpha: number }
+}
+export interface Extras { skin: string; face: string | null; lid: number; flick: number; grab: { x: number; y: number }; dark: boolean }
+export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
+type Pt = { x: number; y: number }
+
+class Layer {
+  ctx: CanvasRenderingContext2D | null
+  constructor(readonly canvas: HTMLCanvasElement) { this.ctx = canvas.getContext('2d') }
+  /** The art keeps one stable pixel pattern; the whole sprite then glides on device pixels. */
+  show(art: Art, ax: number, ay: number, x: number, y: number, v: View) {
+    if (!this.ctx) return
+    if (this.canvas.width !== art.w || this.canvas.height !== art.h) { this.canvas.width = art.w; this.canvas.height = art.h }
+    art.put(this.ctx)
+    this.canvas.style.width = art.w * v.px + 'px'
+    this.canvas.style.height = art.h * v.px + 'px'
+    const snap = (n: number, origin: number) => Math.round((n + origin) * v.dpr) / v.dpr - origin
+    this.canvas.style.transform = `translate(${snap(x - ax * v.px, v.left)}px, ${snap(y - ay * v.px, v.top)}px)`
+  }
+}
+
+const numbers = (s: string) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number)
+
+/** Bloub's eye, a little fuller. Eyes that are already huge keep their size so they never crowd the mouth. */
+function eyeSize(shape: number[]) {
+  const hw = -shape[0]!, hh = -shape[8]!
+  return { hw: hw * (1.34 - .42 * smooth(10, 18, hw)), hh: hh * (1.12 - .36 * smooth(21, 30, hh)) }
+}
+
+/** The anchor points of bloub's closed curve. */
+function anchors(path: string) {
+  const n = numbers(path), out: Pt[] = []
+  for (let i = 6; i + 1 < n.length; i += 6) out.push({ x: n[i]!, y: n[i + 1]! })
+  return out
+}
+
+export class LitRenderer {
+  readonly face = new FaceRig()
+  readonly tail = new Tail()
+  balls: Ball[] = []
+  headAt = { x: 0, y: 0 }
+  private ground: Layer
+  private hook: Layer
+  private head: Layer
+  private lean = new Spring(0, 120, 11)
+
+  constructor(ground: HTMLCanvasElement, hook: HTMLCanvasElement, head: HTMLCanvasElement) {
+    this.ground = new Layer(ground)
+    this.hook = new Layer(hook)
+    this.head = new Layer(head)
+  }
+
+  draw(r: RigFrame, e: Extras, v: View) {
+    const skin = tinted(SKINS[e.skin] ?? SKINS.blueberry!, !!r.f.tintHex)
+    const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
+    const inv = invert(M)
+    const unit = v.px / v.scale // bloub units per art pixel
+    const amount = clamp((r.stretch - 1) / .24)
+    const talk = r.speak > 0 ? (.5 + .5 * Math.sin(r.clock * 15) * Math.sin(r.clock * 6.3 + 1)) * r.speak * .3 : 0
+    const key = r.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
+    this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk,
+      Math.max(0, ...r.f.eyes.map(eye => eyeSize(numbers(eye.d)).hh / 100)))
+    this.tail.push({ ...r.tail })
+    this.drawTail(r, e, v, skin, M, inv, unit)
+    this.drawHead(r, e, v, skin, M, inv, unit)
+    this.drawGround(r, v, e.dark)
+  }
+
+  private toScreen(r: RigFrame, M: Deform, v: View, x: number, y: number) {
+    const p = apply(M, x, y)
+    return { x: v.ox + (r.headX + p.x) * v.scale, y: v.oy + (r.headY + p.y) * v.scale }
+  }
+
+  private drawTail(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
+    this.balls = this.tail.balls(e.flick, e.grab)
+    const root = this.balls[0]!
+    const W = 96, H = 92, ax = 48, ay = 34
+    const tones = new Int16Array(W * H).fill(-1)
+    const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
+    if (r.tail.alpha > .02) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
+      const px = root.x + inv.a * dx + inv.c * dy, py = root.y + inv.b * dx + inv.d * dy
+      const hit = tubeAt(this.balls, px, py)
+      if (!hit) continue
+      const n = bendNormal(inv, hit.n)
+      // The head hangs above the dot and blocks its sky light: real contact, not a painted stripe.
+      const to: V3 = [C.x - px, C.y - py, -hit.z]
+      const far = Math.hypot(...to)
+      const facing = dot(n, [to[0] / far, to[1] / far, to[2] / far])
+      const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
+      tones[y * W + x] = tone(n, ao, hit.s < .45)
+    }
+    cleanup(tones, W, H)
+    const art = new Art(W, H)
+    tones.forEach((t, i) => { if (t >= 0 && dissolve(i % W, Math.floor(i / W), r.tail.alpha)) art.cells[i] = toneColor(skin, t) })
+    const at = this.toScreen(r, M, v, root.x, root.y)
+    this.hook.show(art, ax, ay, at.x, at.y, v)
+  }
+
+  private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
+    const f = r.f
+    const W = 132, H = 124, ax = 66, ay = 62
+    const art = new Art(W, H)
+    const pts = anchors(f.bodyPath)
+    let cx = 0, cy = 0
+    for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
+    const local = (x: number, y: number) => {
+      const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
+      return { x: cx + inv.a * dx + inv.c * dy, y: cy + inv.b * dx + inv.d * dy }
+    }
+    const toArt = (x: number, y: number) => { const p = apply(M, x - cx, y - cy); return { x: ax + p.x / unit, y: ay + p.y / unit } }
+
+    const arcs = (side: 'front' | 'back') => {
+      for (const a of f.arcs) for (const part of a[side].split('M').slice(1)) {
+        const n = numbers(part), line: Pt[] = []
+        for (let i = 0; i + 1 < n.length; i += 2) line.push(toArt(n[i]!, n[i + 1]!))
+        const cells = pixelLine(line), thick = Math.max(1, Math.round(a.width / unit))
+        cells.forEach(([x, y], i) => {
+          if (!dissolve(x, y, a.opacity)) return
+          const color = [skin.ramp[2]!, skin.ramp[4]!, skin.rim][Math.min(2, Math.floor(i / cells.length * 3))]!
+          for (let j = 0; j < thick; j++) for (let k = 0; k < thick; k++) art.set(x + j - (thick >> 1), y + k - (thick >> 1), color)
+        })
+      }
+    }
+    /** Dots are lit as small spheres by the same light. */
+    const sphere = (ux: number, uy: number, ur: number, alpha: number, paint: Skin) => {
+      // Whole pixel diameters on a matching center give clean discs with no stray pixel.
+      const raw = toArt(ux, uy), size = Math.max(1, Math.round(ur * 2 / unit)), rad = size / 2
+      const seat = (n: number) => size % 2 ? Math.floor(n) + .5 : Math.round(n)
+      const c = { x: seat(raw.x), y: seat(raw.y) }
+      for (let y = Math.floor(c.y - rad); y <= c.y + rad; y++) for (let x = Math.floor(c.x - rad); x <= c.x + rad; x++) {
+        const nx = (x + .5 - c.x) / rad, ny = (y + .5 - c.y) / rad, q = 1 - nx * nx - ny * ny
+        if (q <= 0 || !dissolve(x, y, alpha)) continue
+        art.set(x, y, toneColor(paint, rad < 2 ? 3 : tone([nx, ny, Math.sqrt(q)], 0, rad > 3)))
+      }
+    }
+    const drop = (d: BotFrame['dots'][number]) => {
+      if (typeof Path2D === 'undefined' || !this.ground.ctx) return
+      const shape = new Path2D(d.d!), a = -(d.rot ?? 0) * Math.PI / 180, c = toArt(d.x, d.y), span = Math.ceil(45 / unit)
+      for (let y = Math.floor(c.y) - span; y < c.y + span; y++) for (let x = Math.floor(c.x) - span; x < c.x + span; x++) {
+        const p = local(x, y), dx = (p.x - d.x) / 100, dy = (p.y - d.y) / 100
+        const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a)
+        if (dissolve(x, y, d.opacity) && this.ground.ctx.isPointInPath(shape, lx, ly)) art.set(x, y, skin.ramp[lx + ly < 0 ? 4 : 2]!)
+      }
+    }
+    const dots = () => { for (const d of f.dots) if (d.d) drop(d); else sphere(d.x, d.y, d.r, d.opacity, skin) }
+
+    arcs('back')
+    if (f.dotsBehind) dots()
+
+    // Body: bloub's live outline, inflated into a volume so every pixel has a surface direction.
+    const basis = headBasis(f.pose3d.yaw, f.pose3d.pitch, f.pose3d.roll)
+    const STEPS = 128, radii = new Float32Array(STEPS)
+    let mean = 0, least = Infinity
+    if (pts.length > 2) {
+      const polar = pts.map(p => ({ a: Math.atan2(p.y - cy, p.x - cx), r: Math.hypot(p.x - cx, p.y - cy) })).sort((p, q) => p.a - q.a)
+      const first = polar[0]!, last = polar.at(-1)!, turn = Math.PI * 2
+      const ring = [{ a: last.a - turn, r: last.r }, ...polar, { a: first.a + turn, r: first.r }]
+      for (let i = 0, j = 0; i < STEPS; i++) {
+        const a = -Math.PI + i / STEPS * turn
+        while (j < ring.length - 2 && ring[j + 1]!.a < a) j++
+        const p = ring[j]!, q = ring[j + 1]!
+        const value = p.r + (q.r - p.r) * clamp((a - p.a) / (q.a - p.a || 1))
+        radii[i] = value
+        mean += value / STEPS
+        least = Math.min(least, value)
+      }
+    }
+    const radius = (x: number, y: number) => {
+      const t = (Math.atan2(y, x) / (Math.PI * 2) + .5) * STEPS, i = Math.floor(t)
+      const a = radii[i % STEPS]!, b = radii[(i + 1) % STEPS]!
+      return a + (b - a) * (t - i)
+    }
+    const rho = (x: number, y: number) => (x * x + y * y) / (radius(x, y) ** 2 || 1)
+    const depth = Math.min(mean, least * 1.25)
+    const tones = new Int16Array(W * H).fill(-1), cheeks = new Uint8Array(W * H)
+    const hasFace = f.eyes.some(eye => eye.alpha > .4)
+    if (f.bodyAlpha > .02 && mean > 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const p = local(x, y), X = p.x - cx, Y = p.y - cy, q = rho(X, Y)
+      if (q >= 1 || (f.notch && Math.hypot(p.x - f.notch.x, p.y - f.notch.y) < f.notch.r)) continue
+      const z = Math.sqrt(1 - q), h = 1.5
+      const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h), slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
+      const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
+      const i = y * W + x
+      tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40)
+      if (!hasFace) continue
+      // Cheeks live on the head's sphere, so they turn, foreshorten and stretch with it.
+      const R = radius(X, Y), d: V3 = [X / R, Y / R, z]
+      if (dot(d, basis.f) <= 0) continue
+      const a = dot(d, basis.right), b = dot(d, basis.down)
+      for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < this.face.blush.x - .04 && this.face.blush.x > .4) cheeks[i] = 1
+    }
+    cleanup(tones, W, H)
+    const body = new Uint8Array(W * H)
+    tones.forEach((t, i) => {
+      if (t < 0 || !dissolve(i % W, Math.floor(i / W), f.bodyAlpha)) return
+      body[i] = 1
+      art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
+    })
+    const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
+
+    if (hasFace) {
+      this.drawEyes(art, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
+      this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, toArt, onBody, skin)
+    }
+    if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
+    if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
+    if (!f.dotsBehind) dots()
+    arcs('front')
+    this.headAt = this.toScreen(r, M, v, cx, cy)
+    this.head.show(art, ax, ay, this.headAt.x, this.headAt.y, v)
+  }
+
+  private drawCheck(art: Art, amount: number, unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean) {
+    const path = [{ x: -42, y: 4 }, { x: -12, y: 34 }, { x: 46, y: -28 }]
+    const long = [Math.hypot(30, 30), Math.hypot(58, 62)], total = long[0]! + long[1]!, rad = 11 / unit
+    for (let s = 0; s <= 48; s++) {
+      const l = s / 48 * Math.min(1, amount) * total, k = l > long[0]! ? 1 : 0
+      const t = k ? (l - long[0]!) / long[1]! : l / long[0]!, a = path[k]!, b = path[k + 1]!
+      const p = toArt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+      for (let y = Math.floor(p.y - rad); y <= p.y + rad; y++) for (let x = Math.floor(p.x - rad); x <= p.x + rad; x++)
+        if (Math.hypot(x + .5 - p.x, y + .5 - p.y) <= rad && onBody(x, y)) art.set(x, y, '#fffdf0')
+    }
+  }
+
+  private drawEyes(art: Art, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
+    onBody: (x: number, y: number) => boolean, skin: Skin, lid: number) {
+    const happy = this.face.arch.x > .4
+    for (const eye of f.eyes) {
+      if (eye.alpha < .4) continue
+      const { hw, hh } = eyeSize(numbers(eye.d))
+      const [a, b, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
+      // Full eye to art transform. Only the center snaps, so eyes stay symmetric and never shimmer.
+      const open = Math.max(.02, 1 - lid)
+      let A = M.a * a + M.c * b, B = M.b * a + M.d * b, C = M.a * c + M.c * g, D = M.b * c + M.d * g
+      // A few degrees of lean only makes a ragged edge, so small leans stand upright and real ones keep their angle.
+      const lean = Math.atan2(-C, D), fix = -lean * (1 - smooth(.27, .5, Math.abs(lean)))
+      const fc = Math.cos(fix), fs = Math.sin(fix)
+      ;[A, B, C, D] = [A * fc - B * fs, A * fs + B * fc, C * fc - D * fs, C * fs + D * fc]
+      const det = A * D - B * C || 1e-6
+      const raw = toArt(ex, ey)
+      const x0 = Math.round(raw.x * 2) / 2, y0 = Math.round(raw.y * 2) / 2
+      const half = Math.hypot(hw * B, hh * D) / unit * open
+      const halfWide = Math.hypot(hw * A, hh * C) / unit
+      if (half < 1.45) {
+        // Closed: one drawn lash, bowed up when happy and down when resting.
+        const w = Math.max(2.4, halfWide * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(B / (A || 1e-6), -.6, .6)
+        const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: x0 + t * w, y: y0 + t * w * slope + bow * (.5 - t * t) } })
+        for (const [x, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) if (onBody(x, y + row)) art.set(x, y + row, skin.eye)
+        continue
+      }
+      const cells: [number, number][] = [], taken = new Set<number>()
+      const key = (x: number, y: number) => y * art.w + x
+      const spanX = Math.ceil(hw * Math.abs(A) / unit + hh * Math.abs(C) / unit) + 1
+      const spanY = Math.ceil((hw * Math.abs(B) + hh * Math.abs(D)) / unit) + 1
+      const rr = Math.min(hw, hh)
+      for (let y = Math.floor(y0) - spanY; y <= y0 + spanY; y++) for (let x = Math.floor(x0) - spanX; x <= x0 + spanX; x++) {
+        const dx = (x + .5 - x0) * unit, dy = (y + .5 - y0) * unit / open
+        const lx = (D * dx - C * dy) / det, ly = (-B * dx + A * dy) / det
+        const qx = Math.max(0, Math.abs(lx) - (hw - rr)), qy = Math.max(0, Math.abs(ly) - (hh - rr))
+        if (qx * qx + qy * qy <= rr * rr && onBody(x, y)) { cells.push([x, y]); taken.add(key(x, y)) }
+      }
+      if (!cells.length) continue
+      const inside = (x: number, y: number) => taken.has(key(x, y))
+      const top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
+      const left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
+      const tall = low - top + 1, wide = right - left + 1
+      for (const [x, y] of cells) art.set(x, y, skin.eye)
+      if (tall >= 6 && wide >= 4) {
+        const glow = Math.max(1, Math.round(tall * .24))
+        for (const [x, y] of cells) if (y < low && y >= low - glow && inside(x - 1, y) && inside(x + 1, y)) art.set(x, y, skin.iris)
+      }
+      if (tall < 5 || wide < 3) continue
+      // The main glint faces the key light, so it stays upper left whichever way Sema looks.
+      const size = tall >= 7 && wide >= 5 ? 2 : 1
+      const row = cells.filter(p => p[1] === top + 1).map(p => p[0])
+      const gx = (row.length ? Math.min(...row) : left) + (wide >= 4 ? 1 : 0)
+      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (inside(gx + i, top + 1 + j)) art.set(gx + i, top + 1 + j, skin.glint)
+      const foot = cells.filter(p => p[1] === low - 2).map(p => p[0])
+      if (size > 1 && foot.length) art.set(Math.max(...foot) - 1, low - 2, skin.glint)
+    }
+  }
+
+  private drawMouth(art: Art, b: ReturnType<typeof headBasis>, off: Pt, radius: (x: number, y: number) => number,
+    toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin) {
+    const m = this.face
+    const w = clamp(m.width.x, .04, .5), open = Math.max(0, m.open.x)
+    // One size for the whole mouth, so an uneven silhouette never warps the smile.
+    const R = radius(b.f[0] * .93 + b.down[0] * .366, b.f[1] * .93 + b.down[1] * .366)
+    /** Wraps a mouth point around the head, then through the live squash and stretch. */
+    const wrap = (u: number, t: number) => {
+      const x = u + m.dragX.x, y = m.drop.x + t + m.dragY.x
+      const cu = Math.cos(x) * Math.cos(y), su = Math.sin(x) * Math.cos(y), st = Math.sin(y)
+      const on = (i: 0 | 1 | 2) => b.f[i] * cu + b.right[i] * su + b.down[i] * st
+      const dx = on(0), dy = on(1)
+      return { ...toArt(dx * R + off.x, dy * R + off.y), z: on(2) }
+    }
+    const N = 20
+    const upper: ReturnType<typeof wrap>[] = [], lower: typeof upper = [], mid: typeof upper = []
+    for (let i = 0; i <= N; i++) {
+      const t = i / N * 2 - 1, dome = 1 - t * t
+      const line = m.curve.x * (dome - .5) + m.skew.x * t
+      const fat = open * Math.sqrt(Math.max(0, dome)), lift = m.curve.x > .03 ? .1 : .5
+      upper.push(wrap(w * t, line - fat * lift))
+      lower.push(wrap(w * t, line + fat * (1 - lift)))
+      mid.push(wrap(w * t, line))
+    }
+    if (mid[N / 2]!.z < .12) return
+    const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
+    if (gap < 2.2) {
+      for (const [x, y] of pixelLine(mid.filter(p => p.z > .08))) if (onBody(x, y)) art.set(x, y, skin.mouth)
+      return
+    }
+    const ring = [...upper, ...lower.reverse()]
+    const hit = (px: number, py: number) => {
+      let inside = false
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const p = ring[i]!, q = ring[j]!
+        if (p.y > py !== q.y > py && px < (q.x - p.x) * (py - p.y) / (q.y - p.y) + p.x) inside = !inside
+      }
+      return inside
+    }
+    const xs = ring.map(p => p.x), ys = ring.map(p => p.y)
+    const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys))
+    const cells = new Map<number, [number, number]>()
+    const add = (x: number, y: number) => { if (onBody(x, y)) cells.set(y * art.w + x, [x, y]) }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hit(x + .5, y + .5)) add(x, y)
+    const has = (x: number, y: number) => cells.has(y * art.w + x)
+    const tx = (x0 + x1) / 2, deepest = Math.max(...ys)
+    for (const [x, y] of cells.values()) {
+      const edge = !has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1)
+      const bite = !edge && m.teeth.x > .5
+      const tongue = !edge && gap > 3.6 && ((x + .5 - tx) / ((x1 - x0) * .36)) ** 2 + ((y + .5 - deepest) / (gap * .6)) ** 2 < 1
+      art.set(x, y, edge ? skin.mouth : bite ? '#fffaf0' : tongue ? skin.tongue : skin.inside)
+    }
+  }
+
+  private drawGround(r: RigFrame, v: View, dark: boolean) {
+    const art = new Art(72, 11)
+    const low = Math.max(...this.balls.map(b => b.y + b.r))
+    const lift = clamp((272 - low - r.headY) / 120)
+    const unit = v.px / v.scale
+    const rx = (78 - lift * 30) * clamp(r.tail.alpha + .3 * r.f.bodyAlpha) / unit, ry = Math.max(1, (11 - lift * 4) / unit)
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 72; x++) {
+      const q = ((x + .5 - 36) / Math.max(1, rx)) ** 2 + ((y + .5 - 5.5) / ry) ** 2
+      if (q < 1) art.set(x, y, dark ? (q < .42 ? '#161a2a' : '#1e2335') : (q < .42 ? '#c6bfd8' : '#dad4e4'))
+    }
+    this.lean.step(r.headX, r.dt)
+    this.ground.show(art, 36, 5.5, v.ox + (this.lean.x + 8) * v.scale, v.oy + 290 * v.scale, v)
+  }
+}
