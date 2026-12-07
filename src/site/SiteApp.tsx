@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
-import { useAccount } from '../core/account'
-import { useAuthActions } from '../core/clerkAuth'
-import {
-  fetchCommunityCatalog,
-  getInitialCommunityCatalog,
-  type CommunityCatalogState,
-} from '../core/community'
-import { HostSlotsProvider, useHostSlots } from '../core/hostSlots'
-import { savePrefs, type SyntaxPrefs } from '../mpm2d/storage'
-import { CourseStageHost } from '../stages/CourseStageHost'
+import type { SiteAccount } from './account'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import type { SiteSearchContext } from './components/SearchField'
+import { recordCourseProgressOpened, useSiteCourses } from './courses'
 import {
   DEFAULT_SETTINGS_ORIGIN,
   defaultResolveCourseName,
@@ -21,21 +13,12 @@ import {
   type SettingsOrigin,
 } from './frame/routeState'
 import { SiteFrame } from './frame/SiteFrame'
-import { resolveCatalogCourseTitle } from './home/homeData'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
-import { recordCourseOpened, useLibraryCourses } from './library/libraryData'
+import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
+import { CourseRemakePage } from './pages/CourseRemakePage'
 import { NotHerePage, ProfilePlaceholder } from './pages/Placeholders'
-import { AddPage } from './settings/AddPage'
-import { ExtensionsPage } from './settings/ExtensionsPage'
-import { SettingsPage } from './settings/SettingsPage'
-import {
-  DEFAULT_COLOR_MODE,
-  DEFAULT_SETTINGS_PATCH,
-  DEFAULT_SOUND_ON,
-  loadSitePrefs,
-} from './settings/settingsModel'
 import {
   downloadSyntaxBackup,
   recordRecentSearch,
@@ -43,6 +26,19 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import type { SiteNoticeData } from './search/SearchNotice'
+import { AddPage } from './settings/AddPage'
+import { ExtensionsPage } from './settings/ExtensionsPage'
+import { SettingsPage } from './settings/SettingsPage'
+import {
+  DEFAULT_COLOR_MODE,
+  DEFAULT_SITE_PREFS,
+  DEFAULT_SOUND_ON,
+  loadSitePrefs,
+  readSoundPreference,
+  saveSitePrefs,
+  writeSoundPreference,
+  type SitePrefs,
+} from './settings/settingsModel'
 import { useColorMode } from './theme/colorMode'
 import { WelcomePage } from './welcome/WelcomePage'
 import {
@@ -58,24 +54,7 @@ export interface SiteAppProps {
   homeFixture?: HomeStateFixture
   catalogStatusOverride?: SearchCatalogStatus
   isOfflineOverride?: boolean
-}
-
-const SOUND_STORAGE_KEY = 'mpm2d-brilliant-sound-v1'
-
-function readSoundPreference(): boolean {
-  try {
-    return localStorage.getItem(SOUND_STORAGE_KEY) !== 'false'
-  } catch {
-    return true
-  }
-}
-
-function writeSoundPreference(next: boolean): void {
-  try {
-    localStorage.setItem(SOUND_STORAGE_KEY, next ? 'true' : 'false')
-  } catch {
-    // ignore storage errors
-  }
+  samplesOverride?: boolean
 }
 
 function SiteAppInner({
@@ -84,19 +63,23 @@ function SiteAppInner({
   homeFixture,
   catalogStatusOverride,
   isOfflineOverride,
+  samplesOverride,
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const account = useAccount()
-  const auth = useAuthActions()
-  const { isFullscreenLesson } = useHostSlots()
+  const account: SiteAccount | null = null
   const { preference: colorMode, resolved: resolvedTheme, setPreference: setColorMode } =
     useColorMode()
-  const { courses: installedCourses } = useLibraryCourses()
+  const { courses: siteCourses, allKnown: allKnownCourses, refresh: refreshCourses } =
+    useSiteCourses({ samples: samplesOverride })
 
-  const [prefs, setPrefs] = useState<SyntaxPrefs>(loadSitePrefs)
+  const installedCourses = useMemo(
+    () => siteCourses.map(siteCourseToLibraryCourse),
+    [siteCourses],
+  )
+
+  const [prefs, setPrefs] = useState<SitePrefs>(loadSitePrefs)
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
-  const [catalog, setCatalog] = useState<CommunityCatalogState>(getInitialCommunityCatalog)
   const [searchValue, setSearchValue] = useState('')
   const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
   const [librarySearchAction, setLibrarySearchAction] = useState<{
@@ -109,7 +92,6 @@ function SiteAppInner({
   const [browserOffline, setBrowserOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
   )
-  const catalogAbortRef = useRef<AbortController | null>(null)
   const noticeSeqRef = useRef(0)
 
   const channel = channelOverride ?? getChannel()
@@ -131,7 +113,7 @@ function SiteAppInner({
   }, [])
 
   useEffect(() => {
-    savePrefs(prefs)
+    saveSitePrefs(prefs)
   }, [prefs])
 
   useEffect(() => {
@@ -141,27 +123,9 @@ function SiteAppInner({
     }
   }, [installedCourses.length, hasEverHadCourse])
 
-  useEffect(() => {
-    const ac = new AbortController()
-    catalogAbortRef.current = ac
-    void fetchCommunityCatalog(ac.signal).then(res => {
-      if (!ac.signal.aborted && res) {
-        setCatalog(res)
-      }
-    })
-    return () => ac.abort()
-  }, [])
-
-  // Translate legacy #lesson=<id> hashes and normalize hash-embedded query strings (e.g. #/library?show=...)
+  // Normalize hash-embedded query strings (for example #/library?show=...)
   useEffect(() => {
     const checkHashRoutes = () => {
-      const match = window.location.hash.match(/^#\/?lesson[=/]([a-z0-9-]+)$/i)
-      if (match) {
-        setLocation(`/course/mpm2d-analytic-geometry/lesson/${encodeURIComponent(match[1]!)}`, {
-          replace: true,
-        })
-        return
-      }
       const rawHash = window.location.hash.replace(/^#\/?/, '')
       const qIdx = rawHash.indexOf('?')
       if (qIdx >= 0) {
@@ -177,10 +141,10 @@ function SiteAppInner({
 
   const resolveCourseName = useCallback(
     (courseId: string) => {
-      const fromCatalog = catalog.items.find(item => item.id === courseId)?.name
-      return fromCatalog ?? resolveCatalogCourseTitle(courseId) ?? defaultResolveCourseName(courseId)
+      const matched = allKnownCourses.find(item => item.id === courseId)
+      return matched?.name ?? defaultResolveCourseName(courseId)
     },
-    [catalog.items],
+    [allKnownCourses],
   )
 
   const route = useMemo(
@@ -190,13 +154,13 @@ function SiteAppInner({
 
   const searchIndex = useSearchIndex({
     installedCourses,
-    catalog,
     catalogStatus: catalogStatusOverride ?? 'ready',
     isOffline,
     soundOn,
     colorMode,
     resolvedTheme,
     isSignedIn: Boolean(account),
+    samplesOverride,
   })
 
   const installedCoursesRef = useRef(installedCourses)
@@ -210,7 +174,7 @@ function SiteAppInner({
     if (lastRecordedRouteRef.current === route.cleanPath) return
     lastRecordedRouteRef.current = route.cleanPath
     if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
-      recordCourseOpened(route.courseId)
+      recordCourseProgressOpened(route.courseId, route.lessonId ?? undefined)
       const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
       if (route.area === 'lesson' && route.lessonId) {
         const matchedLesson = lessonsRef.current.find(
@@ -296,6 +260,10 @@ function SiteAppInner({
     setSoundOn(next)
   }, [])
 
+  const handleOpenSignIn = useCallback(() => {
+    navigate('/profile')
+  }, [navigate])
+
   const handleSearchSettingAction = useCallback(
     (action: SearchSettingAction) => {
       if (action === 'toggle-sound') {
@@ -336,11 +304,10 @@ function SiteAppInner({
         return
       }
       if (action === 'sign-in') {
-        auth.openSignIn()
+        handleOpenSignIn()
         return
       }
       if (action === 'sign-out') {
-        void auth.signOut()
         pushNotice('Signed out')
         return
       }
@@ -350,7 +317,7 @@ function SiteAppInner({
         }
       }
     },
-    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, auth],
+    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleOpenSignIn],
   )
 
   const searchContext = useMemo<SiteSearchContext>(
@@ -372,28 +339,17 @@ function SiteAppInner({
     setLibrarySearchAction(prev => ({ kind, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
 
-  const patchPrefs = useCallback((patch: Partial<SyntaxPrefs>) => {
-    setPrefs(prev => ({ ...prev, ...patch, drawMode: false }))
+  const patchPrefs = useCallback((patch: Partial<SitePrefs>) => {
+    setPrefs(prev => ({ ...prev, ...patch }))
   }, [])
 
   const resetAllSettings = useCallback(() => {
     setColorMode(DEFAULT_COLOR_MODE)
     updateSound(DEFAULT_SOUND_ON)
-    setPrefs(prev => ({ ...prev, ...DEFAULT_SETTINGS_PATCH, drawMode: false }))
+    setPrefs({ ...DEFAULT_SITE_PREFS })
   }, [setColorMode, updateSound])
 
-  const retryCatalog = useCallback(() => {
-    catalogAbortRef.current?.abort()
-    const ac = new AbortController()
-    catalogAbortRef.current = ac
-    void fetchCommunityCatalog(ac.signal).then(res => {
-      if (!ac.signal.aborted && res) {
-        setCatalog(res)
-      }
-    })
-  }, [])
-
-  const firstName = account?.displayName?.trim().split(/\s+/)[0] || null
+  const firstName = null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
   const resolvedHomeFixture = useMemo(() => {
     if (homeFixture) return homeFixture
@@ -407,6 +363,8 @@ function SiteAppInner({
     courseCount: installedCourses.length,
     hasEverHadCourse,
   })
+  const showWelcomeAtRoot =
+    !resolvedHomeFixture && rootScreen === 'welcome' && allKnownCourses.length > 0
   const seenAgainFromSettings = useMemo(() => {
     const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
     return new URLSearchParams(clean).get('from') === 'settings'
@@ -416,7 +374,7 @@ function SiteAppInner({
     <SiteFrame
       route={route}
       settingsOrigin={settingsOrigin}
-      isFullscreenLesson={isFullscreenLesson}
+      isFullscreenLesson={false}
       searchValue={searchValue}
       onSearchChange={setSearchValue}
       onNavigate={navigate}
@@ -432,20 +390,21 @@ function SiteAppInner({
     >
       <Switch>
         <Route path="/">
-          {!resolvedHomeFixture && rootScreen === 'welcome' ? (
+          {showWelcomeAtRoot ? (
             <WelcomePage
               onNavigate={navigate}
-              onOpenSignIn={() => auth.openSignIn()}
+              onOpenSignIn={handleOpenSignIn}
               isSignedIn={Boolean(account)}
               isOfflineOverride={isOfflineOverride}
+              samplesOverride={samplesOverride}
             />
           ) : (
             <HomePage
               firstName={firstName}
               signedIn={Boolean(account)}
-              catalogPackages={catalog.items}
               onNavigate={navigate}
               fixture={resolvedHomeFixture}
+              samplesOverride={samplesOverride}
             />
           )}
         </Route>
@@ -453,10 +412,11 @@ function SiteAppInner({
         <Route path="/welcome">
           <WelcomePage
             onNavigate={navigate}
-            onOpenSignIn={() => auth.openSignIn()}
+            onOpenSignIn={handleOpenSignIn}
             isSignedIn={Boolean(account)}
             isOfflineOverride={isOfflineOverride}
             seenAgainFromSettings={seenAgainFromSettings}
+            samplesOverride={samplesOverride}
           />
         </Route>
 
@@ -467,6 +427,7 @@ function SiteAppInner({
             onNavigate={navigate}
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
+            samplesOverride={samplesOverride}
           />
         </Route>
 
@@ -490,7 +451,6 @@ function SiteAppInner({
         <Route path="/settings/extensions">
           <ExtensionsPage
             onNavigate={navigate}
-            catalogItems={catalog.items}
             onNotice={msg => pushNotice(msg)}
           />
         </Route>
@@ -499,12 +459,12 @@ function SiteAppInner({
           <AddPage
             searchValue={searchValue}
             onSearchChange={setSearchValue}
-            catalogItems={catalog.items}
             catalogStatus={catalogStatusOverride ?? 'ready'}
             isOffline={isOffline}
-            onRetryCatalog={retryCatalog}
+            onRetryCatalog={refreshCourses}
             onNavigate={navigate}
             onNotice={msg => pushNotice(msg)}
+            samplesOverride={samplesOverride}
           />
         </Route>
 
@@ -513,28 +473,14 @@ function SiteAppInner({
             if (!route.courseId) {
               return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
             }
-            const courseId = route.courseId
+            const matchedCourse =
+              allKnownCourses.find(item => item.id === route.courseId) ?? null
             return (
-              <CourseStageHost
-                courseId={courseId}
+              <CourseRemakePage
+                courseId={route.courseId}
                 lessonId={route.lessonId}
-                catalogPackages={catalog.items}
-                theme={resolvedTheme}
-                soundOn={soundOn}
-                prefs={prefs}
-                onPatchPrefs={patchPrefs}
-                onBackToLibrary={() => navigate('/library')}
-                onLessonRouteChange={nextLesson =>
-                  navigate(
-                    nextLesson
-                      ? `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(nextLesson)}`
-                      : `/course/${encodeURIComponent(courseId)}`,
-                  )
-                }
-                onProgressChanged={() => {
-                  window.dispatchEvent(new CustomEvent('syntax:mpm2d-progress-changed'))
-                }}
-                onRequireSignIn={() => auth.openSignIn()}
+                course={matchedCourse}
+                onNavigate={navigate}
               />
             )
           }}
@@ -555,18 +501,18 @@ export function SiteApp({
   homeFixture,
   catalogStatusOverride,
   isOfflineOverride,
+  samplesOverride,
 }: SiteAppProps) {
   return (
     <Router hook={routerHook}>
-      <HostSlotsProvider>
-        <SiteAppInner
-          channelOverride={channelOverride}
-          startedWithoutExtensions={startedWithoutExtensions}
-          homeFixture={homeFixture}
-          catalogStatusOverride={catalogStatusOverride}
-          isOfflineOverride={isOfflineOverride}
-        />
-      </HostSlotsProvider>
+      <SiteAppInner
+        channelOverride={channelOverride}
+        startedWithoutExtensions={startedWithoutExtensions}
+        homeFixture={homeFixture}
+        catalogStatusOverride={catalogStatusOverride}
+        isOfflineOverride={isOfflineOverride}
+        samplesOverride={samplesOverride}
+      />
     </Router>
   )
 }

@@ -39,8 +39,6 @@ function safeDecode(segment: string): string {
 }
 
 export function defaultResolveCourseName(courseId: string): string {
-  if (courseId === 'mpm2d-analytic-geometry') return 'Analytic Geometry'
-  if (courseId === 'thinking-in-code') return 'Thinking in Code'
   return courseId
     .split('-')
     .filter(Boolean)

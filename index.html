@@ -22,19 +22,12 @@
       ;(function () {
         try {
           var pref = localStorage.getItem('syntax.color-mode.v1')
-          var legacy = localStorage.getItem('mpm2d-brilliant-theme-v1')
           var theme =
             pref === 'dark' || pref === 'light'
               ? pref
-              : pref === 'system'
-                ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                  ? 'dark'
-                  : 'light'
-                : legacy === 'dark' || legacy === 'light'
-                  ? legacy
-                  : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                    ? 'dark'
-                    : 'light'
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
           document.documentElement.dataset.theme = theme
           document.documentElement.style.colorScheme = theme
           var meta = document.querySelector('meta[name="theme-color"]')

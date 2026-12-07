@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, FileUp, Link2, Wrench } from 'lucide-react'
-import { isSafeSvgIcon, type SyntaxPackageManifest } from '../../core/packages'
-import { useInstalledPackages, useRegistryStore } from '../../core/registry'
+import {
+  installSiteExtension,
+  useSiteCourses,
+  type ParsedExtensionDraft,
+} from '../courses'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote } from '../library/libraryModel'
@@ -16,7 +19,6 @@ import {
   type AddCatalogEntry,
 } from './addData'
 import { AddImportPanel, type AddImportMode } from './AddImportPanel'
-import { cleanExtensionName } from './extensionsData'
 import { SettingsStateBlock } from './SettingsStates'
 import { formatCountWithUnit } from './settingsModel'
 import './settings.css'
@@ -24,13 +26,13 @@ import './settings.css'
 export interface AddPageProps {
   searchValue: string
   onSearchChange: (next: string) => void
-  catalogItems: readonly SyntaxPackageManifest[]
   catalogStatus: SearchCatalogStatus
   isOffline: boolean
   onRetryCatalog: () => void
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
   entriesOverride?: AddCatalogEntry[]
+  samplesOverride?: boolean
 }
 
 type AddKindFilter = 'all' | 'course' | 'tool'
@@ -44,22 +46,37 @@ const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
 export function AddPage({
   searchValue,
   onSearchChange,
-  catalogItems,
   catalogStatus,
   isOffline,
   onRetryCatalog,
   onNavigate,
   onNotice,
   entriesOverride,
+  samplesOverride,
 }: AddPageProps) {
-  const records = useInstalledPackages()
-  const installPackage = useRegistryStore(s => s.installPackage)
+  const { courses: installedCourses, available: availableCourses, extensions, samplesEnabled } =
+    useSiteCourses({ samples: samplesOverride })
 
-  // Capture what was already installed when Add opened so newly added items keep
-  // their place on Add marked "Added" until Add is next opened (SITE.md section 3).
+  // Capture what was already in Library or Extensions when Add opened so newly added
+  // items keep their place marked "Added" until Add is next opened (SITE.md section 3).
   const initialInstalledIdsRef = useRef<Set<string> | null>(null)
   if (initialInstalledIdsRef.current === null) {
-    initialInstalledIdsRef.current = new Set(records.map(r => r.manifest.id))
+    initialInstalledIdsRef.current = new Set([
+      ...installedCourses.map(c => c.id),
+      ...extensions.map(e => e.id),
+    ])
+  }
+
+  // Keep a snapshot of the catalog entries present when Add opened so clicking Add
+  // does not immediately make the row vanish out from under the pointer.
+  const initialCatalogRef = useRef<AddCatalogEntry[] | null>(null)
+  const initialSamplesRef = useRef<boolean>(samplesEnabled)
+  if (initialCatalogRef.current === null || initialSamplesRef.current !== samplesEnabled) {
+    initialSamplesRef.current = samplesEnabled
+    initialCatalogRef.current = buildAddCatalogEntries(
+      availableCourses,
+      initialInstalledIdsRef.current,
+    )
   }
 
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
@@ -84,19 +101,19 @@ export function AddPage({
     if (effectiveOffline) {
       logWarn('add', 'add.offline', 'Add opened while offline. File import remains available.')
     } else if (effectiveStatus === 'failed') {
-      logWarn('add', 'add.catalog_failed', 'Could not reach the community catalogue.')
+      logWarn('add', 'add.catalog_failed', 'Could not reach the course list.')
     }
   }, [effectiveOffline, effectiveStatus])
 
   const installedNowSet = useMemo(
-    () => new Set(records.map(r => r.manifest.id)),
-    [records],
+    () => new Set([...installedCourses.map(c => c.id), ...extensions.map(e => e.id)]),
+    [installedCourses, extensions],
   )
 
   const allEntries = useMemo(() => {
     if (entriesOverride) return entriesOverride
-    return buildAddCatalogEntries(catalogItems, initialInstalledIdsRef.current ?? new Set())
-  }, [entriesOverride, catalogItems])
+    return initialCatalogRef.current ?? []
+  }, [entriesOverride, samplesEnabled])
 
   const hasCourses = useMemo(() => allEntries.some(e => e.kind === 'course'), [allEntries])
   const hasTools = useMemo(() => allEntries.some(e => e.kind === 'tool'), [allEntries])
@@ -111,20 +128,27 @@ export function AddPage({
 
   const isNarrowed = searchValue.trim().length > 0 || activeKindFilter !== 'all'
 
-  const handleInstallManifest = useCallback(
+  const handleInstallDraft = useCallback(
     (
-      manifest: SyntaxPackageManifest,
-      source: 'local-file' | 'community',
+      draft: ParsedExtensionDraft,
+      source: 'file' | 'link',
       startAfter: boolean,
     ): { ok: true } | { ok: false; error: string } => {
-      const result = installPackage(manifest, {
+      const result = installSiteExtension({
+        id: draft.id,
+        kind: draft.kind,
+        name: draft.name,
+        subject: draft.subject,
+        author: draft.author,
+        quietLine: draft.quietLine,
+        cover: draft.cover,
+        lessons: draft.lessons,
         source,
-        catalogPool: [...catalogItems],
-        skipSignInCheck: true,
+        isSample: false,
       })
       if (!result.ok) {
-        logWarn('add', 'add.install_failed', `Could not add ${manifest.name}.`, {
-          id: manifest.id,
+        logWarn('add', 'add.install_failed', `Could not add ${draft.name}.`, {
+          id: draft.id,
           error: result.error,
         })
         return {
@@ -133,36 +157,35 @@ export function AddPage({
         }
       }
 
-      if (manifest.kind === 'course') {
+      if (draft.kind === 'course') {
         markHasHadCourse()
       }
       setSessionAddedIds(prev => {
         const next = new Set(prev)
-        next.add(manifest.id)
+        next.add(result.record.id)
         return next
       })
 
-      const displayName = cleanExtensionName(manifest)
-      logInfo('add', 'add.item_added', `Added ${displayName}.`, {
-        id: manifest.id,
-        kind: manifest.kind,
+      logInfo('add', 'add.item_added', `Added ${draft.name}.`, {
+        id: result.record.id,
+        kind: draft.kind,
         source,
       })
-      onNotice?.(`${displayName} added`)
+      onNotice?.(`${draft.name} added`)
 
-      if (manifest.kind === 'course') {
+      if (draft.kind === 'course') {
         if (startAfter) {
-          onNavigate(`/course/${encodeURIComponent(manifest.id)}`)
-        } else if (source === 'local-file' || importMode !== null) {
-          onNavigate(`/library?added=${encodeURIComponent(manifest.id)}`)
+          onNavigate(`/course/${encodeURIComponent(result.record.id)}`)
+        } else {
+          onNavigate(`/library?added=${encodeURIComponent(result.record.id)}`)
         }
-      } else if (source === 'local-file' || importMode !== null) {
+      } else {
         onNavigate('/settings/extensions')
       }
 
       return { ok: true }
     },
-    [installPackage, catalogItems, onNotice, onNavigate, importMode],
+    [onNotice, onNavigate],
   )
 
   const handleAddEntry = (entry: AddCatalogEntry) => {
@@ -175,7 +198,35 @@ export function AddPage({
       }
       return
     }
-    handleInstallManifest(entry.manifest, 'community', false)
+
+    const result = installSiteExtension({
+      id: entry.id,
+      kind: entry.kind,
+      name: entry.name,
+      subject: entry.subject,
+      author: entry.author,
+      quietLine: entry.quietLine,
+      cover: entry.cover,
+      lessons: entry.lessons,
+      source: entry.isSample ? 'sample' : 'device',
+      isSample: entry.isSample,
+    })
+    if (!result.ok) return
+
+    if (entry.kind === 'course') {
+      markHasHadCourse()
+    }
+    setSessionAddedIds(prev => {
+      const next = new Set(prev)
+      next.add(entry.id)
+      return next
+    })
+    logInfo('add', 'add.item_added', `Added ${entry.name}.`, {
+      id: entry.id,
+      kind: entry.kind,
+      source: entry.isSample ? 'sample' : 'device',
+    })
+    onNotice?.(`${entry.name} added`)
   }
 
   const isLoading = !effectiveOffline && effectiveStatus === 'loading'
@@ -196,6 +247,8 @@ export function AddPage({
           unitSingular,
           unitPlural,
         )
+
+  const hasAnyInstalled = installedCourses.length > 0
 
   return (
     <section className="sx-set-page" data-testid="page-add">
@@ -288,14 +341,27 @@ export function AddPage({
           role="alert"
         />
       ) : allEntries.length === 0 ? (
-        <SettingsStateBlock
-          art="empty"
-          title="You already have every course in the list"
-          subtitle="You can still add a course from a file or a link."
-          primaryLabel="Open your Library"
-          onPrimary={() => onNavigate('/library')}
-          testId="add-state-all-added"
-        />
+        hasAnyInstalled ? (
+          <SettingsStateBlock
+            art="empty"
+            title="You already have every course in the list"
+            subtitle="You can still add a course from a file or a link."
+            primaryLabel="Open your Library"
+            onPrimary={() => onNavigate('/library')}
+            testId="add-state-all-added"
+          />
+        ) : (
+          <SettingsStateBlock
+            art="empty"
+            title="No courses in the list yet"
+            subtitle="You can still add a course from a file or a link."
+            primaryLabel="From a file"
+            onPrimary={() => setImportMode('file')}
+            secondaryLabel="From a link"
+            onSecondary={() => setImportMode('link')}
+            testId="add-state-empty"
+          />
+        )
       ) : filteredEntries.length === 0 ? (
         <SettingsStateBlock
           art="search"
@@ -317,10 +383,6 @@ export function AddPage({
         >
           {filteredEntries.map(entry => {
             const isAdded = sessionAddedIds.has(entry.id) || installedNowSet.has(entry.id)
-            const safeSvg =
-              entry.kind === 'tool' && isSafeSvgIcon(entry.manifest.iconSvg)
-                ? entry.manifest.iconSvg
-                : null
 
             return (
               <li
@@ -339,14 +401,7 @@ export function AddPage({
                       />
                     ) : (
                       <div className="sx-tool-icon-tile" aria-hidden="true">
-                        {safeSvg ? (
-                          <span
-                            className="sx-tool-icon-svg"
-                            dangerouslySetInnerHTML={{ __html: safeSvg }}
-                          />
-                        ) : (
-                          <Wrench size={20} strokeWidth={1.8} />
-                        )}
+                        <Wrench size={20} strokeWidth={1.8} />
                       </div>
                     )}
                   </div>
@@ -404,7 +459,7 @@ export function AddPage({
         mode={importMode}
         isOffline={effectiveOffline}
         onClose={() => setImportMode(null)}
-        onInstallManifest={handleInstallManifest}
+        onInstallDraft={handleInstallDraft}
       />
     </section>
   )

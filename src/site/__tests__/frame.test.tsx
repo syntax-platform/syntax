@@ -208,13 +208,14 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     expect(document.activeElement).toBe(searchInput)
   })
 
-  it('hides the frame and phone bottom bar on a lesson route', () => {
+  it('hides the frame and phone bottom bar on a lesson route and shows the quiet remake page', () => {
     const { hook } = memoryLocation({
-      path: '/course/mpm2d-analytic-geometry/lesson/u2-l1-slopes',
+      path: '/course/sample-curves-and-motion/lesson/cm-1',
     })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     expect(screen.getByTestId('site-frame-fullscreen')).toBeTruthy()
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
     expect(screen.queryByTestId('desktop-bar')).toBeNull()
     expect(screen.queryByTestId('phone-bottom-bar')).toBeNull()
   })
@@ -237,17 +238,17 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
 
     origin = nextSettingsOrigin(
       origin,
-      parseSiteRoute('/course/mpm2d-analytic-geometry/lesson/u2-l1-slopes'),
+      parseSiteRoute('/course/curves-in-motion/lesson/cm-1'),
     )
     expect(origin.label).toBe('Library')
 
     origin = nextSettingsOrigin(origin, parseSiteRoute('/settings'))
     expect(origin.label).toBe('Library')
 
-    origin = nextSettingsOrigin(origin, parseSiteRoute('/course/mpm2d-analytic-geometry'))
+    origin = nextSettingsOrigin(origin, parseSiteRoute('/course/curves-in-motion'))
     expect(origin).toEqual({
-      path: '/course/mpm2d-analytic-geometry',
-      label: 'Analytic Geometry',
+      path: '/course/curves-in-motion',
+      label: 'Curves In Motion',
       phoneTab: 'library',
     })
   })

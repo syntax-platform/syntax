@@ -1,20 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Wrench } from 'lucide-react'
-import { isSafeSvgIcon, type SyntaxPackageManifest } from '../../core/packages'
 import {
-  getDependentsOf,
-  useInstalledPackages,
-  useRegistryStore,
-  type InstalledPackageRecord,
-} from '../../core/registry'
+  removeSiteExtension,
+  setSiteExtensionEnabled,
+  useSiteCourses,
+  type SiteExtensionRecord,
+} from '../courses'
 import { CourseCover } from '../components/CourseCover'
 import { logInfo } from '../log'
 import { Slot } from '../slots/Slot'
 import {
   buildExtensionItems,
-  cleanExtensionName,
   readExtensionsPreviewMode,
-  repairExtensionInRegistry,
+  repairExtensionRecord,
   type ExtensionItemView,
 } from './extensionsData'
 import { ConfirmDialog, SettingsStateBlock } from './SettingsStates'
@@ -23,22 +21,18 @@ import './settings.css'
 
 export interface ExtensionsPageProps {
   onNavigate: (path: string) => void
-  catalogItems?: readonly SyntaxPackageManifest[]
   onNotice?: (message: string) => void
-  recordsOverride?: InstalledPackageRecord[]
+  recordsOverride?: SiteExtensionRecord[]
   brokenReasonById?: Record<string, string>
 }
 
 export function ExtensionsPage({
   onNavigate,
-  catalogItems = [],
   onNotice,
   recordsOverride,
   brokenReasonById,
 }: ExtensionsPageProps) {
-  const liveRecords = useInstalledPackages()
-  const setPackageEnabled = useRegistryStore(s => s.setPackageEnabled)
-  const uninstallPackage = useRegistryStore(s => s.uninstallPackage)
+  const { extensions: liveRecords } = useSiteCourses()
 
   const [pendingRemove, setPendingRemove] = useState<ExtensionItemView | null>(null)
   const [repairedOverrideIds, setRepairedOverrideIds] = useState<Set<string>>(() => new Set())
@@ -54,7 +48,7 @@ export function ExtensionsPage({
   const effectiveBrokenMap = useMemo(() => {
     const map: Record<string, string> = {}
     if (previewMode === 'broken' && records[0]) {
-      map[records[0].manifest.id] = "Stopped working on this device."
+      map[records[0].id] = 'Stopped working on this device.'
     }
     if (brokenReasonById) {
       Object.assign(map, brokenReasonById)
@@ -76,7 +70,7 @@ export function ExtensionsPage({
 
   const handleToggle = (item: ExtensionItemView) => {
     const nextEnabled = !item.record.enabled
-    setPackageEnabled(item.id, nextEnabled)
+    setSiteExtensionEnabled(item.id, nextEnabled)
     logInfo(
       'extensions',
       nextEnabled ? 'extensions.turned_on' : 'extensions.turned_off',
@@ -87,7 +81,7 @@ export function ExtensionsPage({
   }
 
   const handleRepair = (item: ExtensionItemView) => {
-    repairExtensionInRegistry(item, catalogItems)
+    repairExtensionRecord(item)
     setRepairedOverrideIds(prev => {
       const next = new Set(prev)
       next.add(item.id)
@@ -104,8 +98,8 @@ export function ExtensionsPage({
     if (!pendingRemove) return
     const target = pendingRemove
     setPendingRemove(null)
-    const res = uninstallPackage(target.id)
-    if (res.ok) {
+    const removed = removeSiteExtension(target.id)
+    if (removed) {
       logInfo('extensions', 'extensions.removed', `Removed ${target.name}.`, {
         id: target.id,
         kind: target.kind,
@@ -119,10 +113,7 @@ export function ExtensionsPage({
     if (pendingRemove.kind === 'course') {
       return 'Removing keeps your progress. You can add it again later.'
     }
-    const dependents = getDependentsOf(pendingRemove.id).map(r => cleanExtensionName(r.manifest))
-    const depSentence =
-      dependents.length > 0 ? ` Used by ${dependents.join(', ')}.` : ''
-    return `Removing takes this tool off this device. You can add it again later.${depSentence}`
+    return 'Removing takes this tool off this device. You can add it again later.'
   }, [pendingRemove])
 
   const renderRow = (item: ExtensionItemView) => {
@@ -133,11 +124,6 @@ export function ExtensionsPage({
       : isEnabled
         ? `${item.kindLabel}, ${item.authorLabel}`
         : `${item.kindLabel}, turned off`
-
-    const safeSvg =
-      item.kind === 'tool' && isSafeSvgIcon(item.record.manifest.iconSvg)
-        ? item.record.manifest.iconSvg
-        : null
 
     return (
       <li
@@ -160,14 +146,7 @@ export function ExtensionsPage({
                 className={`sx-tool-icon-tile${isEnabled ? '' : ' is-muted'}`}
                 aria-hidden="true"
               >
-                {safeSvg ? (
-                  <span
-                    className="sx-tool-icon-svg"
-                    dangerouslySetInnerHTML={{ __html: safeSvg }}
-                  />
-                ) : (
-                  <Wrench size={20} strokeWidth={1.8} />
-                )}
+                <Wrench size={20} strokeWidth={1.8} />
               </div>
             )}
           </div>

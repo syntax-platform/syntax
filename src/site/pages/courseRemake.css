@@ -1,0 +1,130 @@
+.sx-remake-page {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+.sx-remake-fullscreen {
+  min-height: 100dvh;
+  justify-content: center;
+}
+
+.sx-remake-back-row {
+  display: flex;
+  align-items: center;
+}
+
+.sx-remake-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding: var(--sx-space-2) var(--sx-space-3);
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+}
+
+.sx-remake-back-link:hover {
+  background: var(--sx-tint-1);
+}
+
+.sx-remake-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sx-space-4);
+  padding: var(--sx-space-8) var(--sx-space-6);
+  border-radius: var(--sx-radius-lg);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+}
+
+.sx-remake-cover {
+  width: 168px;
+}
+
+.sx-remake-kicker {
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-remake-title {
+  font-size: var(--sx-text-display);
+  font-weight: 700;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-remake-quiet {
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+  max-width: 44ch;
+}
+
+.sx-remake-notice {
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink);
+  max-width: 44ch;
+  line-height: var(--sx-leading-body);
+}
+
+.sx-remake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sx-space-3);
+  margin-top: var(--sx-space-2);
+}
+
+.sx-remake-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+}
+
+.sx-remake-lessons-heading {
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-remake-lessons-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+}
+
+.sx-remake-lesson-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-3) var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+}
+
+.sx-remake-lesson-link:hover {
+  background: var(--sx-tint-1);
+}
+
+.sx-remake-lesson-num {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+  flex-shrink: 0;
+}

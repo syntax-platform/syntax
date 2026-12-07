@@ -51,6 +51,7 @@ export interface LibraryPageProps {
   statusOverride?: LibraryLoadStatus
   isOfflineOverride?: boolean
   loadingTimeoutMs?: number
+  samplesOverride?: boolean
 }
 
 const GRID_EASE = [0.22, 1, 0.36, 1] as const
@@ -89,12 +90,13 @@ export function LibraryPage({
   statusOverride,
   isOfflineOverride,
   loadingTimeoutMs = DEFAULT_LOADING_TIMEOUT_MS,
+  samplesOverride,
 }: LibraryPageProps) {
   const [, setLocation] = useLocation()
   const searchString = useSearch()
   const reducedMotion = usePrefersReducedMotion()
 
-  const liveData = useLibraryCourses()
+  const liveData = useLibraryCourses({ samples: samplesOverride })
   const courses = coursesOverride ?? liveData.courses
   const baseStatus: LibraryLoadStatus = statusOverride ?? liveData.status
 

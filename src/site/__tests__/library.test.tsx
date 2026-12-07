@@ -4,7 +4,7 @@ import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteApp } from '../SiteApp'
 import { clearSlots, registerSlot } from '../slots/registry'
-import { buildLibraryCoursesFromCatalog } from '../library/libraryData'
+import { buildLibraryCoursesFromSamples } from '../library/libraryData'
 import {
   LIBRARY_ORDER_STORAGE_KEY,
   type LibraryCourse,
@@ -99,7 +99,7 @@ describe('Library even card grid from 1 to 400 courses', () => {
   it('uses one consistent grid and card structure at 1, 3, 4, 5, 40, and 400 courses without buttons on cards', () => {
     for (const count of [1, 3, 4, 5, 40, 400]) {
       cleanup()
-      const courses = buildLibraryCoursesFromCatalog(count)
+      const courses = buildLibraryCoursesFromSamples(count)
       renderLibrary({ coursesOverride: courses })
 
       const grid = screen.getByTestId('library-grid')
@@ -130,7 +130,7 @@ describe('Library even card grid from 1 to 400 courses', () => {
 
 describe('Library strip narrowing, URL address sync, and word omission', () => {
   it('narrows the grid by state, writes the chosen word into the address, and restores on back/reload', async () => {
-    const courses = buildLibraryCoursesFromCatalog(12)
+    const courses = buildLibraryCoursesFromSamples(12)
     const { loc } = renderLibrary({ coursesOverride: courses }, '/library')
 
     const strip = screen.getByTestId('library-strip')
@@ -342,7 +342,7 @@ describe('Library strip overflow arrows and whole-word dimming', () => {
 
 describe('Library order menu keyboard accessibility and persistence', () => {
   it('opens by keyboard, navigates with arrows, cancels on Escape, and persists order', () => {
-    const courses = buildLibraryCoursesFromCatalog(8)
+    const courses = buildLibraryCoursesFromSamples(8)
     renderLibrary({ coursesOverride: courses })
 
     const trigger = screen.getByTestId('library-menu-trigger')
@@ -499,16 +499,16 @@ describe('Library section 7 states render exact words', () => {
 describe('Library in-place search, real navigation, and isolated slots', () => {
   it('narrows in place through the frame search field, ignores accents/case, and opens Course page', async () => {
     const { hook } = memoryLocation({ path: '/library' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     expect(searchInput.placeholder).toBe('Search your Library')
 
     // Typing filters in place without opening the global search popover
-    fireEvent.change(searchInput, { target: { value: 'gÉom' } })
+    fireEvent.change(searchInput, { target: { value: 'cÚrv' } })
     expect(screen.queryByTestId('search-results-panel')).toBeNull()
-    expect(screen.getByTestId('library-count').textContent).toBe('1 of 2 courses')
+    expect(screen.getByTestId('library-count').textContent).toBe('1 of 3 courses')
     expect(screen.getByTestId('library-search-all').textContent).toBe('Search all of Syntax')
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
@@ -518,14 +518,15 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     fireEvent.click(screen.getByTestId('library-search-all'))
     expect(screen.getAllByTestId('search-results-panel').length).toBeGreaterThan(0)
 
-    // Clicking the course card navigates to its real Course route
+    // Clicking the course card navigates to the quiet Course remake page
     fireEvent.click(screen.getByTestId('library-course-card'))
     expect(screen.queryByTestId('page-library')).toBeNull()
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
   })
 
   it('switches immediately with zero exit delay under reduced motion', () => {
     mockMatchMedia({ reducedMotion: true })
-    const courses = buildLibraryCoursesFromCatalog(12)
+    const courses = buildLibraryCoursesFromSamples(12)
     renderLibrary({ coursesOverride: courses })
 
     fireEvent.click(screen.getByRole('tab', { name: 'In progress' }))
@@ -569,7 +570,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
       Component: BrokenBadge,
     })
 
-    const courses = buildLibraryCoursesFromCatalog(6)
+    const courses = buildLibraryCoursesFromSamples(6)
     renderLibrary({ coursesOverride: courses })
 
     // Library grid and controls keep working

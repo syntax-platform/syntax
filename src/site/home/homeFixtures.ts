@@ -1,87 +1,43 @@
 import {
-  formatUtcDayKey,
-  parseLocalDayKey,
+  FIXED_PREVIEW_TODAY,
+  buildSampleActivityRecords,
   type LessonFinishRecord,
-} from '../../services/lessonActivity'
+} from '../courses'
 import type { HomeCourseItem } from './homeData'
 import type { HomeStateFixture } from './HomePage'
 
-export const FIXED_PREVIEW_TODAY = '2026-12-07'
+export { FIXED_PREVIEW_TODAY, buildSampleActivityRecords }
 
-const SAMPLE_ACTIVITY_COURSE_IDS = [
-  'mpm2d-analytic-geometry',
-  'thinking-in-code',
-  'winning-with-probability',
-] as const
-
-export function buildSampleActivityRecords(todayKey: string = FIXED_PREVIEW_TODAY): LessonFinishRecord[] {
-  const parsed = parseLocalDayKey(todayKey)
-  if (!parsed) return []
-  const dayMs = 86_400_000
-  const todayUtc = parsed.utcMs
-  const todayWeekday = new Date(todayUtc).getUTCDay()
-  const startUtc = todayUtc - (364 + todayWeekday) * dayMs
-  const totalDays = Math.round((todayUtc - startUtc) / dayMs)
-
-  const out: LessonFinishRecord[] = []
-  const pushCounts = (utcMs: number, counts: [number, number, number]) => {
-    const localDay = formatUtcDayKey(utcMs)
-    counts.forEach((count, courseIdx) => {
-      const courseId = SAMPLE_ACTIVITY_COURSE_IDS[courseIdx]!
-      for (let k = 1; k <= count; k += 1) {
-        out.push({ courseId, lessonId: `sample-${courseIdx}-${localDay}-${k}`, localDay })
-      }
-    })
-  }
-
-  for (let i = 0; i <= totalDays; i += 1) {
-    const utcMs = startUtc + i * dayMs
-    if (utcMs >= todayUtc - 2 * dayMs) continue
-    const raw = Math.sin(i * 113.23 + 43.8) * 2007
-    const fraction = raw - Math.floor(raw)
-    const odds = 0.39 + (0.24 * (Math.sin(i / 13) + 1)) / 2
-    if (fraction >= odds) continue
-    const counts: [number, number, number] = [0, 0, 0]
-    const primary = i % 3
-    counts[primary] = 1 + Math.floor(((odds - fraction) / odds) ** 2.1 * 6)
-    if (i % 5 === 0) counts[(i + 1) % 3] = 2
-    pushCounts(utcMs, counts)
-  }
-
-  pushCounts(todayUtc, [3, 2, 1])
-  pushCounts(todayUtc - dayMs, [2, 0, 1])
-  return out
-}
-
-export const SAMPLE_ACTIVITY_RECORDS: LessonFinishRecord[] = buildSampleActivityRecords(FIXED_PREVIEW_TODAY)
+export const SAMPLE_ACTIVITY_RECORDS: LessonFinishRecord[] =
+  buildSampleActivityRecords(FIXED_PREVIEW_TODAY)
 
 export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
   {
-    id: 'mpm2d-analytic-geometry',
-    name: 'Analytic Geometry',
+    id: 'sample-curves-and-motion',
+    name: 'Curves in Motion',
     hue: 'blue',
-    art: 'slope',
-    completedLessons: 4,
-    totalLessons: 16,
+    art: 'arc',
+    completedLessons: 3,
+    totalLessons: 8,
     hasOpenedLesson: true,
-    nextLessonId: 'u2-l5-right-tri',
-    nextLessonTitle: 'Right Triangles',
-    nextLessonNumber: 5,
+    nextLessonId: 'cm-4',
+    nextLessonTitle: 'Turning points',
+    nextLessonNumber: 4,
     lastOpenedAt: 3000,
     installedAt: 1000,
     inLibrary: true,
     needsConnection: false,
   },
   {
-    id: 'thinking-in-code',
-    name: 'Thinking in Code',
-    hue: 'violet',
-    art: 'path',
+    id: 'sample-patterns-in-sound',
+    name: 'Patterns in Sound',
+    hue: 'teal',
+    art: 'wave',
     completedLessons: 2,
-    totalLessons: 4,
+    totalLessons: 6,
     hasOpenedLesson: true,
-    nextLessonId: 'repetition-tappy-insight-ss-exp',
-    nextLessonTitle: 'Repeating Patterns',
+    nextLessonId: 'ps-3',
+    nextLessonTitle: 'Adding two waves',
     nextLessonNumber: 3,
     lastOpenedAt: 2000,
     installedAt: 900,
@@ -89,16 +45,16 @@ export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
     needsConnection: false,
   },
   {
-    id: 'winning-with-probability',
-    name: 'Probability and Chance',
+    id: 'sample-fair-games',
+    name: 'Fair Games',
     hue: 'amber',
     art: 'dice',
-    completedLessons: 3,
-    totalLessons: 10,
+    completedLessons: 2,
+    totalLessons: 6,
     hasOpenedLesson: true,
-    nextLessonId: 'lesson-4',
-    nextLessonTitle: 'Conditional Odds',
-    nextLessonNumber: 4,
+    nextLessonId: 'fg-3',
+    nextLessonTitle: 'Streaks and luck',
+    nextLessonNumber: 3,
     lastOpenedAt: 1500,
     installedAt: 800,
     inLibrary: true,
@@ -108,84 +64,52 @@ export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
 
 export const SAMPLE_TRY_NEXT_COURSES: HomeCourseItem[] = [
   {
-    id: 'linear-expressions-and-equations',
-    name: 'Linear Equations',
-    hue: 'sky',
-    art: 'slope',
-    completedLessons: 0,
-    totalLessons: 12,
-    hasOpenedLesson: false,
-    nextLessonId: 'lesson-1',
-    nextLessonTitle: 'Balancing Equations',
-    nextLessonNumber: 1,
-    lastOpenedAt: 0,
-    installedAt: 0,
-    inLibrary: false,
-    needsConnection: true,
-  },
-  {
-    id: 'geometry-fundamentals',
-    name: 'Geometry and Measurement',
-    hue: 'emerald',
-    art: 'angle',
-    completedLessons: 0,
-    totalLessons: 10,
-    hasOpenedLesson: false,
-    nextLessonId: 'lesson-1',
-    nextLessonTitle: 'Angles and Shapes',
-    nextLessonNumber: 1,
-    lastOpenedAt: 0,
-    installedAt: 0,
-    inLibrary: false,
-    needsConnection: true,
-  },
-  {
-    id: 'logic-deduction',
-    name: 'Logic',
-    hue: 'indigo',
+    id: 'sample-small-machines',
+    name: 'Small Machines',
+    hue: 'violet',
     art: 'gate',
     completedLessons: 0,
-    totalLessons: 8,
+    totalLessons: 5,
     hasOpenedLesson: false,
-    nextLessonId: 'lesson-1',
-    nextLessonTitle: 'True and False',
+    nextLessonId: 'sm-1',
+    nextLessonTitle: 'States and transitions',
     nextLessonNumber: 1,
     lastOpenedAt: 0,
     installedAt: 0,
     inLibrary: false,
-    needsConnection: true,
+    needsConnection: false,
   },
   {
-    id: 'digital-circuits',
-    name: 'Digital Circuits',
-    hue: 'teal',
+    id: 'sample-graphs-and-routes',
+    name: 'Graphs and Routes',
+    hue: 'emerald',
     art: 'tree',
     completedLessons: 0,
-    totalLessons: 9,
+    totalLessons: 7,
     hasOpenedLesson: false,
-    nextLessonId: 'lesson-1',
-    nextLessonTitle: 'Logic Gates',
+    nextLessonId: 'gr-1',
+    nextLessonTitle: 'Nodes and links',
     nextLessonNumber: 1,
     lastOpenedAt: 0,
     installedAt: 0,
     inLibrary: false,
-    needsConnection: true,
+    needsConnection: false,
   },
   {
-    id: 'calculus-nutshell',
-    name: 'Calculus',
-    hue: 'rose',
-    art: 'wave',
+    id: 'sample-light-and-lenses',
+    name: 'Light and Lenses',
+    hue: 'orange',
+    art: 'orbit',
     completedLessons: 0,
-    totalLessons: 12,
+    totalLessons: 6,
     hasOpenedLesson: false,
-    nextLessonId: 'lesson-1',
-    nextLessonTitle: 'Rates of Change',
+    nextLessonId: 'll-1',
+    nextLessonTitle: 'Shadows and rays',
     nextLessonNumber: 1,
     lastOpenedAt: 0,
     installedAt: 0,
     inLibrary: false,
-    needsConnection: true,
+    needsConnection: false,
   },
 ]
 
@@ -220,8 +144,8 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
           ...c,
           completedLessons: 0,
           hasOpenedLesson: true,
-          nextLessonId: 'u2-l1-slopes',
-          nextLessonTitle: 'Slopes and Lines',
+          nextLessonId: 'cm-1',
+          nextLessonTitle: 'Distance over time',
           nextLessonNumber: 1,
         })),
         tryNext: SAMPLE_TRY_NEXT_COURSES,

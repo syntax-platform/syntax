@@ -8,19 +8,20 @@ import {
   type MouseEvent,
 } from 'react'
 import { X } from 'lucide-react'
-import type { SyntaxPackageManifest } from '../../core/packages'
-import { useInstalledPackages } from '../../core/registry'
-import { CS_PROGRESS_EVENT } from '../../services/progress'
 import {
   HOME_RECENCY_EVENT,
+  SITE_COURSES_EVENT,
   consumeRecentFinishTransition,
+  getDefaultSampleActivityRecords,
   readHomeRecency,
-  recordCourseOpened,
+  readLocalLessonActivityRecords,
+  recordCourseProgressOpened,
   toLocalDayKey,
+  useSiteCourses,
   type LessonActivityReadResult,
   type LessonFinishRecord,
   type RecentFinishTransition,
-} from '../../services/lessonActivity'
+} from '../courses'
 import { CourseCover } from '../components/CourseCover'
 import { logError, logInfo, logWarn } from '../log'
 import { Slot } from '../slots/Slot'
@@ -56,10 +57,10 @@ export interface HomeStateFixture {
 export interface HomePageProps {
   firstName: string | null
   signedIn: boolean
-  catalogPackages: SyntaxPackageManifest[]
   onNavigate: (path: string) => void
   onOpenLesson?: (courseId: string, lessonId: string) => Promise<void> | void
   fixture?: HomeStateFixture
+  samplesOverride?: boolean
 }
 
 const DEFAULT_LOAD_TIMEOUT_MS = 8000
@@ -82,12 +83,14 @@ function handleSpaceActivate(
 export function HomePage({
   firstName,
   signedIn,
-  catalogPackages,
   onNavigate,
   onOpenLesson,
   fixture,
+  samplesOverride,
 }: HomePageProps) {
-  const installedRecords = useInstalledPackages()
+  const { courses: siteCourses, available: availableCourses, samplesEnabled } = useSiteCourses({
+    samples: samplesOverride,
+  })
 
   // Freeze the known first name while Home is open (home.md section 5.2).
   const initialFirstNameRef = useRef<string | null>(firstName)
@@ -125,12 +128,10 @@ export function HomePage({
   // Refresh when progress or recency changes
   useEffect(() => {
     const bump = () => setProgressRev(n => n + 1)
-    window.addEventListener('syntax:mpm2d-progress-changed', bump)
-    window.addEventListener(CS_PROGRESS_EVENT, bump)
+    window.addEventListener(SITE_COURSES_EVENT, bump)
     window.addEventListener(HOME_RECENCY_EVENT, bump)
     return () => {
-      window.removeEventListener('syntax:mpm2d-progress-changed', bump)
-      window.removeEventListener(CS_PROGRESS_EVENT, bump)
+      window.removeEventListener(SITE_COURSES_EVENT, bump)
       window.removeEventListener(HOME_RECENCY_EVENT, bump)
     }
   }, [])
@@ -160,16 +161,16 @@ export function HomePage({
         : fixture.courses
     }
     void progressRev
-    return readInstalledHomeCourses(installedRecords)
-  }, [fixture?.courses, leadRetried, installedRecords, progressRev])
+    return readInstalledHomeCourses(siteCourses)
+  }, [fixture?.courses, leadRetried, siteCourses, progressRev])
 
   const tryNextPool = useMemo(() => {
     if (fixture && 'tryNext' in fixture) {
       return fixture.tryNext ?? []
     }
     const installedIds = new Set(liveCourses.map(c => c.id))
-    return buildTryNextCandidates(installedIds, catalogPackages)
-  }, [fixture, liveCourses, catalogPackages])
+    return buildTryNextCandidates(installedIds, availableCourses)
+  }, [fixture, liveCourses, availableCourses])
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
@@ -236,7 +237,7 @@ export function HomePage({
             throw new Error('Simulated lesson open failure')
           }
           await onOpenLesson!(course.id, course.nextLessonId)
-          recordCourseOpened(course.id, course.nextLessonId)
+          recordCourseProgressOpened(course.id, course.nextLessonId)
           logInfo('home', 'home.lead_opened', `Opened lesson "${course.nextLessonTitle}".`, {
             courseId: course.id,
             lessonId: course.nextLessonId,
@@ -258,7 +259,7 @@ export function HomePage({
         return
       }
 
-      recordCourseOpened(course.id, course.nextLessonId)
+      recordCourseProgressOpened(course.id, course.nextLessonId)
       logInfo('home', 'home.lead_opened', `Opened lesson "${course.nextLessonTitle}".`, {
         courseId: course.id,
         lessonId: course.nextLessonId,
@@ -717,9 +718,13 @@ export function HomePage({
       {/* Learning activity timeline */}
       <ActivityTimeline
         courses={liveCourses}
-        catalogPackages={catalogPackages}
         todayKey={fixture?.todayKey}
-        fixtureRecords={fixture?.activityRecords}
+        fixtureRecords={
+          fixture?.activityRecords ??
+          (!fixture && samplesEnabled && readLocalLessonActivityRecords().length === 0
+            ? getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
+            : undefined)
+        }
         fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
         loadActivity={fixture?.loadActivity}
         onStateChange={setActivityState}

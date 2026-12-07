@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Sema, type SemaLookPoint } from '../../mpm2d/mascot/Sema'
+import { Sema, type SemaLookPoint } from '../sema/Sema'
 
 export interface HomeSemaProps {
   /** Whether Home is currently showing a centred state block instead of the lead. */

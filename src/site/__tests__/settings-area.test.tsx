@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { useRegistryStore } from '../../core/registry'
-import { OFFICIAL_CATALOG } from '../../packages/catalog'
+import {
+  installSiteExtension,
+  readInstalledExtensions,
+  resetSiteExtensionsForTest,
+} from '../courses'
+import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from '../SiteApp'
 import { clearSlots, registerSlot } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
@@ -29,41 +33,12 @@ function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMo
   })
 }
 
-function resetOfficialRegistry() {
-  const now = new Date().toISOString()
-  useRegistryStore.setState({
-    records: OFFICIAL_CATALOG.map(manifest => ({
-      manifest,
-      enabled: true,
-      installedAt: now,
-      source: 'official' as const,
-    })),
-    dismissedOfficialIds: [],
-  })
-}
-
-function clearPrefsCookie() {
-  document.cookie = 'syntax_mpm2d_prefs=; max-age=0; path=/'
-}
-
 beforeEach(() => {
   mockMatchMedia()
-  if (typeof globalThis.ResizeObserver === 'undefined') {
-    class MockResizeObserver {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Object.defineProperty(globalThis, 'ResizeObserver', {
-      writable: true,
-      value: MockResizeObserver,
-    })
-  }
   localStorage.clear()
   sessionStorage.clear()
-  clearPrefsCookie()
   resetHasEverHadCourseForTest()
-  resetOfficialRegistry()
+  resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
   clearSlots()
 })
@@ -71,7 +46,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   clearSlots()
-  clearPrefsCookie()
   vi.restoreAllMocks()
 })
 
@@ -83,18 +57,15 @@ describe('Settings screen (/settings)', () => {
     expect(screen.getByTestId('page-settings')).toBeTruthy()
     expect(screen.getByTestId('settings-sema').querySelector('svg.sema-svg')).toBeTruthy()
 
-    // Color mode -> Dark
     const colorCapsule = screen.getByTestId('settings-color-mode')
     fireEvent.click(within(colorCapsule).getByText('Dark'))
     expect(screen.getByTestId('settings-saved-status').textContent).toBe('Saved')
     expect(document.documentElement.dataset.theme).toBe('dark')
 
-    // Sounds -> Off
     const soundCapsule = screen.getByTestId('settings-sound')
     fireEvent.click(within(soundCapsule).getByText('Off'))
-    expect(localStorage.getItem('mpm2d-brilliant-sound-v1')).toBe('false')
+    expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    // Sema shape, tail, expression
     fireEvent.click(within(screen.getByTestId('settings-sema-shape')).getByText('Cloud'))
     fireEvent.click(within(screen.getByTestId('settings-sema-tail')).getByText('Palatino'))
     fireEvent.click(within(screen.getByTestId('settings-sema-expression')).getByText('Happy'))
@@ -104,11 +75,9 @@ describe('Settings screen (/settings)', () => {
     expect(semaStage.getAttribute('data-sema-tail')).toBe('palatino')
     expect(semaStage.getAttribute('data-sema-expression')).toBe('happy')
 
-    // What the mark opens -> Library
     fireEvent.click(within(screen.getByTestId('settings-mark-target')).getByText('Library'))
     expect(screen.getByTestId('settings-mark-target-reset').hasAttribute('disabled')).toBe(false)
 
-    // Unmount and remount to verify reload survival
     cleanup()
     const loc2 = memoryLocation({ path: '/settings' })
     render(<SiteApp channelOverride="dev" routerHook={loc2.hook} />)
@@ -142,7 +111,6 @@ describe('Settings screen (/settings)', () => {
         .getAttribute('aria-pressed'),
     ).toBe('true')
 
-    // Inline reset for What the mark opens returns it to Home
     fireEvent.click(screen.getByTestId('settings-mark-target-reset'))
     expect(
       within(screen.getByTestId('settings-mark-target'))
@@ -155,28 +123,24 @@ describe('Settings screen (/settings)', () => {
     const loc = memoryLocation({ path: '/settings' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
-    // Change a couple of settings first
     fireEvent.click(within(screen.getByTestId('settings-color-mode')).getByText('Dark'))
     fireEvent.click(within(screen.getByTestId('settings-sound')).getByText('Off'))
     fireEvent.click(within(screen.getByTestId('settings-sema-shape')).getByText('Cloud'))
 
-    // Clicking Reset all settings opens the confirm dialog without resetting yet
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     const dialog = screen.getByTestId('settings-reset-dialog')
     expect(within(dialog).getByText('Reset all settings?')).toBeTruthy()
-    expect(localStorage.getItem('mpm2d-brilliant-sound-v1')).toBe('false')
+    expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    // Cancel keeps changes
     fireEvent.click(screen.getByTestId('settings-reset-dialog-cancel'))
     expect(screen.queryByTestId('settings-reset-dialog')).toBeNull()
-    expect(localStorage.getItem('mpm2d-brilliant-sound-v1')).toBe('false')
+    expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
-    // Confirm resets everything to defaults
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
     expect(screen.queryByTestId('settings-reset-dialog')).toBeNull()
     expect(screen.getByTestId('settings-saved-status').textContent).toBe('Settings reset')
-    expect(localStorage.getItem('mpm2d-brilliant-sound-v1')).toBe('true')
+    expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('true')
     expect(
       within(screen.getByTestId('settings-color-mode'))
         .getByText('Match device')
@@ -191,66 +155,7 @@ describe('Settings screen (/settings)', () => {
 })
 
 describe('Extensions screen (/settings/extensions)', () => {
-  it('turns an extension off and on, repairs a broken course, and confirms before removing', () => {
-    const loc = memoryLocation({ path: '/settings/extensions' })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
-
-    expect(screen.getByTestId('page-extensions')).toBeTruthy()
-    expect(screen.getByTestId('extension-row-pen-studio')).toBeTruthy()
-
-    // Turn off Pen Studio
-    fireEvent.click(screen.getByTestId('extension-toggle-pen-studio'))
-    expect(
-      useRegistryStore.getState().records.find(r => r.manifest.id === 'pen-studio')?.enabled,
-    ).toBe(false)
-    expect(screen.getByTestId('extension-toggle-pen-studio').textContent).toBe('Turn on')
-
-    // Turn back on Pen Studio
-    fireEvent.click(screen.getByTestId('extension-toggle-pen-studio'))
-    expect(
-      useRegistryStore.getState().records.find(r => r.manifest.id === 'pen-studio')?.enabled,
-    ).toBe(true)
-    expect(screen.getByTestId('extension-toggle-pen-studio').textContent).toBe('Turn off')
-
-    // Turning off Math Graph Engine breaks Analytic Geometry in plain words, and Repair fixes it
-    fireEvent.click(screen.getByTestId('extension-toggle-math-graph-engine'))
-    const geoRow = screen.getByTestId('extension-row-mpm2d-analytic-geometry')
-    expect(geoRow.getAttribute('data-extension-broken')).toBe('true')
-    expect(within(geoRow).getByText('Math Graph Engine is turned off.')).toBeTruthy()
-
-    fireEvent.click(screen.getByTestId('extension-repair-mpm2d-analytic-geometry'))
-    expect(
-      useRegistryStore.getState().records.find(r => r.manifest.id === 'math-graph-engine')?.enabled,
-    ).toBe(true)
-    expect(
-      screen
-        .getByTestId('extension-row-mpm2d-analytic-geometry')
-        .getAttribute('data-extension-broken'),
-    ).toBe('false')
-
-    // Removing asks first; Cancel leaves it; Confirm removes it
-    fireEvent.click(screen.getByTestId('extension-remove-thinking-in-code'))
-    const removeDialog = screen.getByTestId('extension-remove-dialog')
-    expect(within(removeDialog).getByText('Remove Thinking in Code?')).toBeTruthy()
-    expect(
-      within(removeDialog).getByText('Removing keeps your progress. You can add it again later.'),
-    ).toBeTruthy()
-
-    fireEvent.click(screen.getByTestId('extension-remove-dialog-cancel'))
-    expect(
-      useRegistryStore.getState().records.some(r => r.manifest.id === 'thinking-in-code'),
-    ).toBe(true)
-
-    fireEvent.click(screen.getByTestId('extension-remove-thinking-in-code'))
-    fireEvent.click(screen.getByTestId('extension-remove-dialog-confirm'))
-    expect(
-      useRegistryStore.getState().records.some(r => r.manifest.id === 'thinking-in-code'),
-    ).toBe(false)
-    expect(screen.queryByTestId('extension-row-thinking-in-code')).toBeNull()
-  })
-
-  it('shows the designed empty Extensions state with one next step to Add', () => {
-    useRegistryStore.setState({ records: [], dismissedOfficialIds: [] })
+  it('shows the designed empty Extensions state by default with one next step to Add', () => {
     const loc = memoryLocation({ path: '/settings/extensions', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
@@ -261,46 +166,100 @@ describe('Extensions screen (/settings/extensions)', () => {
     fireEvent.click(within(emptyBlock).getByText('Add a course'))
     expect(screen.getByTestId('page-add')).toBeTruthy()
   })
+
+  it('turns an installed extension off and on, repairs a broken one, and confirms before removing', () => {
+    installSiteExtension({
+      id: 'sketch-pad',
+      kind: 'tool',
+      name: 'Sketch Pad',
+      author: 'Syntax',
+      quietLine: 'A drawing space for working out problems.',
+    })
+    installSiteExtension({
+      id: 'curves-local',
+      kind: 'course',
+      name: 'Curves Local',
+      subject: 'Math',
+      author: 'Syntax',
+      quietLine: 'Interactive curves course.',
+      brokenReason: 'Stopped working on this device.',
+    })
+
+    const loc = memoryLocation({ path: '/settings/extensions' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+
+    expect(screen.getByTestId('page-extensions')).toBeTruthy()
+    expect(screen.getByTestId('extension-row-sketch-pad')).toBeTruthy()
+
+    // Turn off Sketch Pad
+    fireEvent.click(screen.getByTestId('extension-toggle-sketch-pad'))
+    expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(false)
+    expect(screen.getByTestId('extension-toggle-sketch-pad').textContent).toBe('Turn on')
+
+    // Turn back on Sketch Pad
+    fireEvent.click(screen.getByTestId('extension-toggle-sketch-pad'))
+    expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
+    expect(screen.getByTestId('extension-toggle-sketch-pad').textContent).toBe('Turn off')
+
+    // Broken course shows Repair and fixes cleanly
+    const brokenRow = screen.getByTestId('extension-row-curves-local')
+    expect(brokenRow.getAttribute('data-extension-broken')).toBe('true')
+    expect(within(brokenRow).getByText('Stopped working on this device.')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('extension-repair-curves-local'))
+    expect(
+      screen.getByTestId('extension-row-curves-local').getAttribute('data-extension-broken'),
+    ).toBe('false')
+
+    // Removing asks first; Cancel leaves it; Confirm removes it
+    fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
+    const removeDialog = screen.getByTestId('extension-remove-dialog')
+    expect(within(removeDialog).getByText('Remove Curves Local?')).toBeTruthy()
+    expect(
+      within(removeDialog).getByText('Removing keeps your progress. You can add it again later.'),
+    ).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('extension-remove-dialog-cancel'))
+    expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(true)
+
+    fireEvent.click(screen.getByTestId('extension-remove-curves-local'))
+    fireEvent.click(screen.getByTestId('extension-remove-dialog-confirm'))
+    expect(readInstalledExtensions().some(r => r.id === 'curves-local')).toBe(false)
+    expect(screen.queryByTestId('extension-row-curves-local')).toBeNull()
+  })
 })
 
 describe('Add screen (/add)', () => {
-  it('narrows in place from the top search field, adds without an account, marks Added, and opens Library with the course outlined', () => {
+  it('narrows samples in place from the top search field, adds without an account, marks Added, and opens Library', () => {
     const loc = memoryLocation({ path: '/add', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     expect(screen.getByTestId('page-add')).toBeTruthy()
     const listBefore = screen.getByTestId('add-catalog-list')
     const initialRows = within(listBefore).getAllByRole('listitem').length
-    expect(initialRows).toBeGreaterThan(3)
+    expect(initialRows).toBe(3)
 
-    // Typing in the frame's top search field narrows in place without opening the global search popover
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'scientif' } })
+    fireEvent.change(searchInput, { target: { value: 'machine' } })
 
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
     const narrowedRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
-    expect(narrowedRows.length).toBeGreaterThan(0)
-    expect(narrowedRows.length).toBeLessThan(initialRows)
+    expect(narrowedRows.length).toBe(1)
 
-    // Press Add on Scientific Thinking
-    const firstRow = narrowedRows[0]!
-    const rowTestId = firstRow.getAttribute('data-testid')!
-    const courseId = rowTestId.replace('add-row-', '')
-    const addBtn = screen.getByTestId(`add-action-${courseId}`)
+    const addBtn = screen.getByTestId('add-action-sample-small-machines')
     expect(addBtn.textContent).toBe('Add')
 
     fireEvent.click(addBtn)
     expect(addBtn.textContent).toBe('Added')
-    expect(useRegistryStore.getState().records.some(r => r.manifest.id === courseId)).toBe(true)
+    expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(true)
 
-    // Pressing Added opens Library with ?added=<courseId> and draws the outline on the cover
     fireEvent.click(addBtn)
     expect(screen.getByTestId('page-library')).toBeTruthy()
     const addedCard = screen
       .getAllByTestId('library-course-card')
-      .find(el => el.getAttribute('data-course-id') === courseId)
+      .find(el => el.getAttribute('data-course-id') === 'sample-small-machines')
     expect(addedCard).toBeTruthy()
     expect(addedCard?.querySelector('.sx-lib-cover.is-just-added')).toBeTruthy()
   })
@@ -310,7 +269,6 @@ describe('Add screen (/add)', () => {
     const loc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
-    // From a file panel
     fireEvent.click(screen.getByTestId('add-from-file-trigger'))
     expect(screen.getByTestId('add-panel-file')).toBeTruthy()
 
@@ -324,11 +282,9 @@ describe('Add screen (/add)', () => {
       )
     })
 
-    // Close via Escape
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('add-panel-file')).toBeNull()
 
-    // From a link panel
     fireEvent.click(screen.getByTestId('add-from-link-trigger'))
     expect(screen.getByTestId('add-panel-link')).toBeTruthy()
     fireEvent.change(screen.getByTestId('add-link-input'), {
@@ -347,7 +303,6 @@ describe('Add screen (/add)', () => {
   it('renders offline and failed-catalogue states with exact plain words', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    // Offline state
     const locOffline = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={locOffline.hook} isOfflineOverride={true} />)
     const offlineState = screen.getByTestId('add-state-offline')
@@ -360,7 +315,6 @@ describe('Add screen (/add)', () => {
 
     cleanup()
 
-    // Failed catalogue state
     const locFailed = memoryLocation({ path: '/add' })
     render(
       <SiteApp channelOverride="dev" routerHook={locFailed.hook} catalogStatusOverride="failed" />,
@@ -380,6 +334,14 @@ describe('Add screen (/add)', () => {
 describe('Slot isolation across Settings, Extensions, and Add', () => {
   it('isolates throwing entries in settings.end, extensions.row.actions, and add.end', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    installSiteExtension({
+      id: 'slot-test-tool',
+      kind: 'tool',
+      name: 'Slot Test Tool',
+      author: 'Syntax',
+      quietLine: 'Helper for testing row slots.',
+    })
 
     function BrokenSlot(): never {
       throw new Error('slot boom')

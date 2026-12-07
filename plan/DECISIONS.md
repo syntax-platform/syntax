@@ -860,3 +860,34 @@ Rejected:
 
 - Waiting for the reviewer rounds before any code. The owner asked for implementation now, twice.
 - Keeping seventeen agents. The owner withdrew it.
+
+## N39. A clean start without the old app (2026-12-07)
+
+Refines N1, N12 and N38. Changes what lives on `next`: the old app is removed from `next` and remains untouched on `main` and at the tag `baseline-original`.
+
+On the afternoon of 2026-12-07, after opening the `web-next` preview, the owner asked (dictated): "Why is it using the whole old website? I told you we would be starting a codebase. Why does it have all the old courses when we're completely remaking the system?"
+
+What was cut from `next`:
+
+- All of the old application source outside `src/site/`: `src/app`, `src/contracts`, `src/core`, `src/courses`, `src/interactives`, `src/lessons`, `src/mpm2d`, `src/packages`, `src/reports`, `src/services`, `src/settings`, `src/shell`, `src/stages`, `src/ui`, `src/you` and `src/styles.css`.
+- The old catalogue of 66 courses, the old package registry and community fetcher, the old progress services, the old lesson stage host and every old course and lesson asset under `public/assets/`.
+- The old backend server (`server/`), shared legacy data modules (`shared/`), old video pipeline (`manim-pipeline/`), old MCP tool (`tools/`), legacy graph verification script (`scripts/verify-graphs.mjs`) and every unused dependency in `package.json`.
+
+What was kept on `next`:
+
+- The new website in `src/site/`, with one typed course source (`src/site/courses/`) and its own on-device progress, activity and extension stores.
+- Sema, moved unchanged into `src/site/sema/`, with Sema's appearance settings kept in the new settings store (`src/site/settings/settingsModel.ts`).
+- The plan in `plan/`, the build and test configuration, the new site verification scripts, `public/favicon.svg` and the README banner assets.
+
+How courses work now:
+
+- On a real build, `src/site/courses/` holds only courses installed through the new system on this device, which today is none. Every screen (Home, Library, Add, Extensions and the activity timeline) renders its designed empty state.
+- Preview and test builds can load six invented sample courses (each marked `isSample: true`, with original names and geometric SVG covers, never the old courses' names or art) only when `VITE_SYNTAX_SAMPLES=1` is set.
+- Opening any course or lesson shows a quiet page in the new site explaining that the lesson player is being remade, with a clear way back. No old stage, engine or lesson runs.
+- Real courses return only through the new course system in ROADMAP milestone 10 ("Courses live outside Syntax").
+
+Rejected:
+
+- Keeping the old app beside `src/site/` on `next` until milestone 7 or milestone 10 (it leaked the old catalogue, old registry and old lesson player into every new screen, against the owner's direct instruction).
+- Deleting the original from `main` or from the tag `baseline-original` (both stay intact as the reference build and live deployment baseline).
+
