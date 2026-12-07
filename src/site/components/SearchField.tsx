@@ -1,5 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { Search, X } from 'lucide-react'
+import {
+  buildSearchGroups,
+  type SearchGroupId,
+  type SearchRecentEntry,
+  type SearchSettingAction,
+} from '../search/searchModel'
+import type { SearchIndexData } from '../search/searchData'
+import {
+  buildNavigableItems,
+  getOptionElementId,
+  SearchPanel,
+  type SearchNavigableItem,
+} from '../search/SearchPanel'
+import '../search/search.css'
+
+export interface SiteSearchContext {
+  routePath: string
+  index: SearchIndexData
+  soundOn: boolean
+  onSettingAction: (action: SearchSettingAction) => void
+  onRecordRecent?: (entry: Omit<SearchRecentEntry, 'openedAt'>) => void
+}
 
 export interface SearchFieldProps {
   inputRef: RefObject<HTMLInputElement>
@@ -10,23 +32,18 @@ export interface SearchFieldProps {
   onNavigate: (path: string) => void
   globalOpenSignal?: number
   onLibraryKeyAction?: (action: 'enter' | 'down') => void
+  searchContext?: SiteSearchContext
 }
 
-interface QuickDestination {
-  label: string
-  meta: string
-  path: string
-  keywords: string
+const EMPTY_INDEX: SearchIndexData = {
+  installedCourses: [],
+  lessons: [],
+  catalogCourses: [],
+  settings: [],
+  recent: [],
+  catalogStatus: 'ready',
+  isOffline: false,
 }
-
-const QUICK_DESTINATIONS: QuickDestination[] = [
-  { label: 'Home', meta: 'Main', path: '/', keywords: 'home start continue' },
-  { label: 'Library', meta: 'Main', path: '/library', keywords: 'library courses collection' },
-  { label: 'Profile', meta: 'Account and progress', path: '/profile', keywords: 'profile progress backup account' },
-  { label: 'Settings', meta: 'Color mode and sound', path: '/settings', keywords: 'settings color mode dark light sound sema' },
-  { label: 'Extensions', meta: 'Courses and tools', path: '/settings/extensions', keywords: 'extensions tools manage' },
-  { label: 'Add', meta: 'Find a course or tool', path: '/add', keywords: 'add course tool file link' },
-]
 
 function detectMacPlatform(): boolean {
   if (typeof navigator === 'undefined') return false
@@ -47,12 +64,18 @@ export function SearchField({
   onNavigate,
   globalOpenSignal = 0,
   onLibraryKeyAction,
+  searchContext,
 }: SearchFieldProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)
   const [forcedGlobalOpen, setForcedGlobalOpen] = useState(false)
+  const [expandedGroupId, setExpandedGroupId] = useState<SearchGroupId | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
   const lastSignalRef = useRef(globalOpenSignal)
   const isMac = useMemo(detectMacPlatform, [])
+  const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const panelId = `sx-search-panel-${rawId}`
 
   const placeholder =
     mode === 'library'
@@ -66,6 +89,8 @@ export function SearchField({
       lastSignalRef.current = globalOpenSignal
       setForcedGlobalOpen(true)
       setOpen(true)
+      setExpandedGroupId(null)
+      setActiveIndex(0)
       const input = inputRef.current
       if (input && input.offsetParent !== null) {
         input.focus()
@@ -79,133 +104,333 @@ export function SearchField({
     }
   }, [mode])
 
-  const showPopover = open && (mode === 'global' || forcedGlobalOpen)
+  const routePath = searchContext?.routePath
+  const prevRoutePathRef = useRef(routePath)
+  useEffect(() => {
+    if (routePath !== undefined && prevRoutePathRef.current !== routePath) {
+      prevRoutePathRef.current = routePath
+      setOpen(false)
+      setForcedGlobalOpen(false)
+      setExpandedGroupId(null)
+      if (document.activeElement === inputRef.current) {
+        inputRef.current?.blur()
+      }
+    }
+  }, [routePath, inputRef])
 
-  const matches = useMemo(() => {
-    const q = value.trim().toLowerCase()
-    if (!q) return QUICK_DESTINATIONS
-    return QUICK_DESTINATIONS.filter(
-      item =>
-        item.label.toLowerCase().includes(q) ||
-        item.meta.toLowerCase().includes(q) ||
-        item.keywords.includes(q),
-    )
+  const allowsPanel = mode !== 'library' || forcedGlobalOpen
+  const showPanel = open && allowsPanel
+
+  const index = searchContext?.index ?? EMPTY_INDEX
+
+  const { groups, totalMatches } = useMemo(
+    () =>
+      buildSearchGroups({
+        query: value,
+        installedCourses: index.installedCourses,
+        lessons: index.lessons,
+        catalogCourses: index.catalogCourses,
+        settings: index.settings,
+        isOffline: index.isOffline,
+        catalogStatus: index.catalogStatus,
+      }),
+    [
+      value,
+      index.installedCourses,
+      index.lessons,
+      index.catalogCourses,
+      index.settings,
+      index.isOffline,
+      index.catalogStatus,
+    ],
+  )
+
+  const isLoadingCatalog = !index.isOffline && index.catalogStatus === 'loading'
+
+  const navigableItems = useMemo(
+    () =>
+      buildNavigableItems(
+        value,
+        index.recent,
+        groups,
+        expandedGroupId,
+        totalMatches,
+        isLoadingCatalog,
+      ),
+    [value, index.recent, groups, expandedGroupId, totalMatches, isLoadingCatalog],
+  )
+
+  // Reset expanded group and highlight first row whenever query changes
+  useEffect(() => {
+    setExpandedGroupId(null)
+    setActiveIndex(0)
   }, [value])
 
+  // Clamp activeIndex if list length changes
   useEffect(() => {
-    if (!showPopover) return
+    if (navigableItems.length === 0) {
+      setActiveIndex(-1)
+    } else if (activeIndex < 0 || activeIndex >= navigableItems.length) {
+      setActiveIndex(0)
+    }
+  }, [navigableItems.length, activeIndex])
+
+  useEffect(() => {
+    if (!showPanel) return
     const onPointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false)
         setForcedGlobalOpen(false)
+        setExpandedGroupId(null)
       }
     }
     document.addEventListener('mousedown', onPointerDown)
     return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [showPopover])
+  }, [showPanel])
 
-  function handleSelect(path: string) {
-    setOpen(false)
-    setForcedGlobalOpen(false)
-    onChange('')
-    onNavigate(path)
+  function restorePreviousFocus() {
+    const prev = previousFocusRef.current
+    previousFocusRef.current = null
+    if (prev && prev.isConnected && !containerRef.current?.contains(prev)) {
+      prev.focus()
+    } else {
+      inputRef.current?.blur()
+    }
   }
 
+  function closePanel(shouldRestoreFocus = false) {
+    setOpen(false)
+    setForcedGlobalOpen(false)
+    setExpandedGroupId(null)
+    if (shouldRestoreFocus) {
+      restorePreviousFocus()
+    }
+  }
+
+  function handleSelectItem(item: SearchNavigableItem) {
+    if (item.kind === 'recent') {
+      searchContext?.onRecordRecent?.({
+        id: item.entry.id,
+        kind: item.entry.kind,
+        title: item.entry.title,
+        meta: item.entry.meta,
+        path: item.entry.path,
+        hue: item.entry.hue,
+        art: item.entry.art,
+      })
+      closePanel(false)
+      onChange('')
+      onNavigate(item.entry.path)
+      return
+    }
+
+    if (item.kind === 'nothing-found-add') {
+      closePanel(false)
+      onChange('')
+      onNavigate('/add')
+      return
+    }
+
+    const { row } = item
+    if (row.kind === 'see-all') {
+      setExpandedGroupId(row.groupId)
+      setActiveIndex(0)
+      inputRef.current?.focus()
+      return
+    }
+
+    if (row.kind === 'setting') {
+      closePanel(false)
+      onChange('')
+      searchContext?.onSettingAction(row.setting.action)
+      return
+    }
+
+    if (row.kind === 'your-course' || row.kind === 'more-to-add') {
+      searchContext?.onRecordRecent?.({
+        id: row.course.id,
+        kind: 'course',
+        title: row.course.name,
+        meta: 'Course',
+        path: row.path,
+        hue: row.course.hue,
+        art: row.course.art,
+      })
+      closePanel(false)
+      onChange('')
+      onNavigate(row.path)
+      return
+    }
+
+    if (row.kind === 'lesson') {
+      const parentCourse = index.installedCourses.find(c => c.id === row.lesson.courseId)
+      searchContext?.onRecordRecent?.({
+        id: `lesson:${row.lesson.courseId}:${row.lesson.id}`,
+        kind: 'lesson',
+        title: row.lesson.title,
+        meta: `Lesson in ${row.lesson.courseName}`,
+        path: row.path,
+        hue: parentCourse?.hue ?? 'blue',
+        art: parentCourse?.art ?? 'slope',
+      })
+      closePanel(false)
+      onChange('')
+      onNavigate(row.path)
+    }
+  }
+
+  const activeDescendant =
+    showPanel && activeIndex >= 0 && activeIndex < navigableItems.length
+      ? getOptionElementId(panelId, activeIndex)
+      : undefined
+
   return (
-    <div ref={containerRef} className="sx-search-wrap" data-search-mode={mode}>
-      <Search size={16} strokeWidth={1.9} className="sx-site-search-icon" aria-hidden="true" />
-      <input
-        ref={inputRef}
-        type="search"
-        value={value}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        aria-expanded={mode === 'global' ? showPopover : undefined}
-        className="sx-search-input"
-        onFocus={() => {
-          if (mode === 'global') setOpen(true)
-        }}
-        onChange={event => {
-          onChange(event.target.value)
-          if (mode === 'global') setOpen(true)
-        }}
-        onKeyDown={event => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            if (forcedGlobalOpen) {
-              setForcedGlobalOpen(false)
-              setOpen(false)
-            } else if (value) {
+    <div
+      ref={containerRef}
+      className="sx-search-field-shell"
+      onBlur={event => {
+        if (!showPanel) return
+        const nextFocus = event.relatedTarget as Node | null
+        if (nextFocus && !containerRef.current?.contains(nextFocus)) {
+          closePanel(false)
+        }
+      }}
+    >
+      <div
+        className={`sx-search-wrap${showPanel ? ' is-open' : ''}`}
+        data-search-mode={mode}
+      >
+        <Search size={16} strokeWidth={1.9} className="sx-site-search-icon" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          type="search"
+          role={allowsPanel ? 'combobox' : undefined}
+          aria-autocomplete={allowsPanel ? 'list' : undefined}
+          aria-controls={showPanel ? panelId : undefined}
+          aria-activedescendant={activeDescendant}
+          aria-expanded={allowsPanel ? showPanel : undefined}
+          value={value}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          className="sx-search-input"
+          onFocus={event => {
+            const from = event.relatedTarget as HTMLElement | null
+            if (from && !containerRef.current?.contains(from)) {
+              previousFocusRef.current = from
+            }
+            if (mode !== 'library') {
+              setOpen(true)
+            }
+          }}
+          onChange={event => {
+            onChange(event.target.value)
+            if (mode !== 'library' || forcedGlobalOpen) {
+              setOpen(true)
+            }
+          }}
+          onKeyDown={event => {
+            if (event.key === 'ArrowDown') {
+              if (showPanel) {
+                event.preventDefault()
+                if (navigableItems.length > 0) {
+                  setActiveIndex(prev => Math.min(navigableItems.length - 1, Math.max(0, prev + 1)))
+                }
+              } else if (mode === 'library') {
+                event.preventDefault()
+                onLibraryKeyAction?.('down')
+              }
+              return
+            }
+
+            if (event.key === 'ArrowUp') {
+              if (showPanel) {
+                event.preventDefault()
+                if (navigableItems.length > 0) {
+                  setActiveIndex(prev => Math.max(0, prev - 1))
+                }
+              }
+              return
+            }
+
+            if (event.key === 'Enter') {
+              if (showPanel && activeIndex >= 0 && navigableItems[activeIndex]) {
+                event.preventDefault()
+                handleSelectItem(navigableItems[activeIndex]!)
+              } else if (mode === 'library' && !showPanel) {
+                event.preventDefault()
+                onLibraryKeyAction?.('enter')
+              }
+              return
+            }
+
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              if (value) {
+                onChange('')
+                setExpandedGroupId(null)
+              } else {
+                closePanel(true)
+              }
+            }
+          }}
+        />
+        {value ? (
+          <button
+            type="button"
+            className="sx-site-search-clear sx-pressable"
+            aria-label="Clear search"
+            onClick={() => {
               onChange('')
-            } else {
-              setOpen(false)
-              inputRef.current?.blur()
-            }
-          } else if (event.key === 'Enter') {
-            if (showPopover && matches.length > 0) {
-              event.preventDefault()
-              handleSelect(matches[0]!.path)
-            } else if (mode === 'library') {
-              event.preventDefault()
-              onLibraryKeyAction?.('enter')
-            }
-          } else if (event.key === 'ArrowDown' && mode === 'library' && !showPopover) {
-            event.preventDefault()
-            onLibraryKeyAction?.('down')
-          }
-        }}
-      />
-      {value ? (
+              setExpandedGroupId(null)
+              inputRef.current?.focus()
+            }}
+          >
+            <X size={14} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        ) : (
+          showShortcutHint && (
+            <kbd className="sx-search-kbd" aria-hidden="true">
+              {isMac ? '⌘ K' : 'Ctrl K'}
+            </kbd>
+          )
+        )}
+
+        {showPanel && (
+          <SearchPanel
+            panelId={panelId}
+            query={value}
+            recent={index.recent}
+            groups={groups}
+            totalMatches={totalMatches}
+            expandedGroupId={expandedGroupId}
+            activeIndex={activeIndex}
+            isOffline={index.isOffline}
+            catalogStatus={index.catalogStatus}
+            soundOn={searchContext?.soundOn ?? true}
+            onHoverIndex={setActiveIndex}
+            onSelectItem={handleSelectItem}
+            onExitExpandedGroup={() => {
+              setExpandedGroupId(null)
+              setActiveIndex(0)
+              inputRef.current?.focus()
+            }}
+            onClose={() => closePanel(true)}
+          />
+        )}
+      </div>
+
+      {showPanel && (
         <button
           type="button"
-          className="sx-site-search-clear sx-pressable"
-          aria-label="Clear search"
+          className="sx-search-phone-cancel sx-pressable"
+          data-testid="search-phone-cancel"
           onClick={() => {
             onChange('')
-            inputRef.current?.focus()
+            closePanel(true)
           }}
         >
-          <X size={14} strokeWidth={2.2} aria-hidden="true" />
+          Cancel
         </button>
-      ) : (
-        showShortcutHint && (
-          <kbd className="sx-search-kbd" aria-hidden="true">
-            {isMac ? '⌘ K' : 'Ctrl K'}
-          </kbd>
-        )
-      )}
-
-      {showPopover && (
-        <div
-          className="sx-search-popover"
-          role="region"
-          aria-label="Search results"
-          data-testid="search-results-stub"
-        >
-          {matches.length > 0 ? (
-            <ul className="sx-search-list" role="list">
-              {matches.map(item => (
-                <li key={item.path}>
-                  <button
-                    type="button"
-                    className="sx-search-row sx-pressable"
-                    onClick={() => handleSelect(item.path)}
-                  >
-                    <span className="sx-search-row-title">{item.label}</span>
-                    <span className="sx-search-row-meta">{item.meta}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="sx-search-empty">
-              No screen matches &ldquo;{value.trim().slice(0, 24)}&rdquo;.
-            </p>
-          )}
-          <p className="sx-search-stub-note">
-            Search across courses, lessons and settings is being built in a later slice.
-          </p>
-        </div>
       )}
     </div>
   )

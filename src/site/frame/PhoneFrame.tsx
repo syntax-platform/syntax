@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
 import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
-import { SearchField } from '../components/SearchField'
+import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Slot } from '../slots/Slot'
 import type { PhoneTab, RouteState, SettingsOrigin } from './routeState'
@@ -19,6 +19,7 @@ export interface PhoneTopBarProps {
   logoTargetPath: string
   globalSearchSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
+  searchContext?: SiteSearchContext
 }
 
 export interface PhoneBottomBarProps {
@@ -61,6 +62,7 @@ export function PhoneTopBar({
   logoTargetPath,
   globalSearchSignal,
   onLibrarySearchKey,
+  searchContext,
 }: PhoneTopBarProps) {
   const isPrimaryTop =
     !route.isNotHere &&
@@ -107,6 +109,7 @@ export function PhoneTopBar({
                 onNavigate={onNavigate}
                 globalOpenSignal={globalSearchSignal}
                 onLibraryKeyAction={onLibrarySearchKey}
+                searchContext={searchContext}
               />
             </div>
             {isProfile && (
@@ -144,6 +147,7 @@ export function PhoneTopBar({
                   mode="add"
                   showShortcutHint={false}
                   onNavigate={onNavigate}
+                  searchContext={searchContext}
                 />
               </div>
             ) : (
