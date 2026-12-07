@@ -1,16 +1,18 @@
 # State
 
-Last updated 2026-12-07, 12:30 Eastern.
+Last updated 2026-12-07, 14:10 Eastern.
 
 ## Since 2026-12-07
 
 The owner asked for implementation to start now (DECISIONS N38). The orchestrator runs on the development machine again, and at most three agents run at once:
 
 - **Slice 1 of milestone 4: the frame, the look and the channel mark.** Merged as PR #84 at about 12:40 Eastern, after the orchestrator read the code, ran `npm ci`, `npm run build` (0 errors) and `npm test` (13 of 13) on the development machine, and looked at the builder's screenshots at desk and phone width in both themes. Built for the Dev channel and put at a private preview (`LINKS.md`). Shown to the owner inside the conversation. Home, Library and Profile are placeholders until slices 2 and 3.
-- **Slice 2: Home.** A builder on the always-on machine, from `plan/blueprints` first. The activity timeline is built last, once its spec matches the reference site's, popups included: the owner rejected the first spec at about 12:45 ("it's better on Atsumaru with pop ups and everything").
-- **The Library made clear.** A designer is writing what made the Library confusing and three clearer layouts to show the owner, before slice 3.
-- **The activity timeline for Home.** The first spec and page were shown and rejected (see above). The study agent now runs the reference site's calendar offline, records every behaviour, and rebuilds it to match.
-- **Sema and the page.** The layer that lights Sema from the page by direction and colour works and costs 0.3 to 0.8 ms an update on a slowed processor, and nothing while nothing changes (`design/sema-light.md` in the planning folder). Its first look was shown at about 12:50 with the orchestrator's verdict that the light paints flat blocks and the wrong colours; a second look is being made.
+- **Slice 3: the Library, layout A.** A designer wrote what made the Library confusing and three layouts; the orchestrator chose A (four state words in the strip; subject and order in one menu) and showed it to the owner. Merged as PR #86 after the orchestrator ran the build and tests on the development machine, where 13 of 26 tests failed because newer Node hides jsdom's storage; the orchestrator added a test setup that fixes it for every slice. At a private preview.
+- **Slice 2: Home.** Sent back once (Sema drawn wrong, a second cover style, weak headings, a misplaced label); fixed, rebased, then merged as PR #87 with 44 of 44 tests passing on the development machine. One course cover is shared by Home and the Library. A record of lesson finishes, one per lesson per day, is written when a lesson is finished. At a private preview.
+- **Slice 4: the activity timeline on Home**, from the third version of its study, which matches the reference site's calendar with popups, colour, headline numbers and stacked bars. Building.
+- **Slice 5: Search and Welcome**, from the drafted screen files. Building.
+- **The activity timeline study.** The first spec was rejected by the owner and the second by the orchestrator (grey, underline tabs). The third, from the reference run offline with invented data, was shown to the owner at about 13:50.
+- **Sema and the page.** The layer that lights Sema from the page by direction and colour works and costs 0.3 to 0.8 ms an update on a slowed processor, and nothing while nothing changes (`design/sema-light.md` in the planning folder). Its first look painted flat blocks in the wrong colours; the second, light only on the edges facing each colour, was shown to the owner at about 13:20. It is a trial, not kept code.
 
 The sessions listed under "Running now" below stopped on 2026-12-06 and are not restarted (N38, item 7).
 
