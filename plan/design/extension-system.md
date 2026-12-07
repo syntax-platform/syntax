@@ -15,12 +15,12 @@ Every ability of the system lives once, in one engine, the **kit**. Three doors 
 | Door | Who uses it | What it is |
 |---|---|---|
 | The command `syntax` | A developer, a script, a coding AI with a terminal | A thin wrapper around the kit |
-| The Extensions screens in Syntax | A learner, a teacher, anyone with a browser | Add, manage, and the Make page |
+| The Extensions screens in Syntax, and Studio | A learner, a teacher, anyone with a browser | Add and Manage in Syntax; making in Studio (8.3) |
 | The MCP server (last) | An AI shut in a chat that can install nothing | The same commands, offered as tools |
 
 This is why it is better than an SDK. An SDK is a library plus pages of documentation: the author must learn it, wire a build, and find their own mistakes. Here the author never wires anything, every mistake is found by the kit and explained with what to do next, and the same steps exist whether the author types, clicks or is an AI.
 
-**The kit must run in the browser.** This is the decision everything else follows from. The MCP door must work for a model that can install nothing (ROADMAP 13), and the Add screen must check a dropped file before it runs it. So the kit is plain TypeScript with no Node-only parts at its centre. Building code in the browser uses the WebAssembly build of esbuild. The command-line tool adds only what a terminal is good at: watching a folder and opening a browser.
+**The kit's checks run in the browser.** The Add screen must check a dropped file before it runs it, and Studio must check and walk a draft where the person is. So checking, walking and loading are plain TypeScript with no Node-only parts. Building code happens in the command and on the server behind Studio and the MCP, so a model that can install nothing still never needs to (section 8.1).
 
 ## 3. The layers, from the bottom
 
@@ -74,7 +74,7 @@ The kit is one package, `@syntax/kit`, imported by extensions and used by the th
 
 1. **The component library**, the same one the website is built from (E10, E11). When Syntax improves a button, every extension's button improves.
 2. **The lesson pieces** from milestones 6 to 8. Each piece is declared once, and its reference page, its check and its playing come from that declaration (L1 #26).
-3. **`defineExtension`, `defineCourse`, `defineLesson`, `definePiece`, `definePage`, `defineTool`.** These are the only new words an author learns.
+3. **`defineExtension`, `defineLesson`, `definePiece`.** These are the only new words an author learns. A course, a page and a tool are things `defineExtension` holds (section 8.1).
 4. **The checker**, which knows the extension rules as well as TypeScript. M1 planted 5 mistakes and the everyday checks caught none. This one must catch all 5, and every message says what to do next (F5: Elm and Rust messages).
 5. **The walker**, which plays a course as a student would (lock 3). It answers each problem with the worked-out answer and with each listed wrong answer, and checks that each gives the feedback it should.
 6. **The reference**, written from the pieces themselves, so it is never out of date (F5: Storybook lists the real components).
@@ -111,15 +111,14 @@ Every ability is one command. Every command also answers in JSON with `--json`, 
 | `syntax share` | Uploads it and returns a link | The link installs in one action |
 | `syntax ref` | Opens the reference for the pieces | Written from the pieces, never by hand |
 
-Starting needs nothing installed beyond Node: `npx syntax new course`. And because the kit runs in the browser, the Make page below can do every one of these with no install at all (M1 candidate: "making does not start in a terminal").
+Starting needs nothing installed beyond Node: `npx syntax new course`. A person with no developer tools never needs the command at all: Studio (8.3) does every one of these from the browser (M1 candidate: "making does not start in a terminal").
 
-### Layer 6. The Extensions screens: add, manage, make
+### Layer 6. The Extensions screens: add and manage
 
-Three screens, built from the website's own library and to the same bar as Home:
+Two screens in Syntax, built from the website's own library and to the same bar as Home. Making lives in Studio (8.3).
 
-- **Add.** Drop a `.syntax` file, paste a link, or pick from the hub. The kit checks it in the page, shows what it adds in plain words (worked out by Syntax, E15), and installs it in one action with no restart (L1 #11). Then it says **Open** and puts the course in the Library where it can be seen (E19).
-- **Manage.** Every installed extension: on or off, its version, what it adds, a caution mark if it was switched off, Inspect (its own log lines), Update, Remove. A place conflict shows here with its swap.
-- **Make.** A folder picker (or a dropped folder) loads an extension straight into Syntax with live reload, in Chromium through the File System Access API. The same check, walk and pack run here as buttons. This is the door for a teacher who uses no developer tools (ROADMAP 11: "at least two shapes were compared, one for an author who uses no developer tools").
+- **Add.** Drop a `.syntax` file anywhere on the page, paste a link (or open `#/add?url=...`), or pick from the hub. The kit checks it in the page, shows what it adds in plain words (worked out by Syntax, E15) and what it requires, and installs it and its requirements in one action with no restart (L1 #11). Then it says **Open** and puts the course in the Library where it can be seen (E19).
+- **Manage.** Every installed extension: on or off, its version, what it adds, what it relies on and what relies on it, a caution mark if it was switched off, Inspect (its own log lines), Update, Remove. A place conflict shows here with its swap.
 
 ### Layer 7. The MCP server, last
 
@@ -136,24 +135,25 @@ Not started before the owner says the website is right (N35, N36). When it comes
 
 ## 5. The order of the work
 
-Each step ends with a running preview the owner can open, as every slice does.
+Each step ends with a running preview the owner can open, as every slice does. Revised after the council and the owner's message of the evening of 2026-12-07 (section 8).
 
 | Step | What is built | The owner opens | Roadmap |
 |---|---|---|---|
-| X0 | Parts and slots across the website (MU2's `parts` shape), core filling its own | Home with one island added by a test extension | 4, 10 |
-| X1 | Package, loader, service worker, boot mark, safe mode | Syntax with a switch that loads a broken extension, and the site carrying on | 10 |
-| X2 | Add and Manage screens | Drop a `.syntax` file, open the course, switch it off and on | 10 |
-| X3 | The kit core and the command: `new`, `dev`, `check`, `pack` | A two-file course edited and seen live in about a second | 11 |
-| X4 | The course shape, worked-out answers, the walker, small pages | The first real lesson played as an extension | 7, 10 |
-| X5 | Make page; a small model's trial, three of three; a second subject | The lesson a small model built, and its record | 11, 12 |
-| X6 | The MCP server | A lesson made and previewed inside a chat | 13, 14 |
+| X0 | Parts and slots across the website (MU2's `parts` shape), with the hardened recovery of section 8.1 | Home with one island added by a test extension, and a crashing and a looping one handled | 4, 10 |
+| X1 | Package, loader, service worker, versioned kit keys, the mod registry with `provide` and `require` | Two test extensions, one relying on the other, installed together | 10 |
+| X2 | Add and Manage screens, with dependencies installed in the same action | Drop a `.syntax` file, open the course, switch it off and on | 10 |
+| X3 | The command: `new`, `dev`, `check`, `walk`, `pack` (pack runs check and walk on the built file) | A two-file course edited and seen live in about a second | 11 |
+| X4 | The course shape, worked-out answers, the walker, small pages, and the first official mod, `syntax.math` | The first real lesson played as an extension, built on `syntax.math` | 7, 10 |
+| X5 | Studio: drafts, the live view, edit, review and publish, tied to the account | A course in progress in Studio, opened, changed and published | 11 |
+| X6 | The MCP server, writing into Studio as it works | A lesson made from a chat, appearing piece by piece in Studio | 13 |
+| X7 | The outside exam (section 8.4) and a second subject | The courses a small model made, and their record | 11, 12, 14 |
 
-X0 can start now: MU2 chose its shape. X1 and X2 can start now too: they need no lesson player. X4 waits for the lesson pieces of milestones 6 to 8.
+X0 can start now: MU2 chose its shape. X1 and X2 need no lesson player. X4 waits for the lesson pieces of milestones 6 to 8.
 
 ## 6. What is still open, and the trial that settles each
 
 - **Live reload of code that keeps its state.** C6 got Fast Refresh running at about 50 ms, but only with a development build of React in the host, and it failed for an extension that bundles packages which use React. Trial: `syntax dev` with re-import only (about half a second, state lost), against Fast Refresh, on a real course.
-- **esbuild in the browser.** Not yet measured for size and speed on a phone. Trial: build the two-file course in the Make page on a mid-range phone; it must be under 2 seconds.
+- **Studio's storage service.** Its design is a council decision when X5 starts (8.3).
 - **Safari and iPhone.** C6 had Playwright's WebKit on Windows only. Trial on a real device before X2 is called done.
 - **Where shared links live.** The hub and `syntax share` need a place to store files. The answer comes from the repositories proposal (Alongside B), and until then a link to any public file works.
 - **Loops inside a lesson piece.** The boot mark recovers from a frozen start. A piece that loops after start still freezes the tab until reload. Trial: whether running a piece's checking code in a worker is worth its cost.
@@ -167,3 +167,53 @@ X0 can start now: MU2 chose its shape. X1 and X2 can start now too: they need no
 - **Patching core code at runtime** (E22), until the owner accepts it.
 - **Building the MCP first** to have something to show (N35).
 - **Any of the earlier systems** (E28). The `src/extensions/` runtime and `docs/extensions/V3-*` on `main` are evidence only.
+
+## 8. Revision after the council and the owner's message (2026-12-07, evening)
+
+A council of seven critics attacked this plan (private planning folder, `scratch/MU2/COUNCIL.md`). Then the owner added two things it had missed (dictated, here in meaning): mods must be easy to make work together, with official core mods that others build on, as in Minecraft; and a separate place, on its own subdomain, to see and manage work in progress, where an AI building a course through the MCP is watched as it works, the person can open and edit it, and an AI can upload because it acts for the person's account.
+
+### 8.1 Accepted from the council
+
+- **Safe mode** is read before any mod loads, from both `?safe=1` and `#/?safe`, kept for the tab, with a visible way out. The council found the plan's form did not match the trial and was not wired.
+- **The boot mark is a stack**, plus a check 3 seconds after start. The trial's single key was cleared by a child effect before its parent ran, so a loop that started after mounting froze every reload.
+- **`@scope` is not enough.** A `position: fixed` overlay from a mod still blocked the header in Chromium. Every mod's root gets `contain: layout`, the host offers a Portal for dialogs, and the opt-in global CSS mode is dropped.
+- **Errors outside rendering** (event handlers, rejected promises) are caught on the page and traced to the mod where the stack allows. Notices use `sonner`, themed, top right, as the owner chose (E12).
+- **Every place is versioned**, `<screen>.<part>@<major>`, and the list of places is generated from the code. The names in Layer 0 were examples, not the real list.
+- **One conflict rule** covers replace, hide and wrap.
+- **The kit's versions are separate keys** in the import map, `@syntax/kit/v1` and `@syntax/kit/v2`, so the promise to keep the previous major version can be kept. One key could not serve both.
+- **The walker must catch more**: a hint or explanation whose numbers are not the worked-out ones, two right choices, an answer in the wrong form, a control the learner cannot reach. `pack` runs check and walk on the exact built file, so nothing unchecked is shared.
+- **Lessons have fixed ids**, so a course update never loses a learner's progress.
+- **Building code moves out of the browser.** `esbuild-wasm` and the Chromium-only folder picker are cut. The browser checks, walks and loads; building happens in the command and on the server behind Studio and the MCP. This replaces the Make page with Studio (8.3).
+- **Three words, not six**: `defineExtension` (which holds a course), `defineLesson`, `definePiece`.
+- **The Fast Refresh trial is dropped**; C6 already showed it breaks with bundled React libraries.
+
+### 8.2 Mods that rely on mods
+
+Minecraft's lesson: the mods people love most are built on shared library mods (Fabric API, Forge) that the community trusts and keeps compatible. Syntax does the same on purpose.
+
+- **An extension can provide things to others.** `provide('syntax.math/slope', rule)` puts a rule, a piece or a service in a shared registry. Another extension asks with `require('syntax.math@^1')` and gets it, or a clear message saying what is missing. This is a registry at runtime, not new import map entries, because Firefox refuses those after startup.
+- **Dependencies are declared once** in `defineExtension`, as `requires` and `recommends` (B1 P20). Installing one extension installs what it requires in the same action. Load order follows the dependencies. A cycle is refused with a message naming both.
+- **Everything shared is named** `<extension>/<thing>`, so two extensions cannot collide. A course can still carry pieces only it needs (B1 E8); they are named under the course and leave with it.
+- **Official mods.** The lesson pieces beyond the basics live in first-party extensions that Syntax maintains: `syntax.math` (the checked rules, graphs and marking), `syntax.draw` (the drawing workspace), and more as they are needed. They are ordinary extensions, built with the same kit, so they prove it works. Others build on them.
+- **Compatibility is tested, not hoped for.** Every change to Syntax runs the tests of every official mod. The hub runs each listed extension against the current Syntax and its declared dependencies, and shows the result on its card. `syntax check` warns when an extension uses something another extension provides without declaring it.
+- **Shared events** (`lesson.completed`, `course.opened`) let mods react to each other without knowing each other.
+
+### 8.3 Studio: where things are made
+
+The learner's site stays calm. Making happens in **Studio**, a second site on its own subdomain, signed in with the same account.
+
+- **Drafts.** Every course or extension in progress, whether the person or an AI started it.
+- **The live view.** While an AI builds through the MCP, Studio shows each step as it lands: a lesson appearing piece by piece, with motion, checks turning green, the walk replayed. The chat's answer carries one link, "Open in Studio".
+- **Edit.** Open any lesson, change a step in a form for filled-in pieces or in code for the rest, and see it change.
+- **Review.** The learner's view beside the worked answer key and the walk's replay (council 2.3).
+- **Publish.** To the person's own Library, to a class link, or to the hub. Every version is kept and can be restored.
+- **An AI acts for the person.** Connecting an AI is signing in to Syntax (the MCP's sign-in). Its uploads land in that person's Studio as drafts, and it may add them to the person's own Library. Sharing with a class or the hub takes the person's one click, because looking and sharing are the teacher's decisions (F12).
+- **Studio needs storage**, which Syntax does not have yet: one small service for drafts, versions and shared files behind the account. It also settles section 6's open question about where shared links live. Its design is a council decision when X5 starts.
+
+### 8.4 The exam
+
+The first exam's 36 of 36 was our own exam, which the council called a ceiling, not proof. The check that counts is L1's outside exam: unseen teacher assignments, given to the same small model once with the kit and once without, both judged by script and by an agent that can see. X7 is that exam, and the real multi-lesson math course (B1 E24) is part of it.
+
+### 8.5 Rejected from the council's list
+
+Running UI mods in workers to survive loops (MU2 measured it 2.8 times slower and without real React), runtime patching, Module Federation or `es-module-shims` for versions, a security sandbox, and a drag-and-drop course builder in Studio's first version.

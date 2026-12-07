@@ -909,3 +909,11 @@ Decided:
 7. **The order:** places, then loader and recovery, then Add and Manage, then the kit and command, then courses with the walker, then the Make page and the small-model trial, then the MCP server.
 
 Rejected: a plain SDK with documentation; JSON courses; iframes for safety; Module Federation; runtime patching; the MCP first; building on any earlier system.
+
+Revised the same evening (`plan/design/extension-system.md`, section 8), after a council of seven critics and the owner's next message:
+
+8. **Mods rely on mods, on purpose.** A runtime registry with `provide` and `require`, dependencies declared once and installed together, everything shared named `<extension>/<thing>`, and official first-party mods (`syntax.math`, `syntax.draw`) that others build on, tested against every change to Syntax.
+9. **Studio**, a second site on its own subdomain with the same account, is where things are made: drafts, a live view of an AI building through the MCP, edit, review and publish. An AI acts for the person's account and may add to their own Library; sharing with a class or the hub takes the person's click.
+10. **Building code leaves the browser.** The browser checks, walks and loads; the command and the server behind Studio build. The Make page is replaced by Studio.
+11. **The recovery the council showed failing is fixed in X0:** safe mode in both forms, a boot stack with a 3 second check, `contain: layout` on every mod root, page-wide error handlers, and versioned places generated from code.
+12. **The exam that counts is L1's outside exam**, with and without the kit, not our own 36 of 36.
