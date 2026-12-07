@@ -7,6 +7,8 @@
     "dev": "vite",
     "api": "node server/index.mjs",
     "build": "tsc -b && vite build",
+    "test": "vitest run",
+    "verify:frame": "node scripts/verify-site-frame.mjs",
     "preview": "vite preview",
     "package:walkthroughs": "python manim-pipeline/package.py",
     "verify:walkthroughs": "python3 manim-pipeline/render.py --verify-only",
@@ -17,6 +19,7 @@
     "@base-ui/react": "1.9.0",
     "@clerk/react": "^6.19.6",
     "@clerk/themes": "^2.4.57",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@rive-app/webgl2": "2.43.0",
     "@videojs/react": "^10.6.0",
     "agentation": "^3.1.2",
@@ -41,12 +44,17 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/howler": "2.2.12",
     "@types/react": "18.3.24",
     "@types/react-dom": "18.3.7",
     "@types/winbox": "^0.2.6",
     "@vitejs/plugin-react": "5.0.3",
+    "jsdom": "^29.1.1",
+    "playwright-core": "^1.65.2",
     "typescript": "5.9.2",
-    "vite": "7.1.7"
+    "vite": "7.1.7",
+    "vitest": "^4.1.12"
   }
 }

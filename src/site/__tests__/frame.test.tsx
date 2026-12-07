@@ -1,0 +1,254 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { memoryLocation } from 'wouter/memory-location'
+import {
+  getChannelLabel,
+  logChannelStartup,
+  resetChannelLogForTest,
+  resolveChannel,
+} from '../channel'
+import { SyntaxMark } from '../components/SyntaxMark'
+import {
+  DEFAULT_SETTINGS_ORIGIN,
+  nextSettingsOrigin,
+  parseSiteRoute,
+} from '../frame/routeState'
+import { SiteApp } from '../SiteApp'
+import { clearSlots, registerSlot } from '../slots/registry'
+import { Slot } from '../slots/Slot'
+
+function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches:
+        query.includes('prefers-color-scheme: dark')
+          ? Boolean(overrides?.dark)
+          : query.includes('max-width: 639px')
+            ? Boolean(overrides?.phone)
+            : query.includes('prefers-reduced-motion: reduce')
+              ? Boolean(overrides?.reducedMotion)
+              : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
+}
+
+beforeEach(() => {
+  mockMatchMedia()
+  window.scrollTo = vi.fn()
+  clearSlots()
+  resetChannelLogForTest()
+})
+
+afterEach(() => {
+  cleanup()
+  clearSlots()
+  vi.restoreAllMocks()
+})
+
+describe('channel resolution and structured logging', () => {
+  it('resolves env channel values and hostname fallbacks accurately', () => {
+    expect(resolveChannel({ envChannel: 'dev', hostname: 'syntax.org' }).channel).toBe('dev')
+    expect(resolveChannel({ envChannel: 'beta', hostname: 'syntax.org' }).channel).toBe('beta')
+    expect(resolveChannel({ envChannel: 'stable', hostname: 'localhost' }).channel).toBe('stable')
+    expect(resolveChannel({ envChannel: 'local', hostname: 'syntax.org' }).channel).toBe('local')
+
+    expect(resolveChannel({ envChannel: '', hostname: 'localhost' }).channel).toBe('local')
+    expect(resolveChannel({ envChannel: '', hostname: 'dev.syntax.org' }).channel).toBe('dev')
+    expect(resolveChannel({ envChannel: '', hostname: 'beta.syntax.org' }).channel).toBe('beta')
+    expect(resolveChannel({ envChannel: '', hostname: 'syntax.org' }).channel).toBe('stable')
+
+    expect(getChannelLabel('dev')).toBe('Dev')
+    expect(getChannelLabel('local')).toBe('Dev')
+    expect(getChannelLabel('beta')).toBe('Beta')
+    expect(getChannelLabel('stable')).toBeNull()
+  })
+
+  it('logs a structured JSON warning when VITE_SYNTAX_CHANNEL is unknown', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = resolveChannel({ envChannel: 'nightly', hostname: 'syntax.org' })
+    expect(res.channel).toBe('stable')
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    const parsed = JSON.parse(String(warnSpy.mock.calls[0]?.[0]))
+    expect(parsed.scope).toBe('channel')
+    expect(parsed.event).toBe('channel.unknown_env')
+  })
+
+  it('logs startup channel once as a structured JSON line', () => {
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    logChannelStartup()
+    logChannelStartup()
+    expect(infoSpy).toHaveBeenCalledTimes(1)
+    const parsed = JSON.parse(String(infoSpy.mock.calls[0]?.[0]))
+    expect(parsed.scope).toBe('channel')
+    expect(parsed.event).toBe('channel.resolved')
+  })
+})
+
+describe('SyntaxMark channel variants', () => {
+  it('renders Dev with rainbow class on dev and local channels', () => {
+    const { rerender } = render(<SyntaxMark channel="dev" onNavigate={vi.fn()} />)
+    const devBadge = screen.getByTestId('channel-badge')
+    expect(devBadge.textContent).toBe('Dev')
+    expect(devBadge.className).toContain('sx-mark-rainbow')
+    expect(screen.getByText(';').className).toContain('sx-mark-rainbow')
+
+    rerender(<SyntaxMark channel="local" onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('channel-badge').textContent).toBe('Dev')
+    expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
+  })
+
+  it('renders Beta with rainbow class on beta channel', () => {
+    render(<SyntaxMark channel="beta" onNavigate={vi.fn()} />)
+    const betaBadge = screen.getByTestId('channel-badge')
+    expect(betaBadge.textContent).toBe('Beta')
+    expect(betaBadge.className).toContain('sx-mark-rainbow')
+    expect(screen.getByText(';').className).toContain('sx-mark-rainbow')
+  })
+
+  it('renders plain mark without rainbow class on stable channel', () => {
+    render(<SyntaxMark channel="stable" onNavigate={vi.fn()} />)
+    expect(screen.queryByTestId('channel-badge')).toBeNull()
+    expect(screen.getByText(';').className).not.toContain('sx-mark-rainbow')
+  })
+})
+
+describe('Slot isolation primitive', () => {
+  it('isolates a throwing entry in frame.bar.end without taking down sibling entries or the page', () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    function BrokenAddition(): never {
+      throw new Error('boom from broken extension')
+    }
+    function HealthyAddition() {
+      return <span data-testid="healthy-slot-item">Healthy item</span>
+    }
+
+    registerSlot({
+      id: 'broken-widget',
+      slot: 'frame.bar.end',
+      label: 'Broken counter',
+      order: 1,
+      Component: BrokenAddition,
+    })
+    registerSlot({
+      id: 'healthy-widget',
+      slot: 'frame.bar.end',
+      label: 'Healthy widget',
+      order: 2,
+      Component: HealthyAddition,
+    })
+
+    const { hook } = memoryLocation({ path: '/' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+
+    // Frame and Home still render normally
+    expect(screen.getByTestId('page-home')).toBeTruthy()
+    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+
+    // Broken entry renders a plain notice naming it, while healthy sibling still renders
+    expect(screen.getAllByText("Broken counter couldn't load.").length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('healthy-slot-item').length).toBeGreaterThan(0)
+
+    // Structured JSON log emitted with scope "slots"
+    const jsonErrorCall = errSpy.mock.calls.find(call => {
+      try {
+        const parsed = JSON.parse(String(call[0]))
+        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+      } catch {
+        return false
+      }
+    })
+    expect(jsonErrorCall).toBeTruthy()
+  })
+
+  it('renders null when a slot has no registered entries', () => {
+    const { container } = render(<Slot name="home.after-lead" />)
+    expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('SiteApp navigation, pill movement, search shortcut, and lesson frame hiding', () => {
+  it('moves the active pill to the pressed tab and updates settings origin cleanly', () => {
+    const { hook } = memoryLocation({ path: '/' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+
+    const deskBar = screen.getByTestId('desktop-bar')
+    const homeTab = deskBar.querySelector('[data-nav-tab="home"]')!
+    const libraryTab = deskBar.querySelector('[data-nav-tab="library"]')!
+
+    expect(homeTab.getAttribute('aria-current')).toBe('page')
+    expect(homeTab.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
+    expect(libraryTab.querySelector('[data-testid="active-tab-pill"]')).toBeNull()
+
+    fireEvent.click(libraryTab)
+
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+    expect(libraryTab.getAttribute('aria-current')).toBe('page')
+    expect(libraryTab.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
+    expect(homeTab.querySelector('[data-testid="active-tab-pill"]')).toBeNull()
+  })
+
+  it('focuses the search field on Ctrl+K', () => {
+    const { hook } = memoryLocation({ path: '/' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+
+    const deskBar = screen.getByTestId('desktop-bar')
+    const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
+    expect(document.activeElement).not.toBe(searchInput)
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(document.activeElement).toBe(searchInput)
+  })
+
+  it('hides the frame and phone bottom bar on a lesson route', () => {
+    const { hook } = memoryLocation({
+      path: '/course/mpm2d-analytic-geometry/lesson/u2-l1-slopes',
+    })
+    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+
+    expect(screen.getByTestId('site-frame-fullscreen')).toBeTruthy()
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
+    expect(screen.queryByTestId('phone-bottom-bar')).toBeNull()
+  })
+
+  it('shows Not here page inside the frame for unknown routes', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { hook } = memoryLocation({ path: '/no-such-page' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+
+    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+    expect(screen.getByTestId('page-not-here')).toBeTruthy()
+    expect(screen.getByText("There's nothing at this address.")).toBeTruthy()
+    expect(warnSpy).toHaveBeenCalled()
+  })
+
+  it('tracks settings origin without letting lessons overwrite it', () => {
+    let origin = DEFAULT_SETTINGS_ORIGIN
+    origin = nextSettingsOrigin(origin, parseSiteRoute('/library'))
+    expect(origin).toEqual({ path: '/library', label: 'Library', phoneTab: 'library' })
+
+    origin = nextSettingsOrigin(
+      origin,
+      parseSiteRoute('/course/mpm2d-analytic-geometry/lesson/u2-l1-slopes'),
+    )
+    expect(origin.label).toBe('Library')
+
+    origin = nextSettingsOrigin(origin, parseSiteRoute('/settings'))
+    expect(origin.label).toBe('Library')
+
+    origin = nextSettingsOrigin(origin, parseSiteRoute('/course/mpm2d-analytic-geometry'))
+    expect(origin).toEqual({
+      path: '/course/mpm2d-analytic-geometry',
+      label: 'Analytic Geometry',
+      phoneTab: 'library',
+    })
+  })
+})
