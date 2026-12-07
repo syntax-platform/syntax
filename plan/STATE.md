@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-07, 14:10 Eastern.
+Last updated 2026-12-07, 15:00 Eastern.
 
 ## Since 2026-12-07
 
@@ -9,8 +9,9 @@ The owner asked for implementation to start now (DECISIONS N38). The orchestrato
 - **Slice 1 of milestone 4: the frame, the look and the channel mark.** Merged as PR #84 at about 12:40 Eastern, after the orchestrator read the code, ran `npm ci`, `npm run build` (0 errors) and `npm test` (13 of 13) on the development machine, and looked at the builder's screenshots at desk and phone width in both themes. Built for the Dev channel and put at a private preview (`LINKS.md`). Shown to the owner inside the conversation. Home, Library and Profile are placeholders until slices 2 and 3.
 - **Slice 3: the Library, layout A.** A designer wrote what made the Library confusing and three layouts; the orchestrator chose A (four state words in the strip; subject and order in one menu) and showed it to the owner. Merged as PR #86 after the orchestrator ran the build and tests on the development machine, where 13 of 26 tests failed because newer Node hides jsdom's storage; the orchestrator added a test setup that fixes it for every slice. At a private preview.
 - **Slice 2: Home.** Sent back once (Sema drawn wrong, a second cover style, weak headings, a misplaced label); fixed, rebased, then merged as PR #87 with 44 of 44 tests passing on the development machine. One course cover is shared by Home and the Library. A record of lesson finishes, one per lesson per day, is written when a lesson is finished. At a private preview.
-- **Slice 4: the activity timeline on Home**, from the third version of its study, which matches the reference site's calendar with popups, colour, headline numbers and stacked bars. Building.
-- **Slice 5: Search and Welcome**, from the drafted screen files. Building.
+- **Slice 5: Search and Welcome**, from the drafted screen files. Merged as PR #89 with 58 of 58 tests passing on the development machine. The orchestrator removed the grey layer the builder put behind the search list, because the site map says the page behind stays as it was.
+- **Slice 4: the activity timeline on Home**, from the third version of its study (the reference site's calendar with popups, colour, headline numbers and stacked bars), reading the record of lesson finishes. Merged as PR #90 with 66 of 66 tests passing. Owed to the code review: three separate outlined-capsule controls (the frame's tabs, the Library's strip, the timeline's) are to become one.
+- **Slice 6: the settings area** (Settings, Extensions, Add). Its builder stopped at once when the builders' model reached its quota for the period; nothing was made. It starts again when the owner's second account is signed in.
 - **The activity timeline study.** The first spec was rejected by the owner and the second by the orchestrator (grey, underline tabs). The third, from the reference run offline with invented data, was shown to the owner at about 13:50.
 - **Sema and the page.** The layer that lights Sema from the page by direction and colour works and costs 0.3 to 0.8 ms an update on a slowed processor, and nothing while nothing changes (`design/sema-light.md` in the planning folder). Its first look painted flat blocks in the wrong colours; the second, light only on the edges facing each colour, was shown to the owner at about 13:20. It is a trial, not kept code.
 
