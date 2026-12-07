@@ -7,7 +7,7 @@ import {
   deleteCourseLessonActivity,
   readLocalLessonActivityRecords,
   recordLessonFinish,
-} from '../../services/lessonActivity'
+} from '../courses'
 import { SiteApp } from '../SiteApp'
 import { HomePage, type HomeStateFixture } from '../home/HomePage'
 import type { HomeCourseItem } from '../home/homeData'
@@ -87,7 +87,6 @@ describe('Home lead and course navigation', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={onNavigate}
         fixture={fixture}
       />,
@@ -95,17 +94,17 @@ describe('Home lead and course navigation', () => {
 
     const lead = screen.getByTestId('home-lead')
     expect(lead.getAttribute('aria-label')).toBe(
-      'Continue Right Triangles. Analytic Geometry, lesson 5 of 16.',
+      'Continue Turning points. Curves in Motion, lesson 4 of 8.',
     )
     fireEvent.click(lead)
-    expect(onNavigate).toHaveBeenCalledWith('/course/mpm2d-analytic-geometry/lesson/u2-l5-right-tri')
+    expect(onNavigate).toHaveBeenCalledWith('/course/sample-curves-and-motion/lesson/cm-4')
 
-    const secondCard = screen.getByTestId('course-card-thinking-in-code')
+    const secondCard = screen.getByTestId('course-card-sample-patterns-in-sound')
     expect(secondCard.getAttribute('aria-label')).toBe(
-      'Thinking in Code. 2 of 4 lessons finished.',
+      'Patterns in Sound. 2 of 6 lessons finished.',
     )
     fireEvent.click(secondCard)
-    expect(onNavigate).toHaveBeenCalledWith('/course/thinking-in-code')
+    expect(onNavigate).toHaveBeenCalledWith('/course/sample-patterns-in-sound')
   })
 
   it('opens the real lesson route inside SiteApp when pressing the lead', () => {
@@ -126,6 +125,7 @@ describe('Home lead and course navigation', () => {
 
     fireEvent.click(screen.getByTestId('home-lead'))
     expect(screen.getByTestId('site-frame-fullscreen')).toBeTruthy()
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })
 })
 
@@ -135,7 +135,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName={null}
         signedIn={false}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: null,
@@ -143,13 +142,13 @@ describe('Home Section 7 states render exact required words', () => {
           firstLessonStartedToday: true,
           courses: [
             makeCourse({
-              id: 'mpm2d-analytic-geometry',
-              name: 'Analytic Geometry',
+              id: 'sample-curves-and-motion',
+              name: 'Curves in Motion',
               completedLessons: 0,
-              totalLessons: 16,
+              totalLessons: 8,
               hasOpenedLesson: true,
-              nextLessonId: 'u2-l1-slopes',
-              nextLessonTitle: 'Slopes and Lines',
+              nextLessonId: 'cm-1',
+              nextLessonTitle: 'Distance over time',
               nextLessonNumber: 1,
             }),
           ],
@@ -161,9 +160,9 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome back')
     expect(screen.getByText('Your progress is saved on this device.')).toBeTruthy()
-    expect(screen.getByTestId('home-lead-title').textContent).toBe('Slopes and Lines')
+    expect(screen.getByTestId('home-lead-title').textContent).toBe('Distance over time')
     expect(screen.getByTestId('home-lead-meta').textContent).toBe(
-      'Analytic Geometry, lesson 1 of 16',
+      'Curves in Motion, lesson 1 of 8',
     )
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(screen.queryByTestId('home-also-in-progress')).toBeNull()
@@ -173,24 +172,24 @@ describe('Home Section 7 states render exact required words', () => {
   it('renders signed in on a fresh device with Start and does not repeat the lead in Not started', () => {
     const courses = [
       makeCourse({
-        id: 'mpm2d-analytic-geometry',
-        name: 'Analytic Geometry',
+        id: 'sample-curves-and-motion',
+        name: 'Curves in Motion',
         completedLessons: 0,
-        totalLessons: 16,
+        totalLessons: 8,
         hasOpenedLesson: false,
-        nextLessonId: 'u2-l1-slopes',
-        nextLessonTitle: 'Slopes and Lines',
+        nextLessonId: 'cm-1',
+        nextLessonTitle: 'Distance over time',
         nextLessonNumber: 1,
         installedAt: 2000,
       }),
       makeCourse({
-        id: 'thinking-in-code',
-        name: 'Thinking in Code',
+        id: 'sample-patterns-in-sound',
+        name: 'Patterns in Sound',
         completedLessons: 0,
-        totalLessons: 4,
+        totalLessons: 6,
         hasOpenedLesson: false,
-        nextLessonId: 'tappy-onboarding-tic',
-        nextLessonTitle: 'Writing Programs',
+        nextLessonId: 'ps-1',
+        nextLessonTitle: 'Vibrations and pitch',
         nextLessonNumber: 1,
         installedAt: 1000,
       }),
@@ -200,7 +199,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -220,8 +218,8 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.getByTestId('lead-cover').getAttribute('data-has-progress')).toBeNull()
     expect(screen.getByTestId('home-not-started')).toBeTruthy()
-    expect(screen.queryByTestId('course-card-mpm2d-analytic-geometry')).toBeNull()
-    expect(screen.getByTestId('course-card-thinking-in-code')).toBeTruthy()
+    expect(screen.queryByTestId('course-card-sample-curves-and-motion')).toBeNull()
+    expect(screen.getByTestId('course-card-sample-patterns-in-sound')).toBeTruthy()
   })
 
   it('caps each row to 5 cards and shows See all when more courses exist', () => {
@@ -250,7 +248,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -280,7 +277,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -303,7 +299,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -327,7 +322,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -353,7 +347,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -388,7 +381,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -402,7 +394,7 @@ describe('Home Section 7 states render exact required words', () => {
             }),
             makeCourse({
               id: 'healthy-second',
-              name: 'Thinking in Code',
+              name: 'Patterns in Sound',
               lastOpenedAt: 2000,
             }),
           ],
@@ -427,7 +419,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -448,7 +439,7 @@ describe('Home Section 7 states render exact required words', () => {
     })
 
     const notice = screen.getByTestId('home-lesson-notice')
-    expect(notice.textContent).toContain("Right Triangles didn't open")
+    expect(notice.textContent).toContain("Turning points didn't open")
     expect(notice.textContent).toContain('Try again')
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(errSpy).toHaveBeenCalled()
@@ -459,7 +450,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -474,12 +464,12 @@ describe('Home Section 7 states render exact required words', () => {
             }),
             makeCourse({
               id: 'local-course',
-              name: 'Analytic Geometry',
+              name: 'Curves in Motion',
               needsConnection: false,
               lastOpenedAt: 2000,
-              nextLessonTitle: 'Right Triangles',
-              nextLessonNumber: 5,
-              totalLessons: 16,
+              nextLessonTitle: 'Turning points',
+              nextLessonNumber: 4,
+              totalLessons: 8,
             }),
           ],
           tryNext: SAMPLE_TRY_NEXT_COURSES,
@@ -488,7 +478,7 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByTestId('home-lead-title').textContent).toBe('Right Triangles')
+    expect(screen.getByTestId('home-lead-title').textContent).toBe('Turning points')
     const cloudCard = screen.getByTestId('course-card-cloud-only')
     expect(cloudCard.getAttribute('aria-disabled')).toBe('true')
     expect(cloudCard.textContent).toContain('Needs a connection')
@@ -498,7 +488,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -532,7 +521,6 @@ describe('Home Section 7 states render exact required words', () => {
       <HomePage
         firstName="Alexandria-Bartholomew"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Alexandria-Bartholomew',
@@ -567,7 +555,6 @@ describe('Learning activity timeline on Home', () => {
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -598,7 +585,6 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
       <HomePage
         firstName="Ada"
         signedIn={true}
-        catalogPackages={[]}
         onNavigate={vi.fn()}
         fixture={{
           firstName: 'Ada',
@@ -706,36 +692,36 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
   it('deduplicates local lesson finishes by (courseId, lessonId, localDay) and supports per-course delete', () => {
     expect(
       recordLessonFinish({
-        courseId: 'mpm2d-analytic-geometry',
-        lessonId: 'u2-l1-slopes',
+        courseId: 'sample-curves-and-motion',
+        lessonId: 'cm-1',
         localDay: '2026-12-07',
       }),
     ).toBe(true)
     expect(
       recordLessonFinish({
-        courseId: 'mpm2d-analytic-geometry',
-        lessonId: 'u2-l1-slopes',
+        courseId: 'sample-curves-and-motion',
+        lessonId: 'cm-1',
         localDay: '2026-12-07',
       }),
     ).toBe(false)
     expect(
       recordLessonFinish({
-        courseId: 'mpm2d-analytic-geometry',
-        lessonId: 'u2-l2-midpoint',
+        courseId: 'sample-curves-and-motion',
+        lessonId: 'cm-2',
         localDay: '2026-12-07',
       }),
     ).toBe(true)
     expect(
       recordLessonFinish({
-        courseId: 'mpm2d-analytic-geometry',
-        lessonId: 'u2-l1-slopes',
+        courseId: 'sample-curves-and-motion',
+        lessonId: 'cm-1',
         localDay: '2026-12-08',
       }),
     ).toBe(true)
     expect(
       recordLessonFinish({
-        courseId: 'thinking-in-code',
-        lessonId: 'tappy-onboarding-tic',
+        courseId: 'sample-patterns-in-sound',
+        lessonId: 'ps-1',
         localDay: '2026-12-07',
       }),
     ).toBe(true)
@@ -745,7 +731,7 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
     expect(counts['2026-12-07']).toBe(3)
     expect(counts['2026-12-08']).toBe(1)
 
-    deleteCourseLessonActivity('mpm2d-analytic-geometry')
+    deleteCourseLessonActivity('sample-curves-and-motion')
     const afterDelete = countRecordsByLocalDay(readLocalLessonActivityRecords())
     expect(afterDelete['2026-12-07']).toBe(1)
     expect(afterDelete['2026-12-08']).toBeUndefined()

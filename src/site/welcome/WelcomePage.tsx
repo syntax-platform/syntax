@@ -20,6 +20,7 @@ export interface WelcomePageProps {
   isOfflineOverride?: boolean
   seenAgainFromSettings?: boolean
   stateOverride?: WelcomeStateOverride
+  samplesOverride?: boolean
 }
 
 export function WelcomePage({
@@ -29,6 +30,7 @@ export function WelcomePage({
   isOfflineOverride,
   seenAgainFromSettings = false,
   stateOverride,
+  samplesOverride,
 }: WelcomePageProps) {
   const [retryCount, setRetryCount] = useState(0)
   const [recoveredFromOverride, setRecoveredFromOverride] = useState(false)
@@ -62,12 +64,12 @@ export function WelcomePage({
   const longNames = effectiveState === 'long-names'
 
   const featured = useMemo(
-    () => getWelcomeFeaturedLesson({ longNames }),
-    [longNames, retryCount],
+    () => getWelcomeFeaturedLesson({ longNames, samples: samplesOverride }),
+    [longNames, samplesOverride, retryCount],
   )
   const alternatives = useMemo(
-    () => getWelcomeAlternativeCourses({ longNames }),
-    [longNames, retryCount],
+    () => getWelcomeAlternativeCourses({ longNames, samples: samplesOverride }),
+    [longNames, samplesOverride, retryCount],
   )
 
   useEffect(() => {
@@ -82,8 +84,8 @@ export function WelcomePage({
     }
   }, [effectiveState])
 
-  const leadWord = featured.alreadyStarted ? 'Continue' : 'Start'
-  const leadAriaLabel = `${leadWord}, ${featured.lessonTitle}`
+  const leadWord = featured?.alreadyStarted ? 'Continue' : 'Start'
+  const leadAriaLabel = featured ? `${leadWord}, ${featured.lessonTitle}` : 'Add a course'
 
   function handleRetry() {
     setRecoveredFromOverride(true)
@@ -184,7 +186,7 @@ export function WelcomePage({
           </div>
         )}
 
-        {(effectiveState === 'ready' || effectiveState === 'long-names') && (
+        {(effectiveState === 'ready' || effectiveState === 'long-names') && featured && (
           <button
             type="button"
             className="sx-welcome-lead sx-pressable"
@@ -209,12 +211,32 @@ export function WelcomePage({
             </span>
           </button>
         )}
+
+        {(effectiveState === 'ready' || effectiveState === 'long-names') && !featured && (
+          <div className="sx-welcome-state-box" data-testid="welcome-state-empty">
+            <p className="sx-welcome-state-line">
+              No courses are installed yet. Add a course from a file or a link to start.
+            </p>
+            <a
+              href="#/add"
+              className="sx-site-btn-primary sx-pressable"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onNavigate('/add')
+              }}
+            >
+              Add a course
+            </a>
+          </div>
+        )}
       </section>
 
       {/* Or start with (shown when alternatives are available) */}
       {(effectiveState === 'ready' ||
         effectiveState === 'long-names' ||
-        effectiveState === 'first-failed') && (
+        effectiveState === 'first-failed') &&
+        alternatives.length > 0 && (
         <section className="sx-welcome-alt-section" aria-labelledby="welcome-alt-heading">
           <div className="sx-welcome-alt-head">
             <h2 id="welcome-alt-heading" className="sx-welcome-alt-title">

@@ -94,7 +94,7 @@
     #e11d48 100%
   );
 
-  /* Bridge legacy root custom properties so legacy course screens align smoothly */
+  /* Shared surface and text aliases */
   --font-sans: var(--sx-font-sans);
   --font-mono: var(--sx-font-mono);
   --surface: var(--sx-bg);
@@ -161,6 +161,44 @@
   :root {
     --sx-gutter: 16px;
   }
+}
+
+/* Base element resets */
+* {
+  box-sizing: border-box;
+  border: 0 solid;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
 }
 
 /* Base focus ring: one consistent ring across the product (RULES.md rule 8) */

@@ -10,9 +10,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { topics as CATALOG_TOPICS } from '../../../courses/catalog'
-import type { SyntaxPackageManifest } from '../../../core/packages'
-import { isBackendApiEnabled } from '../../../services/apiMode'
 import {
   LESSON_ACTIVITY_EVENT,
   readLessonActivity,
@@ -20,8 +17,7 @@ import {
   toLocalDayKey,
   type LessonActivityReadResult,
   type LessonFinishRecord,
-} from '../../../services/lessonActivity'
-import { resolveSharedCourseCoverStyle } from '../../components/courseColors'
+} from '../../courses/activityStore'
 import type { CourseCoverHue } from '../../library/libraryModel'
 import {
   buildActivityIndex,
@@ -53,7 +49,6 @@ export interface ActivityCourseInput {
 
 export interface ActivityTimelineProps {
   courses: readonly ActivityCourseInput[]
-  catalogPackages?: readonly SyntaxPackageManifest[]
   todayKey?: string
   fixtureRecords?: readonly LessonFinishRecord[]
   fixtureState?: ActivityViewState | 'stale'
@@ -70,15 +65,6 @@ interface PopupTarget {
   breakdown: readonly ActivityCourseBreakdown[]
   keyboard: boolean
   element: HTMLElement
-}
-
-function cleanTitle(text: string): string {
-  return text.replace(/\s*&\s*/g, ' and ').replace(/\s*\(MPM2D\)\s*$/i, '').trim()
-}
-
-function slugFromRoute(route: string): string {
-  const parts = route.split('/').filter(Boolean)
-  return parts[parts.length - 1] ?? route
 }
 
 function prefersReducedMotion(): boolean {
@@ -129,7 +115,6 @@ function colorVars(color: { light: string; dark: string }): CSSProperties {
 
 export function ActivityTimeline({
   courses,
-  catalogPackages = [],
   todayKey: todayKeyOverride,
   fixtureRecords,
   fixtureState,
@@ -144,7 +129,7 @@ export function ActivityTimeline({
   const effectiveTodayKey = todayKeyOverride ?? liveTodayKey
 
   const isFixtureDriven = fixtureState !== undefined || fixtureRecords !== undefined
-  const canReadSyncOffline = !isFixtureDriven && !loadActivity && !isBackendApiEnabled()
+  const canReadSyncOffline = !isFixtureDriven && !loadActivity
   const [fixtureRetryPhase, setFixtureRetryPhase] = useState<'none' | 'loading' | 'recovered'>('none')
 
   const initialSyncState = useMemo(() => {
@@ -275,7 +260,7 @@ export function ActivityTimeline({
     }
   }, [isFixtureDriven, loadActivity, todayKeyOverride, effectiveTodayKey])
 
-  // Combine course metadata from Home, catalog packages, and built-in topics
+  // Use course metadata from the new course source passed in by the screen.
   const courseHints = useMemo<CourseCatalogHint[]>(() => {
     const hints: CourseCatalogHint[] = []
     const seen = new Set<string>()
@@ -286,35 +271,8 @@ export function ActivityTimeline({
       hints.push({ id: c.id, name: c.name, hue: c.hue })
     }
 
-    for (const pkg of catalogPackages) {
-      if (pkg.kind !== 'course' || seen.has(pkg.id)) continue
-      seen.add(pkg.id)
-      const style = resolveSharedCourseCoverStyle(pkg.id, pkg.accentColor, Boolean(pkg.iconSvg))
-      hints.push({
-        id: pkg.id,
-        name: cleanTitle(pkg.name),
-        hue: style.hue,
-        accentColor: pkg.accentColor,
-      })
-    }
-
-    for (const topic of CATALOG_TOPICS) {
-      for (const course of topic.courses) {
-        const slug = slugFromRoute(course.route)
-        if (!slug || seen.has(slug)) continue
-        seen.add(slug)
-        const style = resolveSharedCourseCoverStyle(slug, topic.capturedTabUnderline, true)
-        hints.push({
-          id: slug,
-          name: cleanTitle(course.title),
-          hue: style.hue,
-          accentColor: topic.capturedTabUnderline,
-        })
-      }
-    }
-
     return hints
-  }, [courses, catalogPackages])
+  }, [courses])
 
   const effectiveStatus: 'loading' | 'ready' | 'error' =
     fixtureRetryPhase === 'loading'

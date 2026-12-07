@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { motion } from 'framer-motion'
-import type { SyntaxAccount } from '../../core/account'
+import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
 import { logError, logInfo, logWarn } from '../log'
 import type { SiteSearchContext } from '../components/SearchField'
@@ -121,7 +121,7 @@ export interface SiteFrameProps {
   searchValue: string
   onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
-  account: SyntaxAccount | null
+  account: SiteAccount | null
   channel: SyntaxChannel
   logoTargetPath: string
   startedWithoutExtensions?: boolean

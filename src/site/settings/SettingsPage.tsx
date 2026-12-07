@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { SEMA_EXPRESSIONS, SEMA_SHAPES, SEMA_TAILS } from '../../mpm2d/mascot/bloub'
-import type { LogoClickTarget, SyntaxPrefs } from '../../mpm2d/storage'
+import { SEMA_EXPRESSIONS, SEMA_SHAPES, SEMA_TAILS } from '../sema/bloub'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { logInfo } from '../log'
 import { Slot } from '../slots/Slot'
@@ -10,6 +9,8 @@ import { ConfirmDialog } from './SettingsStates'
 import {
   DEFAULT_LOGO_TARGET,
   isAtDefaultSettings,
+  type LogoClickTarget,
+  type SitePrefs,
 } from './settingsModel'
 import './settings.css'
 
@@ -18,8 +19,8 @@ export interface SettingsPageProps {
   onChangeColorMode: (next: ColorModePreference) => void
   soundOn: boolean
   onChangeSound: (next: boolean) => void
-  prefs: SyntaxPrefs
-  onPatchPrefs: (patch: Partial<SyntaxPrefs>) => void
+  prefs: SitePrefs
+  onPatchPrefs: (patch: Partial<SitePrefs>) => void
   onResetAllSettings: () => void
   onNavigate: (path: string) => void
 }
@@ -106,7 +107,7 @@ export function SettingsPage({
     logInfo('settings', 'settings.sound_changed', `Sounds turned ${next}.`, { soundOn: enabled })
   }
 
-  const handleSemaPatch = (patch: Partial<SyntaxPrefs>) => {
+  const handleSemaPatch = (patch: Partial<SitePrefs>) => {
     onPatchPrefs(patch)
     announceSaved('Saved')
     logInfo('settings', 'settings.sema_changed', 'Updated Sema appearance.', patch)

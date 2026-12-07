@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
-import type { SyntaxAccount } from '../../core/account'
+import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
@@ -16,7 +16,7 @@ export interface DesktopBarProps {
   onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
   onTabScrollTop: () => void
-  account: SyntaxAccount | null
+  account: SiteAccount | null
   channel: SyntaxChannel
   logoTargetPath: string
   globalSearchSignal?: number

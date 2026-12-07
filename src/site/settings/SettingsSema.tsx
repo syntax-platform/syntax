@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Sema } from '../../mpm2d/mascot/Sema'
-import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../../mpm2d/mascot/bloub'
+import { Sema } from '../sema/Sema'
+import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 
 export interface SettingsSemaProps {
   shape: SemaShapeName

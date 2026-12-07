@@ -1,0 +1,256 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  HOME_RECENCY_EVENT,
+  LESSON_ACTIVITY_EVENT,
+  readHomeRecency,
+  type LessonFinishRecord,
+} from './activityStore'
+import {
+  SITE_COURSES_EVENT,
+  readAllCourseProgress,
+  readInstalledExtensions,
+} from './deviceStore'
+import {
+  FIXED_PREVIEW_TODAY,
+  buildSampleActivityRecords,
+  getSampleAvailableCourses,
+  getSampleCourses,
+  getSampleLibraryCourses,
+} from './samples'
+import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
+
+export * from './types'
+export * from './activityStore'
+export * from './deviceStore'
+export {
+  FIXED_PREVIEW_TODAY,
+  SAMPLE_ACTIVITY_COURSE_IDS,
+  buildSampleActivityRecords,
+  buildSampleSiteCourses,
+  getSampleAvailableCourses,
+  getSampleCourses,
+  getSampleLibraryCourses,
+} from './samples'
+
+let samplesFlagOverrideForTest: boolean | null = null
+
+export function setSamplesEnabledForTest(value: boolean | null): void {
+  samplesFlagOverrideForTest = value
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SITE_COURSES_EVENT))
+  }
+}
+
+/**
+ * Sample courses are loaded only when VITE_SYNTAX_SAMPLES=1 is explicitly set
+ * (or overridden inside a unit test). Real builds return false.
+ */
+export function areSamplesEnabled(override?: boolean): boolean {
+  if (override !== undefined) return override
+  if (samplesFlagOverrideForTest !== null) return samplesFlagOverrideForTest
+  return import.meta.env.VITE_SYNTAX_SAMPLES === '1'
+}
+
+function extensionToSiteCourse(
+  record: SiteExtensionRecord,
+  progressMap: ReturnType<typeof readAllCourseProgress>,
+  recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
+): SiteCourse {
+  const lessons = record.lessons && record.lessons.length > 0
+    ? record.lessons
+    : [{ id: 'lesson-1', name: `${record.name} basics` }]
+  const saved = progressMap[record.id]
+  const recency = recencyMap[record.id]
+  const completedLessonIds = saved?.completedLessonIds ?? []
+  const lastOpenedAt = Math.max(saved?.lastOpenedAt ?? 0, recency?.at ?? 0) || null
+  const finishedAt =
+    saved?.finishedAt ??
+    (lessons.length > 0 && completedLessonIds.length >= lessons.length ? lastOpenedAt : null)
+
+  return {
+    id: record.id,
+    name: record.name,
+    subject: record.subject,
+    author: record.author,
+    quietLine: record.quietLine,
+    cover: record.cover ?? {
+      hue: 'blue',
+      art: 'letter',
+      description: 'Plain course cover',
+    },
+    lessons,
+    progress: {
+      completedLessonIds,
+      lastOpenedLessonId: saved?.lastOpenedLessonId ?? recency?.lessonId ?? null,
+      lastOpenedAt,
+      finishedAt,
+    },
+    addedAt: record.installedAt,
+    enabled: record.enabled,
+    isSample: record.isSample,
+    needsConnection: false,
+  }
+}
+
+function mergeSampleCourseWithDeviceState(
+  sample: SiteCourse,
+  progressMap: ReturnType<typeof readAllCourseProgress>,
+  recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
+): SiteCourse {
+  const saved = progressMap[sample.id]
+  const recency = recencyMap[sample.id]
+  if (!saved && !recency) return sample
+
+  const completedLessonIds = Array.from(
+    new Set([...sample.progress.completedLessonIds, ...(saved?.completedLessonIds ?? [])]),
+  )
+  const lastOpenedAt =
+    Math.max(
+      sample.progress.lastOpenedAt ?? 0,
+      saved?.lastOpenedAt ?? 0,
+      recency?.at ?? 0,
+    ) || null
+  const lastOpenedLessonId =
+    recency?.lessonId ?? saved?.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
+  const finishedAt =
+    saved?.finishedAt ??
+    sample.progress.finishedAt ??
+    (sample.lessons.length > 0 && completedLessonIds.length >= sample.lessons.length
+      ? lastOpenedAt
+      : null)
+
+  return {
+    ...sample,
+    progress: {
+      completedLessonIds,
+      lastOpenedLessonId,
+      lastOpenedAt,
+      finishedAt,
+    },
+  }
+}
+
+/**
+ * Single course source function called by every screen in the new site.
+ * On a real device (without VITE_SYNTAX_SAMPLES=1), returns only courses and
+ * extensions installed through the new system on this device (empty today).
+ */
+export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
+  const samplesEnabled = areSamplesEnabled(options?.samples)
+  const extensions = readInstalledExtensions()
+  const progressMap = readAllCourseProgress()
+  const recency = readHomeRecency()
+
+  const installedCourses: SiteCourse[] = extensions
+    .filter(record => record.kind === 'course')
+    .map(record => extensionToSiteCourse(record, progressMap, recency.lastOpenedByCourse))
+
+  const coursesById = new Map<string, SiteCourse>()
+  for (const course of installedCourses) {
+    coursesById.set(course.id, course)
+  }
+
+  if (samplesEnabled) {
+    for (const sample of getSampleLibraryCourses()) {
+      if (!coursesById.has(sample.id)) {
+        coursesById.set(
+          sample.id,
+          mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse),
+        )
+      }
+    }
+  }
+
+  const courses = Array.from(coursesById.values())
+
+  const available: SiteCourse[] = samplesEnabled
+    ? getSampleAvailableCourses().filter(sample => !coursesById.has(sample.id))
+    : []
+
+  const allKnownMap = new Map<string, SiteCourse>()
+  for (const c of courses) allKnownMap.set(c.id, c)
+  for (const c of available) {
+    if (!allKnownMap.has(c.id)) allKnownMap.set(c.id, c)
+  }
+  if (samplesEnabled) {
+    for (const s of getSampleCourses()) {
+      if (!allKnownMap.has(s.id)) allKnownMap.set(s.id, s)
+    }
+  }
+
+  return {
+    courses,
+    available,
+    allKnown: Array.from(allKnownMap.values()),
+    extensions,
+    samplesEnabled,
+  }
+}
+
+export function findSiteCourse(
+  courseId: string,
+  options?: { samples?: boolean },
+): SiteCourse | null {
+  const snapshot = getSiteCourses(options)
+  return snapshot.allKnown.find(course => course.id === courseId) ?? null
+}
+
+export function getNextLessonForCourse(course: SiteCourse): {
+  lessonId: string
+  lessonTitle: string
+  lessonNumber: number
+} {
+  const completed = new Set(course.progress.completedLessonIds)
+  for (let i = 0; i < course.lessons.length; i += 1) {
+    const lesson = course.lessons[i]!
+    if (!completed.has(lesson.id)) {
+      return {
+        lessonId: lesson.id,
+        lessonTitle: lesson.name,
+        lessonNumber: i + 1,
+      }
+    }
+  }
+  const first = course.lessons[0]
+  return {
+    lessonId: first?.id ?? 'lesson-1',
+    lessonTitle: first?.name ?? course.name,
+    lessonNumber: 1,
+  }
+}
+
+export function getDefaultSampleActivityRecords(
+  options?: { samples?: boolean; todayKey?: string },
+): LessonFinishRecord[] {
+  if (!areSamplesEnabled(options?.samples)) return []
+  return buildSampleActivityRecords(options?.todayKey ?? FIXED_PREVIEW_TODAY)
+}
+
+export function useSiteCourses(options?: {
+  samples?: boolean
+}): SiteCourseSourceSnapshot & { refresh: () => void } {
+  const [revision, setRevision] = useState(0)
+
+  const refresh = useCallback(() => {
+    setRevision(r => r + 1)
+  }, [])
+
+  useEffect(() => {
+    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, 'storage']
+    for (const evt of events) {
+      window.addEventListener(evt, refresh)
+    }
+    return () => {
+      for (const evt of events) {
+        window.removeEventListener(evt, refresh)
+      }
+    }
+  }, [refresh])
+
+  const snapshot = useMemo(() => {
+    void revision
+    return getSiteCourses({ samples: options?.samples })
+  }, [options?.samples, revision])
+
+  return { ...snapshot, refresh }
+}

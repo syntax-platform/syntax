@@ -159,9 +159,7 @@ export function resolveSharedCourseCoverStyle(
       art: 'letter',
     }
   }
-  if (id === 'mpm2d-analytic-geometry') return { hue: 'blue', art: 'slope' }
-  if (id === 'thinking-in-code') return { hue: 'violet', art: 'path' }
-  if (id.includes('probab') || id.includes('dice')) return { hue: 'amber', art: 'dice' }
+  if (id.includes('probab') || id.includes('dice') || id.includes('game')) return { hue: 'amber', art: 'dice' }
   if (id.includes('stat') || id.includes('data') || id.includes('regression')) {
     return { hue: 'orange', art: 'bars' }
   }
@@ -207,10 +205,9 @@ export function resolveCourseChartColor(options: {
   // Check well-known built-in and keyword-mapped courses before falling back.
   const id = options.courseId.toLowerCase()
   const hasKnownCoverRule =
-    id === 'mpm2d-analytic-geometry' ||
-    id === 'thinking-in-code' ||
     id.includes('probab') ||
     id.includes('dice') ||
+    id.includes('game') ||
     id.includes('stat') ||
     id.includes('data') ||
     id.includes('regression') ||

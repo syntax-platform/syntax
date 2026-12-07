@@ -1,18 +1,8 @@
-import { topics } from '../../courses/catalog'
-import type { SyntaxPackageManifest } from '../../core/packages'
-import type { InstalledPackageRecord } from '../../core/registry'
 import {
-  MPM2D_LESSON_INDEX,
-  THINKING_IN_CODE_LESSONS,
-  readMpm2dProgressSummary,
-  readThinkingInCodeProgressSummary,
-} from '../../packages/courseMeta'
-import { readHomeRecency } from '../../services/lessonActivity'
-import {
-  resolveSharedCourseCoverStyle,
-  type CourseArtKind,
-  type CourseCoverHue,
-} from '../components/CourseCover'
+  getNextLessonForCourse,
+  type SiteCourse,
+} from '../courses'
+import type { CourseArtKind, CourseCoverHue } from '../components/CourseCover'
 
 export interface HomeCourseItem {
   id: string
@@ -21,7 +11,7 @@ export interface HomeCourseItem {
   art: CourseArtKind
   completedLessons: number
   totalLessons: number
-  /** True when at least one lesson has been opened (including resume state) and not all are finished. */
+  /** True when at least one lesson has been opened and not all are finished. */
   hasOpenedLesson: boolean
   nextLessonId: string
   nextLessonTitle: string
@@ -62,158 +52,61 @@ export interface HomeViewModel {
 }
 
 export function cleanDisplayWords(text: string): string {
-  return text.replace(/\s*&\s*/g, ' and ').replace(/\s*\(MPM2D\)\s*$/i, '').trim()
+  return text.replace(/\s*&\s*/g, ' and ').trim()
 }
 
-export function slugFromTopicRoute(route: string): string {
-  const parts = route.split('/').filter(Boolean)
-  return parts[parts.length - 1] ?? route
+export function siteCourseToHomeItem(
+  course: SiteCourse,
+  inLibrary: boolean,
+): HomeCourseItem {
+  const next = getNextLessonForCourse(course)
+  const completedLessons = course.progress.completedLessonIds.length
+  const totalLessons = course.lessons.length
+  const lastOpenedAt = course.progress.lastOpenedAt ?? 0
+  const hasOpenedLesson =
+    completedLessons > 0 ||
+    course.progress.lastOpenedLessonId !== null ||
+    lastOpenedAt > 0
+
+  return {
+    id: course.id,
+    name: cleanDisplayWords(course.name),
+    hue: course.cover.hue,
+    art: course.cover.art,
+    completedLessons,
+    totalLessons,
+    hasOpenedLesson,
+    nextLessonId: next.lessonId,
+    nextLessonTitle: cleanDisplayWords(next.lessonTitle),
+    nextLessonNumber: next.lessonNumber,
+    lastOpenedAt,
+    installedAt: course.addedAt,
+    inLibrary,
+    needsConnection: course.needsConnection ?? false,
+    disabled: !course.enabled,
+  }
+}
+
+export function readInstalledHomeCourses(courses: readonly SiteCourse[]): HomeCourseItem[] {
+  return courses
+    .filter(course => course.enabled)
+    .map(course => siteCourseToHomeItem(course, true))
 }
 
 export function buildTryNextCandidates(
   installedCourseIds: ReadonlySet<string>,
-  catalogPackages: readonly SyntaxPackageManifest[],
+  availableCourses: readonly SiteCourse[],
 ): HomeCourseItem[] {
   const items: HomeCourseItem[] = []
   const seen = new Set<string>(installedCourseIds)
 
-  for (const pkg of catalogPackages) {
-    if (pkg.kind !== 'course' || seen.has(pkg.id)) continue
-    seen.add(pkg.id)
-    const style = resolveSharedCourseCoverStyle(pkg.id, pkg.accentColor, Boolean(pkg.iconSvg))
-    items.push({
-      id: pkg.id,
-      name: cleanDisplayWords(pkg.name),
-      hue: style.hue,
-      art: style.art,
-      completedLessons: 0,
-      totalLessons: 8,
-      hasOpenedLesson: false,
-      nextLessonId: 'lesson-1',
-      nextLessonTitle: cleanDisplayWords(pkg.name),
-      nextLessonNumber: 1,
-      lastOpenedAt: 0,
-      installedAt: 0,
-      inLibrary: false,
-      needsConnection: true,
-    })
-  }
-
-  for (const topic of topics) {
-    for (const course of topic.courses) {
-      const slug = slugFromTopicRoute(course.route)
-      if (!slug || seen.has(slug)) continue
-      if (slug === 'coordinate-geometry' && installedCourseIds.has('mpm2d-analytic-geometry')) {
-        continue
-      }
-      seen.add(slug)
-      const displayName = cleanDisplayWords(course.title)
-      const style = resolveSharedCourseCoverStyle(slug, topic.capturedTabUnderline, true)
-      items.push({
-        id: slug,
-        name: displayName,
-        hue: style.hue,
-        art: style.art,
-        completedLessons: 0,
-        totalLessons: 12,
-        hasOpenedLesson: false,
-        nextLessonId: 'lesson-1',
-        nextLessonTitle: displayName,
-        nextLessonNumber: 1,
-        lastOpenedAt: 0,
-        installedAt: 0,
-        inLibrary: false,
-        needsConnection: true,
-      })
-    }
+  for (const course of availableCourses) {
+    if (seen.has(course.id)) continue
+    seen.add(course.id)
+    items.push(siteCourseToHomeItem(course, false))
   }
 
   return items
-}
-
-export function readInstalledHomeCourses(
-  records: readonly InstalledPackageRecord[],
-): HomeCourseItem[] {
-  const recency = readHomeRecency()
-  const result: HomeCourseItem[] = []
-
-  for (const record of records) {
-    if (record.manifest.kind !== 'course' || !record.enabled) continue
-    const id = record.manifest.id
-    const installedAt = Date.parse(record.installedAt) || 0
-    const openedEntry = recency.lastOpenedByCourse[id]
-    const lastOpenedAt = openedEntry?.at ?? 0
-
-    if (id === 'mpm2d-analytic-geometry') {
-      const summary = readMpm2dProgressSummary()
-      const nextIdx = MPM2D_LESSON_INDEX.findIndex(l => l.id === summary.nextLessonId)
-      const nextNumber = nextIdx >= 0 ? nextIdx + 1 : 1
-      result.push({
-        id,
-        name: 'Analytic Geometry',
-        hue: 'blue',
-        art: 'slope',
-        completedLessons: summary.completedCount,
-        totalLessons: summary.totalLessons,
-        hasOpenedLesson: summary.completedCount > 0 || summary.hasResume || lastOpenedAt > 0,
-        nextLessonId: summary.nextLessonId,
-        nextLessonTitle: cleanDisplayWords(summary.nextLessonTitle),
-        nextLessonNumber: nextNumber,
-        lastOpenedAt,
-        installedAt,
-        inLibrary: true,
-        needsConnection: false,
-      })
-      continue
-    }
-
-    if (id === 'thinking-in-code') {
-      const summary = readThinkingInCodeProgressSummary()
-      const nextIdx = THINKING_IN_CODE_LESSONS.findIndex(l => l.id === summary.nextLessonId)
-      const nextNumber = nextIdx >= 0 ? nextIdx + 1 : 1
-      result.push({
-        id,
-        name: 'Thinking in Code',
-        hue: 'violet',
-        art: 'path',
-        completedLessons: summary.completedCount,
-        totalLessons: summary.totalLessons,
-        hasOpenedLesson: summary.completedCount > 0 || lastOpenedAt > 0,
-        nextLessonId: summary.nextLessonId,
-        nextLessonTitle: cleanDisplayWords(summary.nextLessonTitle),
-        nextLessonNumber: nextNumber,
-        lastOpenedAt,
-        installedAt,
-        inLibrary: true,
-        needsConnection: false,
-      })
-      continue
-    }
-
-    const style = resolveSharedCourseCoverStyle(
-      id,
-      record.manifest.accentColor,
-      Boolean(record.manifest.iconSvg),
-    )
-    result.push({
-      id,
-      name: cleanDisplayWords(record.manifest.name),
-      hue: style.hue,
-      art: style.art,
-      completedLessons: 0,
-      totalLessons: 6,
-      hasOpenedLesson: lastOpenedAt > 0,
-      nextLessonId: 'lesson-1',
-      nextLessonTitle: cleanDisplayWords(record.manifest.name),
-      nextLessonNumber: 1,
-      lastOpenedAt,
-      installedAt,
-      inLibrary: true,
-      needsConnection: !record.manifest.builtIn,
-    })
-  }
-
-  return result
 }
 
 export function isCourseFinished(course: HomeCourseItem): boolean {
@@ -353,15 +246,4 @@ export function buildHomeViewModel(input: {
     lastRowCourses,
     lastRowShowSeeAll,
   }
-}
-
-export function resolveCatalogCourseTitle(courseId: string): string | null {
-  for (const topic of topics) {
-    for (const course of topic.courses) {
-      if (slugFromTopicRoute(course.route) === courseId) {
-        return cleanDisplayWords(course.title)
-      }
-    }
-  }
-  return null
 }

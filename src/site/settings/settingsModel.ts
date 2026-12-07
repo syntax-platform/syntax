@@ -1,9 +1,24 @@
-import { loadPrefs, type LogoClickTarget, type SyntaxPrefs } from '../../mpm2d/storage'
-import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../../mpm2d/mascot/bloub'
+import {
+  SEMA_EXPRESSIONS,
+  SEMA_SHAPES,
+  SEMA_TAILS,
+  type SemaExpressionName,
+  type SemaShapeName,
+  type SemaTailName,
+} from '../sema/bloub'
 import type { ColorModePreference } from '../theme/colorMode'
 
-export const PREFS_STORAGE_KEY = 'syntax.mpm2d.prefs.v1'
-export const SOUND_STORAGE_KEY = 'mpm2d-brilliant-sound-v1'
+export type LogoClickTarget = 'home' | 'library'
+
+export interface SitePrefs {
+  logoClickTarget: LogoClickTarget
+  semaShape: SemaShapeName
+  semaTail: SemaTailName
+  semaExpression: SemaExpressionName
+}
+
+export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
+export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
 
 export const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
@@ -12,47 +27,83 @@ export const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
 export const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
 export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
 
-export const DEFAULT_SETTINGS_PATCH: Pick<
-  SyntaxPrefs,
-  'logoClickTarget' | 'semaShape' | 'semaTail' | 'semaExpression'
-> = {
+export const DEFAULT_SITE_PREFS: SitePrefs = {
   logoClickTarget: DEFAULT_LOGO_TARGET,
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
 }
 
-function hasStoredPrefs(): boolean {
-  try {
-    if (localStorage.getItem(PREFS_STORAGE_KEY)) return true
-  } catch {
-    // ignore storage errors
+const VALID_SHAPES = new Set<string>(SEMA_SHAPES.map(item => item.id))
+const VALID_TAILS = new Set<string>(SEMA_TAILS.map(item => item.id))
+const VALID_EXPRESSIONS = new Set<string>(SEMA_EXPRESSIONS.map(item => item.id))
+
+function normalizePrefs(raw: unknown): SitePrefs {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_SITE_PREFS }
   }
-  if (typeof document !== 'undefined' && document.cookie.includes('syntax_mpm2d_prefs=')) {
-    return true
+  const rec = raw as Record<string, unknown>
+  const logoClickTarget: LogoClickTarget =
+    rec.logoClickTarget === 'library' ? 'library' : DEFAULT_LOGO_TARGET
+  const semaShape: SemaShapeName =
+    typeof rec.semaShape === 'string' && VALID_SHAPES.has(rec.semaShape)
+      ? (rec.semaShape as SemaShapeName)
+      : DEFAULT_SEMA_SHAPE
+  const semaTail: SemaTailName =
+    typeof rec.semaTail === 'string' && VALID_TAILS.has(rec.semaTail)
+      ? (rec.semaTail as SemaTailName)
+      : DEFAULT_SEMA_TAIL
+  const semaExpression: SemaExpressionName =
+    typeof rec.semaExpression === 'string' && VALID_EXPRESSIONS.has(rec.semaExpression)
+      ? (rec.semaExpression as SemaExpressionName)
+      : DEFAULT_SEMA_EXPRESSION
+
+  return {
+    logoClickTarget,
+    semaShape,
+    semaTail,
+    semaExpression,
   }
-  return false
 }
 
-/**
- * Loads SyntaxPrefs while honoring SITE.md section 5 on fresh devices:
- * the Syntax mark opens Home by default unless the learner saved a preference.
- */
-export function loadSitePrefs(): SyntaxPrefs {
-  const loaded = loadPrefs()
-  if (!hasStoredPrefs()) {
-    return {
-      ...loaded,
-      logoClickTarget: DEFAULT_LOGO_TARGET,
-    }
+export function loadSitePrefs(): SitePrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY)
+    if (!raw) return { ...DEFAULT_SITE_PREFS }
+    return normalizePrefs(JSON.parse(raw))
+  } catch {
+    return { ...DEFAULT_SITE_PREFS }
   }
-  return loaded
+}
+
+export function saveSitePrefs(prefs: SitePrefs): void {
+  try {
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
+export function readSoundPreference(): boolean {
+  try {
+    return localStorage.getItem(SOUND_STORAGE_KEY) !== 'false'
+  } catch {
+    return DEFAULT_SOUND_ON
+  }
+}
+
+export function writeSoundPreference(next: boolean): void {
+  try {
+    localStorage.setItem(SOUND_STORAGE_KEY, next ? 'true' : 'false')
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 export function isAtDefaultSettings(input: {
   colorMode: ColorModePreference
   soundOn: boolean
-  prefs: SyntaxPrefs
+  prefs: SitePrefs
 }): boolean {
   return (
     input.colorMode === DEFAULT_COLOR_MODE &&

@@ -1,16 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Wrench, X } from 'lucide-react'
 import {
-  isSafeSvgIcon,
-  parsePackageFile,
-  validatePackageManifest,
-  type SyntaxPackageManifest,
-} from '../../core/packages'
+  parseExtensionFile,
+  validateExtensionPayload,
+  type ParsedExtensionDraft,
+} from '../courses'
 import { CourseCover } from '../components/CourseCover'
 import { logWarn } from '../log'
 import {
-  buildCoverCourseForManifest,
-  cleanExtensionName,
+  buildCoverCourseForExtension,
   formatExtensionAuthor,
   formatExtensionKindLabel,
 } from './extensionsData'
@@ -21,9 +19,9 @@ export interface AddImportPanelProps {
   mode: AddImportMode
   isOffline: boolean
   onClose: () => void
-  onInstallManifest: (
-    manifest: SyntaxPackageManifest,
-    source: 'local-file' | 'community',
+  onInstallDraft: (
+    draft: ParsedExtensionDraft,
+    source: 'file' | 'link',
     startAfter: boolean,
   ) => { ok: true } | { ok: false; error: string }
 }
@@ -32,7 +30,7 @@ export function AddImportPanel({
   mode,
   isOffline,
   onClose,
-  onInstallManifest,
+  onInstallDraft,
 }: AddImportPanelProps) {
   const titleId = useId()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -42,11 +40,11 @@ export function AddImportPanel({
   const [linkUrl, setLinkUrl] = useState('')
   const [checking, setChecking] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [previewManifest, setPreviewManifest] = useState<SyntaxPackageManifest | null>(null)
+  const [previewDraft, setPreviewDraft] = useState<ParsedExtensionDraft | null>(null)
 
   useEffect(() => {
     setErrorMessage(null)
-    setPreviewManifest(null)
+    setPreviewDraft(null)
     setLinkUrl('')
     setChecking(false)
   }, [mode])
@@ -80,16 +78,16 @@ export function AddImportPanel({
   const handleFileChange = async (file: File | null) => {
     if (!file) return
     setErrorMessage(null)
-    setPreviewManifest(null)
-    const result = await parsePackageFile(file)
+    setPreviewDraft(null)
+    const result = await parseExtensionFile(file)
     if (!result.ok) {
-      logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax manifest.', {
+      logWarn('add', 'add.file_invalid', 'Selected file is not a valid Syntax course or tool.', {
         errors: result.errors,
       })
       setErrorMessage("This file isn't a Syntax course or tool. Choose another file.")
       return
     }
-    setPreviewManifest(result.manifest)
+    setPreviewDraft(result.draft)
   }
 
   const handleCheckLink = async (event: React.FormEvent) => {
@@ -97,7 +95,7 @@ export function AddImportPanel({
     if (isOffline) return
     const trimmed = linkUrl.trim()
     setErrorMessage(null)
-    setPreviewManifest(null)
+    setPreviewDraft(null)
 
     if (!/^https:\/\/[^\s]+$/i.test(trimmed)) {
       logWarn('add', 'add.link_invalid_url', 'Entered link does not start with https://.')
@@ -112,17 +110,17 @@ export function AddImportPanel({
         throw new Error(`HTTP ${response.status}`)
       }
       const parsed = (await response.json()) as unknown
-      const check = validatePackageManifest(parsed)
+      const check = validateExtensionPayload(parsed)
       if (!check.ok) {
-        logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed manifest validation.', {
+        logWarn('add', 'add.link_invalid_manifest', 'Link JSON failed extension validation.', {
           errors: check.errors,
         })
         setErrorMessage("Couldn't read a course or tool from that link. Check the link and try again.")
         return
       }
-      setPreviewManifest(check.manifest)
+      setPreviewDraft(check.draft)
     } catch (err) {
-      logWarn('add', 'add.link_fetch_failed', 'Failed to fetch manifest from link.', {
+      logWarn('add', 'add.link_fetch_failed', 'Failed to fetch extension from link.', {
         reason: err instanceof Error ? err.message : String(err),
       })
       setErrorMessage("Couldn't read a course or tool from that link. Check the link and try again.")
@@ -132,9 +130,9 @@ export function AddImportPanel({
   }
 
   const handleConfirmAdd = (startAfter: boolean) => {
-    if (!previewManifest) return
-    const source = mode === 'file' ? 'local-file' : 'community'
-    const res = onInstallManifest(previewManifest, source, startAfter)
+    if (!previewDraft) return
+    const source = mode === 'file' ? 'file' : 'link'
+    const res = onInstallDraft(previewDraft, source, startAfter)
     if (!res.ok) {
       setErrorMessage(res.error)
       return
@@ -142,15 +140,11 @@ export function AddImportPanel({
     onClose()
   }
 
-  const previewIsCourse = previewManifest?.kind === 'course'
-  const previewName = previewManifest ? cleanExtensionName(previewManifest) : ''
-  const previewMeta = previewManifest
-    ? `${formatExtensionKindLabel(previewManifest.kind)}, ${formatExtensionAuthor(previewManifest)}`
+  const previewIsCourse = previewDraft?.kind === 'course'
+  const previewName = previewDraft?.name ?? ''
+  const previewMeta = previewDraft
+    ? `${formatExtensionKindLabel(previewDraft.kind)}, ${formatExtensionAuthor(previewDraft.author)}`
     : ''
-  const previewSafeSvg =
-    previewManifest && !previewIsCourse && isSafeSvgIcon(previewManifest.iconSvg)
-      ? previewManifest.iconSvg
-      : null
 
   return (
     <div
@@ -193,7 +187,7 @@ export function AddImportPanel({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".syntaxcourse,.syntaxplugin,.syntaxembeddedplugin,.json"
+                accept=".syntaxcourse,.json"
                 className="sx-import-file-input"
                 data-testid="add-file-input"
                 onChange={event => {
@@ -222,7 +216,7 @@ export function AddImportPanel({
               type="url"
               value={linkUrl}
               onChange={event => setLinkUrl(event.target.value)}
-              placeholder="https://example.org/course.syntaxcourse"
+              placeholder="https://example.org/course.json"
               aria-label="Course or tool link"
               className="sx-import-input"
               disabled={isOffline || checking}
@@ -253,26 +247,23 @@ export function AddImportPanel({
           </p>
         )}
 
-        {previewManifest && (
+        {previewDraft && (
           <div className="sx-import-preview" data-testid="add-import-preview">
             <div className="sx-import-preview-head">
               <div className="sx-import-preview-thumb">
                 {previewIsCourse ? (
                   <CourseCover
-                    course={buildCoverCourseForManifest(previewManifest)}
+                    course={buildCoverCourseForExtension({
+                      id: previewDraft.id,
+                      name: previewDraft.name,
+                      cover: previewDraft.cover,
+                    })}
                     showBadgeSlot={false}
                     showProgressLine={false}
                   />
                 ) : (
                   <div className="sx-tool-icon-tile" aria-hidden="true">
-                    {previewSafeSvg ? (
-                      <span
-                        className="sx-tool-icon-svg"
-                        dangerouslySetInnerHTML={{ __html: previewSafeSvg }}
-                      />
-                    ) : (
-                      <Wrench size={20} strokeWidth={1.8} />
-                    )}
+                    <Wrench size={20} strokeWidth={1.8} />
                   </div>
                 )}
               </div>
@@ -281,7 +272,7 @@ export function AddImportPanel({
                 <p className="sx-import-preview-meta">{previewMeta}</p>
               </div>
             </div>
-            <p className="sx-import-preview-desc">{previewManifest.tagline}</p>
+            <p className="sx-import-preview-desc">{previewDraft.quietLine}</p>
 
             <div className="sx-set-dialog-actions">
               {previewIsCourse ? (

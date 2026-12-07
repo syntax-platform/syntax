@@ -5,7 +5,7 @@ import {
   recordLessonFinish,
   readLocalLessonActivityRecords,
   type LessonFinishRecord,
-} from '../../services/lessonActivity'
+} from '../courses'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import {
   FIXED_PREVIEW_TODAY,
@@ -63,8 +63,8 @@ describe('Activity calendar math and deduplication', () => {
     // Sunday 2026-12-06 gives exactly 365 local days (Sun Dec 7 2025 through Sun Dec 6 2026).
     const indexSunday = buildActivityIndex({
       records: [
-        { courseId: 'mpm2d-analytic-geometry', lessonId: 'l1', localDay: '2026-12-06' },
-        { courseId: 'mpm2d-analytic-geometry', lessonId: 'l2', localDay: '2026-12-08' },
+        { courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-06' },
+        { courseId: 'sample-curves-and-motion', lessonId: 'cm-2', localDay: '2026-12-08' },
       ],
       courseHints: SAMPLE_COURSES,
       todayKey: '2026-12-06',
@@ -126,10 +126,10 @@ describe('Activity calendar math and deduplication', () => {
   })
 
   it('counts a finish only once per lesson per local day and allows retakes on a later day', () => {
-    recordLessonFinish({ courseId: 'mpm2d-analytic-geometry', lessonId: 'l1', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'mpm2d-analytic-geometry', lessonId: 'l1', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'mpm2d-analytic-geometry', lessonId: 'l2', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'mpm2d-analytic-geometry', lessonId: 'l1', localDay: '2026-12-08' })
+    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-07' })
+    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-07' })
+    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-2', localDay: '2026-12-07' })
+    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-08' })
 
     const saved = readLocalLessonActivityRecords()
     expect(saved.length).toBe(3)
@@ -167,9 +167,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(popup.hidden).toBe(false)
     expect(popup.textContent).toContain('Dec 7, 2026')
     expect(popup.textContent).toContain('6 lessons finished')
-    expect(popup.textContent).toContain('Analytic Geometry')
-    expect(popup.textContent).toContain('Thinking in Code')
-    expect(popup.textContent).toContain('Probability and Chance')
+    expect(popup.textContent).toContain('Curves in Motion')
+    expect(popup.textContent).toContain('Patterns in Sound')
+    expect(popup.textContent).toContain('Fair Games')
 
     // Escape closes it
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -234,9 +234,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     fireEvent.click(rollingBtn)
     expect(dayHeadline.textContent).toBe(initialDaysText)
 
-    const geoBtn = screen.getByTestId('activity-course-capsule').querySelector<HTMLButtonElement>('[data-choice="mpm2d-analytic-geometry"]')!
-    fireEvent.click(geoBtn)
-    expect(geoBtn.getAttribute('aria-pressed')).toBe('true')
+    const curvesBtn = screen.getByTestId('activity-course-capsule').querySelector<HTMLButtonElement>('[data-choice="sample-curves-and-motion"]')!
+    fireEvent.click(curvesBtn)
+    expect(curvesBtn.getAttribute('aria-pressed')).toBe('true')
     expect(dayHeadline.textContent).not.toBe(initialDaysText)
     // Chart headline remains unaffected by calendar course filter
     expect(chartHeadline.textContent).toBe(initialChartText)
@@ -246,8 +246,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
     const popup = screen.getByTestId('activity-popup')
     expect(popup.textContent).toContain('3 lessons finished')
-    expect(popup.textContent).toContain('Analytic Geometry')
-    expect(popup.textContent).not.toContain('Thinking in Code')
+    expect(popup.textContent).toContain('Curves in Motion')
+    expect(popup.textContent).not.toContain('Patterns in Sound')
 
     // Switch chart period to Week (7 days)
     const weekBtn = screen.getByTestId('activity-period-capsule').querySelector<HTMLButtonElement>('[data-choice="week"]')!
@@ -302,13 +302,13 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     }
 
     // Course colours match CourseCover's shared hue colours
-    const geoSegment = barsContainer.querySelector<HTMLElement>(
-      '.sx-activity-segment[data-course-id="mpm2d-analytic-geometry"]',
+    const curvesSegment = barsContainer.querySelector<HTMLElement>(
+      '.sx-activity-segment[data-course-id="sample-curves-and-motion"]',
     )!
-    expect(geoSegment.style.getPropertyValue('--course-color-light')).toBe(
+    expect(curvesSegment.style.getPropertyValue('--course-color-light')).toBe(
       COURSE_HUE_LINE_COLORS.blue.light,
     )
-    expect(geoSegment.style.getPropertyValue('--course-color-dark')).toBe(
+    expect(curvesSegment.style.getPropertyValue('--course-color-dark')).toBe(
       COURSE_HUE_LINE_COLORS.blue.dark,
     )
 
@@ -357,7 +357,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     // Failed state with retry transitioning to ready via async loader
     let attempts = 0
     const recordsAfterRetry: LessonFinishRecord[] = [
-      { courseId: 'mpm2d-analytic-geometry', lessonId: 'u2-l1-slopes', localDay: FIXED_PREVIEW_TODAY },
+      { courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: FIXED_PREVIEW_TODAY },
     ]
     const loader = vi.fn(async () => {
       attempts += 1
