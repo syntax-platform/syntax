@@ -7,6 +7,7 @@ import type { CourseArtKind, CourseCoverHue } from '../components/CourseCover'
 export interface HomeCourseItem {
   id: string
   name: string
+  subject?: string | null
   hue: CourseCoverHue
   art: CourseArtKind
   completedLessons: number
@@ -71,6 +72,7 @@ export function siteCourseToHomeItem(
   return {
     id: course.id,
     name: cleanDisplayWords(course.name),
+    subject: course.subject,
     hue: course.cover.hue,
     art: course.cover.art,
     completedLessons,

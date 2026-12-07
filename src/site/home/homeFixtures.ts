@@ -1,9 +1,11 @@
 import {
   FIXED_PREVIEW_TODAY,
   buildSampleActivityRecords,
+  getSampleAvailableCourses,
+  getSampleLibraryCourses,
   type LessonFinishRecord,
 } from '../courses'
-import type { HomeCourseItem } from './homeData'
+import { buildTryNextCandidates, readInstalledHomeCourses, type HomeCourseItem } from './homeData'
 import type { HomeStateFixture } from './HomePage'
 
 export { FIXED_PREVIEW_TODAY, buildSampleActivityRecords }
@@ -15,6 +17,7 @@ export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
   {
     id: 'sample-curves-and-motion',
     name: 'Curves in Motion',
+    subject: 'Math',
     hue: 'blue',
     art: 'arc',
     completedLessons: 3,
@@ -31,6 +34,7 @@ export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
   {
     id: 'sample-patterns-in-sound',
     name: 'Patterns in Sound',
+    subject: 'Science',
     hue: 'teal',
     art: 'wave',
     completedLessons: 2,
@@ -47,6 +51,7 @@ export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
   {
     id: 'sample-fair-games',
     name: 'Fair Games',
+    subject: 'Data',
     hue: 'amber',
     art: 'dice',
     completedLessons: 2,
@@ -117,6 +122,7 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
   if (!previewName) return undefined
   switch (previewName) {
     case 'three-in-progress':
+    case 'three-courses':
       return {
         firstName: 'Ada',
         signedIn: true,
@@ -125,6 +131,46 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         todayKey: FIXED_PREVIEW_TODAY,
         activityRecords: SAMPLE_ACTIVITY_RECORDS,
         activityState: 'ready',
+      }
+    case 'forty-samples': {
+      const library = readInstalledHomeCourses(getSampleLibraryCourses())
+      const installedIds = new Set(library.map(c => c.id))
+      return {
+        firstName: 'Ada',
+        signedIn: true,
+        courses: library,
+        tryNext: buildTryNextCandidates(installedIds, getSampleAvailableCourses()),
+        todayKey: FIXED_PREVIEW_TODAY,
+        activityRecords: SAMPLE_ACTIVITY_RECORDS,
+        activityState: 'ready',
+      }
+    }
+    case 'stats-empty':
+      return {
+        firstName: 'Ada',
+        signedIn: true,
+        courses: SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
+          ...c,
+          completedLessons: 0,
+          hasOpenedLesson: c.id === 'sample-curves-and-motion',
+          nextLessonNumber: 1,
+        })),
+        tryNext: SAMPLE_TRY_NEXT_COURSES,
+        todayKey: FIXED_PREVIEW_TODAY,
+        activityRecords: [],
+        activityState: 'empty',
+        statsState: 'empty',
+      }
+    case 'stats-error':
+      return {
+        firstName: 'Ada',
+        signedIn: true,
+        courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
+        tryNext: SAMPLE_TRY_NEXT_COURSES,
+        todayKey: FIXED_PREVIEW_TODAY,
+        activityRecords: SAMPLE_ACTIVITY_RECORDS,
+        activityState: 'ready',
+        statsState: 'error',
       }
     case 'two-courses':
       return {

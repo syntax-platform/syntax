@@ -1,0 +1,483 @@
+/* ==========================================================================
+   Island Card & Big Donut Chart Styles (Slice F2)
+   Measured from Atsumaru offline capture: 12px radius, 1px translucent
+   border, soft shadow, translucent tinted surface, 18px desk / 16px phone
+   padding, 2-column internal grid (24px gap) stacking to 1 column on phone.
+   ========================================================================== */
+
+.sx-island {
+  width: 100%;
+  border-radius: 12px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--sx-ink-muted) 20%, transparent);
+  background-color: color-mix(in srgb, var(--sx-tint-1) 65%, transparent);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    0 1px 2px -1px rgba(0, 0, 0, 0.1);
+}
+
+:root[data-theme='dark'] .sx-island {
+  border-color: color-mix(in srgb, var(--sx-ink-muted) 20%, transparent);
+  background-color: color-mix(in srgb, var(--sx-tint-2) 55%, transparent);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.28),
+    0 1px 2px -1px rgba(0, 0, 0, 0.2);
+}
+
+.sx-island-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.sx-island-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-island-heading {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-island-sub {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Stats Island 2-column internal grid (stacks on phone / narrow tablet)
+   -------------------------------------------------------------------------- */
+.sx-stats-island {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sx-stats-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.sx-stats-donut-col,
+.sx-stats-metrics-col {
+  min-width: 0;
+}
+
+.sx-stats-metrics-col {
+  padding-left: 24px;
+  border-left: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
+}
+
+.sx-stats-metrics-grid {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 18px;
+  column-gap: 8px;
+}
+
+.sx-stats-metric-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sx-stats-metric-value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+.sx-stats-metric-label {
+  font-size: var(--sx-text-meta);
+  line-height: 1.3;
+  color: var(--sx-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Big Donut Chart + Side Legend
+   -------------------------------------------------------------------------- */
+.sx-donut-wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sx-donut-stage {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  flex: 0 0 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sx-donut-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sx-donut-reveal-stroke {
+  stroke-dashoffset: var(--donut-circumference, 491);
+  animation: sx-donut-draw 420ms var(--sx-ease-out) forwards;
+}
+
+@keyframes sx-donut-draw {
+  from {
+    stroke-dashoffset: var(--donut-circumference, 491);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.sx-donut-segment {
+  fill: var(--slice-light);
+  cursor: pointer;
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+:root[data-theme='dark'] .sx-donut-segment {
+  fill: var(--slice-dark);
+}
+
+.sx-donut-segment.is-active {
+  opacity: 1;
+  transform: scale(1.022);
+}
+
+.sx-donut-segment.is-dimmed {
+  opacity: 0.35;
+}
+
+.sx-donut-empty-ring {
+  stroke: var(--sx-tint-2);
+}
+
+:root[data-theme='dark'] .sx-donut-empty-ring {
+  stroke: var(--sx-tint-3);
+}
+
+.sx-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 0 44px;
+  gap: 2px;
+}
+
+.sx-donut-center-count {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+.sx-donut-center-label {
+  max-width: 100%;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--sx-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-donut-center-sub {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+/* Side Legend (measured: 10px row gap, 10px dot, 14px regular label, 14px semibold tabular %) */
+.sx-donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sx-donut-legend-item {
+  min-width: 0;
+}
+
+.sx-donut-legend-row {
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  margin-inline: -8px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-donut-legend-row:hover {
+    background-color: var(--sx-tint-2);
+  }
+}
+
+.sx-donut-legend-row.is-active {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-donut-legend-row.is-dimmed {
+  opacity: 0.48;
+}
+
+.sx-donut-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--slice-light);
+}
+
+:root[data-theme='dark'] .sx-donut-dot {
+  background-color: var(--slice-dark);
+}
+
+.sx-donut-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--sx-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-donut-legend-row.is-active .sx-donut-label {
+  color: var(--sx-ink);
+  font-weight: 500;
+}
+
+.sx-donut-pct {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+/* Empty and Error states */
+.sx-donut-state-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.sx-donut-state-line {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-donut-retry-btn {
+  height: 40px;
+  padding: 0 16px;
+}
+
+/* Still skeleton shapes for Loading state */
+.sx-donut-skeleton-ring {
+  border-radius: 50%;
+  border: 40px solid var(--sx-tint-2);
+  box-sizing: border-box;
+}
+
+.sx-donut-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 24px;
+}
+
+.sx-donut-skeleton-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--sx-tint-2);
+  flex-shrink: 0;
+}
+
+.sx-donut-skeleton-label {
+  height: 12px;
+  width: 62%;
+  border-radius: 6px;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-donut-skeleton-pct {
+  height: 12px;
+  width: 32px;
+  margin-left: auto;
+  border-radius: 6px;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-stats-skeleton-num {
+  width: 44px;
+  height: 26px;
+  border-radius: 6px;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-stats-skeleton-lbl {
+  width: 68px;
+  height: 12px;
+  border-radius: 6px;
+  background-color: var(--sx-tint-2);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive stacking: 2-column stats grid stacks cleanly below 860px & phone
+   -------------------------------------------------------------------------- */
+@media (max-width: 859px) {
+  .sx-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .sx-stats-metrics-col {
+    padding-left: 0;
+    padding-top: 18px;
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-island {
+    padding: 16px;
+  }
+
+  .sx-donut-wrap {
+    gap: 16px;
+  }
+
+  .sx-donut-stage {
+    width: 160px;
+    height: 160px;
+    flex: 0 0 160px;
+  }
+
+  .sx-donut-skeleton-ring {
+    border-width: 32px;
+  }
+
+  .sx-donut-center {
+    padding: 0 34px;
+  }
+
+  .sx-donut-center-count {
+    font-size: 1.375rem;
+  }
+
+  .sx-donut-legend-row {
+    min-height: 26px;
+    gap: 8px;
+    padding: 3px 6px;
+    margin-inline: -6px;
+  }
+
+  .sx-donut-label,
+  .sx-donut-pct {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .sx-stats-metric-value {
+    font-size: 1.3125rem;
+  }
+}
+
+/* Ultra-narrow phones (< 350px): stack legend under donut so nothing overflows */
+@media (max-width: 349px) {
+  .sx-donut-wrap {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .sx-donut-legend {
+    width: 100%;
+  }
+}
+
+/* Reduced motion: no draw-in animation, no segment scale shift */
+@media (prefers-reduced-motion: reduce) {
+  .sx-donut-reveal-stroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .sx-donut-segment {
+    transition: none;
+  }
+
+  .sx-donut-segment.is-active {
+    transform: none;
+  }
+
+  .sx-donut-legend-row {
+    transition: none;
+  }
+}

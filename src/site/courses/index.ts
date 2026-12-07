@@ -22,6 +22,7 @@ import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from '
 export * from './types'
 export * from './activityStore'
 export * from './deviceStore'
+export * from './stats'
 export {
   FIXED_PREVIEW_TODAY,
   SAMPLE_ACTIVITY_COURSE_IDS,
