@@ -891,3 +891,21 @@ Rejected:
 - Keeping the old app beside `src/site/` on `next` until milestone 7 or milestone 10 (it leaked the old catalogue, old registry and old lesson player into every new screen, against the owner's direct instruction).
 - Deleting the original from `main` or from the tag `baseline-original` (both stay intact as the reference build and live deployment baseline).
 
+
+## N40. The extension system: one engine, three doors (2026-12-07)
+
+Refines N36 item 16 and ROADMAP milestones 10 to 13. The design is in `plan/design/extension-system.md`.
+
+On the evening of 2026-12-07 the owner asked (dictated) for "something better than a SDK, with a CLI to make it super easy to make extensions", for "uploading and managing extension UI", and for courses to be very easy to make through the eventual MCP, built from the research already done.
+
+Decided:
+
+1. **One engine, the kit, and three doors onto it:** the `syntax` command, the Extensions screens (Add, Manage, Make), and later the MCP server. No door can do what the others cannot.
+2. **The kit runs in the browser.** The MCP door must work for a model that can install nothing, and the Add screen checks a file before running it.
+3. **Places, not patching.** The website's screens are built from named places that core fills the same way an extension does. One stated rule settles two entries that want the same place.
+4. **The loader is the one C6 ran:** an import map, plain ES modules, a `.syntax` zip served by a service worker, and a blob fallback.
+5. **Recovery, not prevention:** a boot mark that starts Syntax with extensions off after a start that never finished, a safe mode link, and a notice naming the extension.
+6. **A course is two files to start,** with answers worked out by the kit and never typed, and each course, lesson and list works as a small page on its own.
+7. **The order:** places, then loader and recovery, then Add and Manage, then the kit and command, then courses with the walker, then the Make page and the small-model trial, then the MCP server.
+
+Rejected: a plain SDK with documentation; JSON courses; iframes for safety; Module Federation; runtime patching; the MCP first; building on any earlier system.
