@@ -93,30 +93,33 @@ describe('channel resolution and structured logging', () => {
 })
 
 describe('SyntaxMark channel variants', () => {
-  it('renders Dev with rainbow class on dev and local channels', () => {
+  it('renders Dev with rainbow class and no semicolon on dev and local channels', () => {
     const { rerender } = render(<SyntaxMark channel="dev" onNavigate={vi.fn()} />)
     const devBadge = screen.getByTestId('channel-badge')
     expect(devBadge.textContent).toBe('Dev')
     expect(devBadge.className).toContain('sx-mark-rainbow')
-    expect(screen.getByText(';').className).toContain('sx-mark-rainbow')
+    expect(screen.queryByText(';')).toBeNull()
+    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxDev')
 
     rerender(<SyntaxMark channel="local" onNavigate={vi.fn()} />)
     expect(screen.getByTestId('channel-badge').textContent).toBe('Dev')
     expect(screen.getByTestId('channel-badge').className).toContain('sx-mark-rainbow')
   })
 
-  it('renders Beta with rainbow class on beta channel', () => {
+  it('renders Beta with rainbow class and no semicolon on beta channel', () => {
     render(<SyntaxMark channel="beta" onNavigate={vi.fn()} />)
     const betaBadge = screen.getByTestId('channel-badge')
     expect(betaBadge.textContent).toBe('Beta')
     expect(betaBadge.className).toContain('sx-mark-rainbow')
-    expect(screen.getByText(';').className).toContain('sx-mark-rainbow')
+    expect(screen.queryByText(';')).toBeNull()
+    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxBeta')
   })
 
-  it('renders plain mark without rainbow class on stable channel', () => {
+  it('renders plain Syntax mark without channel word or semicolon on stable channel', () => {
     render(<SyntaxMark channel="stable" onNavigate={vi.fn()} />)
     expect(screen.queryByTestId('channel-badge')).toBeNull()
-    expect(screen.getByText(';').className).not.toContain('sx-mark-rainbow')
+    expect(screen.queryByText(';')).toBeNull()
+    expect(screen.getByTestId('syntax-mark').textContent).toBe('Syntax')
   })
 })
 

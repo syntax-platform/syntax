@@ -11,6 +11,7 @@ import { motion } from 'framer-motion'
 import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
 import { logError, logInfo, logWarn } from '../log'
+import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
 import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
 import { DesktopBar } from './DesktopBar'
@@ -21,6 +22,7 @@ import './frame.css'
 
 interface SitePageErrorBoundaryProps {
   resetKey: string
+  channel: SyntaxChannel
   isHome?: boolean
   onGoHome: () => void
   onOpenLibrary: () => void
@@ -29,84 +31,70 @@ interface SitePageErrorBoundaryProps {
 
 interface SitePageErrorBoundaryState {
   error: Error | null
+  componentStack: string | null
 }
 
 class SitePageErrorBoundary extends Component<
   SitePageErrorBoundaryProps,
   SitePageErrorBoundaryState
 > {
-  state: SitePageErrorBoundaryState = { error: null }
+  state: SitePageErrorBoundaryState = { error: null, componentStack: null }
 
-  static getDerivedStateFromError(error: Error): SitePageErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<SitePageErrorBoundaryState> {
     return { error }
   }
 
   componentDidUpdate(prevProps: SitePageErrorBoundaryProps): void {
     if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
-      this.setState({ error: null })
+      this.setState({ error: null, componentStack: null })
     }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
+    const componentStack = info.componentStack?.trim() ?? null
+    this.setState({ componentStack })
     logError('frame', 'page.error', 'A screen failed to render inside the site frame.', {
       pageKey: this.props.resetKey,
       error: error.message,
-      componentStack: info.componentStack?.trim().slice(0, 300),
+      stack: error.stack,
+      componentStack: componentStack?.slice(0, 600),
     })
   }
 
   private handleRetry = () => {
-    this.setState({ error: null })
+    this.setState({ error: null, componentStack: null })
   }
 
   render(): ReactNode {
     if (this.state.error) {
       if (this.props.isHome) {
         return (
-          <section className="sx-state-block" role="alert" data-testid="page-error-state">
-            <h1 className="sx-state-heading">Home didn&apos;t load</h1>
-            <div className="sx-state-actions">
-              <button
-                type="button"
-                className="sx-site-btn-primary sx-pressable"
-                onClick={this.handleRetry}
-              >
-                Try again
-              </button>
-              <button
-                type="button"
-                className="sx-btn-quiet sx-pressable"
-                onClick={this.props.onOpenLibrary}
-              >
-                Open your Library
-              </button>
-            </div>
-          </section>
+          <ErrorScreen
+            heading="Home didn't load"
+            error={this.state.error}
+            componentStack={this.state.componentStack}
+            channel={this.props.channel}
+            primaryLabel="Try again"
+            onPrimary={this.handleRetry}
+            secondaryLabel="Open your Library"
+            onSecondary={this.props.onOpenLibrary}
+            testId="page-error-state"
+          />
         )
       }
       return (
-        <section className="sx-state-block" role="alert" data-testid="page-error-state">
-          <h1 className="sx-state-heading">This screen didn&apos;t load</h1>
-          <p className="sx-state-copy">
-            The rest of Syntax still works. Try loading this screen again or go back to Home.
-          </p>
-          <div className="sx-state-actions">
-            <button
-              type="button"
-              className="sx-site-btn-primary sx-pressable"
-              onClick={this.handleRetry}
-            >
-              Try again
-            </button>
-            <button
-              type="button"
-              className="sx-btn-quiet sx-pressable"
-              onClick={this.props.onGoHome}
-            >
-              Go Home
-            </button>
-          </div>
-        </section>
+        <ErrorScreen
+          heading="This screen didn't load"
+          copy="The rest of Syntax still works. Try loading this screen again or go back to Home."
+          error={this.state.error}
+          componentStack={this.state.componentStack}
+          channel={this.props.channel}
+          primaryLabel="Try again"
+          onPrimary={this.handleRetry}
+          secondaryLabel="Go Home"
+          onSecondary={this.props.onGoHome}
+          testId="page-error-state"
+        />
       )
     }
 
@@ -262,6 +250,7 @@ export function SiteFrame({
       <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
         <SitePageErrorBoundary
           resetKey={route.pageKey}
+          channel={channel}
           isHome={route.cleanPath === '/'}
           onGoHome={() => onNavigate('/')}
           onOpenLibrary={() => onNavigate('/library')}
@@ -353,6 +342,7 @@ export function SiteFrame({
       >
         <SitePageErrorBoundary
           resetKey={route.pageKey}
+          channel={channel}
           isHome={route.cleanPath === '/'}
           onGoHome={() => onNavigate('/')}
           onOpenLibrary={() => onNavigate('/library')}

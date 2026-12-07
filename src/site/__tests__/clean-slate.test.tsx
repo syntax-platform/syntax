@@ -148,8 +148,7 @@ describe('Samples appear only with the flag and every sample is marked', () => {
 
     const withSamples = getSiteCourses({ samples: true })
     expect(withSamples.samplesEnabled).toBe(true)
-    expect(withSamples.allKnown.length).toBeGreaterThanOrEqual(3)
-    expect(withSamples.allKnown.length).toBeLessThanOrEqual(6)
+    expect(withSamples.allKnown.length).toBe(40)
 
     const forbiddenOldNames = [
       'Analytic Geometry',
@@ -181,9 +180,10 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     fireEvent.click(firstCard)
 
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('remake-sema')).toBeTruthy()
     expect(
       screen.getByText(
-        'The lesson player is being remade. Lessons will open here once the new player is ready.',
+        'The lesson player is being remade. Your place in this course is saved.',
       ),
     ).toBeTruthy()
 

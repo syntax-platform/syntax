@@ -258,6 +258,12 @@ export function LibraryPage({
     (course: LibraryCourse) => {
       if (isOffline && course.needsConnection) return
       recordCourseOpened(course.id)
+      logInfo('course', 'course.pressed', `Opened course "${course.name}".`, {
+        courseId: course.id,
+        courseName: course.name,
+        source: 'library',
+        state: getCourseState(course),
+      })
       onNavigate(`/course/${encodeURIComponent(course.id)}`)
     },
     [isOffline, onNavigate],

@@ -599,9 +599,10 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
     const semaWrap = screen.getByTestId('home-sema')
     expect(semaWrap.getAttribute('aria-hidden')).toBe('true')
     expect(semaWrap.getAttribute('data-reduced-motion')).toBe('true')
-    const svg = semaWrap.querySelector('svg')!
-    expect(svg.getAttribute('tabindex')).toBe('-1')
-    expect(svg.getAttribute('aria-hidden')).toBe('true')
+    const pixelEl = semaWrap.querySelector('[data-sema-renderer="pixel"]')!
+    expect(pixelEl).toBeTruthy()
+    expect(pixelEl.getAttribute('tabindex')).toBe('-1')
+    expect(pixelEl.getAttribute('aria-hidden')).toBe('true')
 
     act(() => {
       vi.advanceTimersByTime(150)

@@ -1,0 +1,49 @@
+.sx-error-screen {
+  min-height: 48vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-8) var(--sx-gutter);
+}
+
+.sx-error-screen-full {
+  min-height: 100dvh;
+}
+
+.sx-error-trace-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin-top: var(--sx-space-3);
+  text-align: left;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  overflow: hidden;
+}
+
+.sx-error-trace-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-2);
+  padding: var(--sx-space-2) var(--sx-space-3);
+  border-bottom: 1px solid var(--sx-border);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-error-trace-pre {
+  margin: 0;
+  padding: var(--sx-space-3) var(--sx-space-4);
+  max-height: 240px;
+  overflow: auto;
+  font-family: var(--sx-font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sx-ink);
+  white-space: pre;
+  tab-size: 2;
+}

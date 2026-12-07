@@ -3,6 +3,8 @@ import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } 
 import { useHashLocation } from 'wouter/use-hash-location'
 import type { SiteAccount } from './account'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
+import { AgentationHost } from './dev/AgentationHost'
+import { logInfo, setLogChannel } from './log'
 import type { SiteSearchContext } from './components/SearchField'
 import { recordCourseProgressOpened, useSiteCourses } from './courses'
 import {
@@ -57,6 +59,10 @@ export interface SiteAppProps {
   samplesOverride?: boolean
 }
 
+function ErrorPreviewThrower(): null {
+  throw new Error('Preview error: course manifest could not be parsed')
+}
+
 function SiteAppInner({
   channelOverride,
   startedWithoutExtensions = false,
@@ -96,6 +102,11 @@ function SiteAppInner({
 
   const channel = channelOverride ?? getChannel()
   const isOffline = isOfflineOverride ?? browserOffline
+
+  useEffect(() => {
+    setLogChannel(channel)
+    return () => setLogChannel(null)
+  }, [channel])
 
   useEffect(() => {
     logChannelStartup()
@@ -210,6 +221,12 @@ function SiteAppInner({
   useEffect(() => {
     const prev = prevCleanPathRef.current
     if (prev !== route.cleanPath) {
+      logInfo('navigation', 'navigation.route', `Navigated to ${route.cleanPath}.`, {
+        from: prev,
+        to: route.cleanPath,
+        area: route.area,
+        screenTitle: route.screenTitle,
+      })
       const keepLibrarySearch =
         (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath === '/library')
@@ -218,7 +235,7 @@ function SiteAppInner({
       }
       prevCleanPathRef.current = route.cleanPath
     }
-  }, [route.cleanPath])
+  }, [route.cleanPath, route.area, route.screenTitle])
 
   // Sync document title with current screen and channel
   useEffect(() => {
@@ -370,6 +387,11 @@ function SiteAppInner({
     return new URLSearchParams(clean).get('from') === 'settings'
   }, [searchString])
 
+  const showErrorPreview = useMemo(() => {
+    if (typeof window === 'undefined') return false
+    return new URLSearchParams(window.location.search).get('errorPreview') === '1'
+  }, [])
+
   return (
     <SiteFrame
       route={route}
@@ -388,6 +410,7 @@ function SiteAppInner({
       notice={notice}
       onDismissNotice={() => setNotice(null)}
     >
+      {showErrorPreview && <ErrorPreviewThrower />}
       <Switch>
         <Route path="/">
           {showWelcomeAtRoot ? (
@@ -490,6 +513,7 @@ function SiteAppInner({
           <NotHerePage path={route.cleanPath} onNavigate={navigate} />
         </Route>
       </Switch>
+      <AgentationHost channel={channel} />
     </SiteFrame>
   )
 }

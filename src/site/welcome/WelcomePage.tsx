@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { logError, logWarn } from '../log'
+import { logError, logInfo, logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { HomeSema } from '../home/HomeSema'
 import { Slot } from '../slots/Slot'
@@ -192,7 +192,14 @@ export function WelcomePage({
             className="sx-welcome-lead sx-pressable"
             aria-label={leadAriaLabel}
             data-testid="welcome-lead-action"
-            onClick={() => startWelcomeFirstLesson(featured, onNavigate)}
+            onClick={() => {
+              logInfo('course', 'lesson.pressed', `Started first lesson "${featured.lessonTitle}".`, {
+                courseId: featured.course.id,
+                lessonId: featured.lessonId,
+                source: 'welcome',
+              })
+              startWelcomeFirstLesson(featured, onNavigate)
+            }}
           >
             <span className="sx-welcome-lead-cover" aria-hidden="true">
               <CourseCover
@@ -267,6 +274,11 @@ export function WelcomePage({
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                     event.preventDefault()
+                    logInfo('course', 'course.pressed', `Opened course "${course.name}" from Welcome.`, {
+                      courseId: course.id,
+                      courseName: course.name,
+                      source: 'welcome',
+                    })
                     onNavigate(`/course/${encodeURIComponent(course.id)}`)
                   }}
                 >

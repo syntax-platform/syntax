@@ -508,7 +508,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     // Typing filters in place without opening the global search popover
     fireEvent.change(searchInput, { target: { value: 'cÚrv' } })
     expect(screen.queryByTestId('search-results-panel')).toBeNull()
-    expect(screen.getByTestId('library-count').textContent).toBe('1 of 3 courses')
+    expect(screen.getByTestId('library-count').textContent).toBe('1 of 37 courses')
     expect(screen.getByTestId('library-search-all').textContent).toBe('Search all of Syntax')
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
