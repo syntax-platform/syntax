@@ -891,3 +891,29 @@ Rejected:
 - Keeping the old app beside `src/site/` on `next` until milestone 7 or milestone 10 (it leaked the old catalogue, old registry and old lesson player into every new screen, against the owner's direct instruction).
 - Deleting the original from `main` or from the tag `baseline-original` (both stay intact as the reference build and live deployment baseline).
 
+
+## N40. The extension system: one engine, three doors (2026-12-07)
+
+Refines N36 item 16 and ROADMAP milestones 10 to 13. The design is in `plan/design/extension-system.md`.
+
+On the evening of 2026-12-07 the owner asked (dictated) for "something better than a SDK, with a CLI to make it super easy to make extensions", for "uploading and managing extension UI", and for courses to be very easy to make through the eventual MCP, built from the research already done.
+
+Decided:
+
+1. **One engine, the kit, and three doors onto it:** the `syntax` command, the Extensions screens (Add, Manage, Make), and later the MCP server. No door can do what the others cannot.
+2. **The kit runs in the browser.** The MCP door must work for a model that can install nothing, and the Add screen checks a file before running it.
+3. **Places, not patching.** The website's screens are built from named places that core fills the same way an extension does. One stated rule settles two entries that want the same place.
+4. **The loader is the one C6 ran:** an import map, plain ES modules, a `.syntax` zip served by a service worker, and a blob fallback.
+5. **Recovery, not prevention:** a boot mark that starts Syntax with extensions off after a start that never finished, a safe mode link, and a notice naming the extension.
+6. **A course is two files to start,** with answers worked out by the kit and never typed, and each course, lesson and list works as a small page on its own.
+7. **The order:** places, then loader and recovery, then Add and Manage, then the kit and command, then courses with the walker, then the Make page and the small-model trial, then the MCP server.
+
+Rejected: a plain SDK with documentation; JSON courses; iframes for safety; Module Federation; runtime patching; the MCP first; building on any earlier system.
+
+Revised the same evening (`plan/design/extension-system.md`, section 8), after a council of seven critics and the owner's next message:
+
+8. **Mods rely on mods, on purpose.** A runtime registry with `provide` and `require`, dependencies declared once and installed together, everything shared named `<extension>/<thing>`, and official first-party mods (`syntax.math`, `syntax.draw`) that others build on, tested against every change to Syntax.
+9. **Studio**, a second site on its own subdomain with the same account, is where things are made: drafts, a live view of an AI building through the MCP, edit, review and publish. An AI acts for the person's account and may add to their own Library; sharing with a class or the hub takes the person's click.
+10. **Building code leaves the browser.** The browser checks, walks and loads; the command and the server behind Studio build. The Make page is replaced by Studio.
+11. **The recovery the council showed failing is fixed in X0:** safe mode in both forms, a boot stack with a 3 second check, `contain: layout` on every mod root, page-wide error handlers, and versioned places generated from code.
+12. **The exam that counts is L1's outside exam**, with and without the kit, not our own 36 of 36.
