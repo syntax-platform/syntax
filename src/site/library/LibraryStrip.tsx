@@ -7,6 +7,8 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useSlidingPill } from '../components/capsule/useSlidingPill'
+import '../components/capsule/capsule.css'
 import { STRIP_STATE_LABELS, type LibraryStripState } from './libraryModel'
 
 export interface LibraryStripProps {
@@ -26,25 +28,12 @@ function prefersReducedMotion(): boolean {
 export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
-  const buttonRefs = useRef<Map<LibraryStripState, HTMLButtonElement>>(new Map())
+  const pill = useSlidingPill<LibraryStripState>(activeState, [scrollRef, trackRef])
+  const { itemFor, measure: syncPill, ready } = pill
 
-  const [ready, setReady] = useState(false)
   const [hasLeft, setHasLeft] = useState(false)
   const [hasRight, setHasRight] = useState(false)
   const [dimmedSet, setDimmedSet] = useState<Set<LibraryStripState>>(() => new Set())
-  const [pillRect, setPillRect] = useState<{ left: number; width: number }>({ left: 0, width: 0 })
-
-  const syncPill = useCallback(() => {
-    const activeBtn = buttonRefs.current.get(activeState)
-    if (!activeBtn) return
-    setPillRect(prev => {
-      const nextLeft = activeBtn.offsetLeft
-      const nextWidth = activeBtn.offsetWidth
-      if (prev.left === nextLeft && prev.width === nextWidth) return prev
-      return { left: nextLeft, width: nextWidth }
-    })
-  }, [activeState])
-
   const syncEdges = useCallback(() => {
     const scroller = scrollRef.current
     if (!scroller) return
@@ -63,7 +52,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     const nextDimmed = new Set<LibraryStripState>()
     if (sr.width > 0) {
       for (const state of states) {
-        const btn = buttonRefs.current.get(state)
+        const btn = itemFor(state)
         if (!btn) continue
         const br = btn.getBoundingClientRect()
         if (br.width === 0) continue
@@ -81,17 +70,11 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       }
       return nextDimmed
     })
-  }, [states])
+  }, [states, itemFor])
 
   useLayoutEffect(() => {
-    syncPill()
     syncEdges()
-  }, [syncPill, syncEdges, states, activeState])
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [syncEdges, states, activeState])
 
   useEffect(() => {
     const scroller = scrollRef.current
@@ -103,10 +86,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
 
     let ro: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => {
-        syncPill()
-        syncEdges()
-      })
+      ro = new ResizeObserver(() => syncEdges())
       ro.observe(scroller)
       ro.observe(track)
     }
@@ -144,7 +124,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
   const bringWordIntoView = useCallback(
     (state: LibraryStripState) => {
       const scroller = scrollRef.current
-      const btn = buttonRefs.current.get(state)
+      const btn = itemFor(state)
       if (!scroller || !btn) return
       const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
       if (maxScroll <= 2) return
@@ -161,7 +141,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
         scrollStripTo(Math.min(maxScroll, btnRight - scroller.clientWidth + pad))
       }
     },
-    [scrollStripTo],
+    [scrollStripTo, itemFor],
   )
 
   const handlePageStep = useCallback(
@@ -178,7 +158,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       if (direction === 1) {
         // First button that is not wholly clear of the right glass becomes the first whole word at left
         const nextWord = states
-          .map(s => buttonRefs.current.get(s))
+          .map(s => itemFor(s))
           .find(btn => btn && btn.offsetLeft + btn.offsetWidth > viewRight - glassPad)
         if (nextWord) {
           const target = Math.min(maxScroll, Math.max(0, nextWord.offsetLeft - glassPad))
@@ -193,7 +173,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
         // Step one page left so the last hidden word on the left lands cleanly clear of the right glass
         const hiddenLeft = [...states]
           .reverse()
-          .map(s => buttonRefs.current.get(s))
+          .map(s => itemFor(s))
           .find(btn => btn && btn.offsetLeft < viewLeft + glassPad)
         if (hiddenLeft) {
           const target = Math.max(
@@ -209,7 +189,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
         scrollStripTo(viewLeft - fallback)
       }
     },
-    [scrollStripTo, states],
+    [scrollStripTo, states, itemFor],
   )
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -234,12 +214,13 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     if (!nextState) return
     bringWordIntoView(nextState)
     onSelect(nextState)
-    buttonRefs.current.get(nextState)?.focus()
+    itemFor(nextState)?.focus()
   }
 
   return (
     <div
-      className={`sx-lib-strip-shell${ready ? ' is-ready' : ''}${hasLeft ? ' has-left' : ''}${hasRight ? ' has-right' : ''}`}
+      className={`sx-capsule sx-lib-strip-shell${ready ? ' is-ready' : ''}${hasLeft ? ' has-left' : ''}${hasRight ? ' has-right' : ''}`}
+      data-ready={ready ? 'true' : undefined}
       data-testid="library-strip"
     >
       <div
@@ -249,19 +230,17 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       >
         <div
           ref={trackRef}
-          className="sx-lib-strip-track"
+          className="sx-capsule-track sx-lib-strip-track"
           role="tablist"
           aria-label="Show"
           onKeyDown={handleKeyDown}
         >
           <span
-            className="sx-lib-strip-pill"
+            className="sx-capsule-pill"
+            data-place="measured"
             aria-hidden="true"
             data-testid="library-strip-pill"
-            style={{
-              width: pillRect.width > 0 ? `${pillRect.width}px` : undefined,
-              transform: `translateX(${pillRect.left}px)`,
-            }}
+            style={pill.pillStyle}
           />
           {states.map(state => {
             const isActive = state === activeState
@@ -269,17 +248,14 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
             return (
               <button
                 key={state}
-                ref={el => {
-                  if (el) buttonRefs.current.set(state, el)
-                  else buttonRefs.current.delete(state)
-                }}
+                ref={pill.register(state)}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
                 tabIndex={isActive ? 0 : -1}
                 data-strip-state={state}
                 data-dimmed={isDimmed ? 'true' : undefined}
-                className={`sx-lib-strip-btn${isDimmed ? ' is-dimmed' : ''}`}
+                className={`sx-capsule-item sx-lib-strip-btn${isDimmed ? ' is-dimmed' : ''}`}
                 onClick={() => {
                   if (isDimmed) {
                     bringWordIntoView(state)

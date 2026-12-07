@@ -158,13 +158,12 @@
 }
 
 .sx-activity-stats::-webkit-scrollbar,
-.sx-activity-choices::-webkit-scrollbar,
 .sx-activity-scroll-window::-webkit-scrollbar {
   display: none;
 }
 
 /* --------------------------------------------------------------------------
-   Section Header & Outlined Capsule Controls with Sliding Raised Pill
+   Section header (the capsule controls come from components/capsule)
    -------------------------------------------------------------------------- */
 .sx-activity-section-top {
   display: flex;
@@ -175,45 +174,6 @@
   row-gap: 4px;
 }
 
-.sx-activity-choices {
-  display: inline-flex;
-  max-inline-size: 100%;
-  padding-inline: 3px;
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-tint-1);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.sx-activity-choices[data-disabled='true'] {
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-.sx-activity-choice-track {
-  display: flex;
-  position: relative;
-  min-inline-size: max-content;
-}
-
-.sx-activity-choice-pill {
-  position: absolute;
-  inset: 3px auto 3px 0;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-pill-bg);
-  box-shadow: var(--sx-shadow-pill);
-  pointer-events: none;
-}
-
-.sx-activity-choice-track[data-ready='true'] .sx-activity-choice-pill {
-  transition:
-    transform 220ms ease-out,
-    inline-size 220ms ease-out;
-}
-
-.sx-activity-choice,
 .sx-activity-square,
 .sx-activity-bucket,
 .sx-activity-retry {
@@ -230,39 +190,12 @@
   user-select: none;
 }
 
-.sx-activity-choice {
-  position: relative;
-  min-inline-size: 44px;
-  min-block-size: 40px;
-  padding: 0 12px;
-  white-space: nowrap;
-  border-radius: var(--sx-radius-pill);
-  color: var(--sx-ink-muted);
-  font-size: 13px;
-  line-height: 21px;
-  font-weight: 500;
-}
-
-.sx-activity-choice[aria-pressed='true'] {
-  color: var(--sx-ink);
-  font-weight: 600;
-}
-
-.sx-activity-choice:disabled {
-  cursor: default;
-}
-
 @media (hover: hover) {
-  .sx-activity-choice[aria-pressed='false']:not(:disabled):hover {
-    color: var(--sx-ink);
-  }
-
   .sx-activity-retry:hover {
     background: var(--sx-tint-2);
   }
 }
 
-.sx-activity-choice:not(:disabled):active,
 .sx-activity-retry:active {
   background: var(--sx-tint-2);
 }
@@ -666,8 +599,7 @@
   }
 
   .sx-activity-square,
-  .sx-activity-stack,
-  .sx-activity-choice-track[data-ready='true'] .sx-activity-choice-pill {
+  .sx-activity-stack {
     transition: none !important;
   }
 }

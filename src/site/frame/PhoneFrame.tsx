@@ -160,7 +160,7 @@ export function PhoneTopBar({
       {isSettingsArea && (
         <div className="sx-phone-settings-subbar">
           <nav
-            className="sx-tab-capsule sx-tab-capsule-full"
+            className="sx-capsule sx-tab-capsule-full"
             aria-label="Settings sections"
             onKeyDown={handleTabArrowKeys}
           >
@@ -179,7 +179,7 @@ export function PhoneTopBar({
                   data-nav-tab={tab.id}
                   data-active={active || undefined}
                   aria-current={active ? 'page' : undefined}
-                  className="sx-tab-item sx-tab-item-equal sx-pressable"
+                  className="sx-capsule-item sx-tab-item-equal"
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                     event.preventDefault()
@@ -189,11 +189,12 @@ export function PhoneTopBar({
                   {active && (
                     <motion.span
                       layoutId="phone-settings-pill"
-                      className="sx-tab-pill"
+                      className="sx-capsule-pill"
+                      data-place="inside"
                       transition={PILL_SPRING}
                     />
                   )}
-                  <span className="sx-tab-label">{tab.label}</span>
+                  <span className="sx-capsule-label">{tab.label}</span>
                 </a>
               )
             })}

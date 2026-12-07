@@ -129,62 +129,22 @@
   flex-shrink: 0;
 }
 
-/* Outlined capsule + raised sliding pill (RULES.md rules 2 & 7) */
-.sx-tab-capsule {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  position: relative;
-}
+/* The tabs use the shared capsule (components/capsule/capsule.css); the frame
+   adds only the phone's equal columns and the course tab's width. */
 
-.sx-tab-capsule-full {
+.sx-capsule.sx-tab-capsule-full {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
 }
 
-.sx-tab-item {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-pill);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  color: var(--sx-ink-muted);
-  white-space: nowrap;
-  user-select: none;
-  z-index: 1;
-}
-
-.sx-tab-item-equal {
+.sx-capsule-item.sx-tab-item-equal {
   padding-inline: var(--sx-space-2);
   height: 38px;
 }
 
-.sx-tab-item[data-active='true'] {
-  color: var(--sx-ink);
-  font-weight: 600;
-}
-
-@media (hover: hover) {
-  .sx-tab-item:not([data-active='true']):hover {
-    color: var(--sx-ink);
-  }
-}
-
-.sx-tab-item-course {
+.sx-capsule-item.sx-tab-item-course {
   max-width: 22ch;
-}
-
-.sx-tab-label {
-  position: relative;
-  z-index: 2;
 }
 
 .sx-tab-label-course {
@@ -195,15 +155,6 @@
   max-width: 18ch;
 }
 
-.sx-tab-pill {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-pill-bg);
-  box-shadow: var(--sx-shadow-pill);
-  z-index: 1;
-  pointer-events: none;
-}
 
 /* Settings back bubble */
 .sx-back-bubble {
@@ -860,30 +811,6 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-segmented-control {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
+.sx-setting-capsule {
   width: fit-content;
-}
-
-.sx-segmented-option {
-  position: relative;
-  height: 36px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-}
-
-.sx-segmented-option[aria-pressed='true'] {
-  background-color: var(--sx-pill-bg);
-  color: var(--sx-ink);
-  font-weight: 600;
-  box-shadow: var(--sx-shadow-pill);
 }
