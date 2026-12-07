@@ -98,11 +98,13 @@ export function SearchField({
     }
   }, [globalOpenSignal, inputRef])
 
+  const isInPlaceMode = mode === 'library' || mode === 'add'
+
   useEffect(() => {
-    if (mode !== 'library') {
+    if (!isInPlaceMode) {
       setForcedGlobalOpen(false)
     }
-  }, [mode])
+  }, [isInPlaceMode])
 
   const routePath = searchContext?.routePath
   const prevRoutePathRef = useRef(routePath)
@@ -118,7 +120,7 @@ export function SearchField({
     }
   }, [routePath, inputRef])
 
-  const allowsPanel = mode !== 'library' || forcedGlobalOpen
+  const allowsPanel = !isInPlaceMode || forcedGlobalOpen
   const showPanel = open && allowsPanel
 
   const index = searchContext?.index ?? EMPTY_INDEX
@@ -318,13 +320,13 @@ export function SearchField({
             if (from && !containerRef.current?.contains(from)) {
               previousFocusRef.current = from
             }
-            if (mode !== 'library') {
+            if (!isInPlaceMode) {
               setOpen(true)
             }
           }}
           onChange={event => {
             onChange(event.target.value)
-            if (mode !== 'library' || forcedGlobalOpen) {
+            if (!isInPlaceMode || forcedGlobalOpen) {
               setOpen(true)
             }
           }}
