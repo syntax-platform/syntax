@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-07, 18:15 Eastern.
+Last updated 2026-12-07, 19:00 Eastern.
 
 ## Since 2026-12-07
 
@@ -20,6 +20,11 @@ The owner asked for implementation to start now (DECISIONS N38). The orchestrato
 - **Milestone 5 done on 2026-12-07.** After `CHECK-2.md` passed, the orchestrator showed the corrected board (`research/W1/board.html`) to the owner inside the conversation, which meets check line 4.
 - **The activity timeline study.** The first spec was rejected by the owner and the second by the orchestrator (grey, underline tabs). The third, from the reference run offline with invented data, was shown to the owner at about 13:50.
 - **Sema and the page.** The layer that lights Sema from the page by direction and colour works and costs 0.3 to 0.8 ms an update on a slowed processor, and nothing while nothing changes (`design/sema-light.md` in the planning folder). Its first look painted flat blocks in the wrong colours; the second, light only on the edges facing each colour, was shown to the owner at about 13:20. It is a trial, not kept code.
+- **F1: back to what was good.** Merged as PR #99: the Welcome back tab, the cover progress bar, the hover underline and the mark as on the old site, the pixel Sema, 40 sample courses, Agentation on Dev and Beta, an error screen with Copy Error, and logs. 92 tests passed.
+- **F2: Home as a dashboard of islands with the big circle.** PR #101, open. Build 0 errors, 112 of 112 tests, the builder's browser check passed. Not merged: its independent visual review stopped on agent quota (below).
+- **The extension system plan.** Merged as PR #100 (`plan/design/extension-system.md`, DECISIONS N40): one engine and three doors, revised after a council of seven critics (`scratch/MU2/COUNCIL.md` in the private planning folder) and the owner's evening message, which added mods that rely on mods, official core mods, and Studio. The moddable screen trial MU2 chose the `parts` shape (`scratch/MU2/TRIAL.md`).
+- **X0, the parts foundation.** Started on Iris and stopped half done on agent quota; the work is uncommitted in the X0 worktree on Iris. Brief: `scratch/orchestrator/briefs-1207/X0-parts.md`.
+- **Agents blocked at about 18:40.** Antigravity on Iris is out of quota, and Codex on Iris is refused by its gateway for every paid model and the free one. A scheduled task relaunches X0 and the F2 review at 21:45 Eastern.
 
 The sessions listed under "Running now" below stopped on 2026-12-06 and are not restarted (N38, item 7).
 
@@ -54,8 +59,8 @@ Progress, milestone by milestone (the owner asked for it plainly on 2026-12-05):
 | 1. The map of every screen | Drawn: ten screens, the site frame around them, the journeys and the product's words. Shown to the owner at about 23:03 on 2026-12-05. Not reviewed: a second agent is walking the journeys. |
 | 2. The rules of the look, and the library | The rules are drafted, and no second agent has tried them against the site they came from. The library has had four pages in one night: the first draft the owner liked, a rework they rejected with seven rulings, and two new pages, at about 23:50 and about 00:35. A third new page is being built. Three writers have drafted the library's file, and a judge is merging the three. The private rebuild of the site starts again from a complete download (N37). |
 | 3. Every main screen | Home has three drafts, which the judge is merging beside the library's. The other screens are not started. |
-| 4. The website, in code we keep | Not started. Two of its checks run ahead: the audit of the original with the keep, remake, drop list, and the research on how the codebase is organised with mods in mind (N36, item 17). |
-| 5. Every kind of component, counted | Open. Fixes (`scratch/M5/FIX.md`, `scratch/M5/FIX-2.md`) and a fresh independent check on 2026-12-07 (`scratch/M5/CHECK-2.md`) passed on the corrected census and board: 31,214 interactives assigned once (17,242 graded; 59 reusable kinds, 1 named remainder of 25, 3 one-off groups of 4,256), sample of 60 (seed 9121207) all right, no graded item in a look-only kind, cleanliness passed. Check lines 1 to 3 are met. Still owed for check line 4: showing the corrected board to the owner inside the conversation (the earlier showing on 2026-12-07 was before `FIX-2.md` and `CHECK-2.md`). |
+| 4. The website, in code we keep | All six slices merged, plus S8 (clean start) and F1 (PR #99). F2 (Home dashboard, PR #101) open. Waiting for the owner's issue pass and walk. |
+| 5. Every kind of component, counted | Done on 2026-12-07 (PR #98). |
 | 6. The lesson player and the first three components | The player and the first kind are built in the product study and shown to the owner in a workbench. The second kind is being built. No origin check has run, and the five seats of N32 have not sat. |
 | 7. One real lesson and its course page, 8. Every kind of component, rebuilt | Not started |
 | 9. Sema | The owner chose tail A, then widened the goal. The first tails drawn on the grid were rejected. A whole Sema is being made, with the tail drawn by hand and moving in the hand. |
