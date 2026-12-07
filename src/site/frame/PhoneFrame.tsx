@@ -17,6 +17,8 @@ export interface PhoneTopBarProps {
   onNavigate: (path: string) => void
   channel: SyntaxChannel
   logoTargetPath: string
+  globalSearchSignal?: number
+  onLibrarySearchKey?: (action: 'enter' | 'down') => void
 }
 
 export interface PhoneBottomBarProps {
@@ -57,6 +59,8 @@ export function PhoneTopBar({
   onNavigate,
   channel,
   logoTargetPath,
+  globalSearchSignal,
+  onLibrarySearchKey,
 }: PhoneTopBarProps) {
   const isPrimaryTop =
     !route.isNotHere &&
@@ -101,6 +105,8 @@ export function PhoneTopBar({
                 mode={searchMode}
                 showShortcutHint={false}
                 onNavigate={onNavigate}
+                globalOpenSignal={globalSearchSignal}
+                onLibraryKeyAction={onLibrarySearchKey}
               />
             </div>
             {isProfile && (
