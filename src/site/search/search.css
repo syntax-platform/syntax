@@ -27,16 +27,13 @@
   outline: none;
 }
 
+/* An invisible layer that closes the list on a press outside it. On a desk the page behind
+   stays exactly as it was (SITE.md, "Search"), so the layer has no colour. */
 .sx-search-backdrop {
   position: fixed;
   inset: var(--sx-bar-height) 0 0 0;
-  background-color: rgba(17, 19, 24, 0.16);
+  background-color: transparent;
   z-index: calc(var(--sx-z-popover) - 1);
-  animation: sx-search-fade var(--sx-dur-fast) var(--sx-ease-out) both;
-}
-
-:root[data-theme='dark'] .sx-search-backdrop {
-  background-color: rgba(0, 0, 0, 0.42);
 }
 
 @keyframes sx-search-fade {
