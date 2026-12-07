@@ -9,7 +9,7 @@ import {
   type CommunityCatalogState,
 } from '../core/community'
 import { HostSlotsProvider, useHostSlots } from '../core/hostSlots'
-import { loadPrefs, savePrefs, type SyntaxPrefs } from '../mpm2d/storage'
+import { savePrefs, type SyntaxPrefs } from '../mpm2d/storage'
 import { CourseStageHost } from '../stages/CourseStageHost'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import type { SiteSearchContext } from './components/SearchField'
@@ -26,13 +26,16 @@ import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { recordCourseOpened, useLibraryCourses } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
+import { NotHerePage, ProfilePlaceholder } from './pages/Placeholders'
+import { AddPage } from './settings/AddPage'
+import { ExtensionsPage } from './settings/ExtensionsPage'
+import { SettingsPage } from './settings/SettingsPage'
 import {
-  AddPlaceholder,
-  ExtensionsPlaceholder,
-  NotHerePage,
-  ProfilePlaceholder,
-  SettingsPlaceholder,
-} from './pages/Placeholders'
+  DEFAULT_COLOR_MODE,
+  DEFAULT_SETTINGS_PATCH,
+  DEFAULT_SOUND_ON,
+  loadSitePrefs,
+} from './settings/settingsModel'
 import {
   downloadSyntaxBackup,
   recordRecentSearch,
@@ -91,7 +94,7 @@ function SiteAppInner({
     useColorMode()
   const { courses: installedCourses } = useLibraryCourses()
 
-  const [prefs, setPrefs] = useState<SyntaxPrefs>(loadPrefs)
+  const [prefs, setPrefs] = useState<SyntaxPrefs>(loadSitePrefs)
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
   const [catalog, setCatalog] = useState<CommunityCatalogState>(getInitialCommunityCatalog)
   const [searchValue, setSearchValue] = useState('')
@@ -373,6 +376,23 @@ function SiteAppInner({
     setPrefs(prev => ({ ...prev, ...patch, drawMode: false }))
   }, [])
 
+  const resetAllSettings = useCallback(() => {
+    setColorMode(DEFAULT_COLOR_MODE)
+    updateSound(DEFAULT_SOUND_ON)
+    setPrefs(prev => ({ ...prev, ...DEFAULT_SETTINGS_PATCH, drawMode: false }))
+  }, [setColorMode, updateSound])
+
+  const retryCatalog = useCallback(() => {
+    catalogAbortRef.current?.abort()
+    const ac = new AbortController()
+    catalogAbortRef.current = ac
+    void fetchCommunityCatalog(ac.signal).then(res => {
+      if (!ac.signal.aborted && res) {
+        setCatalog(res)
+      }
+    })
+  }, [])
+
   const firstName = account?.displayName?.trim().split(/\s+/)[0] || null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
   const resolvedHomeFixture = useMemo(() => {
@@ -455,19 +475,37 @@ function SiteAppInner({
         </Route>
 
         <Route path="/settings">
-          <SettingsPlaceholder
+          <SettingsPage
             colorMode={colorMode}
             onChangeColorMode={setColorMode}
+            soundOn={soundOn}
+            onChangeSound={updateSound}
+            prefs={prefs}
+            onPatchPrefs={patchPrefs}
+            onResetAllSettings={resetAllSettings}
             onNavigate={navigate}
           />
         </Route>
 
         <Route path="/settings/extensions">
-          <ExtensionsPlaceholder />
+          <ExtensionsPage
+            onNavigate={navigate}
+            catalogItems={catalog.items}
+            onNotice={msg => pushNotice(msg)}
+          />
         </Route>
 
         <Route path="/add">
-          <AddPlaceholder />
+          <AddPage
+            searchValue={searchValue}
+            onSearchChange={setSearchValue}
+            catalogItems={catalog.items}
+            catalogStatus={catalogStatusOverride ?? 'ready'}
+            isOffline={isOffline}
+            onRetryCatalog={retryCatalog}
+            onNavigate={navigate}
+            onNotice={msg => pushNotice(msg)}
+          />
         </Route>
 
         <Route path="/course/:courseId/*?">
