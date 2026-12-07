@@ -20,6 +20,9 @@ import {
   type SettingsOrigin,
 } from './frame/routeState'
 import { SiteFrame } from './frame/SiteFrame'
+import { resolveCatalogCourseTitle } from './home/homeData'
+import { getDevHomePreviewFixture } from './home/homeFixtures'
+import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { recordCourseOpened } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import {
@@ -36,6 +39,7 @@ export interface SiteAppProps {
   channelOverride?: SyntaxChannel
   routerHook?: BaseLocationHook
   startedWithoutExtensions?: boolean
+  homeFixture?: HomeStateFixture
 }
 
 function readSoundPreference(): boolean {
@@ -49,6 +53,7 @@ function readSoundPreference(): boolean {
 function SiteAppInner({
   channelOverride,
   startedWithoutExtensions = false,
+  homeFixture,
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const account = useAccount()
@@ -116,7 +121,7 @@ function SiteAppInner({
   const resolveCourseName = useCallback(
     (courseId: string) => {
       const fromCatalog = catalog.items.find(item => item.id === courseId)?.name
-      return fromCatalog ?? defaultResolveCourseName(courseId)
+      return fromCatalog ?? resolveCatalogCourseTitle(courseId) ?? defaultResolveCourseName(courseId)
     },
     [catalog.items],
   )
@@ -188,6 +193,14 @@ function SiteAppInner({
 
   const firstName = account?.displayName?.trim().split(/\s+/)[0] || null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
+  const resolvedHomeFixture = useMemo(() => {
+    if (homeFixture) return homeFixture
+    if (import.meta.env.DEV && typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      return getDevHomePreviewFixture(params.get('homePreview'))
+    }
+    return undefined
+  }, [homeFixture])
 
   return (
     <SiteFrame
@@ -206,7 +219,13 @@ function SiteAppInner({
     >
       <Switch>
         <Route path="/">
-          <HomePlaceholder firstName={firstName} onNavigate={navigate} />
+          <HomePage
+            firstName={firstName}
+            signedIn={Boolean(account)}
+            catalogPackages={catalog.items}
+            onNavigate={navigate}
+            fixture={resolvedHomeFixture}
+          />
         </Route>
 
         <Route path="/welcome">
@@ -283,6 +302,7 @@ export function SiteApp({
   channelOverride,
   routerHook = useHashLocation,
   startedWithoutExtensions = false,
+  homeFixture,
 }: SiteAppProps) {
   return (
     <Router hook={routerHook}>
@@ -290,6 +310,7 @@ export function SiteApp({
         <SiteAppInner
           channelOverride={channelOverride}
           startedWithoutExtensions={startedWithoutExtensions}
+          homeFixture={homeFixture}
         />
       </HostSlotsProvider>
     </Router>

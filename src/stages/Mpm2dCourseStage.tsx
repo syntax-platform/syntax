@@ -7,6 +7,12 @@ import '../lessons/completion.css'
 import '../interactives/gridView.css'
 import '../mpm2d/mpm2dBrilliant.css'
 import { playLessonSound, preloadLessonSounds, type LessonSound } from '../services/lessonSounds'
+import {
+  recordCourseOpened,
+  recordLessonFinish,
+  recordRecentFinishTransition,
+  toLocalDayKey,
+} from '../services/lessonActivity'
 import { COURSE_LEVELS, type GeoLesson, type GeoLessonPage } from '../mpm2d/pageTypes'
 import { UNIT2_LESSONS } from '../mpm2d/data/unit2Course'
 import { CATCHUP_BY_ID, CATCHUP_LESSONS } from '../mpm2d/data/catchupCourses'
@@ -457,6 +463,7 @@ export default function Mpm2dCourseStage({
     if (!CATCHUP_BY_ID.has(id)) {
       setSelectedId(id)
     }
+    recordCourseOpened('mpm2d-analytic-geometry', id)
     onLessonRouteChange(id)
   }
 
@@ -529,6 +536,31 @@ export default function Mpm2dCourseStage({
     } catch {
       // ignore
     }
+
+    const wasFinished = (() => {
+      const prevStat = progress.completed[lessonId]
+      return Boolean(prevStat && (prevStat.total === 0 || prevStat.correct > 0))
+    })()
+    const nowFinished = total === 0 || correct > 0
+    if (lessonId !== 'virtual-missed-checks' && nowFinished && !wasFinished) {
+      const prevCompletedCount = UNIT2_LESSONS.filter(l => {
+        const st = progress.completed[l.id]
+        return Boolean(st && (st.total === 0 || st.correct > 0))
+      }).length
+      recordLessonFinish({
+        courseId: 'mpm2d-analytic-geometry',
+        lessonId,
+        localDay: toLocalDayKey(),
+      })
+      recordRecentFinishTransition({
+        courseId: 'mpm2d-analytic-geometry',
+        lessonId,
+        prevLessonTitle: lessonObj?.title ?? lessonId,
+        prevCompletedCount,
+        at: Date.now(),
+      })
+    }
+
     onProgressChanged()
 
     if (lessonId !== 'virtual-missed-checks' && !CATCHUP_BY_ID.has(lessonId)) {
