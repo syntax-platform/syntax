@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "verify:frame": "node scripts/verify-site-frame.mjs",
+    "verify:home": "node scripts/verify-site-home.mjs",
     "preview": "vite preview",
     "package:walkthroughs": "python manim-pipeline/package.py",
     "verify:walkthroughs": "python3 manim-pipeline/render.py --verify-only",

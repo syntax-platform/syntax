@@ -13,6 +13,7 @@ import { sequencingCommands } from '../lessons/sequencingCommands'
 import { repeatingPatterns } from '../lessons/repeatingPatterns'
 import { debuggingPrograms } from '../lessons/debuggingPrograms'
 import { playLessonSound, preloadLessonSounds } from '../services/lessonSounds'
+import { recordCourseOpened } from '../services/lessonActivity'
 import { CS_PROGRESS_EVENT } from '../services/progress'
 
 const THINKING_LESSONS = [
@@ -96,6 +97,7 @@ export default function ThinkingInCodeCourseStage({
 
   function launchLesson(slug: string) {
     setActiveSlug(slug)
+    recordCourseOpened('thinking-in-code', slug)
     onLessonRouteChange(slug)
   }
 

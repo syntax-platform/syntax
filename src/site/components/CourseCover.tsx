@@ -1,10 +1,127 @@
+import { useEffect, useState } from 'react'
 import { Slot } from '../slots/Slot'
-import { getCourseState, type CourseArtKind, type LibraryCourse } from './libraryModel'
+import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
+import './courseCover.css'
+
+export type { CourseArtKind, CourseCoverHue }
+
+export interface CourseCoverCourse {
+  id: string
+  name: string
+  completedLessons: number
+  totalLessons: number
+  hasOpenedLesson: boolean
+  hue: CourseCoverHue
+  art: CourseArtKind
+  disabled?: boolean
+  needsConnection?: boolean
+  loadFailed?: boolean
+}
 
 export interface CourseCoverProps {
-  course: LibraryCourse
+  course: CourseCoverCourse
   isOffline?: boolean
   justAdded?: boolean
+  size?: 'card' | 'lead'
+  showBadgeSlot?: boolean
+  showProgressLine?: boolean
+  animateFromPercent?: number | null
+}
+
+const ART_CYCLE: readonly CourseArtKind[] = [
+  'slope',
+  'path',
+  'wave',
+  'dice',
+  'dots',
+  'gate',
+  'bars',
+  'tree',
+  'orbit',
+  'angle',
+  'arc',
+  'sort',
+]
+
+function hashCourseId(input: string): number {
+  let hash = 0
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash * 31 + input.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash)
+}
+
+export function hexToCoverHue(hex?: string | null): CourseCoverHue {
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return 'neutral'
+  const r = Number.parseInt(hex.slice(1, 3), 16) / 255
+  const g = Number.parseInt(hex.slice(3, 5), 16) / 255
+  const b = Number.parseInt(hex.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const delta = max - min
+  if (delta < 0.08) return 'neutral'
+  let deg = 0
+  if (max === r) deg = ((g - b) / delta) % 6
+  else if (max === g) deg = (b - r) / delta + 2
+  else deg = (r - g) / delta + 4
+  deg = Math.round(deg * 60)
+  if (deg < 0) deg += 360
+
+  if (deg < 20) return 'coral'
+  if (deg < 38) return 'orange'
+  if (deg < 62) return 'amber'
+  if (deg < 145) return 'green'
+  if (deg < 172) return 'emerald'
+  if (deg < 196) return 'teal'
+  if (deg < 214) return 'sky'
+  if (deg < 236) return 'blue'
+  if (deg < 254) return 'indigo'
+  if (deg < 285) return 'violet'
+  if (deg < 322) return 'plum'
+  return 'rose'
+}
+
+export function resolveSharedCourseCoverStyle(
+  courseId: string,
+  accentColor?: string | null,
+  hasArtwork = true,
+): { hue: CourseCoverHue; art: CourseArtKind } {
+  const id = courseId.toLowerCase()
+  if (!hasArtwork) {
+    return {
+      hue: accentColor ? hexToCoverHue(accentColor) : 'neutral',
+      art: 'letter',
+    }
+  }
+  if (id === 'mpm2d-analytic-geometry') return { hue: 'blue', art: 'slope' }
+  if (id === 'thinking-in-code') return { hue: 'violet', art: 'path' }
+  if (id.includes('probab') || id.includes('dice')) return { hue: 'amber', art: 'dice' }
+  if (id.includes('stat') || id.includes('data') || id.includes('regression')) {
+    return { hue: 'orange', art: 'bars' }
+  }
+  if (id.includes('circuit') || id.includes('logic')) return { hue: 'indigo', art: 'gate' }
+  if (id.includes('calc') || id.includes('trig') || id.includes('wave') || id.includes('curve')) {
+    return { hue: 'rose', art: 'wave' }
+  }
+  if (id.includes('geom') || id.includes('angle') || id.includes('vector')) {
+    return { hue: 'emerald', art: 'angle' }
+  }
+  if (id.includes('linear') || id.includes('algebra') || id.includes('equation')) {
+    return { hue: 'sky', art: 'slope' }
+  }
+  const hue = accentColor ? hexToCoverHue(accentColor) : 'blue'
+  const art = ART_CYCLE[hashCourseId(courseId) % ART_CYCLE.length] ?? 'letter'
+  return { hue, art }
+}
+
+function getCoverState(course: CourseCoverCourse): CourseProgressState {
+  if (course.totalLessons > 0 && course.completedLessons >= course.totalLessons) {
+    return 'finished'
+  }
+  if (course.completedLessons > 0 || course.hasOpenedLesson) {
+    return 'in-progress'
+  }
+  return 'not-started'
 }
 
 function renderArtwork(art: CourseArtKind, firstLetter: string) {
@@ -401,6 +518,7 @@ function renderArtwork(art: CourseArtKind, firstLetter: string) {
           fontSize="60"
           fontWeight="700"
           fontFamily="var(--sx-font-sans)"
+          data-testid="plain-letter-cover"
         >
           {firstLetter}
         </text>
@@ -408,13 +526,26 @@ function renderArtwork(art: CourseArtKind, firstLetter: string) {
   }
 }
 
-export function CourseCover({ course, isOffline = false, justAdded = false }: CourseCoverProps) {
-  const state = getCourseState(course)
+export function CourseCover({
+  course,
+  isOffline = false,
+  justAdded = false,
+  size = 'card',
+  showBadgeSlot = true,
+  showProgressLine,
+  animateFromPercent = null,
+}: CourseCoverProps) {
+  const state = getCoverState(course)
   const mutedArt = Boolean(course.disabled || (isOffline && course.needsConnection))
   const artKind: CourseArtKind = course.loadFailed ? 'letter' : course.art
   const firstLetter = (course.name.trim().charAt(0) || 'C').toUpperCase()
 
-  const progressPercent =
+  const shouldShowProgress =
+    showProgressLine !== undefined
+      ? showProgressLine
+      : state === 'in-progress' || state === 'finished'
+
+  const targetPercent =
     state === 'finished'
       ? 100
       : state === 'in-progress'
@@ -423,10 +554,38 @@ export function CourseCover({ course, isOffline = false, justAdded = false }: Co
           : 12
         : 0
 
+  const [displayPercent, setDisplayPercent] = useState<number>(() =>
+    animateFromPercent !== null
+      ? Math.max(0, Math.min(100, animateFromPercent))
+      : targetPercent,
+  )
+
+  useEffect(() => {
+    if (animateFromPercent === null) {
+      setDisplayPercent(targetPercent)
+      return
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      setDisplayPercent(targetPercent)
+      return
+    }
+    setDisplayPercent(Math.max(0, Math.min(100, animateFromPercent)))
+    const raf = requestAnimationFrame(() => {
+      setDisplayPercent(targetPercent)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [animateFromPercent, targetPercent])
+
   return (
     <div
-      className={`sx-lib-cover sx-lib-hue-${course.hue}${justAdded ? ' is-just-added' : ''}`}
+      className={`sx-lib-cover sx-lib-hue-${course.hue}${size === 'lead' ? ' sx-lib-cover-lead' : ''}${justAdded ? ' is-just-added' : ''}`}
       data-course-state={state}
+      data-has-progress={shouldShowProgress || undefined}
+      data-testid={size === 'lead' ? 'lead-cover' : undefined}
     >
       <svg
         className={`sx-lib-cover-art${mutedArt ? ' is-muted' : ''}`}
@@ -436,13 +595,15 @@ export function CourseCover({ course, isOffline = false, justAdded = false }: Co
         {renderArtwork(artKind, firstLetter)}
       </svg>
 
-      <div className="sx-lib-card-badge-anchor">
-        <Slot
-          name="library.card.badge"
-          props={{ course }}
-          className="sx-lib-card-badge-slot"
-        />
-      </div>
+      {showBadgeSlot && (
+        <div className="sx-lib-card-badge-anchor">
+          <Slot
+            name="library.card.badge"
+            props={{ course }}
+            className="sx-lib-card-badge-slot"
+          />
+        </div>
+      )}
 
       {state === 'finished' && (
         <span className="sx-lib-done-badge" aria-hidden="true" data-testid="course-done-tick">
@@ -461,7 +622,7 @@ export function CourseCover({ course, isOffline = false, justAdded = false }: Co
         </span>
       )}
 
-      {(state === 'in-progress' || state === 'finished') && (
+      {shouldShowProgress && (
         <div
           className="sx-lib-prog-plate"
           aria-hidden="true"
@@ -470,7 +631,7 @@ export function CourseCover({ course, isOffline = false, justAdded = false }: Co
           <div className="sx-lib-prog-track">
             <span
               className="sx-lib-prog-fill"
-              style={{ width: `${progressPercent}%` }}
+              style={{ width: `${displayPercent}%` }}
             />
           </div>
         </div>

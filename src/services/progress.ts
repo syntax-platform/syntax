@@ -7,6 +7,11 @@ import {
 } from '../../shared/progress.js'
 import type { CourseProgress, ProgressSnapshot, ProgressReceipt } from '../../shared/progress.js'
 import { isBackendApiEnabled, isJsonResponse, markBackendApiUnavailable } from './apiMode'
+import {
+  recordLessonFinish,
+  recordRecentFinishTransition,
+  toLocalDayKey,
+} from './lessonActivity'
 export type { ProblemOutcome, ProgressKind, ProgressSnapshot } from '../../shared/progress.js'
 
 export const progressError = 'Your progress could not be saved. Retry before leaving.'
@@ -43,8 +48,51 @@ function writeLocalStore(store: LocalProgressStore) {
 
 function saveLocalProgress(progress: ProgressSnapshot): ProgressReceipt {
   const store = readLocalProgressStore()
+  const prevSnap = store[progress.id]
+  const previouslyCompletedBySlug = new Map<string, boolean>()
+  if (prevSnap && Array.isArray(prevSnap.contents)) {
+    for (const item of prevSnap.contents) {
+      if (item.kind === 'lesson') {
+        previouslyCompletedBySlug.set(`${item.courseSlug}::${item.slug}`, item.completed)
+      }
+    }
+  }
+  const prevCompletedCountByCourse = new Map<string, number>()
+  for (const snap of Object.values(store)) {
+    if (!snap || !Array.isArray(snap.contents)) continue
+    for (const item of snap.contents) {
+      if (item.kind === 'lesson' && item.completed) {
+        prevCompletedCountByCourse.set(
+          item.courseSlug,
+          (prevCompletedCountByCourse.get(item.courseSlug) ?? 0) + 1,
+        )
+      }
+    }
+  }
+
   store[progress.id] = progress
   writeLocalStore(store)
+
+  const finishDay = toLocalDayKey()
+  for (const item of progress.contents) {
+    if (item.kind !== 'lesson' || !item.completed) continue
+    const key = `${item.courseSlug}::${item.slug}`
+    if (!previouslyCompletedBySlug.get(key)) {
+      recordLessonFinish({
+        courseId: item.courseSlug,
+        lessonId: item.slug,
+        localDay: finishDay,
+      })
+      recordRecentFinishTransition({
+        courseId: item.courseSlug,
+        lessonId: item.slug,
+        prevLessonTitle: item.slug,
+        prevCompletedCount: prevCompletedCountByCourse.get(item.courseSlug) ?? 0,
+        at: Date.now(),
+      })
+    }
+  }
+
   return {
     accepted: true,
     progress,

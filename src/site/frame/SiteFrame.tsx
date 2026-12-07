@@ -18,7 +18,9 @@ import './frame.css'
 
 interface SitePageErrorBoundaryProps {
   resetKey: string
+  isHome?: boolean
   onGoHome: () => void
+  onOpenLibrary: () => void
   children: ReactNode
 }
 
@@ -56,6 +58,29 @@ class SitePageErrorBoundary extends Component<
 
   render(): ReactNode {
     if (this.state.error) {
+      if (this.props.isHome) {
+        return (
+          <section className="sx-state-block" role="alert" data-testid="page-error-state">
+            <h1 className="sx-state-heading">Home didn&apos;t load</h1>
+            <div className="sx-state-actions">
+              <button
+                type="button"
+                className="sx-site-btn-primary sx-pressable"
+                onClick={this.handleRetry}
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                className="sx-btn-quiet sx-pressable"
+                onClick={this.props.onOpenLibrary}
+              >
+                Open your Library
+              </button>
+            </div>
+          </section>
+        )
+      }
       return (
         <section className="sx-state-block" role="alert" data-testid="page-error-state">
           <h1 className="sx-state-heading">This screen didn&apos;t load</h1>
@@ -226,7 +251,12 @@ export function SiteFrame({
   if (hideFrame) {
     return (
       <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
-        <SitePageErrorBoundary resetKey={route.pageKey} onGoHome={() => onNavigate('/')}>
+        <SitePageErrorBoundary
+          resetKey={route.pageKey}
+          isHome={route.cleanPath === '/'}
+          onGoHome={() => onNavigate('/')}
+          onOpenLibrary={() => onNavigate('/library')}
+        >
           {children}
         </SitePageErrorBoundary>
       </div>
@@ -237,7 +267,17 @@ export function SiteFrame({
 
   return (
     <div className="sx-site-root" data-testid="site-frame">
-      <a href="#site-main-content" className="sx-skip-link">
+      <a
+        href="#site-main-content"
+        className="sx-skip-link"
+        onClick={event => {
+          const leadTarget = document.querySelector<HTMLElement>('[data-skip-target="true"]')
+          if (leadTarget) {
+            event.preventDefault()
+            leadTarget.focus()
+          }
+        }}
+      >
         Skip to content
       </a>
 
@@ -300,7 +340,12 @@ export function SiteFrame({
         tabIndex={-1}
         className={isLegacyCourse ? 'sx-site-main sx-site-main-course' : 'sx-site-main'}
       >
-        <SitePageErrorBoundary resetKey={route.pageKey} onGoHome={() => onNavigate('/')}>
+        <SitePageErrorBoundary
+          resetKey={route.pageKey}
+          isHome={route.cleanPath === '/'}
+          onGoHome={() => onNavigate('/')}
+          onOpenLibrary={() => onNavigate('/library')}
+        >
           <motion.div
             key={route.pageKey}
             initial={slideDirection === 0 ? false : { opacity: 0.7, x: slideDirection * 12 }}
