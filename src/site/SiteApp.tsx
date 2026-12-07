@@ -20,11 +20,12 @@ import {
   type SettingsOrigin,
 } from './frame/routeState'
 import { SiteFrame } from './frame/SiteFrame'
+import { recordCourseOpened } from './library/libraryData'
+import { LibraryPage } from './library/LibraryPage'
 import {
   AddPlaceholder,
   ExtensionsPlaceholder,
   HomePlaceholder,
-  LibraryPlaceholder,
   NotHerePage,
   ProfilePlaceholder,
   SettingsPlaceholder,
@@ -60,6 +61,11 @@ function SiteAppInner({
   const [soundOn] = useState<boolean>(readSoundPreference)
   const [catalog, setCatalog] = useState<CommunityCatalogState>(getInitialCommunityCatalog)
   const [searchValue, setSearchValue] = useState('')
+  const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
+  const [librarySearchAction, setLibrarySearchAction] = useState<{
+    kind: 'enter' | 'down'
+    seq: number
+  } | null>(null)
   const [settingsOrigin, setSettingsOrigin] = useState<SettingsOrigin>(DEFAULT_SETTINGS_ORIGIN)
   const catalogAbortRef = useRef<AbortController | null>(null)
 
@@ -84,19 +90,27 @@ function SiteAppInner({
     return () => ac.abort()
   }, [])
 
-  // Translate legacy #lesson=<id> hashes cleanly to the MPM2D lesson route
+  // Translate legacy #lesson=<id> hashes and normalize hash-embedded query strings (e.g. #/library?show=...)
   useEffect(() => {
-    const checkLegacyHash = () => {
+    const checkHashRoutes = () => {
       const match = window.location.hash.match(/^#\/?lesson[=/]([a-z0-9-]+)$/i)
       if (match) {
         setLocation(`/course/mpm2d-analytic-geometry/lesson/${encodeURIComponent(match[1]!)}`, {
           replace: true,
         })
+        return
+      }
+      const rawHash = window.location.hash.replace(/^#\/?/, '')
+      const qIdx = rawHash.indexOf('?')
+      if (qIdx >= 0) {
+        const pathPart = '/' + rawHash.slice(0, qIdx).replace(/^\/+/, '')
+        const queryPart = rawHash.slice(qIdx + 1)
+        setLocation(`${pathPart}?${queryPart}`, { replace: true })
       }
     }
-    checkLegacyHash()
-    window.addEventListener('hashchange', checkLegacyHash)
-    return () => window.removeEventListener('hashchange', checkLegacyHash)
+    checkHashRoutes()
+    window.addEventListener('hashchange', checkHashRoutes)
+    return () => window.removeEventListener('hashchange', checkHashRoutes)
   }, [setLocation])
 
   const resolveCourseName = useCallback(
@@ -114,13 +128,21 @@ function SiteAppInner({
 
   useEffect(() => {
     setSettingsOrigin(prev => nextSettingsOrigin(prev, route))
+    if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
+      recordCourseOpened(route.courseId)
+    }
   }, [route])
 
-  // Clear search text when leaving Library or Add for another screen
+  // Clear search text when leaving Library (unless opening a course and coming back) or Add
   const prevCleanPathRef = useRef(route.cleanPath)
   useEffect(() => {
-    if (prevCleanPathRef.current !== route.cleanPath) {
-      if (prevCleanPathRef.current === '/library' || prevCleanPathRef.current === '/add') {
+    const prev = prevCleanPathRef.current
+    if (prev !== route.cleanPath) {
+      if (prev === '/add') {
+        setSearchValue('')
+      } else if (prev === '/library' && !route.cleanPath.startsWith('/course/')) {
+        setSearchValue('')
+      } else if (prev.startsWith('/course/') && route.cleanPath !== '/library' && !route.cleanPath.startsWith('/course/')) {
         setSearchValue('')
       }
       prevCleanPathRef.current = route.cleanPath
@@ -139,13 +161,26 @@ function SiteAppInner({
 
   const navigate = useCallback(
     (path: string) => {
-      if (path !== location) {
-        setLocation(path)
+      const hasQuery = path.includes('?')
+      const target =
+        !hasQuery && typeof window !== 'undefined' && window.location.search
+          ? `${path}?`
+          : path
+      if (target !== location || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
+        setLocation(target)
       }
       window.scrollTo({ top: 0 })
     },
     [location, setLocation],
   )
+
+  const handleSearchAllOfSyntax = useCallback(() => {
+    setGlobalSearchSignal(s => s + 1)
+  }, [])
+
+  const handleLibrarySearchKey = useCallback((kind: 'enter' | 'down') => {
+    setLibrarySearchAction(prev => ({ kind, seq: (prev?.seq ?? 0) + 1 }))
+  }, [])
 
   const patchPrefs = useCallback((patch: Partial<SyntaxPrefs>) => {
     setPrefs(prev => ({ ...prev, ...patch, drawMode: false }))
@@ -166,6 +201,8 @@ function SiteAppInner({
       channel={channel}
       logoTargetPath={logoTargetPath}
       startedWithoutExtensions={startedWithoutExtensions}
+      globalSearchSignal={globalSearchSignal}
+      onLibrarySearchKey={handleLibrarySearchKey}
     >
       <Switch>
         <Route path="/">
@@ -177,7 +214,13 @@ function SiteAppInner({
         </Route>
 
         <Route path="/library">
-          <LibraryPlaceholder searchValue={searchValue} onNavigate={navigate} />
+          <LibraryPage
+            searchValue={searchValue}
+            onSearchChange={setSearchValue}
+            onNavigate={navigate}
+            onSearchAllOfSyntax={handleSearchAllOfSyntax}
+            searchActionSignal={librarySearchAction}
+          />
         </Route>
 
         <Route path="/profile">

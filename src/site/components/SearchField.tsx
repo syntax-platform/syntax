@@ -8,6 +8,8 @@ export interface SearchFieldProps {
   mode: 'global' | 'library' | 'add'
   showShortcutHint: boolean
   onNavigate: (path: string) => void
+  globalOpenSignal?: number
+  onLibraryKeyAction?: (action: 'enter' | 'down') => void
 }
 
 interface QuickDestination {
@@ -43,9 +45,13 @@ export function SearchField({
   mode,
   showShortcutHint,
   onNavigate,
+  globalOpenSignal = 0,
+  onLibraryKeyAction,
 }: SearchFieldProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const [forcedGlobalOpen, setForcedGlobalOpen] = useState(false)
+  const lastSignalRef = useRef(globalOpenSignal)
   const isMac = useMemo(detectMacPlatform, [])
 
   const placeholder =
@@ -55,7 +61,25 @@ export function SearchField({
         ? 'Search courses and tools'
         : 'Search'
 
-  const showPopover = open && mode === 'global'
+  useEffect(() => {
+    if (globalOpenSignal > lastSignalRef.current) {
+      lastSignalRef.current = globalOpenSignal
+      setForcedGlobalOpen(true)
+      setOpen(true)
+      const input = inputRef.current
+      if (input && input.offsetParent !== null) {
+        input.focus()
+      }
+    }
+  }, [globalOpenSignal, inputRef])
+
+  useEffect(() => {
+    if (mode !== 'library') {
+      setForcedGlobalOpen(false)
+    }
+  }, [mode])
+
+  const showPopover = open && (mode === 'global' || forcedGlobalOpen)
 
   const matches = useMemo(() => {
     const q = value.trim().toLowerCase()
@@ -73,6 +97,7 @@ export function SearchField({
     const onPointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false)
+        setForcedGlobalOpen(false)
       }
     }
     document.addEventListener('mousedown', onPointerDown)
@@ -81,6 +106,7 @@ export function SearchField({
 
   function handleSelect(path: string) {
     setOpen(false)
+    setForcedGlobalOpen(false)
     onChange('')
     onNavigate(path)
   }
@@ -106,15 +132,26 @@ export function SearchField({
         onKeyDown={event => {
           if (event.key === 'Escape') {
             event.preventDefault()
-            if (value) {
+            if (forcedGlobalOpen) {
+              setForcedGlobalOpen(false)
+              setOpen(false)
+            } else if (value) {
               onChange('')
             } else {
               setOpen(false)
               inputRef.current?.blur()
             }
-          } else if (event.key === 'Enter' && mode === 'global' && matches.length > 0) {
+          } else if (event.key === 'Enter') {
+            if (showPopover && matches.length > 0) {
+              event.preventDefault()
+              handleSelect(matches[0]!.path)
+            } else if (mode === 'library') {
+              event.preventDefault()
+              onLibraryKeyAction?.('enter')
+            }
+          } else if (event.key === 'ArrowDown' && mode === 'library' && !showPopover) {
             event.preventDefault()
-            handleSelect(matches[0]!.path)
+            onLibraryKeyAction?.('down')
           }
         }}
       />

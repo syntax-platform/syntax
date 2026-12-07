@@ -19,6 +19,8 @@ export interface DesktopBarProps {
   account: SyntaxAccount | null
   channel: SyntaxChannel
   logoTargetPath: string
+  globalSearchSignal?: number
+  onLibrarySearchKey?: (action: 'enter' | 'down') => void
 }
 
 const PILL_SPRING = {
@@ -59,6 +61,8 @@ export function DesktopBar({
   account,
   channel,
   logoTargetPath,
+  globalSearchSignal,
+  onLibrarySearchKey,
 }: DesktopBarProps) {
   const isSettingsArea = route.area === 'settings'
   const isProfile = route.cleanPath === '/profile'
@@ -240,6 +244,8 @@ export function DesktopBar({
             mode={searchMode}
             showShortcutHint={true}
             onNavigate={onNavigate}
+            globalOpenSignal={globalSearchSignal}
+            onLibraryKeyAction={onLibrarySearchKey}
           />
 
           <Slot name="frame.bar.end" className="sx-bar-end-slot" />

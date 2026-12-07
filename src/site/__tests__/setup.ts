@@ -1,0 +1,15 @@
+// Node 22 and later ship their own global localStorage and sessionStorage. Without a storage
+// file they are undefined, and they hide the versions jsdom provides, so tests fail on newer
+// Node while passing on older Node. Vitest keeps the jsdom instance on `globalThis.jsdom`;
+// point both globals at its storage.
+interface JsdomHolder {
+  jsdom?: { window: { localStorage: Storage; sessionStorage: Storage } }
+}
+
+const dom = (globalThis as unknown as JsdomHolder).jsdom
+if (dom) {
+  for (const name of ['localStorage', 'sessionStorage'] as const) {
+    const storage = dom.window[name]
+    Object.defineProperty(globalThis, name, { configurable: true, get: () => storage })
+  }
+}

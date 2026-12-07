@@ -97,6 +97,8 @@ export interface SiteFrameProps {
   channel: SyntaxChannel
   logoTargetPath: string
   startedWithoutExtensions?: boolean
+  globalSearchSignal?: number
+  onLibrarySearchKey?: (action: 'enter' | 'down') => void
   children: ReactNode
 }
 
@@ -124,6 +126,8 @@ export function SiteFrame({
   channel,
   logoTargetPath,
   startedWithoutExtensions = false,
+  globalSearchSignal,
+  onLibrarySearchKey,
   children,
 }: SiteFrameProps) {
   const deskSearchRef = useRef<HTMLInputElement>(null)
@@ -248,6 +252,8 @@ export function SiteFrame({
         account={account}
         channel={channel}
         logoTargetPath={logoTargetPath}
+        globalSearchSignal={globalSearchSignal}
+        onLibrarySearchKey={onLibrarySearchKey}
       />
 
       <PhoneTopBar
@@ -259,6 +265,8 @@ export function SiteFrame({
         onNavigate={onNavigate}
         channel={channel}
         logoTargetPath={logoTargetPath}
+        globalSearchSignal={globalSearchSignal}
+        onLibrarySearchKey={onLibrarySearchKey}
       />
 
       {isOffline && (
