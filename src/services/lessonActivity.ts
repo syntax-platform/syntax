@@ -41,6 +41,45 @@ export function toLocalDayKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`
 }
 
+export function parseLocalDayKey(
+  dayKey: string,
+): { year: number; month: number; day: number; utcMs: number } | null {
+  if (!DAY_KEY_RE.test(dayKey)) return null
+  const year = Number.parseInt(dayKey.slice(0, 4), 10)
+  const month = Number.parseInt(dayKey.slice(5, 7), 10)
+  const day = Number.parseInt(dayKey.slice(8, 10), 10)
+  const utcMs = Date.UTC(year, month - 1, day)
+  const check = new Date(utcMs)
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null
+  }
+  return { year, month, day, utcMs }
+}
+
+export function formatUtcDayKey(utcMs: number): string {
+  const d = new Date(utcMs)
+  const year = d.getUTCFullYear()
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * Deduplicates lesson finish records by (courseId, lessonId, localDay) and
+ * excludes records dated after todayKey until that local date arrives.
+ */
+export function filterActivityRecordsUpToToday(
+  records: readonly LessonFinishRecord[],
+  todayKey: string = toLocalDayKey(),
+): LessonFinishRecord[] {
+  const unique = deduplicateRecords([...records])
+  return unique.filter(rec => rec.localDay <= todayKey)
+}
+
 export function lessonActivityRecordKey(record: LessonFinishRecord): string {
   return `${record.courseId}::${record.lessonId}::${record.localDay}`
 }
@@ -137,16 +176,45 @@ export function deleteCourseLessonActivity(courseId: string): void {
   }
 }
 
+export interface ReadLessonActivityOptions {
+  /** When true, storage read failures throw instead of silently returning empty. */
+  throwOnStorageError?: boolean
+}
+
 /**
  * Reads durable lesson finish records, combining the local keyed store with
  * any dated backend receipts when the backend API is enabled.
  */
-export async function readLessonActivity(signal?: AbortSignal): Promise<LessonActivityReadResult> {
+export async function readLessonActivity(
+  signal?: AbortSignal,
+  options?: ReadLessonActivityOptions,
+): Promise<LessonActivityReadResult> {
   if (signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError')
   }
 
-  const localRecords = readLocalLessonActivityRecords()
+  let localRecords: LessonFinishRecord[]
+  if (options?.throwOnStorageError) {
+    const raw = localStorage.getItem(LESSON_ACTIVITY_STORAGE_KEY)
+    if (!raw) {
+      localRecords = []
+    } else {
+      const parsed = JSON.parse(raw) as unknown
+      if (Array.isArray(parsed)) {
+        localRecords = deduplicateRecords(parsed.filter(isValidRecord))
+      } else if (parsed && typeof parsed === 'object' && 'records' in parsed) {
+        const candidate = (parsed as { records?: unknown }).records
+        localRecords = Array.isArray(candidate)
+          ? deduplicateRecords(candidate.filter(isValidRecord))
+          : []
+      } else {
+        localRecords = []
+      }
+    }
+  } else {
+    localRecords = readLocalLessonActivityRecords()
+  }
+
   if (!isBackendApiEnabled()) {
     return { records: localRecords }
   }

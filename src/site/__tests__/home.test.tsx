@@ -368,7 +368,7 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-loading')).toBeTruthy()
     expect(screen.getByText('Loading your next lesson')).toBeTruthy()
     expect(screen.getByText('Loading learning activity')).toBeTruthy()
-    expect(screen.getByTestId('activity-placeholder').getAttribute('data-loading')).toBe('true')
+    expect(screen.getByTestId('activity-timeline').getAttribute('data-loading')).toBe('true')
 
     act(() => {
       vi.advanceTimersByTime(8050)
@@ -561,8 +561,8 @@ describe('Home Section 7 states render exact required words', () => {
   })
 })
 
-describe('Reserved activity region placeholder', () => {
-  it('holds the Learning activity region with a quiet placeholder below course rows', () => {
+describe('Learning activity timeline on Home', () => {
+  it('renders the Learning activity timeline below course rows on Home', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -575,17 +575,17 @@ describe('Reserved activity region placeholder', () => {
           courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
           tryNext: SAMPLE_TRY_NEXT_COURSES,
           todayKey: FIXED_PREVIEW_TODAY,
+          activityRecords: [],
+          activityState: 'empty',
         }}
       />,
     )
 
-    const placeholder = screen.getByTestId('activity-placeholder')
-    expect(placeholder).toBeTruthy()
-    expect(placeholder.textContent).toContain('Learning activity')
-    expect(placeholder.textContent).toContain('Last 365 days')
-    expect(placeholder.textContent).toContain(
-      'Your learning activity timeline will appear here in the next update.',
-    )
+    const timeline = screen.getByTestId('activity-timeline')
+    expect(timeline).toBeTruthy()
+    expect(timeline.textContent).toContain('Learning activity')
+    expect(timeline.textContent).toContain('Finishes by day')
+    expect(timeline.textContent).toContain('Finish a lesson to add your first day.')
   })
 })
 
@@ -663,7 +663,7 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.getByTestId('activity-placeholder')).toBeTruthy()
+    expect(screen.getByTestId('activity-timeline')).toBeTruthy()
     expect(screen.getByText("Study note couldn't load.")).toBeTruthy()
     expect(screen.getByTestId('healthy-home-end')).toBeTruthy()
 

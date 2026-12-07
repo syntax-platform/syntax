@@ -17,12 +17,14 @@ import {
   readHomeRecency,
   recordCourseOpened,
   toLocalDayKey,
+  type LessonActivityReadResult,
+  type LessonFinishRecord,
   type RecentFinishTransition,
 } from '../../services/lessonActivity'
 import { CourseCover } from '../components/CourseCover'
 import { logError, logInfo, logWarn } from '../log'
 import { Slot } from '../slots/Slot'
-import { ActivityPlaceholder } from '../ui/activity/ActivityPlaceholder'
+import { ActivityTimeline, type ActivityViewState } from '../ui/activity/ActivityTimeline'
 import {
   buildHomeViewModel,
   buildTryNextCandidates,
@@ -46,6 +48,9 @@ export interface HomeStateFixture {
   tryNext?: HomeCourseItem[]
   openLessonShouldFail?: boolean
   todayKey?: string
+  activityRecords?: LessonFinishRecord[]
+  activityState?: ActivityViewState | 'stale'
+  loadActivity?: (signal?: AbortSignal) => Promise<LessonActivityReadResult>
 }
 
 export interface HomePageProps {
@@ -103,6 +108,7 @@ export function HomePage({
     lessonId: string
   } | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
+  const [activityState, setActivityState] = useState<ActivityViewState>('empty')
 
   // Track online/offline live
   useEffect(() => {
@@ -382,7 +388,11 @@ export function HomePage({
   }
 
   return (
-    <div className="sx-home" data-testid="page-home">
+    <div
+      className="sx-home"
+      data-testid="page-home"
+      data-activity-state={isFixtureLoading ? 'loading' : activityState}
+    >
       {/* Greeting + Sema + Reserved quiet line */}
       <header className="sx-home-greeting-region" data-testid="home-greeting">
         <div className="sx-home-greeting-row">
@@ -704,8 +714,16 @@ export function HomePage({
         </div>
       )}
 
-      {/* Reserved Learning activity region (v3 timeline will land in a follow-up slice) */}
-      <ActivityPlaceholder loading={isFixtureLoading} />
+      {/* Learning activity timeline */}
+      <ActivityTimeline
+        courses={liveCourses}
+        catalogPackages={catalogPackages}
+        todayKey={fixture?.todayKey}
+        fixtureRecords={fixture?.activityRecords}
+        fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
+        loadActivity={fixture?.loadActivity}
+        onStateChange={setActivityState}
+      />
 
       {/* Extension slot 2: end of Home */}
       <Slot name="home.end" className="sx-home-slot" />
