@@ -7,6 +7,7 @@ import {
   readThinkingInCodeProgressSummary,
 } from '../../packages/courseMeta'
 import { CS_PROGRESS_EVENT, readLocalProgressStore } from '../../services/progress'
+import { hexToCoverHue, resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue, LibraryCourse } from './libraryModel'
 
 export type LibraryLoadStatus = 'ready' | 'loading' | 'failed'
@@ -143,44 +144,6 @@ function hasOpenedThinkingInCode(): boolean {
   return false
 }
 
-function hashString(input: string): number {
-  let hash = 0
-  for (let i = 0; i < input.length; i += 1) {
-    hash = (hash * 31 + input.charCodeAt(i)) | 0
-  }
-  return Math.abs(hash)
-}
-
-function hexToHue(hex?: string): CourseCoverHue {
-  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return 'neutral'
-  const r = Number.parseInt(hex.slice(1, 3), 16) / 255
-  const g = Number.parseInt(hex.slice(3, 5), 16) / 255
-  const b = Number.parseInt(hex.slice(5, 7), 16) / 255
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  const delta = max - min
-  if (delta < 0.08) return 'neutral'
-  let deg = 0
-  if (max === r) deg = ((g - b) / delta) % 6
-  else if (max === g) deg = (b - r) / delta + 2
-  else deg = (r - g) / delta + 4
-  deg = Math.round(deg * 60)
-  if (deg < 0) deg += 360
-
-  if (deg < 20) return 'coral'
-  if (deg < 38) return 'orange'
-  if (deg < 62) return 'amber'
-  if (deg < 145) return 'green'
-  if (deg < 172) return 'emerald'
-  if (deg < 196) return 'teal'
-  if (deg < 214) return 'sky'
-  if (deg < 236) return 'blue'
-  if (deg < 254) return 'indigo'
-  if (deg < 285) return 'violet'
-  if (deg < 322) return 'plum'
-  return 'rose'
-}
-
 function extractSubjectFromManifest(manifest: SyntaxPackageManifest): string | null {
   for (const tag of manifest.tags ?? []) {
     const trimmed = tag.trim()
@@ -201,16 +164,17 @@ function cleanDisplayName(manifest: SyntaxPackageManifest): string {
 }
 
 function resolveCourseArt(manifest: SyntaxPackageManifest): CourseArtKind {
-  if (manifest.id === 'mpm2d-analytic-geometry') return 'slope'
-  if (manifest.id === 'thinking-in-code') return 'path'
-  if (!manifest.iconSvg) return 'letter'
-  return ART_CYCLE[hashString(manifest.id) % ART_CYCLE.length] ?? 'letter'
+  return resolveSharedCourseCoverStyle(
+    manifest.id,
+    manifest.accentColor,
+    Boolean(manifest.iconSvg) || manifest.id === 'mpm2d-analytic-geometry' || manifest.id === 'thinking-in-code',
+  ).art
 }
 
 function resolveCourseHue(manifest: SyntaxPackageManifest): CourseCoverHue {
   if (manifest.id === 'mpm2d-analytic-geometry') return 'blue'
   if (manifest.id === 'thinking-in-code') return 'violet'
-  return hexToHue(manifest.accentColor)
+  return hexToCoverHue(manifest.accentColor)
 }
 
 function toLibraryCourse(

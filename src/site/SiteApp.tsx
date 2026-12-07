@@ -377,12 +377,12 @@ function SiteAppInner({
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
   const resolvedHomeFixture = useMemo(() => {
     if (homeFixture) return homeFixture
-    if (import.meta.env.DEV && typeof window !== 'undefined') {
+    if ((import.meta.env.DEV || channel === 'dev') && typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       return getDevHomePreviewFixture(params.get('homePreview'))
     }
     return undefined
-  }, [homeFixture])
+  }, [homeFixture, channel])
   const rootScreen = decideRootScreen({
     courseCount: installedCourses.length,
     hasEverHadCourse,

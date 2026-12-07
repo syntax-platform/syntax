@@ -1,80 +1,647 @@
 /* ==========================================================================
-   Learning activity reserved region placeholder (Slice 2)
-   Holds the activity region's exact left edge, full-column header alignment
-   ("Last 365 days" flush right like "See all"), and reserved height until
-   the v3 timeline slice lands.
+   Learning Activity Timeline on Home (Slice 4)
+   Left-aligned on Home's content column, capped at 800px with container
+   queries, Slice 1 outlined capsule controls with raised sliding pill,
+   five theme-calibrated cobalt calendar shades, fixed weekday rail with
+   edge fog, stacked course bars with totals, and immediate popups.
    ========================================================================== */
 
-.sx-activity-region {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
+:root {
+  --sx-act-day-0: #f4f5f7;
+  --sx-act-day-1: #5e85f1;
+  --sx-act-day-2: #4c78f0;
+  --sx-act-day-3: #3567ef;
+  --sx-act-day-4: #1d55ee;
+  --sx-act-popup-shadow: 0 2px 8px rgba(17, 19, 24, 0.12);
 }
 
-.sx-activity-header {
+:root[data-theme='dark'] {
+  --sx-act-day-0: #1a1c21;
+  --sx-act-day-1: #4564b1;
+  --sx-act-day-2: #4d73ce;
+  --sx-act-day-3: #557fe7;
+  --sx-act-day-4: #5c8bff;
+  --sx-act-popup-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+}
+
+.sx-activity {
+  position: relative;
   width: 100%;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-  min-height: 40px;
+  max-inline-size: 800px;
+  scroll-margin-top: 80px;
+  color: var(--sx-ink);
+  container: sx-activity / inline-size;
 }
 
 .sx-activity-title {
   margin: 0;
   font-size: var(--sx-text-title);
+  line-height: 28px;
   font-weight: 600;
-  line-height: var(--sx-leading-snug);
   letter-spacing: -0.02em;
   color: var(--sx-ink);
 }
 
-.sx-activity-range {
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
+.sx-activity-section-heading {
+  margin: 0;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--sx-ink);
+}
+
+.sx-activity-minor {
   color: var(--sx-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sx-activity-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-activity-headline {
+  margin: 4px 0 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Summary Row (3 equal columns wide, 86% snap carousel below 672px)
+   -------------------------------------------------------------------------- */
+.sx-activity-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-block: 12px 24px;
+  padding-block: 4px 12px;
+  border-block-end: 1px solid var(--sx-border);
+}
+
+.sx-activity-stat {
+  min-inline-size: 0;
+  padding-inline: 12px;
+  border-inline-start: 1px solid var(--sx-border);
+}
+
+.sx-activity-stat h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-activity-stat dl {
+  margin: 4px 0 0;
+}
+
+.sx-activity-stat dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 21px;
+}
+
+.sx-activity-stat dt {
+  color: var(--sx-ink-muted);
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sx-activity-reserved-body {
-  min-height: 316px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
+.sx-activity-stat dd {
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--sx-ink);
 }
 
-.sx-activity-placeholder-copy {
+@container sx-activity (width < 672px) {
+  .sx-activity-stats {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .sx-activity-stat {
+    flex: 0 0 86%;
+    scroll-snap-align: center;
+  }
+
+  @supports (animation-timeline: view()) {
+    .sx-activity-stat {
+      animation: sx-activity-slide-emphasis linear both;
+      animation-timeline: view(inline);
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes sx-activity-slide-emphasis {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.84;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.sx-activity-stats::-webkit-scrollbar,
+.sx-activity-choices::-webkit-scrollbar,
+.sx-activity-scroll-window::-webkit-scrollbar {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Section Header & Outlined Capsule Controls with Sliding Raised Pill
+   -------------------------------------------------------------------------- */
+.sx-activity-section-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+.sx-activity-choices {
+  display: inline-flex;
+  max-inline-size: 100%;
+  padding-inline: 3px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.sx-activity-choices[data-disabled='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.sx-activity-choice-track {
+  display: flex;
+  position: relative;
+  min-inline-size: max-content;
+}
+
+.sx-activity-choice-pill {
+  position: absolute;
+  inset: 3px auto 3px 0;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-pill-bg);
+  box-shadow: var(--sx-shadow-pill);
+  pointer-events: none;
+}
+
+.sx-activity-choice-track[data-ready='true'] .sx-activity-choice-pill {
+  transition:
+    transform 220ms ease-out,
+    inline-size 220ms ease-out;
+}
+
+.sx-activity-choice,
+.sx-activity-square,
+.sx-activity-bucket,
+.sx-activity-retry {
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+
+.sx-activity-square,
+.sx-activity-bucket {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.sx-activity-choice {
+  position: relative;
+  min-inline-size: 44px;
+  min-block-size: 40px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink-muted);
+  font-size: 13px;
+  line-height: 21px;
+  font-weight: 500;
+}
+
+.sx-activity-choice[aria-pressed='true'] {
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+.sx-activity-choice:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .sx-activity-choice[aria-pressed='false']:not(:disabled):hover {
+    color: var(--sx-ink);
+  }
+
+  .sx-activity-retry:hover {
+    background: var(--sx-tint-2);
+  }
+}
+
+.sx-activity-choice:not(:disabled):active,
+.sx-activity-retry:active {
+  background: var(--sx-tint-2);
+}
+
+.sx-activity :is(button, .sx-activity-stats):focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+.sx-activity-course-filter {
+  display: flex;
+  inline-size: fit-content;
+  margin-block: 16px 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Calendar Grid (7 rows Sunday-first, fixed weekday rail, fading scroll)
+   -------------------------------------------------------------------------- */
+.sx-activity-calendar-layout {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  container: sx-activity-plot / inline-size;
+}
+
+.sx-activity-week-ruler,
+.sx-activity-calendar-content {
+  --minimum-square: 11px;
+  --stride: clamp(
+    var(--minimum-square),
+    calc((100cqw - 32px - (var(--weeks) - 1) * 2px) / var(--weeks)),
+    12.6px
+  );
+  font-size: 11px;
+  line-height: 11px;
+}
+
+@container sx-activity-plot (width >= 700px) {
+  .sx-activity-week-ruler,
+  .sx-activity-calendar-content {
+    --minimum-square: 10px;
+  }
+}
+
+.sx-activity-week-ruler {
+  display: grid;
+  grid-template-rows: repeat(7, var(--stride));
+  gap: 2px;
+  padding-block-start: 17px;
+}
+
+.sx-activity-week-ruler span {
+  align-self: center;
+}
+
+.sx-activity-scroll-window {
+  --fade-old: 0px;
+  --fade-new: 0px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black var(--fade-old),
+    black calc(100% - var(--fade-new)),
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black var(--fade-old),
+    black calc(100% - var(--fade-new)),
+    transparent
+  );
+}
+
+.sx-activity-calendar-content {
+  inline-size: calc(var(--weeks) * var(--stride) + (var(--weeks) - 1) * 2px);
+}
+
+.sx-activity-month-ruler {
+  position: relative;
+  block-size: 11px;
+  margin-block-end: 6px;
+  font-size: 11px;
+  line-height: 11px;
+}
+
+.sx-activity-month-ruler span {
+  position: absolute;
+  inset-inline-start: calc(var(--column) * (var(--stride) + 2px));
+  white-space: nowrap;
+}
+
+.sx-activity-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--stride));
+  gap: 2px;
+}
+
+.sx-activity-weekday-row {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), var(--stride));
+  gap: 2px;
+}
+
+.sx-activity-square {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 2px;
+  padding: 0;
+  background: var(--fill, var(--sx-act-day-0));
+  transition: background-color 150ms ease;
+}
+
+.sx-activity-square[data-level='1'] {
+  --fill: var(--sx-act-day-1);
+}
+
+.sx-activity-square[data-level='2'] {
+  --fill: var(--sx-act-day-2);
+}
+
+.sx-activity-square[data-level='3'] {
+  --fill: var(--sx-act-day-3);
+}
+
+.sx-activity-square[data-level='4'] {
+  --fill: var(--sx-act-day-4);
+}
+
+.sx-activity-square[data-hot='true'] {
+  box-shadow: inset 0 0 0 1px var(--sx-ink);
+}
+
+.sx-activity-square:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 1px var(--sx-pill-bg);
+}
+
+/* --------------------------------------------------------------------------
+   Lessons Over Time (Stacked Course Bar Chart)
+   -------------------------------------------------------------------------- */
+.sx-activity-trend {
+  margin-block-start: 24px;
+  min-block-size: 250px;
+}
+
+.sx-activity-columns {
+  display: flex;
+  gap: 6px;
+  justify-content: space-around;
+  height: 190px;
+  padding-block-start: 18px;
+  position: relative;
+  margin-block-start: 16px;
+}
+
+.sx-activity-columns[data-dense='true'] {
+  gap: 2px;
+}
+
+.sx-activity-columns::before {
+  position: absolute;
+  content: '';
+  inset-inline: 0;
+  inset-block-end: 19px;
+  border-block-end: 1px solid var(--sx-border);
+}
+
+.sx-activity-bucket {
+  position: relative;
+  min-inline-size: 0;
+  flex: 1 1 0;
+  padding: 0;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: minmax(0, 1fr) 11px;
+  gap: 8px;
+  align-content: end;
+}
+
+.sx-activity-bar-space {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  inline-size: 100%;
+  min-block-size: 0;
+}
+
+.sx-activity-stack {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 32px;
+  block-size: var(--amount);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  transition:
+    block-size 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+.sx-activity-columns[data-dimming='true'] .sx-activity-bucket:not([data-hot='true']) .sx-activity-stack {
+  opacity: 0.4;
+}
+
+.sx-activity-columns[data-dense='true'] .sx-activity-stack {
+  gap: 1px;
+}
+
+.sx-activity-segment {
+  min-block-size: 10px;
+  flex: var(--segment-count) 1 0;
+  border-radius: 5px;
+  background: var(--course-color-light);
+}
+
+:root[data-theme='dark'] .sx-activity-segment {
+  background: var(--course-color-dark);
+}
+
+.sx-activity-columns[data-dense='true'] .sx-activity-segment {
+  min-block-size: 3px;
+  border-radius: 2px;
+}
+
+.sx-activity-annotation {
+  position: absolute;
+  inset-block-end: calc(100% + 4px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 11px;
+}
+
+.sx-activity-columns[data-dense='true'] .sx-activity-annotation {
+  font-size: 10px;
+}
+
+@container sx-activity (width < 420px) {
+  .sx-activity-columns[data-staggered='true'] .sx-activity-bucket:nth-child(even) .sx-activity-annotation {
+    inset-block-end: calc(100% + 13px);
+  }
+}
+
+.sx-activity-tick {
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 11px;
+}
+
+@container sx-activity (width < 352px) {
+  .sx-activity-columns[data-monthly='true'] .sx-activity-bucket:nth-child(odd):not(:last-child) .sx-activity-tick {
+    visibility: hidden;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Shared Inspection Popup (no arrow, no delay, no animation)
+   -------------------------------------------------------------------------- */
+.sx-activity-popup {
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto auto 0;
+  inline-size: max-content;
+  min-inline-size: 146px;
+  max-inline-size: min(240px, 100%);
+  pointer-events: none;
+  padding: 8px 10px;
+  border: 1px solid var(--sx-border);
+  border-radius: 8px;
+  color: var(--sx-ink);
+  background: var(--sx-pill-bg);
+  box-shadow: var(--sx-act-popup-shadow);
+}
+
+.sx-activity-popup[hidden] {
+  display: none;
+}
+
+.sx-activity-popup p {
   margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
+}
+
+.sx-activity-popup strong {
+  display: block;
+  margin-block-start: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-activity-popup dl {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0 0;
+}
+
+.sx-activity-popup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.sx-activity-popup dt,
+.sx-activity-popup dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sx-activity-popup dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--sx-ink);
+}
+
+.sx-activity-popup dd {
+  flex-shrink: 0;
+  color: var(--sx-ink);
+}
+
+.sx-activity-popup-dot {
+  flex: 0 0 8px;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--course-color-light);
+}
+
+:root[data-theme='dark'] .sx-activity-popup-dot {
+  background: var(--course-color-dark);
+}
+
+/* --------------------------------------------------------------------------
+   Loading Placeholder, Empty Notice, Error & Retry
+   -------------------------------------------------------------------------- */
+.sx-activity-placeholder {
+  block-size: 120px;
+  border-radius: 8px;
+  background: var(--sx-tint-1);
+  animation: sx-activity-waiting 2s ease-in-out infinite;
+}
+
+@keyframes sx-activity-waiting {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.sx-activity-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 38px;
+  margin-block-start: 12px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--sx-ink-muted);
 }
 
-.sx-activity-loading-shape {
+.sx-activity-retry {
+  min-block-size: 42px;
+  padding-inline: 8px;
   border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
-}
-
-.sx-activity-loading-heading {
-  height: 26px;
-  width: 172px;
-}
-
-.sx-activity-loading-grid {
-  height: 118px;
-  width: 100%;
-}
-
-.sx-activity-loading-line {
-  height: 44px;
-  width: min(320px, 75%);
-}
-
-.sx-activity-loading-chart {
-  height: 84px;
-  width: 100%;
+  color: var(--sx-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .sx-sr-only {
@@ -87,4 +654,20 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion: stop all motion while keeping panning, keyboard & popups
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sx-activity-stat,
+  .sx-activity-placeholder {
+    animation: none !important;
+  }
+
+  .sx-activity-square,
+  .sx-activity-stack,
+  .sx-activity-choice-track[data-ready='true'] .sx-activity-choice-pill {
+    transition: none !important;
+  }
 }

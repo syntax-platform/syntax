@@ -12,7 +12,11 @@
   width: 100%;
   /* Hold Home's minimum height as if both course rows were present so Home stays
      the same height with two courses or forty, with spare room below activity. */
-  min-height: 1120px;
+  min-height: 1420px;
+}
+
+.sx-home[data-activity-state='ready'] {
+  min-height: 1773px;
 }
 
 .sx-home-loading-reveal {
@@ -593,7 +597,11 @@
   }
 
   .sx-home {
-    min-height: 980px;
+    min-height: 1460px;
+  }
+
+  .sx-home[data-activity-state='ready'] {
+    min-height: 1782px;
   }
 
   .sx-home-greeting-title {
