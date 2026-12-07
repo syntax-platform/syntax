@@ -36,12 +36,6 @@
   z-index: calc(var(--sx-z-popover) - 1);
 }
 
-@keyframes sx-search-fade {
-  from {
-    opacity: 0;
-  }
-}
-
 .sx-search-panel {
   position: absolute;
   top: calc(100% + var(--sx-space-2));
