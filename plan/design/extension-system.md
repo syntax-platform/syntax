@@ -36,7 +36,15 @@ Rules, each from the research:
 - **No patching.** The owner has not accepted patching code at runtime, as Fabric mods do, and asked whether a small model could use it without bugs (E22). Places only. A place is added to core when an extension needs one, by a small pull request.
 - **Styles are scoped by default** with `@scope`, with an opt-in global mode (E21). C6 found exactly one way an extension reached the shell in 18 broken kinds: a stylesheet that hid the header. `@scope` stopped it.
 
-MU2, the trial now running, tests this layer on the real site. Its result decides the place names and whether the screens need any change before extensions arrive.
+MU2 tried three shapes of this layer on the real Library screen on 2026-12-07 (private planning folder, `scratch/MU2/TRIAL.md`). The chosen one is **parts**: a screen marks a spot with `<Part id="library.card.cover@1">` or `<Slot>`, and a mod uses `add`, `replace`, `wrap` or `hide` on it, in the same React as the site. What it measured:
+
+- The Library screen grew by 16 lines. The foundation is about 830 lines, and the bundle grew by 4.2 kB gzipped.
+- 400 courses with five mods drew in 232 ms. The worker shape took 643 ms and could not use real React.
+- A mod that crashed was switched off, the default came back, and the mod was named on screen and in the log.
+- A mod that looped froze the tab, as the research said it would. On reopening, the boot mark named it and turned it off, and `?safe=1` started with every mod off.
+- Two mods replacing one part: the first won, both stayed loaded, and a bar let the learner switch.
+- A small model, cold, at low effort, wrote 4 of 4 mods right first time.
+- It also showed that mods need the host's styled pieces (a cover frame, a badge) so a small model's work looks right by default. Firefox and WebKit were not tried, because Iris has only Chrome.
 
 ### Layer 1. The package and the loader
 
@@ -132,7 +140,7 @@ Each step ends with a running preview the owner can open, as every slice does.
 
 | Step | What is built | The owner opens | Roadmap |
 |---|---|---|---|
-| X0 | Places across the website, core filling its own (MU2's result first) | Home with one island added by a test extension | 4, 10 |
+| X0 | Parts and slots across the website (MU2's `parts` shape), core filling its own | Home with one island added by a test extension | 4, 10 |
 | X1 | Package, loader, service worker, boot mark, safe mode | Syntax with a switch that loads a broken extension, and the site carrying on | 10 |
 | X2 | Add and Manage screens | Drop a `.syntax` file, open the course, switch it off and on | 10 |
 | X3 | The kit core and the command: `new`, `dev`, `check`, `pack` | A two-file course edited and seen live in about a second | 11 |
@@ -140,7 +148,7 @@ Each step ends with a running preview the owner can open, as every slice does.
 | X5 | Make page; a small model's trial, three of three; a second subject | The lesson a small model built, and its record | 11, 12 |
 | X6 | The MCP server | A lesson made and previewed inside a chat | 13, 14 |
 
-X0 can start now, because MU2 is already on it. X1 and X2 can start now too: they need no lesson player. X4 waits for the lesson pieces of milestones 6 to 8.
+X0 can start now: MU2 chose its shape. X1 and X2 can start now too: they need no lesson player. X4 waits for the lesson pieces of milestones 6 to 8.
 
 ## 6. What is still open, and the trial that settles each
 
