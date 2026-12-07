@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { logWarn } from '../log'
 import { Slot } from '../slots/Slot'
 import type { ColorModePreference } from '../theme/colorMode'
@@ -139,10 +140,10 @@ export function SettingsPlaceholder({
   onChangeColorMode: (next: ColorModePreference) => void
   onNavigate?: (path: string) => void
 }) {
-  const options: Array<{ id: ColorModePreference; label: string }> = [
-    { id: 'system', label: 'Match device' },
-    { id: 'light', label: 'Light' },
-    { id: 'dark', label: 'Dark' },
+  const options: Array<CapsuleChoice<ColorModePreference>> = [
+    { value: 'system', label: 'Match device' },
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
   ]
 
   return (
@@ -156,19 +157,13 @@ export function SettingsPlaceholder({
         <p className="sx-setting-help">
           Follows your device until you pick light or dark.
         </p>
-        <div className="sx-segmented-control" role="group" aria-label="Color mode">
-          {options.map(option => (
-            <button
-              key={option.id}
-              type="button"
-              className="sx-segmented-option sx-pressable"
-              aria-pressed={colorMode === option.id}
-              onClick={() => onChangeColorMode(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <CapsuleControl
+          choices={options}
+          value={colorMode}
+          onChange={onChangeColorMode}
+          ariaLabel="Color mode"
+          className="sx-setting-capsule"
+        />
       </div>
 
       <p className="sx-placeholder-copy">

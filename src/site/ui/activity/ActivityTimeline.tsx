@@ -40,7 +40,7 @@ import {
   type ChartPeriod,
   type CourseCatalogHint,
 } from './activityModel'
-import { CapsuleControl, type CapsuleChoice } from './CapsuleControl'
+import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
 import './activity.css'
 
 export type ActivityViewState = 'ready' | 'empty' | 'loading' | 'error'
@@ -1061,6 +1061,7 @@ export function ActivityTimeline({
             </p>
           </div>
           <CapsuleControl
+            size="small"
             choices={yearChoices}
             value={selectedYear === 'rolling' ? 'rolling' : String(selectedYear)}
             onChange={handleYearChange}
@@ -1071,6 +1072,7 @@ export function ActivityTimeline({
         </div>
 
         <CapsuleControl
+          size="small"
           choices={courseChoices}
           value={selectedCourseId ?? 'all'}
           onChange={handleCourseChange}
@@ -1251,6 +1253,7 @@ export function ActivityTimeline({
               </p>
             </div>
             <CapsuleControl
+              size="small"
               choices={periodChoices}
               value={period}
               onChange={handlePeriodChange}

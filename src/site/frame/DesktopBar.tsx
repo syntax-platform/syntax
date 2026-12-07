@@ -118,7 +118,7 @@ export function DesktopBar({
                   </button>
 
                   <nav
-                    className="sx-tab-capsule"
+                    className="sx-capsule"
                     aria-label="Settings sections"
                     onKeyDown={handleTabArrowKeys}
                   >
@@ -137,7 +137,7 @@ export function DesktopBar({
                           data-nav-tab={tab.id}
                           data-active={active || undefined}
                           aria-current={active ? 'page' : undefined}
-                          className="sx-tab-item sx-pressable"
+                          className="sx-capsule-item"
                           onClick={event => {
                             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                               return
@@ -149,12 +149,13 @@ export function DesktopBar({
                           {active && (
                             <motion.span
                               layoutId="desk-settings-pill"
-                              className="sx-tab-pill"
+                              className="sx-capsule-pill"
+                              data-place="inside"
                               data-testid="active-tab-pill"
                               transition={PILL_SPRING}
                             />
                           )}
-                          <span className="sx-tab-label">{tab.label}</span>
+                          <span className="sx-capsule-label">{tab.label}</span>
                         </a>
                       )
                     })}
@@ -163,7 +164,7 @@ export function DesktopBar({
               ) : (
                 <motion.nav
                   key="desk-main-nav"
-                  className="sx-tab-capsule"
+                  className="sx-capsule"
                   aria-label="Main"
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
@@ -185,7 +186,7 @@ export function DesktopBar({
                         data-nav-tab={tab.id}
                         data-active={active || undefined}
                         aria-current={active ? 'page' : undefined}
-                        className="sx-tab-item sx-pressable"
+                        className="sx-capsule-item"
                         onClick={event => {
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                             return
@@ -197,12 +198,13 @@ export function DesktopBar({
                         {active && (
                           <motion.span
                             layoutId="desk-main-pill"
-                            className="sx-tab-pill"
+                            className="sx-capsule-pill"
+                            data-place="inside"
                             data-testid="active-tab-pill"
                             transition={PILL_SPRING}
                           />
                         )}
-                        <span className="sx-tab-label">{tab.label}</span>
+                        <span className="sx-capsule-label">{tab.label}</span>
                       </a>
                     )
                   })}
@@ -214,7 +216,7 @@ export function DesktopBar({
                       data-active="true"
                       aria-current="page"
                       title={route.courseName}
-                      className="sx-tab-item sx-tab-item-course sx-pressable"
+                      className="sx-capsule-item sx-tab-item-course"
                       onClick={event => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                           return
@@ -225,11 +227,12 @@ export function DesktopBar({
                     >
                       <motion.span
                         layoutId="desk-main-pill"
-                        className="sx-tab-pill"
+                        className="sx-capsule-pill"
+                        data-place="inside"
                         data-testid="active-tab-pill"
                         transition={PILL_SPRING}
                       />
-                      <span className="sx-tab-label sx-tab-label-course">{route.courseName}</span>
+                      <span className="sx-capsule-label sx-tab-label-course">{route.courseName}</span>
                     </a>
                   )}
                 </motion.nav>

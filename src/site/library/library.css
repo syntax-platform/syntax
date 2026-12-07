@@ -106,16 +106,11 @@
 }
 
 /* Outlined capsule strip + sliding pill + frosted glass arrows */
-.sx-lib-strip-shell {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
+/* The look comes from components/capsule; the Library adds the inner scroller
+   and the glass arrows, so the shell itself does not pad or scroll. */
+.sx-capsule.sx-lib-strip-shell {
   min-width: 0;
-  height: 42px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
+  padding: 0;
   overflow: hidden;
 }
 
@@ -134,54 +129,12 @@
   display: none;
 }
 
-.sx-lib-strip-track {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 100%;
-  gap: 0;
-}
-
-.sx-lib-strip-pill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-pill-bg);
-  box-shadow: var(--sx-shadow-pill);
-  transition:
-    transform 200ms var(--sx-ease-out),
-    width 200ms var(--sx-ease-out);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.sx-lib-strip-btn {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  padding: 0 var(--sx-space-4);
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
+.sx-capsule-item.sx-lib-strip-btn {
   transition:
     color 150ms var(--sx-ease-out),
     opacity 150ms var(--sx-ease-out),
     filter 150ms var(--sx-ease-out),
     transform var(--sx-dur-press) var(--sx-ease-out);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sx-lib-strip-btn[aria-selected='true'] {
-  color: var(--sx-ink);
-  font-weight: 500;
 }
 
 .sx-lib-strip-btn.is-dimmed {
@@ -189,11 +142,6 @@
   filter: blur(1.2px);
 }
 
-.sx-lib-strip-btn:active {
-  transform: scale(0.97);
-}
-
-.sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-pill,
 .sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-arrow,
 .sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-btn {
   transition: none !important;
@@ -602,10 +550,6 @@
    Hover states (mouse only)
    -------------------------------------------------------------------------- */
 @media (hover: hover) and (pointer: fine) {
-  .sx-lib-strip-btn:hover {
-    color: var(--sx-ink);
-  }
-
   .sx-lib-strip-arrow:hover {
     background-color: var(--sx-lib-glass-hover);
   }
@@ -715,7 +659,6 @@
    Reduced Motion
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sx-lib-strip-pill,
   .sx-lib-strip-btn,
   .sx-lib-strip-arrow,
   .sx-lib-menu-chev,

@@ -16,6 +16,7 @@ import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
 import { DesktopBar } from './DesktopBar'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { getSlideDirection, type RouteState, type SettingsOrigin } from './routeState'
+import '../components/capsule/capsule.css'
 import './frame.css'
 
 interface SitePageErrorBoundaryProps {
