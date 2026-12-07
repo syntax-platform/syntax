@@ -828,3 +828,35 @@ Rejected:
 - Treating a count of passed checks as a benchmark.
 - Keeping the third line of N36, item 15, against the owner's own word.
 - Building the hierarchy the owner asked for at 00:12 into the Library after they had seen it and called it a Home.
+
+## N38. Implementation starts now: the website's UI system, with fewer agents (2026-12-07)
+
+Refines N36 and N37. Changes the order in ROADMAP.md (milestone 4 starts before milestones 2 and 3 are done) and replaces N37, items 1 and 8.
+
+On 2026-12-07 the owner sent one dictated message, twice, because the orchestrator on the always-on machine could not answer it (its model was refused there). What was meant:
+
+1. **Start implementation of the foundational things now: the whole UI system.** Finish the website's UI and perfect it. The screens files for Home and the Library and the site map exist and have been merged by a judge, so they are the spec. Milestone 4 starts in thin slices, each ending in a live preview, before the reviewer rounds of milestones 2 and 3 have sat. The first slices: the frame and the look; Home; the Library.
+2. **The Library is its own menu**: its own tab and screen, as the site map already says. Its layout is confusing and is to be improved a great deal.
+3. **Home gets the activity timeline**, a calendar of days in the style of a code host's contribution graph, studied from the site whose look is the bar and written again in our own code, as the earlier Dev version of Syntax did on its profile page.
+4. **The Brilliant bar for styling.** The mockups were plain; the screens built from them are styled to the bar.
+5. **The channel word is a rainbow.** On the Dev site "Dev" follows the mark in a moving rainbow, and on the Beta site "Beta" does. Stable shows the plain mark.
+6. **Sema and the page.** Plan the layer that connects Sema to the page: light from the page that comes from a direction and takes the colour of what is on that side, cheap enough to cost nothing while nothing changes.
+7. **Agents.** Every earlier standing on agents is void, because the owner no longer has unlimited use. Agents are used sparingly: at most three at once, as the goal says. Builders run on a second maker's model at medium to high effort, on the always-on machine where it is installed; research runs on OpenAI's models. The four standing testers, their lead, the second orchestrator and the sessions that never end are not restarted.
+8. **Where the orchestrator runs.** Back on the development machine, because the always-on machine refuses the orchestrator's model. Builders run on the always-on machine.
+
+How the method changes for this, and what does not change:
+
+- The fifty sketches and the council for the shape of the codebase (milestone 4's first check) do not run before the first slice. The first slice keeps the original's stack (React, TypeScript, Vite, the router it has) and puts new kept code in one new folder, `src/site/`. The council's question is asked again, smaller, once three slices exist and there is real code to judge, and what it finds is changed before milestone 4 is called done. This is the cheaper order to undo: a folder can move, a month without a screen cannot be given back.
+- Still binding: each slice has a blueprint before its code (PROCESS.md, section 6), each change is read line by line by the orchestrator before it merges, each slice ends with a live preview and screenshots, and nothing of another product's code, art, words or fonts is kept.
+- The first brick of the extension system goes in with the frame: a named place on a screen that renders whatever is added there, each addition fenced so that one broken addition leaves the screen working (the research in M1, candidate 4).
+
+The facts against:
+
+- The site map's walk by a second agent and the screens files' two reviewer rounds have not happened. Building before them may build faults a reviewer would have found.
+- A builder model that has not been tried on this project before may need more correction than the one used so far.
+- Milestones 2 and 3 were meant to be finished as files before milestone 4. Now they will be finished as files and pages at once.
+
+Rejected:
+
+- Waiting for the reviewer rounds before any code. The owner asked for implementation now, twice.
+- Keeping seventeen agents. The owner withdrew it.

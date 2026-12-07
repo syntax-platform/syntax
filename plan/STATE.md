@@ -1,6 +1,16 @@
 # State
 
-Last updated 2026-12-06, 05:00 Eastern.
+Last updated 2026-12-07, 12:30 Eastern.
+
+## Since 2026-12-07
+
+The owner asked for implementation to start now (DECISIONS N38). The orchestrator runs on the development machine again, and at most three agents run at once:
+
+- **Slice 1 of milestone 4: the frame, the look and the channel mark.** A builder on the always-on machine, on its own branch, with a blueprint first and a pull request into `next` at the end.
+- **The activity timeline for Home.** A study of the reference site's calendar of days, written up as a spec in our own words, with a throwaway page to look at.
+- **Sema and the page.** The design of the layer that lights Sema from the page by direction and colour, with a trial page and measured costs.
+
+The sessions listed under "Running now" below stopped on 2026-12-06 and are not restarted (N38, item 7).
 
 ## What the owner can open
 
