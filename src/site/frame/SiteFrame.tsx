@@ -1,0 +1,317 @@
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react'
+import { motion } from 'framer-motion'
+import type { SyntaxAccount } from '../../core/account'
+import type { SyntaxChannel } from '../channel'
+import { logError, logInfo, logWarn } from '../log'
+import { DesktopBar } from './DesktopBar'
+import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
+import { getSlideDirection, type RouteState, type SettingsOrigin } from './routeState'
+import './frame.css'
+
+interface SitePageErrorBoundaryProps {
+  resetKey: string
+  onGoHome: () => void
+  children: ReactNode
+}
+
+interface SitePageErrorBoundaryState {
+  error: Error | null
+}
+
+class SitePageErrorBoundary extends Component<
+  SitePageErrorBoundaryProps,
+  SitePageErrorBoundaryState
+> {
+  state: SitePageErrorBoundaryState = { error: null }
+
+  static getDerivedStateFromError(error: Error): SitePageErrorBoundaryState {
+    return { error }
+  }
+
+  componentDidUpdate(prevProps: SitePageErrorBoundaryProps): void {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
+      this.setState({ error: null })
+    }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    logError('frame', 'page.error', 'A screen failed to render inside the site frame.', {
+      pageKey: this.props.resetKey,
+      error: error.message,
+      componentStack: info.componentStack?.trim().slice(0, 300),
+    })
+  }
+
+  private handleRetry = () => {
+    this.setState({ error: null })
+  }
+
+  render(): ReactNode {
+    if (this.state.error) {
+      return (
+        <section className="sx-state-block" role="alert" data-testid="page-error-state">
+          <h1 className="sx-state-heading">This screen didn&apos;t load</h1>
+          <p className="sx-state-copy">
+            The rest of Syntax still works. Try loading this screen again or go back to Home.
+          </p>
+          <div className="sx-state-actions">
+            <button
+              type="button"
+              className="sx-site-btn-primary sx-pressable"
+              onClick={this.handleRetry}
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              className="sx-btn-quiet sx-pressable"
+              onClick={this.props.onGoHome}
+            >
+              Go Home
+            </button>
+          </div>
+        </section>
+      )
+    }
+
+    return this.props.children
+  }
+}
+
+export interface SiteFrameProps {
+  route: RouteState
+  settingsOrigin: SettingsOrigin
+  isFullscreenLesson: boolean
+  searchValue: string
+  onSearchChange: (next: string) => void
+  onNavigate: (path: string) => void
+  account: SyntaxAccount | null
+  channel: SyntaxChannel
+  logoTargetPath: string
+  startedWithoutExtensions?: boolean
+  children: ReactNode
+}
+
+function isEditableLessonTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return Boolean(target.closest('.sx-fullscreen-lesson-layer') || target.closest('[data-lesson-answer]'))
+}
+
+function isPhoneViewport(): boolean {
+  if (typeof window === 'undefined') return false
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(max-width: 639px)').matches
+  }
+  return window.innerWidth < 640
+}
+
+export function SiteFrame({
+  route,
+  settingsOrigin,
+  isFullscreenLesson,
+  searchValue,
+  onSearchChange,
+  onNavigate,
+  account,
+  channel,
+  logoTargetPath,
+  startedWithoutExtensions = false,
+  children,
+}: SiteFrameProps) {
+  const deskSearchRef = useRef<HTMLInputElement>(null)
+  const phoneSearchRef = useRef<HTMLInputElement>(null)
+  const prevPathRef = useRef<string>(route.cleanPath)
+
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine === false : false,
+  )
+  const [keyboardOpen, setKeyboardOpen] = useState(false)
+
+  const hideFrame = route.area === 'lesson' || isFullscreenLesson
+
+  const slideDirection = getSlideDirection(prevPathRef.current, route.cleanPath)
+  useEffect(() => {
+    prevPathRef.current = route.cleanPath
+  }, [route.cleanPath])
+
+  // Online / offline status strip with structured logging
+  useEffect(() => {
+    const handleOffline = () => {
+      setIsOffline(true)
+      logWarn('network', 'network.offline', 'Connection lost. Courses on this device still work.')
+    }
+    const handleOnline = () => {
+      setIsOffline(false)
+      logInfo('network', 'network.online', 'Connection restored.')
+    }
+    window.addEventListener('offline', handleOffline)
+    window.addEventListener('online', handleOnline)
+    return () => {
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('online', handleOnline)
+    }
+  }, [])
+
+  // Global Ctrl+K / Cmd+K focuses search outside lessons
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (hideFrame) return
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      if (event.key.toLowerCase() !== 'k') return
+      if (isEditableLessonTarget(event.target)) return
+
+      event.preventDefault()
+      const target = isPhoneViewport() ? phoneSearchRef.current : deskSearchRef.current
+      const fallback = target ?? deskSearchRef.current ?? phoneSearchRef.current
+      if (fallback) {
+        fallback.focus()
+        fallback.select()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [hideFrame])
+
+  // Hide phone bottom bar when the virtual keyboard is open
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const updateKeyboardState = () => {
+      if (!isPhoneViewport()) {
+        setKeyboardOpen(false)
+        return
+      }
+      const active = document.activeElement
+      const isTextFocus =
+        active instanceof HTMLInputElement ||
+        active instanceof HTMLTextAreaElement ||
+        (active instanceof HTMLElement && active.isContentEditable)
+
+      const vv = window.visualViewport
+      const viewportShrunk = vv ? window.innerHeight - vv.height > 150 : false
+      setKeyboardOpen(Boolean(isTextFocus && viewportShrunk))
+    }
+
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', updateKeyboardState)
+    window.addEventListener('focusin', updateKeyboardState)
+    window.addEventListener('focusout', updateKeyboardState)
+    return () => {
+      vv?.removeEventListener('resize', updateKeyboardState)
+      window.removeEventListener('focusin', updateKeyboardState)
+      window.removeEventListener('focusout', updateKeyboardState)
+    }
+  }, [])
+
+  const scrollToTop = useCallback(() => {
+    if (typeof window === 'undefined') return
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+  }, [])
+
+  if (hideFrame) {
+    return (
+      <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
+        <SitePageErrorBoundary resetKey={route.pageKey} onGoHome={() => onNavigate('/')}>
+          {children}
+        </SitePageErrorBoundary>
+      </div>
+    )
+  }
+
+  const isLegacyCourse = route.area === 'course'
+
+  return (
+    <div className="sx-site-root" data-testid="site-frame">
+      <a href="#site-main-content" className="sx-skip-link">
+        Skip to content
+      </a>
+
+      <DesktopBar
+        route={route}
+        settingsOrigin={settingsOrigin}
+        searchRef={deskSearchRef}
+        searchValue={searchValue}
+        onSearchChange={onSearchChange}
+        onNavigate={onNavigate}
+        onTabScrollTop={scrollToTop}
+        account={account}
+        channel={channel}
+        logoTargetPath={logoTargetPath}
+      />
+
+      <PhoneTopBar
+        route={route}
+        settingsOrigin={settingsOrigin}
+        searchRef={phoneSearchRef}
+        searchValue={searchValue}
+        onSearchChange={onSearchChange}
+        onNavigate={onNavigate}
+        channel={channel}
+        logoTargetPath={logoTargetPath}
+      />
+
+      {isOffline && (
+        <div className="sx-status-strip" role="status" data-testid="offline-strip">
+          <div className="sx-status-strip-inner">
+            <span>You&apos;re offline. Courses on this device still work.</span>
+          </div>
+        </div>
+      )}
+
+      {startedWithoutExtensions && (
+        <div className="sx-status-strip" role="status" data-testid="safe-mode-strip">
+          <div className="sx-status-strip-inner">
+            <span>Syntax couldn&apos;t start with your extensions, so it started without them.</span>
+            <a
+              href="#/settings/extensions"
+              className="sx-status-strip-action"
+              onClick={event => {
+                event.preventDefault()
+                onNavigate('/settings/extensions')
+              }}
+            >
+              See extensions
+            </a>
+          </div>
+        </div>
+      )}
+
+      <main
+        id="site-main-content"
+        tabIndex={-1}
+        className={isLegacyCourse ? 'sx-site-main sx-site-main-course' : 'sx-site-main'}
+      >
+        <SitePageErrorBoundary resetKey={route.pageKey} onGoHome={() => onNavigate('/')}>
+          <motion.div
+            key={route.pageKey}
+            initial={slideDirection === 0 ? false : { opacity: 0.7, x: slideDirection * 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+            className="sx-page-motion"
+          >
+            {children}
+          </motion.div>
+        </SitePageErrorBoundary>
+      </main>
+
+      <PhoneBottomBar
+        route={route}
+        settingsOrigin={settingsOrigin}
+        hidden={keyboardOpen}
+        onNavigate={onNavigate}
+        onTabScrollTop={scrollToTop}
+      />
+    </div>
+  )
+}

@@ -2,36 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <title>Syntax</title>
     <style>
       html[data-theme='dark'] {
-        background: #141414;
-        color: #ffffff;
+        background: #111215;
+        color: #f4f5f7;
         color-scheme: dark;
       }
       html[data-theme='light'] {
         background: #ffffff;
-        color: #000000;
+        color: #111318;
         color-scheme: light;
       }
     </style>
     <script>
       ;(function () {
         try {
-          var saved = localStorage.getItem('mpm2d-brilliant-theme-v1')
+          var pref = localStorage.getItem('syntax.color-mode.v1')
+          var legacy = localStorage.getItem('mpm2d-brilliant-theme-v1')
           var theme =
-            saved === 'dark' || saved === 'light'
-              ? saved
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
+            pref === 'dark' || pref === 'light'
+              ? pref
+              : pref === 'system'
+                ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                  ? 'dark'
+                  : 'light'
+                : legacy === 'dark' || legacy === 'light'
+                  ? legacy
+                  : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                    ? 'dark'
+                    : 'light'
           document.documentElement.dataset.theme = theme
           document.documentElement.style.colorScheme = theme
           var meta = document.querySelector('meta[name="theme-color"]')
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#141414' : '#ffffff')
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#111215' : '#ffffff')
         } catch (e) {}
       })()
     </script>

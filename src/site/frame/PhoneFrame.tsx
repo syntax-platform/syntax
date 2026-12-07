@@ -1,0 +1,269 @@
+import { type KeyboardEvent, type RefObject } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowLeft } from 'lucide-react'
+import type { SyntaxChannel } from '../channel'
+import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
+import { SearchField } from '../components/SearchField'
+import { SyntaxMark } from '../components/SyntaxMark'
+import { Slot } from '../slots/Slot'
+import type { PhoneTab, RouteState, SettingsOrigin } from './routeState'
+
+export interface PhoneTopBarProps {
+  route: RouteState
+  settingsOrigin: SettingsOrigin
+  searchRef: RefObject<HTMLInputElement>
+  searchValue: string
+  onSearchChange: (next: string) => void
+  onNavigate: (path: string) => void
+  channel: SyntaxChannel
+  logoTargetPath: string
+}
+
+export interface PhoneBottomBarProps {
+  route: RouteState
+  settingsOrigin: SettingsOrigin
+  hidden: boolean
+  onNavigate: (path: string) => void
+  onTabScrollTop: () => void
+}
+
+const PILL_SPRING = {
+  type: 'spring' as const,
+  stiffness: 480,
+  damping: 38,
+  mass: 0.8,
+}
+
+function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-nav-tab]'))
+  if (tabs.length < 2) return
+  const index = tabs.indexOf(document.activeElement as HTMLElement)
+  if (index === -1) return
+  event.preventDefault()
+  const nextIndex =
+    event.key === 'ArrowRight'
+      ? (index + 1) % tabs.length
+      : (index - 1 + tabs.length) % tabs.length
+  tabs[nextIndex]?.focus()
+}
+
+export function PhoneTopBar({
+  route,
+  settingsOrigin,
+  searchRef,
+  searchValue,
+  onSearchChange,
+  onNavigate,
+  channel,
+  logoTargetPath,
+}: PhoneTopBarProps) {
+  const isPrimaryTop =
+    !route.isNotHere &&
+    (route.cleanPath === '/' ||
+      route.cleanPath === '/welcome' ||
+      route.cleanPath === '/library' ||
+      route.cleanPath === '/profile')
+
+  const isProfile = route.cleanPath === '/profile'
+  const isSettingsArea = route.area === 'settings'
+  const isAdd = route.cleanPath === '/add'
+
+  const backTarget = isSettingsArea
+    ? settingsOrigin
+    : route.area === 'course'
+      ? { path: '/library', label: 'Library' }
+      : { path: '/', label: 'Home' }
+
+  const searchMode =
+    route.cleanPath === '/library'
+      ? 'library'
+      : isAdd
+        ? 'add'
+        : 'global'
+
+  return (
+    <div className="sx-phone-header-shell" data-testid="phone-top-bar">
+      <header className="sx-phone-top-bar">
+        {isPrimaryTop ? (
+          <>
+            <SyntaxMark
+              channel={channel}
+              targetPath={logoTargetPath}
+              onNavigate={onNavigate}
+              compact={true}
+            />
+            <div className="sx-phone-search-slot">
+              <SearchField
+                inputRef={searchRef}
+                value={searchValue}
+                onChange={onSearchChange}
+                mode={searchMode}
+                showShortcutHint={false}
+                onNavigate={onNavigate}
+              />
+            </div>
+            {isProfile && (
+              <a
+                href="#/settings"
+                className="sx-phone-top-action sx-pressable"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onNavigate('/settings')
+                }}
+              >
+                Settings
+              </a>
+            )}
+            <Slot name="frame.bar.end" className="sx-bar-end-slot" />
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="sx-phone-back-btn sx-pressable"
+              aria-label={`Back to ${backTarget.label}`}
+              onClick={() => onNavigate(backTarget.path)}
+            >
+              <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+
+            {isAdd ? (
+              <div className="sx-phone-search-slot">
+                <SearchField
+                  inputRef={searchRef}
+                  value={searchValue}
+                  onChange={onSearchChange}
+                  mode="add"
+                  showShortcutHint={false}
+                  onNavigate={onNavigate}
+                />
+              </div>
+            ) : (
+              <span className="sx-phone-top-title">{route.screenTitle}</span>
+            )}
+          </>
+        )}
+      </header>
+
+      {isSettingsArea && (
+        <div className="sx-phone-settings-subbar">
+          <nav
+            className="sx-tab-capsule sx-tab-capsule-full"
+            aria-label="Settings sections"
+            onKeyDown={handleTabArrowKeys}
+          >
+            {(
+              [
+                { id: 'settings', label: 'Settings', path: '/settings' },
+                { id: 'extensions', label: 'Extensions', path: '/settings/extensions' },
+                { id: 'add', label: 'Add', path: '/add' },
+              ] as const
+            ).map(tab => {
+              const active = route.settingsTab === tab.id
+              return (
+                <a
+                  key={tab.id}
+                  href={`#${tab.path}`}
+                  data-nav-tab={tab.id}
+                  data-active={active || undefined}
+                  aria-current={active ? 'page' : undefined}
+                  className="sx-tab-item sx-tab-item-equal sx-pressable"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    onNavigate(tab.path)
+                  }}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="phone-settings-pill"
+                      className="sx-tab-pill"
+                      transition={PILL_SPRING}
+                    />
+                  )}
+                  <span className="sx-tab-label">{tab.label}</span>
+                </a>
+              )
+            })}
+          </nav>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PhoneBottomBar({
+  route,
+  settingsOrigin,
+  hidden,
+  onNavigate,
+  onTabScrollTop,
+}: PhoneBottomBarProps) {
+  if (hidden) return null
+
+  const activePhoneTab: PhoneTab | null = route.isNotHere
+    ? null
+    : route.area === 'settings'
+      ? settingsOrigin.phoneTab
+      : route.phoneTab
+
+  const tabs: Array<{
+    id: PhoneTab
+    label: string
+    path: string
+    Icon: typeof HomeTabIcon
+  }> = [
+    { id: 'home', label: 'Home', path: '/', Icon: HomeTabIcon },
+    { id: 'library', label: 'Library', path: '/library', Icon: LibraryTabIcon },
+    { id: 'profile', label: 'Profile', path: '/profile', Icon: ProfileTabIcon },
+  ]
+
+  return (
+    <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar">
+      <div className="sx-phone-bottom-fade" aria-hidden="true" />
+      <nav
+        className="sx-phone-bottom-bar"
+        aria-label="Main"
+        onKeyDown={handleTabArrowKeys}
+      >
+        {tabs.map(({ id, label, path, Icon }) => {
+          const active = activePhoneTab === id
+          return (
+            <a
+              key={id}
+              href={`#${path}`}
+              data-nav-tab={id}
+              data-active={active || undefined}
+              aria-current={active ? 'page' : undefined}
+              className="sx-phone-tab sx-pressable"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                if (active && route.cleanPath === path) {
+                  onTabScrollTop()
+                  return
+                }
+                onNavigate(path)
+              }}
+            >
+              {active && (
+                <motion.span
+                  layoutId="phone-bottom-pill"
+                  className="sx-phone-tab-pill"
+                  data-testid="phone-active-pill"
+                  transition={PILL_SPRING}
+                />
+              )}
+              <span className="sx-phone-tab-content">
+                <Icon filled={active} />
+                <span className="sx-phone-tab-label">{label}</span>
+              </span>
+            </a>
+          )
+        })}
+      </nav>
+    </div>
+  )
+}

@@ -1,0 +1,268 @@
+export type FrameArea = 'main' | 'course' | 'settings' | 'lesson'
+export type MainTab = 'home' | 'library'
+export type PhoneTab = 'home' | 'library' | 'profile'
+export type SettingsTab = 'settings' | 'extensions' | 'add'
+
+export interface SettingsOrigin {
+  path: string
+  label: string
+  phoneTab: PhoneTab
+}
+
+export interface RouteState {
+  cleanPath: string
+  area: FrameArea
+  pageKey: string
+  screenTitle: string
+  mainTab: MainTab | null
+  phoneTab: PhoneTab
+  settingsTab: SettingsTab | null
+  courseId: string | null
+  courseName: string | null
+  lessonId: string | null
+  isNotHere: boolean
+  showSearchInPhoneTop: boolean
+}
+
+export const DEFAULT_SETTINGS_ORIGIN: SettingsOrigin = {
+  path: '/',
+  label: 'Home',
+  phoneTab: 'profile',
+}
+
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
+export function defaultResolveCourseName(courseId: string): string {
+  if (courseId === 'mpm2d-analytic-geometry') return 'Analytic Geometry'
+  if (courseId === 'thinking-in-code') return 'Thinking in Code'
+  return courseId
+    .split('-')
+    .filter(Boolean)
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+export function parseSiteRoute(
+  location: string,
+  resolveCourseName: (id: string) => string = defaultResolveCourseName,
+): RouteState {
+  const raw = location.split('?')[0] || '/'
+  const cleanPath = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw
+
+  if (cleanPath === '/' || cleanPath === '') {
+    return {
+      cleanPath: '/',
+      area: 'main',
+      pageKey: 'home',
+      screenTitle: 'Home',
+      mainTab: 'home',
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath === '/welcome') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'welcome',
+      screenTitle: 'Welcome',
+      mainTab: 'home',
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath === '/library') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'library',
+      screenTitle: 'Library',
+      mainTab: 'library',
+      phoneTab: 'library',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath === '/profile') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'profile',
+      screenTitle: 'Profile',
+      mainTab: null,
+      phoneTab: 'profile',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath === '/settings') {
+    return {
+      cleanPath,
+      area: 'settings',
+      pageKey: 'settings',
+      screenTitle: 'Settings',
+      mainTab: null,
+      phoneTab: 'profile',
+      settingsTab: 'settings',
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
+  if (cleanPath === '/settings/extensions') {
+    return {
+      cleanPath,
+      area: 'settings',
+      pageKey: 'extensions',
+      screenTitle: 'Extensions',
+      mainTab: null,
+      phoneTab: 'profile',
+      settingsTab: 'extensions',
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
+  if (cleanPath === '/add') {
+    return {
+      cleanPath,
+      area: 'settings',
+      pageKey: 'add',
+      screenTitle: 'Add',
+      mainTab: null,
+      phoneTab: 'profile',
+      settingsTab: 'add',
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: true,
+    }
+  }
+
+  if (cleanPath.startsWith('/course/')) {
+    const rest = cleanPath.slice('/course/'.length)
+    const parts = rest.split('/').filter(Boolean)
+    const courseId = parts[0] ? safeDecode(parts[0]) : null
+    if (courseId && parts.length === 1) {
+      const courseName = resolveCourseName(courseId)
+      return {
+        cleanPath,
+        area: 'course',
+        pageKey: `course:${courseId}`,
+        screenTitle: courseName,
+        mainTab: null,
+        phoneTab: 'library',
+        settingsTab: null,
+        courseId,
+        courseName,
+        lessonId: null,
+        isNotHere: false,
+        showSearchInPhoneTop: false,
+      }
+    }
+    if (courseId && parts[1] === 'lesson' && parts[2] && parts.length === 3) {
+      const courseName = resolveCourseName(courseId)
+      const lessonId = safeDecode(parts[2])
+      return {
+        cleanPath,
+        area: 'lesson',
+        pageKey: `lesson:${courseId}:${lessonId}`,
+        screenTitle: courseName,
+        mainTab: null,
+        phoneTab: 'library',
+        settingsTab: null,
+        courseId,
+        courseName,
+        lessonId,
+        isNotHere: false,
+        showSearchInPhoneTop: false,
+      }
+    }
+  }
+
+  return {
+    cleanPath,
+    area: 'main',
+    pageKey: 'not-here',
+    screenTitle: 'Not here',
+    mainTab: null,
+    phoneTab: 'home',
+    settingsTab: null,
+    courseId: null,
+    courseName: null,
+    lessonId: null,
+    isNotHere: true,
+    showSearchInPhoneTop: false,
+  }
+}
+
+export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): SettingsOrigin {
+  if (route.area === 'lesson' || route.area === 'settings' || route.isNotHere) {
+    return prev
+  }
+  if (route.area === 'course' && route.courseId) {
+    return {
+      path: `/course/${encodeURIComponent(route.courseId)}`,
+      label: route.courseName ?? 'Course',
+      phoneTab: 'library',
+    }
+  }
+  if (route.cleanPath === '/library') {
+    return { path: '/library', label: 'Library', phoneTab: 'library' }
+  }
+  if (route.cleanPath === '/profile') {
+    return { path: '/profile', label: 'Profile', phoneTab: 'profile' }
+  }
+  return { path: '/', label: 'Home', phoneTab: 'home' }
+}
+
+const MAIN_ORDER: Record<string, number> = {
+  '/': 0,
+  '/welcome': 0,
+  '/library': 1,
+  '/profile': 2,
+}
+
+export function getSlideDirection(fromPath: string, toPath: string): -1 | 0 | 1 {
+  const fromRank = MAIN_ORDER[fromPath]
+  const toRank = MAIN_ORDER[toPath]
+  if (fromRank === undefined || toRank === undefined || fromRank === toRank) {
+    return 0
+  }
+  return toRank > fromRank ? 1 : -1
+}
