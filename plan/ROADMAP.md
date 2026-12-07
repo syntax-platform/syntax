@@ -20,7 +20,7 @@ The order is the owner's, set on the evening of 2026-12-05 (DECISIONS N36, which
 | 1. The map of every screen | Drawn, and shown to the owner. The walk by a second agent is owed. | |
 | 2. The rules of the look, and the library | In progress. The owner liked the library's first draft and rejected its rework, with seven rulings. | |
 | 3. Every main screen | In progress: Home is drafted beside the library | |
-| 4. The website, in code we keep | Started on 2026-12-07 at the owner's word (N38): slice 1, the frame and the look, is being built. Two of its checks ran ahead: the audit of the original with the keep, remake, drop list, and the research on how the codebase is organised. | |
+| 4. The website, in code we keep | Started on 2026-12-07 at the owner's word (N38). Slice 1, the frame, the look and the channel mark, is merged (PR #84) and at a private preview. Slice 2 (Home) is being built; slice 3 (the Library) waits on a study of three clearer layouts. Two of its checks ran ahead: the audit of the original with the keep, remake, drop list, and the research on how the codebase is organised. | |
 | 5. Every kind of component, counted | Counted. The recount by a second agent is owed before the board is shown. | |
 | 6. The lesson player and the first three components | In progress. The player and the first kind are built and shown in a workbench. | |
 | 7. One real lesson and its course page, in code we keep | Not started | |
