@@ -1,7 +1,8 @@
 /* ==========================================================================
    Learning activity reserved region placeholder (Slice 2)
-   Holds the activity region's exact left edge and reserved height without
-   boxes, borders, shadows, or extra accent colours until the v3 timeline lands.
+   Holds the activity region's exact left edge, full-column header alignment
+   ("Last 365 days" flush right like "See all"), and reserved height until
+   the v3 timeline slice lands.
    ========================================================================== */
 
 .sx-activity-region {
@@ -12,30 +13,33 @@
 }
 
 .sx-activity-header {
+  width: 100%;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sx-space-3);
-  max-width: 772px;
+  min-height: 40px;
 }
 
 .sx-activity-title {
   margin: 0;
-  font-size: var(--sx-text-item);
-  font-weight: 400;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
   line-height: var(--sx-leading-snug);
+  letter-spacing: -0.02em;
   color: var(--sx-ink);
 }
 
 .sx-activity-range {
   font-size: var(--sx-text-meta);
-  font-weight: 400;
+  font-weight: 500;
   color: var(--sx-ink-muted);
+  white-space: nowrap;
 }
 
 .sx-activity-reserved-body {
   min-height: 316px;
-  max-width: 772px;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-3);
@@ -43,7 +47,7 @@
 
 .sx-activity-placeholder-copy {
   margin: 0;
-  font-size: var(--sx-text-meta);
+  font-size: var(--sx-text-body);
   line-height: var(--sx-leading-body);
   color: var(--sx-ink-muted);
 }
@@ -54,8 +58,8 @@
 }
 
 .sx-activity-loading-heading {
-  height: 22px;
-  width: 148px;
+  height: 26px;
+  width: 172px;
 }
 
 .sx-activity-loading-grid {

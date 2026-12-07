@@ -201,7 +201,7 @@ async function run() {
           await page.screenshot({ path: file })
           screenshots.push(file)
 
-          // Also capture full-page screenshot for three-in-progress so the reserved activity region is visible
+          // Also capture full-page screenshot + Sema closeup for three-in-progress
           if (scenario.key === 'three-in-progress') {
             const fullFile = path.join(
               OUT_DIR,
@@ -209,6 +209,39 @@ async function run() {
             )
             await page.screenshot({ path: fullFile, fullPage: true })
             screenshots.push(fullFile)
+
+            if (!vp.isPhone) {
+              // Verify "Last 365 days" right-aligns to the same right edge as "See all"
+              const rightEdges = await page.evaluate(() => {
+                const seeAll = document.querySelector('[data-testid="home-try-next-see-all"]')
+                const range = document.querySelector('.sx-activity-range')
+                if (!seeAll || !range) return null
+                return {
+                  seeAllRight: Math.round(seeAll.getBoundingClientRect().right),
+                  rangeRight: Math.round(range.getBoundingClientRect().right),
+                }
+              })
+              assert(
+                rightEdges && Math.abs(rightEdges.seeAllRight - rightEdges.rangeRight) <= 14,
+                `Expected "Last 365 days" at row right edge like "See all", got ${JSON.stringify(rightEdges)}`,
+              )
+
+              // Close-up screenshot of Sema alone to confirm blue Sema with a clear face
+              const semaClip = await page.locator('[data-testid="home-sema"]').boundingBox()
+              if (semaClip) {
+                const semaFile = path.join(OUT_DIR, `sema-closeup-${theme}.png`)
+                await page.screenshot({
+                  path: semaFile,
+                  clip: {
+                    x: Math.max(0, Math.floor(semaClip.x - 16)),
+                    y: Math.max(0, Math.floor(semaClip.y - 16)),
+                    width: Math.ceil(semaClip.width + 32),
+                    height: Math.ceil(semaClip.height + 32),
+                  },
+                })
+                screenshots.push(semaFile)
+              }
+            }
           }
         }
 

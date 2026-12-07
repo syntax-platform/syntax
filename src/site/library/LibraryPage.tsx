@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { logInfo, logWarn } from '../log'
 import { Slot } from '../slots/Slot'
-import { CourseCover } from './CourseCover'
+import { CourseCover } from '../components/CourseCover'
 import {
   readLastKnownCourseCount,
   recordCourseOpened,

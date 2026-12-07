@@ -1,328 +1,568 @@
 import { useEffect, useState } from 'react'
+import { Slot } from '../slots/Slot'
+import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
+import './courseCover.css'
 
-export type CourseCoverArtKind =
-  | 'analytic-geometry'
-  | 'thinking-in-code'
-  | 'algebra'
-  | 'geometry'
-  | 'probability'
-  | 'logic'
-  | 'circuits'
-  | 'calculus'
+export type { CourseArtKind, CourseCoverHue }
+
+export interface CourseCoverCourse {
+  id: string
+  name: string
+  completedLessons: number
+  totalLessons: number
+  hasOpenedLesson: boolean
+  hue: CourseCoverHue
+  art: CourseArtKind
+  disabled?: boolean
+  needsConnection?: boolean
+  loadFailed?: boolean
+}
 
 export interface CourseCoverProps {
-  courseId: string
-  name: string
-  color?: string | null
-  artKind?: CourseCoverArtKind | null
-  hasArtwork?: boolean
-  /** Fraction between 0 and 1. Shown only when showProgressLine is true. */
-  progressRatio?: number
-  /** Optional starting fraction when returning from a just-finished lesson. */
-  animateFromRatio?: number | null
+  course: CourseCoverCourse
+  isOffline?: boolean
+  justAdded?: boolean
+  size?: 'card' | 'lead'
+  showBadgeSlot?: boolean
   showProgressLine?: boolean
-  dimmed?: boolean
-  size?: 'lead' | 'card'
+  animateFromPercent?: number | null
 }
 
-const NEUTRAL_COVER_COLOR = '#4B5563'
+const ART_CYCLE: readonly CourseArtKind[] = [
+  'slope',
+  'path',
+  'wave',
+  'dice',
+  'dots',
+  'gate',
+  'bars',
+  'tree',
+  'orbit',
+  'angle',
+  'arc',
+  'sort',
+]
 
-export function inferCoverArtKind(courseId: string): CourseCoverArtKind {
+function hashCourseId(input: string): number {
+  let hash = 0
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash * 31 + input.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash)
+}
+
+export function hexToCoverHue(hex?: string | null): CourseCoverHue {
+  if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return 'neutral'
+  const r = Number.parseInt(hex.slice(1, 3), 16) / 255
+  const g = Number.parseInt(hex.slice(3, 5), 16) / 255
+  const b = Number.parseInt(hex.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const delta = max - min
+  if (delta < 0.08) return 'neutral'
+  let deg = 0
+  if (max === r) deg = ((g - b) / delta) % 6
+  else if (max === g) deg = (b - r) / delta + 2
+  else deg = (r - g) / delta + 4
+  deg = Math.round(deg * 60)
+  if (deg < 0) deg += 360
+
+  if (deg < 20) return 'coral'
+  if (deg < 38) return 'orange'
+  if (deg < 62) return 'amber'
+  if (deg < 145) return 'green'
+  if (deg < 172) return 'emerald'
+  if (deg < 196) return 'teal'
+  if (deg < 214) return 'sky'
+  if (deg < 236) return 'blue'
+  if (deg < 254) return 'indigo'
+  if (deg < 285) return 'violet'
+  if (deg < 322) return 'plum'
+  return 'rose'
+}
+
+export function resolveSharedCourseCoverStyle(
+  courseId: string,
+  accentColor?: string | null,
+  hasArtwork = true,
+): { hue: CourseCoverHue; art: CourseArtKind } {
   const id = courseId.toLowerCase()
-  if (id.includes('mpm2d') || id.includes('analytic') || id.includes('coordinate')) {
-    return 'analytic-geometry'
+  if (!hasArtwork) {
+    return {
+      hue: accentColor ? hexToCoverHue(accentColor) : 'neutral',
+      art: 'letter',
+    }
   }
-  if (id.includes('thinking-in-code') || id.includes('python') || id.includes('coding') || id.includes('algorithm')) {
-    return 'thinking-in-code'
+  if (id === 'mpm2d-analytic-geometry') return { hue: 'blue', art: 'slope' }
+  if (id === 'thinking-in-code') return { hue: 'violet', art: 'path' }
+  if (id.includes('probab') || id.includes('dice')) return { hue: 'amber', art: 'dice' }
+  if (id.includes('stat') || id.includes('data') || id.includes('regression')) {
+    return { hue: 'orange', art: 'bars' }
   }
-  if (id.includes('probab') || id.includes('stat') || id.includes('data') || id.includes('regression')) {
-    return 'probability'
+  if (id.includes('circuit') || id.includes('logic')) return { hue: 'indigo', art: 'gate' }
+  if (id.includes('calc') || id.includes('trig') || id.includes('wave') || id.includes('curve')) {
+    return { hue: 'rose', art: 'wave' }
   }
-  if (id.includes('circuit') || id.includes('quantum') || id.includes('computer') || id.includes('ai')) {
-    return 'circuits'
+  if (id.includes('geom') || id.includes('angle') || id.includes('vector')) {
+    return { hue: 'emerald', art: 'angle' }
   }
-  if (id.includes('logic') || id.includes('puzzle') || id.includes('truth')) {
-    return 'logic'
+  if (id.includes('linear') || id.includes('algebra') || id.includes('equation')) {
+    return { hue: 'sky', art: 'slope' }
   }
-  if (id.includes('calc') || id.includes('limit') || id.includes('deriv') || id.includes('trig') || id.includes('curve')) {
-    return 'calculus'
-  }
-  if (id.includes('geom') || id.includes('vector') || id.includes('transform') || id.includes('polar')) {
-    return 'geometry'
-  }
-  return 'algebra'
+  const hue = accentColor ? hexToCoverHue(accentColor) : 'blue'
+  const art = ART_CYCLE[hashCourseId(courseId) % ART_CYCLE.length] ?? 'letter'
+  return { hue, art }
 }
 
-export function inferCourseColor(courseId: string, explicitColor?: string | null): string {
-  if (explicitColor && explicitColor.trim()) return explicitColor.trim()
-  switch (inferCoverArtKind(courseId)) {
-    case 'analytic-geometry':
-      return '#2563EB'
-    case 'thinking-in-code':
-      return '#7C3AED'
-    case 'probability':
-      return '#D97706'
-    case 'circuits':
-      return '#0891B2'
-    case 'logic':
-      return '#4F46E5'
-    case 'calculus':
-      return '#DC2626'
-    case 'geometry':
-      return '#059669'
-    case 'algebra':
-    default:
-      return '#2563EB'
+function getCoverState(course: CourseCoverCourse): CourseProgressState {
+  if (course.totalLessons > 0 && course.completedLessons >= course.totalLessons) {
+    return 'finished'
   }
+  if (course.completedLessons > 0 || course.hasOpenedLesson) {
+    return 'in-progress'
+  }
+  return 'not-started'
 }
 
-function CoverArtwork({ kind, baseColor }: { kind: CourseCoverArtKind; baseColor: string }) {
-  switch (kind) {
-    case 'analytic-geometry':
+function renderArtwork(art: CourseArtKind, firstLetter: string) {
+  switch (art) {
+    case 'slope':
       return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <rect x="0" y="0" width="320" height="240" fill="#0F172A" fillOpacity="0.16" />
-          {/* Coordinate grid */}
-          <g stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="1.5">
-            <line x1="64" y1="0" x2="64" y2="240" />
-            <line x1="128" y1="0" x2="128" y2="240" />
-            <line x1="192" y1="0" x2="192" y2="240" />
-            <line x1="256" y1="0" x2="256" y2="240" />
-            <line x1="0" y1="48" x2="320" y2="48" />
-            <line x1="0" y1="96" x2="320" y2="96" />
-            <line x1="0" y1="144" x2="320" y2="144" />
-            <line x1="0" y1="192" x2="320" y2="192" />
+        <>
+          <g opacity="0.45" stroke="var(--sx-cov-md)" strokeWidth="1.5">
+            <path d="M40 20v114M80 20v114M120 20v114M160 20v114M200 20v114M24 44h192M24 78h192M24 112h192" />
           </g>
-          {/* Main axes */}
-          <line x1="64" y1="22" x2="64" y2="218" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="2.5" strokeLinecap="round" />
-          <line x1="26" y1="192" x2="294" y2="192" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="2.5" strokeLinecap="round" />
-          {/* Slope right triangle */}
-          <polygon points="104,166 232,166 232,74" fill="#FACC15" fillOpacity="0.24" />
-          <polyline
-            points="104,166 232,166 232,74"
-            fill="none"
-            stroke="#FDE047"
-            strokeWidth="3.5"
-            strokeLinejoin="round"
-            strokeDasharray="7 6"
-          />
-          <rect x="216" y="150" width="16" height="16" fill="none" stroke="#FDE047" strokeWidth="2.5" />
-          {/* Perpendicular bisector accent arc */}
-          <circle cx="168" cy="120" r="68" fill="none" stroke="#93C5FD" strokeOpacity="0.35" strokeWidth="2.5" />
-          {/* Line through points */}
-          <line x1="56" y1="201" x2="280" y2="39" stroke="#FFFFFF" strokeWidth="5.5" strokeLinecap="round" />
-          {/* Plotted points + midpoint */}
-          <circle cx="104" cy="166" r="10" fill="#FACC15" stroke="#1E3A8A" strokeWidth="3.5" />
-          <circle cx="168" cy="120" r="9" fill="#34D399" stroke="#1E3A8A" strokeWidth="3.5" />
-          <circle cx="232" cy="74" r="10" fill="#FACC15" stroke="#1E3A8A" strokeWidth="3.5" />
-        </svg>
-      )
-
-    case 'thinking-in-code':
-      return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <rect width="320" height="240" fill="#1E103C" fillOpacity="0.22" />
-          {/* Modular 4x3 puzzle grid */}
-          <g fill="#FFFFFF" fillOpacity="0.14">
-            <rect x="44" y="34" width="50" height="50" rx="12" />
-            <rect x="106" y="34" width="50" height="50" rx="12" />
-            <rect x="168" y="34" width="50" height="50" rx="12" />
-            <rect x="230" y="34" width="50" height="50" rx="12" />
-            <rect x="44" y="96" width="50" height="50" rx="12" />
-            <rect x="106" y="96" width="50" height="50" rx="12" />
-            <rect x="168" y="96" width="50" height="50" rx="12" />
-            <rect x="230" y="96" width="50" height="50" rx="12" />
-            <rect x="44" y="158" width="50" height="50" rx="12" />
-            <rect x="106" y="158" width="50" height="50" rx="12" />
-            <rect x="168" y="158" width="50" height="50" rx="12" />
-            <rect x="230" y="158" width="50" height="50" rx="12" />
-          </g>
-          {/* Active tiles */}
-          <rect x="44" y="158" width="50" height="50" rx="12" fill="#FDE047" />
-          <rect x="106" y="158" width="50" height="50" rx="12" fill="#C4B5FD" fillOpacity="0.55" />
-          <rect x="106" y="96" width="50" height="50" rx="12" fill="#C4B5FD" fillOpacity="0.65" />
-          <rect x="168" y="96" width="50" height="50" rx="12" fill="#C4B5FD" fillOpacity="0.75" />
-          <rect x="230" y="96" width="50" height="50" rx="12" fill="#C4B5FD" fillOpacity="0.85" />
-          <rect x="230" y="34" width="50" height="50" rx="12" fill="#34D399" />
-          {/* Command path */}
+          <path d="M76 112h84V44z" fill="var(--sx-cov-md)" opacity="0.7" />
           <path
-            d="M69 183 H131 V121 H255 V59"
+            d="M76 112h84V44"
             fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="7"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="2.5"
+            strokeDasharray="5 5"
             strokeLinecap="round"
-            strokeLinejoin="round"
           />
-          <circle cx="69" cy="183" r="8" fill="#4C1D95" />
-          <polygon points="255,46 266,64 244,64" fill="#064E3B" />
-        </svg>
-      )
-
-    case 'geometry':
-      return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <circle cx="242" cy="64" r="96" fill="#34D399" fillOpacity="0.26" />
-          <circle cx="88" cy="196" r="82" fill="#064E3B" fillOpacity="0.32" />
-          <polygon points="62,188 158,42 258,188" fill="#FFFFFF" fillOpacity="0.16" stroke="#FFFFFF" strokeWidth="4" strokeLinejoin="round" />
-          <circle cx="160" cy="140" r="48" fill="#FDE047" fillOpacity="0.28" stroke="#FDE047" strokeWidth="3.5" />
-          <line x1="158" y1="42" x2="158" y2="188" stroke="#A7F3D0" strokeWidth="3" strokeDasharray="6 6" />
-          <circle cx="158" cy="42" r="8" fill="#FFFFFF" />
-          <circle cx="62" cy="188" r="8" fill="#FDE047" />
-          <circle cx="258" cy="188" r="8" fill="#FDE047" />
-        </svg>
-      )
-
-    case 'probability':
-      return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <circle cx="264" cy="48" r="88" fill="#FDE68A" fillOpacity="0.22" />
-          <g fill="#FFFFFF" fillOpacity="0.22">
-            <rect x="44" y="152" width="34" height="52" rx="8" />
-            <rect x="88" y="114" width="34" height="90" rx="8" />
-            <rect x="132" y="72" width="34" height="132" rx="8" fillOpacity="0.88" fill="#FEF3C7" />
-            <rect x="176" y="96" width="34" height="108" rx="8" fillOpacity="0.62" />
-            <rect x="220" y="138" width="34" height="66" rx="8" />
-            <rect x="264" y="168" width="22" height="36" rx="8" />
-          </g>
           <path
-            d="M32 184 C88 178, 114 54, 152 54 C190 54, 214 176, 288 184"
-            fill="none"
-            stroke="#FFFFFF"
+            d="M48 132 188 22"
+            stroke="var(--sx-cov-ln)"
             strokeWidth="5"
             strokeLinecap="round"
           />
-          <circle cx="149" cy="54" r="9" fill="#92400E" stroke="#FFFFFF" strokeWidth="3.5" />
-        </svg>
+          <circle
+            cx="76"
+            cy="112"
+            r="9"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+          />
+          <circle cx="160" cy="44" r="9" fill="var(--sx-cov-ln)" />
+        </>
       )
 
-    case 'circuits':
+    case 'path':
       return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <rect width="320" height="240" fill="#083344" fillOpacity="0.25" />
-          <path d="M24 72 H104 L132 100 H214" fill="none" stroke="#A5F3FC" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M24 168 H118 L146 140 H214" fill="none" stroke="#A5F3FC" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M254 120 H298" fill="none" stroke="#FDE047" strokeWidth="5.5" strokeLinecap="round" />
-          <rect x="196" y="78" width="66" height="84" rx="18" fill="#FFFFFF" fillOpacity="0.18" stroke="#FFFFFF" strokeWidth="4" />
-          <circle cx="229" cy="120" r="16" fill="#FDE047" />
-          <circle cx="64" cy="72" r="8" fill="#FFFFFF" />
-          <circle cx="64" cy="168" r="8" fill="#34D399" />
-        </svg>
+        <>
+          <g fill="var(--sx-cov-md)">
+            <rect x="44" y="24" width="26" height="26" rx="7" />
+            <rect x="78" y="24" width="26" height="26" rx="7" />
+            <rect x="112" y="24" width="26" height="26" rx="7" />
+            <rect x="146" y="24" width="26" height="26" rx="7" />
+            <rect x="180" y="24" width="26" height="26" rx="7" />
+            <rect x="44" y="58" width="26" height="26" rx="7" />
+            <rect x="78" y="58" width="26" height="26" rx="7" />
+            <rect x="112" y="58" width="26" height="26" rx="7" />
+            <rect x="146" y="58" width="26" height="26" rx="7" />
+            <rect x="180" y="58" width="26" height="26" rx="7" />
+            <rect x="44" y="92" width="26" height="26" rx="7" />
+            <rect x="78" y="92" width="26" height="26" rx="7" />
+            <rect x="112" y="92" width="26" height="26" rx="7" />
+            <rect x="146" y="92" width="26" height="26" rx="7" />
+            <rect x="180" y="92" width="26" height="26" rx="7" />
+          </g>
+          <path
+            d="M57 105V71h68V37h68"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <rect x="47" y="95" width="20" height="20" rx="6" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="193"
+            cy="37"
+            r="9"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+          />
+        </>
       )
 
-    case 'logic':
+    case 'wave':
       return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <circle cx="122" cy="120" r="68" fill="#FFFFFF" fillOpacity="0.16" stroke="#FFFFFF" strokeWidth="4" />
-          <circle cx="198" cy="120" r="68" fill="#FDE047" fillOpacity="0.24" stroke="#FDE047" strokeWidth="4" />
-          <circle cx="160" cy="120" r="18" fill="#FFFFFF" />
-          <circle cx="94" cy="96" r="9" fill="#A5B4FC" />
-          <circle cx="226" cy="144" r="9" fill="#34D399" />
-        </svg>
+        <>
+          <path
+            d="M24 78h192"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M26 78c18-52 36-52 54 0s36 52 54 0 36-52 54 0c9 26 18 38 26 38"
+            fill="none"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="11"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+          <path
+            d="M26 78c18-48 36-48 54 0s36 48 54 0 36-48 54 0c9 24 18 36 26 36"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <circle cx="53" cy="42" r="6" fill="var(--sx-cov-ln)" />
+          <circle cx="161" cy="42" r="6" fill="var(--sx-cov-ln)" />
+        </>
       )
 
-    case 'calculus':
+    case 'dice':
       return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <rect width="320" height="240" fill={baseColor} />
-          <rect width="320" height="240" fill="#450A0A" fillOpacity="0.18" />
-          <path d="M40 194 C88 188, 108 66, 168 66 C228 66, 240 144, 286 48 L286 194 Z" fill="#FECACA" fillOpacity="0.22" />
-          <line x1="36" y1="194" x2="292" y2="194" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="2.5" />
-          <path d="M36 194 C88 188, 108 66, 168 66 C228 66, 240 144, 286 48" fill="none" stroke="#FFFFFF" strokeWidth="5.5" strokeLinecap="round" />
-          <line x1="94" y1="126" x2="230" y2="30" stroke="#FDE047" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="144" cy="91" r="10" fill="#FDE047" stroke="#7F1D1D" strokeWidth="3.5" />
-        </svg>
+        <>
+          <g transform="rotate(-11 86 76)">
+            <rect
+              x="48"
+              y="42"
+              width="66"
+              height="66"
+              rx="14"
+              fill="var(--sx-cov-bg)"
+              stroke="var(--sx-cov-ln)"
+              strokeWidth="4.5"
+            />
+            <circle cx="67" cy="61" r="5.5" fill="var(--sx-cov-ln)" />
+            <circle cx="81" cy="75" r="5.5" fill="var(--sx-cov-ln)" />
+            <circle cx="95" cy="89" r="5.5" fill="var(--sx-cov-ln)" />
+          </g>
+          <g transform="rotate(10 156 80)">
+            <rect x="122" y="44" width="66" height="66" rx="14" fill="var(--sx-cov-ln)" />
+            <circle cx="141" cy="63" r="5.5" fill="var(--sx-cov-bg)" />
+            <circle cx="169" cy="63" r="5.5" fill="var(--sx-cov-bg)" />
+            <circle cx="141" cy="91" r="5.5" fill="var(--sx-cov-bg)" />
+            <circle cx="169" cy="91" r="5.5" fill="var(--sx-cov-bg)" />
+          </g>
+        </>
       )
 
-    case 'algebra':
+    case 'dots':
+      return (
+        <>
+          <circle cx="48" cy="108" r="10" fill="var(--sx-cov-ln)" />
+          <circle cx="98" cy="108" r="10" fill="var(--sx-cov-ln)" />
+          <circle cx="124" cy="108" r="10" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="111"
+            cy="84"
+            r="10"
+            fill="var(--sx-cov-md)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="3.5"
+          />
+          <circle cx="160" cy="108" r="10" fill="var(--sx-cov-ln)" />
+          <circle cx="186" cy="108" r="10" fill="var(--sx-cov-ln)" />
+          <circle cx="212" cy="108" r="10" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="173"
+            cy="84"
+            r="10"
+            fill="var(--sx-cov-md)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="3.5"
+          />
+          <circle
+            cx="199"
+            cy="84"
+            r="10"
+            fill="var(--sx-cov-md)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="3.5"
+          />
+          <circle cx="186" cy="60" r="10" fill="var(--sx-cov-ln)" />
+        </>
+      )
+
+    case 'gate':
+      return (
+        <>
+          <path
+            d="M36 56h48M36 100h48M156 78h48"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M84 40h34c26 0 42 16 42 38s-16 38-42 38H84z"
+            fill="var(--sx-cov-md)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+          />
+          <circle cx="42" cy="56" r="7" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="42"
+            cy="100"
+            r="7"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+          />
+          <circle cx="196" cy="78" r="8" fill="var(--sx-cov-ln)" />
+        </>
+      )
+
+    case 'bars':
+      return (
+        <>
+          <path
+            d="M38 122h164"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <rect x="48" y="80" width="28" height="42" rx="7" fill="var(--sx-cov-md)" />
+          <rect x="86" y="54" width="28" height="68" rx="7" fill="var(--sx-cov-ln)" opacity="0.72" />
+          <rect x="124" y="34" width="28" height="88" rx="7" fill="var(--sx-cov-ln)" />
+          <rect x="162" y="64" width="28" height="58" rx="7" fill="var(--sx-cov-md)" />
+        </>
+      )
+
+    case 'tree':
+      return (
+        <>
+          <path
+            d="M120 34 74 74M120 34l46 40M74 74 50 116M74 74l24 42M166 74l-24 42M166 74l24 42"
+            fill="none"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M120 34 74 74l24 42"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="120" cy="34" r="10" fill="var(--sx-cov-ln)" />
+          <circle cx="74" cy="74" r="9" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="166"
+            cy="74"
+            r="9"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+          />
+          <circle
+            cx="50"
+            cy="116"
+            r="8"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+          />
+          <circle cx="98" cy="116" r="9" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="142"
+            cy="116"
+            r="8"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+          />
+          <circle
+            cx="190"
+            cy="116"
+            r="8"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+          />
+        </>
+      )
+
+    case 'orbit':
+      return (
+        <>
+          <ellipse
+            cx="120"
+            cy="78"
+            rx="78"
+            ry="30"
+            transform="rotate(-18 120 78)"
+            fill="none"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="4"
+          />
+          <ellipse
+            cx="120"
+            cy="78"
+            rx="52"
+            ry="20"
+            transform="rotate(-18 120 78)"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="3"
+            strokeDasharray="6 6"
+          />
+          <circle cx="120" cy="78" r="20" fill="var(--sx-cov-ln)" />
+          <circle
+            cx="186"
+            cy="56"
+            r="10"
+            fill="var(--sx-cov-bg)"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+          />
+        </>
+      )
+
+    case 'angle':
+      return (
+        <>
+          <circle
+            cx="120"
+            cy="78"
+            r="46"
+            fill="var(--sx-cov-md)"
+            opacity="0.55"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+          />
+          <path d="M120 78h46a46 46 0 0 0-17-36z" fill="var(--sx-cov-ln)" opacity="0.35" />
+          <path
+            d="M120 78h46M120 78l30-35"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <circle cx="120" cy="78" r="7" fill="var(--sx-cov-ln)" />
+        </>
+      )
+
+    case 'arc':
+      return (
+        <>
+          <path
+            d="M36 122h168"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="M44 122Q118 16 192 122"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray="7 7"
+          />
+          <path
+            d="M118 68h40M150 60l10 8-10 8"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="118" cy="68" r="11" fill="var(--sx-cov-ln)" />
+        </>
+      )
+
+    case 'sort':
+      return (
+        <>
+          <rect x="44" y="88" width="26" height="34" rx="7" fill="var(--sx-cov-md)" />
+          <rect x="82" y="54" width="26" height="68" rx="7" fill="var(--sx-cov-ln)" />
+          <rect x="120" y="72" width="26" height="50" rx="7" fill="var(--sx-cov-ln)" opacity="0.6" />
+          <rect x="158" y="38" width="26" height="84" rx="7" fill="var(--sx-cov-md)" />
+          <path
+            d="M95 44c10-16 28-16 38 0"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M126 42l8 4-1-9"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      )
+
+    case 'letter':
     default:
       return (
-        <svg
-          className="sx-cover-svg"
-          viewBox="0 0 320 240"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
+        <text
+          x="120"
+          y="96"
+          textAnchor="middle"
+          fill="var(--sx-cov-ln)"
+          fontSize="60"
+          fontWeight="700"
+          fontFamily="var(--sx-font-sans)"
+          data-testid="plain-letter-cover"
         >
-          <rect width="320" height="240" fill={baseColor} />
-          <circle cx="60" cy="56" r="84" fill="#93C5FD" fillOpacity="0.22" />
-          <circle cx="274" cy="196" r="90" fill="#1E3A8A" fillOpacity="0.3" />
-          <line x1="56" y1="146" x2="264" y2="94" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
-          <polygon points="160,126 192,194 128,194" fill="#FDE047" />
-          <circle cx="88" cy="112" r="24" fill="#FFFFFF" fillOpacity="0.92" />
-          <rect x="210" y="48" width="44" height="44" rx="10" fill="#34D399" />
-          <circle cx="160" cy="120" r="8" fill="#1E3A8A" />
-        </svg>
+          {firstLetter}
+        </text>
       )
   }
 }
 
 export function CourseCover({
-  courseId,
-  name,
-  color,
-  artKind,
-  hasArtwork = true,
-  progressRatio = 0,
-  animateFromRatio = null,
-  showProgressLine = false,
-  dimmed = false,
+  course,
+  isOffline = false,
+  justAdded = false,
   size = 'card',
+  showBadgeSlot = true,
+  showProgressLine,
+  animateFromPercent = null,
 }: CourseCoverProps) {
-  const resolvedColor = hasArtwork
-    ? inferCourseColor(courseId, color)
-    : color && color.trim()
-      ? color.trim()
-      : NEUTRAL_COVER_COLOR
-  const resolvedArtKind = artKind ?? inferCoverArtKind(courseId)
-  const clampedTarget = Math.max(0, Math.min(1, progressRatio))
+  const state = getCoverState(course)
+  const mutedArt = Boolean(course.disabled || (isOffline && course.needsConnection))
+  const artKind: CourseArtKind = course.loadFailed ? 'letter' : course.art
+  const firstLetter = (course.name.trim().charAt(0) || 'C').toUpperCase()
 
-  const [displayRatio, setDisplayRatio] = useState<number>(() =>
-    animateFromRatio !== null ? Math.max(0, Math.min(1, animateFromRatio)) : clampedTarget,
+  const shouldShowProgress =
+    showProgressLine !== undefined
+      ? showProgressLine
+      : state === 'in-progress' || state === 'finished'
+
+  const targetPercent =
+    state === 'finished'
+      ? 100
+      : state === 'in-progress'
+        ? course.totalLessons > 0
+          ? Math.max(4, Math.min(99, Math.round((course.completedLessons / course.totalLessons) * 100)))
+          : 12
+        : 0
+
+  const [displayPercent, setDisplayPercent] = useState<number>(() =>
+    animateFromPercent !== null
+      ? Math.max(0, Math.min(100, animateFromPercent))
+      : targetPercent,
   )
 
   useEffect(() => {
-    if (animateFromRatio === null) {
-      setDisplayRatio(clampedTarget)
+    if (animateFromPercent === null) {
+      setDisplayPercent(targetPercent)
       return
     }
     const reduced =
@@ -330,49 +570,70 @@ export function CourseCover({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
-      setDisplayRatio(clampedTarget)
+      setDisplayPercent(targetPercent)
       return
     }
-    setDisplayRatio(Math.max(0, Math.min(1, animateFromRatio)))
+    setDisplayPercent(Math.max(0, Math.min(100, animateFromPercent)))
     const raf = requestAnimationFrame(() => {
-      setDisplayRatio(clampedTarget)
+      setDisplayPercent(targetPercent)
     })
     return () => cancelAnimationFrame(raf)
-  }, [animateFromRatio, clampedTarget])
-
-  const firstLetter = (name.trim().charAt(0) || '?').toUpperCase()
+  }, [animateFromPercent, targetPercent])
 
   return (
     <div
-      className={`sx-course-cover sx-course-cover-${size}`}
-      data-dimmed={dimmed || undefined}
-      data-has-progress={showProgressLine || undefined}
+      className={`sx-lib-cover sx-lib-hue-${course.hue}${size === 'lead' ? ' sx-lib-cover-lead' : ''}${justAdded ? ' is-just-added' : ''}`}
+      data-course-state={state}
+      data-has-progress={shouldShowProgress || undefined}
       data-testid={size === 'lead' ? 'lead-cover' : undefined}
     >
-      <div className="sx-course-cover-art">
-        {hasArtwork ? (
-          <CoverArtwork kind={resolvedArtKind} baseColor={resolvedColor} />
-        ) : (
-          <div
-            className="sx-course-cover-plain"
-            style={{ backgroundColor: resolvedColor }}
-            aria-hidden="true"
-            data-testid="plain-letter-cover"
-          >
-            <span className="sx-course-cover-letter">{firstLetter}</span>
-          </div>
-        )}
-      </div>
+      <svg
+        className={`sx-lib-cover-art${mutedArt ? ' is-muted' : ''}`}
+        viewBox="0 0 240 180"
+        aria-hidden="true"
+      >
+        {renderArtwork(artKind, firstLetter)}
+      </svg>
 
-      {showProgressLine && (
-        <div className="sx-course-progress-band" aria-hidden="true">
-          <div
-            className="sx-course-progress-fill"
-            style={{
-              width: `${Math.round(displayRatio * 100)}%`,
-              backgroundColor: resolvedColor,
-            }}
+      {showBadgeSlot && (
+        <div className="sx-lib-card-badge-anchor">
+          <Slot
+            name="library.card.badge"
+            props={{ course }}
+            className="sx-lib-card-badge-slot"
           />
+        </div>
+      )}
+
+      {state === 'finished' && (
+        <span className="sx-lib-done-badge" aria-hidden="true" data-testid="course-done-tick">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+      )}
+
+      {shouldShowProgress && (
+        <div
+          className="sx-lib-prog-plate"
+          aria-hidden="true"
+          data-testid="course-progress-plate"
+        >
+          <div className="sx-lib-prog-track">
+            <span
+              className="sx-lib-prog-fill"
+              style={{ width: `${displayPercent}%` }}
+            />
+          </div>
         </div>
       )}
     </div>

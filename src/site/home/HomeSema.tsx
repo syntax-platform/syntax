@@ -6,24 +6,44 @@ export interface HomeSemaProps {
   lookingAtStateButton?: boolean
 }
 
+const SEMA_BLUE_LIGHT = '#3b93f0'
+const SEMA_BLUE_DARK = '#5aa5ff'
+
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function detectDarkTheme(): boolean {
+  if (typeof document === 'undefined') return false
+  return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
 export function HomeSema({ lookingAtStateButton = false }: HomeSemaProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [pausedForReduced, setPausedForReduced] = useState(false)
+  const [isDark, setIsDark] = useState<boolean>(detectDarkTheme)
 
+  // Gentle downward-right gaze toward the lead (or centred state button) that keeps
+  // both expressive eyes clearly framed on the front of Sema's round head.
   const restingLook: SemaLookPoint = lookingAtStateButton
-    ? { x: 0.48, y: 0.86 }
-    : { x: 0.28, y: 0.78 }
+    ? { x: 0.3, y: 0.3 }
+    : { x: 0.22, y: 0.28 }
 
-  // On arrival, glance once toward the lead (~200ms glide) then rest there.
   const [lookAt, setLookAt] = useState<SemaLookPoint>(() =>
-    reducedMotion ? restingLook : { x: 0.05, y: 0.14 },
+    reducedMotion ? restingLook : { x: 0.04, y: 0.06 },
   )
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    setIsDark(detectDarkTheme())
+    const obs = new MutationObserver(() => {
+      setIsDark(detectDarkTheme())
+    })
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => obs.disconnect()
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -36,12 +56,12 @@ export function HomeSema({ lookingAtStateButton = false }: HomeSemaProps) {
   useEffect(() => {
     if (reducedMotion) {
       setLookAt(restingLook)
-      // Paint at least one settled gaze frame before pausing rAF so Sema renders
-      // visibly with eyes resting on the lead and never glances or blinks.
+      // Paint settled gaze frames before pausing rAF so Sema renders visibly
+      // with eyes resting on the lead and never glances or blinks.
       setPausedForReduced(false)
       const timer = window.setTimeout(() => {
         setPausedForReduced(true)
-      }, 120)
+      }, 140)
       return () => window.clearTimeout(timer)
     }
 
@@ -61,7 +81,7 @@ export function HomeSema({ lookingAtStateButton = false }: HomeSemaProps) {
     svg.setAttribute('aria-hidden', 'true')
     svg.removeAttribute('role')
     svg.removeAttribute('aria-label')
-  }, [reducedMotion, pausedForReduced])
+  }, [reducedMotion, pausedForReduced, isDark])
 
   return (
     <div
@@ -73,9 +93,12 @@ export function HomeSema({ lookingAtStateButton = false }: HomeSemaProps) {
       data-animation-paused={pausedForReduced ? 'true' : 'false'}
     >
       <Sema
-        size={34}
+        size={48}
         state="idle"
-        expression="neutral"
+        expression="attentive"
+        shape="classic"
+        tail="original"
+        accentColor={isDark ? SEMA_BLUE_DARK : SEMA_BLUE_LIGHT}
         interactive={!reducedMotion}
         followCursor={false}
         lookAt={lookAt}

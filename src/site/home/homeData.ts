@@ -8,14 +8,17 @@ import {
   readThinkingInCodeProgressSummary,
 } from '../../packages/courseMeta'
 import { readHomeRecency } from '../../services/lessonActivity'
-import { inferCourseColor, inferCoverArtKind, type CourseCoverArtKind } from '../components/CourseCover'
+import {
+  resolveSharedCourseCoverStyle,
+  type CourseArtKind,
+  type CourseCoverHue,
+} from '../components/CourseCover'
 
 export interface HomeCourseItem {
   id: string
   name: string
-  color: string | null
-  artKind?: CourseCoverArtKind | null
-  hasArtwork: boolean
+  hue: CourseCoverHue
+  art: CourseArtKind
   completedLessons: number
   totalLessons: number
   /** True when at least one lesson has been opened (including resume state) and not all are finished. */
@@ -27,8 +30,9 @@ export interface HomeCourseItem {
   lastOpenedAt: number
   installedAt: number
   inLibrary: boolean
-  requiresConnection?: boolean
-  loadError?: boolean
+  needsConnection?: boolean
+  loadFailed?: boolean
+  disabled?: boolean
 }
 
 export type HomeLeadChoice =
@@ -73,16 +77,15 @@ export function buildTryNextCandidates(
   const items: HomeCourseItem[] = []
   const seen = new Set<string>(installedCourseIds)
 
-  // Prefer uninstalled courses from community/official package catalog first
   for (const pkg of catalogPackages) {
     if (pkg.kind !== 'course' || seen.has(pkg.id)) continue
     seen.add(pkg.id)
+    const style = resolveSharedCourseCoverStyle(pkg.id, pkg.accentColor, Boolean(pkg.iconSvg))
     items.push({
       id: pkg.id,
       name: cleanDisplayWords(pkg.name),
-      color: pkg.accentColor || inferCourseColor(pkg.id),
-      artKind: inferCoverArtKind(pkg.id),
-      hasArtwork: true,
+      hue: style.hue,
+      art: style.art,
       completedLessons: 0,
       totalLessons: 8,
       hasOpenedLesson: false,
@@ -92,27 +95,25 @@ export function buildTryNextCandidates(
       lastOpenedAt: 0,
       installedAt: 0,
       inLibrary: false,
-      requiresConnection: true,
+      needsConnection: true,
     })
   }
 
-  // Supplement from the app's course catalog so learners always see courses to try next
   for (const topic of topics) {
     for (const course of topic.courses) {
       const slug = slugFromTopicRoute(course.route)
       if (!slug || seen.has(slug)) continue
-      // Avoid duplicating MPM2D Analytic Geometry under Coordinate Geometry
       if (slug === 'coordinate-geometry' && installedCourseIds.has('mpm2d-analytic-geometry')) {
         continue
       }
       seen.add(slug)
       const displayName = cleanDisplayWords(course.title)
+      const style = resolveSharedCourseCoverStyle(slug, topic.capturedTabUnderline, true)
       items.push({
         id: slug,
         name: displayName,
-        color: inferCourseColor(slug),
-        artKind: inferCoverArtKind(slug),
-        hasArtwork: true,
+        hue: style.hue,
+        art: style.art,
         completedLessons: 0,
         totalLessons: 12,
         hasOpenedLesson: false,
@@ -122,7 +123,7 @@ export function buildTryNextCandidates(
         lastOpenedAt: 0,
         installedAt: 0,
         inLibrary: false,
-        requiresConnection: true,
+        needsConnection: true,
       })
     }
   }
@@ -150,9 +151,8 @@ export function readInstalledHomeCourses(
       result.push({
         id,
         name: 'Analytic Geometry',
-        color: record.manifest.accentColor || '#2563EB',
-        artKind: 'analytic-geometry',
-        hasArtwork: true,
+        hue: 'blue',
+        art: 'slope',
         completedLessons: summary.completedCount,
         totalLessons: summary.totalLessons,
         hasOpenedLesson: summary.completedCount > 0 || summary.hasResume || lastOpenedAt > 0,
@@ -162,7 +162,7 @@ export function readInstalledHomeCourses(
         lastOpenedAt,
         installedAt,
         inLibrary: true,
-        requiresConnection: false,
+        needsConnection: false,
       })
       continue
     }
@@ -174,9 +174,8 @@ export function readInstalledHomeCourses(
       result.push({
         id,
         name: 'Thinking in Code',
-        color: record.manifest.accentColor || '#7C3AED',
-        artKind: 'thinking-in-code',
-        hasArtwork: true,
+        hue: 'violet',
+        art: 'path',
         completedLessons: summary.completedCount,
         totalLessons: summary.totalLessons,
         hasOpenedLesson: summary.completedCount > 0 || lastOpenedAt > 0,
@@ -186,18 +185,21 @@ export function readInstalledHomeCourses(
         lastOpenedAt,
         installedAt,
         inLibrary: true,
-        requiresConnection: false,
+        needsConnection: false,
       })
       continue
     }
 
-    // Any installed custom/community course
+    const style = resolveSharedCourseCoverStyle(
+      id,
+      record.manifest.accentColor,
+      Boolean(record.manifest.iconSvg),
+    )
     result.push({
       id,
       name: cleanDisplayWords(record.manifest.name),
-      color: record.manifest.accentColor || inferCourseColor(id),
-      artKind: inferCoverArtKind(id),
-      hasArtwork: true,
+      hue: style.hue,
+      art: style.art,
       completedLessons: 0,
       totalLessons: 6,
       hasOpenedLesson: lastOpenedAt > 0,
@@ -207,7 +209,7 @@ export function readInstalledHomeCourses(
       lastOpenedAt,
       installedAt,
       inLibrary: true,
-      requiresConnection: !record.manifest.builtIn,
+      needsConnection: !record.manifest.builtIn,
     })
   }
 
@@ -281,22 +283,19 @@ export function buildHomeViewModel(input: {
     }
   }
 
-  // Choose the lead:
-  // Of in-progress courses, most recently opened (passing over courses that require a connection when offline).
-  // Otherwise, most recently added not-started course (with verb "Start").
   let leadCourse: HomeCourseItem | null = null
   let leadVerb: 'Continue' | 'Start' = 'Continue'
   let unavailableOffline = false
 
   if (inProgress.length > 0) {
     const usableInProgress = offline
-      ? inProgress.find(c => !c.requiresConnection)
+      ? inProgress.find(c => !c.needsConnection)
       : inProgress[0]
     if (usableInProgress) {
       leadCourse = usableInProgress
       leadVerb = 'Continue'
     } else {
-      const usableNotStarted = offline ? notStarted.find(c => !c.requiresConnection) : undefined
+      const usableNotStarted = offline ? notStarted.find(c => !c.needsConnection) : undefined
       if (usableNotStarted) {
         leadCourse = usableNotStarted
         leadVerb = 'Start'
@@ -308,7 +307,7 @@ export function buildHomeViewModel(input: {
     }
   } else {
     const usableNotStarted = offline
-      ? notStarted.find(c => !c.requiresConnection)
+      ? notStarted.find(c => !c.needsConnection)
       : notStarted[0]
     if (usableNotStarted) {
       leadCourse = usableNotStarted
@@ -346,7 +345,7 @@ export function buildHomeViewModel(input: {
       course: leadCourse!,
       verb: leadVerb,
       unavailableOffline,
-      loadError: Boolean(leadCourse!.loadError),
+      loadError: Boolean(leadCourse!.loadFailed),
     },
     alsoInProgress,
     hasMoreInProgress,

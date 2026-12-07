@@ -150,7 +150,7 @@ export function HomePage({
   const liveCourses = useMemo(() => {
     if (fixture?.courses) {
       return leadRetried
-        ? fixture.courses.map(c => ({ ...c, loadError: false }))
+        ? fixture.courses.map(c => ({ ...c, loadFailed: false }))
         : fixture.courses
     }
     void progressRev
@@ -314,10 +314,8 @@ export function HomePage({
           data-count={options.courses.length}
         >
           {options.courses.map(course => {
-            const cardUnavailable = offline && Boolean(course.requiresConnection)
+            const cardUnavailable = offline && Boolean(course.needsConnection)
             const coursePath = `/course/${encodeURIComponent(course.id)}`
-            const ratio =
-              course.totalLessons > 0 ? course.completedLessons / course.totalLessons : 0
             const showProgress = options.kind === 'in-progress'
 
             const quietLine = cardUnavailable
@@ -362,15 +360,11 @@ export function HomePage({
                   onKeyDown={event => handleSpaceActivate(event, cardUnavailable, navigateCourse)}
                 >
                   <CourseCover
-                    courseId={course.id}
-                    name={course.name}
-                    color={course.color}
-                    artKind={course.artKind}
-                    hasArtwork={course.hasArtwork}
-                    progressRatio={ratio}
-                    showProgressLine={showProgress}
-                    dimmed={cardUnavailable}
+                    course={course}
+                    isOffline={offline}
                     size="card"
+                    showBadgeSlot={false}
+                    showProgressLine={showProgress}
                   />
                   <h3 className="sx-course-card-name" title={course.name}>
                     {course.name}
@@ -434,14 +428,12 @@ export function HomePage({
           {viewModel.lead.kind === 'lesson' ? (() => {
             const { course, verb, unavailableOffline, loadError } = viewModel.lead
             const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(course.nextLessonId)}`
-            const ratio =
-              course.totalLessons > 0 ? course.completedLessons / course.totalLessons : 0
             const showProgressLine = !loadError && verb === 'Continue'
-            const animateFromRatio =
+            const animateFromPercent =
               finishTransition &&
               finishTransition.courseId === course.id &&
               course.totalLessons > 0
-                ? finishTransition.prevCompletedCount / course.totalLessons
+                ? Math.round((finishTransition.prevCompletedCount / course.totalLessons) * 100)
                 : null
 
             const leadAriaLabel = loadError
@@ -488,16 +480,12 @@ export function HomePage({
                 >
                   <div className="sx-home-lead-cover-col">
                     <CourseCover
-                      courseId={course.id}
-                      name={course.name}
-                      color={course.color}
-                      artKind={course.artKind}
-                      hasArtwork={loadError ? false : course.hasArtwork}
-                      progressRatio={ratio}
-                      animateFromRatio={animateFromRatio}
-                      showProgressLine={showProgressLine}
-                      dimmed={unavailableOffline}
+                      course={loadError ? { ...course, loadFailed: true } : course}
+                      isOffline={unavailableOffline}
                       size="lead"
+                      showBadgeSlot={false}
+                      showProgressLine={showProgressLine}
+                      animateFromPercent={animateFromPercent}
                     />
                   </div>
 
@@ -685,7 +673,7 @@ export function HomePage({
             courses: viewModel.alsoInProgress,
             kind: 'in-progress',
             showSeeAll: viewModel.hasMoreInProgress,
-            seeAllPath: '/library?filter=in-progress',
+            seeAllPath: '/library?show=in-progress',
             seeAllAriaLabel: 'See all courses in progress',
           })}
 
@@ -698,7 +686,7 @@ export function HomePage({
               courses: viewModel.lastRowCourses,
               kind: 'not-started',
               showSeeAll: viewModel.lastRowShowSeeAll,
-              seeAllPath: '/library?filter=not-started',
+              seeAllPath: '/library?show=not-started',
               seeAllAriaLabel: 'See all courses not started',
             })}
 

@@ -42,8 +42,8 @@ function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMo
 
 function makeCourse(overrides: Partial<HomeCourseItem> & { id: string; name: string }): HomeCourseItem {
   return {
-    color: '#2563EB',
-    hasArtwork: true,
+    hue: 'blue',
+    art: 'slope',
     completedLessons: 2,
     totalLessons: 8,
     hasOpenedLesson: true,
@@ -53,7 +53,7 @@ function makeCourse(overrides: Partial<HomeCourseItem> & { id: string; name: str
     lastOpenedAt: 1000,
     installedAt: 500,
     inLibrary: true,
-    requiresConnection: false,
+    needsConnection: false,
     ...overrides,
   }
 }
@@ -397,7 +397,7 @@ describe('Home Section 7 states render exact required words', () => {
             makeCourse({
               id: 'broken-lead',
               name: 'Broken Course',
-              loadError: true,
+              loadFailed: true,
               lastOpenedAt: 5000,
             }),
             makeCourse({
@@ -469,13 +469,13 @@ describe('Home Section 7 states render exact required words', () => {
             makeCourse({
               id: 'cloud-only',
               name: 'Cloud Course',
-              requiresConnection: true,
+              needsConnection: true,
               lastOpenedAt: 5000,
             }),
             makeCourse({
               id: 'local-course',
               name: 'Analytic Geometry',
-              requiresConnection: false,
+              needsConnection: false,
               lastOpenedAt: 2000,
               nextLessonTitle: 'Right Triangles',
               nextLessonNumber: 5,
@@ -508,7 +508,7 @@ describe('Home Section 7 states render exact required words', () => {
             makeCourse({
               id: 'cloud-only',
               name: 'Cloud Course',
-              requiresConnection: true,
+              needsConnection: true,
               nextLessonTitle: 'Remote Lesson',
             }),
           ],
@@ -541,8 +541,8 @@ describe('Home Section 7 states render exact required words', () => {
             makeCourse({
               id: 'long-course',
               name: 'Reading Graphs and Charts in the Modern Quantitative World',
-              color: null,
-              hasArtwork: false,
+              hue: 'neutral',
+              art: 'letter',
               nextLessonTitle:
                 'Understanding Multi-Variable Slopes, Intercepts, and Perpendicular Projections',
               nextLessonNumber: 5,
