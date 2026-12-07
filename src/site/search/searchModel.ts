@@ -1,0 +1,467 @@
+import {
+  formatLessonProgressLine,
+  normalizeSearchText,
+  type CourseArtKind,
+  type CourseCoverHue,
+  type LibraryCourse,
+} from '../library/libraryModel'
+import type { ColorModePreference, ResolvedColorMode } from '../theme/colorMode'
+
+export type SearchGroupId = 'your-courses' | 'lessons' | 'more-to-add' | 'settings'
+
+export type SearchLessonStatus = 'finished' | 'in-progress' | 'next' | 'not-started'
+
+export type SearchCatalogStatus = 'ready' | 'loading' | 'failed'
+
+export type SearchSettingIcon =
+  | 'sound'
+  | 'theme'
+  | 'settings'
+  | 'extensions'
+  | 'add'
+  | 'account'
+  | 'backup'
+
+export type SearchSettingAction =
+  | 'toggle-sound'
+  | 'set-dark'
+  | 'set-light'
+  | 'set-system'
+  | 'open-settings'
+  | 'open-extensions'
+  | 'open-add'
+  | 'sign-in'
+  | 'sign-out'
+  | 'download-backup'
+
+export interface SearchLessonItem {
+  id: string
+  courseId: string
+  courseName: string
+  lessonNumber: number
+  title: string
+  status: SearchLessonStatus
+  path: string
+}
+
+export interface SearchSettingItem {
+  id: string
+  label: string
+  keywords: string
+  icon: SearchSettingIcon
+  action: SearchSettingAction
+}
+
+export interface SearchRecentEntry {
+  id: string
+  kind: 'course' | 'lesson'
+  title: string
+  meta: string
+  path: string
+  hue: CourseCoverHue
+  art: CourseArtKind
+  openedAt: number
+}
+
+export type SearchResultRow =
+  | {
+      kind: 'your-course'
+      id: string
+      course: LibraryCourse
+      title: string
+      meta: string
+      path: string
+    }
+  | {
+      kind: 'lesson'
+      id: string
+      lesson: SearchLessonItem
+      title: string
+      meta: string
+      path: string
+    }
+  | {
+      kind: 'more-to-add'
+      id: string
+      course: LibraryCourse
+      title: string
+      meta: string
+      path: string
+    }
+  | {
+      kind: 'setting'
+      id: string
+      setting: SearchSettingItem
+      title: string
+      meta: string
+    }
+  | {
+      kind: 'see-all'
+      id: string
+      groupId: SearchGroupId
+      title: string
+      totalCount: number
+    }
+
+export interface SearchResultGroup {
+  id: SearchGroupId
+  label: string
+  rows: SearchResultRow[]
+  allRows: SearchResultRow[]
+  totalCount: number
+  hasMore: boolean
+  seeAllLabel: string | null
+  isLoadingPlaceholder?: boolean
+}
+
+export interface SearchQueryInput {
+  query: string
+  installedCourses: readonly LibraryCourse[]
+  lessons: readonly SearchLessonItem[]
+  catalogCourses: readonly LibraryCourse[]
+  settings: readonly SearchSettingItem[]
+  isOffline: boolean
+  catalogStatus: SearchCatalogStatus
+}
+
+export interface SettingsEntriesInput {
+  soundOn: boolean
+  colorMode: ColorModePreference
+  resolvedTheme: ResolvedColorMode
+  isSignedIn: boolean
+}
+
+export const GROUP_ROW_LIMIT = 4
+
+export const GROUP_LABELS: Record<SearchGroupId, string> = {
+  'your-courses': 'Your courses',
+  lessons: 'Lessons',
+  'more-to-add': 'More to add',
+  settings: 'Settings',
+}
+
+export function formatSeeAllLabel(groupId: SearchGroupId, total: number): string {
+  if (groupId === 'lessons') {
+    return `See all ${total} lessons`
+  }
+  if (groupId === 'settings') {
+    return `See all ${total} settings`
+  }
+  return `See all ${total} courses`
+}
+
+export function formatSearchResultCount(count: number): string {
+  return count === 1 ? '1 result' : `${count} results`
+}
+
+function formatCourseMeta(course: LibraryCourse): string {
+  if (course.totalLessons <= 0) {
+    return 'Course'
+  }
+  if (course.completedLessons > 0) {
+    return formatLessonProgressLine(course.completedLessons, course.totalLessons)
+  }
+  return course.totalLessons === 1 ? '1 lesson' : `${course.totalLessons} lessons`
+}
+
+function matchesNormalized(candidate: string, normalizedQuery: string): boolean {
+  return normalizeSearchText(candidate).includes(normalizedQuery)
+}
+
+export function buildSettingsEntries({
+  soundOn,
+  colorMode,
+  resolvedTheme,
+  isSignedIn,
+}: SettingsEntriesInput): SearchSettingItem[] {
+  const entries: SearchSettingItem[] = [
+    {
+      id: 'setting-sound',
+      label: soundOn ? 'Turn sounds off' : 'Turn sounds on',
+      keywords: 'sound sounds audio mute quiet volume effects',
+      icon: 'sound',
+      action: 'toggle-sound',
+    },
+  ]
+
+  if (resolvedTheme !== 'dark') {
+    entries.push({
+      id: 'setting-dark',
+      label: 'Use dark mode',
+      keywords: 'dark mode night color colour appearance theme',
+      icon: 'theme',
+      action: 'set-dark',
+    })
+  }
+
+  if (resolvedTheme !== 'light') {
+    entries.push({
+      id: 'setting-light',
+      label: 'Use light mode',
+      keywords: 'light mode day bright color colour appearance theme',
+      icon: 'theme',
+      action: 'set-light',
+    })
+  }
+
+  if (colorMode !== 'system') {
+    entries.push({
+      id: 'setting-system-theme',
+      label: "Match the device's color mode",
+      keywords: 'match device system auto color colour mode appearance dark light',
+      icon: 'theme',
+      action: 'set-system',
+    })
+  }
+
+  entries.push(
+    {
+      id: 'setting-open-settings',
+      label: 'Open Settings',
+      keywords: 'settings preferences sema color colour sound',
+      icon: 'settings',
+      action: 'open-settings',
+    },
+    {
+      id: 'setting-open-extensions',
+      label: 'Open Extensions',
+      keywords: 'extensions tools manage courses repair',
+      icon: 'extensions',
+      action: 'open-extensions',
+    },
+    {
+      id: 'setting-add-course',
+      label: 'Add a course',
+      keywords: 'add course file link new install',
+      icon: 'add',
+      action: 'open-add',
+    },
+    isSignedIn
+      ? {
+          id: 'setting-sign-out',
+          label: 'Sign out',
+          keywords: 'sign out log out logout account profile',
+          icon: 'account',
+          action: 'sign-out',
+        }
+      : {
+          id: 'setting-sign-in',
+          label: 'Sign in',
+          keywords: 'sign in log in login account profile',
+          icon: 'account',
+          action: 'sign-in',
+        },
+    {
+      id: 'setting-backup',
+      label: 'Download a backup',
+      keywords: 'backup download save data progress file export',
+      icon: 'backup',
+      action: 'download-backup',
+    },
+  )
+
+  return entries
+}
+
+export function buildSearchGroups(input: SearchQueryInput): {
+  groups: SearchResultGroup[]
+  totalMatches: number
+} {
+  const normalizedQuery = normalizeSearchText(input.query)
+  if (!normalizedQuery) {
+    return { groups: [], totalMatches: 0 }
+  }
+
+  const groups: SearchResultGroup[] = []
+  let totalMatches = 0
+
+  // 1. Your courses
+  const installedMatches: SearchResultRow[] = input.installedCourses
+    .filter(
+      course =>
+        matchesNormalized(course.name, normalizedQuery) ||
+        (course.subject ? matchesNormalized(course.subject, normalizedQuery) : false),
+    )
+    .map(course => ({
+      kind: 'your-course',
+      id: `course:${course.id}`,
+      course,
+      title: course.name,
+      meta: formatCourseMeta(course),
+      path: `/course/${encodeURIComponent(course.id)}`,
+    }))
+
+  if (installedMatches.length > 0) {
+    totalMatches += installedMatches.length
+    const hasMore = installedMatches.length > GROUP_ROW_LIMIT
+    const seeAllLabel = hasMore ? formatSeeAllLabel('your-courses', installedMatches.length) : null
+    const capped = hasMore ? installedMatches.slice(0, GROUP_ROW_LIMIT) : installedMatches
+    groups.push({
+      id: 'your-courses',
+      label: GROUP_LABELS['your-courses'],
+      rows: seeAllLabel
+        ? [
+            ...capped,
+            {
+              kind: 'see-all',
+              id: 'see-all:your-courses',
+              groupId: 'your-courses',
+              title: seeAllLabel,
+              totalCount: installedMatches.length,
+            },
+          ]
+        : capped,
+      allRows: installedMatches,
+      totalCount: installedMatches.length,
+      hasMore,
+      seeAllLabel,
+    })
+  }
+
+  // 2. Lessons
+  const lessonMatches: SearchResultRow[] = input.lessons
+    .filter(
+      lesson =>
+        matchesNormalized(lesson.title, normalizedQuery) ||
+        matchesNormalized(lesson.courseName, normalizedQuery),
+    )
+    .map(lesson => ({
+      kind: 'lesson',
+      id: `lesson:${lesson.courseId}:${lesson.id}`,
+      lesson,
+      title: lesson.title,
+      meta: `${lesson.courseName}, lesson ${lesson.lessonNumber}`,
+      path: lesson.path,
+    }))
+
+  if (lessonMatches.length > 0) {
+    totalMatches += lessonMatches.length
+    const hasMore = lessonMatches.length > GROUP_ROW_LIMIT
+    const seeAllLabel = hasMore ? formatSeeAllLabel('lessons', lessonMatches.length) : null
+    const capped = hasMore ? lessonMatches.slice(0, GROUP_ROW_LIMIT) : lessonMatches
+    groups.push({
+      id: 'lessons',
+      label: GROUP_LABELS.lessons,
+      rows: seeAllLabel
+        ? [
+            ...capped,
+            {
+              kind: 'see-all',
+              id: 'see-all:lessons',
+              groupId: 'lessons',
+              title: seeAllLabel,
+              totalCount: lessonMatches.length,
+            },
+          ]
+        : capped,
+      allRows: lessonMatches,
+      totalCount: lessonMatches.length,
+      hasMore,
+      seeAllLabel,
+    })
+  }
+
+  // 3. More to add (omitted when offline or failed; skeleton rows while loading)
+  if (!input.isOffline) {
+    if (input.catalogStatus === 'loading') {
+      groups.push({
+        id: 'more-to-add',
+        label: GROUP_LABELS['more-to-add'],
+        rows: [],
+        allRows: [],
+        totalCount: 0,
+        hasMore: false,
+        seeAllLabel: null,
+        isLoadingPlaceholder: true,
+      })
+    } else if (input.catalogStatus === 'ready') {
+      const installedIds = new Set(input.installedCourses.map(c => c.id))
+      const catalogMatches: SearchResultRow[] = input.catalogCourses
+        .filter(course => !installedIds.has(course.id))
+        .filter(
+          course =>
+            matchesNormalized(course.name, normalizedQuery) ||
+            (course.subject ? matchesNormalized(course.subject, normalizedQuery) : false),
+        )
+        .map(course => ({
+          kind: 'more-to-add',
+          id: `catalog:${course.id}`,
+          course,
+          title: course.name,
+          meta: `by ${course.author}`,
+          path: `/course/${encodeURIComponent(course.id)}`,
+        }))
+
+      if (catalogMatches.length > 0) {
+        totalMatches += catalogMatches.length
+        const hasMore = catalogMatches.length > GROUP_ROW_LIMIT
+        const seeAllLabel = hasMore ? formatSeeAllLabel('more-to-add', catalogMatches.length) : null
+        const capped = hasMore ? catalogMatches.slice(0, GROUP_ROW_LIMIT) : catalogMatches
+        groups.push({
+          id: 'more-to-add',
+          label: GROUP_LABELS['more-to-add'],
+          rows: seeAllLabel
+            ? [
+                ...capped,
+                {
+                  kind: 'see-all',
+                  id: 'see-all:more-to-add',
+                  groupId: 'more-to-add',
+                  title: seeAllLabel,
+                  totalCount: catalogMatches.length,
+                },
+              ]
+            : capped,
+          allRows: catalogMatches,
+          totalCount: catalogMatches.length,
+          hasMore,
+          seeAllLabel,
+        })
+      }
+    }
+  }
+
+  // 4. Settings
+  const settingMatches: SearchResultRow[] = input.settings
+    .filter(
+      setting =>
+        matchesNormalized(setting.label, normalizedQuery) ||
+        matchesNormalized(setting.keywords, normalizedQuery),
+    )
+    .map(setting => ({
+      kind: 'setting',
+      id: `setting:${setting.id}`,
+      setting,
+      title: setting.label,
+      meta: 'action',
+    }))
+
+  if (settingMatches.length > 0) {
+    totalMatches += settingMatches.length
+    const hasMore = settingMatches.length > GROUP_ROW_LIMIT
+    const seeAllLabel = hasMore ? formatSeeAllLabel('settings', settingMatches.length) : null
+    const capped = hasMore ? settingMatches.slice(0, GROUP_ROW_LIMIT) : settingMatches
+    groups.push({
+      id: 'settings',
+      label: GROUP_LABELS.settings,
+      rows: seeAllLabel
+        ? [
+            ...capped,
+            {
+              kind: 'see-all',
+              id: 'see-all:settings',
+              groupId: 'settings',
+              title: seeAllLabel,
+              totalCount: settingMatches.length,
+            },
+          ]
+        : capped,
+      allRows: settingMatches,
+      totalCount: settingMatches.length,
+      hasMore,
+      seeAllLabel,
+    })
+  }
+
+  return { groups, totalMatches }
+}

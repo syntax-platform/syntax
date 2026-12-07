@@ -133,9 +133,11 @@ export function ProfilePlaceholder({ onNavigate }: NavigateProps) {
 export function SettingsPlaceholder({
   colorMode,
   onChangeColorMode,
+  onNavigate,
 }: {
   colorMode: ColorModePreference
   onChangeColorMode: (next: ColorModePreference) => void
+  onNavigate?: (path: string) => void
 }) {
   const options: Array<{ id: ColorModePreference; label: string }> = [
     { id: 'system', label: 'Match device' },
@@ -172,6 +174,22 @@ export function SettingsPlaceholder({
       <p className="sx-placeholder-copy">
         Other settings for sound, Sema and how Syntax behaves are being rebuilt.
       </p>
+
+      <div>
+        <a
+          href="#/welcome?from=settings"
+          className="sx-page-action-link sx-pressable"
+          data-testid="settings-see-welcome"
+          onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            if (!onNavigate) return
+            event.preventDefault()
+            onNavigate('/welcome?from=settings')
+          }}
+        >
+          See the welcome page again
+        </a>
+      </div>
     </section>
   )
 }

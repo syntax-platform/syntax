@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SyntaxAccount } from '../../core/account'
 import type { SyntaxChannel } from '../channel'
-import { SearchField } from '../components/SearchField'
+import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Slot } from '../slots/Slot'
 import type { RouteState, SettingsOrigin } from './routeState'
@@ -21,6 +21,7 @@ export interface DesktopBarProps {
   logoTargetPath: string
   globalSearchSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
+  searchContext?: SiteSearchContext
 }
 
 const PILL_SPRING = {
@@ -63,6 +64,7 @@ export function DesktopBar({
   logoTargetPath,
   globalSearchSignal,
   onLibrarySearchKey,
+  searchContext,
 }: DesktopBarProps) {
   const isSettingsArea = route.area === 'settings'
   const isProfile = route.cleanPath === '/profile'
@@ -246,6 +248,7 @@ export function DesktopBar({
             onNavigate={onNavigate}
             globalOpenSignal={globalSearchSignal}
             onLibraryKeyAction={onLibrarySearchKey}
+            searchContext={searchContext}
           />
 
           <Slot name="frame.bar.end" className="sx-bar-end-slot" />

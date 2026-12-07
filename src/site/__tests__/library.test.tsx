@@ -507,7 +507,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
 
     // Typing filters in place without opening the global search popover
     fireEvent.change(searchInput, { target: { value: 'gÉom' } })
-    expect(screen.queryByTestId('search-results-stub')).toBeNull()
+    expect(screen.queryByTestId('search-results-panel')).toBeNull()
     expect(screen.getByTestId('library-count').textContent).toBe('1 of 2 courses')
     expect(screen.getByTestId('library-search-all').textContent).toBe('Search all of Syntax')
     await waitFor(() => {
@@ -516,7 +516,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
 
     // Pressing "Search all of Syntax" opens the frame's search popover with the same letters
     fireEvent.click(screen.getByTestId('library-search-all'))
-    expect(screen.getAllByTestId('search-results-stub').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('search-results-panel').length).toBeGreaterThan(0)
 
     // Clicking the course card navigates to its real Course route
     fireEvent.click(screen.getByTestId('library-course-card'))

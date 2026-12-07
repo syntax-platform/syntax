@@ -11,6 +11,8 @@ import { motion } from 'framer-motion'
 import type { SyntaxAccount } from '../../core/account'
 import type { SyntaxChannel } from '../channel'
 import { logError, logInfo, logWarn } from '../log'
+import type { SiteSearchContext } from '../components/SearchField'
+import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
 import { DesktopBar } from './DesktopBar'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { getSlideDirection, type RouteState, type SettingsOrigin } from './routeState'
@@ -124,6 +126,9 @@ export interface SiteFrameProps {
   startedWithoutExtensions?: boolean
   globalSearchSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
+  searchContext?: SiteSearchContext
+  notice?: SiteNoticeData | null
+  onDismissNotice?: () => void
   children: ReactNode
 }
 
@@ -153,6 +158,9 @@ export function SiteFrame({
   startedWithoutExtensions = false,
   globalSearchSignal,
   onLibrarySearchKey,
+  searchContext,
+  notice = null,
+  onDismissNotice,
   children,
 }: SiteFrameProps) {
   const deskSearchRef = useRef<HTMLInputElement>(null)
@@ -294,6 +302,7 @@ export function SiteFrame({
         logoTargetPath={logoTargetPath}
         globalSearchSignal={globalSearchSignal}
         onLibrarySearchKey={onLibrarySearchKey}
+        searchContext={searchContext}
       />
 
       <PhoneTopBar
@@ -307,6 +316,7 @@ export function SiteFrame({
         logoTargetPath={logoTargetPath}
         globalSearchSignal={globalSearchSignal}
         onLibrarySearchKey={onLibrarySearchKey}
+        searchContext={searchContext}
       />
 
       {isOffline && (
@@ -357,6 +367,8 @@ export function SiteFrame({
           </motion.div>
         </SitePageErrorBoundary>
       </main>
+
+      <SearchNotice notice={notice} onDismiss={() => onDismissNotice?.()} />
 
       <PhoneBottomBar
         route={route}
