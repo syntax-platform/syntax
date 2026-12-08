@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-07, 19:00 Eastern.
+Last updated 2026-12-07, 20:00 Eastern.
 
 ## Since 2026-12-07
 
@@ -25,6 +25,12 @@ The owner asked for implementation to start now (DECISIONS N38). The orchestrato
 - **The extension system plan.** Merged as PR #100 (`plan/design/extension-system.md`, DECISIONS N40): one engine and three doors, revised after a council of seven critics (`scratch/MU2/COUNCIL.md` in the private planning folder) and the owner's evening message, which added mods that rely on mods, official core mods, and Studio. The moddable screen trial MU2 chose the `parts` shape (`scratch/MU2/TRIAL.md`).
 - **X0, the parts foundation.** Started on Iris and stopped half done on agent quota; the work is uncommitted in the X0 worktree on Iris. Brief: `scratch/orchestrator/briefs-1207/X0-parts.md`.
 - **Agents blocked at about 18:40.** Antigravity on Iris is out of quota, and Codex on Iris is refused by its gateway for every paid model and the free one. A scheduled task relaunches X0 and the F2 review at 21:45 Eastern.
+- **Builders moved to the laptop's Antigravity at about 19:00**, on the owner's word, at low to medium effort, high only when important.
+- **F2 merged** as PR #101 with the owner's fixes (Welcome without Open library or the search button, and the course card hover outline restored). The previews `web-latest` and `web-next` showed a white page after one deploy because the build loaded its files from the site root; rebuilt with `VITE_BASE=./`, and the deploy script now refuses such a build.
+- **X0** (parts and slots for mods) is PR #104: 133 of 133 tests, build 0 errors, and its crash, loop and safe mode checks passed in Chromium and Firefox. A line by line review is running before merge.
+- **Sema** (PR #103: shadow, dragging, bigger, chunkier pixels, a Settings switch) was sent back after the orchestrator compared before and after: the face lost its eye highlights and smile, the tail lost its comma shape while held, and the shadow became a flat bar. The owner then asked for Sema larger and more legible too.
+- **F4** started: the tab pill outside the tabs after Back, Home lag, the pop-up after Back from a course, the old Profile with the circle, and better logs.
+- **At about 20:00 the owner's laptop went offline**, which stops the orchestrator and the three builders. Their unfinished work was pushed to `wip/` branches on GitHub (`wip/feat/web-sema-fixes`, `wip/feat/web-x0-parts`, `wip/fix/web-f4-nav-profile`).
 
 The sessions listed under "Running now" below stopped on 2026-12-06 and are not restarted (N38, item 7).
 
