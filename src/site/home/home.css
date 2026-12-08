@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Home Screen Styles (Slice F2: Dashboard of Islands)
-   Single 1100px centered column of island cards measured from Atsumaru,
-   preserving F1 Welcome back tab, cover progress bars, hover underline,
-   and single-control pressable Continue lead.
+   Home Screen Styles (U3: Rebuilt to HOME-SPEC.md)
+   12-column Board (5+3+4 Row 1) of Thick tabs (Island), 24px desk / 16px phone
+   gaps, 40ms staggered 260ms entrance choreography, interactive Streak tile,
+   Lead course with Sema beside cover + outline/underline hover, level Lanes
+   with zero rotation and unclipped mandatory snap on phones.
    ========================================================================== */
 
 .sx-home {
@@ -23,40 +24,61 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  animation: sx-home-fade-in 150ms var(--sx-ease-out);
+  width: 100%;
 }
 
-@keyframes sx-home-fade-in {
+/* --------------------------------------------------------------------------
+   Page Entrance Choreography (Section 2: 40ms stagger, 260ms, 10px rise)
+   Uses fill-mode: backwards so transform is released after entrance finishes
+   and press scale(:active) works without conflict.
+   -------------------------------------------------------------------------- */
+.sx-home-tile-enter {
+  animation: sx-tile-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
+    calc(var(--sx-enter-index, 0) * 40ms) backwards;
+}
+
+@keyframes sx-tile-enter {
   from {
     opacity: 0;
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Shared 2000ms skeleton pulse */
+@keyframes sx-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
   }
 }
 
 /* --------------------------------------------------------------------------
-   Welcome Back Island (calm greeting with Sema and quiet summary, no buttons)
+   Welcome Tile (Section 3.2)
    -------------------------------------------------------------------------- */
 .sx-home-welcome-tab {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  min-height: 220px;
 }
 
 .sx-home-welcome-identity {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
   min-width: 0;
-  flex: 1 1 260px;
 }
 
 .sx-home-welcome-sema-wrap {
-  width: 112px;
-  min-height: 154px;
+  width: 88px;
+  height: 126px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -75,38 +97,40 @@
 .sx-home-welcome-titles {
   display: flex;
   flex-direction: column;
-  gap: 3px;
   min-width: 0;
+  flex: 1 1 0;
 }
 
 .sx-home-welcome-title {
   margin: 0;
-  font-size: 25px;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   color: var(--sx-ink);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .sx-home-welcome-sub {
-  margin: 0;
+  margin: 6px 0 0;
   min-height: 20px;
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 20px;
+  font-weight: 400;
   color: var(--sx-ink-muted);
 }
 
 .sx-home-welcome-summary {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 14px;
-  flex-shrink: 0;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sx-border);
+  font-size: 14px;
+  line-height: 20px;
   color: var(--sx-ink-muted);
 }
 
@@ -115,10 +139,11 @@
   align-items: baseline;
   gap: 5px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .sx-home-welcome-stat-num {
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
@@ -126,27 +151,269 @@
 .sx-home-welcome-stat-sep {
   width: 1px;
   height: 14px;
-  background-color: color-mix(in srgb, var(--sx-ink-muted) 25%, transparent);
+  background-color: var(--sx-border);
 }
 
 /* --------------------------------------------------------------------------
-   The Lead (one single pressable control filling the Continue island)
-   Cover spans cols 1-2; words align to col 3 edge (home.md sections 5.3 & 5.6)
+   Streak Tile (Section 3.3 - Rebuilt interactive 3-column Thick tab)
+   -------------------------------------------------------------------------- */
+.sx-home-streak {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 220px;
+}
+
+.sx-home-streak-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  row-gap: 14px;
+  column-gap: 8px;
+}
+
+.sx-home-streak-head {
+  grid-column: 1;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-home-streak-spark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sx-ink-muted);
+  flex-shrink: 0;
+}
+
+.sx-home-streak[data-lit] .sx-home-streak-spark {
+  color: var(--sx-cov-orange-ln);
+}
+
+.sx-home-streak-title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-best {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-home-streak-value {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.sx-home-streak-num {
+  display: inline-block;
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+.sx-home-streak-num.is-rolling {
+  animation:
+    sx-streak-roll 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    sx-streak-fade 300ms ease-out both;
+}
+
+@keyframes sx-streak-roll {
+  from {
+    transform: translateY(60%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes sx-streak-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sx-home-streak-unit {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-week {
+  order: 2;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.sx-home-streak-day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 28px;
+  min-height: 42px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.sx-home-streak-day-mark {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background-color: var(--sx-tint-2);
+  border: 1px solid var(--sx-border);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition:
+    transform 120ms cubic-bezier(0, 0, 0.2, 1),
+    outline-color 120ms cubic-bezier(0, 0, 0.2, 1);
+  animation: sx-streak-day-pop 180ms cubic-bezier(0, 0, 0.2, 1)
+    calc(var(--day-i, 0) * 25ms) backwards;
+}
+
+@keyframes sx-streak-day-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
+  background-color: var(--sx-cov-orange-ln);
+  border-color: transparent;
+}
+
+.sx-home-streak-day-btn[data-today] .sx-home-streak-day-mark {
+  outline-color: var(--sx-ink);
+}
+
+.sx-home-streak-day-btn[data-selected] .sx-home-streak-day-mark {
+  outline-color: var(--sx-accent);
+}
+
+@media (hover: hover) {
+  .sx-home-streak-day-btn:hover .sx-home-streak-day-mark {
+    transform: scale(1.08);
+    outline-color: var(--sx-ink-subtle);
+  }
+
+  .sx-home-streak-day-btn[data-selected]:hover .sx-home-streak-day-mark {
+    outline-color: var(--sx-accent);
+  }
+}
+
+.sx-home-streak-day-btn:active .sx-home-streak-day-mark {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sx-home-streak-day-btn:focus-visible .sx-home-streak-day-mark {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-home-streak-day-letter {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-day-btn[data-today] .sx-home-streak-day-letter {
+  font-weight: 700;
+  color: var(--sx-ink);
+}
+
+.sx-home-streak-detail {
+  order: 3;
+  margin: 10px 0 0;
+  min-height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-home-streak-detail[data-active] {
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Lead Course / Resume Tile (Section 3.4, fixes B35)
+   Single pressable link filling the Thick tab, Sema beside cover,
+   cover outline + immediate title underline on hover, scale(0.99) press.
    -------------------------------------------------------------------------- */
 .sx-home-island-lead {
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
+  transition:
+    border-color 150ms cubic-bezier(0, 0, 0.2, 1),
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sx-home-island-lead.sx-home-island-lead-pad {
+  padding: 24px;
 }
 
 .sx-home-lead-wrap {
   position: relative;
 }
 
+.sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active) {
+  transform: scale(0.99);
+}
+
+.sx-home-island-lead:has(.sx-home-lead:focus-visible) {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
 .sx-home-lead {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--sx-space-6);
+  display: flex;
   align-items: center;
+  gap: 28px;
   width: 100%;
   margin: 0;
   padding: 24px;
@@ -154,59 +421,92 @@
   color: inherit;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    transform var(--sx-dur-press) var(--sx-ease-out),
-    background-color var(--sx-dur-fast) var(--sx-ease-out);
+  outline: none;
+}
+
+.sx-home-lead:focus-visible {
+  outline: none;
 }
 
 .sx-home-lead[aria-disabled='true'] {
   cursor: default;
 }
 
+.sx-home-lead[aria-disabled='true'] .sx-lib-cover {
+  opacity: 0.5;
+}
+
+.sx-home-lead-cover-col {
+  position: relative;
+  flex: 0 0 256px;
+  width: 256px;
+}
+
+.sx-home-lead .sx-lib-cover {
+  border-radius: 14px;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    outline-color 150ms cubic-bezier(0, 0, 0.2, 1),
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sx-home-lead-sema {
+  position: absolute;
+  right: -12px;
+  bottom: 0;
+  z-index: 2;
+  pointer-events: none;
+  line-height: 0;
+  user-select: none;
+}
+
 @media (hover: hover) {
+  .sx-home-lead:not([aria-disabled='true']):hover .sx-lib-cover {
+    outline-color: var(--sx-ink-subtle);
+  }
+
+  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-lesson-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--sx-ink);
+  }
+
   .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-filled-word {
     background-color: var(--sx-accent-hover);
   }
 }
 
-.sx-home-lead:not([aria-disabled='true']):active {
-  transform: scale(0.995);
-}
-
-.sx-home-lead-cover-col {
-  grid-column: 1 / span 2;
-}
-
 .sx-home-lead-body {
-  grid-column: 3 / span 3;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--sx-space-3);
+  gap: 10px;
   min-width: 0;
-  padding-left: var(--sx-space-2);
 }
 
 .sx-lead-title-stage {
   position: relative;
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
 }
 
-/* Largest and heaviest text on Home */
 .sx-lead-lesson-title {
   margin: 0;
   width: 100%;
-  font-size: 2.125rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 38px;
+  letter-spacing: -0.025em;
   color: var(--sx-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-decoration: none;
 }
 
 .sx-lead-lesson-title.is-rolling-in {
@@ -244,13 +544,13 @@
   }
 }
 
-/* Quiet line: course name truncates, "lesson N of M" is never cut */
 .sx-lead-meta {
   display: flex;
   align-items: baseline;
   max-width: 100%;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
   color: var(--sx-ink-muted);
 }
 
@@ -266,7 +566,59 @@
   white-space: nowrap;
 }
 
-/* The filled word: visual label inside the single lead control (not a button) */
+/* Lesson step bar (Section 3.4: 320px max, 8px height, 4px gap, 4px radius) */
+.sx-lesson-steps {
+  display: flex;
+  gap: 4px;
+  width: min(100%, 320px);
+  height: 8px;
+  margin: 2px 0;
+}
+
+.sx-lesson-step {
+  flex: 1 1 0;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
+  transform-origin: left center;
+}
+
+.sx-lesson-step.is-done {
+  background-color: var(--step-ink);
+  animation: sx-step-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1)
+    calc(var(--i, 0) * 35ms) backwards;
+}
+
+.sx-lesson-step.is-next {
+  background-image: linear-gradient(
+    90deg,
+    var(--step-ink) 0 50%,
+    color-mix(in srgb, var(--step-ink) 16%, transparent) 50% 100%
+  );
+}
+
+.sx-lesson-steps.is-bar {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
+}
+
+.sx-lesson-step-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--step-ink);
+  transform-origin: left center;
+}
+
+@keyframes sx-step-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .sx-lead-filled-word {
   display: inline-flex;
   align-items: center;
@@ -275,13 +627,13 @@
   height: 44px;
   min-width: 144px;
   padding: 0 28px;
-  margin-top: var(--sx-space-2);
+  margin-top: 4px;
   border-radius: var(--sx-radius-pill);
   background-color: var(--sx-accent);
   color: var(--sx-accent-ink);
-  font-size: var(--sx-text-body);
+  font-size: 15px;
   font-weight: 600;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+  transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 .sx-lead-filled-word[data-unavailable='true'] {
@@ -305,7 +657,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Section 7.1 State Block (inside the Continue island, centred)
+   State Block (Empty / All finished / Load error)
    -------------------------------------------------------------------------- */
 .sx-home-state-block {
   min-height: 248px;
@@ -314,15 +666,14 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: var(--sx-space-3);
-  padding: 24px 18px;
+  gap: 10px;
 }
 
 .sx-home-state-heading {
   margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
   letter-spacing: -0.02em;
   color: var(--sx-ink);
   max-width: 38ch;
@@ -330,19 +681,19 @@
 
 .sx-home-state-copy {
   margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
+  font-size: 14px;
+  line-height: 20px;
   color: var(--sx-ink-muted);
   max-width: 40ch;
 }
 
 .sx-home-state-actions {
-  margin-top: var(--sx-space-2);
+  margin-top: 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--sx-space-3);
+  gap: 12px;
 }
 
 .sx-home-quiet-btn {
@@ -350,12 +701,12 @@
   align-items: center;
   justify-content: center;
   height: 44px;
-  padding: 0 var(--sx-space-4);
+  padding: 0 16px;
   border-radius: var(--sx-radius-pill);
   border: 0;
   background: transparent;
   color: var(--sx-ink);
-  font-size: var(--sx-text-body);
+  font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -368,50 +719,62 @@
 }
 
 /* --------------------------------------------------------------------------
-   Course Rows ("Also in progress", "Not started", "Try next")
+   Lanes: Also in progress, Not started, Try next (Section 3.6, B15 & B34)
+   Zero rotation, zero hover zoom.
    -------------------------------------------------------------------------- */
 .sx-home-row-section {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-3);
 }
 
 .sx-home-row-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sx-space-3);
+  gap: 12px;
   min-height: 40px;
+  margin-bottom: 16px;
+}
+
+.sx-home-row-heading-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .sx-home-row-heading {
   margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
   letter-spacing: -0.02em;
   color: var(--sx-ink);
+}
+
+.sx-home-row-count {
+  margin-left: 8px;
 }
 
 .sx-home-see-all {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding: 0 var(--sx-space-3);
-  margin-right: calc(-1 * var(--sx-space-3));
+  padding: 0 10px;
+  margin-right: -10px;
   border-radius: var(--sx-radius-pill);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--sx-ink-muted);
   text-decoration: none;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out),
-    color var(--sx-dur-fast) var(--sx-ease-out);
+  transition: color 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 @media (hover: hover) {
   .sx-home-see-all:hover {
-    background-color: var(--sx-tint-1);
     color: var(--sx-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
   }
 }
 
@@ -420,8 +783,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--sx-space-6);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .sx-home-card-item {
@@ -431,15 +794,25 @@
 .sx-course-card {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-2);
   color: inherit;
   text-decoration: none;
   outline: none;
-  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+  transform: none;
+}
+
+.sx-course-card .sx-lib-cover {
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transform: none;
+  transition:
+    outline-color 150ms cubic-bezier(0, 0, 0.2, 1),
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sx-course-card[aria-disabled='true'] {
   cursor: default;
+  opacity: 0.5;
 }
 
 .sx-course-card:focus-visible {
@@ -453,7 +826,7 @@
 
 @media (hover: hover) {
   .sx-course-card:not([aria-disabled='true']):not(:focus-visible):hover .sx-lib-cover {
-    outline-color: var(--sx-border-strong);
+    outline-color: var(--sx-ink-subtle);
   }
 
   .sx-course-card:not([aria-disabled='true']):hover .sx-course-card-name {
@@ -467,22 +840,30 @@
   transform: scale(0.97);
 }
 
+@media (pointer: coarse) {
+  .sx-course-card:not([aria-disabled='true']):active .sx-lib-cover {
+    transform: scale(0.95);
+  }
+}
+
 .sx-course-card-name {
-  margin: 0;
-  font-size: var(--sx-text-body);
+  margin: 8px 0 0;
+  font-size: 14px;
   font-weight: 600;
-  line-height: var(--sx-leading-snug);
+  line-height: 19px;
   color: var(--sx-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: calc(var(--sx-text-body) * var(--sx-leading-snug) * 2);
+  min-height: 38px;
 }
 
 .sx-course-card-meta {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
   color: var(--sx-ink-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -490,78 +871,148 @@
 }
 
 /* --------------------------------------------------------------------------
-   Loading Skeleton (still shapes in --sx-tint-1, zero spinner, zero jump)
+   Loading Skeletons (2000ms opacity pulse, exact item rectangles)
    -------------------------------------------------------------------------- */
-.sx-home-skeleton-lead {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--sx-space-6);
-  align-items: center;
+.sx-home-skeleton-sema,
+.sx-home-skeleton-bar,
+.sx-home-skeleton-cover,
+.sx-home-skeleton-pill,
+.sx-home-skeleton-heading,
+.sx-home-skeleton-card-cover,
+.sx-home-skeleton-card-line,
+.sx-home-streak-skel-sq {
+  background-color: var(--sx-tint-2);
+  animation: sx-skeleton-pulse 2000ms ease-in-out infinite;
 }
 
-.sx-home-skeleton-cover {
-  grid-column: 1 / span 2;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
-}
-
-.sx-home-skeleton-lead-body {
-  grid-column: 3 / span 3;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-  padding-left: var(--sx-space-2);
+.sx-home-skeleton-sema {
+  width: 88px;
+  height: 126px;
+  border-radius: 16px;
+  flex-shrink: 0;
 }
 
 .sx-home-skeleton-bar {
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
+  border-radius: 6px;
+}
+
+.sx-home-skeleton-welcome-title {
+  width: min(180px, 85%);
+  height: 26px;
+}
+
+.sx-home-skeleton-welcome-sub {
+  width: min(140px, 65%);
+  height: 14px;
+  margin-top: 10px;
+}
+
+.sx-home-streak-skel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sx-home-streak-skel-label {
+  width: 58px;
+  height: 14px;
+}
+
+.sx-home-streak-skel-best {
+  width: 44px;
+  height: 12px;
+}
+
+.sx-home-streak-skel-count {
+  width: 64px;
+  height: 36px;
+  margin-top: 14px;
+}
+
+.sx-home-streak-skel-day {
+  display: flex;
+  justify-content: center;
+}
+
+.sx-home-streak-skel-sq {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.sx-home-skeleton-lead {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.sx-home-skeleton-cover {
+  flex: 0 0 256px;
+  width: 256px;
+  height: 192px;
+  border-radius: 14px;
+}
+
+.sx-home-skeleton-lead-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
 .sx-home-skeleton-title {
-  height: 36px;
-  width: min(340px, 78%);
+  height: 30px;
+  width: min(260px, 82%);
 }
 
 .sx-home-skeleton-meta {
-  height: 20px;
-  width: min(240px, 55%);
+  height: 16px;
+  width: min(180px, 58%);
+}
+
+.sx-home-skeleton-steps {
+  height: 8px;
+  width: min(300px, 90%);
+  border-radius: 4px;
 }
 
 .sx-home-skeleton-pill {
   height: 44px;
   width: 144px;
-  margin-top: var(--sx-space-2);
+  margin-top: 4px;
   border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-1);
 }
 
 .sx-home-skeleton-heading {
-  height: 26px;
-  width: 172px;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
+  height: 24px;
+  width: 164px;
+  margin-bottom: 16px;
+  border-radius: 6px;
 }
 
 .sx-home-skeleton-card-cover {
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
+  border-radius: 12px;
 }
 
 .sx-home-skeleton-card-line {
-  height: 16px;
-  width: 72%;
-  margin-top: var(--sx-space-2);
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
+  height: 14px;
+  width: 78%;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+
+.sx-home-skeleton-card-line-short {
+  height: 12px;
+  width: 52%;
+  margin-top: 6px;
 }
 
 /* --------------------------------------------------------------------------
-   Frame Notice for failed lesson open (top right on desk, top on phone)
+   Frame Notice for failed lesson open
    -------------------------------------------------------------------------- */
 .sx-home-notice {
   position: fixed;
@@ -606,11 +1057,6 @@
   cursor: pointer;
 }
 
-/* Activity timeline fills the full width of its dashboard island */
-.sx-home-island-activity .sx-activity {
-  max-inline-size: none;
-}
-
 /* Extension slots on Home */
 .sx-home-islands {
   display: flex;
@@ -628,34 +1074,249 @@
 }
 
 /* --------------------------------------------------------------------------
-   Tablet breakpoint (640px to 959px): desk lead (cover <= 50%), whole cards
+   Desktop Board Grid (>= 1024px) — Section 3.1 (5 + 3 + 4 on Row 1)
    -------------------------------------------------------------------------- */
-@media (min-width: 640px) and (max-width: 959px) {
-  .sx-home-lead,
-  .sx-home-skeleton-lead {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sx-space-6);
+@media (min-width: 1024px) {
+  .sx-home[data-layout='full'],
+  .sx-home[data-layout='single'],
+  .sx-home[data-layout='state'],
+  .sx-home[data-layout='loading'] {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 24px;
+    align-items: stretch;
   }
 
-  .sx-home-lead-cover-col,
-  .sx-home-skeleton-cover {
-    grid-column: 1 / span 1;
+  .sx-home[data-layout='full'],
+  .sx-home[data-layout='loading'] {
+    grid-template-areas:
+      'w w w w w s s s p p p p'
+      'l l l l l l l l p p p p'
+      'a a a a a a a a n n n n';
   }
 
-  .sx-home-lead-body,
-  .sx-home-skeleton-lead-body {
-    grid-column: 2 / span 1;
+  .sx-home[data-layout='single'] {
+    grid-template-areas:
+      'w w w w w s s s p p p p'
+      'l l l l l l l l p p p p'
+      'n n n n n n n n p p p p';
+  }
+
+  .sx-home[data-layout='state'] {
+    grid-template-areas:
+      'w w w w w w w w w s s s'
+      'l l l l l l l l p p p p'
+      'n n n n n n n n n n n n';
+  }
+
+  /* Empty library (no courses): Welcome spans all 12 columns */
+  .sx-home[data-layout='state']:not(:has(> .sx-home-streak)) {
+    grid-template-areas:
+      'w w w w w w w w w w w w'
+      'l l l l l l l l p p p p'
+      'n n n n n n n n n n n n';
+  }
+
+  .sx-home[data-layout] .sx-home-loading-reveal,
+  .sx-home[data-layout] .sx-home-loading {
+    display: contents;
+  }
+
+  .sx-home[data-layout] .sx-home-welcome-tab {
+    grid-area: w;
+  }
+
+  .sx-home[data-layout] .sx-home-streak {
+    grid-area: s;
+  }
+
+  .sx-home[data-layout] .sx-home-island-lead,
+  .sx-home[data-layout] .sx-home-state-block {
+    grid-area: l;
+  }
+
+  .sx-home[data-layout] .sx-stats-island {
+    grid-area: p;
+  }
+
+  .sx-home[data-layout] [data-testid='home-also-in-progress'],
+  .sx-home[data-layout] .sx-home-skeleton-lane-primary {
+    grid-area: a;
+  }
+
+  .sx-home[data-layout] [data-testid='home-not-started'],
+  .sx-home[data-layout] [data-testid='home-try-next'],
+  .sx-home[data-layout] .sx-home-skeleton-lane-secondary {
+    grid-area: n;
+  }
+
+  .sx-home[data-layout] .sx-slot,
+  .sx-home[data-layout] .sx-home-notice {
+    grid-column: 1 / -1;
+  }
+
+  .sx-home[data-layout] .sx-slot:empty {
+    display: none;
+  }
+
+  /* Wide 8-col course lane: 4 cards across with 16px gap */
+  .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-list,
+  .sx-home[data-layout='single'] [data-testid='home-not-started'] .sx-home-card-list,
+  .sx-home[data-layout='single'] [data-testid='home-try-next'] .sx-home-card-list,
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-primary .sx-home-card-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-item:nth-child(n + 5),
+  .sx-home[data-layout='single'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(n + 5),
+  .sx-home[data-layout='single'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(n + 5) {
+    display: none;
+  }
+
+  /* Narrow 4-col Not started / Try next in full layout: up to 3 level compact rows */
+  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-list,
+  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-list,
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-card-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(n + 4),
+  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(n + 4) {
+    display: none;
+  }
+
+  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card,
+  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+    align-content: center;
+  }
+
+  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card .sx-lib-cover,
+  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card .sx-lib-cover {
+    grid-row: 1 / span 2;
+    width: 72px;
+    height: 54px;
+    border-radius: 10px;
+    transform: none;
+  }
+
+  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
+    .sx-course-card-name:last-child {
+    grid-row: 1 / span 2;
+  }
+
+  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
+    .sx-course-card-name {
+    margin: 0;
+    min-height: 0;
+    overflow-wrap: anywhere;
+    align-self: center;
+  }
+
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-card-item {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-skeleton-card-cover {
+    width: 72px;
+    height: 54px;
+    border-radius: 10px;
+  }
+
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-skeleton-card-line {
+    margin-top: 0;
+  }
+
+  /* Your progress tile in 4-col right rail (Section 3.5) */
+  .sx-home[data-layout] .sx-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .sx-home[data-layout] .sx-stats-metrics-col {
     padding-left: 0;
+    padding-top: 20px;
+    border-left: 0;
+    border-top: 1px solid var(--sx-border);
   }
 
-  .sx-home-card-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--sx-space-4);
+  .sx-home[data-layout] .sx-donut-stage {
+    width: 128px;
+    height: 128px;
+    flex-basis: 128px;
+  }
+
+  .sx-home[data-layout] .sx-donut-center-count {
+    font-size: 22px;
+  }
+
+  .sx-home[data-layout] .sx-donut-center-label {
+    font-size: 11px;
+  }
+
+  .sx-home[data-layout] .sx-island-heading {
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 700;
   }
 }
 
 /* --------------------------------------------------------------------------
-   Phone layout (< 640px)
+   Tablet breakpoint (640px to 1023px)
+   -------------------------------------------------------------------------- */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sx-home-card-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .sx-home-streak {
+    min-height: 0;
+  }
+
+  .sx-home-streak-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .sx-home-streak-value {
+    margin-right: auto;
+  }
+
+  .sx-home-streak-num {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .sx-home-streak-detail {
+    order: 2;
+    margin-top: 4px;
+    min-height: 16px;
+    line-height: 16px;
+  }
+
+  .sx-home-streak-week {
+    order: 3;
+    margin-top: 12px;
+    gap: 12px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Phone layout (< 640px) — Section 3.1..3.6 & B15
    -------------------------------------------------------------------------- */
 @media (max-width: 639px) {
   .sx-home,
@@ -664,66 +1325,145 @@
     gap: 16px;
   }
 
+  /* Welcome on phone */
   .sx-home-welcome-tab {
-    gap: 12px;
+    min-height: 0;
   }
 
-  .sx-home-welcome-summary {
-    width: 100%;
-    padding-top: 10px;
-    border-top: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
+  .sx-home-welcome-identity {
+    gap: 16px;
+  }
+
+  .sx-home-welcome-sema-wrap,
+  .sx-home-skeleton-sema {
+    width: 72px;
+    height: 104px;
   }
 
   .sx-home-welcome-title {
-    font-size: 22px;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .sx-home-welcome-summary {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  /* Streak on phone: compact two-row Thick tab */
+  .sx-home-streak {
+    min-height: 0;
+  }
+
+  .sx-home-streak-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sx-home-streak-title {
+    display: none;
+  }
+
+  .sx-home-streak-value {
+    gap: 6px;
+    margin-right: auto;
+  }
+
+  .sx-home-streak-num {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .sx-home-streak-unit {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .sx-home-streak-detail {
+    order: 2;
+    margin-top: 4px;
+    min-height: 16px;
+    line-height: 16px;
+  }
+
+  .sx-home-streak-week {
+    order: 3;
+    margin-top: 12px;
+    gap: 12px;
+  }
+
+  .sx-home-streak-day-mark,
+  .sx-home-streak-skel-sq {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Lead course on phone */
+  .sx-home-island-lead.sx-home-island-lead-pad {
+    padding: 18px;
+  }
+
+  .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active) {
+    transform: scale(0.98);
   }
 
   .sx-home-lead {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--sx-space-3);
+    gap: 14px;
     width: 100%;
-    margin: 0;
     padding: 18px;
   }
 
-  .sx-home-lead-cover-col,
-  .sx-home-skeleton-cover {
-    width: min(100%, 180px);
+  .sx-home-lead-cover-col {
+    flex: 0 0 auto;
+    width: 188px;
     align-self: center;
+  }
+
+  .sx-home-lead-sema {
+    right: -12px;
+    bottom: 0;
   }
 
   .sx-home-lead-body {
     width: 100%;
-    padding-left: 0;
-    gap: var(--sx-space-2);
+    gap: 10px;
   }
 
   .sx-lead-lesson-title {
-    font-size: var(--sx-text-display);
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .sx-lesson-steps {
+    width: 100%;
   }
 
   .sx-lead-filled-word {
     width: 100%;
     height: 48px;
-    margin-top: var(--sx-space-1);
+    margin-top: 4px;
   }
 
   .sx-home-skeleton-lead {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--sx-space-3);
+    gap: 14px;
+  }
+
+  .sx-home-skeleton-cover {
+    flex: 0 0 auto;
+    width: 188px;
+    height: 141px;
+    align-self: center;
   }
 
   .sx-home-skeleton-lead-body {
     width: 100%;
-    padding-left: 0;
   }
 
   .sx-home-skeleton-pill {
@@ -731,31 +1471,29 @@
     height: 48px;
   }
 
+  /* Lanes on phone: edge-to-edge inside Thick tab, mandatory snap, unclipped outlines (B15) */
   .sx-home-see-all {
     min-height: 44px;
   }
 
-  /* Sideways snap rows on phone inside course islands: 2 whole cards + 3rd visibly cut */
   .sx-home-card-list {
     display: flex;
     flex-wrap: nowrap;
-    gap: var(--sx-space-3);
-    margin-inline: -16px;
-    padding-inline: 16px;
+    gap: 12px;
+    margin-inline: -18px;
+    padding-inline: 18px;
+    padding-block: 6px;
     overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: visible;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 18px;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
 
   .sx-home-card-list::-webkit-scrollbar {
     display: none;
-  }
-
-  .sx-home-card-list[data-count='1'],
-  .sx-home-card-list[data-count='2'] {
-    overflow-x: hidden;
   }
 
   .sx-home-card-item {
@@ -771,431 +1509,46 @@
   }
 }
 
-@media (max-width: 480px) {
-  .sx-home-welcome-tab {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .sx-home-welcome-identity {
-    flex: 0 1 auto;
+/* Narrow phone (360px): keep 7-day streak strip comfortable with zero overflow */
+@media (max-width: 379px) {
+  .sx-home-streak-week {
+    gap: 6px;
   }
 }
 
 /* --------------------------------------------------------------------------
-   Reduced motion: instant transitions, tint in place of shrink
+   Reduced motion: 0ms entrance, no animations, no press transforms
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sx-home-loading-reveal,
+  .sx-home-tile-enter,
   .sx-lead-lesson-title.is-rolling-in,
-  .sx-lead-lesson-title-prev {
+  .sx-lead-lesson-title-prev,
+  .sx-lesson-step.is-done,
+  .sx-home-streak-num.is-rolling,
+  .sx-home-streak-day-mark,
+  .sx-home-skeleton-sema,
+  .sx-home-skeleton-bar,
+  .sx-home-skeleton-cover,
+  .sx-home-skeleton-pill,
+  .sx-home-skeleton-heading,
+  .sx-home-skeleton-card-cover,
+  .sx-home-skeleton-card-line,
+  .sx-home-streak-skel-sq {
     animation: none;
   }
 
-  .sx-home-lead,
-  .sx-course-card {
+  .sx-home-island-lead,
+  .sx-home-lead .sx-lib-cover,
+  .sx-lead-filled-word,
+  .sx-course-card .sx-lib-cover,
+  .sx-home-streak-day-mark {
     transition: none;
   }
 
-  .sx-home-lead:not([aria-disabled='true']):active {
+  .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active),
+  .sx-course-card:not([aria-disabled='true']):active .sx-lib-cover,
+  .sx-home-streak-day-btn:hover .sx-home-streak-day-mark,
+  .sx-home-streak-day-btn:active .sx-home-streak-day-mark {
     transform: none;
-    background-color: var(--sx-tint-2);
-  }
-
-  .sx-course-card:not([aria-disabled='true']):active .sx-lib-cover {
-    transform: none;
-    opacity: 0.88;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Dashboard grid (desk). Plan: design/screens/home-dashboard.md in the
-   planning folder. Tiles sit side by side on twelve columns and the
-   arrangement follows the learner's situation through [data-layout].
-   -------------------------------------------------------------------------- */
-@media (min-width: 1024px) {
-  .sx-home[data-layout='full'],
-  .sx-home[data-layout='single'],
-  .sx-home[data-layout='state'] {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-auto-rows: auto;
-    gap: 24px;
-    align-items: stretch;
-  }
-
-  .sx-home[data-layout='full'] {
-    grid-template-areas:
-      'w w w w w w s s p p p p'
-      'l l l l l l l l p p p p'
-      'a a a a a a a a n n n n';
-  }
-
-  .sx-home[data-layout='single'] {
-    grid-template-areas:
-      'w w w w w w s s p p p p'
-      'l l l l l l l l p p p p'
-      'n n n n n n n n p p p p';
-  }
-
-  .sx-home[data-layout='state'] {
-    grid-template-areas:
-      'w w w w w w w w w w s s'
-      'l l l l l l l l p p p p'
-      'n n n n n n n n n n n n';
-  }
-
-  /* A learner with no courses has no streak tile: the welcome takes the row. */
-  .sx-home[data-layout='state']:not(:has(> .sx-home-streak)) {
-    grid-template-areas:
-      'w w w w w w w w w w w w'
-      'l l l l l l l l p p p p'
-      'n n n n n n n n n n n n';
-  }
-
-  .sx-home[data-layout] .sx-home-loading-reveal {
-    display: contents;
-  }
-
-  .sx-home[data-layout] .sx-home-welcome-tab {
-    grid-area: w;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 12px;
-  }
-
-  .sx-home[data-layout] .sx-home-welcome-identity {
-    flex: 0 1 auto;
-  }
-
-  .sx-home[data-layout] .sx-home-welcome-summary {
-    padding-top: 10px;
-    border-top: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
-  }
-  .sx-home[data-layout] .sx-home-island-lead,
-  .sx-home[data-layout] .sx-home-state-block { grid-area: l; }
-  .sx-home[data-layout] .sx-stats-island { grid-area: p; }
-  .sx-home[data-layout] .sx-home-streak { grid-area: s; }
-  .sx-home[data-layout] [data-testid='home-also-in-progress'] { grid-area: a; }
-  .sx-home[data-layout] [data-testid='home-not-started'],
-  .sx-home[data-layout] [data-testid='home-try-next'] { grid-area: n; }
-
-  .sx-home[data-layout] .sx-slot,
-  .sx-home[data-layout] .sx-home-notice {
-    grid-column: 1 / -1;
-  }
-
-  .sx-home[data-layout] .sx-slot:empty {
-    display: none;
-  }
-
-  /* Wide card rows in an eight column tile hold four cards. */
-  .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-list,
-  .sx-home[data-layout='single'] [data-testid='home-not-started'] .sx-home-card-list,
-  .sx-home[data-layout='single'] [data-testid='home-try-next'] .sx-home-card-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--sx-space-4);
-  }
-
-  .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-item:nth-child(n + 5),
-  .sx-home[data-layout='single'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(n + 5),
-  .sx-home[data-layout='single'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(n + 5) {
-    display: none;
-  }
-
-  /* "Up next": the narrow tile lists three courses as small rows. */
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-list,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sx-space-2);
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(n + 4),
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(n + 4) {
-    display: none;
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
-    gap: 2px var(--sx-space-3);
-    align-items: center;
-    align-content: center;
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card > :first-child,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card > :first-child {
-    grid-row: 1 / span 2;
-  }
-
-  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
-    .sx-course-card-name:last-child {
-    grid-row: 1 / span 2;
-  }
-
-  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
-    .sx-course-card-name {
-    min-height: 0;
-    overflow-wrap: anywhere;
-    align-self: center;
-  }
-
-  /* "Your progress" stands tall and narrow beside the lead. */
-  .sx-home[data-layout] .sx-stats-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-
-  .sx-home[data-layout] .sx-stats-metrics-col {
-    padding-left: 0;
-    padding-top: 20px;
-    border-left: 0;
-    border-top: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
-  }
-
-  .sx-home[data-layout] .sx-donut-stage {
-    width: 128px;
-    height: 128px;
-    flex-basis: 128px;
-  }
-}
-
-
-/* Up next covers sit a little crooked, like stickers on a desk. */
-@media (min-width: 1024px) {
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card > :first-child,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card > :first-child {
-    transform: rotate(-3deg);
-    transition: transform 180ms ease;
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(even) .sx-course-card > :first-child,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(even) .sx-course-card > :first-child {
-    transform: rotate(2.5deg);
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card:hover > :first-child,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card:hover > :first-child {
-    transform: rotate(0deg) scale(1.04);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Greeting: larger and bolder.
-   -------------------------------------------------------------------------- */
-.sx-home-welcome-title {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  overflow: visible;
-  white-space: normal;
-}
-
-@media (max-width: 639px) {
-  .sx-home-welcome-title {
-    font-size: 26px;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Lesson steps under the lead title.
-   -------------------------------------------------------------------------- */
-.sx-lesson-steps {
-  display: flex;
-  gap: 4px;
-  width: min(100%, 320px);
-  height: 8px;
-  margin: 4px 0 6px;
-}
-
-.sx-lesson-step {
-  flex: 1 1 0;
-  border-radius: 4px;
-  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
-  transform-origin: left center;
-}
-
-.sx-lesson-step.is-done {
-  background-color: var(--step-ink);
-  animation: sx-step-in 420ms var(--sx-ease-out) both;
-  animation-delay: calc(var(--i) * 45ms);
-}
-
-.sx-lesson-step.is-next {
-  background-image: linear-gradient(
-    90deg,
-    var(--step-ink) 0 50%,
-    color-mix(in srgb, var(--step-ink) 16%, transparent) 50% 100%
-  );
-}
-
-.sx-lesson-steps.is-bar {
-  display: block;
-  overflow: hidden;
-  border-radius: 4px;
-  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
-}
-
-.sx-lesson-step-fill {
-  display: block;
-  height: 100%;
-  background-color: var(--step-ink);
-  transform-origin: left center;
-}
-
-@keyframes sx-step-in {
-  from {
-    transform: scaleX(0.2);
-    opacity: 0;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Streak tile.
-   -------------------------------------------------------------------------- */
-.sx-home-streak {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 16px;
-}
-
-.sx-home-streak-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sx-home-streak-flame {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  color: var(--sx-ink-subtle);
-  background-color: var(--sx-tint-2);
-}
-
-.sx-home-streak[data-lit] .sx-home-streak-flame {
-  color: var(--sx-cov-orange-ln);
-  background-color: color-mix(in srgb, var(--sx-cov-orange-ln) 14%, transparent);
-}
-
-.sx-home-streak-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-streak-value {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  margin: 2px 0 0;
-}
-
-.sx-home-streak-num {
-  font-size: 44px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--sx-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-home-streak-unit {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-streak-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-home-streak-week li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.sx-home-streak-day-mark {
-  width: 100%;
-  max-width: 18px;
-  aspect-ratio: 1;
-  border-radius: 6px;
-  background-color: var(--sx-tint-2);
-}
-
-.sx-home-streak-week li.is-active .sx-home-streak-day-mark {
-  background-color: var(--sx-cov-orange-ln);
-}
-
-.sx-home-streak-week li[data-today] .sx-home-streak-day-mark {
-  outline: 1.5px solid color-mix(in srgb, var(--sx-ink) 55%, transparent);
-  outline-offset: 1.5px;
-}
-
-.sx-home-streak-day-letter {
-  font-size: 10px;
-  line-height: 1;
-  color: var(--sx-ink-subtle);
-}
-
-.sx-home-streak-week li[data-today] .sx-home-streak-day-letter {
-  color: var(--sx-ink);
-  font-weight: 700;
-}
-
-.sx-home-streak-best {
-  margin: 0;
-  font-size: 12px;
-  color: var(--sx-ink-subtle);
-}
-
-/* Phones and tablets: one slim row so Continue stays in view. */
-@media (max-width: 1023px) {
-  .sx-home-streak {
-    display: grid;
-    grid-template-columns: auto auto 1fr;
-    align-items: center;
-    column-gap: 10px;
-    padding: 10px 14px;
-  }
-
-  .sx-home-streak-head .sx-home-streak-title,
-  .sx-home-streak-best {
-    display: none;
-  }
-
-  .sx-home-streak-value {
-    margin: 0;
-  }
-
-  .sx-home-streak-num {
-    font-size: 22px;
-  }
-
-  .sx-home-streak-week {
-    justify-self: end;
-    width: min(100%, 168px);
-    margin: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-lesson-step.is-done {
-    animation: none;
   }
 }
