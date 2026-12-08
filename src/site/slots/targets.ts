@@ -61,6 +61,7 @@ export interface OtherScreenTargetModels {
   'welcome.end@1': Record<string, never>
   'search.results.end@1': { query: string }
   'ui.sheet@1': { open: boolean; title: string; isPhone: boolean }
+  'ui.dialog@1': { open: boolean; title: string }
 }
 
 export interface UiTargetModels {
@@ -141,6 +142,7 @@ const TARGET_DEFS = {
   'ui.island@1': { screen: 'ui', kind: 'part', label: 'Thick tab (Island)', allowTokens: true },
   'ui.count-mark@1': { screen: 'ui', kind: 'part', label: 'Count mark', allowTokens: true },
   'ui.sheet@1': { screen: 'ui', kind: 'part', label: 'Bottom sheet', allowTokens: true },
+  'ui.dialog@1': { screen: 'ui', kind: 'part', label: 'Confirm dialog', allowTokens: true },
   'ui.planet@1': { screen: 'ui', kind: 'part', label: 'Category planet sphere', allowTokens: true },
 } as const satisfies Record<TargetId, TargetMeta>
 

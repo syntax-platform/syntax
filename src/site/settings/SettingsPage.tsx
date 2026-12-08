@@ -5,7 +5,7 @@ import { logInfo } from '../log'
 import { Slot } from '../slots/Part'
 import type { ColorModePreference } from '../theme/colorMode'
 import { SettingsSema } from './SettingsSema'
-import { ConfirmDialog } from './SettingsStates'
+import { ConfirmDialog } from '../ui/dialog'
 import {
   DEFAULT_LOGO_TARGET,
   isAtDefaultSettings,

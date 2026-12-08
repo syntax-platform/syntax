@@ -17,7 +17,8 @@ import {
   repairExtensionRecord,
   type ExtensionItemView,
 } from './extensionsData'
-import { ConfirmDialog, SettingsStateBlock } from './SettingsStates'
+import { ConfirmDialog } from '../ui/dialog'
+import { SettingsStateBlock } from './SettingsStates'
 import { formatCountWithUnit } from './settingsModel'
 import './settings.css'
 
@@ -166,24 +167,34 @@ export function ExtensionsPage({
           </div>
 
           <div className="sx-item-text">
-            {item.kind === 'course' ? (
-              <a
-                href={`#/course/${encodeURIComponent(item.id)}`}
-                className="sx-item-title-link"
-                title={item.name}
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate(`/course/${encodeURIComponent(item.id)}`)
-                }}
-              >
-                {item.name}
-              </a>
-            ) : (
-              <span className="sx-item-title" title={item.name}>
-                {item.name}
-              </span>
-            )}
+            <div className="sx-item-title-line">
+              {item.kind === 'course' ? (
+                <a
+                  href={`#/course/${encodeURIComponent(item.id)}`}
+                  className="sx-item-title-link"
+                  title={item.name}
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    onNavigate(`/course/${encodeURIComponent(item.id)}`)
+                  }}
+                >
+                  {item.name}
+                </a>
+              ) : (
+                <span className="sx-item-title" title={item.name}>
+                  {item.name}
+                </span>
+              )}
+              {!isEnabled && !isBroken && (
+                <span
+                  className="sx-ext-off-label"
+                  data-testid={`extension-off-label-${item.id}`}
+                >
+                  Off
+                </span>
+              )}
+            </div>
             <p className={`sx-item-meta${isBroken ? ' is-broken' : ''}`}>{quietLine}</p>
           </div>
         </div>
