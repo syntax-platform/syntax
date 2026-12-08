@@ -445,7 +445,9 @@ export function ProfilePage({
     },
   ] as const
 
-  const avatarSize = isPhone ? 120 : 144
+  // On phones the rings shrink to fit the tab, so the avatar shrinks with them
+  // (about the desk proportion) instead of filling the inner ring.
+  const avatarMax = isPhone ? 120 : 144
   // The orbit is the hero. The two top tabs cut one elliptical notch around
   // it (owner, 2026-12-08): the notch follows the tilted ring ellipse and
   // leaves room for half of the largest planet riding the outer ring.
@@ -457,10 +459,11 @@ export function ProfilePage({
     heroWidth,
     isPhone,
     twoCol: isDesktopTwoCol,
-    avatarSize,
+    avatarSize: isPhone ? 96 : avatarMax,
     planetMax,
     clearance: ringsClearance,
   })
+  const avatarSize = isPhone ? Math.max(96, Math.min(avatarMax, Math.round(ringsSize * 0.38))) : avatarMax
   const orbit = useMemo(
     () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
     [ringsSize, planetMax, ringsClearance],
