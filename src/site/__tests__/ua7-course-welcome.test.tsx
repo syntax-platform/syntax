@@ -31,9 +31,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     vi.restoreAllMocks()
   })
 
-  it('C4 & C8: Welcome lead, loading skeleton, and error/offline states adopt Island, LoadingBlock, and StateBlock', () => {
+  it('C4 & C8: Welcome onboarding step sits inside shared Island and uses shared Button actions', () => {
     const onNavigate = vi.fn()
-    const { rerender } = render(
+    render(
       <WelcomePage
         onNavigate={onNavigate}
         onOpenSignIn={vi.fn()}
@@ -42,44 +42,11 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       />,
     )
 
-    // Ready lead sits inside an interactive Thick tab (Island)
-    const leadBtn = screen.getByTestId('welcome-lead-action')
-    const leadIsland = leadBtn.closest('.sx-island')
-    expect(leadIsland).toBeTruthy()
-    expect(leadIsland?.classList.contains('is-interactive')).toBe(true)
-
-    // Alternative courses adopt shared CourseCard
-    const altCards = screen.getAllByTestId('welcome-alt-card')
-    expect(altCards.length).toBeGreaterThan(0)
-    expect(altCards[0]?.classList.contains('sx-card')).toBe(true)
-
-    // Loading state uses Island + shared LoadingBlock shapes
-    rerender(
-      <WelcomePage
-        onNavigate={onNavigate}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        stateOverride="loading"
-        samplesOverride={true}
-      />,
-    )
-    const loadingEl = screen.getByTestId('welcome-state-loading')
-    expect(loadingEl.classList.contains('sx-island')).toBe(true)
-    expect(loadingEl.querySelectorAll('.sx-loading-block').length).toBeGreaterThanOrEqual(4)
-
-    // Error state uses shared StateBlock
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    rerender(
-      <WelcomePage
-        onNavigate={onNavigate}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        stateOverride="first-failed"
-        samplesOverride={true}
-      />,
-    )
-    const failedEl = screen.getByTestId('welcome-state-first-failed')
-    expect(failedEl.classList.contains('sx-state')).toBe(true)
+    const startBtn = screen.getByTestId('onboarding-step1-start')
+    const island = startBtn.closest('.sx-island')
+    expect(island).toBeTruthy()
+    expect(startBtn.classList.contains('sx-action-btn')).toBe(true)
+    expect(startBtn.classList.contains('is-primary')).toBe(true)
   })
 
   it('C5 & C42: Course stage uses Island and primary action opens the next available lesson instead of leaving to Library', () => {

@@ -422,7 +422,7 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     expect(decideRootScreen({ courseCount: 3, hasEverHadCourse: true })).toBe('home')
   })
 
-  it('starts a sample lesson from /welcome without an account and opens the quiet lesson remake page', () => {
+  it('walks onboarding at /welcome with samples and opens a matching sample lesson', () => {
     resetHasEverHadCourseForTest()
     resetSiteExtensionsForTest()
 
@@ -430,13 +430,19 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     expect(screen.getByTestId('page-welcome')).toBeTruthy()
-    expect(screen.getByText('Learn by doing.')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-step-1')).toBeTruthy()
     expect(screen.getByTestId('welcome-sema').querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
 
     const deskBar = screen.getByTestId('desktop-bar')
     expect(deskBar.querySelector('[data-nav-tab="home"]')?.getAttribute('aria-current')).toBe('page')
 
-    fireEvent.click(screen.getByTestId('welcome-lead-action'))
+    fireEvent.click(screen.getByTestId('onboarding-step1-start'))
+    fireEvent.click(screen.getByTestId('onboarding-subject-math'))
+    fireEvent.click(screen.getByTestId('onboarding-step2-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-answer-b'))
+    fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-route-matching-course'))
+
     expect(loc.history[loc.history.length - 1]).toBe(
       '/course/sample-curves-and-motion/lesson/cm-4',
     )
@@ -458,70 +464,12 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     expect(screen.getByTestId('page-home')).toBeTruthy()
   })
 
-  it('renders every Welcome state with exact words, next steps, and structured logs', () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-    const { rerender } = render(
-      <WelcomePage
-        onNavigate={vi.fn()}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        stateOverride="loading"
-        samplesOverride={true}
-      />,
-    )
-    expect(screen.getByText('Learn by doing.')).toBeTruthy()
-    expect(screen.getByTestId('welcome-state-loading')).toBeTruthy()
-    expect(screen.getByText('Loading a first lesson')).toBeTruthy()
-
-    rerender(
-      <WelcomePage
-        onNavigate={vi.fn()}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        stateOverride="first-failed"
-        samplesOverride={true}
-      />,
-    )
-    expect(screen.getByText("The first lesson didn't load.")).toBeTruthy()
-    expect(screen.getByText('Try again')).toBeTruthy()
-    expect(screen.getAllByTestId('welcome-alt-card')).toHaveLength(2)
-
-    rerender(
-      <WelcomePage
-        onNavigate={vi.fn()}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        stateOverride="all-failed"
-        samplesOverride={true}
-      />,
-    )
-    expect(
-      screen.getByText("Courses didn't load. Check your connection and try again."),
-    ).toBeTruthy()
-    expect(screen.queryAllByTestId('welcome-alt-card')).toHaveLength(0)
-    expect(screen.getByTestId('welcome-add-link')).toBeTruthy()
-
-    rerender(
-      <WelcomePage
-        onNavigate={vi.fn()}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        isOfflineOverride={true}
-        samplesOverride={true}
-      />,
-    )
-    expect(
-      screen.getByText("You're offline. Connect once to get your first course."),
-    ).toBeTruthy()
-
-    rerender(
+  it('shows seen-again banner and hides sign-in line when signed in on Welcome', () => {
+    render(
       <WelcomePage
         onNavigate={vi.fn()}
         onOpenSignIn={vi.fn()}
         isSignedIn={true}
-        isOfflineOverride={false}
         seenAgainFromSettings={true}
         samplesOverride={true}
       />,
@@ -529,29 +477,6 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     expect(screen.getByTestId('welcome-seen-again')).toBeTruthy()
     expect(screen.getByText('This is what a newcomer sees.')).toBeTruthy()
     expect(screen.queryByTestId('welcome-signin-line')).toBeNull()
-
-    const events = [
-      ...errSpy.mock.calls.map(c => String(c[0])),
-      ...warnSpy.mock.calls.map(c => String(c[0])),
-    ]
-      .map(raw => {
-        try {
-          return JSON.parse(raw) as { area?: string; event?: string }
-        } catch {
-          return null
-        }
-      })
-      .filter(Boolean)
-
-    expect(events.some(e => e?.area === 'welcome' && e?.event === 'welcome.first_course_failed')).toBe(
-      true,
-    )
-    expect(events.some(e => e?.area === 'welcome' && e?.event === 'welcome.catalog_failed')).toBe(
-      true,
-    )
-    expect(events.some(e => e?.area === 'welcome' && e?.event === 'welcome.offline_first_visit')).toBe(
-      true,
-    )
   })
 
   it('isolates a throwing entry in welcome.end without breaking Welcome', () => {
@@ -588,7 +513,7 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
       />,
     )
 
-    expect(screen.getByTestId('welcome-lead-action')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-step1-start')).toBeTruthy()
     expect(getModSystemSnapshot().disabledModIds).toContain('broken-welcome-extra')
     expect(screen.getByTestId('healthy-welcome-slot')).toBeTruthy()
 

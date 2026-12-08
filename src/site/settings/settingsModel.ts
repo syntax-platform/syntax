@@ -6,6 +6,11 @@ import {
   type SemaShapeName,
   type SemaTailName,
 } from '../sema/bloub'
+import {
+  DEFAULT_ONBOARDING_STATE,
+  normalizeOnboardingState,
+  type OnboardingState,
+} from '../onboarding/onboardingModel'
 import type { ColorModePreference } from '../theme/colorMode'
 
 export type LogoClickTarget = 'home' | 'library'
@@ -16,6 +21,7 @@ export interface SitePrefs {
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
+  onboarding: OnboardingState
 }
 
 export const PREFS_STORAGE_KEY = 'syntax.site.prefs.v1'
@@ -35,6 +41,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
+  onboarding: { ...DEFAULT_ONBOARDING_STATE },
 }
 
 const VALID_SHAPES = new Set<string>(SEMA_SHAPES.map(item => item.id))
@@ -63,30 +70,34 @@ function normalizePrefs(raw: unknown): SitePrefs {
       ? (rec.semaExpression as SemaExpressionName)
       : DEFAULT_SEMA_EXPRESSION
 
+  const onboarding = normalizeOnboardingState(rec.onboarding)
+
   return {
     logoClickTarget,
     showSema,
     semaShape,
     semaTail,
     semaExpression,
+    onboarding,
   }
 }
 
 export function loadSitePrefs(): SitePrefs {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY)
-    if (!raw) return { ...DEFAULT_SITE_PREFS }
+    if (!raw) return { ...DEFAULT_SITE_PREFS, onboarding: { ...DEFAULT_ONBOARDING_STATE } }
     return normalizePrefs(JSON.parse(raw))
   } catch {
-    return { ...DEFAULT_SITE_PREFS }
+    return { ...DEFAULT_SITE_PREFS, onboarding: { ...DEFAULT_ONBOARDING_STATE } }
   }
 }
 
-export function saveSitePrefs(prefs: SitePrefs): void {
+export function saveSitePrefs(prefs: SitePrefs): boolean {
   try {
     localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    return true
   } catch {
-    // Ignore storage quota errors.
+    return false
   }
 }
 
