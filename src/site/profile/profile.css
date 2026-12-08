@@ -19,15 +19,21 @@
 }
 
 /* --------------------------------------------------------------------------
-   Hero Section: Identity at top + 3D Orbit Stage bridging into the split tabs
+   Hero: a Thick tab (name, account actions) with a half-circle cutout on its
+   bottom edge, the orbit centred in the gap below it, and the tabs below
+   cutting the other half. Together the cutouts make one round hole.
    -------------------------------------------------------------------------- */
-.sx-profile-hero-stage {
+.sx-profile-hero-tab {
   position: relative;
+  z-index: 1;
+}
+
+.sx-profile-hero-tab .sx-notched-island-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
-  padding-top: 8px;
+  gap: 16px;
+  padding-bottom: var(--sx-hero-notch-room, 240px);
 }
 
 .sx-profile-hero-identity {
@@ -36,10 +42,7 @@
   align-items: center;
   text-align: center;
   min-width: 0;
-  /* 24px from Sign in to the top of the orbit (16px on phone). */
-  margin-bottom: 24px;
-  position: relative;
-  z-index: 4;
+  max-width: 100%;
 }
 
 .sx-profile-hero-identity h1 {
@@ -67,12 +70,48 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 14px;
+}
+
+/* Desk: name on the left, actions on the right, both beside the hole. */
+@media (min-width: 1024px) {
+  .sx-profile-hero-tab[data-layout='split'] {
+    min-height: var(--sx-hero-tab-min, 260px);
+  }
+
+  .sx-profile-hero-tab[data-layout='split'] .sx-notched-island-body {
+    flex-direction: row;
+    align-items: center;
+    min-height: calc(var(--sx-hero-tab-min, 260px) - 48px);
+    justify-content: space-between;
+    padding-bottom: 0;
+  }
+
+  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-identity {
+    align-items: flex-start;
+    text-align: left;
+    max-width: var(--sx-hero-col-max, 300px);
+  }
+
+  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-actions {
+    justify-content: flex-end;
+    max-width: var(--sx-hero-col-max, 300px);
+  }
+}
+
+/* The gap between the top tab and the tabs below; the orbit is centred in it
+   and overflows both ways into the hole. */
+.sx-profile-orbit-seam {
+  position: relative;
+  z-index: 3;
+  height: var(--sx-seam, 24px);
+  pointer-events: none;
 }
 
 .sx-profile-hero-orbit-wrap {
-  position: relative;
-  z-index: 3;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,11 +183,6 @@
   transition:
     opacity var(--sx-dur-base) var(--sx-ease-out),
     filter var(--sx-dur-base) var(--sx-ease-out);
-}
-
-.sx-orbit-planet-anchor[data-depth='back'] .sx-orbit-planet-btn:not(.is-highlighted):not(.is-dimmed) {
-  opacity: 0.76;
-  filter: brightness(0.88);
 }
 
 .sx-orbit-planet-btn .sx-planet {
@@ -230,21 +264,41 @@
 }
 
 .sx-profile-avatar-sema {
+  /* A smooth round portrait: Sema's pixel face is clipped by an anti-aliased
+     circle and the ring is drawn on top, so no pixel step shows at the edge. */
+  position: relative;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 2px solid var(--sx-tab-line);
+  overflow: hidden;
+  /* clip-path as well: Sema's canvas is its own compositor layer, and a
+     rounded overflow alone did not clip it in every engine. */
+  clip-path: circle(50% at 50% 50%);
+  isolation: isolate;
   background-color: var(--sx-tint-1);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: visible;
-  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-avatar-sema > * {
+  flex: none;
+}
+
+.sx-profile-avatar-sema::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--sx-tab-line);
+  pointer-events: none;
+  transition: box-shadow var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
-  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema {
-    border-color: var(--sx-ink-subtle);
+  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema::after {
+    box-shadow: inset 0 0 0 2px var(--sx-ink-subtle);
   }
 }
 
@@ -259,7 +313,6 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  margin-top: calc(var(--sx-orbit-half, 180px) * -1);
 }
 
 .sx-profile-top-tabs > .sx-notched-island {
@@ -290,21 +343,41 @@
     align-items: stretch;
   }
 
-  /* The header sits beside the elliptical notch; its height runs down to
-     the first depth where the content below has its full width clear of
-     the notch (both computed from the orbit in ProfilePage). */
-  .sx-profile-split-left .sx-island-header,
-  .sx-profile-split-right .sx-island-header {
-    align-items: flex-start;
-    min-height: var(--sx-split-head-min, 36px);
+  /* Blocks step in beside the round hole (useHoleIndent). Beside the hole
+     the donut stands alone and its legend runs underneath, each indented
+     at its own depth. */
+  .sx-profile-split-left .sx-donut-wrap {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .sx-profile-split-left .sx-island-header {
-    padding-right: var(--sx-split-head-pad, 0px);
+  .sx-profile-split-left .sx-donut-stage {
+    align-self: flex-start;
   }
 
-  .sx-profile-split-right .sx-island-header {
-    padding-left: var(--sx-split-head-pad, 0px);
+  .sx-profile-split-left .sx-donut-legend {
+    flex: none;
+  }
+}
+
+/* The two smaller charts share a row on desk; stacked below 1024px. */
+.sx-profile-chart-pair {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.sx-profile-chart-pair > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .sx-profile-chart-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
   }
 }
 
@@ -627,10 +700,6 @@
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
-  .sx-profile-hero-identity {
-    margin-bottom: 16px;
-  }
-
   .sx-profile-progress-island .sx-donut-wrap {
     gap: 14px;
   }
@@ -688,5 +757,57 @@
   .sx-profile-lane-item.is-off .sx-profile-tool-cover,
   .sx-profile-tool-cover {
     transition: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Layout audit fixes (U2e)
+   -------------------------------------------------------------------------- */
+
+/* Stacked: the first tab's heading keeps a clear band below the hole. */
+.sx-profile-progress-island[data-notch-align='center'] .sx-notched-island-body {
+  padding-top: calc(var(--sx-notch-depth, 70px) + 8px);
+}
+
+/* Courses header on narrow screens: the count stays beside the title and
+   the action drops to its own line instead of squeezing the title. */
+@media (max-width: 639px) {
+  .sx-profile-section .sx-island-header {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .sx-profile-section .sx-island-heading-row {
+    flex-wrap: nowrap;
+  }
+
+  .sx-profile-section .sx-island-header-action {
+    margin-inline-start: -6px;
+  }
+}
+
+/* The course filter scrolls sideways on narrow tabs and fades at the edge,
+   so a cut-off chip reads as "more this way", not as broken. */
+.sx-profile-activity-island .sx-activity-course-filter {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.sx-profile-activity-island .sx-activity-course-filter::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .sx-profile-activity-island .sx-activity-course-filter {
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+  }
+}
+
+/* Wide stacked tabs (tablet): keep the legend's names and percentages together. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sx-profile-progress-island .sx-donut-legend {
+    max-inline-size: 360px;
   }
 }

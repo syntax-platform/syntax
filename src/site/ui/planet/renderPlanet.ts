@@ -1,4 +1,4 @@
-import { Art, BOUNCE, RIMTONE, SPEC, addOutline, clamp, cleanup, rimBand, tone, toneColor, type V3 } from './pixelShade'
+import { Art, RIMTONE, SPEC, addOutline, clamp, cleanup, rimBand, toneColor, type V3 } from './pixelShade'
 import type { PlanetShadePalette } from './palette'
 import { stampInitials } from './pixelFont'
 
@@ -25,7 +25,7 @@ export interface PlanetRenderMetrics {
 export function resolvePlanetMetrics(size: number, ring: boolean): PlanetRenderMetrics {
   const artPx = size <= 28 ? 1 : 2
   const baseGrid = Math.max(16, Math.round(size / artPx))
-  let gridW = ring ? Math.ceil(baseGrid * 1.56) : baseGrid
+  let gridW = ring ? Math.ceil(baseGrid * RING_GRID_WIDTH) : baseGrid
   if (ring && (gridW - baseGrid) % 2 !== 0) {
     gridW += 1
   }
@@ -42,7 +42,14 @@ export function resolvePlanetMetrics(size: number, ring: boolean): PlanetRenderM
   }
 }
 
+/** A ringed planet's grid is this many sphere grids wide, enough for the ring's outer edge. */
+const RING_GRID_WIDTH = 1.84
+/** Ring inner and outer radius, in sphere radii. */
+export const PLANET_RING_IN = 1.28
+export const PLANET_RING_OUT = 1.78
+
 export interface PlanetRenderOptions {
+  /** Initials to stamp; empty or omitted draws a clean sphere. */
   initials: string
   palette: PlanetShadePalette
   metrics: PlanetRenderMetrics
@@ -56,7 +63,6 @@ export interface PlanetRenderOptions {
 const AXIAL_TILT = -0.26
 const COS_TILT = Math.cos(AXIAL_TILT)
 const SIN_TILT = Math.sin(AXIAL_TILT)
-const RING_PITCH_SIN = Math.sin(0.36)
 const ROTATION_SPEED_RAD_PER_SEC = 0.62
 const TAU = Math.PI * 2
 
@@ -198,11 +204,15 @@ function getSphereGeometry(W: number, H: number, r: number): SphereGeometryCache
 }
 
 /**
- * Render one frame of a pixel-art Planet into an Art buffer.
- * Reuses Sema's shading pipeline (tone, rimBand, toneColor, cleanup, addOutline).
+ * Render one frame of a pixel-art Planet into an Art buffer: a lit sphere
+ * with a clear day side and night side (a terminator), limb darkening, a
+ * rim light on the night edge, a small specular highlight, and a surface map
+ * (bands, craters or continents) that turns with the spin. A ringed planet
+ * gets one whole 3D ring that tilts and turns, with the sphere hiding the
+ * ring behind it and the ring crossing in front of it.
  */
 export function renderPlanetArt(opts: PlanetRenderOptions): Art {
-  const { initials, palette, metrics, phaseSec, seed, highlighted, ring, dark } = opts
+  const { initials, palette, metrics, phaseSec, seed, ring, dark } = opts
   const { gridW: W, gridH: H, radius: r } = metrics
   const cx = W / 2
   const cy = H / 2
@@ -224,107 +234,171 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
   cleanup(tones, W, H, 3)
   rimBand(tones, W, H)
 
-  // Highlighted state strengthens the rim crescent by lifting adjacent shadowed edge pixels.
-  if (highlighted) {
-    const boost: number[] = []
-    for (let y = 1; y < H - 1; y += 1) {
-      for (let x = 1; x < W - 1; x += 1) {
-        const idx = y * W + x
-        if (tones[idx]! >= 0 && tones[idx]! <= 3) {
-          if (
-            tones[idx + 1] === RIMTONE ||
-            tones[idx - W] === RIMTONE
-          ) {
-            boost.push(idx)
-          }
-        }
-      }
-    }
-    for (const idx of boost) {
-      tones[idx] = RIMTONE
-    }
-  }
-
   const art = new Art(W, H)
+  const ringCells = ring ? planetRingCells(W, H, cx, cy, r, phaseSec, seed) : null
 
-  // Back half of the planetary ring (behind the sphere).
-  if (ring) {
-    paintRingHalf(art, tones, W, H, cx, cy, r, palette, false)
-  }
+  // The ring behind the sphere.
+  if (ringCells) paintRing(art, ringCells, tones, palette, false)
 
-  // Paint shaded sphere pixels.
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
       const t = tones[y * W + x]!
-      if (t >= 0) {
-        art.set(x, y, toneColor(palette, t))
-      }
+      if (t >= 0) art.set(x, y, toneColor(palette, t))
     }
   }
 
   // Selective-color 1-art-pixel outline using Sema's shared helper.
   addOutline(art, tones, W, H, palette.ramp, 1, dark ? 0 : 0)
 
-  // Front half of the planetary ring (crosses in front of the lower hemisphere).
-  if (ring) {
-    paintRingHalf(art, tones, W, H, cx, cy, r, palette, true)
-  }
+  // The ring in front of the sphere.
+  if (ringCells) paintRing(art, ringCells, tones, palette, true)
 
-  // Crisp pixel initials centered on the sphere (drawn on top, never turning with the surface).
-  const useLargeFont = r >= 11
-  stampInitials(art, initials, cx, cy, useLargeFont, palette.letter, palette.letterShadow)
+  if (initials) {
+    const useLargeFont = r >= 11
+    stampInitials(art, initials, cx, cy, useLargeFont, palette.letter, palette.letterShadow)
+  }
 
   return art
 }
 
+/** Key light from the upper left and a little in front, so a third of the disc is in shadow. */
+const PLANET_KEY: V3 = (() => {
+  const v: V3 = [-0.66, -0.5, 0.56]
+  const l = Math.hypot(v[0], v[1], v[2])
+  return [v[0] / l, v[1] / l, v[2] / l]
+})()
+const PLANET_HALF: V3 = (() => {
+  const v: V3 = [PLANET_KEY[0], PLANET_KEY[1], PLANET_KEY[2] + 1]
+  const l = Math.hypot(v[0], v[1], v[2])
+  return [v[0] / l, v[1] / l, v[2] / l]
+})()
+
 /**
- * Light the sphere, then move each pixel a whole ramp step lighter or darker
- * by its surface feature (band, crater, continent). Small ao shifts alone sat
- * inside one broad tone, so the surface and its spin barely showed; whole
- * steps make every band read and visibly travel across the planet.
+ * Tone for one sphere pixel: Lambert light in five day steps and a night
+ * step, a one-step darkening toward the limb, a small specular highlight,
+ * then the surface feature moves the pixel one whole step lighter or darker
+ * (only darker on the night side, so the terminator stays clean).
  */
-function surfaceTone(n: V3, ao: number): number {
-  const base = tone(n, 0, true, true)
-  if (base === SPEC || base === RIMTONE || base === BOUNCE) {
-    // Keep the shine and rim, except where a dark feature passes under them.
-    return ao >= 0.2 && base === SPEC ? 4 : base
-  }
-  const band = ao <= 0.03 ? 1 : ao >= 0.2 ? -1 : 0
-  // The night side only darkens; lifting it would flatten the terminator.
-  const step = base <= 1 ? Math.min(0, band) : band
+export function surfaceTone(n: V3, ao: number): number {
+  const d = n[0] * PLANET_KEY[0] + n[1] * PLANET_KEY[1] + n[2] * PLANET_KEY[2]
+  const shine = n[0] * PLANET_HALF[0] + n[1] * PLANET_HALF[1] + n[2] * PLANET_HALF[2]
+  const feature = ao <= 0.03 ? 1 : ao >= 0.2 ? -1 : 0
+  if (shine > 0.975 && feature >= 0) return SPEC
+  let base: number
+  if (d < -0.06) base = 0
+  else if (d < 0.14) base = 1
+  else if (d < 0.36) base = 2
+  else if (d < 0.6) base = 3
+  else if (d < 0.82) base = 4
+  else base = 5
+  // Limb darkening: the edge of the day side turns away from the viewer.
+  if (base >= 2 && n[2] < 0.3) base -= 1
+  const step = base <= 1 ? Math.min(0, feature) : feature
   return clamp(base + step, 0, 5)
 }
 
-function paintRingHalf(
-  art: Art,
-  tones: Int16Array,
+/** One ring cell: 1 = lit band, 2 = second band, 3 = in the planet's shadow; z > 0 is toward the viewer. */
+interface PlanetRingCells {
+  kind: Uint8Array
+  z: Float32Array
+}
+
+/**
+ * The planet's own ring as a flat annulus in 3D. Its plane tilts and turns
+ * slowly (elevation and roll both drift with time, a quarter turn apart), so
+ * it reads as a ring in space, not a sticker. Each pixel is tested at four
+ * sub-points against the true annulus, so even the thinnest stretch of the
+ * ring stays one whole line with no breaks, and every cell gets one colour.
+ */
+function planetRingCells(
   W: number,
   H: number,
   cx: number,
   cy: number,
   r: number,
+  phaseSec: number,
+  seed: number,
+): PlanetRingCells {
+  const kind = new Uint8Array(W * H)
+  const z = new Float32Array(W * H)
+  const t = phaseSec + (Math.abs(seed) % 97)
+  // Elevation of the view above the ring plane (0.32..0.58 rad) and roll of the ring on screen.
+  const elev = 0.45 + 0.13 * Math.sin((t / 11) * TAU)
+  const roll = AXIAL_TILT + 0.2 * Math.cos((t / 11) * TAU)
+  // Ring plane normal: start pointing up the screen (edge-on), tip toward the viewer by elev, roll on screen.
+  const ny0 = -Math.cos(elev)
+  const nz = Math.sin(elev)
+  const nx = -ny0 * Math.sin(roll)
+  const ny = ny0 * Math.cos(roll)
+  const rIn = r * PLANET_RING_IN
+  const rOut = r * PLANET_RING_OUT
+  const rMid = r * (PLANET_RING_IN + (PLANET_RING_OUT - PLANET_RING_IN) * 0.55)
+  const sub = [0.25, 0.75]
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < W; x += 1) {
+      let hit = 0
+      let hitZ = 0
+      let outer = 0
+      let shadow = 0
+      for (const oy of sub) {
+        for (const ox of sub) {
+          const dx = x + ox - cx
+          const dy = y + oy - cy
+          // Where the view ray through (dx, dy) meets the ring plane.
+          const pz = -(nx * dx + ny * dy) / nz
+          const d = Math.hypot(dx, dy, pz)
+          if (d < rIn || d > rOut) continue
+          hit += 1
+          hitZ += pz
+          if (d > rMid) outer += 1
+          // In the planet's shadow: behind the sphere along the key light.
+          const along = dx * PLANET_KEY[0] + dy * PLANET_KEY[1] + pz * PLANET_KEY[2]
+          if (along < 0) {
+            const px = dx - along * PLANET_KEY[0]
+            const py = dy - along * PLANET_KEY[1]
+            const pzz = pz - along * PLANET_KEY[2]
+            if (px * px + py * py + pzz * pzz < r * r) shadow += 1
+          }
+        }
+      }
+      if (hit === 0) continue
+      const k = y * W + x
+      kind[k] = shadow * 2 >= hit ? 3 : outer * 2 > hit ? 2 : 1
+      z[k] = hitZ / hit
+    }
+  }
+  return { kind, z }
+}
+
+function paintRing(
+  art: Art,
+  cells: PlanetRingCells,
+  tones: Int16Array,
   palette: PlanetShadePalette,
   front: boolean,
 ): void {
-  const rIn = r * 1.16
-  const rOut = r * 1.46
-  for (let y = 0; y < H; y += 1) {
-    for (let x = 0; x < W; x += 1) {
-      const dx = x + 0.5 - cx
-      const dy = y + 0.5 - cy
-      const rx = dx * COS_TILT - dy * SIN_TILT
-      const ry = dx * SIN_TILT + dy * COS_TILT
-      const rz = ry / RING_PITCH_SIN
-      const isFront = rz >= 0
-      if (isFront !== front) continue
-
-      const dist = Math.hypot(rx, rz)
-      if (dist < rIn || dist > rOut) continue
-      if (!front && tones[y * W + x]! >= 0) continue
-
-      const litSide = rx < r * 0.25
-      art.set(x, y, litSide ? palette.ringLit : palette.ringDark)
+  const { kind, z } = cells
+  const W = art.w
+  const H = art.h
+  const r = (Math.min(W, H) / 2)
+  for (let k = 0; k < kind.length; k += 1) {
+    const c = kind[k]!
+    if (c === 0) continue
+    const isFront = z[k]! >= 0
+    if (isFront !== front) continue
+    const onSphere = tones[k]! >= 0
+    // Behind the sphere: only where the sphere does not cover it.
+    if (!front && onSphere) continue
+    if (front && onSphere) {
+      // In front of the sphere only where the ring is nearer than the sphere's surface.
+      const x = k % W
+      const y = (k - x) / W
+      const dx = x + 0.5 - W / 2
+      const dy = y + 0.5 - H / 2
+      const sz = Math.sqrt(Math.max(0, r * r - dx * dx - dy * dy))
+      if (z[k]! < sz * 0.2) continue
     }
+    art.set(k % W, Math.floor(k / W), c === 3 ? palette.ringDark : c === 2 ? palette.ramp[3]! : palette.ringLit)
   }
 }
 

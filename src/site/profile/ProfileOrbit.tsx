@@ -20,7 +20,16 @@ import {
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
-import { projectOrbitPoint, RING_PERIODS_SEC, RING_RATIO, ringPose, TAU } from './orbitGeometry'
+import {
+  CAMERA_DISTANCE,
+  type OrbitPoint,
+  projectRingPoint,
+  ringBasis,
+  ringScreenReach,
+  RING_PERIODS_SEC,
+  RING_RATIO,
+  TAU,
+} from './orbitGeometry'
 
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
@@ -129,20 +138,155 @@ function resolveRingColor(host: Element | null): RingInk {
 }
 
 /**
- * Ring alphas: every ring uses the same weight, the front half clearly
- * visible and the back half dim.
+ * Ring alpha at the far side and the near side of the scene. Line weight and
+ * alpha both follow depth, so the near half of a ring reads thick and bright
+ * and the far half thin and dim, while two points at the same depth always
+ * get the same weight.
  */
-const RING_ALPHA = {
-  light: { back: 0.14, front: 0.34 },
-  dark: { back: 0.16, front: 0.4 },
+export const RING_ALPHA = {
+  light: { far: 0.1, near: 0.5 },
+  dark: { far: 0.12, near: 0.56 },
 } as const
 
+/** Brush radius in art pixels at the far side and the near side (1 to about 2.4 art pixels wide). */
+export const RING_BRUSH = { far: 0.5, near: 1.2 } as const
+
+/** Alpha steps: the line stays pixel art (a few flat levels), not a smooth gradient. */
+const ALPHA_STEP = 1 / 20
+
+interface RingBuffer {
+  image: ImageData
+  pixels: Uint32Array
+}
+
+const ringBuffers = new WeakMap<HTMLCanvasElement, RingBuffer>()
+
+/** A cleared pixel buffer for the canvas, reused across frames. */
+function ringBuffer(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, size: number): RingBuffer {
+  if (canvas.width !== size || canvas.height !== size) {
+    canvas.width = size
+    canvas.height = size
+  }
+  let buf = ringBuffers.get(canvas)
+  if (!buf || buf.image.width !== size || buf.image.height !== size) {
+    const image = ctx.createImageData(size, size)
+    buf = { image, pixels: new Uint32Array(image.data.buffer) }
+    ringBuffers.set(canvas, buf)
+  } else {
+    buf.pixels.fill(0)
+  }
+  return buf
+}
+
+/** Packs straight-alpha RGBA into one little-endian ImageData word. */
+function packRgba(r: number, g: number, b: number, a: number): number {
+  return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0
+}
+
+/** Per-cell scratch for one frame, reused while the grid size holds. */
+export interface RingCells {
+  size: number
+  /** Strongest alpha any sample gave this cell (0 = empty). */
+  alpha: Float32Array
+  /** 1 when that sample was in front of the avatar plane. */
+  front: Uint8Array
+  touched: Int32Array
+  count: number
+}
+
+let ringCells: RingCells | null = null
+
+export function createRingCells(size: number): RingCells {
+  return {
+    size,
+    alpha: new Float32Array(size * size),
+    front: new Uint8Array(size * size),
+    touched: new Int32Array(size * size),
+    count: 0,
+  }
+}
+
+function cellsFor(size: number): RingCells {
+  if (!ringCells || ringCells.size !== size) ringCells = createRingCells(size)
+  return ringCells
+}
+
 /**
- * Draw the back (z < 0) and front (z >= 0) halves of the three pixel-art
- * orbit rings onto two small canvases scaled by whole art pixels. Each ring
- * takes its own 3D pose for this moment (it wobbles and precesses), every
- * ring is one art pixel thick, and each pixel is painted once so the
- * semi-transparent line never doubles up into thicker, darker spots.
+ * Rasterises the three rings into one cell grid, then splits it into the
+ * back canvas (behind the avatar) and the front canvas. Each ring is one
+ * continuous line through a perspective camera: every sample stamps a small
+ * round brush whose radius and alpha follow the sample's depth, and a cell
+ * keeps only the strongest stamp, so overlapping samples (and rings crossing)
+ * never stack into darker blotches. Exported for tests.
+ */
+export function rasterRings(
+  cells: RingCells,
+  gridSize: number,
+  outerArt: number,
+  bases: readonly { u: readonly number[]; v: readonly number[] }[],
+  alphaFar: number,
+  alphaNear: number,
+): void {
+  const { alpha, front, touched } = cells
+  for (let i = 0; i < cells.count; i += 1) {
+    const k = touched[i]!
+    alpha[k] = 0
+    front[k] = 0
+  }
+  cells.count = 0
+  const cx = gridSize / 2
+  const cy = gridSize / 2
+  const cam = CAMERA_DISTANCE * outerArt
+
+  for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
+    const r = outerArt * RING_RATIO[ringIdx]!
+    const basis = bases[ringIdx]!
+    const ux = basis.u[0]!, uy = basis.u[1]!, uz = basis.u[2]!
+    const vx = basis.v[0]!, vy = basis.v[1]!, vz = basis.v[2]!
+    // About three samples per art pixel of the (perspective-enlarged) path.
+    const steps = Math.max(120, Math.ceil(r * TAU * 1.2 * 3))
+    for (let i = 0; i < steps; i += 1) {
+      const th = (i / steps) * TAU
+      const ct = Math.cos(th)
+      const st = Math.sin(th)
+      const z = r * (ct * uz + st * vz)
+      const s = cam / (cam - z)
+      const px = cx + r * (ct * ux + st * vx) * s
+      const py = cy + r * (ct * uy + st * vy) * s
+      const depth = Math.max(0, Math.min(1, (z / outerArt + 1) / 2))
+      const a = Math.round((alphaFar + (alphaNear - alphaFar) * depth) / ALPHA_STEP) * ALPHA_STEP
+      const brush = RING_BRUSH.far + (RING_BRUSH.near - RING_BRUSH.far) * depth
+      const isFront = z >= 0 ? 1 : 0
+      const b2 = brush * brush
+      const x0 = Math.floor(px - brush)
+      const x1 = Math.floor(px + brush)
+      const y0 = Math.floor(py - brush)
+      const y1 = Math.floor(py + brush)
+      const nx = Math.floor(px)
+      const ny = Math.floor(py)
+      for (let y = y0; y <= y1; y += 1) {
+        if (y < 0 || y >= gridSize) continue
+        const dy = y + 0.5 - py
+        for (let x = x0; x <= x1; x += 1) {
+          if (x < 0 || x >= gridSize) continue
+          const dx = x + 0.5 - px
+          // The cell under the sample is always on, so the thinnest line never breaks.
+          if (dx * dx + dy * dy > b2 && !(x === nx && y === ny)) continue
+          const k = y * gridSize + x
+          const prev = alpha[k]!
+          if (prev === 0) touched[cells.count++] = k
+          if (a > prev) alpha[k] = a
+          // In front wins where a near and a far stretch share a cell.
+          if (isFront) front[k] = 1
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Draw the back and front halves of the three rings onto two small canvases
+ * scaled by whole art pixels.
  */
 function drawPixelRings(
   backCanvas: HTMLCanvasElement | null,
@@ -156,67 +300,53 @@ function drawPixelRings(
   const frontCtx = frontCanvas.getContext('2d')
   if (!backCtx || !frontCtx) return
 
-  const artPx = 2
-  const pad = 16
-  const cssSize = ringsSize + pad * 2
-  const gridSize = Math.ceil(cssSize / artPx)
-
-  if (backCanvas.width !== gridSize || backCanvas.height !== gridSize) {
-    backCanvas.width = gridSize
-    backCanvas.height = gridSize
-  }
-  if (frontCanvas.width !== gridSize || frontCanvas.height !== gridSize) {
-    frontCanvas.width = gridSize
-    frontCanvas.height = gridSize
-  }
-
-  backCtx.clearRect(0, 0, gridSize, gridSize)
-  frontCtx.clearRect(0, 0, gridSize, gridSize)
-
+  const gridSize = ringGridSize(ringsSize)
+  const back = ringBuffer(backCanvas, backCtx, gridSize)
+  const front = ringBuffer(frontCanvas, frontCtx, gridSize)
+  const alphaRange = ink.dark ? RING_ALPHA.dark : RING_ALPHA.light
+  const cells = cellsFor(gridSize)
+  rasterRings(
+    cells,
+    gridSize,
+    ringsSize / 2 / RING_ART_PX,
+    [ringBasis(0, phaseSec), ringBasis(1, phaseSec), ringBasis(2, phaseSec)],
+    alphaRange.far,
+    alphaRange.near,
+  )
   const [r, g, b] = ink.rgb
-  const alpha = ink.dark ? RING_ALPHA.dark : RING_ALPHA.light
-  backCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.back})`
-  frontCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.front})`
-
-  const cx = gridSize / 2
-  const cy = gridSize / 2
-  // One cell per art pixel: 0 empty, 1 back, 2 front (front wins where halves cross).
-  const cells = new Uint8Array(gridSize * gridSize)
-
-  for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
-    const radiusArt = ((ringsSize * RING_RATIO[ringIdx]!) / 2) / artPx
-    const pose = ringPose(ringIdx, phaseSec)
-    // Dense enough that consecutive samples never skip a pixel.
-    const steps = Math.max(180, Math.ceil(radiusArt * TAU * 3))
-    let prevKey = -1
-    for (let i = 0; i < steps; i += 1) {
-      const pt = projectOrbitPoint(radiusArt, (i / steps) * TAU, pose)
-      const px = Math.round(cx + pt.x)
-      const py = Math.round(cy + pt.y)
-      if (px < 0 || py < 0 || px >= gridSize || py >= gridSize) continue
-      const key = py * gridSize + px
-      if (key === prevKey) continue
-      prevKey = key
-      const v = pt.behind ? 1 : 2
-      if (v > cells[key]!) cells[key] = v
-    }
+  for (let i = 0; i < cells.count; i += 1) {
+    const k = cells.touched[i]!
+    const color = packRgba(r, g, b, Math.min(1, cells.alpha[k]!))
+    if (cells.front[k]) front.pixels[k] = color
+    else back.pixels[k] = color
   }
+  backCtx.putImageData(back.image, 0, 0)
+  frontCtx.putImageData(front.image, 0, 0)
+}
 
-  for (let key = 0; key < cells.length; key += 1) {
-    const v = cells[key]!
-    if (v === 0) continue
-    const x = key % gridSize
-    const y = (key - x) / gridSize
-    ;(v === 2 ? frontCtx : backCtx).fillRect(x, y, 1, 1)
-  }
+/** CSS px per ring art pixel. */
+const RING_ART_PX = 2
+
+/** The rings' canvas reaches past the outer ring for perspective and the thick near line. */
+function ringGridSize(ringsSize: number): number {
+  return Math.ceil((ringScreenReach(ringsSize / 2, ringsSize / 2).reach * 2 + 16) / RING_ART_PX)
+}
+
+/** A planet sits on its ring point, scaled by the same perspective as the ring. */
+function planetTransform(pt: OrbitPoint): string {
+  return `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pt.depthScale.toFixed(3)})`
+}
+
+/** Planets fade toward the far side: 0.5 at the very back, 1 at the front. */
+function planetOpacity(depth: number): string {
+  return (0.5 + 0.5 * depth).toFixed(2)
 }
 
 export interface ProfileOrbitStageProps {
   /** Outer ring diameter in px. */
   ringsSize: number
-  /** Stage box (rings plus planets riding them), from orbitLayout. */
-  stageWidth: number
-  stageHeight: number
+  /** Square stage box (rings plus planets riding them), from orbitLayout. */
+  stageSize: number
   avatarSize: number
   avatar: ReactNode
   categories: readonly StudiedCategoryPlanet[]
@@ -238,8 +368,7 @@ export interface ProfileOrbitStageProps {
  */
 export function ProfileOrbitStage({
   ringsSize,
-  stageWidth,
-  stageHeight,
+  stageSize,
   avatarSize,
   avatar,
   categories,
@@ -283,6 +412,7 @@ export function ProfileOrbitStage({
   const updatePlanetTransforms = (elapsedSec: number) => {
     const nodes = planetNodeMapRef.current
     const activeSet = highlightedRef.current
+    const bases = [ringBasis(0, elapsedSec), ringBasis(1, elapsedSec), ringBasis(2, elapsedSec)] as const
     for (let i = 0; i < placed.length; i += 1) {
       const planet = placed[i]!
       const el = nodes.get(planet.categoryId)
@@ -290,12 +420,17 @@ export function ProfileOrbitStage({
       const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
       const period = RING_PERIODS_SEC[planet.ringIndex]!
       const theta = planet.angleRad + (elapsedSec / period) * TAU
-      const pt = projectOrbitPoint(radius, theta, ringPose(planet.ringIndex, elapsedSec))
+      const pt = projectRingPoint(bases[planet.ringIndex], radius, theta, ringsSize / 2)
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
 
-      el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pt.depthScale.toFixed(3)})`
-      el.style.zIndex = isHighlighted ? '6' : pt.behind ? '2' : '5'
-      el.dataset.depth = pt.behind ? 'back' : 'front'
+      el.style.transform = planetTransform(pt)
+      el.style.opacity = isHighlighted ? '1' : planetOpacity(pt.depth)
+      // Only touch z-index and the depth attribute when they change: writing
+      // them every frame forces a style recalc of the whole orbit.
+      const z = isHighlighted ? '6' : pt.behind ? '2' : '5'
+      if (el.style.zIndex !== z) el.style.zIndex = z
+      const depth = pt.behind ? 'back' : 'front'
+      if (el.dataset.depth !== depth) el.dataset.depth = depth
     }
   }
 
@@ -307,8 +442,9 @@ export function ProfileOrbitStage({
     const shouldAnimate = !paused && !reducedMotion && pageVisible
     if (!shouldAnimate) return
 
-    // Rings and planets move together every frame: the rings turn in 3D and
-    // the planets ride them, so neither may lag the other.
+    // The ring planes turn, so the rings repaint on the same frame as the
+    // planets (a few thousand art pixels, well under a millisecond); a
+    // slower ring clock would let planets drift off their rings.
     return subscribePlanetClock((_phaseSec, dtSec) => {
       orbitElapsedRef.current += dtSec
       updatePlanetTransforms(orbitElapsedRef.current)
@@ -323,7 +459,7 @@ export function ProfileOrbitStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightedCategoryIds])
 
-  const canvasCssSize = ringsSize + 32
+  const canvasCssSize = ringGridSize(ringsSize) * RING_ART_PX
 
   return (
     <div
@@ -331,7 +467,7 @@ export function ProfileOrbitStage({
       className="sx-orbit-stage"
       data-testid="profile-orbit-stage"
       data-paused={paused ? 'true' : undefined}
-      style={{ width: stageWidth, height: stageHeight }}
+      style={{ width: stageSize, height: stageSize }}
     >
       <div
         className="sx-orbit-rings-layer"
@@ -374,10 +510,11 @@ export function ProfileOrbitStage({
             const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
 
             const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
-            const initialPt = projectOrbitPoint(
+            const initialPt = projectRingPoint(
+              ringBasis(planet.ringIndex, orbitElapsedRef.current),
               radius,
               planet.angleRad + (orbitElapsedRef.current / RING_PERIODS_SEC[planet.ringIndex]!) * TAU,
-              ringPose(planet.ringIndex, orbitElapsedRef.current),
+              ringsSize / 2,
             )
 
             return (
@@ -391,7 +528,8 @@ export function ProfileOrbitStage({
                 data-depth={initialPt.behind ? 'back' : 'front'}
                 style={
                   {
-                    transform: `translate3d(${initialPt.x.toFixed(1)}px, ${initialPt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${initialPt.depthScale.toFixed(3)})`,
+                    transform: planetTransform(initialPt),
+                    opacity: isHighlighted ? 1 : planetOpacity(initialPt.depth),
                     zIndex: isHighlighted ? 6 : initialPt.behind ? 2 : 5,
                     '--planet-stagger': planet.staggerIndex,
                   } as CSSProperties
@@ -433,7 +571,10 @@ export function ProfileOrbitStage({
                     lessons={planet.lessons}
                     highlighted={isHighlighted}
                     ring={planet.isLargest}
-                    paused={paused}
+                    // The orbit stops while a planet is highlighted, but that
+                    // planet keeps turning (never remove visible motion).
+                    paused={paused && !isHighlighted}
+                    initials="highlight"
                   />
                   {showTooltip && (
                     <span
