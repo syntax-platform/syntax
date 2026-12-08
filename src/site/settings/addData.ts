@@ -23,9 +23,39 @@ export interface AddCatalogEntry {
   coverCourse: CourseCoverCourse | null
 }
 
+export interface AddCatalogToolSource {
+  id: string
+  name: string
+  author: string
+  quietLine: string
+  isSample: boolean
+}
+
+const SAMPLE_AVAILABLE_TOOLS: readonly AddCatalogToolSource[] = [
+  {
+    id: 'sample-formula-playbook',
+    name: 'Formula Playbook',
+    author: 'Syntax',
+    quietLine: 'Tool, by Syntax',
+    isSample: true,
+  },
+  {
+    id: 'sample-pen-studio',
+    name: 'Pen Studio',
+    author: 'Syntax',
+    quietLine: 'Tool, by Syntax',
+    isSample: true,
+  },
+]
+
+export function getSampleAvailableTools(): readonly AddCatalogToolSource[] {
+  return SAMPLE_AVAILABLE_TOOLS
+}
+
 export function buildAddCatalogEntries(
   availableCourses: readonly SiteCourse[],
   hiddenInstalledIds: ReadonlySet<string>,
+  availableTools: readonly AddCatalogToolSource[] = [],
 ): AddCatalogEntry[] {
   const entries: AddCatalogEntry[] = []
   const seen = new Set<string>()
@@ -57,6 +87,26 @@ export function buildAddCatalogEntries(
         cover: course.cover,
         disabled: false,
       }),
+    })
+  }
+
+  for (const tool of availableTools) {
+    if (seen.has(tool.id) || hiddenInstalledIds.has(tool.id)) continue
+    seen.add(tool.id)
+    const authorLabel = formatExtensionAuthor(tool.author)
+    const quietLine = tool.quietLine || `Tool, ${authorLabel}`
+
+    entries.push({
+      id: tool.id,
+      name: tool.name,
+      kind: 'tool',
+      subject: null,
+      author: tool.author,
+      authorLabel,
+      quietLine,
+      searchText: normalizeSearchText([tool.name, 'tool', tool.quietLine, authorLabel].join(' ')),
+      isSample: tool.isSample,
+      coverCourse: null,
     })
   }
 

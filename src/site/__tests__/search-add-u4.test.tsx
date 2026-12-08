@@ -214,7 +214,7 @@ describe('U4 phone search icon expansion and Add page search', () => {
 
     fireEvent.click(within(phoneBar).getByTestId('search-phone-cancel'))
     expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(5)
   })
 })
 

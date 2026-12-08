@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { SEMA_EXPRESSIONS, SEMA_SHAPES, SEMA_TAILS } from '../sema/bloub'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  SEMA_EXPRESSIONS,
+  SEMA_SHAPES,
+  SEMA_TAILS,
+  type SemaExpressionName,
+} from '../sema/bloub'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { logInfo } from '../log'
 import { Slot } from '../slots/Part'
@@ -47,6 +53,132 @@ const LOGO_TARGET_CHOICES: readonly CapsuleChoice<LogoClickTarget>[] = [
   { value: 'home', label: 'Home' },
   { value: 'library', label: 'Library' },
 ]
+
+interface OverflowSwitchRowProps<T extends string> {
+  choices: readonly CapsuleChoice<T>[]
+  value: T
+  onChange: (next: T) => void
+  ariaLabel: string
+  testId: string
+}
+
+function OverflowSwitchRow<T extends string>({
+  choices,
+  value,
+  onChange,
+  ariaLabel,
+  testId,
+}: OverflowSwitchRowProps<T>) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  const syncOverflow = useCallback(() => {
+    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
+    if (!scroller) return
+    const maxScroll = scroller.scrollWidth - scroller.clientWidth
+    setCanScrollLeft(scroller.scrollLeft > 2)
+    setCanScrollRight(maxScroll - scroller.scrollLeft > 2)
+  }, [])
+
+  useEffect(() => {
+    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
+    if (!scroller) return
+
+    syncOverflow()
+
+    let settleTimer: number | null = null
+    const onScroll = () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer)
+      }
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null
+        syncOverflow()
+      }, 120)
+    }
+
+    const onScrollEnd = () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer)
+        settleTimer = null
+      }
+      syncOverflow()
+    }
+
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    scroller.addEventListener('scrollend', onScrollEnd, { passive: true })
+
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncOverflow)
+      ro.observe(scroller)
+    }
+
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('scrollend', onScrollEnd)
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer)
+      }
+      ro?.disconnect()
+    }
+  }, [syncOverflow, choices.length, value])
+
+  const scrollByStep = (direction: -1 | 1) => {
+    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
+    if (!scroller) return
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    scroller.scrollBy({
+      left: direction * 160,
+      behavior: reduced ? 'auto' : 'smooth',
+    })
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      className="sx-set-overflow-switch"
+      data-overflow-left={canScrollLeft ? 'true' : undefined}
+      data-overflow-right={canScrollRight ? 'true' : undefined}
+      data-testid={`${testId}-overflow`}
+    >
+      {canScrollLeft && (
+        <button
+          type="button"
+          className="sx-set-overflow-btn is-left sx-pressable"
+          aria-label={`Scroll ${ariaLabel.toLowerCase()} left`}
+          data-testid={`${testId}-scroll-left`}
+          onClick={() => scrollByStep(-1)}
+        >
+          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
+      <CapsuleControl
+        choices={choices}
+        value={value}
+        onChange={onChange}
+        ariaLabel={ariaLabel}
+        size="small"
+        testId={testId}
+      />
+      {canScrollRight && (
+        <button
+          type="button"
+          className="sx-set-overflow-btn is-right sx-pressable"
+          aria-label={`Scroll ${ariaLabel.toLowerCase()} right`}
+          data-testid={`${testId}-scroll-right`}
+          onClick={() => scrollByStep(1)}
+        >
+          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  )
+}
 
 export function SettingsPage({
   colorMode,
@@ -237,38 +369,56 @@ export function SettingsPage({
               <div className="sx-set-sema-controls">
                 <div className="sx-set-sema-row">
                   <div className="sx-set-row-label">Shape</div>
-                  <CapsuleControl
+                  <OverflowSwitchRow
                     choices={shapeChoices}
                     value={prefs.semaShape}
                     onChange={next => handleSemaPatch({ semaShape: next })}
                     ariaLabel="Sema shape"
-                    size="small"
                     testId="settings-sema-shape"
                   />
                 </div>
 
                 <div className="sx-set-sema-row">
                   <div className="sx-set-row-label">Tail</div>
-                  <CapsuleControl
+                  <OverflowSwitchRow
                     choices={tailChoices}
                     value={prefs.semaTail}
                     onChange={next => handleSemaPatch({ semaTail: next })}
                     ariaLabel="Sema tail"
-                    size="small"
                     testId="settings-sema-tail"
                   />
                 </div>
 
                 <div className="sx-set-sema-row">
-                  <div className="sx-set-row-label">Expression</div>
-                  <CapsuleControl
-                    choices={expressionChoices}
-                    value={prefs.semaExpression}
-                    onChange={next => handleSemaPatch({ semaExpression: next })}
-                    ariaLabel="Sema expression"
-                    size="small"
-                    testId="settings-sema-expression"
-                  />
+                  <label htmlFor="settings-sema-expression-select" className="sx-set-row-label">
+                    Expression
+                  </label>
+                  <div className="sx-set-select-wrap">
+                    <select
+                      id="settings-sema-expression-select"
+                      className="sx-set-select"
+                      value={prefs.semaExpression}
+                      aria-label="Sema expression"
+                      data-testid="settings-sema-expression"
+                      onChange={event =>
+                        handleSemaPatch({
+                          semaExpression: event.target.value as SemaExpressionName,
+                        })
+                      }
+                    >
+                      {expressionChoices.map(choice => (
+                        <option key={choice.value} value={choice.value}>
+                          {choice.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={2}
+                      className="sx-set-select-chevron"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -300,6 +450,8 @@ export function SettingsPage({
                 type="button"
                 className="sx-set-reset-inline sx-pressable"
                 disabled={!markTargetChanged}
+                title={!markTargetChanged ? 'Already set to Home' : undefined}
+                aria-label={!markTargetChanged ? 'Reset mark target (already set to Home)' : 'Reset'}
                 data-testid="settings-mark-target-reset"
                 onClick={handleResetLogoTarget}
               >
@@ -335,12 +487,22 @@ export function SettingsPage({
               <p className="sx-set-row-help">
                 Returns color mode, sounds, Sema, and the mark to how Syntax came
               </p>
+              {atDefaults && (
+                <p
+                  id="set-reset-all-reason"
+                  className="sx-set-row-reason"
+                  data-testid="settings-reset-all-reason"
+                >
+                  Already at default settings
+                </p>
+              )}
             </div>
             <div className="sx-set-row-control">
               <button
                 type="button"
                 className="sx-btn-outline sx-pressable"
                 disabled={atDefaults}
+                aria-describedby={atDefaults ? 'set-reset-all-reason' : undefined}
                 data-testid="settings-reset-all"
                 onClick={() => setConfirmResetOpen(true)}
               >
