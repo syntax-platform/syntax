@@ -276,7 +276,7 @@ export class LitRenderer {
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     if (hasFace) {
-      const eyeLow = this.drawEyes(art, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
+      const eyeLow = this.drawEyes(art, r, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
       this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, unit, toArt, onBody, skin, eyeLow)
     }
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
@@ -299,7 +299,7 @@ export class LitRenderer {
     }
   }
 
-  private drawEyes(art: Art, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
+  private drawEyes(art: Art, r: RigFrame, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
     onBody: (x: number, y: number) => boolean, skin: Skin, lid: number): number {
     const happy = this.face.arch.x > .4
     let maxEyeLow = -Infinity
@@ -309,7 +309,11 @@ export class LitRenderer {
       const [a, b, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
       // Full eye to art transform. Only the center snaps, so eyes stay symmetric and never shimmer.
       const open = Math.max(.02, 1 - lid)
-      let A = M.a * a + M.c * b, B = M.b * a + M.d * b, C = M.a * c + M.c * g, D = M.b * c + M.d * g
+      // Eyes ride the stretched body but are not sheared by it: they keep the body's
+      // scale along each axis (exactly the poke at rest) and only a little of the stretch.
+      const ease = (scale: number, poke: number) => poke * (1 + clamp(scale / poke - 1, -.12, .18))
+      const sx = ease(Math.hypot(M.a, M.b), r.pokeX), sy = ease(Math.hypot(M.c, M.d), r.pokeY)
+      let A = sx * a, B = sy * b, C = sx * c, D = sy * g
       // A few degrees of lean only makes a ragged edge, so small leans stand upright and real ones keep their angle.
       const lean = Math.atan2(-C, D), fix = -lean * (1 - smooth(.27, .5, Math.abs(lean)))
       const fc = Math.cos(fix), fs = Math.sin(fix)

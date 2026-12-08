@@ -98,16 +98,19 @@ export interface Look {
   mix: number
   spin: number
   wander: number
+  /** 0..1 blend that levels head roll toward 0 (used by centered face avatar). */
+  levelRoll?: number
 }
 
-const NO_LOOK: Look = { yaw: 0, pitch: 0, mix: 0, spin: 0, wander: 1 }
+const NO_LOOK: Look = { yaw: 0, pitch: 0, mix: 0, spin: 0, wander: 1, levelRoll: 0 }
 
 const lerpLook = (a: Look, b: Look, t: number): Look => ({
   yaw: lerp(a.yaw, b.yaw, t),
   pitch: lerp(a.pitch, b.pitch, t),
   mix: lerp(a.mix, b.mix, t),
   spin: lerp(a.spin, b.spin, t),
-  wander: lerp(a.wander, b.wander, t)
+  wander: lerp(a.wander, b.wander, t),
+  levelRoll: lerp(a.levelRoll ?? 0, b.levelRoll ?? 0, t)
 })
 
 const lerpEye = (a: Pose['eyes'][number], b: Pose['eyes'][number], t: number) => ({
@@ -511,6 +514,7 @@ export class BotEngine {
     const look = this.lookAtTime(now)
     const life = liveliness(now, { wander: alive ? look.wander : 0, blink: alive })
 
+    const levelRoll = clamp(look.levelRoll ?? 0)
     const gaze = {
       // Les deux visees REMPLACENT celles de la pose au lieu de s'y ajouter (voir
       // `Look`), et le tour se retranche en chemin. La derive s'ajoute APRES le
@@ -519,8 +523,13 @@ export class BotEngine {
       yaw: lerp(pose.gaze.yaw, look.yaw, look.mix) + life.dYaw - look.spin,
       pitch: lerp(pose.gaze.pitch, look.pitch, look.mix) + life.dPitch,
       // le roulis, lui, ne suit rien : la tete du bot est penchee de -13deg dans
-      // la video, et la faire rouler avec le curseur casse cette signature
-      roll: pose.gaze.roll + life.dRoll
+      // la video, et la faire rouler avec le curseur casse cette signature.
+      // `levelRoll` permet au portrait centre (`variant="face"`) de remettre les yeux droits.
+      roll: lerp(pose.gaze.roll, 0, levelRoll) + life.dRoll
+    }
+    if (levelRoll > 0 && look.mix > 0) {
+      const keep = 1 - levelRoll * look.mix
+      decalage = { x: decalage.x * keep, y: decalage.y * keep }
     }
 
     // clignement declenche par le changement d'etat, en plus du calendrier

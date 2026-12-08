@@ -123,6 +123,10 @@ function detectDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
+/**
+ * CSS pixels per art pixel, from the stage height. These are the sizes of the
+ * #103 Sema the owner prefers: chunky pixels on small Sema (2 px minimum).
+ */
 function chooseArtPixelSize(heightPx: number): number {
   if (heightPx >= 260) return 5
   if (heightPx >= 190) return 4
@@ -456,9 +460,12 @@ export function PixelSema({
       lookUpdateTimer += dt
       if (lookUpdateTimer >= 0.04) {
         lookUpdateTimer = 0
+        const isFaceLook = variantRef.current === 'face'
         let lookYaw = 0
         let lookPitch = 0
         let lookMix = 0
+        let lookWander = 0.12
+        const levelRoll = isFaceLook ? 1 : 0
 
         if (p.tailGrabbing) {
           lookYaw = clamp((p.pullX / 30) * 14, -15, 15)
@@ -483,10 +490,15 @@ export function PixelSema({
           lookYaw = nx * 30
           lookPitch = -ny * 24
           lookMix = 0.88
+        } else if (isFaceLook) {
+          lookYaw = 0
+          lookPitch = 0
+          lookMix = 1
+          lookWander = 0.12
         }
 
         if (lookMix > 0.01) {
-          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: 0.12 }, clock)
+          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll }, clock)
         } else {
           engine.setLook(null, clock)
         }
