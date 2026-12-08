@@ -12,7 +12,11 @@ export interface RigFrame {
   expr: string; dragging: boolean; reacting: boolean; speak: number
   tail: TailPose & { alpha: number }
 }
-export interface Extras { skin: string; face: string | null; lid: number; flick: number; grab: { x: number; y: number }; dark: boolean; faceOnly?: boolean }
+export interface Extras { skin: string; face: string | null; lid: number; flick: number; grab: { x: number; y: number }; dark: boolean; faceOnly?: boolean; edge?: HeadEdge }
+/** How the head's outer edge is drawn: the pixel outline, or a smooth anti-aliased silhouette around the same pixel art. */
+export type HeadEdge = 'pixel' | 'smooth'
+/** Drawn over a layer's pixels at device resolution, after the art is put. */
+interface Finish { key: string; draw: (ctx: CanvasRenderingContext2D, cellPx: number) => void }
 export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
 type Pt = { x: number; y: number }
 
@@ -26,9 +30,10 @@ class Layer {
   ctx: CanvasRenderingContext2D | null
   private lastCells: readonly (string | null)[] | null = null
   private lastCellPx = 0
+  private lastFinish = ''
   constructor(readonly canvas: HTMLCanvasElement) { this.ctx = canvas.getContext('2d') }
   /** The art keeps one stable pixel pattern; the whole sprite then glides on device pixels. */
-  show(art: Art, ax: number, ay: number, x: number, y: number, v: View) {
+  show(art: Art, ax: number, ay: number, x: number, y: number, v: View, finish?: Finish) {
     if (!this.ctx) return
     const dpr = Math.max(1, v.dpr || 1)
     const cellDevicePx = Math.max(1, Math.round(v.px * dpr))
@@ -43,10 +48,13 @@ class Layer {
     // Most frames rasterize to exactly the pixels already on the canvas (the
     // motion is in the transform below). A canvas keeps its pixels until it is
     // resized, so the upload is skipped then: same pixels, less work per frame.
-    if (resized || cellDevicePx !== this.lastCellPx || !sameCells(this.lastCells, art.cells)) {
+    const finishKey = finish?.key ?? ''
+    if (resized || cellDevicePx !== this.lastCellPx || finishKey !== this.lastFinish || !sameCells(this.lastCells, art.cells)) {
       art.put(this.ctx, cellDevicePx)
+      if (finish) finish.draw(this.ctx, cellDevicePx)
       this.lastCells = art.cells.slice()
       this.lastCellPx = cellDevicePx
+      this.lastFinish = finishKey
     }
     const cssPx = cellDevicePx / dpr
     this.canvas.style.width = art.w * cssPx + 'px'
@@ -57,6 +65,81 @@ class Layer {
 }
 
 const numbers = (s: string) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number)
+
+/** Paints each empty cell next to the body with a neighbouring body colour, ring by ring, so a smooth edge laid over the art never shows a gap. */
+function growBody(art: Art, body: Uint8Array, W: number, H: number, rings: number) {
+  let filled = body.slice()
+  for (let ring = 0; ring < rings; ring++) {
+    const next = filled.slice()
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x
+      if (filled[i]) continue
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 1], [x + 1, y + 1]] as const) {
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || !filled[ny * W + nx]) continue
+        const color = art.cells[ny * W + nx]
+        if (!color) continue
+        art.cells[i] = color
+        next[i] = 1
+        break
+      }
+    }
+    filled = next
+  }
+}
+
+/** The body's own outline in art cells, its radii softened so the corners round off. */
+function smoothContour(radii: Float32Array, steps: number, cx: number, cy: number, toArt: (x: number, y: number) => Pt): Pt[] {
+  let ring = Array.from(radii)
+  for (let pass = 0; pass < 2; pass++) {
+    ring = ring.map((_, i) => {
+      let sum = 0
+      for (let k = -3; k <= 3; k++) sum += ring[(i + k + steps) % steps]!
+      return sum / 7
+    })
+  }
+  return ring.map((rr, i) => {
+    const a = -Math.PI + i / steps * Math.PI * 2
+    return toArt(cx + rr * Math.cos(a), cy + rr * Math.sin(a))
+  })
+}
+
+function traceContour(ctx: CanvasRenderingContext2D, points: Pt[], s: number) {
+  const n = points.length
+  const mid = (i: number) => {
+    const a = points[(i + n) % n]!, b = points[(i + 1) % n]!
+    return { x: (a.x + b.x) / 2 * s, y: (a.y + b.y) / 2 * s }
+  }
+  ctx.beginPath()
+  const start = mid(-1)
+  ctx.moveTo(start.x, start.y)
+  for (let i = 0; i < n; i++) {
+    const p = points[i]!, m = mid(i)
+    ctx.quadraticCurveTo(p.x * s, p.y * s, m.x, m.y)
+  }
+  ctx.closePath()
+}
+
+/** Clips the pixel art to the smooth outline at device resolution, then strokes a thin smooth rim lit like the art (light upper left, dark lower right). */
+function smoothEdgeFinish(ctx: CanvasRenderingContext2D, s: number, outline: Pt[], skin: Skin) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  for (const p of outline) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) }
+  ctx.save()
+  traceContour(ctx, outline, s)
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.fill()
+  ctx.globalCompositeOperation = 'source-over'
+  const rim = ctx.createLinearGradient(x0 * s, y0 * s, x1 * s, y1 * s)
+  rim.addColorStop(0, skin.ramp[2]!)
+  rim.addColorStop(1, skin.ramp[0]!)
+  ctx.strokeStyle = rim
+  ctx.lineWidth = s * SMOOTH_RIM_CELLS
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** The smooth rim's width in art cells: thinner than the one-cell pixel outline so it reads as a clean edge, not a border. */
+export const SMOOTH_RIM_CELLS = .75
 
 /** Bloub's eye, a little fuller. Eyes that are already huge keep their size so they never crowd the mouth. */
 function eyeSize(shape: number[]) {
@@ -373,7 +456,12 @@ export class LitRenderer {
       body[i] = 1
       art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
     })
-    this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
+    const edge = e.edge ?? 'pixel'
+    // A smooth edge needs a whole, solid body; while the body fades or has a notch the pixel outline stays.
+    const smoothEdge = edge === 'smooth' && f.bodyAlpha > .98 && pts.length > 2 && !f.notch && mean > 1
+    if (smoothEdge) growBody(art, body, W, H, 2)
+    else this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
+    const outline = smoothEdge ? smoothContour(radii, STEPS, cx, cy, toArt) : null
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     if (hasFace) {
@@ -414,7 +502,10 @@ export class LitRenderer {
     if (!f.dotsBehind) dots()
     arcs('front')
     this.headAt = this.toScreen(r, M, v, cx, cy)
-    this.head.show(art, ax, ay, this.headAt.x, this.headAt.y, v)
+    const finish: Finish | undefined = outline
+      ? { key: outline.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' '), draw: (ctx, s) => smoothEdgeFinish(ctx, s, outline, skin) }
+      : undefined
+    this.head.show(art, ax, ay, this.headAt.x, this.headAt.y, v, finish)
   }
 
   private drawCheck(art: Art, amount: number, unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean) {
