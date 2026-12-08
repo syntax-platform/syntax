@@ -123,11 +123,16 @@ function detectDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
-function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 260) return 5
-  if (heightPx >= 190) return 4
-  if (heightPx >= 135) return 3
-  return 2
+/**
+ * Pick an integer CSS pixel size per art pixel based on the head diameter so
+ * every Sema from 44px up to large previews keeps a 24-38 art-pixel head grid.
+ */
+export function chooseArtPixelSize(headDiameterPx: number): number {
+  if (headDiameterPx >= 150) return 5
+  if (headDiameterPx >= 120) return 4
+  if (headDiameterPx >= 84) return 3
+  if (headDiameterPx >= 48) return 2
+  return 1
 }
 
 /**
@@ -215,7 +220,7 @@ export function PixelSema({
   const scale = isFace ? (faceInnerSize * 0.43) / R : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
-  const artPx = chooseArtPixelSize(stageHeight)
+  const artPx = chooseArtPixelSize(2 * R * scale)
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
   geomRef.current.stageWidth = stageWidth
@@ -456,9 +461,12 @@ export function PixelSema({
       lookUpdateTimer += dt
       if (lookUpdateTimer >= 0.04) {
         lookUpdateTimer = 0
+        const isFaceLook = variantRef.current === 'face'
         let lookYaw = 0
         let lookPitch = 0
         let lookMix = 0
+        let lookWander = 0.12
+        const levelRoll = isFaceLook ? 1 : 0
 
         if (p.tailGrabbing) {
           lookYaw = clamp((p.pullX / 30) * 14, -15, 15)
@@ -483,10 +491,15 @@ export function PixelSema({
           lookYaw = nx * 30
           lookPitch = -ny * 24
           lookMix = 0.88
+        } else if (isFaceLook) {
+          lookYaw = 0
+          lookPitch = 0
+          lookMix = 1
+          lookWander = 0.12
         }
 
         if (lookMix > 0.01) {
-          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: 0.12 }, clock)
+          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll }, clock)
         } else {
           engine.setLook(null, clock)
         }
