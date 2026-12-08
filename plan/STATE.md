@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-07.
+Last updated 2026-12-08.
 
 ## The evening of 2026-12-07, after the owner's review of PR #108
 
@@ -239,7 +239,9 @@ Then merged: #127 Sema face, eyes, stretch and test bench; #128 and #129 bug bat
 Decided (N41): Clerk stays loaded up front, CK2 dropped; memory is fine (10 MB with all tabs alive); smoothness rules bind every builder.
 UC1 audit: 73 findings in 8 batches (`scratch/UIF/UI-AUDIT.md`).
 Then merged: #135 Settings/Extensions/Add (batch 6), #136 shared parts (batch 1), #137 Home (batch 3), #138 Sema draws 3x to 5x cheaper with 512 frames pixel-identical, #139 Library (batch 5), #140 navigation (batch 2), #141 course and lesson (batch 7), #142 search (batch 8). Seven of eight audit batches are in.
-Waiting on usage (01:26): every builder is out (laptop Codex resets 4:19 AM, laptop Antigravity about 4:55 AM, Iris Antigravity out, Iris Codex refuses gpt-6-astra with a 403). A scheduled task resumes at 4:25 AM.
-Waiting to run: UA4b (Profile batch 4, finishing branch `fix/web-ua4-profile`, one commit that passes tests), SM3a (Sema 3D turn and course loader, renderer option A from OB1), CK3 (Clerk screens designed for Syntax).
-Queued after: SM3b onboarding flow (OB1 storyboard), U6 motion pass, warm Home to Library switch still 69 ms at 4x (gate 50 ms).
+Then merged: #144 ROADMAP status row for M4, #145 to #148 README rewrite, issue forms and AGENTS.md brought in line with N39, #149 the original's leftover documents removed (N42), #150 pull request template fitted to REVIEW.md, #151 Profile batch 4 (shared parts on Profile, every studied category gets a planet, Other slice highlights its planets). All eight audit batches are in.
+Usage at about 04:40: laptop Codex is out until 2026-12-10 12:52; Iris Antigravity out; Iris Codex refuses gpt-6-astra (403). Laptop Antigravity resets about 04:55.
+Running on laptop Codex (likely to stop on usage, then moved to Antigravity): SM3a (Sema 3D turn and course loader), CK3 (Clerk screens designed for Syntax).
+Queued after: SM3b onboarding flow (OB1 storyboard), U6 motion pass, warm Home to Library switch about 55 ms at 4x (gate 50 ms).
+Milestone 4 still needs CK3 and the owner's walk of `web-next`.
 Preview: http://100.94.229.17:5312/web-next/
