@@ -347,7 +347,17 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
-    expect(homeStats.values).toEqual(profileStats.values)
+    expect({
+      lessonsFinished: profileStats.values.lessonsFinished,
+      totalLessons: profileStats.values.totalLessons,
+      coursesInLibrary: profileStats.values.coursesInLibrary,
+      coursesInProgress: profileStats.values.coursesInProgress,
+    }).toEqual({
+      lessonsFinished: homeStats.values.lessonsFinished,
+      totalLessons: homeStats.values.totalLessons,
+      coursesInLibrary: homeStats.values.coursesInLibrary,
+      coursesInProgress: homeStats.values.coursesInProgress,
+    })
     expect(homeStats.slices).toEqual(profileStats.slices)
     expect(Number(homeStats.values.lessonsFinished)).toBeGreaterThan(0)
     expect(homeStats.slices.length).toBeGreaterThan(0)
@@ -413,7 +423,17 @@ describe('F2 single data source: Home and Profile totals agree', () => {
       coursesNotStarted: '0',
       coursesFinished: '1',
     })
-    expect(profileStats.values).toEqual(homeStats.values)
+    expect({
+      lessonsFinished: profileStats.values.lessonsFinished,
+      totalLessons: profileStats.values.totalLessons,
+      coursesInLibrary: profileStats.values.coursesInLibrary,
+      coursesInProgress: profileStats.values.coursesInProgress,
+    }).toEqual({
+      lessonsFinished: homeStats.values.lessonsFinished,
+      totalLessons: homeStats.values.totalLessons,
+      coursesInLibrary: homeStats.values.coursesInLibrary,
+      coursesInProgress: homeStats.values.coursesInProgress,
+    })
     expect(profileStats.slices).toEqual([
       { label: 'Analytic Geometry', pct: '60%' },
       { label: 'Wave Motion', pct: '40%' },

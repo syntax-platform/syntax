@@ -6,6 +6,8 @@ export interface NotchedIslandPathInput {
   notchSize: number
   notchGap?: number
   notchAlign?: NotchAlign
+  /** Optional explicit x-coordinate (px from left edge) for the notch center when notchAlign="start". */
+  notchCenter?: number
   cornerRadius?: number
   filletRadius?: number
   strokeWidth?: number
@@ -56,6 +58,7 @@ export function buildNotchedIslandPath({
   notchSize,
   notchGap = 10,
   notchAlign = 'center',
+  notchCenter,
   cornerRadius = 22,
   filletRadius = 10,
   strokeWidth = 2,
@@ -96,7 +99,7 @@ export function buildNotchedIslandPath({
   const maxCx = x1 - rc - dx - minEdgeMargin
   const desiredCx =
     notchAlign === 'start'
-      ? Math.max(minCx, 24 + notchRadius)
+      ? Math.max(minCx, typeof notchCenter === 'number' && Number.isFinite(notchCenter) ? notchCenter : 24 + notchRadius)
       : width / 2
   const cx = Math.min(maxCx, Math.max(minCx, desiredCx))
 

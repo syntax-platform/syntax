@@ -7,16 +7,16 @@
    ========================================================================== */
 
 :root {
-  --sx-act-day-0: #f4f5f7;
+  --sx-act-day-0: var(--sx-tint-2);
   --sx-act-day-1: #5e85f1;
   --sx-act-day-2: #4c78f0;
   --sx-act-day-3: #3567ef;
   --sx-act-day-4: #1d55ee;
-  --sx-act-popup-shadow: 0 2px 8px rgba(17, 19, 24, 0.12);
+  --sx-act-popup-shadow: 0 4px 14px rgba(17, 19, 24, 0.1);
 }
 
 :root[data-theme='dark'] {
-  --sx-act-day-0: #1a1c21;
+  --sx-act-day-0: var(--sx-tint-2);
   --sx-act-day-1: #4564b1;
   --sx-act-day-2: #4d73ce;
   --sx-act-day-3: #557fe7;
@@ -45,8 +45,9 @@
 .sx-activity-section-heading {
   margin: 0;
   font-size: 18px;
-  line-height: 28px;
-  font-weight: 400;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--sx-ink);
 }
 
@@ -61,10 +62,11 @@
 }
 
 .sx-activity-headline {
-  margin: 4px 0 0;
-  font-size: 24px;
+  margin: 6px 0 0;
+  font-size: 26px;
   line-height: 32px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   color: var(--sx-ink);
 }
 
@@ -75,23 +77,23 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  margin-block: 12px 24px;
-  padding-block: 4px 12px;
+  margin-block: 14px 20px;
+  padding-block: 0 20px;
   border-block-end: 1px solid var(--sx-border);
 }
 
 .sx-activity-stat {
   min-inline-size: 0;
-  padding-inline: 12px;
-  border-inline-start: 1px solid var(--sx-border);
+  padding-inline: 0;
+  border-inline-start: 0;
 }
 
 .sx-activity-stat h3 {
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--sx-ink);
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
 }
 
 /* Each figure reads as a number with its label under it, like the summary
@@ -100,7 +102,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 22px;
-  margin: 8px 0 0;
+  margin: 0;
 }
 
 .sx-activity-stat dl div {
@@ -116,7 +118,7 @@
 .sx-activity-stat dd {
   font-size: 22px;
   line-height: 26px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -139,6 +141,8 @@
   .sx-activity-stats {
     display: flex;
     gap: 16px;
+    margin-inline: -18px;
+    padding-inline: 18px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
@@ -162,8 +166,8 @@
 @keyframes sx-activity-slide-emphasis {
   0%,
   100% {
-    transform: scale(0.92);
-    opacity: 0.84;
+    transform: scale(0.9);
+    opacity: 0.8;
   }
   50% {
     transform: scale(1);
@@ -177,15 +181,21 @@
 }
 
 /* --------------------------------------------------------------------------
-   Section header (the capsule controls come from components/capsule)
+   Section header (Switch row sits 16px beside the heading, left-aligned)
    -------------------------------------------------------------------------- */
 .sx-activity-section-top {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
+}
+
+.sx-activity-section-row {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
   flex-wrap: wrap;
-  column-gap: 12px;
-  row-gap: 4px;
+  column-gap: 16px;
+  row-gap: 10px;
 }
 
 .sx-activity-square,
@@ -222,7 +232,8 @@
 .sx-activity-course-filter {
   display: flex;
   inline-size: fit-content;
-  margin-block: 16px 12px;
+  max-inline-size: 100%;
+  margin-block: 12px 14px;
 }
 
 /* --------------------------------------------------------------------------
@@ -230,8 +241,15 @@
    -------------------------------------------------------------------------- */
 .sx-activity-calendar-layout {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
   container: sx-activity-plot / inline-size;
+}
+
+@container sx-activity (width < 672px) {
+  .sx-activity-calendar-layout {
+    margin-inline: -18px;
+    padding-inline-start: 18px;
+  }
 }
 
 .sx-activity-week-ruler,
@@ -322,27 +340,35 @@
   border-radius: 2px;
   padding: 0;
   background: var(--fill, var(--sx-act-day-0));
+  box-shadow: inset 0 0 0 1px var(--sx-border);
   transition: background-color 150ms ease;
 }
 
 .sx-activity-square[data-level='1'] {
   --fill: var(--sx-act-day-1);
+  box-shadow: none;
 }
 
 .sx-activity-square[data-level='2'] {
   --fill: var(--sx-act-day-2);
+  box-shadow: none;
 }
 
 .sx-activity-square[data-level='3'] {
   --fill: var(--sx-act-day-3);
+  box-shadow: none;
 }
 
 .sx-activity-square[data-level='4'] {
   --fill: var(--sx-act-day-4);
+  box-shadow: none;
 }
 
 .sx-activity-square[data-hot='true'] {
-  box-shadow: inset 0 0 0 1px var(--sx-ink);
+  position: relative;
+  z-index: 2;
+  outline: 2px solid var(--sx-ink);
+  outline-offset: 1px;
 }
 
 .sx-activity-square:focus-visible {
@@ -355,7 +381,7 @@
    Lessons Over Time (Stacked Course Bar Chart)
    -------------------------------------------------------------------------- */
 .sx-activity-trend {
-  margin-block-start: 24px;
+  margin-block-start: 28px;
   min-block-size: 250px;
 }
 
@@ -409,9 +435,21 @@
   display: flex;
   flex-direction: column-reverse;
   gap: 2px;
+  transform-origin: bottom center;
+  animation: sx-activity-bar-grow 260ms cubic-bezier(0, 0, 0.2, 1) both;
+  animation-delay: calc(var(--bar-index, 0) * 20ms);
   transition:
-    block-size 200ms ease-out,
-    opacity 200ms ease-out;
+    block-size 200ms cubic-bezier(0, 0, 0.2, 1),
+    opacity 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@keyframes sx-activity-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
 .sx-activity-columns[data-dimming='true'] .sx-activity-bucket:not([data-hot='true']) .sx-activity-stack {
@@ -435,12 +473,12 @@
 
 .sx-activity-columns[data-dense='true'] .sx-activity-segment {
   min-block-size: 3px;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 
 .sx-activity-annotation {
   position: absolute;
-  inset-block-end: calc(100% + 4px);
+  inset-block-end: calc(100% + 5px);
   inset-inline-start: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
@@ -482,10 +520,10 @@
   max-inline-size: min(240px, 100%);
   pointer-events: none;
   padding: 8px 10px;
-  border: 1px solid var(--sx-border);
-  border-radius: 8px;
+  border: 1.5px solid var(--sx-tab-line);
+  border-radius: 10px;
   color: var(--sx-ink);
-  background: var(--sx-pill-bg);
+  background: var(--sx-bg);
   box-shadow: var(--sx-act-popup-shadow);
 }
 
@@ -608,7 +646,8 @@
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sx-activity-stat,
-  .sx-activity-placeholder {
+  .sx-activity-placeholder,
+  .sx-activity-stack {
     animation: none !important;
   }
 

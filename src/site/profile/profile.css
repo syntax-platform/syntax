@@ -1,181 +1,573 @@
 /* ==========================================================================
-   Profile Page Styles (Slice F4)
-   Rebuilt from origin/main ProfilePage in the new site's calm neutral tokens
-   and island surfaces, with the reused big ProgressDonut island.
+   Profile Page v2 (U2 / PROFILE-SPEC.md)
+   4 top-level Thick tabs total:
+     1. Hero (NotchedIsland + Avatar + Orbits + Planets + Progress Donut)
+     2. Activity (Summary + Finishes by day + Lessons over time)
+     3. Your courses and tools (Zero nested boxes)
+     4. Account and this device (Storage + Uninstall vs Delete account data)
    ========================================================================== */
 
 .sx-profile-page {
+  --sx-danger-ink: #b91c1c;
+  --sx-danger-line: rgba(220, 38, 38, 0.42);
+  --sx-danger-tint: rgba(220, 38, 38, 0.08);
   display: flex;
   flex-direction: column;
   gap: 24px;
   width: 100%;
+  padding-bottom: 16px;
+  overflow-x: clip;
+}
+
+:root[data-theme='dark'] .sx-profile-page {
+  --sx-danger-ink: #fca5a5;
+  --sx-danger-line: rgba(248, 113, 113, 0.44);
+  --sx-danger-tint: rgba(248, 113, 113, 0.14);
 }
 
 /* --------------------------------------------------------------------------
-   Hero Identity Card
+   Page Entrance Choreography (PROFILE-SPEC.md Section 2)
    -------------------------------------------------------------------------- */
-.sx-profile-hero {
-  padding: 20px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+@keyframes sx-profile-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.sx-profile-identity {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-  flex: 1 1 240px;
+@keyframes sx-profile-avatar-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-.sx-profile-avatar-wrap {
+@keyframes sx-profile-orbits-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-profile-planet-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sx-profile-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sx-profile-enter-tab {
+  animation: sx-profile-tab-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.sx-profile-enter-1 {
+  animation-delay: 120ms;
+}
+
+.sx-profile-enter-2 {
+  animation-delay: 170ms;
+}
+
+.sx-profile-enter-3 {
+  animation-delay: 220ms;
+}
+
+/* --------------------------------------------------------------------------
+   Hero Stage: Orbits (z=0), NotchedIsland (z=1), Avatar (z=2), Planets (z=3)
+   -------------------------------------------------------------------------- */
+.sx-profile-hero-stage {
+  --sx-hero-cx: 156px;
+  --sx-hero-top: 56px;
+  --sx-orbit-d1: 224px;
+  --sx-orbit-d2: 288px;
+  --sx-orbit-d3: 352px;
   position: relative;
-  flex-shrink: 0;
+  width: 100%;
+  padding-top: var(--sx-hero-top);
 }
 
-.sx-profile-avatar-fallback {
-  width: 68px;
-  height: 68px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border-strong);
-  background-color: var(--sx-tint-2);
-  color: var(--sx-ink);
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.sx-profile-sema-chip {
-  position: absolute;
-  right: -6px;
-  bottom: -4px;
-  width: 42px;
-  height: 42px;
-  border-radius: var(--sx-radius-pill);
-  display: grid;
-  place-items: center;
-  overflow: visible;
-}
-
-.sx-profile-titles {
+.sx-profile-hero {
   position: relative;
   z-index: 1;
+  margin-top: 0;
+  animation: sx-profile-hero-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.sx-profile-hero .sx-notched-island-body {
+  padding-top: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
+   -------------------------------------------------------------------------- */
+.sx-profile-avatar-shell {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: sx-profile-avatar-pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+}
+
+.sx-profile-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--sx-tab-line);
+  object-fit: cover;
+  display: block;
+  background-color: var(--sx-tint-1);
+  transition: border-color 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .sx-profile-avatar-shell:hover .sx-profile-avatar-img {
+    border-color: var(--sx-ink-subtle);
+  }
+}
+
+.sx-profile-avatar-sema {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--sx-tab-line);
+  background-color: var(--sx-tint-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  transition: border-color 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema {
+    border-color: var(--sx-ink-subtle);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Concentric Orbits (z=0 behind NotchedIsland) & 3D Pixel Planets (z=3)
+   -------------------------------------------------------------------------- */
+@keyframes sx-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sx-orbit-counter-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.sx-orbit-rings-layer {
+  position: absolute;
+  top: var(--sx-hero-top);
+  left: var(--sx-hero-cx);
+  width: 440px;
+  height: 440px;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  pointer-events: none;
+  mask-image: radial-gradient(circle at center, black 0%, black 82px, transparent 204px);
+  -webkit-mask-image: radial-gradient(circle at center, black 0%, black 82px, transparent 204px);
+  animation: sx-profile-orbits-in 360ms ease-out 140ms both;
+}
+
+.sx-orbit-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%;
+  border: 1px solid var(--sx-border-strong);
+  opacity: 0.65;
+  animation: sx-orbit-spin var(--t) linear infinite;
+}
+
+.sx-orbit-ring-1 {
+  --d: var(--sx-orbit-d1);
+  --t: 48s;
+}
+
+.sx-orbit-ring-2 {
+  --d: var(--sx-orbit-d2);
+  --t: 72s;
+  border-style: dashed;
+  animation-direction: reverse;
+}
+
+.sx-orbit-ring-3 {
+  --d: var(--sx-orbit-d3);
+  --t: 96s;
+}
+
+.sx-orbit-rings-layer[data-paused='true'] .sx-orbit-ring,
+.sx-orbit-planets-layer[data-paused='true'] .sx-orbit-track,
+.sx-orbit-planets-layer[data-paused='true'] .sx-orbit-planet-upright {
+  animation-play-state: paused;
+}
+
+.sx-orbit-planets-layer {
+  position: absolute;
+  top: var(--sx-hero-top);
+  left: var(--sx-hero-cx);
+  width: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.sx-orbit-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  pointer-events: none;
+  animation: sx-orbit-spin var(--t) linear infinite;
+}
+
+.sx-orbit-track-1 {
+  --d: var(--sx-orbit-d1);
+  --t: 48s;
+}
+
+.sx-orbit-track-2 {
+  --d: var(--sx-orbit-d2);
+  --t: 72s;
+  animation-direction: reverse;
+}
+
+.sx-orbit-track-3 {
+  --d: var(--sx-orbit-d3);
+  --t: 96s;
+}
+
+.sx-orbit-planet-anchor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--angle)) translateX(calc(var(--d) / 2)) rotate(calc(var(--angle) * -1));
+  pointer-events: none;
+}
+
+.sx-orbit-planet-upright {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.sx-orbit-upright-1 {
+  animation: sx-orbit-counter-spin 48s linear infinite;
+}
+
+.sx-orbit-upright-2 {
+  animation: sx-orbit-spin 72s linear infinite;
+}
+
+.sx-orbit-upright-3 {
+  animation: sx-orbit-counter-spin 96s linear infinite;
+}
+
+.sx-orbit-planet-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  animation: sx-profile-planet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(180ms + var(--planet-stagger, 0) * 40ms) backwards;
+  transition: opacity 180ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.sx-orbit-planet-btn .sx-planet {
+  transition:
+    transform 150ms cubic-bezier(0, 0, 0.2, 1),
+    filter 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.sx-orbit-planet-btn.is-highlighted {
+  z-index: 4;
+  opacity: 1;
+}
+
+.sx-orbit-planet-btn.is-highlighted .sx-planet {
+  transform: scale(1.18);
+}
+
+.sx-orbit-planet-btn.is-dimmed {
+  opacity: 0.35;
+}
+
+.sx-orbit-planet-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-orbit-planet-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1.5px solid var(--sx-tab-line);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--sx-shadow-float);
+  z-index: 10;
+}
+
+/* --------------------------------------------------------------------------
+   Hero Interior Content (Desktop 2-col / Phone 1-col)
+   -------------------------------------------------------------------------- */
+.sx-profile-hero-grid {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  column-gap: 32px;
+  align-items: center;
+}
+
+.sx-profile-hero-identity {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  text-align: center;
+  padding-top: 72px;
   min-width: 0;
 }
 
-.sx-profile-titles h1 {
+.sx-profile-hero-identity h1 {
   margin: 0;
-  font-size: var(--sx-text-display);
-  font-weight: 700;
-  line-height: var(--sx-leading-tight);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--sx-ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .sx-profile-subtitle {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--sx-ink-muted);
+  max-width: 256px;
 }
 
 .sx-profile-hero-actions {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
-  flex-shrink: 0;
+  margin-top: 14px;
 }
 
 .sx-profile-sign-in-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 7px;
   height: 40px;
   padding: 0 20px;
-  font-size: var(--sx-text-body);
-}
-
-.sx-profile-avatar-img {
-  position: relative;
-  width: 100%;
-  height: 100%;
   border-radius: var(--sx-radius-pill);
-  border: 3px solid var(--sx-bg);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sx-accent) 55%, transparent);
-  object-fit: cover;
-  display: block;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.sx-profile-danger-zone {
-  border-color: rgba(220, 38, 38, 0.24);
-}
-
-:root[data-theme='dark'] .sx-profile-danger-zone {
-  border-color: rgba(248, 113, 113, 0.28);
-}
-
-/* --------------------------------------------------------------------------
-   4-Card Summary Stats Row
-   -------------------------------------------------------------------------- */
-.sx-profile-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.sx-profile-stat-card {
+/* Right column: Progress Donut + 6-stat summary */
+.sx-profile-hero-progress {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  border-left: 1px solid var(--sx-border);
+  padding-left: 28px;
   min-width: 0;
 }
 
-.sx-profile-stat-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
+.sx-profile-progress-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-profile-progress-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-profile-progress-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--sx-ink-muted);
 }
 
-.sx-profile-stat-value {
-  font-size: 1.625rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+.sx-profile-progress-body {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.sx-profile-donut-col {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* Scope Hero ProgressDonut sizing & 180ms bidirectional highlight motion */
+.sx-profile-hero-progress .sx-donut-wrap {
+  gap: 18px;
+}
+
+.sx-profile-hero-progress .sx-donut-stage {
+  width: 168px;
+  height: 168px;
+  flex: 0 0 168px;
+}
+
+.sx-profile-hero-progress .sx-donut-center-count {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.sx-profile-hero-progress .sx-donut-center-label {
+  font-size: 12px;
+}
+
+.sx-profile-hero-progress .sx-donut-legend {
+  gap: 6px;
+}
+
+.sx-profile-hero-progress .sx-donut-legend-row {
+  margin-inline: 0;
+  padding: 3px 6px;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.sx-profile-hero-progress .sx-donut-label,
+.sx-profile-hero-progress .sx-donut-pct {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.sx-profile-hero-progress .sx-donut-segment {
+  transition:
+    opacity 180ms cubic-bezier(0, 0, 0.2, 1),
+    transform 180ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.sx-profile-hero-progress .sx-donut-segment.is-active {
+  transform: scale(1.04);
+}
+
+/* 3x2 Stat Grid beside Donut */
+.sx-profile-metrics-grid {
+  margin: 0;
+  padding: 0;
+  flex: 0 1 280px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 16px;
+  column-gap: 12px;
+}
+
+.sx-profile-metric-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-profile-metric-value {
+  margin: 0;
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
 
-.sx-profile-stat-sub {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-subtle);
+.sx-profile-metric-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sx-ink-muted);
 }
 
-/* Activity island full width */
+/* --------------------------------------------------------------------------
+   Thick Tab #1 Below Hero: Activity
+   -------------------------------------------------------------------------- */
 .sx-profile-activity-island .sx-activity {
   max-inline-size: none;
 }
 
 /* --------------------------------------------------------------------------
-   Sections (Installed Courses/Tools + Local Storage)
+   Thick Tab #2 & #3 Shared Section Header
    -------------------------------------------------------------------------- */
 .sx-profile-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .sx-profile-section-head {
@@ -188,50 +580,123 @@
 
 .sx-profile-section-head h2 {
   margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
   letter-spacing: -0.02em;
   color: var(--sx-ink);
 }
 
-/* Installed packages grid */
+.sx-profile-head-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: color 140ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .sx-profile-head-link:hover {
+    color: var(--sx-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Thick Tab #2: Your Courses and Tools (Zero nested card boxes)
+   -------------------------------------------------------------------------- */
 .sx-profile-pkg-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  column-gap: 16px;
+  row-gap: 0;
 }
 
 .sx-profile-pkg-card {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--sx-radius-sm);
+  min-height: 64px;
+  padding: 12px 8px;
+  border-radius: 10px;
   border: 0;
+  border-bottom: 1px solid var(--sx-border);
   background-color: transparent;
+  text-decoration: none;
   min-width: 0;
+  transition:
+    background-color 140ms cubic-bezier(0, 0, 0.2, 1),
+    opacity 140ms cubic-bezier(0, 0, 0.2, 1),
+    transform 90ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Remove bottom divider on the final desktop row (last up to 3 items) */
+.sx-profile-pkg-card:nth-last-child(-n + 3) {
+  border-bottom-color: transparent;
 }
 
 @media (hover: hover) {
   .sx-profile-pkg-card:hover {
     background-color: var(--sx-tint-1);
   }
+
+  .sx-profile-pkg-card:hover .sx-profile-pkg-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+
+  .sx-profile-pkg-card:hover .sx-profile-pkg-chevron {
+    transform: translateX(2px);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-profile-pkg-card:active {
+  transform: scale(0.99);
+}
+
+.sx-profile-pkg-card:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* Turned-off extension item */
+.sx-profile-pkg-card.is-off {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+@media (hover: hover) {
+  .sx-profile-pkg-card.is-off:hover {
+    opacity: 0.8;
+  }
 }
 
 .sx-profile-pkg-thumb {
-  width: 56px;
+  width: 48px;
+  height: 36px;
+  border-radius: 8px;
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .sx-profile-pkg-thumb .sx-lib-cover {
-  border-radius: 7px;
+  border-radius: 8px;
+  width: 100%;
+  height: 100%;
 }
 
 .sx-profile-pkg-tool-icon {
-  width: 56px;
-  height: 42px;
-  border-radius: 7px;
+  width: 48px;
+  height: 36px;
+  border-radius: 8px;
   background-color: var(--sx-tint-1);
   border: 1px solid var(--sx-border);
   color: var(--sx-ink-muted);
@@ -248,35 +713,50 @@
 }
 
 .sx-profile-pkg-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--sx-text-body);
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--sx-ink);
-  min-width: 0;
-}
-
-.sx-profile-pkg-title > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.sx-profile-pkg-title > svg {
-  flex-shrink: 0;
-  color: var(--sx-ink-muted);
 }
 
 .sx-profile-pkg-meta {
-  font-size: var(--sx-text-meta);
+  font-size: 12px;
+  line-height: 16px;
   color: var(--sx-ink-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Storage & Saved Course Data rows (hairline-separated, never nested boxes) */
+.sx-profile-pkg-chevron {
+  flex-shrink: 0;
+  color: var(--sx-ink-muted);
+  transition:
+    transform 140ms cubic-bezier(0, 0, 0.2, 1),
+    color 140ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.sx-profile-empty-installed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sx-profile-empty-line {
+  margin: 0;
+  font-size: 14px;
+  color: var(--sx-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Thick Tab #3: Account and This Device (Storage + Uninstall vs Delete)
+   -------------------------------------------------------------------------- */
 .sx-profile-rows {
   display: flex;
   flex-direction: column;
@@ -296,7 +776,7 @@
 
 .sx-profile-row:first-child {
   border-top: 0;
-  padding-top: 4px;
+  padding-top: 0;
 }
 
 .sx-profile-row:last-child {
@@ -308,7 +788,7 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-  flex: 1 1 220px;
+  flex: 1 1 240px;
 }
 
 .sx-profile-row-title {
@@ -316,15 +796,20 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: var(--sx-text-body);
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--sx-ink);
 }
 
+.sx-profile-row-title.is-danger {
+  color: var(--sx-danger-ink);
+}
+
 .sx-profile-row-meta {
-  font-size: var(--sx-text-meta);
+  font-size: 13px;
+  line-height: 18px;
   color: var(--sx-ink-muted);
-  line-height: var(--sx-leading-snug);
 }
 
 .sx-profile-row-actions {
@@ -335,10 +820,47 @@
 }
 
 .sx-profile-row-btn {
-  height: 38px;
+  height: 40px;
   gap: 6px;
-  font-size: var(--sx-text-meta);
+  font-size: 13px;
   padding: 0 14px;
+}
+
+.sx-profile-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-tab-line);
+  background-color: transparent;
+  color: var(--sx-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 140ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 140ms cubic-bezier(0, 0, 0.2, 1),
+    transform 90ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .sx-profile-outline-btn:hover {
+    border-color: var(--sx-ink-subtle);
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.sx-profile-outline-btn:active {
+  transform: scale(0.98);
+}
+
+.sx-profile-outline-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
 }
 
 .sx-profile-danger-btn {
@@ -346,215 +868,58 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid rgba(220, 38, 38, 0.35);
-  background-color: rgba(220, 38, 38, 0.08);
-  color: #b91c1c;
-  font-size: var(--sx-text-meta);
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--sx-danger-line);
+  background-color: transparent;
+  color: var(--sx-danger-ink);
+  font-size: 14px;
   font-weight: 600;
-}
-
-:root[data-theme='dark'] .sx-profile-danger-btn {
-  border-color: rgba(248, 113, 113, 0.38);
-  background-color: rgba(248, 113, 113, 0.14);
-  color: #fca5a5;
-}
-
-/* --------------------------------------------------------------------------
-   Responsive layout
-   -------------------------------------------------------------------------- */
-@media (max-width: 959px) {
-  .sx-profile-pkg-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-profile-page {
-    gap: 16px;
-  }
-
-  .sx-profile-hero {
-    padding: 16px;
-  }
-
-  .sx-profile-avatar-fallback {
-    width: 56px;
-    height: 56px;
-    font-size: 20px;
-  }
-
-  .sx-profile-sema-chip {
-    width: 30px;
-    height: 30px;
-  }
-
-  .sx-profile-titles h1 {
-    font-size: 1.5rem;
-  }
-
-  .sx-profile-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .sx-profile-stat-value {
-    font-size: 1.375rem;
-  }
-
-  .sx-profile-pkg-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Orbit hero (ProfileOrbit.tsx): the learner in a circle at the center of
-   three turning rings, with their courses as planets.
-   -------------------------------------------------------------------------- */
-.sx-profile-hero {
-  position: relative;
-  flex-direction: column;
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-  gap: 4px;
-  padding: 8px 24px 28px;
-  overflow: hidden;
-  text-align: center;
-}
-
-.sx-orbit {
-  --orbit-scale: 1;
-  position: relative;
-  width: 100%;
-  height: calc(320px * var(--orbit-scale));
+  cursor: pointer;
   flex-shrink: 0;
+  transition:
+    background-color 140ms cubic-bezier(0, 0, 0.2, 1),
+    transform 90ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.sx-orbit-rings {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sx-orbit-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--d) * var(--orbit-scale));
-  height: calc(var(--d) * var(--orbit-scale));
-  margin: calc(var(--d) * var(--orbit-scale) / -2) 0 0 calc(var(--d) * var(--orbit-scale) / -2);
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--sx-ink) 10%, transparent);
-  pointer-events: none;
-  animation: sx-orbit-spin var(--t) linear infinite;
-  pointer-events: none;
-}
-
-.sx-orbit-ring-1 { --d: 176px; --t: 36s; }
-.sx-orbit-ring-2 { --d: 240px; --t: 54s; animation-direction: reverse; border-style: dashed; }
-.sx-orbit-ring-3 { --d: 304px; --t: 80s; border-color: color-mix(in srgb, var(--sx-ink) 7%, transparent); }
-.sx-orbit-ring-4 { --d: 520px; animation: none; border-color: color-mix(in srgb, var(--sx-ink) 5%, transparent); }
-.sx-orbit-ring-5 { --d: 820px; animation: none; border-color: color-mix(in srgb, var(--sx-ink) 4%, transparent); }
-
-.sx-orbit-planet {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--p, 14px);
-  height: var(--p, 14px);
-  margin: calc(var(--p, 14px) / -2) 0 0 calc(var(--p, 14px) / -2);
-  border-radius: 50%;
-  background-color: var(--planet-bg);
-  border: 2px solid var(--planet-ink);
-  transform: rotate(var(--angle)) translateY(calc(var(--d) * var(--orbit-scale) / -2));
-}
-
-.sx-orbit-ring-1 .sx-orbit-planet { --p: 16px; }
-.sx-orbit-ring-2 .sx-orbit-planet { --p: 20px; }
-.sx-orbit-ring-3 .sx-orbit-planet { --p: 12px; }
-
-@keyframes sx-orbit-spin {
-  to {
-    transform: rotate(360deg);
+@media (hover: hover) {
+  .sx-profile-danger-btn:hover {
+    background-color: var(--sx-danger-tint);
   }
 }
 
-.sx-orbit-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(116px * var(--orbit-scale));
-  height: calc(116px * var(--orbit-scale));
-  transform: translate(-50%, -50%);
+.sx-profile-danger-btn:active {
+  transform: scale(0.98);
 }
 
-.sx-orbit-core::before {
-  content: '';
-  position: absolute;
-  inset: -10px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--sx-accent) 22%, transparent), transparent 70%);
-  animation: sx-orbit-glow 4.5s ease-in-out infinite;
+.sx-profile-danger-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
 }
 
-@keyframes sx-orbit-glow {
-  0%, 100% { opacity: 0.55; transform: scale(0.96); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-
-.sx-orbit-core .sx-profile-avatar-fallback {
-  position: relative;
+.sx-profile-divider {
+  border: 0;
+  border-top: 1px solid var(--sx-border);
+  margin: 4px 0;
   width: 100%;
-  height: 100%;
-  border: 3px solid var(--sx-bg);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sx-accent) 55%, transparent);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--sx-accent) 22%, var(--sx-bg)), var(--sx-tint-2));
-  font-size: calc(44px * var(--orbit-scale));
-  font-weight: 800;
 }
 
-.sx-orbit-core .sx-profile-sema-chip {
-  right: -2px;
-  bottom: 0;
-  width: 42px;
-  height: 42px;
+.sx-profile-account-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.sx-profile-hero .sx-profile-titles {
+.sx-profile-action-row {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.sx-profile-hero .sx-profile-titles h1 {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-/* Overview: the four numbers beside the progress circle. */
-.sx-profile-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: 24px;
-  align-items: stretch;
-}
-
-.sx-profile-overview .sx-profile-stats-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.sx-profile-overview .sx-profile-stat-card {
-  justify-content: center;
-}
-
-.sx-profile-overview .sx-profile-stat-value {
-  font-size: 2rem;
-  font-weight: 800;
-}
-
-/* Storage meter. */
+/* Storage meter */
 .sx-profile-meter {
   display: flex;
   flex-wrap: wrap;
@@ -565,9 +930,10 @@
 
 .sx-profile-meter-track {
   position: relative;
-  flex: 0 1 220px;
+  flex: 0 1 320px;
+  max-width: 320px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--sx-radius-pill);
   overflow: hidden;
   background-color: var(--sx-tint-2);
 }
@@ -575,52 +941,199 @@
 .sx-profile-meter-fill {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
+  border-radius: var(--sx-radius-pill);
   background-color: var(--sx-accent);
   transform-origin: left center;
 }
 
 .sx-profile-meter-label {
   font-size: 12px;
-  color: var(--sx-ink-subtle);
+  color: var(--sx-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints (1024px tablet, 767px phone, 360px compact phone)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .sx-profile-progress-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+
+  .sx-profile-donut-col,
+  .sx-profile-metrics-grid {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
 @media (max-width: 959px) {
-  .sx-profile-overview {
+  .sx-profile-pkg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sx-profile-pkg-card:nth-last-child(-n + 3) {
+    border-bottom-color: var(--sx-border);
+  }
+
+  .sx-profile-pkg-card:nth-last-child(-n + 2) {
+    border-bottom-color: transparent;
+  }
+}
+
+@media (max-width: 767px) {
+  .sx-profile-hero-stage {
+    --sx-hero-cx: 50%;
+    --sx-hero-top: 48px;
+    --sx-orbit-d1: 184px;
+    --sx-orbit-d2: 236px;
+    --sx-orbit-d3: 288px;
+  }
+
+  .sx-orbit-rings-layer {
+    width: 340px;
+    height: 340px;
+    mask-image: radial-gradient(circle at center, black 0%, black 70px, transparent 162px);
+    -webkit-mask-image: radial-gradient(circle at center, black 0%, black 70px, transparent 162px);
+  }
+
+  .sx-profile-hero-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .sx-profile-hero-identity {
+    padding-top: 64px;
+  }
+
+  .sx-profile-hero-identity h1 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .sx-profile-sign-in-btn {
+    height: 44px;
+  }
+
+  .sx-profile-hero-progress {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--sx-border);
+    margin-top: 20px;
+    padding-top: 20px;
+  }
+
+  .sx-profile-hero-progress .sx-donut-wrap {
+    gap: 14px;
+  }
+
+  .sx-profile-hero-progress .sx-donut-stage {
+    width: 148px;
+    height: 148px;
+    flex: 0 0 148px;
+  }
+
+  .sx-profile-metric-value {
+    font-size: 20px;
+    line-height: 24px;
+  }
+
+  .sx-profile-metric-label {
+    font-size: 11px;
+    line-height: 15px;
   }
 }
 
 @media (max-width: 639px) {
-  .sx-orbit {
-    --orbit-scale: 0.78;
-  }
-
-  .sx-profile-hero {
-    padding: 4px 18px 20px;
-  }
-
-  .sx-profile-hero .sx-profile-titles h1 {
-    font-size: 26px;
-  }
-
-  .sx-profile-overview {
+  .sx-profile-page {
     gap: 16px;
+    padding-bottom: 0;
   }
 
-  .sx-profile-overview .sx-profile-stats-grid {
-    gap: 16px;
+  .sx-profile-head-link {
+    min-height: 44px;
   }
 
-  .sx-profile-overview .sx-profile-stat-value {
-    font-size: 1.5rem;
+  .sx-profile-outline-btn,
+  .sx-profile-danger-btn,
+  .sx-profile-row-btn {
+    height: 44px;
+  }
+
+  /* Bug B33: 1-column list on phone gives course titles full readable width */
+  .sx-profile-pkg-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sx-profile-pkg-card:nth-last-child(-n + 3),
+  .sx-profile-pkg-card:nth-last-child(-n + 2) {
+    border-bottom-color: var(--sx-border);
+  }
+
+  .sx-profile-pkg-card:last-child {
+    border-bottom-color: transparent;
+  }
+
+  .sx-profile-row,
+  .sx-profile-action-row {
+    gap: 14px;
   }
 }
 
+/* Bug B25: Ensure donut legend labels never truncate to slivers at 360px */
+@media (max-width: 380px) {
+  .sx-profile-hero-progress .sx-donut-wrap {
+    gap: 12px;
+  }
+
+  .sx-profile-hero-progress .sx-donut-stage {
+    width: 124px;
+    height: 124px;
+    flex: 0 0 124px;
+  }
+
+  .sx-profile-hero-progress .sx-donut-center-count {
+    font-size: 22px;
+  }
+
+  .sx-profile-hero-progress .sx-donut-legend-row {
+    padding: 2px 4px;
+    gap: 6px;
+  }
+
+  .sx-profile-hero-progress .sx-donut-label,
+  .sx-profile-hero-progress .sx-donut-pct {
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion (PROFILE-SPEC.md Section 2 & 3.1)
+   -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
+  .sx-profile-hero,
+  .sx-profile-avatar-shell,
+  .sx-orbit-rings-layer,
   .sx-orbit-ring,
-  .sx-orbit-core::before {
-    animation: none;
+  .sx-orbit-track,
+  .sx-orbit-planet-upright,
+  .sx-orbit-planet-btn .sx-planet,
+  .sx-profile-enter-tab {
+    animation: none !important;
+  }
+
+  .sx-profile-avatar-img,
+  .sx-profile-avatar-sema,
+  .sx-orbit-planet-btn,
+  .sx-orbit-planet-btn .sx-planet,
+  .sx-profile-hero-progress .sx-donut-segment,
+  .sx-profile-pkg-card,
+  .sx-profile-pkg-chevron,
+  .sx-profile-outline-btn,
+  .sx-profile-danger-btn {
+    transition: none !important;
   }
 }

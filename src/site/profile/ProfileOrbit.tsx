@@ -1,46 +1,199 @@
-import type { ReactNode } from 'react'
-import type { CourseCoverHue } from '../library/libraryModel'
+import { useMemo, type CSSProperties } from 'react'
+import { Planet, planetSizeFor, resolveCategory } from '../ui/planet'
 
-export interface OrbitPlanet {
-  id: string
+export interface StudiedCategoryPlanet {
+  /** Canonical normalized category id (e.g. 'math', 'computing'). */
+  categoryId: string
+  /** Display name (e.g. 'Math', 'Computing'). */
   name: string
-  hue: CourseCoverHue
+  /** Total lessons finished in this category. */
+  lessons: number
+}
+
+interface PlacedPlanet extends StudiedCategoryPlanet {
+  ringIndex: 0 | 1 | 2
+  angleDeg: number
+  size: number
+  isLargest: boolean
+  staggerIndex: number
 }
 
 /**
- * The learner at the center of a small solar system: the avatar in a circle,
- * three rings around it, and the learner's courses as planets travelling on
- * them. Rings turn with transform only, at different speeds and directions,
- * and stand still under reduced motion. Purely decorative: the names are in
- * the page below for readers.
+ * Initial angles placed around the upper and shoulder arcs of the avatar so all
+ * planets sit cleanly below the top bar and clear of the display name on load
+ * and under reduced motion.
  */
-export function ProfileOrbit({ planets, children }: { planets: readonly OrbitPlanet[]; children: ReactNode }) {
-  // Up to six planets: two per ring, opposite each other, offset ring to ring.
-  const rings = [0, 1, 2].map(ring => planets.filter((_, i) => i % 3 === ring).slice(0, 2))
+const RING_SLOTS: readonly (readonly number[])[] = [
+  [-148, -32, 16],
+  [-164, -16, 164],
+  [-174, -6, 26],
+]
+
+function placePlanets(
+  categories: readonly StudiedCategoryPlanet[],
+  isPhone: boolean,
+): PlacedPlanet[] {
+  if (categories.length === 0) return []
+  const sorted = [...categories].sort((a, b) => b.lessons - a.lessons || a.name.localeCompare(b.name))
+  const capped = sorted.slice(0, 9)
+  const maxLessons = Math.max(1, capped[0]?.lessons ?? 1)
+  const minPx = isPhone ? 20 : 24
+  const maxPx = isPhone ? 32 : 40
+
+  const ringCounters: [number, number, number] = [0, 0, 0]
+  return capped.map((cat, idx) => {
+    const ringIndex = (idx % 3) as 0 | 1 | 2
+    const slotIdx = ringCounters[ringIndex]
+    ringCounters[ringIndex] = slotIdx + 1
+    const slots = RING_SLOTS[ringIndex]!
+    const angleDeg = slots[slotIdx % slots.length] ?? -30 - idx * 35
+    const size = planetSizeFor(cat.lessons, maxLessons, minPx, maxPx)
+    return {
+      ...cat,
+      ringIndex,
+      angleDeg,
+      size,
+      isLargest: idx === 0 && capped.length > 1,
+      staggerIndex: idx,
+    }
+  })
+}
+
+export interface ProfileOrbitRingsProps {
+  paused: boolean
+}
+
+/**
+ * Three concentric 1px dashed/solid rings centered on the avatar notch center,
+ * rendered behind NotchedIsland (z-index: 0) with a radial alpha mask that
+ * fades smoothly past the tab edge.
+ */
+export function ProfileOrbitRings({ paused }: ProfileOrbitRingsProps) {
+  return (
+    <div
+      className="sx-orbit-rings-layer"
+      aria-hidden="true"
+      data-testid="profile-orbit-rings"
+      data-paused={paused ? 'true' : undefined}
+    >
+      <div className="sx-orbit-ring sx-orbit-ring-1" />
+      <div className="sx-orbit-ring sx-orbit-ring-2" />
+      <div className="sx-orbit-ring sx-orbit-ring-3" />
+    </div>
+  )
+}
+
+export interface ProfileOrbitPlanetsProps {
+  categories: readonly StudiedCategoryPlanet[]
+  isPhone: boolean
+  highlightedCategoryId: string | null
+  activeTooltipCategoryId: string | null
+  paused: boolean
+  onPlanetHover: (categoryId: string | null) => void
+  onPlanetFocus: (categoryId: string | null) => void
+  onPlanetToggle: (categoryId: string) => void
+}
+
+/**
+ * Interactive 3D pixel Planets riding on the three concentric orbit tracks.
+ * Each planet counter-rotates at the exact speed of its ring so its 2-letter
+ * initials remain upright, and supports bidirectional highlight with the Hero
+ * progress donut.
+ */
+export function ProfileOrbitPlanets({
+  categories,
+  isPhone,
+  highlightedCategoryId,
+  activeTooltipCategoryId,
+  paused,
+  onPlanetHover,
+  onPlanetFocus,
+  onPlanetToggle,
+}: ProfileOrbitPlanetsProps) {
+  const placed = useMemo(() => placePlanets(categories, isPhone), [categories, isPhone])
+
+  if (placed.length === 0) return null
+
+  const byRing: [PlacedPlanet[], PlacedPlanet[], PlacedPlanet[]] = [[], [], []]
+  for (const p of placed) {
+    byRing[p.ringIndex].push(p)
+  }
 
   return (
-    <div className="sx-orbit" data-testid="profile-orbit">
-      <div className="sx-orbit-rings" aria-hidden="true">
-        {rings.map((ringPlanets, ring) => (
-          <div key={ring} className={`sx-orbit-ring sx-orbit-ring-${ring + 1}`}>
-            {ringPlanets.map((planet, i) => (
-              <span
-                key={planet.id}
-                className="sx-orbit-planet"
-                title={planet.name}
-                style={{
-                  ['--planet-ink' as string]: `var(--sx-cov-${planet.hue}-ln)`,
-                  ['--planet-bg' as string]: `var(--sx-cov-${planet.hue}-md)`,
-                  ['--angle' as string]: `${i * 180 + ring * 50}deg`,
-                }}
-              />
-            ))}
-          </div>
-        ))}
-        <div className="sx-orbit-ring sx-orbit-ring-4" />
-        <div className="sx-orbit-ring sx-orbit-ring-5" />
-      </div>
-      <div className="sx-orbit-core">{children}</div>
+    <div
+      className="sx-orbit-planets-layer"
+      data-testid="profile-orbit"
+      data-paused={paused ? 'true' : undefined}
+      data-dimming={highlightedCategoryId ? 'true' : undefined}
+    >
+      {byRing.map((ringPlanets, ringIdx) => (
+        <div
+          key={ringIdx}
+          className={`sx-orbit-track sx-orbit-track-${ringIdx + 1}`}
+        >
+          {ringPlanets.map(planet => {
+            const resolved = resolveCategory(planet.categoryId)
+            const isHighlighted = highlightedCategoryId === planet.categoryId
+            const isDimmed = highlightedCategoryId !== null && !isHighlighted
+            const showTooltip = activeTooltipCategoryId === planet.categoryId
+            const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
+            const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
+
+            return (
+              <div
+                key={planet.categoryId}
+                className="sx-orbit-planet-anchor"
+                style={
+                  {
+                    '--angle': `${planet.angleDeg}deg`,
+                    '--planet-stagger': planet.staggerIndex,
+                  } as CSSProperties
+                }
+              >
+                <div className={`sx-orbit-planet-upright sx-orbit-upright-${ringIdx + 1}`}>
+                  <button
+                    type="button"
+                    className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                    aria-label={tooltipText}
+                    aria-pressed={isHighlighted}
+                    data-testid={`profile-planet-${planet.categoryId}`}
+                    data-category-id={planet.categoryId}
+                    data-lessons={planet.lessons}
+                    data-highlighted={isHighlighted ? 'true' : 'false'}
+                    onPointerEnter={event => {
+                      if (event.pointerType === 'mouse') onPlanetHover(planet.categoryId)
+                    }}
+                    onPointerLeave={event => {
+                      if (event.pointerType === 'mouse') onPlanetHover(null)
+                    }}
+                    onFocus={() => onPlanetFocus(planet.categoryId)}
+                    onBlur={() => onPlanetFocus(null)}
+                    onClick={() => onPlanetToggle(planet.categoryId)}
+                  >
+                    <Planet
+                      category={planet.categoryId}
+                      size={planet.size}
+                      lessons={planet.lessons}
+                      highlighted={isHighlighted}
+                      ring={planet.isLargest}
+                      paused={paused}
+                    />
+                    {showTooltip && (
+                      <span
+                        className="sx-orbit-planet-tooltip"
+                        role="tooltip"
+                        data-testid={`profile-planet-tooltip-${planet.categoryId}`}
+                      >
+                        {tooltipText}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ))}
     </div>
   )
 }
@@ -63,6 +216,6 @@ export function measureLocalStorageBytes(): number | null {
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} kB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }

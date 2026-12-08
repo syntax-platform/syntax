@@ -704,12 +704,45 @@ export function ActivityTimeline({
   )
 
   // Calendar pointer & keyboard handlers
+  const resolveDayCellFromPoint = useCallback(
+    (event: PointerEvent<HTMLDivElement>, allowNearest: boolean): HTMLElement | null => {
+      const direct =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>('.sx-activity-square')
+          : null
+      if (direct) return direct
+      if (!allowNearest || !gridRef.current) return null
+      const { clientX, clientY } = event
+      if (!Number.isFinite(clientX) || !Number.isFinite(clientY) || (clientX === 0 && clientY === 0)) {
+        return null
+      }
+      const cells = dayButtonRefs.current
+      let best: HTMLElement | null = null
+      let bestDistSq = 22 * 22
+      for (let i = 0; i < cells.length; i += 1) {
+        const el = cells[i]
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) continue
+        const dx = clientX < r.left ? r.left - clientX : clientX > r.right ? clientX - r.right : 0
+        const dy = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0
+        const distSq = dx * dx + dy * dy
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq
+          best = el
+        }
+      }
+      return best
+    },
+    [],
+  )
+
   const handleGridPointerHover = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType && event.pointerType !== 'mouse') return
     if (popupTarget?.keyboard && (event.type !== 'pointermove' || (!event.movementX && !event.movementY))) {
       return
     }
-    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-square') : null
+    const target = resolveDayCellFromPoint(event, false)
     if (!target) {
       hidePopup()
       return
@@ -722,15 +755,20 @@ export function ActivityTimeline({
 
   const handleGridPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     lastInputWasKeyboardRef.current = false
-    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-square') : null
+    const isTouch = event.pointerType === 'touch' || event.pointerType === 'pen'
+    const target = resolveDayCellFromPoint(event, isTouch)
     if (!target) {
       hidePopup()
       return
     }
     const dayIndex = Number(target.dataset.day)
     const day = calendar.days[dayIndex]
-    if (day) openDayPopup(day, target, false)
-    else hidePopup()
+    if (day) {
+      // On touch, always show the tapped day's readout (even if 0 finishes) so taps feel responsive.
+      openDayPopup(day, target, isTouch ? true : false)
+    } else {
+      hidePopup()
+    }
   }
 
   const handleGridFocus = (event: FocusEvent<HTMLDivElement>) => {
@@ -1087,24 +1125,24 @@ export function ActivityTimeline({
       {/* Section 1: Finishes by day */}
       <section className="sx-activity-daily" aria-labelledby="sx-activity-daily-title">
         <div className="sx-activity-section-top">
-          <div>
+          <div className="sx-activity-section-row">
             <h3 id="sx-activity-daily-title" className="sx-activity-section-heading">
               Finishes by day
             </h3>
-            <p className="sx-activity-headline sx-activity-number" data-testid="activity-day-headline">
-              <span>{formatCountUnit(calendar.activeDayCount, 'day', locale)}</span>
-              <span className="sx-sr-only"> with a lesson finish</span>
-            </p>
+            <CapsuleControl
+              size="small"
+              choices={yearChoices}
+              value={selectedYear === 'rolling' ? 'rolling' : String(selectedYear)}
+              onChange={handleYearChange}
+              ariaLabel="Calendar date range"
+              disabled={controlsDisabled}
+              testId="activity-year-capsule"
+            />
           </div>
-          <CapsuleControl
-            size="small"
-            choices={yearChoices}
-            value={selectedYear === 'rolling' ? 'rolling' : String(selectedYear)}
-            onChange={handleYearChange}
-            ariaLabel="Calendar date range"
-            disabled={controlsDisabled}
-            testId="activity-year-capsule"
-          />
+          <p className="sx-activity-headline sx-activity-number" data-testid="activity-day-headline">
+            <span>{formatCountUnit(calendar.activeDayCount, 'day', locale)}</span>
+            <span className="sx-sr-only"> with a lesson finish</span>
+          </p>
         </div>
 
         <CapsuleControl
@@ -1247,26 +1285,26 @@ export function ActivityTimeline({
           data-testid="activity-chart-section"
         >
           <div className="sx-activity-section-top">
-            <div>
+            <div className="sx-activity-section-row">
               <h3 id="sx-activity-trend-title" className="sx-activity-section-heading">
                 Lessons over time
               </h3>
-              <p
-                className="sx-activity-headline sx-activity-number"
-                data-testid="activity-chart-headline"
-              >
-                <span>{formatCountUnit(displayedChartTotal, 'lesson', locale)}</span>
-                <span className="sx-sr-only"> across all courses</span>
-              </p>
+              <CapsuleControl
+                size="small"
+                choices={periodChoices}
+                value={period}
+                onChange={handlePeriodChange}
+                ariaLabel="Chart date range"
+                testId="activity-period-capsule"
+              />
             </div>
-            <CapsuleControl
-              size="small"
-              choices={periodChoices}
-              value={period}
-              onChange={handlePeriodChange}
-              ariaLabel="Chart date range"
-              testId="activity-period-capsule"
-            />
+            <p
+              className="sx-activity-headline sx-activity-number"
+              data-testid="activity-chart-headline"
+            >
+              <span>{formatCountUnit(displayedChartTotal, 'lesson', locale)}</span>
+              <span className="sx-sr-only"> across all courses</span>
+            </p>
           </div>
 
           <div
@@ -1328,6 +1366,7 @@ export function ActivityTimeline({
                         style={
                           {
                             '--amount': heightPercent,
+                            '--bar-index': bucket.index,
                             minBlockSize: `${minStackPx}px`,
                           } as CSSProperties
                         }
