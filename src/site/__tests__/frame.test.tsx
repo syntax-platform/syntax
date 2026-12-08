@@ -15,7 +15,7 @@ import {
 } from '../frame/routeState'
 import { SiteApp } from '../SiteApp'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {

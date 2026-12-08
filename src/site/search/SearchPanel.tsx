@@ -14,7 +14,7 @@ import {
 import { logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote, type LibraryCourse } from '../library/libraryModel'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   formatSearchResultCount,
   type SearchCatalogStatus,

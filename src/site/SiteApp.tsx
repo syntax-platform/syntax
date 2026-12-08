@@ -41,7 +41,6 @@ import {
   writeSoundPreference,
   type SitePrefs,
 } from './settings/settingsModel'
-import { installDevDemoMods } from './slots/demoMods'
 import { useColorMode } from './theme/colorMode'
 import { WelcomePage } from './welcome/WelcomePage'
 import {
@@ -122,7 +121,20 @@ function SiteAppInner({
   }, [])
 
   useEffect(() => {
-    return installDevDemoMods(channel, initialDemoUrlRef.current ?? undefined)
+    if (channel === 'stable') return
+    const url = initialDemoUrlRef.current
+    if (!url || !/[?&]mods=/.test(`${url.search}${url.hash}`)) return
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+    void import('./slots/demoMods').then(mod => {
+      if (!cancelled) {
+        cleanup = mod.installDevDemoMods(channel, url)
+      }
+    })
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
   }, [channel])
 
   useEffect(() => {

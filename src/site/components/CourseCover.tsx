@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import type { CourseArtKind, CourseCoverHue, CourseProgressState } from '../library/libraryModel'
 import {
   COURSE_HUE_LINE_COLORS,

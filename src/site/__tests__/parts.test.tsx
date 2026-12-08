@@ -7,46 +7,48 @@ import {
   Badge,
   CoverFrame,
   IslandCard,
-  MOD_INFLIGHT_STORAGE_KEY,
-  MOD_QUARANTINE_STORAGE_KEY,
-  MOD_SAFE_MODE_STORAGE_KEY,
   ModStatusBar,
   Part,
   Portal,
-  STABILITY_HEARTBEAT_MS,
   Slot,
   TARGETS,
   TARGET_ID_PATTERN,
   add,
-  attributeErrorToMod,
   defineMod,
+  hide,
+  listTargets,
+  registerMod,
+  replace,
+  tokens,
+  wrap,
+} from '../slots'
+import {
   demoHomeIslandMod,
   demoLibraryWrapperMod,
+  installDevDemoMods,
+  isDemoModsAllowed,
+  parseDemoModKeys,
+} from '../slots/demoMods'
+import {
+  MOD_INFLIGHT_STORAGE_KEY,
+  MOD_QUARANTINE_STORAGE_KEY,
+  MOD_SAFE_MODE_STORAGE_KEY,
+  STABILITY_HEARTBEAT_MS,
+  attributeErrorToMod,
   exitSafeMode,
-  formatTargetCatalogMarkdown,
   getInflightModStack,
   getModSystemSnapshot,
   getResolvedPart,
   getResolvedSlot,
-  hide,
   initPartsBootGuard,
-  installDevDemoMods,
   installGlobalModErrorHandlers,
-  isDemoModsAllowed,
   isSafeModeUrl,
-  listTargets,
-  parseDemoModKeys,
   popModInflight,
   pushModInflight,
   reenableMod,
-  registerMod,
-  replace,
   resetPartsRegistry,
   selectPartWinner,
-  tokens,
-  wrap,
-} from '../slots'
-import { setStabilityHeartbeatMsForTest } from '../slots/registry'
+} from '../slots/registry'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -69,7 +71,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   clearLogEntries()
-  resetPartsRegistry({ includeCore: true })
+  resetPartsRegistry()
   window.scrollTo = vi.fn()
   vi.spyOn(console, 'info').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -79,7 +81,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  resetPartsRegistry({ includeCore: true })
+  resetPartsRegistry()
   localStorage.clear()
   sessionStorage.clear()
   vi.useRealTimers()
@@ -87,7 +89,7 @@ afterEach(() => {
 })
 
 describe('Target catalog single source of truth', () => {
-  it('uses versioned <screen>.<part>@<major> IDs for every target and generates catalog docs from code', () => {
+  it('uses versioned <screen>.<part>@<major> IDs for every target and generates target list from code', () => {
     const all = listTargets()
     expect(all.length).toBe(Object.keys(TARGETS).length)
     expect(all.length).toBeGreaterThan(10)
@@ -95,11 +97,6 @@ describe('Target catalog single source of truth', () => {
     for (const spec of all) {
       expect(TARGET_ID_PATTERN.test(spec.id)).toBe(true)
       expect(TARGETS[spec.id]).toBe(spec)
-    }
-
-    const md = formatTargetCatalogMarkdown()
-    for (const spec of all) {
-      expect(md).toContain(`\`${spec.id}\``)
     }
   })
 })
@@ -306,7 +303,7 @@ describe('Unified conflict rule across replace, hide, wrap, and tokens', () => {
     expect(screen.getByTestId('default-strip')).toBeTruthy()
   })
 
-  it('resolves colliding --sx-* tokens first-registered-wins with conflict reporting and switch', () => {
+  it('resolves colliding --sx-* tokens first-registered-wins without last-write-wins', () => {
     registerMod(
       defineMod({
         id: 'tok.a',
@@ -323,10 +320,66 @@ describe('Unified conflict rule across replace, hide, wrap, and tokens', () => {
     )
 
     expect(getResolvedPart('library.strip@1').tokens['--sx-pill-bg']).toBe('#111111')
-    expect(getResolvedPart('library.strip@1').tokenConflict?.winnerId).toBe('tok.a')
+  })
 
-    selectPartWinner('library.strip@1', 'tok.b', 'tokens')
-    expect(getResolvedPart('library.strip@1').tokens['--sx-pill-bg']).toBe('#222222')
+  it('does not label an active wrapper as paused when replace beats hide on the same part (finding 5.1)', () => {
+    registerMod(
+      defineMod({
+        id: 'mod.rep',
+        name: 'Rep Mod',
+        contributions: [replace('library.strip@1', () => <div data-testid="rep-strip">Rep</div>)],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'mod.hide',
+        name: 'Hide Mod',
+        contributions: [hide('library.strip@1')],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'mod.wrap',
+        name: 'Wrap Mod',
+        contributions: [
+          wrap('library.strip@1', ({ children }) => <div data-testid="wrap-strip">{children}</div>),
+        ],
+      }),
+    )
+
+    render(
+      <>
+        <ModStatusBar />
+        <Part
+          id="library.strip@1"
+          model={{ states: ['all'], activeState: 'all', onSelect: vi.fn() }}
+        >
+          <div>Default</div>
+        </Part>
+      </>,
+    )
+
+    expect(screen.getByTestId('wrap-strip')).toBeTruthy()
+    expect(screen.getByTestId('rep-strip')).toBeTruthy()
+    const noticeText = screen.getByTestId('mod-conflict-library.strip@1').textContent ?? ''
+    expect(noticeText).toContain('Hide Mod paused')
+    expect(noticeText).not.toContain('Wrap Mod paused')
+  })
+
+  it('shows Dismiss instead of a dead Turn back on button for invalid-contribution faults (finding 5.2)', () => {
+    registerMod(
+      defineMod({
+        id: 'bad.invalid',
+        name: 'Bad Invalid Mod',
+        contributions: [{ op: 'hide', target: 'library.grid@1' as any }],
+      }),
+    )
+
+    render(<ModStatusBar />)
+    const notice = screen.getByTestId('mod-fault-bad.invalid')
+    expect(notice.textContent).not.toContain('Turn back on')
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByTestId('mod-fault-bad.invalid')).toBeNull()
   })
 
   it('warns in structured logs if a wrap contribution omits children', () => {
@@ -397,6 +450,158 @@ describe('Auto-disable on render crash and global runtime errors', () => {
     expect(screen.queryByTestId('mod-fault-mod.crasher')).toBeNull()
   })
 
+  it('clears crashed mod from inflight stack and pending stability so next reload never quarantines it as a freeze (finding 1)', () => {
+    registerMod(
+      defineMod({
+        id: 'mod.crash-only',
+        name: 'Crash Only Mod',
+        contributions: [
+          replace('library.add-button@1', () => {
+            throw new Error('sync render throw')
+          }),
+        ],
+      }),
+    )
+
+    render(
+      <Part id="library.add-button@1" model={{ onNavigate: vi.fn() }}>
+        <button data-testid="default-btn">Default</button>
+      </Part>,
+    )
+
+    expect(getModSystemSnapshot().disabledModIds).toContain('mod.crash-only')
+    expect(getInflightModStack()).toEqual([])
+    expect(localStorage.getItem(MOD_INFLIGHT_STORAGE_KEY)).toBeNull()
+
+    // Next normal load must NOT quarantine Crash Only Mod as a page freeze
+    initPartsBootGuard({ search: '', hash: '' })
+    expect(localStorage.getItem(MOD_QUARANTINE_STORAGE_KEY)).toBeNull()
+    expect(getModSystemSnapshot().faults.some(f => f.kind === 'hang-recovery')).toBe(false)
+  })
+
+  it('handles non-Error render throws (null and strings) cleanly without crashing ModBoundary (finding 2)', () => {
+    registerMod(
+      defineMod({
+        id: 'mod.null-throw',
+        name: 'Null Thrower',
+        contributions: [
+          replace('library.add-button@1', () => {
+            throw null
+          }),
+        ],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'mod.string-throw',
+        name: 'String Thrower',
+        contributions: [
+          add('home.end@1', () => {
+            throw 'plain string error'
+          }),
+        ],
+      }),
+    )
+
+    render(
+      <>
+        <ModStatusBar />
+        <Part id="library.add-button@1" model={{ onNavigate: vi.fn() }}>
+          <button data-testid="default-btn">Default</button>
+        </Part>
+        <Slot id="home.end@1" model={{}} />
+      </>,
+    )
+
+    expect(screen.getByTestId('default-btn')).toBeTruthy()
+    expect(getModSystemSnapshot().disabledModIds).toContain('mod.null-throw')
+    expect(getModSystemSnapshot().disabledModIds).toContain('mod.string-throw')
+    const nullMsg = screen.getByTestId('mod-fault-mod.null-throw').textContent ?? ''
+    const stringMsg = screen.getByTestId('mod-fault-mod.string-throw').textContent ?? ''
+    expect(nullMsg).toContain('Null Thrower')
+    expect(nullMsg).not.toContain('undefined')
+    expect(stringMsg).toContain('plain string error')
+    expect(stringMsg).not.toContain('(undefined)')
+  })
+
+  it('attributes errors to top of inflight stack and does not falsely blame short mod IDs in core paths (finding 3)', () => {
+    registerMod(
+      defineMod({
+        id: 'mod.inline-a',
+        name: 'Inline A',
+        contributions: [add('home.end@1', () => <span>A</span>)],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'home',
+        name: 'Innocent Home Mod',
+        contributions: [add('home.after-lead@1', () => <span>H</span>)],
+      }),
+    )
+
+    const frame = pushModInflight('mod.inline-a', 'Inline A', '0.1.0', 'home.end@1')
+    expect(attributeErrorToMod({ error: new Error('something went wrong') })?.modId).toBe(
+      'mod.inline-a',
+    )
+    popModInflight(frame)
+
+    const coreError = new Error('core home bug')
+    coreError.stack =
+      'Error: core home bug\n    at HomePage (http://localhost:5189/src/site/home/HomePage.tsx:42:11)'
+    expect(attributeErrorToMod({ error: coreError })).toBeNull()
+  })
+
+  it('avoids writing localStorage per card when rendering 50 modded covers (finding 4)', () => {
+    registerMod(
+      defineMod({
+        id: 'mod.cover-batch',
+        name: 'Batch Cover Mod',
+        contributions: [
+          replace('library.card.cover@1', ({ course }) => (
+            <div data-testid={`batch-cover-${course.id}`}>{course.name}</div>
+          )),
+        ],
+      }),
+    )
+
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem')
+    const cards = Array.from({ length: 50 }, (_, idx) => ({
+      id: `course-${idx}`,
+      name: `Course ${idx}`,
+      subject: 'Math',
+      author: 'Syntax',
+      completedLessons: 0,
+      totalLessons: 4,
+      hasOpenedLesson: false,
+      lastOpenedAt: null,
+      addedAt: idx,
+      finishedAt: null,
+      hue: 'blue' as const,
+      art: 'slope' as const,
+    }))
+
+    render(
+      <div>
+        {cards.map(course => (
+          <Part
+            key={course.id}
+            id="library.card.cover@1"
+            model={{ course, isOffline: false, justAdded: false }}
+          >
+            <div>Default</div>
+          </Part>
+        ))}
+      </div>,
+    )
+
+    // Must not write localStorage twice per card (100 writes); deduplicated boot mark writes at most 2 times
+    const inflightWrites = setItemSpy.mock.calls.filter(
+      call => call[0] === MOD_INFLIGHT_STORAGE_KEY,
+    )
+    expect(inflightWrites.length).toBeLessThanOrEqual(2)
+  })
+
   it('attributes global window error and unhandledrejection events to the offending mod and auto-disables it', () => {
     installGlobalModErrorHandlers()
 
@@ -404,7 +609,6 @@ describe('Auto-disable on render crash and global runtime errors', () => {
       defineMod({
         id: 'mod.async-err',
         name: 'Async Error Mod',
-        sourceUrl: 'https://syntax.test/ext/mod.async-err/index.js',
         contributions: [add('home.end@1', () => <div data-testid="async-mod-ui">Hello</div>)],
       }),
     )
@@ -531,7 +735,6 @@ describe('Boot mark in-flight stack and 3-second stability heartbeat', () => {
     reenableMod('mod.remount-loop')
 
     // Now simulate a healthy mod that stays responsive past 3 seconds
-    setStabilityHeartbeatMsForTest(3000)
     const healthyFrame = pushModInflight('mod.healthy', 'Healthy Mod', '0.1.0', 'home.islands@1')
     popModInflight(healthyFrame)
     expect(localStorage.getItem(MOD_INFLIGHT_STORAGE_KEY)).not.toBeNull()

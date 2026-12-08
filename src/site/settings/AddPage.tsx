@@ -10,7 +10,7 @@ import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../log'
 import type { SearchCatalogStatus } from '../search/searchModel'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import {
   buildAddCatalogEntries,

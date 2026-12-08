@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { SyntaxChannel } from '../channel'
 import { add, defineMod, registerMod, replace, wrap, type ModDefinition } from './registry'
 import { Badge, CoverFrame, IslandCard } from './ui'
+import './demoMods.css'
 
 export const demoHomeIslandMod: ModDefinition = defineMod({
   id: 'demo.home-island',

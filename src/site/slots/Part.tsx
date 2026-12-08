@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  dismissModFault,
   exitSafeMode,
   getModSystemSnapshot,
   getResolvedPart,
@@ -49,18 +50,14 @@ interface BoundaryProps {
   children: ReactNode
 }
 
-interface BoundaryState {
-  failed: boolean
-}
+class ModBoundary extends Component<BoundaryProps, { failed: boolean }> {
+  state = { failed: false }
 
-class ModBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { failed: false }
-
-  static getDerivedStateFromError(): BoundaryState {
+  static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true }
   }
 
-  componentDidCatch(error: Error, _info: ErrorInfo): void {
+  componentDidCatch(error: unknown, _info: ErrorInfo): void {
     if (this.props.frameRef.current !== null) {
       popModInflight(this.props.frameRef.current)
       this.props.frameRef.current = null
@@ -76,8 +73,7 @@ class ModBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   render(): ReactNode {
-    if (this.state.failed) return this.props.fallback
-    return this.props.children
+    return this.state.failed ? this.props.fallback : this.props.children
   }
 }
 
@@ -98,9 +94,6 @@ function GuardedRender({
   asSpan?: boolean
   render: () => ReactNode
 }) {
-  // Push a unique stack frame before rendering so nested mods never clear an ancestor's mark.
-  // Because GuardedRender is the parent of the mod component, React runs the mod's useEffect
-  // before GuardedRender's useEffect pops this frame.
   if (frameRef.current !== null) {
     popModInflight(frameRef.current)
   }
@@ -108,19 +101,14 @@ function GuardedRender({
   frameRef.current = frameId
 
   useEffect(() => {
-    if (frameRef.current === frameId) {
-      popModInflight(frameId)
-      frameRef.current = null
-    } else {
-      popModInflight(frameId)
-    }
+    if (frameRef.current === frameId) frameRef.current = null
+    popModInflight(frameId)
     return () => {
       popModInflight(frameId)
     }
   })
 
   const rendered = render()
-
   return (
     <ModContext.Provider value={{ modId, modName, modVersion }}>
       {asSpan ? (
@@ -147,32 +135,34 @@ function WrapChildrenProbe({
   return <>{children}</>
 }
 
-function WrapModHost<T extends PartTargetId>({
+function ModHost({
   modId,
   modName,
   modVersion,
   target,
-  model,
-  WrapComp,
-  asSpan,
-  inner,
+  operation,
+  asSpan = false,
+  fallback,
+  checkWrapChildren = false,
+  render,
 }: {
   modId: string
   modName: string
   modVersion: string
-  target: T
-  model: TargetModels[T]
-  WrapComp: React.ComponentType<{ model: TargetModels[T]; children: ReactNode }>
-  asSpan: boolean
-  inner: ReactNode
+  target: TargetId
+  operation: 'add' | 'replace' | 'wrap'
+  asSpan?: boolean
+  fallback: ReactNode
+  checkWrapChildren?: boolean
+  render: (mountedRef: MutableRefObject<boolean>) => ReactNode
 }) {
   const frameRef = useRef<number | null>(null)
   const childrenMountedRef = useRef(false)
   childrenMountedRef.current = false
 
   useEffect(() => {
-    if (!childrenMountedRef.current) {
-      reportWrapDroppedChildren(modId, modName, modVersion, target)
+    if (checkWrapChildren && !childrenMountedRef.current) {
+      reportWrapDroppedChildren(modId, modName, modVersion, target as PartTargetId)
     }
   })
 
@@ -182,54 +172,7 @@ function WrapModHost<T extends PartTargetId>({
       modName={modName}
       modVersion={modVersion}
       target={target}
-      operation="wrap"
-      frameRef={frameRef}
-      fallback={inner}
-    >
-      <GuardedRender
-        modId={modId}
-        modName={modName}
-        modVersion={modVersion}
-        target={target}
-        frameRef={frameRef}
-        asSpan={asSpan}
-        render={() => (
-          <WrapComp model={model}>
-            <WrapChildrenProbe mountedRef={childrenMountedRef}>{inner}</WrapChildrenProbe>
-          </WrapComp>
-        )}
-      />
-    </ModBoundary>
-  )
-}
-
-function ReplaceModHost<T extends PartTargetId>({
-  modId,
-  modName,
-  modVersion,
-  target,
-  model,
-  RepComp,
-  asSpan,
-  fallback,
-}: {
-  modId: string
-  modName: string
-  modVersion: string
-  target: T
-  model: TargetModels[T]
-  RepComp: React.ComponentType<TargetModels[T]>
-  asSpan: boolean
-  fallback: ReactNode
-}) {
-  const frameRef = useRef<number | null>(null)
-  return (
-    <ModBoundary
-      modId={modId}
-      modName={modName}
-      modVersion={modVersion}
-      target={target}
-      operation="replace"
+      operation={operation}
       frameRef={frameRef}
       fallback={fallback}
     >
@@ -240,45 +183,7 @@ function ReplaceModHost<T extends PartTargetId>({
         target={target}
         frameRef={frameRef}
         asSpan={asSpan}
-        render={() => <RepComp {...model} />}
-      />
-    </ModBoundary>
-  )
-}
-
-function SlotModHost<T extends SlotTargetId>({
-  modId,
-  modName,
-  modVersion,
-  target,
-  model,
-  ItemComp,
-}: {
-  modId: string
-  modName: string
-  modVersion: string
-  target: T
-  model: TargetModels[T]
-  ItemComp: React.ComponentType<TargetModels[T]>
-}) {
-  const frameRef = useRef<number | null>(null)
-  return (
-    <ModBoundary
-      modId={modId}
-      modName={modName}
-      modVersion={modVersion}
-      target={target}
-      operation="add"
-      frameRef={frameRef}
-      fallback={null}
-    >
-      <GuardedRender
-        modId={modId}
-        modName={modName}
-        modVersion={modVersion}
-        target={target}
-        frameRef={frameRef}
-        render={() => <ItemComp {...model} />}
+        render={() => render(childrenMountedRef)}
       />
     </ModBoundary>
   )
@@ -305,9 +210,7 @@ export function Part<T extends PartTargetId>({
     () => getResolvedPart(id),
   )
 
-  if (resolved.hiddenBy) {
-    return null
-  }
+  if (resolved.hiddenBy) return null
 
   const hasTokens = Object.keys(resolved.tokens).length > 0
   let content: ReactNode = children
@@ -315,19 +218,17 @@ export function Part<T extends PartTargetId>({
   if (resolved.replacement) {
     const rep = resolved.replacement
     const RepComp = rep.contribution.render
-    content = rep.core ? (
-      <RepComp key={`rep:${rep.modId}`} {...model} />
-    ) : (
-      <ReplaceModHost
+    content = (
+      <ModHost
         key={`rep:${rep.modId}`}
         modId={rep.modId}
         modName={rep.modName}
         modVersion={rep.modVersion}
         target={id}
-        model={model}
-        RepComp={RepComp}
+        operation="replace"
         asSpan={asSpan}
         fallback={children}
+        render={() => <RepComp {...model} />}
       />
     )
   }
@@ -336,28 +237,27 @@ export function Part<T extends PartTargetId>({
     const w = resolved.wrappers[i]!
     const WrapComp = w.contribution.render
     const inner = content
-    content = w.core ? (
-      <WrapComp key={`wrap:${w.modId}:${i}`} model={model}>
-        {inner}
-      </WrapComp>
-    ) : (
-      <WrapModHost
+    content = (
+      <ModHost
         key={`wrap:${w.modId}:${i}`}
         modId={w.modId}
         modName={w.modName}
         modVersion={w.modVersion}
         target={id}
-        model={model}
-        WrapComp={WrapComp}
+        operation="wrap"
         asSpan={asSpan}
-        inner={inner}
+        fallback={inner}
+        checkWrapChildren={true}
+        render={mountedRef => (
+          <WrapComp model={model}>
+            <WrapChildrenProbe mountedRef={mountedRef}>{inner}</WrapChildrenProbe>
+          </WrapComp>
+        )}
       />
     )
   }
 
-  if (!hasTokens && !className) {
-    return <>{content}</>
-  }
+  if (!hasTokens && !className) return <>{content}</>
 
   const style = hasTokens ? (resolved.tokens as CSSProperties) : undefined
   if (asSpan) {
@@ -393,18 +293,16 @@ export function Slot<T extends SlotTargetId>({ id, model, className }: SlotProps
     <div className={className ? `sx-slot ${className}` : 'sx-slot'} data-slot-name={id}>
       {resolved.items.map((item, idx) => {
         const ItemComp = item.contribution.render
-        if (item.core) {
-          return <ItemComp key={`${item.modId}:${idx}`} {...model} />
-        }
         return (
-          <SlotModHost
+          <ModHost
             key={`${item.modId}:${idx}`}
             modId={item.modId}
             modName={item.modName}
             modVersion={item.modVersion}
             target={id}
-            model={model}
-            ItemComp={ItemComp}
+            operation="add"
+            fallback={null}
+            render={() => <ItemComp {...model} />}
           />
         )
       })}
@@ -457,32 +355,42 @@ export function ModStatusBar({ hideSafeModeNotice = false }: ModStatusBarProps) 
           data-testid={`mod-fault-${fault.modId}`}
         >
           <span>{fault.message}</span>
-          <button
-            type="button"
-            className="sx-mod-notice-btn sx-pressable"
-            onClick={() => reenableMod(fault.modId)}
-          >
-            Turn back on
-          </button>
+          {fault.kind === 'invalid-contribution' ? (
+            <button
+              type="button"
+              className="sx-mod-notice-btn sx-pressable"
+              onClick={() => dismissModFault(fault.modId)}
+            >
+              Dismiss
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sx-mod-notice-btn sx-pressable"
+              onClick={() => reenableMod(fault.modId)}
+            >
+              Turn back on
+            </button>
+          )}
         </div>
       ))}
 
       {snapshot.conflicts.map(conflict => {
         const paused = conflict.contenders
-          .filter(c => c.modId !== conflict.winnerId)
+          .filter(c => c.modId !== conflict.winnerId && !(conflict.winnerOp !== 'hide' && c.op === 'wrap'))
           .map(c => c.modName)
           .join(', ')
-        const verb = conflict.reason === 'tokens' ? 'style' : 'change'
         return (
           <div
-            key={`${conflict.reason}:${conflict.target}`}
+            key={conflict.target}
             className="sx-mod-notice is-warn"
             role="status"
             data-testid={`mod-conflict-${conflict.target}`}
           >
             <span>
-              Multiple mods {verb} {conflict.targetLabel}: showing{' '}
-              <strong>{conflict.winnerName}</strong> ({paused} paused).
+              Multiple mods change {conflict.targetLabel}: showing{' '}
+              <strong>{conflict.winnerName}</strong>
+              {paused ? ` (${paused} paused)` : ''}.
             </span>
             <span className="sx-mod-notice-actions">
               {conflict.contenders.map(c => (
@@ -490,7 +398,7 @@ export function ModStatusBar({ hideSafeModeNotice = false }: ModStatusBarProps) 
                   key={c.modId}
                   type="button"
                   className={`sx-mod-notice-btn sx-pressable${c.modId === conflict.winnerId ? ' is-active' : ''}`}
-                  onClick={() => selectPartWinner(conflict.target, c.modId, conflict.reason)}
+                  onClick={() => selectPartWinner(conflict.target, c.modId)}
                 >
                   Use {c.modName}
                 </button>

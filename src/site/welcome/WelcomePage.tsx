@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { logError, logInfo, logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { HomeSema } from '../home/HomeSema'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   getWelcomeAlternativeCourses,
   getWelcomeFeaturedLesson,

@@ -8,7 +8,7 @@ import {
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
 import { logInfo } from '../log'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   buildExtensionItems,
   readExtensionsPreviewMode,
