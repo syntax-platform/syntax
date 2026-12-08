@@ -86,6 +86,8 @@ describe('U2 Profile v2 overhaul', () => {
     expect(hero.getAttribute('data-notch-align')).toBe('center')
   })
 
+  // A long walk through hover, focus, pin and clear: under a full parallel run
+  // it takes 6 to 8 s, past the 5 s default.
   it('supports bidirectional highlight between Orbit Planets and ProgressDonut slices', () => {
     installSiteExtension({
       id: 'bio-math',
@@ -174,7 +176,7 @@ describe('U2 Profile v2 overhaul', () => {
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('false')
     expect(donut.getAttribute('data-active-slice')).toBe('')
-  })
+  }, 20000)
 
   it('renders every studied category and updates Planet labels when a mod registers', () => {
     mockMatchMedia({ phone: true })
