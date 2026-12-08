@@ -65,7 +65,7 @@ export interface PixelSemaProps {
 const R = RAYON_BOULE // 100
 const VB = DEMI_VIEWBOX // 158
 const TAIL_VB_TOP = -130
-const TAIL_VB_HEIGHT = 436
+const TAIL_VB_HEIGHT = 456
 
 type ResolvedBehavior = {
   engineState: StateId
@@ -120,9 +120,9 @@ function detectDark(): boolean {
 }
 
 function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 250) return 5
-  if (heightPx >= 195) return 4
-  if (heightPx >= 140) return 3
+  if (heightPx >= 260) return 5
+  if (heightPx >= 190) return 4
+  if (heightPx >= 135) return 3
   return 2
 }
 
@@ -136,7 +136,7 @@ export function PixelSema({
   expression = 'neutral',
   shape = 'classic',
   tail = 'original',
-  size = 86,
+  size = 120,
   skin = 'blueberry',
   interactive = false,
   followCursor = true,

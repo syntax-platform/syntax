@@ -12,29 +12,30 @@ This change fixes Sema's ground shadow and mouse/touch dragging in `src/site/sem
 - `scripts/verify-sema-fixes.mjs`: Playwright verification script running in both Chromium and Firefox (mouse and touch) to check the shadow position during drag, tail attachment and shape during and after drag, release outside the window, and capture screenshots.
 
 ### Modified
-- `src/site/sema/pixel/art.ts`: extend `Art` color parsing to accept 8-digit hex `#rrggbbaa` for translucent whole-pixel shadows, and add an optional `minNeighbors` parameter to `cleanup` so the tail's tapering 1-to-2-pixel comma tip is preserved.
+- `src/site/sema/pixel/art.ts`: extend `Art` color parsing to accept 8-digit hex `#rrggbbaa` for translucent whole-pixel shadows, and add optional `minNeighbors` and `tipAfterY` parameters to `cleanup` so the round upper dot of the tail stays smooth while the tapering curved comma tip is preserved.
 - `src/site/sema/pixel/tail.ts`: replace raw tip-stretching displacement with cohesive semicolon-comma motion (bounded elastic translation, gentle clamped swing, pixel-safe tip radius floor, and bounded flick) so the tail always reads as a round dot with a curved tapering tip while held and after release.
 - `src/site/sema/pixel/renderer.ts`:
   - Remove the lagging `this.lean` spring and hardcoded `y = 290` / `+8` offsets from `drawGround`.
   - Compute the ground shadow's center, width, and vertical placement directly from Sema's live deformed head and tail silhouette bounds on every frame, using a dedicated inner/outer ellipse pair on an odd-height buffer so it tapers into a soft rounded pixel ellipse without a center vertical bar.
   - Paint the shadow with soft two-step translucent dark pixels (`#1c1a2e26` / `#1c1a2e12` in light mode, `#0000004d` / `#00000024` in dark mode).
-  - Keep Sema's face crisp and cute at chunkier art-pixel sizes: trim harsh four-corner eye rectangles into rounded pills, keep iris glow and upper-left white eye highlights down to small eye sizes, preserve at least one art pixel of smile curvature on gentle smiling expressions, and enforce a minimum gap below the eyes so the mouth never merges into the eyes.
+  - Add a clean 1-art-pixel selective-color outline (`addOutline`) around both head and tail using Sema's own ramp tones so the silhouette reads sharply at a glance on light and dark surfaces.
+  - Keep Sema's face crisp and cute at chunkier art-pixel sizes: trim harsh four-corner eye rectangles into rounded pills, keep iris glow and upper-left white eye highlights down to small eye sizes, draw clean symmetric closed pixel smiles instead of lopsided notches, and enforce a minimum gap below the eyes so the mouth never merges into the eyes.
   - Size head and tail `Art` buffers dynamically so Sema never clips at larger sizes or drags and never creates horizontal page overflow.
 - `src/site/sema/pixel/PixelSema.tsx`:
-  - Update `chooseArtPixelSize` and default `size` (86) so Sema renders with chunkier, crisp integer CSS art pixels (`artPx >= 2`, targeting ~25 to 27 art pixels across the head).
+  - Update `chooseArtPixelSize` and default `size` (120) so Sema renders larger everywhere with chunkier, crisp integer CSS art pixels (`artPx = 3` on Home/Welcome/Course, `artPx = 4` on Settings; ~24 to 26 art pixels across the head).
   - Fix all pointer/touch drag faults: ignore non-primary mouse buttons, ignore concurrent second pointers while a drag is active, call `preventDefault()` on drag start, refresh element rect on `pointerdown` and `scroll`, improve tail vs head hit-testing (with generous touch slop on the tail), attach window-level `pointermove`/`pointerup`/`pointercancel`/`blur` listeners while dragging plus `onLostPointerCapture` and a mouse `e.buttons === 0` safety release.
   - Couple tail grabs with a gentle head lean, bounded downward gaze, and crisp `'shy'` reaction (avoiding giant colliding surprised eyes), keep a minimum head-to-tail gap during downward drags, and bound flick velocity on release.
 - `src/site/home/HomeSema.tsx`, `src/site/home/HomePage.tsx`, `src/site/home/home.css`:
-  - Increase Home Sema size (`52` -> `86`) and expand `.sx-home-welcome-sema-wrap` (`84px` x `112px`).
+  - Increase Home Sema size (`52` -> `120`) and expand `.sx-home-welcome-sema-wrap` (`112px` x `154px`).
   - Accept `showSema?: boolean` (default `true`) on `HomePage`; omit Sema completely when `false`.
 - `src/site/welcome/WelcomePage.tsx`:
-  - Increase Welcome Sema size (`52` -> `94`) and accept `showSema?: boolean` (default `true`); omit Sema completely when `false`.
+  - Increase Welcome Sema size (`52` -> `132`) and accept `showSema?: boolean` (default `true`); omit Sema completely when `false`.
 - `src/site/pages/CourseRemakePage.tsx`:
-  - Increase course/lesson remake Sema size (`60` -> `94`) and accept `showSema?: boolean` (default `true`); omit Sema completely when `false`.
+  - Increase course/lesson remake Sema size (`60` -> `132`) and accept `showSema?: boolean` (default `true`); omit Sema completely when `false`.
 - `src/site/settings/settingsModel.ts`:
   - Add `showSema: boolean` to `SitePrefs`, `DEFAULT_SHOW_SEMA = true`, normalize it in `normalizePrefs`, and include it in `DEFAULT_SITE_PREFS` and `isAtDefaultSettings`.
 - `src/site/settings/SettingsSema.tsx`, `src/site/settings/SettingsPage.tsx`, `src/site/settings/settings.css`:
-  - Increase Settings Sema size (`64` -> `134`) and expand `.sx-settings-sema-stage` (`168px` x `204px`).
+  - Increase Settings Sema size (`64` -> `168`) and expand `.sx-settings-sema-stage` (`204px` x `244px`).
   - Add the `Show Sema` row (`CapsuleControl` with `On` / `Off`, `testId="settings-show-sema"`) at the top of the Sema section. When off, do not render `SettingsSema` or the appearance pickers so Sema renders nothing and runs nothing.
 - `src/site/SiteApp.tsx`:
   - Pass `showSema={prefs.showSema}` to `HomePage`, `WelcomePage`, and `CourseRemakePage`.
@@ -66,7 +67,7 @@ This change fixes Sema's ground shadow and mouse/touch dragging in `src/site/sem
    - Collect the deformed silhouette bounds on the current frame: deformed head center/half-width/bottom and deformed tail balls' minX, maxX, bottomY (taking `apply(M, x, y)` + `(r.headX, r.headY)`).
    - Shadow horizontal center `sx` is computed directly from the combined deformed horizontal bounds (`0.45 * headCx + 0.55 * tailCx` when tail is visible, else `headCx`), with zero spring lag and zero hardcoded `+8` shift.
    - Shadow horizontal radius `rx` scales directly from the deformed footprint half-width (`deformedHalfW * 0.72`), narrowing gently with lift and widening slightly when squashed or stretched horizontally.
-   - Shadow vertical position `sy`: let `lowY` be the lowest deformed point of Sema (tail tip if visible, else head bottom) and `restGroundY` be the resting ground line (`272` with tail, `108` without). Let `contactGap = 8` bloub units.
+   - Shadow vertical position `sy`: let `lowY` be the lowest deformed point of Sema (tail tip if visible, else head bottom) and `restGroundY` be the resting ground line (`300` with tail at `PIVOT = 206` and `TAIL_VB_HEIGHT = 456`, `120` without). Let `contactGap = Math.max(18, (Math.floor(ryEstimate) + 2.0) * unit)` bloub units.
      - If `lowY + contactGap >= restGroundY` (pulled down or stretched down): `sy = lowY + contactGap`, so Sema never passes through or below its shadow.
      - If `lowY + contactGap < restGroundY` (lifted up): `lift = restGroundY - (lowY + contactGap)`, and `sy = lowY + contactGap + Math.min(lift * 0.22, 14)`, keeping the shadow close under Sema while still conveying lift via subtle narrowing.
    - Dynamic `Art` dimensions (`halfW * 2` by odd `halfH * 2 + 1`, with center `cy = halfH + 0.5`, outer `ry` clamped to `1.38..1.58`, and inner ellipse `rx * 0.70` by `min(0.92, ry * 0.58)`) prevent clipping at any size or stretch and produce a soft, tapered pixel-art ellipse rather than a flat bar or center bump.
@@ -87,8 +88,8 @@ This change fixes Sema's ground shadow and mouse/touch dragging in `src/site/sem
    - During downward body drags, clamp negative `followLagY` so the head never collides into the top of the tail.
 
 4. **Size and lower chunky pixel resolution:**
-   - Sizes across the site: Home `52 -> 86`, Welcome `52 -> 94`, CourseRemake `60 -> 94`, Settings `64 -> 134`, default `56 -> 86`.
-   - `chooseArtPixelSize(heightPx)` returns integer CSS pixel sizes targeting ~25 to 27 art pixels across the head: `2` for `heightPx < 140`, `3` for `140 <= heightPx < 195`, `4` for `195 <= heightPx < 250`, `5` above. Every art pixel stays a whole integer multiple on the grid with `image-rendering: pixelated`.
+   - Sizes across the site: Home `52 -> 120`, Welcome `52 -> 132`, CourseRemake `60 -> 132`, Settings `64 -> 168`, default `56 -> 120`.
+   - `chooseArtPixelSize(heightPx)` returns integer CSS pixel sizes targeting ~24 to 26 art pixels across the head: `2` for `heightPx < 135`, `3` for `135 <= heightPx < 190`, `4` for `190 <= heightPx < 260`, `5` above. Every art pixel stays a whole integer multiple on the grid with `image-rendering: pixelated`.
 
 5. **Settings `Show Sema` switch:**
    - Stored in `SitePrefs` (`syntax.site.prefs.v1`) as `showSema`, defaulting to `true`.

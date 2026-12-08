@@ -79,7 +79,7 @@ export function CourseRemakePage({
           {showSema && (
             <div className="sx-remake-sema" aria-hidden="true" data-testid="remake-sema">
               <Sema
-                size={94}
+                size={132}
                 state="idle"
                 expression="curious"
                 shape="classic"

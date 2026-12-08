@@ -2,7 +2,7 @@ import type { BotFrame } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
 import { FaceRig } from './face'
 import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
-import { SKINS, tinted, tone, toneColor, type Skin } from './shade'
+import { SKINS, SPEC, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 
 /** What the build's read only hook reports after every tick of the untouched original rig. */
@@ -83,6 +83,29 @@ export class LitRenderer {
     return { x: v.ox + (r.headX + p.x) * v.scale, y: v.oy + (r.headY + p.y) * v.scale }
   }
 
+  /** Adds a crisp 1-art-pixel selective-color outline around a sprite using the skin's own ramp tones. */
+  private addOutline(art: Art, tones: Int16Array, W: number, H: number, skin: Skin, alpha: number, dark: boolean) {
+    if (alpha <= .02) return
+    const darkFloor = dark && skin === SKINS.ink ? 1 : 0
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const idx = y * W + x
+      if (tones[idx]! >= 0) continue
+      let best = -1
+      const check = (nx: number, ny: number) => {
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) return
+        const t = tones[ny * W + nx]!
+        if (t >= 0) {
+          const score = t === SPEC ? 5 : t >= 100 ? 1 : t
+          if (score > best) best = score
+        }
+      }
+      check(x - 1, y); check(x + 1, y); check(x, y - 1); check(x, y + 1)
+      if (best < 0 || !dissolve(x, y, alpha)) continue
+      const rampIdx = best >= 4 ? 2 : best >= 2 ? 1 : darkFloor
+      art.set(x, y, skin.ramp[rampIdx]!)
+    }
+  }
+
   private drawTail(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
     this.balls = this.tail.balls(e.flick, e.grab)
     const root = this.balls[0]!
@@ -100,11 +123,11 @@ export class LitRenderer {
       if (py - ry < minAy) minAy = py - ry
       if (py + ry > maxAy) maxAy = py + ry
     }
-    const pad = 4
+    const pad = 5
     const ax = Math.max(8, Math.ceil(-minAx) + pad)
     const ay = Math.max(8, Math.ceil(-minAy) + pad)
-    const W = Math.max(16, ax + Math.ceil(maxAx) + pad)
-    const H = Math.max(16, ay + Math.ceil(maxAy) + pad)
+    const W = Math.max(18, ax + Math.ceil(maxAx) + pad)
+    const H = Math.max(18, ay + Math.ceil(maxAy) + pad)
     const tones = new Int16Array(W * H).fill(-1)
     const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
     if (r.tail.alpha > .02) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -120,16 +143,17 @@ export class LitRenderer {
       const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
       tones[y * W + x] = tone(n, ao, hit.s < .45)
     }
-    cleanup(tones, W, H, 2)
+    cleanup(tones, W, H, 2, ay + 2)
     const art = new Art(W, H)
     tones.forEach((t, i) => { if (t >= 0 && dissolve(i % W, Math.floor(i / W), r.tail.alpha)) art.cells[i] = toneColor(skin, t) })
+    this.addOutline(art, tones, W, H, skin, r.tail.alpha, e.dark)
     const at = this.toScreen(r, M, v, root.x, root.y)
     this.hook.show(art, ax, ay, at.x, at.y, v)
   }
 
   private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
     const f = r.f
-    const halfSpan = Math.max(18, Math.min(66, Math.ceil(175 / unit)))
+    const halfSpan = Math.max(20, Math.min(68, Math.ceil(185 / unit)))
     const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
     const art = new Art(W, H)
     const pts = anchors(f.bodyPath)
@@ -244,6 +268,7 @@ export class LitRenderer {
       body[i] = 1
       art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
     })
+    this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     if (hasFace) {
@@ -394,6 +419,26 @@ export class LitRenderer {
     const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
     if (gap < 2.2) {
       const pts = mid.filter(p => p.z > .08)
+      if (!pts.length) return
+      // For gentle closed smiles/frowns on chunky grids, draw a clean symmetric pixel arc so it never stair-steps into a lopsided notch.
+      const spanPx = Math.hypot(pts.at(-1)!.x - pts[0]!.x, pts.at(-1)!.y - pts[0]!.y)
+      if (Math.abs(effCurve) >= .035 && Math.abs(m.skew.x) < .018 && spanPx <= 6.5) {
+        const centerPt = mid[N / 2]!
+        const baseW = Math.max(4, Math.min(6, Math.round(spanPx) + 1))
+        const xStart = Math.round(centerPt.x - baseW / 2)
+        const baseY = Math.max(minMouthY, Math.round(centerPt.y))
+        const liftDir = effCurve > 0 ? -1 : 1
+        const cornerY = baseY + liftDir
+        const safeShift = Math.max(0, minMouthY - Math.min(baseY, cornerY))
+        const rowMid = baseY + safeShift
+        const rowEnd = cornerY + safeShift
+        for (let i = 0; i < baseW; i++) {
+          const x = xStart + i
+          const y = i === 0 || i === baseW - 1 ? rowEnd : rowMid
+          if (onBody(x, y)) art.set(x, y, skin.mouth)
+        }
+        return
+      }
       const lineCells = pixelLine(pts)
       const shiftY = lineCells.length ? Math.max(0, minMouthY - Math.min(...lineCells.map(p => p[1]))) : 0
       for (const [x, y] of lineCells) if (onBody(x, y + shiftY)) art.set(x, y + shiftY, skin.mouth)
@@ -456,9 +501,10 @@ export class LitRenderer {
     const vis = clamp(r.tail.alpha + .35 * r.f.bodyAlpha)
 
     const lowY = hasTail ? Math.max(hb.bottomY, tailBottomY) : hb.bottomY
-    const restGroundY = hasTail ? 276 : 112
+    const restGroundY = hasTail ? 300 : 120
     const ryEstimate = clamp(12.8 * vis / unit, 1.38, 1.58)
-    const contactGap = Math.max(12, (Math.floor(ryEstimate) + 0.95) * unit)
+    // Account for the 1-art-px outline below lowY plus 1.5 art px above shadow center.
+    const contactGap = Math.max(18, (Math.floor(ryEstimate) + 2.0) * unit)
     const baseShadowY = lowY + contactGap
     let shadowY = baseShadowY
     let lift = 0

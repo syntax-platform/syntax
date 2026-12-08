@@ -8,7 +8,7 @@ const SPINE = [
   { x: 0, y: -29, z: 0, r: 45 }, { x: 12, y: -13, z: 3, r: 40 }, { x: 22, y: 6, z: 5, r: 31 }, { x: 24, y: 26, z: 4, r: 22.5 },
   { x: 15, y: 46, z: 1, r: 15 }, { x: -3, y: 62, z: -4, r: 9 }, { x: -25, y: 72, z: -9, r: 4 },
 ]
-export const PIVOT = 190
+export const PIVOT = 206
 
 export interface TailPose { t: number; yaw: number; pitch: number; roll: number; rot: number; x: number; y: number; sx: number; sy: number; scale: number }
 export interface Ball { x: number; y: number; z: number; r: number; s: number }

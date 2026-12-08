@@ -124,7 +124,7 @@ export function WelcomePage({
         {showSema && (
           <div className="sx-welcome-sema-wrap" data-testid="welcome-sema">
             <HomeSema
-              size={94}
+              size={132}
               lookingAtStateButton={
                 effectiveState === 'first-failed' ||
                 effectiveState === 'all-failed' ||

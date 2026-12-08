@@ -479,7 +479,7 @@ export function HomePage({
         <div className="sx-home-welcome-identity">
           {showSema && (
             <div className="sx-home-welcome-sema-wrap">
-              <HomeSema lookingAtStateButton={lookingAtStateButton} size={86} />
+              <HomeSema lookingAtStateButton={lookingAtStateButton} size={120} />
             </div>
           )}
           <div className="sx-home-welcome-titles">

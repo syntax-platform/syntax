@@ -141,14 +141,14 @@ async function verifyBrowser(browserType, name, url, captureShots) {
         const info = await inspectSema(page)
         assert(info && info.head.visBox && info.tail.visBox && info.ground.visBox, `${name} ${vp.key} ${theme}: missing Sema layers`)
         assert(info.overflow <= 1, `${name} ${vp.key} ${theme}: horizontal overflow ${info.overflow}px`)
-        assert(info.hostRect.height >= 100, `${name}: expected bigger Home Sema (got ${info.hostRect.height}px)`)
-        assert(Math.round(info.head.artPx) >= 2, `${name}: expected chunkier artPx >= 2 (got ${info.head.artPx})`)
-        assert(info.head.visBox.artW <= 28, `${name}: expected lower art pixel resolution <= 28 (got ${info.head.visBox.artW})`)
+        assert(info.hostRect.height >= 140, `${name}: expected bigger Home Sema (got ${info.hostRect.height}px)`)
+        assert(Math.round(info.head.artPx) >= 3, `${name}: expected chunkier artPx >= 3 (got ${info.head.artPx})`)
+        assert(info.head.visBox.artW <= 29, `${name}: expected lower art pixel resolution <= 29 (got ${info.head.visBox.artW})`)
         assert(!info.head.visBox.clipped && !info.tail.visBox.clipped && !info.ground.visBox.clipped, `${name}: layer clipped at rest`)
 
         // Shadow sits cleanly under Sema and uses dark translucent shadow in dark mode
         const gapTailToGround = info.ground.visBox.top - info.tail.visBox.bottom
-        assert(gapTailToGround >= -0.5 && gapTailToGround <= 8, `${name} ${theme}: rest shadow gap ${gapTailToGround}px out of range`)
+        assert(gapTailToGround >= -0.5 && gapTailToGround <= 10, `${name} ${theme}: rest shadow gap ${gapTailToGround}px out of range`)
         const dxGround = Math.abs(info.ground.visBox.cx - (info.head.visBox.cx + info.tail.visBox.cx) / 2)
         assert(dxGround <= 4, `${name} ${theme}: rest shadow off-center by ${dxGround}px`)
         if (theme === 'dark') {
@@ -193,8 +193,8 @@ async function verifyBrowser(browserType, name, url, captureShots) {
 
     const sel = '[data-testid="settings-sema"] [data-sema-renderer="pixel"]'
     const rest = await inspectSema(page, sel)
-    assert(rest.hostRect.height >= 155, `${name}: expected bigger Settings Sema (got ${rest.hostRect.height}px)`)
-    assert(Math.round(rest.head.artPx) >= 3, `${name}: expected Settings artPx >= 3 (got ${rest.head.artPx})`)
+    assert(rest.hostRect.height >= 200, `${name}: expected bigger Settings Sema (got ${rest.hostRect.height}px)`)
+    assert(Math.round(rest.head.artPx) >= 4, `${name}: expected Settings artPx >= 4 (got ${rest.head.artPx})`)
 
     // Tail drag down-right: tail stays attached, keeps comma proportions, shadow stays underneath
     const tailStart = { x: rest.tail.visBox.cx, y: rest.tail.visBox.cy }
@@ -208,7 +208,7 @@ async function verifyBrowser(browserType, name, url, captureShots) {
     const tailGapDownRight = tailDownRight.ground.visBox.top - tailDownRight.tail.visBox.bottom
     assert(tailGapDownRight >= -0.5, `${name}: tail crossed shadow during tail drag (gap=${tailGapDownRight}px)`)
     const headTailGapDownRight = tailDownRight.tail.visBox.top - tailDownRight.head.visBox.bottom
-    assert(headTailGapDownRight >= -1 && headTailGapDownRight <= 32, `${name}: tail detached from head during tail drag (gap=${headTailGapDownRight}px)`)
+    assert(headTailGapDownRight >= -1 && headTailGapDownRight <= 44, `${name}: tail detached from head during tail drag (gap=${headTailGapDownRight}px)`)
     const tailHeightRatioDown = tailDownRight.tail.visBox.h / rest.tail.visBox.h
     assert(tailHeightRatioDown >= 0.85 && tailHeightRatioDown <= 1.25, `${name}: tail stretched out of semicolon shape (ratio=${tailHeightRatioDown.toFixed(2)})`)
     const shadowShiftTail = tailDownRight.ground.visBox.cx - rest.ground.visBox.cx
@@ -234,7 +234,7 @@ async function verifyBrowser(browserType, name, url, captureShots) {
     const tailHeightRatioUp = tailUp.tail.visBox.h / rest.tail.visBox.h
     assert(tailHeightRatioUp >= 0.85 && tailHeightRatioUp <= 1.15, `${name}: tail inverted/crushed when pulled up (ratio=${tailHeightRatioUp.toFixed(2)})`)
     const gapUp = tailUp.ground.visBox.top - tailUp.tail.visBox.bottom
-    assert(gapUp >= -0.5 && gapUp <= 12, `${name}: shadow detached during tail-up drag (gap=${gapUp}px)`)
+    assert(gapUp >= -0.5 && gapUp <= 18, `${name}: shadow detached during tail-up drag (gap=${gapUp}px)`)
 
     // Release tail and verify clean return to rest semicolon
     await page.mouse.up()
@@ -254,14 +254,14 @@ async function verifyBrowser(browserType, name, url, captureShots) {
     assert(bodyDownRight.ground.visBox.top - bodyDownRight.tail.visBox.bottom >= -0.5, `${name}: body down-right crossed shadow`)
     assert(bodyDownRight.tail.visBox.top - bodyDownRight.head.visBox.bottom >= -1, `${name}: body down-right pushed head into tail`)
     const bodyCenterDR = (bodyDownRight.head.visBox.cx + bodyDownRight.tail.visBox.cx) / 2
-    assert(Math.abs(bodyDownRight.ground.visBox.cx - bodyCenterDR) <= 6, `${name}: shadow off-center during body down-right drag`)
+    assert(Math.abs(bodyDownRight.ground.visBox.cx - bodyCenterDR) <= 8, `${name}: shadow off-center during body down-right drag`)
 
     // Fast jump left: check shadow tracks without lag
     await page.mouse.move(headStart.x - 180, headStart.y, { steps: 2 })
     await page.waitForTimeout(60)
     const bodyFastLeft = await inspectSema(page, sel)
     const bodyCenterFL = (bodyFastLeft.head.visBox.cx + bodyFastLeft.tail.visBox.cx) / 2
-    assert(Math.abs(bodyFastLeft.ground.visBox.cx - bodyCenterFL) <= 6, `${name}: shadow lagged on fast drag`)
+    assert(Math.abs(bodyFastLeft.ground.visBox.cx - bodyCenterFL) <= 8, `${name}: shadow lagged on fast drag`)
 
     // Release outside viewport (-20, -20)
     await page.mouse.move(-20, -20, { steps: 3 })

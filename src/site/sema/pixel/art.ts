@@ -31,14 +31,15 @@ export class Art {
 }
 
 /** Tidies a tone map the way an artist would: no nubs on the edge, no orphan pixels inside. -1 is empty. */
-export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4) {
+export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, tipAfterY = h) {
   const full = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && t[y * w + x]! >= 0
   const drop: number[] = []
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (!full(x, y)) continue
     let n = 0
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && full(x + i, y + j)) n++
-    if (n < minNeighbors) drop.push(y * w + x)
+    const needed = y > tipAfterY ? minNeighbors : 4
+    if (n < needed) drop.push(y * w + x)
   }
   for (const i of drop) t[i] = -1
   const src = t.slice()
