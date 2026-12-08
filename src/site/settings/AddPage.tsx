@@ -40,14 +40,6 @@ export interface AddPageProps {
 
 type AddKindFilter = 'all' | 'course' | 'tool'
 
-function readIsPhoneViewport(): boolean {
-  if (typeof window === 'undefined') return false
-  if (typeof window.matchMedia === 'function') {
-    return window.matchMedia('(max-width: 639px)').matches
-  }
-  return window.innerWidth < 640
-}
-
 const KIND_FILTER_CHOICES: readonly CapsuleChoice<AddKindFilter>[] = [
   { value: 'all', label: 'All' },
   { value: 'course', label: 'Courses' },
@@ -92,21 +84,6 @@ export function AddPage({
   }
 
   const addSearchInputRef = useRef<HTMLInputElement>(null)
-  const [isPhone, setIsPhone] = useState<boolean>(readIsPhoneViewport)
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const sync = () => setIsPhone(mq.matches)
-    sync()
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', sync)
-      return () => mq.removeEventListener('change', sync)
-    }
-    mq.addListener(sync)
-    return () => mq.removeListener(sync)
-  }, [])
-
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
@@ -293,7 +270,6 @@ export function AddPage({
           mode="add"
           showShortcutHint={false}
           onNavigate={onNavigate}
-          collapsibleOnPhone={isPhone}
         />
       </div>
 
