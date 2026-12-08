@@ -388,23 +388,16 @@ export function PixelSema({
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
       rendererRef.current = new LitRenderer(groundRef.current, hookRef.current, headRef.current)
     }
-    if (animationPaused) return
 
     let raf = 0
     let lastTs = performance.now()
-    let lookUpdateTimer = 0
+    let lookUpdateTimer = animationPaused ? 0.04 : 0
     let lastEngineState: StateId | null = null
     let lastExprKey: SemaExpressionName | null = null
     let lastShapeKey: SemaShapeName | null = null
     let lastTailKey: SemaTailName | null = null
 
-    const tick = (nowMs: number) => {
-      raf = requestAnimationFrame(tick)
-      if (document.hidden) {
-        lastTs = nowMs
-        return
-      }
-
+    const stepFrame = (nowMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTs) * 0.001))
       lastTs = nowMs
 
@@ -636,9 +629,53 @@ export function PixelSema({
       }
     }
 
+    if (animationPaused) {
+      stepFrame(lastTs)
+      return
+    }
+
+    // Stop requesting frames when off screen, in a kept-alive tab, or in a hidden
+    // browser tab, and restart immediately on return (#130).
+    let onScreen = true
+    let running = false
+    const host = hostRef.current
+    const canRun = () => onScreen && !document.hidden
+
+    const tick = (nowMs: number) => {
+      if (!canRun()) {
+        running = false
+        raf = 0
+        return
+      }
+      raf = requestAnimationFrame(tick)
+      stepFrame(nowMs)
+    }
+
+    const start = () => {
+      if (running || !canRun()) return
+      running = true
+      lastTs = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+
+    const seen =
+      host && typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(entries => {
+            onScreen = entries.some(entry => entry.isIntersecting)
+            start()
+          })
+        : null
+    if (seen && host) seen.observe(host)
+    const onVisibility = () => start()
+    document.addEventListener('visibilitychange', onVisibility)
+
+    running = true
     tick(lastTs)
     return () => {
+      running = false
       cancelAnimationFrame(raf)
+      seen?.disconnect()
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [animationPaused])
 
