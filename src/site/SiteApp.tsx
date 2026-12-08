@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
@@ -691,24 +691,48 @@ function SiteAppInner({
     )
   }, [activeKeepAliveTab])
 
-  // Pre-mount Library hidden on idle after Home settles so the first Home -> Library
-  // switch is a style change rather than a mount.
+  // Pre-mount the other Dock tabs hidden while the browser is idle, one at a
+  // time (Library, then Profile), so the first switch to each is a style change
+  // rather than a mount. The mount runs as a transition, so React builds the
+  // page in small slices between frames instead of one long blocking task.
+  const nextTabToPremount: PhoneTab | null = !mountedTabs.library
+    ? 'library'
+    : !mountedTabs.profile
+      ? 'profile'
+      : null
   useEffect(() => {
-    if (!preloadLibraryOnIdle || activeKeepAliveTab !== 'home' || mountedTabs.library) return
-    const mountLibrary = () => {
-      setMountedTabs(prev => (prev.library ? prev : { ...prev, library: true }))
+    if (!preloadLibraryOnIdle || activeKeepAliveTab === null || nextTabToPremount === null) return
+    const tab = nextTabToPremount
+    let cancelled = false
+    const mount = () => {
+      if (cancelled) return
+      startTransition(() => {
+        setMountedTabs(prev => (prev[tab] ? prev : { ...prev, [tab]: true }))
+      })
+    }
+    // Profile lives in its own chunk: fetch it first so the hidden mount
+    // renders the real page, not a loading frame.
+    const mountTab = () => {
+      if (tab === 'profile') void ProfilePage.preload().then(mount)
+      else mount()
     }
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
       cancelIdleCallback?: (id: number) => void
     }
     if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(mountLibrary, { timeout: 1200 })
-      return () => win.cancelIdleCallback?.(id)
+      const id = win.requestIdleCallback(mountTab, { timeout: 1500 })
+      return () => {
+        cancelled = true
+        win.cancelIdleCallback?.(id)
+      }
     }
-    const timer = window.setTimeout(mountLibrary, 350)
-    return () => window.clearTimeout(timer)
-  }, [preloadLibraryOnIdle, activeKeepAliveTab, mountedTabs.library])
+    const timer = window.setTimeout(mountTab, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [preloadLibraryOnIdle, activeKeepAliveTab, nextTabToPremount])
 
   // Track whether the user has navigated away from the initial route so the first
   // paint stays at full opacity while subsequent page entries fade in smoothly.

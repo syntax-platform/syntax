@@ -263,7 +263,17 @@ p {
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: sx-rainbow-flow 5.5s linear infinite;
+  background-position: 0% 50%;
+}
+
+/* The flow used to run forever. A background-position animation cannot run on
+   the compositor, so it repainted the sticky header on every frame of every
+   page and made scrolling stutter. It now plays only while a pointer rests on
+   the mark. */
+@media (hover: hover) and (pointer: fine) {
+  .sx-mark:hover .sx-mark-rainbow {
+    animation: sx-rainbow-flow 5.5s linear infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

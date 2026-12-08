@@ -682,7 +682,6 @@ export function HomePage({
               <Island
                 as="div"
                 flush={true}
-                interactive={!unavailableOffline}
                 className="sx-home-island-lead sx-home-lead-wrap sx-home-tile-enter"
                 style={{ ['--sx-enter-index' as string]: 2 } as CSSProperties}
                 data-testid="home-continue-island"
