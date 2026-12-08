@@ -159,6 +159,21 @@ describe('U2 Profile v2 overhaul', () => {
     expect(physicsPlanet.getAttribute('aria-pressed')).toBe('true')
     expect(donut.getAttribute('data-active-slice')).toBe('bio-physics')
     expect(getActivePlanetClockCount()).toBe(0)
+
+    // A press anywhere else clears a pinned planet.
+    fireEvent.pointerDown(document.body)
+    expect(physicsPlanet.getAttribute('aria-pressed')).toBe('false')
+    expect(donut.getAttribute('data-active-slice')).toBe('')
+
+    // A mouse click neither pins nor leaves a focus highlight: leaving clears it.
+    fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
+    fireEvent.pointerDown(mathPlanet, { pointerType: 'mouse' })
+    fireEvent.focus(mathPlanet)
+    fireEvent.click(mathPlanet, { detail: 1 })
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
+    expect(mathPlanet.getAttribute('data-highlighted')).toBe('false')
+    expect(donut.getAttribute('data-active-slice')).toBe('')
   })
 
   it('renders every studied category and updates Planet labels when a mod registers', () => {

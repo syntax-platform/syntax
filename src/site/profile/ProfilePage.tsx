@@ -256,7 +256,8 @@ export function ProfilePage({
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
   }, [])
 
-  // Dismiss pinned planet highlight on Escape
+  // Dismiss a pinned planet highlight on Escape, or on a press anywhere that
+  // is not a planet.
   useEffect(() => {
     if (!pinnedPlanetCategory) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -264,8 +265,17 @@ export function ProfilePage({
         setPinnedPlanetCategory(null)
       }
     }
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest('.sx-orbit-planet-btn')) return
+      setPinnedPlanetCategory(null)
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
   }, [pinnedPlanetCategory])
 
   const toolRecords = useMemo(

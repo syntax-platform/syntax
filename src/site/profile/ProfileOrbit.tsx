@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore, type CSSProperties } from 'react'
+import { useMemo, useRef, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   getCategoriesVersion,
   Planet,
@@ -122,6 +122,7 @@ export function ProfileOrbitPlanets({
   onPlanetToggle,
 }: ProfileOrbitPlanetsProps) {
   const placed = useMemo(() => placePlanets(categories, isPhone), [categories, isPhone])
+  const lastPointerTypeRef = useRef<string | null>(null)
   useSyncExternalStore(subscribeCategories, getCategoriesVersion, getCategoriesVersion)
 
   if (placed.length === 0) return null
@@ -178,9 +179,26 @@ export function ProfileOrbitPlanets({
                     onPointerLeave={event => {
                       if (event.pointerType === 'mouse') onPlanetHover(null)
                     }}
-                    onFocus={() => onPlanetFocus(planet.categoryId)}
+                    onPointerDown={event => {
+                      lastPointerTypeRef.current = event.pointerType
+                    }}
+                    onFocus={() => {
+                      // Only keyboard focus highlights. A mouse press also
+                      // focuses the button, and that focus used to keep the
+                      // highlight after the pointer had left.
+                      if (lastPointerTypeRef.current === 'mouse') return
+                      onPlanetFocus(planet.categoryId)
+                    }}
                     onBlur={() => onPlanetFocus(null)}
-                    onClick={() => onPlanetToggle(planet.categoryId)}
+                    onClick={event => {
+                      const pointerType = lastPointerTypeRef.current
+                      lastPointerTypeRef.current = null
+                      // A mouse already highlights on hover, and leaving must
+                      // clear it, so a mouse click does not pin. Touch, pen and
+                      // keyboard (Enter or Space) pin, since they have no hover.
+                      if (pointerType === 'mouse' && event.detail > 0) return
+                      onPlanetToggle(planet.categoryId)
+                    }}
                   >
                     <Planet
                       category={planet.categoryId}
