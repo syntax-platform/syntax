@@ -127,7 +127,7 @@ describe('Real build without samples shows each screen empty state', () => {
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
     expect(screen.getByTestId('add-state-empty')).toBeTruthy()
-    expect(screen.getByText('No courses in the list yet')).toBeTruthy()
+    expect(screen.getByText('Nothing in the list yet')).toBeTruthy()
     expect(screen.queryByTestId('add-catalog-list')).toBeNull()
     cleanup()
 

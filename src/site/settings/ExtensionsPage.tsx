@@ -136,9 +136,7 @@ export function ExtensionsPage({
     const isEnabled = item.record.enabled
     const quietLine = isBroken
       ? item.brokenReason!
-      : isEnabled
-        ? `${item.kindLabel}, ${item.authorLabel}`
-        : `${item.kindLabel}, turned off`
+      : `${item.kindLabel}, ${item.authorLabel}`
 
     return (
       <li
@@ -218,11 +216,16 @@ export function ExtensionsPage({
           ) : (
             <button
               type="button"
-              className="sx-item-action-btn sx-pressable"
+              role="switch"
+              aria-checked={isEnabled}
+              aria-label={`${item.name} ${isEnabled ? 'on' : 'off'}`}
+              className="sx-ext-switch sx-pressable"
               data-testid={`extension-toggle-${item.id}`}
               onClick={() => handleToggle(item)}
             >
-              {isEnabled ? 'Turn off' : 'Turn on'}
+              <span className="sx-ext-switch-track" aria-hidden="true">
+                <span className="sx-ext-switch-thumb" />
+              </span>
             </button>
           )}
 
