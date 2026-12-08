@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
@@ -87,7 +87,9 @@ interface LibraryCardItemProps {
   registerCardRef: (courseId: string, el: HTMLElement | null) => void
 }
 
-function LibraryCardItem({
+// Memoized so a tab switch, which re-renders LibraryPage through usePageVisible,
+// does not re-render every card whose props are unchanged.
+const LibraryCardItem = memo(function LibraryCardItem({
   course,
   isOffline,
   justAdded,
@@ -143,7 +145,7 @@ function LibraryCardItem({
       />
     </li>
   )
-}
+})
 
 export function LibraryPage({
   searchValue,
