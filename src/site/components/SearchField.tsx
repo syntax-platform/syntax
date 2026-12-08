@@ -481,7 +481,7 @@ export function SearchField({
         className={`sx-search-wrap${showPanel || (collapsibleOnPhone && isPhoneExpanded) ? ' is-open' : ''}`}
         data-search-mode={mode}
       >
-        <Search size={16} strokeWidth={1.9} className="sx-site-search-icon" aria-hidden="true" />
+        <Search size={18} strokeWidth={2} className="sx-site-search-icon" aria-hidden="true" />
         <input
           ref={inputRef}
           type="search"
