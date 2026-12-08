@@ -234,7 +234,7 @@ describe('Extensions screen (/settings/extensions)', () => {
 })
 
 describe('Add screen (/add)', () => {
-  it('narrows samples in place from the top search field, adds without an account, marks Added, and opens Library', () => {
+  it('narrows samples in place from the top search field, opens a course on its Course page, and Add and start lands in its first lesson', () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
@@ -243,6 +243,8 @@ describe('Add screen (/add)', () => {
     const initialRows = within(listBefore).getAllByRole('listitem').length
     expect(initialRows).toBe(5)
     expect(screen.getByTestId('add-kind-filter')).toBeTruthy()
+    // F2 (map 7): the count carries its thing
+    expect(screen.getByTestId('add-count').textContent).toBe('5 courses and tools')
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -252,21 +254,51 @@ describe('Add screen (/add)', () => {
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
     const narrowedRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
     expect(narrowedRows.length).toBe(1)
+    expect(screen.getByTestId('add-count').textContent).toBe('1 of 5 courses and tools')
 
-    const addBtn = screen.getByTestId('add-action-sample-small-machines')
-    expect(addBtn.textContent).toBe('Add')
+    // F2 (rules 1 and 14): a card with its cover, no Add button, no subject or author line
+    const card = screen.getByTestId('add-card-sample-small-machines')
+    expect(card.tagName).toBe('A')
+    expect(card.querySelector('.sx-lib-cover')).toBeTruthy()
+    expect(card.textContent).not.toMatch(/by Syntax/)
+    expect(screen.queryByTestId('add-action-sample-small-machines')).toBeNull()
 
-    fireEvent.click(addBtn)
-    expect(addBtn.textContent).toBe('Added')
+    fireEvent.click(card)
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    const lead = screen.getByTestId('course-primary-action')
+    expect(lead.getAttribute('data-lead-word')).toBe('Add and start')
+    expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(false)
+
+    fireEvent.click(lead)
     expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(true)
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+  })
 
-    fireEvent.click(addBtn)
-    expect(screen.getByTestId('page-library')).toBeTruthy()
-    const addedCard = screen
-      .getAllByTestId('library-course-card')
-      .find(el => el.getAttribute('data-course-id') === 'sample-small-machines')
-    expect(addedCard).toBeTruthy()
-    expect(addedCard?.querySelector('.sx-lib-cover.is-just-added')).toBeTruthy()
+  it('opens a tool in a look-before-adding sheet with a real cover, and a course menu adds with a Start notice', () => {
+    const loc = memoryLocation({ path: '/add', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+
+    const toolCard = screen.getByTestId('add-card-sample-pen-studio')
+    expect(toolCard.querySelector('.sx-lib-cover')).toBeTruthy()
+    expect(toolCard.querySelector('[data-testid="plain-letter-cover"]')).toBeNull()
+    fireEvent.click(toolCard)
+    expect(screen.getByTestId('add-tool-sheet')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('add-tool-add'))
+    expect(readInstalledExtensions().some(r => r.id === 'sample-pen-studio')).toBe(true)
+    expect(screen.getByTestId('site-notice').textContent).toContain('See it')
+    // It keeps its place on Add, marked Added (map section 3)
+    expect(screen.getByTestId('add-row-sample-pen-studio').getAttribute('data-added')).toBe('true')
+    expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
+
+    // A course not yet added: "Add to Library" in its More menu, then the notice's Start
+    fireEvent.click(screen.getByTestId('add-card-sample-small-machines'))
+    fireEvent.click(screen.getByTestId('course-more'))
+    fireEvent.click(screen.getByTestId('course-add-to-library'))
+    expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(true)
+    const notice = screen.getByTestId('site-notice')
+    const start = within(notice).getByRole('button', { name: 'Start' })
+    fireEvent.click(start)
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })
 
   it('opens From a file and From a link panels and reports plain errors for invalid input', async () => {

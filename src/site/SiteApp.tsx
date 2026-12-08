@@ -148,8 +148,12 @@ function SiteAppInner({
     },
     [setColorModeRaw],
   )
-  const { courses: siteCourses, allKnown: allKnownCourses, refresh: refreshCourses } =
-    useSiteCourses({ samples: samplesOverride })
+  const {
+    courses: siteCourses,
+    available: availableSiteCourses,
+    allKnown: allKnownCourses,
+    refresh: refreshCourses,
+  } = useSiteCourses({ samples: samplesOverride })
 
   const installedCourses = useMemo(
     () => siteCourses.map(siteCourseToLibraryCourse),
@@ -357,6 +361,18 @@ function SiteAppInner({
     [location, resolveCourseName, isDevBuild],
   )
 
+  // Courses on the list that this device does not have yet: their Course page leads with
+  // "Add and start" (map journey 3). Home's "Try next" fixtures count as not yet added.
+  const availableRouteCourseIds = useMemo(() => {
+    const owned = new Set(siteCourses.map(course => course.id))
+    const ids = new Set(availableSiteCourses.map(course => course.id))
+    const tryNext = resolvedHomeFixture?.tryNext
+    if (Array.isArray(tryNext)) {
+      for (const item of tryNext) if (!owned.has(item.id)) ids.add(item.id)
+    }
+    return ids
+  }, [siteCourses, availableSiteCourses, resolvedHomeFixture])
+
   const matchedRouteCourse = useMemo(() => {
     if (!parsedRoute.courseId) return null
     return effectiveKnownCourses.find(item => item.id === parsedRoute.courseId) ?? null
@@ -520,15 +536,24 @@ function SiteAppInner({
     [setLocation],
   )
 
-  const pushNotice = useCallback((message: string, onUndo?: () => void) => {
+  const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     noticeSeqRef.current += 1
     setNotice({
       id: noticeSeqRef.current,
       message,
-      undoLabel: onUndo ? 'Undo' : undefined,
+      undoLabel: onUndo ? (actionLabel ?? 'Undo') : undefined,
       onUndo,
     })
   }, [])
+
+  // A notice carries at most one action (map section 2): "Undo", "Start" or "See it".
+  const pushActionNotice = useCallback(
+    (message: string, action?: { label: string; onPress: () => void }) => {
+      if (action) pushNotice(message, action.onPress, action.label)
+      else pushNotice(message)
+    },
+    [pushNotice],
+  )
 
   const updateSound = useCallback((next: boolean) => {
     writeSoundPreference(next)
@@ -964,7 +989,7 @@ function SiteAppInner({
                   isOffline={isOffline}
                   onRetryCatalog={refreshCourses}
                   onNavigate={navigate}
-                  onNotice={msg => pushNotice(msg)}
+                  onNotice={pushActionNotice}
                   samplesOverride={samplesOverride}
                 />
               </Route>
@@ -985,7 +1010,8 @@ function SiteAppInner({
                       openedLessonFromCourse={openedLessonFromCourse}
                       onGoBack={handleCourseBack}
                       onNavigate={navigate}
-                      onNotice={msg => pushNotice(msg)}
+                      onNotice={pushActionNotice}
+                      isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
                       showSema={prefs.showSema}
                     />
                   )

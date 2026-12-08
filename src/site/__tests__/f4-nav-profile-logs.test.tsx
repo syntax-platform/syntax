@@ -100,9 +100,10 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
     fireEvent.click(screen.getByTestId('home-lead'))
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
 
-    // Single quiet top back link says "Back to Home", not "Back to course", and no duplicate back button inside the card
+    // F2 (map 5): one Close at the left, which returns to Home where the lesson was opened
     const topBack = screen.getByTestId('remake-back-course')
-    expect(topBack.textContent).toContain('Back to Home')
+    expect(topBack.getAttribute('aria-label')).toBe('Close')
+    expect(topBack.getAttribute('href')).toBe('#/')
     expect(screen.queryByTestId('remake-back-origin')).toBeNull()
   })
 
@@ -112,7 +113,9 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
 
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    expect(screen.getByTestId('remake-back-library').textContent).toBe('Back to Library')
+    // F2: the page no longer repeats "Back to Library"; the frame keeps the Library origin
+    expect(screen.queryByTestId('remake-back-library')).toBeNull()
+    expect(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' })).toBeTruthy()
   })
 })
 
