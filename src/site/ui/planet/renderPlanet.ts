@@ -57,7 +57,145 @@ const AXIAL_TILT = -0.26
 const COS_TILT = Math.cos(AXIAL_TILT)
 const SIN_TILT = Math.sin(AXIAL_TILT)
 const RING_PITCH_SIN = Math.sin(0.36)
-const ROTATION_SPEED_RAD_PER_SEC = 0.36
+const ROTATION_SPEED_RAD_PER_SEC = 0.62
+const TAU = Math.PI * 2
+
+const TEX_W = 64
+const TEX_H = 32
+
+interface SpherePixel {
+  idx: number
+  n: V3
+  baseU: number
+  texRowOffset: number
+}
+
+interface SphereGeometryCache {
+  W: number
+  H: number
+  pixels: SpherePixel[]
+}
+
+const geometryCache = new Map<string, SphereGeometryCache>()
+const surfaceMapCache = new Map<number, Float32Array>()
+const canvasImageDataCache = new WeakMap<HTMLCanvasElement, ImageData>()
+
+function seededRng(seed: number): () => number {
+  let s = (seed ^ 0x9e3779b9) >>> 0
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0
+    let t = Math.imul(s ^ (s >>> 15), 1 | s)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Generate a deterministic equirectangular surface shading map (TEX_W x TEX_H)
+ * seeded from the category id. Produces distinct bands, craters, or spots so
+ * every category planet shows a clear, stable 3D pixel-art spin.
+ */
+function getSurfaceMap(seed: number): Float32Array {
+  const cached = surfaceMapCache.get(seed)
+  if (cached) return cached
+
+  const rng = seededRng(seed)
+  const archetype = Math.abs(seed) % 3 // 0 = banded gas giant, 1 = cratered rocky, 2 = spotted/continents
+  const map = new Float32Array(TEX_W * TEX_H)
+
+  const bandFreq = 3.2 + rng() * 2.6
+  const bandWobble = 0.28 + rng() * 0.35
+  const bandPhase = rng() * TAU
+
+  const featureCount = archetype === 0 ? 3 : archetype === 1 ? 6 : 5
+  const features = Array.from({ length: featureCount }, () => ({
+    u: rng() * TAU,
+    lat: (rng() - 0.5) * 2.1,
+    rad: archetype === 1 ? 0.24 + rng() * 0.2 : 0.34 + rng() * 0.26,
+    strength: archetype === 1 ? 0.32 : rng() > 0.45 ? 0.28 : -0.14,
+  }))
+
+  for (let ty = 0; ty < TEX_H; ty += 1) {
+    const lat = ((ty + 0.5) / TEX_H - 0.5) * Math.PI
+    const cosLat = Math.max(0.25, Math.cos(lat))
+    for (let tx = 0; tx < TEX_W; tx += 1) {
+      const lon = ((tx + 0.5) / TEX_W) * TAU
+      let ao = 0.08
+
+      if (archetype === 0) {
+        const wave = Math.sin(lat * bandFreq + Math.sin(lon * 2 + bandPhase) * bandWobble)
+        ao = wave > 0.25 ? 0.0 : wave < -0.22 ? 0.28 : 0.1
+      } else if (archetype === 2) {
+        const swirl =
+          Math.sin(lat * 2.4 + Math.cos(lon + bandPhase) * 0.65) * 0.5 +
+          Math.cos(lon * 2 - lat * 1.8 + bandPhase) * 0.5
+        ao = swirl > 0.2 ? 0.0 : swirl < -0.18 ? 0.26 : 0.09
+      } else {
+        ao = 0.09 + Math.sin(lat * 2.2 + bandPhase) * 0.04
+      }
+
+      for (const f of features) {
+        let dLon = lon - f.u
+        if (dLon > Math.PI) dLon -= TAU
+        if (dLon < -Math.PI) dLon += TAU
+        const dLat = lat - f.lat
+        const dist = Math.hypot(dLon * cosLat, dLat)
+        if (dist < f.rad) {
+          if (archetype === 1) {
+            // Crater: darker bowl with a subtle bright rim
+            ao = dist < f.rad * 0.72 ? Math.min(0.36, ao + f.strength) : Math.max(0, ao - 0.1)
+          } else {
+            ao = clamp(ao + f.strength, 0, 0.36)
+          }
+        }
+      }
+
+      map[ty * TEX_W + tx] = ao
+    }
+  }
+
+  surfaceMapCache.set(seed, map)
+  return map
+}
+
+function getSphereGeometry(W: number, H: number, r: number): SphereGeometryCache {
+  const key = `${W}x${H}@${r.toFixed(2)}`
+  const cached = geometryCache.get(key)
+  if (cached) return cached
+
+  const cx = W / 2
+  const cy = H / 2
+  const pixels: SpherePixel[] = []
+
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < W; x += 1) {
+      const nx = (x + 0.5 - cx) / r
+      const ny = (y + 0.5 - cy) / r
+      const r2 = nx * nx + ny * ny
+      if (r2 > 1) continue
+
+      const nz = Math.sqrt(1 - r2)
+      const lx = nx * COS_TILT - ny * SIN_TILT
+      const ly = nx * SIN_TILT + ny * COS_TILT
+      const lat = Math.asin(clamp(ly, -1, 1))
+      const lon = Math.atan2(lx, nz)
+
+      const ty = Math.min(TEX_H - 1, Math.max(0, Math.floor(((lat / Math.PI) + 0.5) * TEX_H)))
+      const baseU = ((lon / TAU) % 1 + 1) % 1
+
+      pixels.push({
+        idx: y * W + x,
+        n: [nx, ny, nz],
+        baseU,
+        texRowOffset: ty * TEX_W,
+      })
+    }
+  }
+
+  const entry: SphereGeometryCache = { W, H, pixels }
+  geometryCache.set(key, entry)
+  return entry
+}
 
 /**
  * Render one frame of a pixel-art Planet into an Art buffer.
@@ -70,33 +208,17 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
   const cy = H / 2
 
   const tones = new Int16Array(W * H).fill(-1)
-  const seedPhase = ((seed % 360) * Math.PI) / 180
-  const spinAngle = phaseSec * ROTATION_SPEED_RAD_PER_SEC + seedPhase
+  const geom = getSphereGeometry(W, H, r)
+  const surfaceMap = getSurfaceMap(seed)
+  const seedShift = (Math.abs(seed) % 360) / 360
+  const uShift = (((phaseSec * ROTATION_SPEED_RAD_PER_SEC) / TAU + seedShift) % 1 + 1) % 1
 
-  for (let y = 0; y < H; y += 1) {
-    for (let x = 0; x < W; x += 1) {
-      const nx = (x + 0.5 - cx) / r
-      const ny = (y + 0.5 - cy) / r
-      const r2 = nx * nx + ny * ny
-      if (r2 > 1) continue
-
-      const nz = Math.sqrt(1 - r2)
-      const n: V3 = [nx, ny, nz]
-
-      // Rotate into tilted planet-local coordinates for 3D drifting bands and spots.
-      const lx = nx * COS_TILT - ny * SIN_TILT
-      const ly = nx * SIN_TILT + ny * COS_TILT
-      const lat = Math.asin(clamp(ly, -1, 1))
-      const lon = Math.atan2(lx, nz) + spinAngle
-
-      const band = Math.sin(lat * 4.4 + Math.sin(lon * 2.0 + seedPhase) * 0.38)
-      const spotA = Math.cos(lon - 0.7) * Math.cos(lat * 2.2 - 0.3)
-      const spotB = Math.cos(lon + 2.1) * Math.cos(lat * 2.8 + 0.5)
-      const surface = band * 0.52 + spotA * 0.34 + spotB * 0.18
-
-      const ao = surface > 0.3 ? 0 : surface < -0.26 ? 0.24 : 0.09
-      tones[y * W + x] = tone(n, ao, true, true)
-    }
+  for (let i = 0; i < geom.pixels.length; i += 1) {
+    const px = geom.pixels[i]!
+    const u = px.baseU + uShift
+    const tx = Math.floor((u >= 1 ? u - 1 : u) * TEX_W) & (TEX_W - 1)
+    const ao = surfaceMap[px.texRowOffset + tx]!
+    tones[px.idx] = tone(px.n, ao, true, true)
   }
 
   cleanup(tones, W, H, 3)
@@ -148,7 +270,7 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
     paintRingHalf(art, tones, W, H, cx, cy, r, palette, true)
   }
 
-  // Crisp pixel initials centered on the sphere.
+  // Crisp pixel initials centered on the sphere (drawn on top, never turning with the surface).
   const useLargeFont = r >= 11
   stampInitials(art, initials, cx, cy, useLargeFont, palette.letter, palette.letterShadow)
 
@@ -188,7 +310,7 @@ function paintRingHalf(
   }
 }
 
-/** Paint a rendered Art sprite onto a canvas context. */
+/** Paint a rendered Art sprite onto a canvas context, reusing ImageData to avoid GC churn. */
 export function drawPlanetToCanvas(canvas: HTMLCanvasElement, art: Art): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
@@ -196,6 +318,10 @@ export function drawPlanetToCanvas(canvas: HTMLCanvasElement, art: Art): void {
     canvas.width = art.w
     canvas.height = art.h
   }
-  ctx.clearRect(0, 0, art.w, art.h)
-  art.put(ctx)
+  let image = canvasImageDataCache.get(canvas)
+  if (!image || image.width !== art.w || image.height !== art.h) {
+    image = ctx.createImageData(art.w, art.h)
+    canvasImageDataCache.set(canvas, image)
+  }
+  art.put(ctx, image)
 }

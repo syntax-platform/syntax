@@ -47,26 +47,36 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('U2 Profile v2 overhaul', () => {
-  it('renders 5 Thick tabs in a 2-column desktop layout with NotchedIsland hero and side Progress donut', () => {
+describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
+  it('renders top hero with 3D orbit, two split notched top tabs, and separate chart Thick tabs on desktop', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const page = screen.getByTestId('page-profile')
-    expect(page.getAttribute('data-layout')).toBe('two-col')
+    expect(page.getAttribute('data-layout')).toBe('split-top')
+
     const hero = screen.getByTestId('profile-hero')
-    expect(hero.classList.contains('sx-notched-island')).toBe(true)
     expect(hero.getAttribute('data-notch-size')).toBe('360')
-    expect(hero.getAttribute('data-notch-align')).toBe('center')
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // 1 NotchedIsland + 4 Thick tabs (Progress, Activity, Courses, Account) = 5 total
+    // Two split corner-notched Thick tabs on desktop: Your progress (top-right) and Learning summary (top-left)
+    const statsIsland = screen.getByTestId('profile-stats-island')
+    const summaryIsland = screen.getByTestId('profile-summary-island')
+    expect(statsIsland.classList.contains('sx-notched-island')).toBe(true)
+    expect(statsIsland.getAttribute('data-notch-align')).toBe('top-right')
+    expect(statsIsland.getAttribute('data-notch-size')).toBe('360')
+    expect(summaryIsland.classList.contains('sx-notched-island')).toBe(true)
+    expect(summaryIsland.getAttribute('data-notch-align')).toBe('top-left')
+    expect(summaryIsland.getAttribute('data-notch-size')).toBe('360')
+
+    // 5 plain Thick tabs below: Learning activity, Lessons over time, Sessions a day, Courses and tools, Account
     const plainIslands = page.querySelectorAll('.sx-island')
-    expect(plainIslands.length).toBe(4)
-    expect(screen.getByTestId('profile-stats-island').classList.contains('sx-island')).toBe(true)
+    expect(plainIslands.length).toBe(5)
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
+    expect(screen.getByTestId('profile-lessons-over-time-island')).toBeTruthy()
+    expect(screen.getByTestId('profile-sessions-island')).toBeTruthy()
     expect(screen.getByTestId('profile-installed-section')).toBeTruthy()
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
     expect(screen.getByTestId('profile-danger-zone')).toBeTruthy()
@@ -74,16 +84,20 @@ describe('U2 Profile v2 overhaul', () => {
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
   })
 
-  it('uses a 288px centered notch around the rings and stacked layout on phone', () => {
+  it('stacks the top tabs on phone with only the first carrying the centered 288px notch', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const page = screen.getByTestId('page-profile')
     expect(page.getAttribute('data-layout')).toBe('stack')
-    const hero = screen.getByTestId('profile-hero')
-    expect(hero.getAttribute('data-notch-size')).toBe('288')
-    expect(hero.getAttribute('data-notch-align')).toBe('center')
+    const statsIsland = screen.getByTestId('profile-stats-island')
+    const summaryIsland = screen.getByTestId('profile-summary-island')
+    expect(statsIsland.classList.contains('sx-notched-island')).toBe(true)
+    expect(statsIsland.getAttribute('data-notch-size')).toBe('288')
+    expect(statsIsland.getAttribute('data-notch-align')).toBe('center')
+    expect(summaryIsland.classList.contains('sx-island')).toBe(true)
+    expect(summaryIsland.classList.contains('sx-notched-island')).toBe(false)
   })
 
   // A long walk through hover, focus, pin and clear: under a full parallel run
@@ -222,7 +236,7 @@ describe('U2 Profile v2 overhaul', () => {
     expect(geology.getAttribute('data-highlighted')).toBe('true')
     expect(screen.getByTestId('profile-planet-systems').getAttribute('data-highlighted')).toBe('true')
     expect(screen.getByTestId('profile-planet-astronomy').getAttribute('data-highlighted')).toBe('false')
-  })
+  }, 15000)
 
   it('keeps the destructive confirmation inside the account flow and supports cancelling', () => {
     const loc = memoryLocation({ path: '/profile', record: true })

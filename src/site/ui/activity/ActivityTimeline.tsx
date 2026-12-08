@@ -1444,3 +1444,11 @@ export function ActivityTimeline({
     </section>
   )
 }
+
+export {
+  ActivityDailyPart,
+  ActivityLessonsOverTimePart,
+  ActivityProvider,
+  ActivitySessionsPart,
+  ActivitySummaryPart,
+} from './ActivityParts'

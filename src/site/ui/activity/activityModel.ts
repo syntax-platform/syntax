@@ -605,3 +605,109 @@ export function buildChartModel(options: {
     periodTotal,
   }
 }
+
+export interface ActivitySessionsBucket {
+  index: number
+  key: string
+  tick: string
+  fullLabel: string
+  total: number
+  activeDays: number
+  segments: ActivityCourseBreakdown[]
+}
+
+export interface ActivitySessionsModel {
+  buckets: ActivitySessionsBucket[]
+  maxTotal: number
+  totalFinishes: number
+  activeDays: number
+  avgPerActiveDay: number
+  busiestDayLabel: string | null
+}
+
+/**
+ * Group lesson finishes by day of the week (Sunday..Saturday) to show
+ * study rhythm and sessions per active day without fabricating hourly data.
+ */
+export function buildSessionsModel(options: {
+  index: ActivityIndex
+  locale?: string
+}): ActivitySessionsModel {
+  const { index, locale } = options
+  const formatters = createActivityFormatters(locale)
+  const fullWeekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' })
+
+  const raw = Array.from({ length: 7 }, (_, dayIdx) => {
+    const refUtc = Date.UTC(2024, 0, 7 + dayIdx) // 2024-01-07 is Sunday
+    return {
+      index: dayIdx,
+      key: `weekday-${dayIdx}`,
+      tick: formatters.shortWeekday.format(refUtc),
+      fullLabel: fullWeekday.format(refUtc),
+      activeDays: 0,
+      counts: new Map<string, number>(),
+    }
+  })
+
+  for (const [dayUtc, dayMap] of index.countsByDayUtc) {
+    const bucket = raw[weekdayOfUtc(dayUtc)]
+    if (!bucket) continue
+    let daySum = 0
+    for (const [courseId, count] of dayMap) {
+      if (count <= 0) continue
+      daySum += count
+      bucket.counts.set(courseId, (bucket.counts.get(courseId) ?? 0) + count)
+    }
+    if (daySum > 0) {
+      bucket.activeDays += 1
+    }
+  }
+
+  let totalFinishes = 0
+  let busiestIdx = -1
+  let busiestTotal = 0
+
+  const buckets: ActivitySessionsBucket[] = raw.map(b => {
+    const segments: ActivityCourseBreakdown[] = []
+    let total = 0
+    for (const course of index.courses) {
+      const count = b.counts.get(course.id) ?? 0
+      if (count > 0) {
+        segments.push({
+          courseId: course.id,
+          name: course.name,
+          count,
+          color: course.color,
+        })
+        total += count
+      }
+    }
+    totalFinishes += total
+    if (total > busiestTotal) {
+      busiestTotal = total
+      busiestIdx = b.index
+    }
+    return {
+      index: b.index,
+      key: b.key,
+      tick: b.tick,
+      fullLabel: b.fullLabel,
+      total,
+      activeDays: b.activeDays,
+      segments,
+    }
+  })
+
+  const maxTotal = Math.max(1, ...buckets.map(b => b.total))
+  const avgPerActiveDay =
+    index.activeDaysCount > 0 ? totalFinishes / index.activeDaysCount : 0
+
+  return {
+    buckets,
+    maxTotal,
+    totalFinishes,
+    activeDays: index.activeDaysCount,
+    avgPerActiveDay,
+    busiestDayLabel: busiestIdx >= 0 ? buckets[busiestIdx]!.fullLabel : null,
+  }
+}
