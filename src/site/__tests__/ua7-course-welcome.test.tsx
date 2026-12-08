@@ -64,12 +64,14 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
 
     // Stage uses shared Island
     const page = screen.getByTestId('page-course-remake')
-    const stage = page.querySelector('.sx-remake-stage')
+    const stage = page.querySelector('.sx-remake-lead-tab')
     expect(stage?.classList.contains('sx-island')).toBe(true)
 
-    // Primary action is the first primary button and opens the next lesson
+    // F2 (rule 3): the whole lead is one link; its filled word is a label with no press of its own
     const primary = screen.getByTestId('course-primary-action')
-    expect(primary.classList.contains('is-primary')).toBe(true)
+    expect(primary.tagName).toBe('A')
+    expect(primary.querySelector('.sx-action-btn.is-primary')?.textContent).toMatch(/^(Start|Continue|Review)$/)
+    expect(stage!.querySelectorAll('a, button')).toHaveLength(1)
     expect(primary.getAttribute('href')).toContain(`/course/${encodeURIComponent(course.id)}/lesson/`)
 
     fireEvent.click(primary)
@@ -78,12 +80,12 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       new RegExp(`^/course/${course.id}/lesson/`),
     )
 
-    // Back to Library is quiet, not primary
-    const backBtn = screen.getByTestId('remake-back-library')
-    expect(backBtn.classList.contains('is-quiet')).toBe(true)
+    // F2: no "Back to Library" (the back arrow and the Library tab already do this)
+    expect(screen.queryByTestId('remake-back-library')).toBeNull()
+    expect(screen.queryByText('Back to Library')).toBeNull()
   })
 
-  it('C42: Lesson stub keeps a single 44px quiet back link and does not duplicate back buttons inside the stage', () => {
+  it('C42 and F2: Lesson stub has one Close at the left and no buttons inside the stage', () => {
     const course = getSampleCourse()
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
@@ -99,8 +101,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
 
     const backLink = screen.getByTestId('remake-back-course')
-    expect(backLink.classList.contains('is-quiet')).toBe(true)
-    expect(backLink.textContent).toContain(`Back to ${course.name}`)
+    expect(backLink.classList.contains('sx-remake-close')).toBe(true)
+    expect(backLink.getAttribute('aria-label')).toBe('Close')
+    expect(screen.queryByTestId('remake-sema')).toBeNull()
 
     // No duplicate back buttons inside the stage Island
     const stage = screen.getByTestId('page-lesson-remake').querySelector('.sx-remake-stage')!

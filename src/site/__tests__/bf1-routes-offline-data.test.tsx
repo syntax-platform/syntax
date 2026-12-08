@@ -78,7 +78,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     // Open its first lesson
-    const lessonLink = screen.getByText('Lesson 1').closest('a')
+    const lessonLink = screen.getByTestId('page-course-remake').querySelector<HTMLAnchorElement>('.sx-remake-lesson-link')
     expect(lessonLink).toBeTruthy()
     fireEvent.click(lessonLink!)
 
@@ -281,7 +281,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     // Open lesson
-    const lessonLink = screen.getByText('Lesson 1').closest('a')
+    const lessonLink = screen.getByTestId('page-course-remake').querySelector<HTMLAnchorElement>('.sx-remake-lesson-link')
     fireEvent.click(lessonLink!)
     await waitFor(() => {
       expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()

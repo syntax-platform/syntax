@@ -42,6 +42,8 @@ const VALID_ARTS = new Set<CourseArtKind>([
   'angle',
   'arc',
   'sort',
+  'pen',
+  'formula',
   'letter',
 ])
 
