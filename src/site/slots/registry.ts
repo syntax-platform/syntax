@@ -89,7 +89,14 @@ export interface ModFault {
   target: TargetId | 'boot' | 'runtime'
   operation: string
   message: string
-  kind: 'render-crash' | 'runtime-error' | 'hang-recovery' | 'invalid-contribution'
+  nextStep?: string
+  kind:
+    | 'render-crash'
+    | 'runtime-error'
+    | 'hang-recovery'
+    | 'invalid-contribution'
+    | 'load-error'
+    | 'dependency-error'
 }
 
 export interface ConflictContender {
@@ -918,6 +925,47 @@ export function reportWrapDroppedChildren(
     step: 'render',
     cause: 'wrap_omitted_children',
   })
+}
+
+export function reportModLoadFailure(input: {
+  modId: string
+  modName: string
+  modVersion: string
+  kind: 'load-error' | 'dependency-error'
+  message: string
+  nextStep?: string
+  cause: string
+  step: string
+  details?: Record<string, unknown>
+}): void {
+  clearModBootTracking(input.modId)
+  disabledMods.add(input.modId)
+  faultsByMod.set(input.modId, {
+    modId: input.modId,
+    modName: input.modName,
+    modVersion: input.modVersion,
+    target: 'boot',
+    operation: input.step,
+    message: input.message,
+    ...(input.nextStep ? { nextStep: input.nextStep } : {}),
+    kind: input.kind,
+  })
+  const event = input.kind === 'dependency-error' ? 'extension.dependency_error' : 'extension.load_error'
+  logError('extensions', event, input.message, {
+    extensionId: input.modId,
+    modId: input.modId,
+    name: input.modName,
+    version: input.modVersion,
+    step: input.step,
+    cause: input.cause,
+    ...(input.nextStep ? { nextStep: input.nextStep } : {}),
+    ...(input.details ?? {}),
+  })
+  emit()
+}
+
+export function isModQuarantined(modId: string): boolean {
+  return modId in readQuarantine()
 }
 
 export function dismissModFault(modId: string): void {
