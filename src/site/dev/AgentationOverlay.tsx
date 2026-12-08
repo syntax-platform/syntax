@@ -7,5 +7,8 @@ export interface AgentationOverlayProps {
 
 export default function AgentationOverlay({ channel }: AgentationOverlayProps) {
   const appName = channel === 'beta' ? 'Syntax Beta' : 'Syntax Dev'
-  return <Agentation useHashLocation appName={appName} />
+  // Do not pass useHashLocation: agentation keys its entire toolbar subtree on
+  // pathname + hash when enabled, which unmounts and remounts the shadow DOM
+  // and styles synchronously on every hash route switch.
+  return <Agentation appName={appName} />
 }

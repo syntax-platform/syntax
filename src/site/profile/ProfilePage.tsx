@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Download,
   HardDrive,
@@ -75,6 +75,208 @@ function useMediaQuery(query: string): boolean {
   return matches
 }
 
+interface ProfileHeroStageProps {
+  isPhone: boolean
+  avatarUrl: string | null | undefined
+  displayName: string
+  syncSubtitle: string
+  signedIn: boolean
+  isClerkActive: boolean
+  isSyncing: boolean
+  semaShape: SitePrefs['semaShape']
+  semaTail: SitePrefs['semaTail']
+  semaExpression: SitePrefs['semaExpression']
+  studiedCategories: StudiedCategoryPlanet[]
+  highlightedCategoryIds: Set<string> | null
+  pinnedPlanetCategory: string | null
+  activeTooltipCategoryId: string | null
+  onOpenAccount: () => void
+  onSyncNow: () => void
+  onSignOut: () => void
+  onSignIn: () => void
+  onPlanetHover: (categoryId: string | null) => void
+  onPlanetFocus: (categoryId: string | null) => void
+  onPlanetToggle: (categoryId: string) => void
+}
+
+// Isolated so page visibility and hero intersection changes only update the
+// hero stage and orbits, without re-rendering the rest of ProfilePage.
+const ProfileHeroStage = memo(function ProfileHeroStage({
+  isPhone,
+  avatarUrl,
+  displayName,
+  syncSubtitle,
+  signedIn,
+  isClerkActive,
+  isSyncing,
+  semaShape,
+  semaTail,
+  semaExpression,
+  studiedCategories,
+  highlightedCategoryIds,
+  pinnedPlanetCategory,
+  activeTooltipCategoryId,
+  onOpenAccount,
+  onSyncNow,
+  onSignOut,
+  onSignIn,
+  onPlanetHover,
+  onPlanetFocus,
+  onPlanetToggle,
+}: ProfileHeroStageProps) {
+  const pageVisible = usePageVisible()
+  const heroStageRef = useRef<HTMLDivElement | null>(null)
+  const [heroInView, setHeroInView] = useState(true)
+  const [semaHovered, setSemaHovered] = useState(false)
+
+  // Pause orbits and planets whenever the hero scrolls off screen.
+  useEffect(() => {
+    const el = heroStageRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) {
+          setHeroInView(entry.isIntersecting)
+        }
+      },
+      { rootMargin: '48px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const isOrbitPaused =
+    highlightedCategoryIds !== null || !heroInView || !pageVisible
+  const avatarSize = isPhone ? 120 : 144
+
+  const avatarNode = (
+    <div
+      className="sx-profile-avatar-shell"
+      data-testid="profile-avatar-shell"
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') setSemaHovered(true)
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse') setSemaHovered(false)
+      }}
+    >
+      {avatarUrl ? (
+        <img
+          src={avatarUrl}
+          alt={displayName}
+          className="sx-profile-avatar-img"
+          data-testid="profile-avatar-image"
+        />
+      ) : (
+        <div
+          className="sx-profile-avatar-sema"
+          data-testid="profile-sema-avatar"
+          title="Drag or stretch Sema"
+        >
+          <Sema
+            variant="face"
+            state="idle"
+            shape={semaShape}
+            tail={semaTail}
+            expression={semaHovered ? 'happy' : semaExpression}
+            size={isPhone ? 114 : 136}
+            interactive={true}
+            followCursor={true}
+            ariaLabel="Your Sema companion"
+          />
+        </div>
+      )}
+    </div>
+  )
+
+  return (
+    <div
+      ref={heroStageRef}
+      className="sx-profile-hero-stage"
+      data-phone={isPhone ? 'true' : undefined}
+      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
+    >
+      <ProfileOrbitRings paused={isOrbitPaused} />
+
+      <NotchedIsland
+        as="header"
+        className="sx-profile-hero"
+        notchSize={avatarSize}
+        notchGap={10}
+        notchAlign="center"
+        notch={avatarNode}
+        data-testid="profile-hero"
+      >
+        <div className="sx-profile-hero-identity">
+          <h1 data-testid="profile-display-name">{displayName}</h1>
+          <p className="sx-profile-subtitle">{syncSubtitle}</p>
+
+          <div className="sx-profile-hero-actions">
+            {signedIn ? (
+              <>
+                {isClerkActive && (
+                  <Button
+                    variant="outline"
+                    size="compact"
+                    data-testid="profile-manage-account"
+                    onClick={onOpenAccount}
+                  >
+                    <UserCog size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>Manage account</span>
+                  </Button>
+                )}
+                {isClerkActive && (
+                  <Button
+                    variant="quiet"
+                    size="compact"
+                    data-testid="profile-sync-now"
+                    disabled={isSyncing}
+                    onClick={onSyncNow}
+                  >
+                    <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>{isSyncing ? 'Syncing' : 'Sync now'}</span>
+                  </Button>
+                )}
+                <Button
+                  variant="quiet"
+                  size="compact"
+                  data-testid="profile-sign-out"
+                  onClick={onSignOut}
+                >
+                  <LogOut size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Sign out</span>
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="primary"
+                data-testid="profile-sign-in"
+                onClick={onSignIn}
+              >
+                <LogIn size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Sign in</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      </NotchedIsland>
+
+      <ProfileOrbitPlanets
+        categories={studiedCategories}
+        isPhone={isPhone}
+        highlightedCategoryIds={highlightedCategoryIds}
+        pinnedCategoryId={pinnedPlanetCategory}
+        activeTooltipCategoryId={activeTooltipCategoryId}
+        paused={isOrbitPaused}
+        onPlanetHover={onPlanetHover}
+        onPlanetFocus={onPlanetFocus}
+        onPlanetToggle={onPlanetToggle}
+      />
+    </div>
+  )
+})
+
 export interface ProfilePageProps {
   prefs?: SitePrefs
   onNavigate: (path: string) => void
@@ -90,9 +292,6 @@ export function ProfilePage({
 }: ProfilePageProps) {
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
   const isDesktopTwoCol = useMediaQuery(DESKTOP_TWO_COL_QUERY)
-  const pageVisible = usePageVisible()
-  const heroStageRef = useRef<HTMLDivElement | null>(null)
-  const [heroInView, setHeroInView] = useState(true)
   const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
@@ -103,7 +302,6 @@ export function ProfilePage({
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
   const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
-  const [semaHovered, setSemaHovered] = useState(false)
 
   // Bidirectional highlight state between Planets and ProgressDonut
   const [hoveredPlanetCategory, setHoveredPlanetCategory] = useState<string | null>(null)
@@ -214,26 +412,6 @@ export function ProfilePage({
     )
     return matchingSlice ? matchingSlice.id : null
   }, [planetSelectedCategory, stats.donut.mode, stats.donut.slices, courseCategoryById])
-
-  // Pause orbits and planets whenever the hero scrolls off screen.
-  useEffect(() => {
-    const el = heroStageRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry) {
-          setHeroInView(entry.isIntersecting)
-        }
-      },
-      { rootMargin: '48px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  const isOrbitPaused =
-    highlightedCategoryIds !== null || !heroInView || !pageVisible
 
   const handlePlanetToggle = useCallback((categoryId: string) => {
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
@@ -406,141 +584,51 @@ export function ProfilePage({
     },
   ] as const
 
-  const avatarSize = isPhone ? 120 : 144
+  const handleOpenAccount = useCallback(() => {
+    auth.openAccount()
+  }, [auth])
 
-  const avatarNode = (
-    <div
-      className="sx-profile-avatar-shell"
-      data-testid="profile-avatar-shell"
-      onPointerEnter={event => {
-        if (event.pointerType === 'mouse') setSemaHovered(true)
-      }}
-      onPointerLeave={event => {
-        if (event.pointerType === 'mouse') setSemaHovered(false)
-      }}
-    >
-      {account?.avatarUrl ? (
-        <img
-          src={account.avatarUrl}
-          alt={displayName}
-          className="sx-profile-avatar-img"
-          data-testid="profile-avatar-image"
-        />
-      ) : (
-        <div
-          className="sx-profile-avatar-sema"
-          data-testid="profile-sema-avatar"
-          title="Drag or stretch Sema"
-        >
-          <Sema
-            variant="face"
-            state="idle"
-            shape={prefs.semaShape}
-            tail={prefs.semaTail}
-            expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={isPhone ? 114 : 136}
-            interactive={true}
-            followCursor={true}
-            ariaLabel="Your Sema companion"
-          />
-        </div>
-      )}
-    </div>
-  )
+  const handleSyncNow = useCallback(() => {
+    void auth.syncNow()
+  }, [auth])
+
+  const handleSignOut = useCallback(() => {
+    void auth.signOut()
+    onNotice?.('Signed out')
+  }, [auth, onNotice])
+
+  const handleSignIn = useCallback(() => {
+    if (!auth.isClerkActive) {
+      onNotice?.('Sign-in is not configured in this build')
+      return
+    }
+    auth.openSignIn()
+  }, [auth, onNotice])
 
   const heroSection = (
-    <div
-      ref={heroStageRef}
-      className="sx-profile-hero-stage"
-      data-phone={isPhone ? 'true' : undefined}
-      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
-    >
-      <ProfileOrbitRings paused={isOrbitPaused} />
-
-      <NotchedIsland
-        as="header"
-        className="sx-profile-hero"
-        notchSize={avatarSize}
-        notchGap={10}
-        notchAlign="center"
-        notch={avatarNode}
-        data-testid="profile-hero"
-      >
-        <div className="sx-profile-hero-identity">
-          <h1 data-testid="profile-display-name">{displayName}</h1>
-          <p className="sx-profile-subtitle">{syncSubtitle}</p>
-
-          <div className="sx-profile-hero-actions">
-            {account ? (
-              <>
-                {auth.isClerkActive && (
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    data-testid="profile-manage-account"
-                    onClick={() => auth.openAccount()}
-                  >
-                    <UserCog size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Manage account</span>
-                  </Button>
-                )}
-                {auth.isClerkActive && (
-                  <Button
-                    variant="quiet"
-                    size="compact"
-                    data-testid="profile-sync-now"
-                    disabled={cloudSync.status === 'syncing'}
-                    onClick={() => void auth.syncNow()}
-                  >
-                    <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
-                  </Button>
-                )}
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  data-testid="profile-sign-out"
-                  onClick={() => {
-                    void auth.signOut()
-                    onNotice?.('Signed out')
-                  }}
-                >
-                  <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Sign out</span>
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="primary"
-                data-testid="profile-sign-in"
-                onClick={() => {
-                  if (!auth.isClerkActive) {
-                    onNotice?.('Sign-in is not configured in this build')
-                    return
-                  }
-                  auth.openSignIn()
-                }}
-              >
-                <LogIn size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Sign in</span>
-              </Button>
-            )}
-          </div>
-        </div>
-      </NotchedIsland>
-
-      <ProfileOrbitPlanets
-        categories={studiedCategories}
-        isPhone={isPhone}
-        highlightedCategoryIds={highlightedCategoryIds}
-        pinnedCategoryId={pinnedPlanetCategory}
-        activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
-        paused={isOrbitPaused}
-        onPlanetHover={setHoveredPlanetCategory}
-        onPlanetFocus={setFocusedPlanetCategory}
-        onPlanetToggle={handlePlanetToggle}
-      />
-    </div>
+    <ProfileHeroStage
+      isPhone={isPhone}
+      avatarUrl={account?.avatarUrl}
+      displayName={displayName}
+      syncSubtitle={syncSubtitle}
+      signedIn={Boolean(account)}
+      isClerkActive={auth.isClerkActive}
+      isSyncing={cloudSync.status === 'syncing'}
+      semaShape={prefs.semaShape}
+      semaTail={prefs.semaTail}
+      semaExpression={prefs.semaExpression}
+      studiedCategories={studiedCategories}
+      highlightedCategoryIds={highlightedCategoryIds}
+      pinnedPlanetCategory={pinnedPlanetCategory}
+      activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
+      onOpenAccount={handleOpenAccount}
+      onSyncNow={handleSyncNow}
+      onSignOut={handleSignOut}
+      onSignIn={handleSignIn}
+      onPlanetHover={setHoveredPlanetCategory}
+      onPlanetFocus={setFocusedPlanetCategory}
+      onPlanetToggle={handlePlanetToggle}
+    />
   )
 
   const progressIsland = (

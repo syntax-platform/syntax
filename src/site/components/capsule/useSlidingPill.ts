@@ -26,22 +26,40 @@ export function useSlidingPill<K extends string>(
   observe: readonly RefObject<HTMLElement | null>[],
 ): SlidingPill<K> {
   const items = useRef(new Map<K, HTMLElement>())
+  const cachedRects = useRef(new Map<K, { left: number; width: number }>())
   const refCallbacks = useRef(new Map<K, (el: HTMLElement | null) => void>())
   const prevActiveKeyRef = useRef<K | null>(activeKey)
   const [rect, setRect] = useState({ left: 0, width: 0 })
   const [ready, setReady] = useState(false)
 
-  const measure = useCallback(() => {
-    if (activeKey === null) {
+  const measureAllAndSet = useCallback((key: K | null) => {
+    if (key === null) {
       setRect(prev => (prev.left === 0 && prev.width === 0 ? prev : { left: 0, width: 0 }))
       return
     }
-    const el = items.current.get(activeKey)
-    if (!el) return
-    const left = el.offsetLeft
-    const width = el.offsetWidth
-    setRect(prev => (prev.left === left && prev.width === width ? prev : { left, width }))
-  }, [activeKey])
+    const activeEl = items.current.get(key)
+    if (!activeEl) return
+    const nextCache = new Map<K, { left: number; width: number }>()
+    for (const [k, el] of items.current) {
+      const left = el.offsetLeft
+      const width = el.offsetWidth
+      if (width > 0) {
+        nextCache.set(k, { left, width })
+      }
+    }
+    cachedRects.current = nextCache
+    const activeRect = nextCache.get(key) ?? {
+      left: activeEl.offsetLeft,
+      width: activeEl.offsetWidth,
+    }
+    setRect(prev =>
+      prev.left === activeRect.left && prev.width === activeRect.width ? prev : activeRect,
+    )
+  }, [])
+
+  const measure = useCallback(() => {
+    measureAllAndSet(activeKey)
+  }, [activeKey, measureAllAndSet])
 
   useLayoutEffect(() => {
     const prevKey = prevActiveKeyRef.current
@@ -54,14 +72,25 @@ export function useSlidingPill<K extends string>(
       setReady(false)
     }
 
-    measure()
+    if (activeKey === null) {
+      setRect(prev => (prev.left === 0 && prev.width === 0 ? prev : { left: 0, width: 0 }))
+    } else {
+      // Use cached item geometry when available so showing a keep-alive pane
+      // does not force a synchronous style and layout pass via offsetLeft.
+      const cached = cachedRects.current.get(activeKey)
+      if (cached && items.current.has(activeKey)) {
+        setRect(prev => (prev.left === cached.left && prev.width === cached.width ? prev : cached))
+      } else {
+        measureAllAndSet(activeKey)
+      }
+    }
 
     if (prevUnmounted || appearedFromNone) {
       const frame = requestAnimationFrame(() => setReady(true))
       return () => cancelAnimationFrame(frame)
     }
     return undefined
-  }, [measure, activeKey])
+  }, [measureAllAndSet, activeKey])
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setReady(true))
@@ -70,7 +99,10 @@ export function useSlidingPill<K extends string>(
 
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => measure())
+    const observer = new ResizeObserver(() => {
+      cachedRects.current.clear()
+      measure()
+    })
     for (const ref of observe) {
       if (ref.current) observer.observe(ref.current)
     }
@@ -83,8 +115,12 @@ export function useSlidingPill<K extends string>(
     let callback = refCallbacks.current.get(key)
     if (!callback) {
       callback = (el: HTMLElement | null) => {
-        if (el) items.current.set(key, el)
-        else items.current.delete(key)
+        if (el) {
+          items.current.set(key, el)
+        } else {
+          items.current.delete(key)
+          cachedRects.current.delete(key)
+        }
       }
       refCallbacks.current.set(key, callback)
     }

@@ -129,6 +129,8 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   )
 }
 
+const LEAD_SEMA_LOOK_AT: SemaLookPoint = { x: -0.22, y: -0.08 }
+
 export function LeadSema() {
   const hostRef = useRef<HTMLDivElement>(null)
   const pageVisible = usePageVisible()
@@ -153,7 +155,7 @@ export function LeadSema() {
         skin="blueberry"
         interactive={false}
         followCursor={false}
-        lookAt={{ x: -0.22, y: -0.08 }}
+        lookAt={LEAD_SEMA_LOOK_AT}
         showTail={true}
         animationPaused={reducedMotion || !pageVisible || !inView}
         decorative={true}

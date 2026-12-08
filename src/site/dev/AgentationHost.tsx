@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
+import { Component, Suspense, lazy, memo, useEffect, useState, type ReactNode } from 'react'
 import type { SyntaxChannel } from '../channel'
 import { LogViewer } from './LogViewer'
 
@@ -28,7 +28,7 @@ export interface AgentationHostProps {
   channel: SyntaxChannel
 }
 
-export function AgentationHost({ channel }: AgentationHostProps) {
+export const AgentationHost = memo(function AgentationHost({ channel }: AgentationHostProps) {
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > 768 : true,
   )
@@ -58,4 +58,4 @@ export function AgentationHost({ channel }: AgentationHostProps) {
       <LogViewer channel={channel} />
     </div>
   )
-}
+})
