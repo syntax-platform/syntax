@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogIn, LogOut, Monitor, Moon, Plus, Settings, Sun } from 'lucide-react'
+import { Blocks, LogIn, LogOut, Plus, Settings } from 'lucide-react'
 import type { SiteAccount } from '../account'
+import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../theme/colorMode'
+import { IconButton } from '../ui/action'
+import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 
 /**
  * The site menu that sits beside the profile button. It holds the few things a
  * learner reaches for from anywhere: Settings, Extensions, adding a course, the
- * color mode, sounds, and Sema. Built the same way as the Library order menu:
- * one roving focus list, Escape and outside clicks close it, and the trigger
- * gets focus back.
+ * color mode, sounds, and Sema. Built on the shared ui/menu shell, ui/action
+ * controls, and the shared Switch row so menu and Settings stay one family.
  */
 export interface SiteMenuModel {
   colorMode: ColorModePreference
@@ -30,17 +32,72 @@ export interface SiteMenuProps extends SiteMenuModel {
   placement?: 'desk' | 'phone'
 }
 
-const MODES: ReadonlyArray<{ id: ColorModePreference; label: string; icon: ReactNode }> = [
-  { id: 'light', label: 'Light', icon: <Sun size={15} strokeWidth={2} aria-hidden="true" /> },
-  { id: 'dark', label: 'Dark', icon: <Moon size={15} strokeWidth={2} aria-hidden="true" /> },
-  { id: 'system', label: 'Auto', icon: <Monitor size={15} strokeWidth={2} aria-hidden="true" /> },
+const MENU_ITEM_SELECTOR =
+  '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled])'
+
+const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'Match device' },
 ]
 
-const LINKS = [
+const LINKS: ReadonlyArray<{ path: string; label: string; icon: ReactNode }> = [
   { path: '/settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" /> },
   { path: '/settings/extensions', label: 'Extensions', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/add', label: 'Add courses', icon: <Plus size={16} strokeWidth={2.2} aria-hidden="true" /> },
-] as const
+  { path: '/add', label: 'Add courses', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
+]
+
+function MenuModeSwitchRow({
+  colorMode,
+  onColorMode,
+  labelledBy,
+}: {
+  colorMode: ColorModePreference
+  onColorMode: (mode: ColorModePreference) => void
+  labelledBy: string
+}) {
+  const capsuleRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const pill = useSlidingPill<ColorModePreference>(colorMode, [capsuleRef, trackRef])
+
+  return (
+    <div className="sx-site-menu-modes-wrap">
+      <div
+        ref={capsuleRef}
+        className="sx-capsule sx-site-menu-modes"
+        role="group"
+        aria-labelledby={labelledBy}
+        data-ready={pill.ready ? 'true' : undefined}
+      >
+        <div ref={trackRef} className="sx-capsule-track sx-site-menu-modes-track">
+          <span
+            className="sx-capsule-pill"
+            data-place="measured"
+            aria-hidden="true"
+            style={pill.pillStyle}
+          />
+          {MODES.map(mode => {
+            const active = colorMode === mode.id
+            return (
+              <button
+                key={mode.id}
+                ref={pill.register(mode.id)}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                data-menu-mode={mode.id}
+                className="sx-capsule-item sx-site-menu-mode"
+                onClick={() => onColorMode(mode.id)}
+              >
+                <span className="sx-capsule-label">{mode.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function SiteMenu({
   colorMode,
@@ -60,15 +117,9 @@ export function SiteMenu({
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
 
-  const items = useCallback(
-    () => Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[data-menu-item]') ?? []),
-    [],
-  )
-
-  const close = useCallback((returnFocus: boolean) => {
+  const close = useCallback((returnFocus = false) => {
     setOpen(false)
     if (returnFocus) requestAnimationFrame(() => triggerRef.current?.focus())
   }, [])
@@ -78,27 +129,20 @@ export function SiteMenu({
     setOpen(false)
   }, [path])
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node)) close(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [open, close])
-
-  const focusAt = (index: number) => {
-    const list = items()
+  const focusAt = useCallback((index: number) => {
+    const list = Array.from(wrapRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? [])
     if (list.length === 0) return
     const next = list[(index + list.length) % list.length]
-    for (const el of list) el.tabIndex = el === next ? 0 : -1
-    next.focus()
-  }
+    next?.focus()
+  }, [])
 
-  const openAt = (where: 'first' | 'last') => {
-    setOpen(true)
-    requestAnimationFrame(() => focusAt(where === 'first' ? 0 : -1))
-  }
+  const openAt = useCallback(
+    (where: 'first' | 'last') => {
+      setOpen(true)
+      requestAnimationFrame(() => focusAt(where === 'first' ? 0 : -1))
+    },
+    [focusAt],
+  )
 
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowDown') {
@@ -113,43 +157,26 @@ export function SiteMenu({
     }
   }
 
-  const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const list = items()
-    const index = list.indexOf(document.activeElement as HTMLElement)
-    switch (event.key) {
-      case 'Escape':
-        event.preventDefault()
-        event.stopPropagation()
-        close(true)
-        return
-      case 'Tab':
-        close(false)
-        return
-      case 'ArrowDown':
-        event.preventDefault()
-        focusAt(index + 1)
-        return
-      case 'ArrowUp':
-        event.preventDefault()
-        focusAt(index - 1)
-        return
-      case 'Home':
-        event.preventDefault()
-        focusAt(0)
-        return
-      case 'End':
-        event.preventDefault()
-        focusAt(-1)
-        return
-      case 'ArrowLeft':
-      case 'ArrowRight': {
-        // Inside the color mode row, left and right move between the modes.
-        const current = document.activeElement as HTMLElement | null
-        if (!current?.dataset.menuMode) return
-        event.preventDefault()
-        focusAt(index + (event.key === 'ArrowRight' ? 1 : -1))
-        return
-      }
+  const onWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!open) return
+    if (event.key === 'Tab') {
+      close(false)
+      return
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const current = document.activeElement as HTMLElement | null
+      if (!current?.dataset.menuMode) return
+      const modes = Array.from(
+        wrapRef.current?.querySelectorAll<HTMLElement>('[data-menu-mode]') ?? [],
+      )
+      const index = modes.indexOf(current)
+      if (index === -1 || modes.length < 2) return
+      event.preventDefault()
+      const nextIndex =
+        event.key === 'ArrowRight'
+          ? (index + 1) % modes.length
+          : (index - 1 + modes.length) % modes.length
+      modes[nextIndex]?.focus()
     }
   }
 
@@ -159,11 +186,16 @@ export function SiteMenu({
   }
 
   return (
-    <div ref={wrapRef} className="sx-site-menu" data-placement={placement} data-testid="site-menu">
-      <button
+    <div
+      ref={wrapRef}
+      className="sx-site-menu"
+      data-placement={placement}
+      data-testid="site-menu"
+      onKeyDown={onWrapKeyDown}
+    >
+      <IconButton
         ref={triggerRef}
-        type="button"
-        className="sx-site-menu-trigger sx-pressable"
+        className="sx-site-menu-trigger"
         aria-label="Menu"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -178,145 +210,100 @@ export function SiteMenu({
           <span />
           <span />
         </span>
-      </button>
+      </IconButton>
 
-      {open && (
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label="Menu"
-          className="sx-site-dropdown"
-          data-testid="site-menu-dropdown"
-          onKeyDown={onMenuKeyDown}
-        >
-          {LINKS.map(link => (
-            <a
-              key={link.path}
-              href={`#${link.path}`}
-              role="menuitem"
-              tabIndex={-1}
-              data-menu-item=""
-              className="sx-site-menu-item"
-              aria-current={path === link.path ? 'page' : undefined}
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                go(link.path)
-              }}
-            >
-              <span className="sx-site-menu-icon">{link.icon}</span>
-              <span>{link.label}</span>
-            </a>
-          ))}
+      <MenuPanel
+        open={open}
+        onClose={close}
+        ariaLabel="Menu"
+        id={menuId}
+        align="end"
+        anchorRef={triggerRef}
+        testId="site-menu-dropdown"
+        className="sx-site-dropdown"
+      >
+        {LINKS.map(link => (
+          <MenuItem
+            key={link.path}
+            icon={link.icon}
+            onSelect={() => go(link.path)}
+          >
+            {link.label}
+          </MenuItem>
+        ))}
 
-          <div className="sx-site-menu-sep" role="separator" />
+        <MenuSeparator />
 
-          <div className="sx-site-menu-group" id={`${menuId}-mode`}>
-            Appearance
-          </div>
-          <div className="sx-site-modes" role="group" aria-labelledby={`${menuId}-mode`} data-mode={colorMode}>
-            <span className="sx-site-modes-pill" aria-hidden="true" />
-            {MODES.map(mode => (
-              <button
-                key={mode.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={colorMode === mode.id}
-                tabIndex={-1}
-                data-menu-item=""
-                data-menu-mode={mode.id}
-                className="sx-site-mode"
-                onClick={() => onColorMode(mode.id)}
-              >
-                {mode.icon}
-                <span>{mode.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
-          <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
-
-          {(account || onSignIn) && (
-            <>
-              <div className="sx-site-menu-sep" role="separator" />
-              {account ? (
-                <>
-                  <a
-                    href="#/profile"
-                    role="menuitem"
-                    tabIndex={-1}
-                    data-menu-item=""
-                    data-testid="site-menu-account"
-                    className="sx-site-menu-item sx-site-menu-account"
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
-                      go('/profile')
-                    }}
-                  >
-                    <span className="sx-site-menu-avatar" aria-hidden="true">
-                      {account.avatarUrl ? (
-                        <img src={account.avatarUrl} alt="" className="sx-site-menu-avatar-img" />
-                      ) : (
-                        <span>{account.displayName.trim().charAt(0).toUpperCase() || 'U'}</span>
-                      )}
-                    </span>
-                    <span className="sx-site-menu-account-copy">
-                      <span className="sx-site-menu-account-name">{account.displayName}</span>
-                      {account.email && (
-                        <span className="sx-site-menu-account-email">{account.email}</span>
-                      )}
-                    </span>
-                  </a>
-                  {onSignOut && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      data-menu-item=""
-                      data-testid="site-menu-sign-out"
-                      className="sx-site-menu-item"
-                      onClick={() => {
-                        close(false)
-                        onSignOut()
-                      }}
-                    >
-                      <span className="sx-site-menu-icon">
-                        <LogOut size={16} strokeWidth={2} aria-hidden="true" />
-                      </span>
-                      <span>Sign out</span>
-                    </button>
-                  )}
-                </>
-              ) : (
-                onSignIn && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    data-menu-item=""
-                    data-testid="site-menu-sign-in"
-                    className="sx-site-menu-item"
-                    onClick={() => {
-                      close(false)
-                      onSignIn()
-                    }}
-                  >
-                    <span className="sx-site-menu-icon">
-                      <LogIn size={16} strokeWidth={2} aria-hidden="true" />
-                    </span>
-                    <span>Sign in</span>
-                  </button>
-                )
-              )}
-            </>
-          )}
-
-          {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
+        <div id={`${menuId}-mode`}>
+          <MenuGroupLabel>Appearance</MenuGroupLabel>
         </div>
-      )}
+        <MenuModeSwitchRow
+          colorMode={colorMode}
+          onColorMode={onColorMode}
+          labelledBy={`${menuId}-mode`}
+        />
+
+        <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
+        <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
+
+        {(account || onSignIn) && (
+          <>
+            <MenuSeparator />
+            {account ? (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="site-menu-account"
+                  className="sx-menu-item sx-site-menu-account"
+                  onClick={() => go('/profile')}
+                >
+                  <span className="sx-site-menu-avatar" aria-hidden="true">
+                    {account.avatarUrl ? (
+                      <img src={account.avatarUrl} alt="" className="sx-site-menu-avatar-img" />
+                    ) : (
+                      <span>{account.displayName.trim().charAt(0).toUpperCase() || 'U'}</span>
+                    )}
+                  </span>
+                  <span className="sx-site-menu-account-copy">
+                    <span className="sx-site-menu-account-name">{account.displayName}</span>
+                    {account.email && (
+                      <span className="sx-site-menu-account-email">{account.email}</span>
+                    )}
+                  </span>
+                </button>
+                {onSignOut && (
+                  <MenuItem
+                    icon={<LogOut size={16} strokeWidth={2} aria-hidden="true" />}
+                    testId="site-menu-sign-out"
+                    onSelect={() => {
+                      close(false)
+                      onSignOut()
+                    }}
+                  >
+                    Sign out
+                  </MenuItem>
+                )}
+              </>
+            ) : (
+              onSignIn && (
+                <MenuItem
+                  icon={<LogIn size={16} strokeWidth={2} aria-hidden="true" />}
+                  testId="site-menu-sign-in"
+                  onSelect={() => {
+                    close(false)
+                    onSignIn()
+                  }}
+                >
+                  Sign in
+                </MenuItem>
+              )
+            )}
+          </>
+        )}
+
+        {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
+      </MenuPanel>
     </div>
   )
 }
@@ -337,15 +324,17 @@ function MenuSwitch({
       type="button"
       role="menuitemcheckbox"
       aria-checked={checked}
-      tabIndex={-1}
-      data-menu-item=""
       data-testid={testId}
-      className="sx-site-menu-item sx-site-menu-switch-row"
+      className="sx-menu-item sx-site-menu-switch-row"
       onClick={() => onChange(!checked)}
     >
-      <span>{label}</span>
-      <span className="sx-site-switch" aria-hidden="true">
-        <span />
+      <span className="sx-menu-item-label">{label}</span>
+      <span
+        className="sx-switch sx-site-menu-switch"
+        aria-checked={checked}
+        aria-hidden="true"
+      >
+        <span className="sx-switch-thumb" />
       </span>
     </button>
   )

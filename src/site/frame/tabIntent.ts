@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { startTransition, useCallback, useEffect, useState } from 'react'
 import type { PhoneTab } from './routeState'
 
 interface PendingIntent {
@@ -16,11 +16,11 @@ export function pathToPhoneTab(path: string | null): PhoneTab | null {
 /**
  * Single source of truth for tab navigation intent.
  *
- * Pressing a tab marks it active immediately and invokes `onNavigate` in the
- * same turn (no frame deferral). The pressed tab remains active until the
- * router's `currentPath` agrees with the target (or an external non-tab route
- * takes over), so the active tab never flips back for a frame while an async
- * hashchange settles or during rapid taps.
+ * Pressing a tab marks it active immediately (moving the compositor pill in
+ * the same frame) and schedules `onNavigate` in a React transition so the
+ * click handler never stalls the pill. The pressed tab remains active until
+ * the router's `currentPath` agrees with the target (or an external non-tab
+ * route takes over), so the active tab never flips back for a frame.
  */
 export function useTabIntent(currentPath: string, onNavigate: (path: string) => void) {
   const [pending, setPending] = useState<PendingIntent | null>(null)
@@ -28,7 +28,8 @@ export function useTabIntent(currentPath: string, onNavigate: (path: string) => 
   useEffect(() => {
     if (!pending) return
     if (currentPath === pending.target) {
-      setPending(null)
+      // `pendingPath` is already derived as null when currentPath === pending.target,
+      // so skip calling setPending(null) here to avoid a redundant post-switch re-render.
       return
     }
     // If an external navigation moved to a non-tab route (e.g. /settings or /course/...),
@@ -41,12 +42,14 @@ export function useTabIntent(currentPath: string, onNavigate: (path: string) => 
   const go = useCallback(
     (path: string) => {
       if (path === currentPath) {
-        setPending(null)
+        setPending(prev => (prev ? null : prev))
         onNavigate(path)
         return
       }
       setPending({ target: path, from: currentPath })
-      onNavigate(path)
+      startTransition(() => {
+        onNavigate(path)
+      })
     },
     [currentPath, onNavigate],
   )

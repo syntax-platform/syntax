@@ -2,12 +2,17 @@ import {
   useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
 } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import {
+  MenuGroupLabel,
+  MenuPanel,
+  MenuRadioItem,
+  MenuSeparator,
+} from '../ui/menu'
 import { getOrderLabel, ORDER_OPTIONS, type LibraryOrder } from './libraryModel'
 
 export interface LibraryViewMenuProps {
@@ -18,10 +23,6 @@ export interface LibraryViewMenuProps {
   onSelectOrder: (order: LibraryOrder) => void
 }
 
-type MenuActionItem =
-  | { kind: 'subject'; id: string | null; label: string; checked: boolean }
-  | { kind: 'order'; id: LibraryOrder; label: string; checked: boolean }
-
 export function LibraryViewMenu({
   subjects,
   activeSubject,
@@ -30,72 +31,34 @@ export function LibraryViewMenu({
   onSelectOrder,
 }: LibraryViewMenuProps) {
   const [open, setOpen] = useState(false)
-  const [focusIndex, setFocusIndex] = useState<number>(0)
+  const [initialFocusEdge, setInitialFocusEdge] = useState<'first' | 'last' | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
   const menuId = useId()
 
   const showSubjects = subjects.length >= 2
 
-  const items = useMemo<MenuActionItem[]>(() => {
-    const result: MenuActionItem[] = []
-    if (showSubjects) {
-      result.push({
-        kind: 'subject',
-        id: null,
-        label: 'All subjects',
-        checked: activeSubject === null,
-      })
-      for (const subject of subjects) {
-        result.push({
-          kind: 'subject',
-          id: subject,
-          label: subject,
-          checked: activeSubject === subject,
-        })
-      }
-    }
-    for (const option of ORDER_OPTIONS) {
-      result.push({
-        kind: 'order',
-        id: option.id,
-        label: option.label,
-        checked: activeOrder === option.id,
-      })
-    }
-    return result
-  }, [showSubjects, subjects, activeSubject, activeOrder])
-
-  const closeMenu = useCallback((returnFocus: boolean) => {
+  const closeMenu = useCallback((returnFocus = false) => {
     setOpen(false)
+    setInitialFocusEdge(null)
     if (returnFocus) {
       requestAnimationFrame(() => triggerRef.current?.focus())
     }
   }, [])
 
+  // Focus the requested edge item when opened via keyboard.
   useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: MouseEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node)) {
-        closeMenu(false)
-      }
-    }
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [open, closeMenu])
-
-  useEffect(() => {
-    if (!open) return
-    const target = itemRefs.current[focusIndex]
+    if (!open || !initialFocusEdge) return
+    const panel = wrapRef.current?.querySelector<HTMLElement>('[role="menu"]')
+    if (!panel) return
+    const items = Array.from(
+      panel.querySelectorAll<HTMLElement>('[role="menuitemradio"]:not([disabled])'),
+    )
+    if (items.length === 0) return
+    const target = initialFocusEdge === 'last' ? items[items.length - 1] : items[0]
     target?.focus()
-  }, [open, focusIndex])
-
-  const openMenuAt = (index: number) => {
-    const safeIndex = Math.max(0, Math.min(items.length - 1, index))
-    setFocusIndex(safeIndex)
-    setOpen(true)
-  }
+    setInitialFocusEdge(null)
+  }, [open, initialFocusEdge])
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
@@ -103,65 +66,35 @@ export function LibraryViewMenu({
       if (open) {
         closeMenu(true)
       } else {
-        openMenuAt(0)
+        setInitialFocusEdge('first')
+        setOpen(true)
       }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      openMenuAt(items.length - 1)
+      setInitialFocusEdge('last')
+      setOpen(true)
     } else if (event.key === 'Escape' && open) {
       event.preventDefault()
       closeMenu(true)
     }
   }
 
-  const activateItem = (item: MenuActionItem) => {
-    if (item.kind === 'subject') {
-      onSelectSubject(item.id)
-    } else {
-      onSelectOrder(item.id)
-    }
-    closeMenu(true)
-  }
-
-  const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      closeMenu(true)
-      return
-    }
-    if (event.key === 'Tab') {
+  const handleWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (open && event.key === 'Tab') {
       closeMenu(false)
-      return
-    }
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setFocusIndex(prev => (prev + 1) % items.length)
-      return
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setFocusIndex(prev => (prev - 1 + items.length) % items.length)
-      return
-    }
-    if (event.key === 'Home') {
-      event.preventDefault()
-      setFocusIndex(0)
-      return
-    }
-    if (event.key === 'End') {
-      event.preventDefault()
-      setFocusIndex(items.length - 1)
     }
   }
 
   const orderLabel = getOrderLabel(activeOrder)
   const triggerText = activeSubject ? `${activeSubject}, ${orderLabel}` : `Order: ${orderLabel}`
 
-  const subjectItemsCount = showSubjects ? subjects.length + 1 : 0
-
   return (
-    <div ref={wrapRef} className="sx-lib-menu-wrap" data-testid="library-view-menu">
+    <div
+      ref={wrapRef}
+      className="sx-lib-menu-wrap"
+      data-testid="library-view-menu"
+      onKeyDown={handleWrapKeyDown}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -174,14 +107,15 @@ export function LibraryViewMenu({
           if (open) {
             closeMenu(false)
           } else {
-            openMenuAt(0)
+            setInitialFocusEdge('first')
+            setOpen(true)
           }
         }}
         onKeyDown={handleTriggerKeyDown}
       >
         <svg
-          width="15"
-          height="15"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -194,77 +128,64 @@ export function LibraryViewMenu({
         </svg>
         <span className="sx-lib-menu-trigger-label">{triggerText}</span>
         <ChevronDown
-          size={14}
-          strokeWidth={2.2}
+          size={16}
+          strokeWidth={2}
           className={`sx-lib-menu-chev${open ? ' is-open' : ''}`}
           aria-hidden="true"
         />
       </button>
 
-      {open && (
-        <div
-          id={menuId}
-          role="menu"
-          aria-label={showSubjects ? 'Subject and order' : 'Order'}
-          className="sx-lib-dropdown"
-          data-testid="library-menu-dropdown"
-          onKeyDown={handleMenuKeyDown}
-        >
-          {showSubjects && (
-            <>
-              <div className="sx-lib-menu-group" aria-hidden="true">
-                Subject
-              </div>
-              {items.slice(0, subjectItemsCount).map((item, idx) => (
-                <button
-                  key={`subj:${item.id ?? 'all'}`}
-                  ref={el => {
-                    itemRefs.current[idx] = el
-                  }}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={item.checked}
-                  tabIndex={focusIndex === idx ? 0 : -1}
-                  className="sx-lib-menu-item"
-                  data-menu-subject={item.id ?? 'all'}
-                  onClick={() => activateItem(item)}
-                  onMouseEnter={() => setFocusIndex(idx)}
-                >
-                  <Check size={15} strokeWidth={2.4} className="sx-lib-menu-check" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              ))}
-              <div className="sx-lib-menu-sep" role="separator" />
-            </>
-          )}
-
-          <div className="sx-lib-menu-group" aria-hidden="true">
-            Order
-          </div>
-          {items.slice(subjectItemsCount).map((item, offset) => {
-            const idx = subjectItemsCount + offset
-            return (
-              <button
-                key={`order:${item.id}`}
-                ref={el => {
-                  itemRefs.current[idx] = el
+      <MenuPanel
+        open={open}
+        onClose={closeMenu}
+        id={menuId}
+        align="end"
+        anchorRef={triggerRef}
+        ariaLabel={showSubjects ? 'Subject and order' : 'Order'}
+        testId="library-menu-dropdown"
+      >
+        {showSubjects && (
+          <>
+            <MenuGroupLabel>Subject</MenuGroupLabel>
+            <MenuRadioItem
+              checked={activeSubject === null}
+              onSelect={() => {
+                onSelectSubject(null)
+                closeMenu(true)
+              }}
+            >
+              All subjects
+            </MenuRadioItem>
+            {subjects.map(subject => (
+              <MenuRadioItem
+                key={`subj:${subject}`}
+                checked={activeSubject === subject}
+                onSelect={() => {
+                  onSelectSubject(subject)
+                  closeMenu(true)
                 }}
-                type="button"
-                role="menuitemradio"
-                aria-checked={item.checked}
-                tabIndex={focusIndex === idx ? 0 : -1}
-                className="sx-lib-menu-item"
-                data-menu-order={item.id}
-                onClick={() => activateItem(item)}
-                onMouseEnter={() => setFocusIndex(idx)}
               >
-                <Check size={15} strokeWidth={2.4} className="sx-lib-menu-check" aria-hidden="true" />
-                <span>{item.label}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
+                {subject}
+              </MenuRadioItem>
+            ))}
+            <MenuSeparator />
+          </>
+        )}
+
+        <MenuGroupLabel>Order</MenuGroupLabel>
+        {ORDER_OPTIONS.map(option => (
+          <MenuRadioItem
+            key={`order:${option.id}`}
+            checked={activeOrder === option.id}
+            onSelect={() => {
+              onSelectOrder(option.id)
+              closeMenu(true)
+            }}
+          >
+            {option.label}
+          </MenuRadioItem>
+        ))}
+      </MenuPanel>
     </div>
   )
 }

@@ -1,12 +1,12 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
-import { m } from 'framer-motion'
+import { memo, useEffect, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
 import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
-import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
+import { IconButton } from '../ui/action'
+import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { pathToPhoneTab, useTabIntent } from './tabIntent'
 
@@ -38,12 +38,11 @@ export interface PhoneBottomBarProps {
   onTabGo?: (path: string) => void
 }
 
-const PILL_SPRING = {
-  type: 'spring' as const,
-  stiffness: 480,
-  damping: 38,
-  mass: 0.8,
-}
+const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string }> = [
+  { id: 'settings', label: 'Settings', path: '/settings' },
+  { id: 'extensions', label: 'Extensions', path: '/settings/extensions' },
+  { id: 'add', label: 'Add', path: '/add' },
+]
 
 function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -59,7 +58,7 @@ function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
   tabs[nextIndex]?.focus()
 }
 
-export function PhoneTopBar({
+export const PhoneTopBar = memo(function PhoneTopBar({
   route,
   settingsOrigin,
   courseOrigin,
@@ -85,6 +84,24 @@ export function PhoneTopBar({
 
   const isSettingsArea = route.area === 'settings'
   const isAdd = route.cleanPath === '/add'
+
+  const [settingsPillReady, setSettingsPillReady] = useState(false)
+  useEffect(() => {
+    if (!isSettingsArea) {
+      setSettingsPillReady(false)
+      return
+    }
+    if (typeof requestAnimationFrame !== 'function') {
+      setSettingsPillReady(true)
+      return
+    }
+    const frame = requestAnimationFrame(() => setSettingsPillReady(true))
+    return () => cancelAnimationFrame(frame)
+  }, [isSettingsArea])
+
+  const settingsTabIndex = route.settingsTab
+    ? SETTINGS_TABS.findIndex(tab => tab.id === route.settingsTab)
+    : -1
 
   const backTarget = isSettingsArea
     ? settingsOrigin
@@ -139,9 +156,8 @@ export function PhoneTopBar({
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className="sx-phone-back-btn sx-pressable"
+            <IconButton
+              className="sx-phone-back-btn"
               aria-label={`Back to ${backTarget.label}`}
               onClick={() => {
                 if (route.area === 'course' && onCourseBack) {
@@ -151,18 +167,20 @@ export function PhoneTopBar({
                 onNavigate(backTarget.path)
               }}
             >
-              <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
+              <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
+            </IconButton>
 
-            <span className="sx-phone-top-title">{route.screenTitle}</span>
+            {!isSettingsArea && (
+              <span className="sx-phone-top-title">{route.screenTitle}</span>
+            )}
 
-            {(isAdd || route.area === 'course') && (
+            {route.area === 'course' && (
               <div className="sx-phone-search-slot">
                 <SearchField
                   inputRef={searchRef}
                   value={searchValue}
                   onChange={onSearchChange}
-                  mode={isAdd ? 'add' : 'global'}
+                  mode="global"
                   showShortcutHint={false}
                   onNavigate={onNavigate}
                   globalOpenSignal={globalSearchSignal}
@@ -183,13 +201,15 @@ export function PhoneTopBar({
             aria-label="Settings sections"
             onKeyDown={handleTabArrowKeys}
           >
-            {(
-              [
-                { id: 'settings', label: 'Settings', path: '/settings' },
-                { id: 'extensions', label: 'Extensions', path: '/settings/extensions' },
-                { id: 'add', label: 'Add', path: '/add' },
-              ] as const
-            ).map(tab => {
+            {settingsTabIndex >= 0 && (
+              <span
+                className="sx-capsule-pill sx-phone-settings-pill"
+                data-ready={settingsPillReady ? 'true' : undefined}
+                aria-hidden="true"
+                style={{ '--sx-settings-pill-index': settingsTabIndex } as CSSProperties}
+              />
+            )}
+            {SETTINGS_TABS.map(tab => {
               const active = route.settingsTab === tab.id
               return (
                 <a
@@ -205,14 +225,6 @@ export function PhoneTopBar({
                     onNavigate(tab.path)
                   }}
                 >
-                  {active && (
-                    <m.span
-                      layoutId="phone-settings-pill"
-                      className="sx-capsule-pill"
-                      data-place="inside"
-                      transition={PILL_SPRING}
-                    />
-                  )}
                   <span className="sx-capsule-label">{tab.label}</span>
                 </a>
               )
@@ -222,7 +234,7 @@ export function PhoneTopBar({
       )}
     </div>
   )
-}
+})
 
 const PHONE_TABS: ReadonlyArray<{
   id: PhoneTab
@@ -235,9 +247,8 @@ const PHONE_TABS: ReadonlyArray<{
   { id: 'profile', label: 'Profile', path: '/profile', Icon: ProfileTabIcon },
 ]
 
-export function PhoneBottomBar({
+export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
-  settingsOrigin,
   hidden,
   onNavigate,
   onTabScrollTop,
@@ -265,7 +276,7 @@ export function PhoneBottomBar({
   const pendingTab = pathToPhoneTab(pendingPath)
   const activePhoneTab: PhoneTab | null =
     pendingTab ??
-    (route.isNotHere ? null : route.area === 'settings' ? settingsOrigin.phoneTab : route.phoneTab)
+    (route.isNotHere || route.area === 'settings' ? null : route.phoneTab)
   const activeIndex = activePhoneTab
     ? PHONE_TABS.findIndex(tab => tab.id === activePhoneTab)
     : -1
@@ -326,4 +337,4 @@ export function PhoneBottomBar({
       </Part>
     </div>
   )
-}
+})

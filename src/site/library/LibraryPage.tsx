@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { usePageVisible } from '../frame/pageVisibility'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
+import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../log'
 import { Part, Slot } from '../slots/Part'
-import { CourseCover } from '../components/CourseCover'
+import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import {
   readLastKnownCourseCount,
@@ -57,12 +56,9 @@ export interface LibraryPageProps {
   samplesOverride?: boolean
 }
 
-const GRID_EASE = [0.22, 1, 0.36, 1] as const
-const GLIDE_LIMIT = 30
 const DEFAULT_LOADING_TIMEOUT_MS = 8000
 
 function usePrefersReducedMotion(): boolean {
-  const fmReduced = useReducedMotion()
   const [mediaReduced, setMediaReduced] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -80,7 +76,82 @@ function usePrefersReducedMotion(): boolean {
     return undefined
   }, [])
 
-  return Boolean(fmReduced || mediaReduced)
+  return mediaReduced
+}
+
+interface LibraryCardItemProps {
+  course: LibraryCourse
+  isOffline: boolean
+  justAdded: boolean
+  onOpen: (course: LibraryCourse) => void
+  registerCardRef: (courseId: string, el: HTMLElement | null) => void
+}
+
+function LibraryCardItem({
+  course,
+  isOffline,
+  justAdded,
+  onOpen,
+  registerCardRef,
+}: LibraryCardItemProps) {
+  const itemRef = useRef<HTMLLIElement>(null)
+  const state = getCourseState(course)
+  const unavailable = isOffline && Boolean(course.needsConnection)
+  const metaText = unavailable
+    ? 'Needs a connection'
+    : course.disabled
+      ? 'Turned off'
+      : course.loadFailed
+        ? "Didn't load"
+        : state === 'in-progress'
+          ? formatLessonProgressLine(course.completedLessons, course.totalLessons)
+          : ''
+
+  const ariaLabel = formatCardAriaLabel(course, isOffline)
+  const href = `#/course/${encodeURIComponent(course.id)}`
+
+  // Sync Library-specific attributes and focus ref onto the shared CourseCard element.
+  useLayoutEffect(() => {
+    const cardEl = itemRef.current?.querySelector<HTMLElement>('[data-testid="library-course-card"]')
+    if (!cardEl) {
+      registerCardRef(course.id, null)
+      return
+    }
+    cardEl.setAttribute('data-course-id', course.id)
+    cardEl.setAttribute('aria-label', ariaLabel)
+    if (unavailable) {
+      cardEl.setAttribute('tabindex', '-1')
+    } else {
+      cardEl.removeAttribute('tabindex')
+    }
+    registerCardRef(course.id, cardEl)
+    return () => registerCardRef(course.id, null)
+  }, [course.id, ariaLabel, unavailable, registerCardRef])
+
+  return (
+    <li ref={itemRef} className="sx-lib-grid-item">
+      <CourseCard
+        course={course}
+        href={unavailable ? undefined : href}
+        disabled={unavailable}
+        isOffline={isOffline}
+        justAdded={justAdded}
+        showBadgeSlot={true}
+        meta={metaText || '\u00A0'}
+        className="sx-lib-card"
+        testId="library-course-card"
+        onClick={event => {
+          if (unavailable) {
+            event.preventDefault()
+            return
+          }
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          onOpen(course)
+        }}
+      />
+    </li>
+  )
 }
 
 export function LibraryPage({
@@ -111,8 +182,13 @@ export function LibraryPage({
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
   const [addedAnnouncement, setAddedAnnouncement] = useState<string | null>(null)
 
-  const cardRefs = useRef<Map<string, HTMLAnchorElement>>(new Map())
+  const cardRefs = useRef<Map<string, HTMLElement>>(new Map())
   const lastSearchSeqRef = useRef<number>(0)
+
+  const registerCardRef = useCallback((courseId: string, el: HTMLElement | null) => {
+    if (el) cardRefs.current.set(courseId, el)
+    else cardRefs.current.delete(courseId)
+  }, [])
 
   const isOffline =
     isOfflineOverride !== undefined
@@ -223,6 +299,17 @@ export function LibraryPage({
     activeState !== 'all' ||
     (showControls && activeSubject !== null) ||
     searchValue.trim().length > 0
+
+  // Track view-key changes after mount for a single short opacity transition on the settled grid (C65).
+  const filterKey = `${activeState}:${activeSubject ?? ''}:${effectiveOrder}:${searchValue.trim()}`
+  const prevFilterKeyRef = useRef<string>(filterKey)
+  const [hasFilterChanged, setHasFilterChanged] = useState(false)
+  useEffect(() => {
+    if (prevFilterKeyRef.current !== filterKey) {
+      prevFilterKeyRef.current = filterKey
+      setHasFilterChanged(true)
+    }
+  }, [filterKey])
 
   const handleSelectState = useCallback(
     (nextState: LibraryStripState) => {
@@ -353,8 +440,9 @@ export function LibraryPage({
       ? ''
       : formatLibraryCount(filteredCourses.length, totalCount, isNarrowed)
 
+  const useNumericCountMark = !isLoading && !isNarrowed && !hideHeaderExtras
+
   const lastKnownCount = useMemo(() => readLastKnownCourseCount(), [])
-  const shouldGlideCards = !reducedMotion && filteredCourses.length <= GLIDE_LIMIT
 
   const gridAriaLabel = `Your courses, ${filteredCourses.length} ${
     filteredCourses.length === 1 ? 'item' : 'items'
@@ -371,89 +459,20 @@ export function LibraryPage({
     [filteredCourses.length, totalCount, activeState, activeSubject, searchValue],
   )
 
-  const renderCard = (course: LibraryCourse) => {
-    const state = getCourseState(course)
-    const unavailable = isOffline && Boolean(course.needsConnection)
-    const metaText = unavailable
-      ? 'Needs a connection'
-      : course.disabled
-        ? 'Turned off'
-        : course.loadFailed
-          ? "Didn't load"
-          : state === 'in-progress'
-            ? formatLessonProgressLine(course.completedLessons, course.totalLessons)
-            : ''
-
-    const ariaLabel = formatCardAriaLabel(course, isOffline)
-    const href = `#/course/${encodeURIComponent(course.id)}`
-
-    return (
-      <a
-        ref={el => {
-          if (el) cardRefs.current.set(course.id, el)
-          else cardRefs.current.delete(course.id)
-        }}
-        href={unavailable ? undefined : href}
-        className={`sx-lib-card${unavailable ? ' is-unavailable' : ''}`}
-        aria-label={ariaLabel}
-        aria-disabled={unavailable ? 'true' : undefined}
-        tabIndex={unavailable ? -1 : undefined}
-        data-testid="library-course-card"
-        data-course-id={course.id}
-        onClick={event => {
-          if (unavailable) {
-            event.preventDefault()
-            return
-          }
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          handleOpenCourse(course)
-        }}
-      >
-        <div className="sx-lib-cover-slot-frame">
-          <Part
-            id="library.card.cover@1"
-            model={{ course, isOffline, justAdded: justAddedId === course.id }}
-          >
-            <CourseCover
-              course={course}
-              isOffline={isOffline}
-              justAdded={justAddedId === course.id}
-              showBadgeSlot={false}
-            />
-          </Part>
-          <div className="sx-lib-card-badge-anchor">
-            <Slot
-              id="library.card.badge@1"
-              model={{ course }}
-              className="sx-lib-card-badge-slot"
-            />
-          </div>
-        </div>
-        <div className="sx-lib-card-cap">
-          <div className="sx-library-card-title" title={course.name}>
-            {course.name}
-          </div>
-          <div className="sx-library-card-note sx-lib-num" aria-hidden="true">
-            {metaText}
-          </div>
-        </div>
-      </a>
-    )
-  }
-
   return (
     <section className="sx-lib-page" data-testid="page-library">
       <div className="sx-lib-title-row">
         <h1 className="sx-lib-title">Library</h1>
         {!hideHeaderExtras && (
           <CountMark
+            value={useNumericCountMark ? totalCount : undefined}
+            label={countText}
             className="sx-lib-count-desk"
             aria-live="polite"
             role={isLoading ? 'status' : undefined}
             data-testid="library-count"
           >
-            {countText}
+            {useNumericCountMark ? undefined : countText}
           </CountMark>
         )}
         {!hideHeaderExtras && (
@@ -468,7 +487,7 @@ export function LibraryPage({
                 onNavigate('/add')
               }}
             >
-              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+              <Plus size={16} strokeWidth={2} aria-hidden="true" />
               <span>Add a course</span>
             </a>
           </Part>
@@ -501,11 +520,13 @@ export function LibraryPage({
           )}
 
           <CountMark
+            value={useNumericCountMark ? totalCount : undefined}
+            label={countText}
             className="sx-lib-count-phone"
             aria-hidden="true"
             data-testid="library-count-phone"
           >
-            {countText}
+            {useNumericCountMark ? undefined : countText}
           </CountMark>
 
           {showControls && (
@@ -556,47 +577,26 @@ export function LibraryPage({
       ) : (
         <>
           <Part id="library.grid@1" model={gridModel}>
-            {shouldGlideCards ? (
-              <ul
-                className="sx-lib-grid"
-                role="list"
-                aria-label={gridAriaLabel}
-                data-testid="library-grid"
-              >
-                <AnimatePresence mode="popLayout" initial={false}>
-                  {filteredCourses.map(course => (
-                    <m.li
-                      key={course.id}
-                      layout="position"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0, pointerEvents: 'none' }}
-                      transition={{ duration: 0.2, ease: GRID_EASE }}
-                      className="sx-lib-grid-item"
-                    >
-                      {renderCard(course)}
-                    </m.li>
-                  ))}
-                </AnimatePresence>
-              </ul>
-            ) : (
-              <m.ul
-                key={`${activeState}:${activeSubject ?? ''}:${effectiveOrder}:${searchValue.trim()}`}
-                initial={reducedMotion ? false : { opacity: 0.45 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: reducedMotion ? 0 : 0.16, ease: GRID_EASE }}
-                className="sx-lib-grid"
-                role="list"
-                aria-label={gridAriaLabel}
-                data-testid="library-grid"
-              >
-                {filteredCourses.map(course => (
-                  <li key={course.id} className="sx-lib-grid-item">
-                    {renderCard(course)}
-                  </li>
-                ))}
-              </m.ul>
-            )}
+            <ul
+              key={hasFilterChanged && !reducedMotion ? filterKey : 'grid'}
+              className={
+                hasFilterChanged && !reducedMotion ? 'sx-lib-grid is-updating' : 'sx-lib-grid'
+              }
+              role="list"
+              aria-label={gridAriaLabel}
+              data-testid="library-grid"
+            >
+              {filteredCourses.map(course => (
+                <LibraryCardItem
+                  key={course.id}
+                  course={course}
+                  isOffline={isOffline}
+                  justAdded={justAddedId === course.id}
+                  onOpen={handleOpenCourse}
+                  registerCardRef={registerCardRef}
+                />
+              ))}
+            </ul>
           </Part>
 
           {searchValue.trim().length > 0 && (
