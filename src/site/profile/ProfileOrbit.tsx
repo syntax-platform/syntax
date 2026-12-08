@@ -360,6 +360,8 @@ export interface ProfileOrbitStageProps {
   pinnedCategoryId: string | null
   activeTooltipCategoryId: string | null
   paused: boolean
+  /** A planet is highlighted: the orbit eases down to a slow drift, never stops. */
+  slowed?: boolean
   onPlanetHover: (categoryId: string | null) => void
   onPlanetFocus: (categoryId: string | null) => void
   onPlanetToggle: (categoryId: string) => void
@@ -371,6 +373,10 @@ export interface ProfileOrbitStageProps {
  * travel along their rings, shrink/dim behind the avatar, and cross in front.
  * Runs from the single shared planet clock and pauses when hidden or paused.
  */
+/** Orbit speed while a planet is highlighted (owner, 2026-12-08: slow down, do not stop). */
+export const ORBIT_SLOW_SPEED = 0.25
+const ORBIT_EASE_SEC = 0.35
+
 export function ProfileOrbitStage({
   ringsSize,
   stageSize,
@@ -383,6 +389,7 @@ export function ProfileOrbitStage({
   pinnedCategoryId,
   activeTooltipCategoryId,
   paused,
+  slowed = false,
   onPlanetHover,
   onPlanetFocus,
   onPlanetToggle,
@@ -395,6 +402,9 @@ export function ProfileOrbitStage({
   const orbitElapsedRef = useRef<number>(0)
   const highlightedRef = useRef<ReadonlySet<string> | null>(highlightedCategoryIds)
   highlightedRef.current = highlightedCategoryIds
+  const slowedRef = useRef(slowed)
+  slowedRef.current = slowed
+  const orbitSpeedRef = useRef(slowed ? ORBIT_SLOW_SPEED : 1)
 
   const pageVisible = usePageVisible()
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
@@ -452,7 +462,12 @@ export function ProfileOrbitStage({
     // planets (a few thousand art pixels, well under a millisecond); a
     // slower ring clock would let planets drift off their rings.
     return subscribePlanetClock((_phaseSec, dtSec) => {
-      orbitElapsedRef.current += dtSec
+      // Ease toward the slow drift (or back to full speed) so a highlight
+      // never jerks the planets to a halt.
+      const target = slowedRef.current ? ORBIT_SLOW_SPEED : 1
+      const ease = 1 - Math.exp(-dtSec / ORBIT_EASE_SEC)
+      orbitSpeedRef.current += (target - orbitSpeedRef.current) * ease
+      orbitElapsedRef.current += dtSec * orbitSpeedRef.current
       updatePlanetTransforms(orbitElapsedRef.current)
       drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk, ringRatio)
     })
@@ -473,6 +488,7 @@ export function ProfileOrbitStage({
       className="sx-orbit-stage"
       data-testid="profile-orbit-stage"
       data-paused={paused ? 'true' : undefined}
+      data-slowed={slowed ? 'true' : undefined}
       style={{ width: stageSize, height: stageSize }}
     >
       <div
@@ -577,9 +593,7 @@ export function ProfileOrbitStage({
                     lessons={planet.lessons}
                     highlighted={isHighlighted}
                     ring={planet.isLargest}
-                    // The orbit stops while a planet is highlighted, but that
-                    // planet keeps turning (never remove visible motion).
-                    paused={paused && !isHighlighted}
+                    paused={paused}
                     initials="highlight"
                   />
                   {showTooltip && (

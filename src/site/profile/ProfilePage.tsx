@@ -270,8 +270,9 @@ export function ProfilePage({
     return () => ro.disconnect()
   }, [])
 
-  const isOrbitPaused =
-    highlightedCategoryIds !== null || !heroInView || !pageVisible
+  // A highlighted planet slows the orbit down; it never stops it (owner, 2026-12-08).
+  const isOrbitPaused = !heroInView || !pageVisible
+  const isOrbitSlowed = highlightedCategoryIds !== null
 
   const handlePlanetToggle = useCallback((categoryId: string) => {
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
@@ -705,6 +706,7 @@ export function ProfilePage({
           pinnedCategoryId={pinnedPlanetCategory}
           activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
           paused={isOrbitPaused}
+          slowed={isOrbitSlowed}
           onPlanetHover={setHoveredPlanetCategory}
           onPlanetFocus={setFocusedPlanetCategory}
           onPlanetToggle={handlePlanetToggle}
