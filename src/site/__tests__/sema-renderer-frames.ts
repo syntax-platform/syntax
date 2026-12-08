@@ -1,25 +1,48 @@
-import { BotEngine, DEMI_VIEWBOX, RAYON_BOULE, resolveExpression, resolveShapeRadii, resolveTailProfile } from '../sema/bloub'
+import {
+  BotEngine,
+  DEMI_VIEWBOX,
+  RAYON_BOULE,
+  SEMA_EXPRESSIONS,
+  resolveExpression,
+  resolveShapeRadii,
+  resolveTailProfile,
+} from '../sema/bloub'
+import type { PixelSemaVariant } from '../sema/pixel/PixelSema'
 import type { Extras, RigFrame, View } from '../sema/pixel/renderer'
-import { CORE_MOODS, SEMA_STRETCH_PRESET_LIST, resolveArtPixelSize, selectSemaTier, type SemaVariant } from '../sema/pixel/tiers'
 
 export const SEMA_RENDER_SIZES = [24, 32, 48, 64, 96, 128, 220, 840] as const
-export const SEMA_RENDER_VARIANTS = ['full', 'face'] as const
+export const SEMA_RENDER_VARIANTS: readonly PixelSemaVariant[] = ['full', 'face']
 
-export function makeSemaFrames(size: number, variant: SemaVariant): { rig: RigFrame; extras: Extras; view: View }[] {
-  const tier = selectSemaTier(size)
+const STRETCH_PRESETS = [
+  { headX: 0, headY: 0, angle: 0, stretch: 1, pokeX: 1, pokeY: 1 },
+  { headX: 12, headY: -8, angle: -0.58, stretch: 1.09, pokeX: 1.03, pokeY: 0.97 },
+  { headX: -18, headY: -14, angle: -2.4, stretch: 1.18, pokeX: 0.96, pokeY: 1.04 },
+  { headX: 20, headY: 12, angle: 0.54, stretch: 1.24, pokeX: 1.05, pokeY: 0.95 },
+] as const
+
+function chooseArtPixelSize(heightPx: number): number {
+  if (heightPx >= 260) return 5
+  if (heightPx >= 190) return 4
+  if (heightPx >= 135) return 3
+  return 2
+}
+
+export function makeSemaFrames(size: number, variant: PixelSemaVariant): { rig: RigFrame; extras: Extras; view: View }[] {
   const isFace = variant === 'face'
-  const scale = isFace ? Math.max(16, size - 4) * 0.43 / RAYON_BOULE : Math.round(size * 1.28) / 456
-  const view = {
+  const stageHeight = isFace ? size : Math.round(size * 1.28)
+  const scale = isFace ? Math.max(16, size - 4) * 0.43 / RAYON_BOULE : stageHeight / 456
+  const view: View = {
     ox: isFace ? size / 2 : DEMI_VIEWBOX * scale,
     oy: isFace ? size / 2 : 130 * scale,
     scale,
-    px: resolveArtPixelSize(size, variant),
+    px: chooseArtPixelSize(stageHeight),
     dpr: 2,
     left: 0.25,
     top: 0.75,
   }
 
-  return CORE_MOODS.flatMap((mood, i) => {
+  return SEMA_EXPRESSIONS.slice(0, 8).flatMap((expr, i) => {
+    const mood = expr.id
     const clock = 0.6 + i / 30
     const yaw = [0, 24, -26, 12][i % 4]!
     const pitch = [0, -18, -12, 23][i % 4]!
@@ -41,7 +64,7 @@ export function makeSemaFrames(size: number, variant: SemaVariant): { rig: RigFr
       f.dotsBehind = true
       f.dots.push({ x: -95, y: -65, r: 15, opacity: 0.7 })
     }
-    const preset = SEMA_STRETCH_PRESET_LIST[i % SEMA_STRETCH_PRESET_LIST.length]!
+    const preset = STRETCH_PRESETS[i % STRETCH_PRESETS.length]!
     const rig: RigFrame = {
       f,
       clock,
@@ -65,13 +88,8 @@ export function makeSemaFrames(size: number, variant: SemaVariant): { rig: RigFr
       flick: i,
       grab: { x: i * 2, y: -i },
       dark: i % 2 === 1,
-      tier,
-      variant,
-      ...(i % 2 === 0 ? { lookX: i - 2, lookY: 3 - i } : {}),
-      headTiltX: i % 3,
-      headTiltY: -(i % 2),
+      faceOnly: isFace,
     }
-    // Hold each pose across frames so evolving expressions and repeated raster inputs are covered.
     return Array.from({ length: 4 }, (_, j) => {
       const time = clock + j / 120
       return { rig: { ...rig, clock: time, tail: { ...rig.tail, t: time } }, extras, view }

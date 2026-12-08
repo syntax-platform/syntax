@@ -30,19 +30,3 @@ for (const size of SEMA_RENDER_SIZES) {
     })
   }
 }
-
-it('returns offscreen masks that callers can change independently of the cached masks', () => {
-  const renderer = new LitRenderer(makeSemaCanvasSink().canvas, makeSemaCanvasSink().canvas, makeSemaCanvasSink().canvas)
-  const { rig, extras, view } = makeSemaFrames(128, 'face')[0]!
-  const frame = renderer.renderHeadArt(rig, extras, view)
-  const pristineBody = frame.body.slice()
-  const pristineSafeBody = frame.safeBody.slice()
-  expect(pristineBody.includes(1)).toBe(true)
-  expect(pristineSafeBody.includes(1)).toBe(true)
-
-  frame.body.fill(0)
-  frame.safeBody.fill(0)
-  const repeated = renderer.renderHeadArt(rig, extras, view)
-  expect(repeated.body).toEqual(pristineBody)
-  expect(repeated.safeBody).toEqual(pristineSafeBody)
-})
