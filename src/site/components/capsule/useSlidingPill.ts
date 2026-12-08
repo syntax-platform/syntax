@@ -16,18 +16,26 @@ export interface SlidingPill<K extends string> {
 /**
  * Places one raised pill under the active choice of a capsule and keeps it
  * there when the capsule or its words change size. The pill is placed before
- * the first paint and glides only after that (see capsule.css).
+ * the first paint and glides only after that (see capsule.css). If the
+ * previously active tab unmounted (for example a transient course tab), the
+ * pill snaps cleanly onto the new active tab instead of gliding from outside
+ * the capsule.
  */
 export function useSlidingPill<K extends string>(
-  activeKey: K,
+  activeKey: K | null,
   observe: readonly RefObject<HTMLElement | null>[],
 ): SlidingPill<K> {
   const items = useRef(new Map<K, HTMLElement>())
   const refCallbacks = useRef(new Map<K, (el: HTMLElement | null) => void>())
+  const prevActiveKeyRef = useRef<K | null>(activeKey)
   const [rect, setRect] = useState({ left: 0, width: 0 })
   const [ready, setReady] = useState(false)
 
   const measure = useCallback(() => {
+    if (activeKey === null) {
+      setRect(prev => (prev.left === 0 && prev.width === 0 ? prev : { left: 0, width: 0 }))
+      return
+    }
     const el = items.current.get(activeKey)
     if (!el) return
     const left = el.offsetLeft
@@ -36,8 +44,24 @@ export function useSlidingPill<K extends string>(
   }, [activeKey])
 
   useLayoutEffect(() => {
+    const prevKey = prevActiveKeyRef.current
+    const prevUnmounted =
+      prevKey !== null && prevKey !== activeKey && !items.current.has(prevKey)
+    const appearedFromNone = prevKey === null && activeKey !== null
+    prevActiveKeyRef.current = activeKey
+
+    if (prevUnmounted || appearedFromNone) {
+      setReady(false)
+    }
+
     measure()
-  })
+
+    if (prevUnmounted || appearedFromNone) {
+      const frame = requestAnimationFrame(() => setReady(true))
+      return () => cancelAnimationFrame(frame)
+    }
+    return undefined
+  }, [measure, activeKey])
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setReady(true))

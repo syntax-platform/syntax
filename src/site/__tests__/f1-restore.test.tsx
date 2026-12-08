@@ -217,7 +217,7 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
 })
 
 describe('F1 item 9: Course press logs one structured entry through the logging module', () => {
-  it('logs a structured course.pressed entry when a course card is pressed', () => {
+  it('logs a structured course.opened entry when a course card is pressed', () => {
     const received: LogEntry[] = []
     setLogSender(entry => received.push(entry))
 
@@ -229,14 +229,14 @@ describe('F1 item 9: Course press logs one structured entry through the logging 
     fireEvent.click(firstCard)
 
     const coursePressLogs = received.filter(
-      e => e.scope === 'course' && e.event === 'course.pressed',
+      e => e.area === 'course' && e.event === 'course.opened',
     )
     expect(coursePressLogs).toHaveLength(1)
-    expect(coursePressLogs[0]?.details?.courseId).toBe(courseId)
-    expect(coursePressLogs[0]?.details?.source).toBe('library')
+    expect(coursePressLogs[0]?.data?.courseId).toBe(courseId)
+    expect(coursePressLogs[0]?.data?.source).toBe('library')
 
     const buffered = getLogEntries().filter(
-      e => e.scope === 'course' && e.event === 'course.pressed',
+      e => e.area === 'course' && e.event === 'course.opened',
     )
     expect(buffered).toHaveLength(1)
   })

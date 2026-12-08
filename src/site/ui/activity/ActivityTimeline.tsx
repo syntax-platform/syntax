@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -8,6 +9,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
+  type MutableRefObject,
   type PointerEvent,
 } from 'react'
 import {
@@ -27,6 +29,7 @@ import {
   createActivityFormatters,
   formatCount,
   formatCountUnit,
+  formatFullDayLabelCached,
   formatSpokenBreakdown,
   getLocale,
   type ActivityCalendarDay,
@@ -113,6 +116,57 @@ function colorVars(color: { light: string; dark: string }): CSSProperties {
   } as CSSProperties
 }
 
+interface ActivityCalendarCellsProps {
+  weekdayRows: readonly (readonly (ActivityCalendarDay | null)[])[]
+  dayAriaLabels: readonly string[]
+  focusedDayIndex: number
+  hotDayKey: string | null
+  dayButtonRefs: MutableRefObject<Array<HTMLButtonElement | null>>
+}
+
+const ActivityCalendarCells = memo(function ActivityCalendarCells({
+  weekdayRows,
+  dayAriaLabels,
+  focusedDayIndex,
+  hotDayKey,
+  dayButtonRefs,
+}: ActivityCalendarCellsProps) {
+  return (
+    <>
+      {weekdayRows.map((rowDays, rowIdx) => (
+        <div key={rowIdx} className="sx-activity-weekday-row" role="row">
+          {rowDays.map((day, colIdx) => {
+            if (!day) {
+              return <span key={`blank-${rowIdx}-${colIdx}`} aria-hidden="true" />
+            }
+            const isHot = hotDayKey === day.dayKey
+            return (
+              <button
+                key={day.dayKey}
+                ref={el => {
+                  dayButtonRefs.current[day.index] = el
+                }}
+                type="button"
+                className="sx-activity-square"
+                role="gridcell"
+                aria-colindex={colIdx + 1}
+                aria-label={dayAriaLabels[day.index]}
+                aria-current={day.isToday ? 'date' : undefined}
+                tabIndex={day.index === focusedDayIndex ? 0 : -1}
+                data-day={day.index}
+                data-date={day.dayKey}
+                data-count={day.total}
+                data-level={day.level}
+                data-hot={isHot ? 'true' : undefined}
+              />
+            )
+          })}
+        </div>
+      ))}
+    </>
+  )
+})
+
 export function ActivityTimeline({
   courses,
   todayKey: todayKeyOverride,
@@ -159,8 +213,19 @@ export function ActivityTimeline({
       Boolean(initialSyncState && !initialSyncState.error),
   )
 
-  // Sync fixture props if they change
+  const prevFixturePropsRef = useRef<{
+    records: readonly LessonFinishRecord[] | undefined
+    state: ActivityViewState | 'stale' | undefined
+  }>({ records: fixtureRecords, state: fixtureState })
+
+  // Sync fixture props only when they actually change after mount
   useEffect(() => {
+    const prev = prevFixturePropsRef.current
+    if (prev.records === fixtureRecords && prev.state === fixtureState) {
+      return
+    }
+    prevFixturePropsRef.current = { records: fixtureRecords, state: fixtureState }
+
     setFixtureRetryPhase('none')
     if (fixtureRecords !== undefined) {
       setRecords([...fixtureRecords])
@@ -882,7 +947,7 @@ export function ActivityTimeline({
     [formatters.shortWeekday],
   )
 
-  // Build 7 weekday rows of cells for the grid
+  // Build 7 weekday rows of cells and precomputed spoken labels for the grid
   const weekdayRows = useMemo(() => {
     const rows: Array<Array<ActivityCalendarDay | null>> = Array.from({ length: 7 }, () =>
       Array.from({ length: calendar.weeks }, () => null),
@@ -895,6 +960,19 @@ export function ActivityTimeline({
     }
     return rows
   }, [calendar.days, calendar.weeks])
+
+  const dayAriaLabels = useMemo(() => {
+    const labels: string[] = new Array(calendar.days.length)
+    for (const day of calendar.days) {
+      labels[day.index] = formatSpokenBreakdown(
+        formatFullDayLabelCached(day.dayKey, day.utcMs, formatters.fullDayLabel, locale),
+        day.total,
+        day.breakdown,
+        locale,
+      )
+    }
+    return labels
+  }, [calendar.days, formatters.fullDayLabel, locale])
 
   const handleYearChange = (next: string) => {
     hidePopup()
@@ -1105,42 +1183,13 @@ export function ActivityTimeline({
                   onBlur={handleGridBlur}
                   onKeyDown={handleGridKeyDown}
                 >
-                  {weekdayRows.map((rowDays, rowIdx) => (
-                    <div key={rowIdx} className="sx-activity-weekday-row" role="row">
-                      {rowDays.map((day, colIdx) => {
-                        if (!day) {
-                          return <span key={`blank-${rowIdx}-${colIdx}`} aria-hidden="true" />
-                        }
-                        const isHot = popupTarget?.kind === 'day' && popupTarget.key === day.dayKey
-                        const ariaLabel = formatSpokenBreakdown(
-                          formatters.fullDayLabel.format(day.utcMs),
-                          day.total,
-                          day.breakdown,
-                          locale,
-                        )
-                        return (
-                          <button
-                            key={day.dayKey}
-                            ref={el => {
-                              dayButtonRefs.current[day.index] = el
-                            }}
-                            type="button"
-                            className="sx-activity-square"
-                            role="gridcell"
-                            aria-colindex={colIdx + 1}
-                            aria-label={ariaLabel}
-                            aria-current={day.isToday ? 'date' : undefined}
-                            tabIndex={day.index === focusedDayIndex ? 0 : -1}
-                            data-day={day.index}
-                            data-date={day.dayKey}
-                            data-count={day.total}
-                            data-level={day.level}
-                            data-hot={isHot ? 'true' : undefined}
-                          />
-                        )
-                      })}
-                    </div>
-                  ))}
+                  <ActivityCalendarCells
+                    weekdayRows={weekdayRows}
+                    dayAriaLabels={dayAriaLabels}
+                    focusedDayIndex={focusedDayIndex}
+                    hotDayKey={popupTarget?.kind === 'day' ? popupTarget.key : null}
+                    dayButtonRefs={dayButtonRefs}
+                  />
                 </div>
               </div>
             </div>

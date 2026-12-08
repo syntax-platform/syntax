@@ -390,7 +390,7 @@ describe('Slot isolation across Settings, Extensions, and Add', () => {
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.area === 'slots' && parsed.event === 'slots.entry_error'
       } catch {
         return false
       }

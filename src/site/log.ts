@@ -1,21 +1,44 @@
-export type LogLevel = 'info' | 'warn' | 'error'
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
+
+export interface LogExtensionContext {
+  id: string
+  version?: string
+}
 
 export interface LogEntry {
-  ts: string
+  time: string
   level: LogLevel
-  scope: string
+  area: string
   event: string
   message: string
-  details?: Record<string, unknown>
   data?: Record<string, unknown>
+  route: string
+  sessionId: string
+  extension?: LogExtensionContext
 }
 
 export type LogSender = (entry: LogEntry) => void
+export type LogListener = () => void
 
-const MAX_BUFFER = 200
-const buffer: LogEntry[] = []
+const MAX_BUFFER = 250
+let buffer: LogEntry[] = []
+let snapshot: readonly LogEntry[] = []
 let customSender: LogSender | null = null
 let activeChannelOverride: 'stable' | 'beta' | 'dev' | 'local' | null = null
+let activeRouteOverride: string | null = null
+const listeners = new Set<LogListener>()
+
+function createSessionId(): string {
+  const timePart = Date.now().toString(36)
+  const randPart = Math.random().toString(36).slice(2, 8)
+  return `sx-${timePart}-${randPart}`
+}
+
+const SESSION_ID = createSessionId()
+
+export function getLogSessionId(): string {
+  return SESSION_ID
+}
 
 export function setLogSender(sender: LogSender | null): void {
   customSender = sender
@@ -25,15 +48,69 @@ export function setLogChannel(channel: 'stable' | 'beta' | 'dev' | 'local' | nul
   activeChannelOverride = channel
 }
 
+export function setLogRoute(route: string | null): void {
+  activeRouteOverride = route
+}
+
+function resolveCurrentRoute(): string {
+  if (activeRouteOverride) return activeRouteOverride
+  if (typeof window !== 'undefined') {
+    const hash = window.location.hash.replace(/^#/, '')
+    if (hash) {
+      const clean = hash.split('?')[0] || '/'
+      return clean.startsWith('/') ? clean : `/${clean}`
+    }
+    return window.location.pathname || '/'
+  }
+  return '/'
+}
+
+function notifyListeners(): void {
+  snapshot = buffer.slice()
+  for (const listener of listeners) {
+    try {
+      listener()
+    } catch {
+      // Never let a log subscriber break logging.
+    }
+  }
+}
+
+export function subscribeLogEntries(listener: LogListener): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 export function getLogEntries(): readonly LogEntry[] {
-  return buffer.slice()
+  return snapshot
+}
+
+export function getRecentLogEntries(limit = 30): readonly LogEntry[] {
+  if (limit <= 0) return []
+  return snapshot.slice(-limit)
 }
 
 export function clearLogEntries(): void {
-  buffer.length = 0
+  buffer = []
+  notifyListeners()
 }
 
-function isGroupedConsoleChannel(): boolean {
+export function formatLogEntriesForReport(entries: readonly LogEntry[] = getRecentLogEntries(30)): string {
+  if (entries.length === 0) return '(no recent log entries)'
+  return entries
+    .map(entry => {
+      const extPart = entry.extension
+        ? ` ext=${entry.extension.id}${entry.extension.version ? `@${entry.extension.version}` : ''}`
+        : ''
+      const dataPart = entry.data ? ` ${JSON.stringify(entry.data)}` : ''
+      return `${entry.time} [${entry.level.toUpperCase()}] ${entry.area} ${entry.event} (${entry.route})${extPart}: ${entry.message}${dataPart}`
+    })
+    .join('\n')
+}
+
+function isVerboseConsoleChannel(): boolean {
   if (activeChannelOverride) {
     return activeChannelOverride !== 'stable'
   }
@@ -71,6 +148,7 @@ function dispatchLog(entry: LogEntry): void {
   if (buffer.length > MAX_BUFFER) {
     buffer.splice(0, buffer.length - MAX_BUFFER)
   }
+  notifyListeners()
 
   if (customSender) {
     try {
@@ -80,11 +158,15 @@ function dispatchLog(entry: LogEntry): void {
     }
   }
 
-  const grouped = isGroupedConsoleChannel()
+  const verbose = isVerboseConsoleChannel()
+  if (entry.level === 'debug') {
+    return
+  }
+
   const line = JSON.stringify(entry)
 
-  if (grouped && typeof console.groupCollapsed === 'function') {
-    console.groupCollapsed(`[Syntax:${entry.scope}] ${entry.event}: ${entry.message}`)
+  if (verbose && typeof console.groupCollapsed === 'function') {
+    console.groupCollapsed(`[Syntax:${entry.area}] ${entry.event} (${entry.route}): ${entry.message}`)
     if (entry.level === 'error') {
       console.error(line)
     } else if (entry.level === 'warn') {
@@ -92,8 +174,8 @@ function dispatchLog(entry: LogEntry): void {
     } else {
       console.info(line)
     }
-    if (entry.details) {
-      console.log('details', entry.details)
+    if (entry.data) {
+      console.log('data', entry.data)
     }
     if (typeof console.groupEnd === 'function') {
       console.groupEnd()
@@ -105,55 +187,80 @@ function dispatchLog(entry: LogEntry): void {
     console.error(line)
   } else if (entry.level === 'warn') {
     console.warn(line)
-  } else if (grouped) {
+  } else if (verbose) {
     console.info(line)
   }
 }
 
 export function log(
   level: LogLevel,
-  scope: string,
+  area: string,
   event: string,
   message: string,
-  details?: Record<string, unknown>,
+  data?: Record<string, unknown>,
+  extension?: LogExtensionContext,
 ): LogEntry {
-  const cleanDetails = details && Object.keys(details).length > 0 ? details : undefined
+  const cleanData = data && Object.keys(data).length > 0 ? data : undefined
+  const cleanExtension =
+    extension && extension.id
+      ? {
+          id: extension.id,
+          ...(extension.version ? { version: extension.version } : {}),
+        }
+      : undefined
+
   const entry: LogEntry = {
-    ts: new Date().toISOString(),
+    time: new Date().toISOString(),
     level,
-    scope,
+    area,
     event,
     message,
-    ...(cleanDetails ? { details: cleanDetails, data: cleanDetails } : {}),
+    route: resolveCurrentRoute(),
+    sessionId: SESSION_ID,
+    ...(cleanData ? { data: cleanData } : {}),
+    ...(cleanExtension ? { extension: cleanExtension } : {}),
   }
 
   dispatchLog(entry)
   return entry
 }
 
-export function logInfo(
-  scope: string,
+export function logDebug(
+  area: string,
   event: string,
   message: string,
-  details?: Record<string, unknown>,
+  data?: Record<string, unknown>,
+  extension?: LogExtensionContext,
 ): LogEntry {
-  return log('info', scope, event, message, details)
+  return log('debug', area, event, message, data, extension)
+}
+
+export function logInfo(
+  area: string,
+  event: string,
+  message: string,
+  data?: Record<string, unknown>,
+  extension?: LogExtensionContext,
+): LogEntry {
+  return log('info', area, event, message, data, extension)
 }
 
 export function logWarn(
-  scope: string,
+  area: string,
   event: string,
   message: string,
-  details?: Record<string, unknown>,
+  data?: Record<string, unknown>,
+  extension?: LogExtensionContext,
 ): LogEntry {
-  return log('warn', scope, event, message, details)
+  return log('warn', area, event, message, data, extension)
 }
 
 export function logError(
-  scope: string,
+  area: string,
   event: string,
   message: string,
-  details?: Record<string, unknown>,
+  data?: Record<string, unknown>,
+  extension?: LogExtensionContext,
 ): LogEntry {
-  return log('error', scope, event, message, details)
+  return log('error', area, event, message, data, extension)
 }

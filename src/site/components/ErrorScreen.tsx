@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { getChannel, type SyntaxChannel } from '../channel'
+import {
+  formatLogEntriesForReport,
+  getLogSessionId,
+  getRecentLogEntries,
+  type LogEntry,
+} from '../log'
 import './errorScreen.css'
 
 export interface ErrorScreenProps {
@@ -34,16 +40,19 @@ export function formatErrorReport(input: {
   route: string
   channel: SyntaxChannel
   build: string
+  recentLogs?: readonly LogEntry[]
 }): string {
   const message = input.error?.message || 'Unknown error'
   const stack = input.error?.stack || ''
   const compStack = input.componentStack?.trim() || ''
+  const recentLogs = input.recentLogs ?? getRecentLogEntries(30)
 
   const lines = [
     `Message: ${message}`,
     `Route: ${input.route}`,
     `Channel: ${input.channel}`,
     `Build: ${input.build}`,
+    `Session: ${getLogSessionId()}`,
   ]
   if (stack) {
     lines.push('', 'Trace:', stack)
@@ -51,6 +60,7 @@ export function formatErrorReport(input: {
   if (compStack) {
     lines.push('', 'Component stack:', compStack)
   }
+  lines.push('', `Recent logs (${recentLogs.length}):`, formatLogEntriesForReport(recentLogs))
   return lines.join('\n')
 }
 

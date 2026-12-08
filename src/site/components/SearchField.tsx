@@ -69,6 +69,7 @@ export function SearchField({
 }: SearchFieldProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const queryLogTimerRef = useRef<number | null>(null)
   const [open, setOpen] = useState(false)
   const [forcedGlobalOpen, setForcedGlobalOpen] = useState(false)
   const [expandedGroupId, setExpandedGroupId] = useState<SearchGroupId | null>(null)
@@ -120,6 +121,14 @@ export function SearchField({
       }
     }
   }, [routePath, inputRef])
+
+  useEffect(() => {
+    return () => {
+      if (queryLogTimerRef.current !== null) {
+        window.clearTimeout(queryLogTimerRef.current)
+      }
+    }
+  }, [])
 
   const allowsPanel = !isInPlaceMode || forcedGlobalOpen
   const showPanel = open && allowsPanel
@@ -211,8 +220,12 @@ export function SearchField({
   }
 
   function handleSelectItem(item: SearchNavigableItem) {
+    if (queryLogTimerRef.current !== null) {
+      window.clearTimeout(queryLogTimerRef.current)
+      queryLogTimerRef.current = null
+    }
     if (item.kind === 'recent') {
-      logInfo('search', 'search.selected', `Selected recent "${item.entry.title}".`, {
+      logInfo('search', 'search.result_selected', `Selected recent "${item.entry.title}".`, {
         kind: item.entry.kind,
         id: item.entry.id,
         path: item.entry.path,
@@ -248,7 +261,7 @@ export function SearchField({
     }
 
     if (row.kind === 'setting') {
-      logInfo('search', 'search.setting_selected', `Ran setting "${row.setting.action}".`, {
+      logInfo('search', 'search.setting_triggered', `Ran setting "${row.setting.action}".`, {
         action: row.setting.action,
         query: value,
       })
@@ -259,7 +272,7 @@ export function SearchField({
     }
 
     if (row.kind === 'your-course' || row.kind === 'more-to-add') {
-      logInfo('course', 'course.pressed', `Opened course "${row.course.name}" from search.`, {
+      logInfo('course', 'course.opened', `Opened course "${row.course.name}" from search.`, {
         courseId: row.course.id,
         courseName: row.course.name,
         source: 'search',
@@ -281,7 +294,7 @@ export function SearchField({
     }
 
     if (row.kind === 'lesson') {
-      logInfo('course', 'lesson.pressed', `Opened lesson "${row.lesson.title}" from search.`, {
+      logInfo('course', 'course.lesson_opened', `Opened lesson "${row.lesson.title}" from search.`, {
         courseId: row.lesson.courseId,
         lessonId: row.lesson.id,
         lessonName: row.lesson.title,
@@ -350,11 +363,19 @@ export function SearchField({
           onChange={event => {
             const nextVal = event.target.value
             onChange(nextVal)
-            if (nextVal.trim().length >= 2) {
-              logInfo('search', 'search.query', `Searched for "${nextVal.trim()}".`, {
-                query: nextVal.trim(),
-                mode,
-              })
+            if (queryLogTimerRef.current !== null) {
+              window.clearTimeout(queryLogTimerRef.current)
+              queryLogTimerRef.current = null
+            }
+            const trimmed = nextVal.trim()
+            if (trimmed.length >= 2) {
+              queryLogTimerRef.current = window.setTimeout(() => {
+                queryLogTimerRef.current = null
+                logInfo('search', 'search.query_submitted', `Searched for "${trimmed}".`, {
+                  query: trimmed,
+                  mode,
+                })
+              }, 350)
             }
             if (!isInPlaceMode || forcedGlobalOpen) {
               setOpen(true)

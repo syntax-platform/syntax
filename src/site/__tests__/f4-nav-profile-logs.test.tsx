@@ -1,0 +1,284 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { memoryLocation } from 'wouter/memory-location'
+import { ErrorScreen, formatErrorReport } from '../components/ErrorScreen'
+import {
+  installSiteExtension,
+  markCourseLessonFinished,
+  readCourseProgress,
+} from '../courses'
+import { LogViewer, shouldShowLogViewer } from '../dev/LogViewer'
+import {
+  clearLogEntries,
+  getLogEntries,
+  getLogSessionId,
+  logDebug,
+  logError,
+  logInfo,
+  logWarn,
+  setLogChannel,
+  setLogRoute,
+  setLogSender,
+} from '../log'
+import { SiteApp } from '../SiteApp'
+
+function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width: 639px')
+        ? Boolean(overrides?.phone)
+        : query.includes('prefers-color-scheme: dark')
+          ? Boolean(overrides?.dark)
+          : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
+}
+
+beforeEach(() => {
+  mockMatchMedia()
+  localStorage.clear()
+  sessionStorage.clear()
+  clearLogEntries()
+  setLogSender(null)
+  setLogChannel(null)
+  setLogRoute(null)
+  window.scrollTo = vi.fn()
+})
+
+afterEach(() => {
+  cleanup()
+  clearLogEntries()
+  setLogSender(null)
+  setLogChannel(null)
+  setLogRoute(null)
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab after leaving a course', () => {
+  it('uses the measured capsule pill and snaps cleanly onto Library when the course tab unmounts', () => {
+    const loc = memoryLocation({ path: '/library', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+
+    const deskBar = screen.getByTestId('desktop-bar')
+    const nav = within(deskBar).getByRole('navigation', { name: 'Main' })
+    const pillBefore = within(nav).getByTestId('active-tab-pill')
+    expect(pillBefore.getAttribute('data-place')).toBe('measured')
+
+    // Open a course from Library -> transient course tab mounts
+    fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
+
+    // Return to Library via nav tab -> course tab unmounts and capsule temporarily resets data-ready so pill snaps instead of gliding from outside
+    const libraryTab = nav.querySelector<HTMLElement>('[data-nav-tab="library"]')!
+    fireEvent.click(libraryTab)
+    expect(screen.getByTestId('page-library')).toBeTruthy()
+    expect(nav.querySelector('[data-nav-tab="course"]')).toBeNull()
+    expect(nav.getAttribute('data-ready')).toBeNull()
+
+    const pillAfter = within(nav).getByTestId('active-tab-pill')
+    expect(pillAfter.getAttribute('data-place')).toBe('measured')
+    expect(pillAfter.style.transform).toBe('translateX(0px)')
+  })
+})
+
+describe('F4 item 3: Course Back flow returns to where the learner was', () => {
+  it('returns straight to Home from a lesson opened via Home lead without showing a second remake page', () => {
+    const loc = memoryLocation({ path: '/', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+
+    // Click the Home Continue lead -> opens fullscreen lesson remake
+    fireEvent.click(screen.getByTestId('home-lead'))
+    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+
+    // Top back link and primary button say "Back to Home", not "Back to course"
+    const topBack = screen.getByTestId('remake-back-course')
+    expect(topBack.textContent).toContain('Back to Home')
+    const primaryBack = screen.getByTestId('remake-back-origin')
+    expect(primaryBack.textContent).toBe('Back to Home')
+  })
+
+  it('preserves Library origin when returning from a course opened in Library', () => {
+    const loc = memoryLocation({ path: '/library', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+
+    fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('remake-back-library').textContent).toBe('Back to Library')
+  })
+})
+
+describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local stores', () => {
+  it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', () => {
+    installSiteExtension({
+      id: 'profile-test-course',
+      kind: 'course',
+      name: 'Linear Algebra',
+      subject: 'Math',
+      author: 'Syntax',
+      quietLine: 'Vectors and transforms.',
+      cover: { hue: 'violet', art: 'slope', description: 'Violet grid' },
+      lessons: [
+        { id: 'la-1', name: 'Vectors' },
+        { id: 'la-2', name: 'Matrices' },
+      ],
+      source: 'device',
+      isSample: false,
+    })
+    markCourseLessonFinished('profile-test-course', 'la-1', 2)
+
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+
+    expect(screen.getByTestId('page-profile')).toBeTruthy()
+    expect(screen.getByTestId('profile-hero').textContent).toContain('Guest learner')
+    expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
+    expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
+    expect(screen.getByTestId('progress-donut')).toBeTruthy()
+    expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
+    expect(screen.getByTestId('activity-timeline')).toBeTruthy()
+    expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
+    expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
+
+    // 2-step local progress delete works on device store
+    expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
+    fireEvent.click(screen.getByTestId('profile-clear-profile-test-course'))
+    fireEvent.click(screen.getByTestId('profile-confirm-clear-profile-test-course'))
+    expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual([])
+  })
+})
+
+describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScreen report, and Dev/Beta LogViewer', () => {
+  it('emits one canonical structured entry shape with sessionId, route, time, area, event, data, and extension', () => {
+    setLogRoute('/settings/extensions')
+    const entry = logInfo(
+      'extensions',
+      'extensions.turned_on',
+      'Curves turned on.',
+      { kind: 'course' },
+      { id: 'curves-101', version: '1.2.0' },
+    )
+
+    expect(entry.time).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    expect(entry.level).toBe('info')
+    expect(entry.area).toBe('extensions')
+    expect(entry.event).toBe('extensions.turned_on')
+    expect(entry.message).toBe('Curves turned on.')
+    expect(entry.route).toBe('/settings/extensions')
+    expect(entry.sessionId).toBe(getLogSessionId())
+    expect(entry.data).toEqual({ kind: 'course' })
+    expect(entry.extension).toEqual({ id: 'curves-101', version: '1.2.0' })
+    expect('scope' in entry).toBe(false)
+    expect('details' in entry).toBe(false)
+  })
+
+  it('caps the ring buffer at 250 entries and includes recent logs in ErrorScreen Copy Error', async () => {
+    for (let i = 0; i < 275; i += 1) {
+      logDebug('test', 'test.tick', `Tick ${i}`)
+    }
+    const entries = getLogEntries()
+    expect(entries).toHaveLength(250)
+    expect(entries[0]?.message).toBe('Tick 25')
+    expect(entries[entries.length - 1]?.message).toBe('Tick 274')
+
+    const report = formatErrorReport({
+      error: new Error('Boom'),
+      route: '#/library',
+      channel: 'dev',
+      build: 'test',
+    })
+    expect(report).toContain(`Session: ${getLogSessionId()}`)
+    expect(report).toContain('Recent logs (30):')
+    expect(report).toContain('Tick 274')
+
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    render(
+      <ErrorScreen
+        heading="Broken"
+        error={new Error('Boom')}
+        channel="dev"
+        primaryLabel="Retry"
+        onPrimary={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('copy-error-button'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    expect(String(writeText.mock.calls[0]?.[0])).toContain('Recent logs (30):')
+  })
+
+  it('debounces search query logs so typing does not log in a hot loop', () => {
+    vi.useFakeTimers()
+    const loc = memoryLocation({ path: '/', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    clearLogEntries()
+
+    const deskBar = screen.getByTestId('desktop-bar')
+    const input = within(deskBar).getByRole('combobox')
+    fireEvent.change(input, { target: { value: 'cu' } })
+    fireEvent.change(input, { target: { value: 'cur' } })
+    fireEvent.change(input, { target: { value: 'curv' } })
+    fireEvent.change(input, { target: { value: 'curve' } })
+    fireEvent.change(input, { target: { value: 'curves' } })
+
+    expect(getLogEntries().filter(e => e.event === 'search.query_submitted')).toHaveLength(0)
+
+    vi.advanceTimersByTime(400)
+    const searchLogs = getLogEntries().filter(e => e.event === 'search.query_submitted')
+    expect(searchLogs).toHaveLength(1)
+    expect(searchLogs[0]?.data?.query).toBe('curves')
+  })
+
+  it('mounts LogViewer only on Dev/Beta/local and supports filtering by level and area and copying', async () => {
+    expect(shouldShowLogViewer('stable')).toBe(false)
+    expect(shouldShowLogViewer('dev')).toBe(true)
+    expect(shouldShowLogViewer('beta')).toBe(true)
+    expect(shouldShowLogViewer('local')).toBe(true)
+
+    const { container, rerender } = render(<LogViewer channel="stable" />)
+    expect(container.firstChild).toBeNull()
+
+    logInfo('navigation', 'navigation.route_changed', 'Went to Library.')
+    logWarn('network', 'network.offline', 'Connection lost.')
+    logError('course', 'course.lesson_open_failed', 'Lesson failed.')
+
+    rerender(<LogViewer channel="dev" />)
+    fireEvent.click(screen.getByTestId('log-viewer-toggle'))
+    const panel = screen.getByTestId('log-viewer-panel')
+    expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(3)
+
+    // Filter by level = error
+    fireEvent.click(panel.querySelector('[data-level-filter="error"]')!)
+    expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(1)
+    expect(within(panel).getByTestId('log-viewer-row').textContent).toContain('course.lesson_open_failed')
+
+    // Reset level to all, filter by area = network
+    fireEvent.click(panel.querySelector('[data-level-filter="all"]')!)
+    fireEvent.change(screen.getByTestId('log-viewer-area-select'), { target: { value: 'network' } })
+    expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(1)
+    expect(within(panel).getByTestId('log-viewer-row').textContent).toContain('network.offline')
+
+    // Copy filtered logs
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    fireEvent.click(screen.getByTestId('log-viewer-copy'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    expect(String(writeText.mock.calls[0]?.[0])).toContain('network.offline')
+  })
+})

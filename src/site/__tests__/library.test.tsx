@@ -585,7 +585,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     const slotErrorLog = errSpy.mock.calls.find(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.area === 'slots' && parsed.event === 'slots.entry_error'
       } catch {
         return false
       }

@@ -347,7 +347,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const hasLog = warnSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'search' && parsed.event === 'search.catalog_failed'
+        return parsed.area === 'search' && parsed.event === 'search.catalog_failed'
       } catch {
         return false
       }
@@ -395,7 +395,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.area === 'slots' && parsed.event === 'slots.entry_error'
       } catch {
         return false
       }
@@ -526,20 +526,20 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     ]
       .map(raw => {
         try {
-          return JSON.parse(raw) as { scope?: string; event?: string }
+          return JSON.parse(raw) as { area?: string; event?: string }
         } catch {
           return null
         }
       })
       .filter(Boolean)
 
-    expect(events.some(e => e?.scope === 'welcome' && e?.event === 'welcome.first_course_failed')).toBe(
+    expect(events.some(e => e?.area === 'welcome' && e?.event === 'welcome.first_course_failed')).toBe(
       true,
     )
-    expect(events.some(e => e?.scope === 'welcome' && e?.event === 'welcome.catalog_failed')).toBe(
+    expect(events.some(e => e?.area === 'welcome' && e?.event === 'welcome.catalog_failed')).toBe(
       true,
     )
-    expect(events.some(e => e?.scope === 'welcome' && e?.event === 'welcome.offline_first_visit')).toBe(
+    expect(events.some(e => e?.area === 'welcome' && e?.event === 'welcome.offline_first_visit')).toBe(
       true,
     )
   })
@@ -585,7 +585,7 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.area === 'slots' && parsed.event === 'slots.entry_error'
       } catch {
         return false
       }
