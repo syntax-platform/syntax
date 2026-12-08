@@ -446,7 +446,9 @@ export function ProfilePage({
     },
   ] as const
 
-  const avatarSize = isPhone ? 120 : 144
+  // On phones the rings shrink to fit the tab, so the avatar shrinks with them
+  // (about the desk proportion) instead of filling the inner ring.
+  const avatarMax = isPhone ? 120 : 144
   // The orbit is the hero (owner, 2026-12-08). Its rings tumble in every
   // direction, so it needs a round space: the tab above (name and Sign in)
   // cuts a half circle up from its bottom edge, the tabs below cut the other
@@ -462,11 +464,12 @@ export function ProfilePage({
     heroWidth,
     isPhone,
     twoCol: isDesktopTwoCol,
-    avatarSize,
+    avatarSize: isPhone ? 96 : avatarMax,
     planetMax,
     clearance: ringsClearance,
     seamHalf,
   })
+  const avatarSize = isPhone ? Math.max(96, Math.min(avatarMax, Math.round(ringsSize * 0.38))) : avatarMax
   const orbit = useMemo(
     () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
     [ringsSize, planetMax, ringsClearance],
@@ -555,7 +558,7 @@ export function ProfilePage({
             shape={prefs.semaShape}
             tail={prefs.semaTail}
             expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={isPhone ? 114 : 136}
+            size={isPhone ? avatarSize - 6 : 136}
             interactive={true}
             followCursor={true}
             ariaLabel="Your Sema companion"
