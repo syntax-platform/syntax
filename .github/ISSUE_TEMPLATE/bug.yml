@@ -47,4 +47,4 @@ body:
     id: picture
     attributes:
       label: Screenshot or recording
-      description: Drag a picture or a short video here if you can. The Logs button at the bottom left of the screen can copy a log to paste here too.
+      description: Drag a picture or a short video here if you can. If your screen has a Logs button, it can copy a log to paste here too.
