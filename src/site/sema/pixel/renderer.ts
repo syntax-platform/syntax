@@ -9,6 +9,8 @@ import {
 import { apply, bendNormal, clamp, deform, headBasis, invert, smooth, type Deform } from './math'
 import { SKINS, addOutline as paintOutline, rimBand, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose, type TubeHit } from './tail'
+import type { SemaRotation } from './turn'
+import { TurnRaster } from './turnRaster'
 import {
   selectSemaTier,
   type SemaTier,
@@ -37,6 +39,7 @@ export interface Extras {
   /** Subtle head tilt in art pixels (0 on smallest tiers or reduced motion). */
   headTiltX?: number
   headTiltY?: number
+  rotation?: SemaRotation
 }
 
 export interface HeadArtResult {
@@ -50,6 +53,7 @@ export interface HeadArtResult {
 }
 export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
 type Pt = { x: number; y: number }
+const headSpan = (unit: number) => Math.max(20, Math.min(68, Math.ceil(185 / unit)))
 
 class Layer {
   ctx: CanvasRenderingContext2D | null
@@ -75,7 +79,7 @@ class Layer {
     this.canvas.style.transform = `translate(${snap(x - ax * v.px, v.left)}px, ${snap(y - ay * v.px, v.top)}px)`
   }
   clear() {
-    if (!this.ctx) return
+    if (!this.ctx || !this.previous) return
     this.previous = undefined
     if (this.canvas.width > 0 && this.canvas.height > 0) {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
@@ -262,6 +266,8 @@ export class LitRenderer {
   private headBounds = { minX: -100, maxX: 100, bottomY: 100 }
   private headShape?: HeadShape
   private headSurface = new HeadSurface()
+  private turnRaster?: TurnRaster
+  private turnFace?: Art
   private tailHits = new Uint32Array(0)
   private tailDepths = new Float64Array(0)
   private tailBounds = new Float64Array(0)
@@ -283,6 +289,11 @@ export class LitRenderer {
     const inv = invert(M)
     const unit = v.px / v.scale // bloub units per art pixel
     this.stepFace(r, e)
+    const rotation = e.rotation
+    if (rotation && (rotation.yaw % 360 !== 0 || rotation.pitch % 360 !== 0)) {
+      this.drawTurn(r, e, v, skin, M, inv, unit, tier, rotation)
+      return
+    }
     if (variant === 'face') {
       this.balls = []
       this.hook.clear()
@@ -419,6 +430,39 @@ export class LitRenderer {
     this.hook.show(art, ax, ay, at.x, at.y, v)
   }
 
+  private drawTurn(
+    r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform,
+    unit: number, tier: SemaTier, rotation: SemaRotation,
+  ) {
+    const span = headSpan(unit) * 2
+    if (this.turnFace?.w !== span) this.turnFace = new Art(span, span)
+    this.turnFace.cells.fill(null)
+    const front = this.buildHeadArt(r, e, v, skin, M, inv, unit, tier, this.turnFace)
+    const shape = this.headShape!
+    const faceOnly = e.variant === 'face'
+    const tailAlpha = faceOnly ? 0 : r.tail.alpha
+    this.balls = []
+    if (!faceOnly) {
+      this.tail.push({ ...r.tail })
+      if (tailAlpha > .02) this.balls = this.tail.balls(e.flick, e.grab, tier.tailMinRadius)
+    }
+    this.turnRaster ??= new TurnRaster()
+    const art = this.turnRaster.draw({
+      shape, rotation, front: this.turnFace, unit, deform: M, inverse: inv, skin,
+      headAlpha: r.f.bodyAlpha, tailAlpha, dark: e.dark, outline: tier.outlineWidth > 0, balls: this.balls,
+    })
+    for (const ball of this.balls) {
+      ball.x += shape.cx
+      ball.y += shape.cy
+    }
+    this.headAt = front.headAt
+    this.lastFaceResult = front.face
+    this.hook.clear()
+    this.head.show(art, front.ax, front.ay, front.headAt.x, front.headAt.y, v)
+    if (!faceOnly && tier.showGround) this.drawGround(r, v, M, e.dark)
+    else this.ground.clear()
+  }
+
   private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number, tier: SemaTier) {
     const res = this.buildHeadArt(r, e, v, skin, M, inv, unit, tier)
     this.headAt = res.headAt
@@ -435,9 +479,10 @@ export class LitRenderer {
     inv: Deform,
     unit: number,
     tier: SemaTier,
+    faceLayer?: Art,
   ): HeadArtResult {
     const f = r.f
-    const halfSpan = Math.max(20, Math.min(68, Math.ceil(185 / unit)))
+    const halfSpan = headSpan(unit)
     const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
     if (this.headShape?.path !== f.bodyPath) this.headShape = measureHead(f.bodyPath)
     const { points: pts, cx, cy } = this.headShape
@@ -467,8 +512,8 @@ export class LitRenderer {
     const tones = this.headSurface.raster(this.headShape, r, M, inv, unit, halfSpan, tier)
     const base = this.headSurface.paint(W, H, skin, f.bodyAlpha, tier.outlineWidth > 0, e.dark)
     const { body, safeBody } = base
-    const hasBackdrop = f.arcs.length > 0 || f.dotsBehind
-    const art = new Art(W, H, hasBackdrop ? undefined : base.art.cells.slice())
+    const hasBackdrop = !faceLayer && (f.arcs.length > 0 || f.dotsBehind)
+    const art = faceLayer ?? new Art(W, H, hasBackdrop ? undefined : base.art.cells.slice())
 
     const arcs = (side: 'front' | 'back') => {
       for (const a of f.arcs) for (const part of a[side].split('M').slice(1)) {
@@ -581,9 +626,11 @@ export class LitRenderer {
     }
 
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
-    if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
-    if (!f.dotsBehind) dots()
-    arcs('front')
+    if (!faceLayer) {
+      if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
+      if (!f.dotsBehind) dots()
+      arcs('front')
+    }
 
     const baseHeadAt = this.toScreen(r, M, v, cx, cy)
     const tiltX = (e.headTiltX ?? 0) * v.px

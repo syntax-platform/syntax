@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { usePageVisible } from '../../frame/pageVisibility'
 import {
   BotEngine,
   DEMI_VIEWBOX,
@@ -14,6 +15,7 @@ import {
 import { LookController } from './face'
 import { Spring, apply, clamp, deform } from './math'
 import { LitRenderer, type RigFrame } from './renderer'
+import { FRONT, playSemaMove, type SemaMove, type SemaRotation } from './turn'
 import {
   SEMA_STRETCH_PRESETS,
   clampSemaSize,
@@ -86,6 +88,8 @@ export interface PixelSemaProps {
   dragLaunchThresholdPx?: number
   onDragLaunch?: (info: PixelSemaDragLaunchInfo) => void
   animationPaused?: boolean
+  rotation?: SemaRotation
+  move?: SemaMove
   decorative?: boolean
   /** Preset deformation for testing / dev bench. */
   stretchPreset?: SemaStretchPreset
@@ -189,6 +193,8 @@ export function PixelSema({
   dragLaunchThresholdPx,
   onDragLaunch,
   animationPaused = false,
+  rotation,
+  move,
   decorative = false,
   stretchPreset = 'rest',
   lidOverride,
@@ -196,6 +202,12 @@ export function PixelSema({
   stepSignal = 0,
   onFrameRender,
 }: PixelSemaProps) {
+  const pageVisible = usePageVisible()
+  const turning = rotation !== undefined || move !== undefined
+  const still = animationPaused || turning
+  const yaw = rotation?.yaw ?? 0
+  const pitch = rotation?.pitch ?? 0
+  const moveRotation = useRef(FRONT)
   const hostRef = useRef<HTMLDivElement | null>(null)
   const groundRef = useRef<HTMLCanvasElement | null>(null)
   const hookRef = useRef<HTMLCanvasElement | null>(null)
@@ -418,9 +430,7 @@ export function PixelSema({
       }
     }
     refreshBoundsRef.current = updateCache
-    if (animationPaused) {
-      return undefined
-    }
+    if (still) return
     updateCache()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCache) : null
     ro?.observe(el)
@@ -431,7 +441,7 @@ export function PixelSema({
       window.removeEventListener('resize', updateCache)
       window.removeEventListener('scroll', updateCache, true)
     }
-  }, [size, showTail, animationPaused])
+  }, [size, showTail, still])
 
   useEffect(() => {
     return () => {
@@ -442,7 +452,7 @@ export function PixelSema({
   // Attention mode: one passive window pointermove listener, rAF-throttled,
   // removed when attention ends after ~8 s of no pointer movement or on a click elsewhere.
   useEffect(() => {
-    if (!attentionActive) return
+    if (!attentionActive || turning || !pageVisible) return
     let rafId = 0
     let pendingX = 0
     let pendingY = 0
@@ -502,12 +512,12 @@ export function PixelSema({
       window.removeEventListener('pointermove', onAttentionMove)
       window.removeEventListener('pointerdown', onOutsideDown)
     }
-  }, [attentionActive, setAttentionActive])
+  }, [attentionActive, pageVisible, setAttentionActive, turning])
 
   // At rest: follow the pointer when within ~6 head widths of Sema, plus
   // follow the last touch point while touching.
   useEffect(() => {
-    if (!followCursor || attentionActive) return
+    if (!followCursor || attentionActive || still || !pageVisible) return
     let rafId = 0
     let pendingX = 0
     let pendingY = 0
@@ -580,13 +590,13 @@ export function PixelSema({
       document.removeEventListener('pointercancel', onTouchEnd)
       document.removeEventListener('pointerleave', onLeave)
     }
-  }, [followCursor, attentionActive])
+  }, [followCursor, attentionActive, pageVisible, still])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
       rendererRef.current = new LitRenderer(groundRef.current, hookRef.current, headRef.current)
     }
-    if (!animationPaused) return
+    if (!still || !pageVisible) return
     // Draw one settled still frame (or advance one 1/30s frame on stepSignal)
     // so paused / reduced-motion instances are never blank.
     const engine = engineRef.current!
@@ -652,51 +662,63 @@ export function PixelSema({
         alpha: showTailRef.current ? 1 : 0,
       },
     }
-    renderer.draw(
-      stillFrame,
-      {
-        skin: skinPropRef.current,
-        face: null,
-        lid: lidOverrideRef.current ?? 0,
-        flick: 0,
-        grab: { x: 0, y: 0 },
-        dark: isDarkRef.current,
+    const draw = (angle: SemaRotation) => {
+      moveRotation.current = angle
+      renderer.draw(
+        stillFrame,
+        {
+          skin: skinPropRef.current,
+          face: null,
+          lid: lidOverrideRef.current ?? 0,
+          flick: 0,
+          grab: { x: 0, y: 0 },
+          dark: isDarkRef.current,
+          tier: tierRef.current,
+          variant: variantRef.current,
+          lookX: lookState.lookX,
+          lookY: lookState.lookY,
+          headTiltX: lookState.tiltX,
+          headTiltY: lookState.tiltY,
+          rotation: angle,
+        },
+        {
+          ox: g.ox,
+          oy: g.oy,
+          scale: g.scale,
+          px: g.artPx,
+          dpr,
+          left: g.left,
+          top: g.top,
+        },
+      )
+      onFrameRenderRef.current?.({
+        headCanvas: headRef.current,
+        hookCanvas: hookRef.current,
+        groundCanvas: groundRef.current,
         tier: tierRef.current,
-        variant: variantRef.current,
-        lookX: lookState.lookX,
-        lookY: lookState.lookY,
+        lookX: renderer.lastFaceResult?.lookX ?? lookState.lookX,
+        lookY: renderer.lastFaceResult?.lookY ?? lookState.lookY,
         headTiltX: lookState.tiltX,
         headTiltY: lookState.tiltY,
-      },
-      {
-        ox: g.ox,
-        oy: g.oy,
-        scale: g.scale,
-        px: g.artPx,
-        dpr,
-        left: g.left,
-        top: g.top,
-      },
-    )
-    onFrameRenderRef.current?.({
-      headCanvas: headRef.current,
-      hookCanvas: hookRef.current,
-      groundCanvas: groundRef.current,
-      tier: tierRef.current,
-      lookX: renderer.lastFaceResult?.lookX ?? lookState.lookX,
-      lookY: renderer.lastFaceResult?.lookY ?? lookState.lookY,
-      headTiltX: lookState.tiltX,
-      headTiltY: lookState.tiltY,
-      squashed: renderer.lastFaceResult?.squashed ?? false,
-      clock: sampleClock,
-    })
-  }, [animationPaused, clampedSize, variant, expression, state, shape, tail, skin, lookAt, stretchPreset, lidOverride, dprOverride, stepSignal])
+        squashed: renderer.lastFaceResult?.squashed ?? false,
+        clock: sampleClock,
+      })
+    }
+    const angle = move ? FRONT : { yaw, pitch }
+    draw(move && animationPaused ? moveRotation.current : angle)
+    if (move && !animationPaused && hostRef.current) {
+      return playSemaMove(hostRef.current, move, draw)
+    }
+  }, [
+    still, pageVisible, animationPaused, yaw, pitch, move, clampedSize, variant, expression,
+    state, shape, tail, skin, showTail, lookAt, stretchPreset, lidOverride, dprOverride, stepSignal,
+  ])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
       rendererRef.current = new LitRenderer(groundRef.current, hookRef.current, headRef.current)
     }
-    if (animationPaused) return
+    if (still || !pageVisible) return
 
     let raf = 0
     let lastTs = performance.now()
@@ -1027,7 +1049,7 @@ export function PixelSema({
       seen?.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [animationPaused])
+  }, [still, pageVisible])
 
   const isOverTail = (clientX: number, clientY: number, pointerType: string): boolean => {
     if (variantRef.current === 'face') return false

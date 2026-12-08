@@ -1,4 +1,4 @@
-import { createElement, useEffect, useState, type ComponentType } from 'react'
+import { createElement, Fragment, useEffect, useState, type ComponentType } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError } from './log'
 
@@ -20,6 +20,7 @@ export interface LazyPage<P> {
 export function lazyPage<P extends object>(
   name: string,
   load: () => Promise<ComponentType<P>>,
+  Loading?: ComponentType<P & { pending: boolean }>,
 ): LazyPage<P> {
   let Loaded: ComponentType<P> | null = null
   let failure: Error | null = null
@@ -94,44 +95,45 @@ export function lazyPage<P extends object>(
 
   function LazyPageLoader(props: P) {
     const [, setTick] = useState(0)
+    const settledOnRender = Loaded !== null || failure !== null
 
     useEffect(() => {
       const bump = () => setTick(t => t + 1)
       listeners.add(bump)
+      if (!settledOnRender && (Loaded || failure)) bump()
       if (!Loaded && !failure && !pending) {
         void preload()
       }
       return () => {
         listeners.delete(bump)
       }
-    }, [])
+    }, [settledOnRender])
 
-    if (Loaded) return createElement(Loaded, props)
-
-    if (failure) {
-      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
-      return createElement(ErrorScreen, {
-        heading: isOffline ? `${name} needs a connection` : `${name} didn't load`,
-        copy: isOffline
-          ? `You're offline. Reconnect and try again to open ${name}.`
-          : `The rest of Syntax still works. Try loading ${name} again.`,
-        error: failure,
-        primaryLabel: 'Try again',
-        onPrimary: () => {
-          void retry()
-        },
-        testId: 'page-error-state',
-      })
+    const page = Loaded ? createElement(Loaded, props) : failure ? renderError(failure) : null
+    if (Loading) {
+      return createElement(Fragment, null, page, createElement(Loading, { ...props, pending: page === null }))
     }
+    return page ?? createElement('div', { className: 'sx-page-loading', 'aria-busy': 'true' })
+  }
 
-    return createElement('div', {
-      className: 'sx-page-loading',
-      'aria-busy': 'true',
+  function renderError(failure: Error) {
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
+    return createElement(ErrorScreen, {
+      heading: isOffline ? `${name} needs a connection` : `${name} didn't load`,
+      copy: isOffline
+        ? `You're offline. Reconnect and try again to open ${name}.`
+        : `The rest of Syntax still works. Try loading ${name} again.`,
+      error: failure,
+      primaryLabel: 'Try again',
+      onPrimary: () => {
+        void retry()
+      },
+      testId: 'page-error-state',
     })
   }
 
   function Page(props: P) {
-    if (Loaded) return createElement(Loaded, props)
+    if (Loaded && !Loading) return createElement(Loaded, props)
     return createElement(LazyPageLoader, props)
   }
 

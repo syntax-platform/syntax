@@ -12,7 +12,9 @@ import {
   type SemaVariant,
 } from '../sema/Sema'
 import { CORE_MOODS, MIN_SEMA_SIZE, resolveArtPixelSize, type CoreMood } from '../sema/pixel/tiers'
+import type { SemaMove } from '../sema/pixel/turn'
 import type { ColorModePreference } from '../theme/colorMode'
+import { Button } from '../ui/action'
 import { CountMark } from '../ui/countMark'
 import { Island, IslandHeader } from '../ui/island'
 import './devSema.css'
@@ -35,6 +37,67 @@ const THEME_CHOICES: readonly CapsuleChoice<'light' | 'dark'>[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ]
+
+function TurnSection({ skin }: { skin: SemaSkin }) {
+  const [tierSize, setTierSize] = useState(128)
+  const [yaw, setYaw] = useState(0)
+  const [pitch, setPitch] = useState(0)
+  const [playback, setPlayback] = useState<{ move: SemaMove; run: number } | null>(null)
+  const run = useRef(0)
+
+  return (
+    <Island className="sx-dev-sema-turn" aria-labelledby="sema-turn-title">
+      <IslandHeader title="Turn" titleId="sema-turn-title" />
+      <div className="sx-dev-sema-turn-body">
+        <div className="sx-dev-sema-turn-preview">
+          <Sema
+            key={playback?.run ?? 0}
+            size={tierSize}
+            skin={skin}
+            expression="neutral"
+            interactive={false}
+            followCursor={false}
+            move={playback?.move}
+            rotation={playback ? undefined : { yaw, pitch }}
+            ariaLabel="Sema turn preview"
+          />
+        </div>
+        <div className="sx-dev-sema-turn-controls">
+          <label>
+            Size
+            <select value={tierSize} onChange={event => setTierSize(Number(event.currentTarget.value))}>
+              {SEMA_TIERS.map(tier => (
+                <option key={tier.id} value={tier.nominalSize}>{tier.label}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Yaw <output>{yaw}°</output>
+            <input type="range" min={-180} max={180} value={yaw} onChange={event => {
+              setPlayback(null)
+              setYaw(Number(event.currentTarget.value))
+            }} />
+          </label>
+          <label>
+            Pitch <output>{pitch}°</output>
+            <input type="range" min={-90} max={90} value={pitch} onChange={event => {
+              setPlayback(null)
+              setPitch(Number(event.currentTarget.value))
+            }} />
+          </label>
+          <div className="sx-dev-sema-action-row">
+            <Button size="compact" variant="outline" onClick={() => setPlayback({ move: 'turn', run: ++run.current })}>
+              Play turn
+            </Button>
+            <Button size="compact" variant="outline" onClick={() => setPlayback({ move: 'loader', run: ++run.current })}>
+              Play loader
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Island>
+  )
+}
 
 const SKIN_CHOICES: readonly CapsuleChoice<SemaSkin>[] = [
   { value: 'blueberry', label: 'Blueberry' },
@@ -557,6 +620,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
             </Island>
           </div>
 
+          <TurnSection skin={skin} />
           <Island className="sx-dev-sema-face-island" data-testid="bench-face-island">
             <IslandHeader
               title="Face avatar"
