@@ -396,9 +396,9 @@ export class LitRenderer {
       }
       maxHeight = Math.max(maxHeight, eye.height / 100)
     }
-    const amount = clamp((r.stretch - 1) / .24)
+    const amount = clamp((r.stretch - 1) / .28)
     const talk = r.speak > 0 ? (.5 + .5 * Math.sin(r.clock * 15) * Math.sin(r.clock * 6.3 + 1)) * r.speak * .3 : 0
-    const key = r.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
+    const key = r.dragging && r.stretch >= 1.03 ? (r.stretch >= 1.10 ? 'strain' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
     this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk, maxHeight)
   }
 
