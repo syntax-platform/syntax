@@ -704,14 +704,17 @@ function SiteAppInner({
     if (!preloadLibraryOnIdle || activeKeepAliveTab === null || nextTabToPremount === null) return
     const tab = nextTabToPremount
     let cancelled = false
-    const mountTab = () => {
-      const ready = tab === 'profile' ? ProfilePage.preload() : Promise.resolve()
-      void ready.then(() => {
-        if (cancelled) return
-        startTransition(() => {
-          setMountedTabs(prev => (prev[tab] ? prev : { ...prev, [tab]: true }))
-        })
+    const mount = () => {
+      if (cancelled) return
+      startTransition(() => {
+        setMountedTabs(prev => (prev[tab] ? prev : { ...prev, [tab]: true }))
       })
+    }
+    // Profile lives in its own chunk: fetch it first so the hidden mount
+    // renders the real page, not a loading frame.
+    const mountTab = () => {
+      if (tab === 'profile') void ProfilePage.preload().then(mount)
+      else mount()
     }
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
