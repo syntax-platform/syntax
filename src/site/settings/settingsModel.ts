@@ -12,6 +12,7 @@ export type LogoClickTarget = 'home' | 'library'
 
 export interface SitePrefs {
   logoClickTarget: LogoClickTarget
+  showSema: boolean
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
@@ -23,12 +24,14 @@ export const SOUND_STORAGE_KEY = 'syntax.site.sound.v1'
 export const DEFAULT_LOGO_TARGET: LogoClickTarget = 'home'
 export const DEFAULT_COLOR_MODE: ColorModePreference = 'system'
 export const DEFAULT_SOUND_ON = true
+export const DEFAULT_SHOW_SEMA = true
 export const DEFAULT_SEMA_SHAPE: SemaShapeName = 'jenson'
 export const DEFAULT_SEMA_TAIL: SemaTailName = 'jenson'
 export const DEFAULT_SEMA_EXPRESSION: SemaExpressionName = 'neutral'
 
 export const DEFAULT_SITE_PREFS: SitePrefs = {
   logoClickTarget: DEFAULT_LOGO_TARGET,
+  showSema: DEFAULT_SHOW_SEMA,
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
@@ -45,6 +48,8 @@ function normalizePrefs(raw: unknown): SitePrefs {
   const rec = raw as Record<string, unknown>
   const logoClickTarget: LogoClickTarget =
     rec.logoClickTarget === 'library' ? 'library' : DEFAULT_LOGO_TARGET
+  const showSema: boolean =
+    typeof rec.showSema === 'boolean' ? rec.showSema : DEFAULT_SHOW_SEMA
   const semaShape: SemaShapeName =
     typeof rec.semaShape === 'string' && VALID_SHAPES.has(rec.semaShape)
       ? (rec.semaShape as SemaShapeName)
@@ -60,6 +65,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
 
   return {
     logoClickTarget,
+    showSema,
     semaShape,
     semaTail,
     semaExpression,
@@ -109,6 +115,7 @@ export function isAtDefaultSettings(input: {
     input.colorMode === DEFAULT_COLOR_MODE &&
     input.soundOn === DEFAULT_SOUND_ON &&
     input.prefs.logoClickTarget === DEFAULT_LOGO_TARGET &&
+    input.prefs.showSema === DEFAULT_SHOW_SEMA &&
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
     input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION

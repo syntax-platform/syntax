@@ -194,7 +194,7 @@
   cursor: default;
 }
 
-/* Sema customization area: live small Sema beside the three pickers */
+/* Sema customization area: live Sema beside the three pickers */
 .sx-set-sema-layout {
   display: flex;
   align-items: flex-start;
@@ -206,15 +206,15 @@
 }
 
 .sx-settings-sema-stage {
-  width: 96px;
-  min-height: 120px;
+  width: 204px;
+  min-height: 244px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--sx-radius-md);
   background-color: var(--sx-tint-1);
-  padding: var(--sx-space-2);
+  padding: var(--sx-space-3) var(--sx-space-3) var(--sx-space-4);
 }
 
 .sx-set-sema-controls {
@@ -741,7 +741,7 @@
 
   .sx-settings-sema-stage {
     width: 100%;
-    min-height: 108px;
+    min-height: 236px;
   }
 
   .sx-item-row {

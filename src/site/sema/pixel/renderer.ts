@@ -1,8 +1,8 @@
 import type { BotFrame } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
 import { FaceRig } from './face'
-import { Spring, apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
-import { SKINS, tinted, tone, toneColor, type Skin } from './shade'
+import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
+import { SKINS, SPEC, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 
 /** What the build's read only hook reports after every tick of the untouched original rig. */
@@ -54,7 +54,7 @@ export class LitRenderer {
   private ground: Layer
   private hook: Layer
   private head: Layer
-  private lean = new Spring(0, 120, 11)
+  private headBounds = { minX: -100, maxX: 100, bottomY: 100 }
 
   constructor(ground: HTMLCanvasElement, hook: HTMLCanvasElement, head: HTMLCanvasElement) {
     this.ground = new Layer(ground)
@@ -75,7 +75,7 @@ export class LitRenderer {
     this.tail.push({ ...r.tail })
     this.drawTail(r, e, v, skin, M, inv, unit)
     this.drawHead(r, e, v, skin, M, inv, unit)
-    this.drawGround(r, v, e.dark)
+    this.drawGround(r, v, M, e.dark)
   }
 
   private toScreen(r: RigFrame, M: Deform, v: View, x: number, y: number) {
@@ -83,10 +83,51 @@ export class LitRenderer {
     return { x: v.ox + (r.headX + p.x) * v.scale, y: v.oy + (r.headY + p.y) * v.scale }
   }
 
+  /** Adds a crisp 1-art-pixel selective-color outline around a sprite using the skin's own ramp tones. */
+  private addOutline(art: Art, tones: Int16Array, W: number, H: number, skin: Skin, alpha: number, dark: boolean) {
+    if (alpha <= .02) return
+    const darkFloor = dark && skin === SKINS.ink ? 1 : 0
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const idx = y * W + x
+      if (tones[idx]! >= 0) continue
+      let best = -1
+      const check = (nx: number, ny: number) => {
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) return
+        const t = tones[ny * W + nx]!
+        if (t >= 0) {
+          const score = t === SPEC ? 5 : t >= 100 ? 1 : t
+          if (score > best) best = score
+        }
+      }
+      check(x - 1, y); check(x + 1, y); check(x, y - 1); check(x, y + 1)
+      if (best < 0 || !dissolve(x, y, alpha)) continue
+      const rampIdx = best >= 4 ? 2 : best >= 2 ? 1 : darkFloor
+      art.set(x, y, skin.ramp[rampIdx]!)
+    }
+  }
+
   private drawTail(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
     this.balls = this.tail.balls(e.flick, e.grab)
     const root = this.balls[0]!
-    const W = 96, H = 92, ax = 48, ay = 34
+    const scaleX = Math.hypot(M.a, M.c)
+    const scaleY = Math.hypot(M.b, M.d)
+    let minAx = -6, maxAx = 6, minAy = -6, maxAy = 6
+    for (const b of this.balls) {
+      const p = apply(M, b.x - root.x, b.y - root.y)
+      const rx = b.r * scaleX / unit
+      const ry = b.r * scaleY / unit
+      const px = p.x / unit
+      const py = p.y / unit
+      if (px - rx < minAx) minAx = px - rx
+      if (px + rx > maxAx) maxAx = px + rx
+      if (py - ry < minAy) minAy = py - ry
+      if (py + ry > maxAy) maxAy = py + ry
+    }
+    const pad = 5
+    const ax = Math.max(8, Math.ceil(-minAx) + pad)
+    const ay = Math.max(8, Math.ceil(-minAy) + pad)
+    const W = Math.max(18, ax + Math.ceil(maxAx) + pad)
+    const H = Math.max(18, ay + Math.ceil(maxAy) + pad)
     const tones = new Int16Array(W * H).fill(-1)
     const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
     if (r.tail.alpha > .02) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -102,20 +143,38 @@ export class LitRenderer {
       const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
       tones[y * W + x] = tone(n, ao, hit.s < .45)
     }
-    cleanup(tones, W, H)
+    cleanup(tones, W, H, 2, ay + 2)
     const art = new Art(W, H)
     tones.forEach((t, i) => { if (t >= 0 && dissolve(i % W, Math.floor(i / W), r.tail.alpha)) art.cells[i] = toneColor(skin, t) })
+    this.addOutline(art, tones, W, H, skin, r.tail.alpha, e.dark)
     const at = this.toScreen(r, M, v, root.x, root.y)
     this.hook.show(art, ax, ay, at.x, at.y, v)
   }
 
   private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
     const f = r.f
-    const W = 132, H = 124, ax = 66, ay = 62
+    const halfSpan = Math.max(20, Math.min(68, Math.ceil(185 / unit)))
+    const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
     const art = new Art(W, H)
     const pts = anchors(f.bodyPath)
     let cx = 0, cy = 0
     for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
+    if (pts.length > 0) {
+      let minX = Infinity, maxX = -Infinity, bottomY = -Infinity
+      for (const p of pts) {
+        const dp = apply(M, p.x, p.y)
+        const bx = r.headX + dp.x
+        const by = r.headY + dp.y
+        if (bx < minX) minX = bx
+        if (bx > maxX) maxX = bx
+        if (by > bottomY) bottomY = by
+      }
+      this.headBounds = { minX, maxX, bottomY }
+    } else {
+      const rx = 100 * Math.hypot(M.a, M.c)
+      const ry = 100 * Math.hypot(M.b, M.d)
+      this.headBounds = { minX: r.headX - rx, maxX: r.headX + rx, bottomY: r.headY + ry }
+    }
     const local = (x: number, y: number) => {
       const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
       return { x: cx + inv.a * dx + inv.c * dy, y: cy + inv.b * dx + inv.d * dy }
@@ -209,11 +268,12 @@ export class LitRenderer {
       body[i] = 1
       art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
     })
+    this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     if (hasFace) {
-      this.drawEyes(art, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
-      this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, toArt, onBody, skin)
+      const eyeLow = this.drawEyes(art, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
+      this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, unit, toArt, onBody, skin, eyeLow)
     }
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
     if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
@@ -236,8 +296,9 @@ export class LitRenderer {
   }
 
   private drawEyes(art: Art, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
-    onBody: (x: number, y: number) => boolean, skin: Skin, lid: number) {
+    onBody: (x: number, y: number) => boolean, skin: Skin, lid: number): number {
     const happy = this.face.arch.x > .4
+    let maxEyeLow = -Infinity
     for (const eye of f.eyes) {
       if (eye.alpha < .4) continue
       const { hw, hh } = eyeSize(numbers(eye.d))
@@ -258,7 +319,10 @@ export class LitRenderer {
         // Closed: one drawn lash, bowed up when happy and down when resting.
         const w = Math.max(2.4, halfWide * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(B / (A || 1e-6), -.6, .6)
         const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: x0 + t * w, y: y0 + t * w * slope + bow * (.5 - t * t) } })
-        for (const [x, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) if (onBody(x, y + row)) art.set(x, y + row, skin.eye)
+        for (const [x, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) if (onBody(x, y + row)) {
+          art.set(x, y + row, skin.eye)
+          if (y + row > maxEyeLow) maxEyeLow = y + row
+        }
         continue
       }
       const cells: [number, number][] = [], taken = new Set<number>()
@@ -273,32 +337,65 @@ export class LitRenderer {
         if (qx * qx + qy * qy <= rr * rr && onBody(x, y)) { cells.push([x, y]); taken.add(key(x, y)) }
       }
       if (!cells.length) continue
-      const inside = (x: number, y: number) => taken.has(key(x, y))
-      const top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
-      const left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
-      const tall = low - top + 1, wide = right - left + 1
-      for (const [x, y] of cells) art.set(x, y, skin.eye)
-      if (tall >= 6 && wide >= 4) {
-        const glow = Math.max(1, Math.round(tall * .24))
-        for (const [x, y] of cells) if (y < low && y >= low - glow && inside(x - 1, y) && inside(x + 1, y)) art.set(x, y, skin.iris)
+      let top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
+      let left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
+      let tall = low - top + 1, wide = right - left + 1
+      // Trim the four bounding corners if rasterization produced a harsh solid rectangle on a pill eye.
+      if (wide >= 3 && tall >= 4 && cells.length === wide * tall) {
+        const corners = new Set([key(left, top), key(right, top), key(left, low), key(right, low)])
+        for (let i = cells.length - 1; i >= 0; i--) {
+          const k = key(cells[i]![0], cells[i]![1])
+          if (corners.has(k)) { taken.delete(k); cells.splice(i, 1) }
+        }
+        top = Math.min(...cells.map(p => p[1])); low = Math.max(...cells.map(p => p[1]))
+        left = Math.min(...cells.map(p => p[0])); right = Math.max(...cells.map(p => p[0]))
+        tall = low - top + 1; wide = right - left + 1
       }
-      if (tall < 5 || wide < 3) continue
+      if (low > maxEyeLow) maxEyeLow = low
+      const inside = (x: number, y: number) => taken.has(key(x, y))
+      for (const [x, y] of cells) art.set(x, y, skin.eye)
+      if (tall >= 4 && wide >= 3) {
+        const glow = Math.max(1, Math.round(tall * .24))
+        for (const [x, y] of cells) {
+          if (y < low && y >= low - glow && inside(x - 1, y) && inside(x + 1, y)) art.set(x, y, skin.iris)
+        }
+        // Compact eyes (wide === 3, tall === 4..5): give the inner bottom center pixel a soft iris lift.
+        if (wide === 3 && tall <= 5 && inside(left + 1, low - 1)) {
+          art.set(left + 1, low - 1, skin.iris)
+        }
+      }
+      if (tall < 3 || wide < 2) continue
       // The main glint faces the key light, so it stays upper left whichever way Sema looks.
       const size = tall >= 7 && wide >= 5 ? 2 : 1
-      const row = cells.filter(p => p[1] === top + 1).map(p => p[0])
-      const gx = (row.length ? Math.min(...row) : left) + (wide >= 4 ? 1 : 0)
-      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (inside(gx + i, top + 1 + j)) art.set(gx + i, top + 1 + j, skin.glint)
-      const foot = cells.filter(p => p[1] === low - 2).map(p => p[0])
-      if (size > 1 && foot.length) art.set(Math.max(...foot) - 1, low - 2, skin.glint)
+      const glintY = tall >= 4 ? top + 1 : top
+      const row = cells.filter(p => p[1] === glintY).map(p => p[0])
+      let gx = (row.length ? Math.min(...row) : left) + (wide >= 4 && row.length >= 4 ? 1 : 0)
+      if (!inside(gx, glintY) && row.length) gx = Math.min(...row)
+      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+        if (inside(gx + i, glintY + j)) art.set(gx + i, glintY + j, skin.glint)
+      }
+      const footY = tall >= 6 ? low - 2 : low - 1
+      const foot = cells.filter(p => p[1] === footY).map(p => p[0])
+      if (tall >= 5 && wide >= 4 && foot.length >= 2) {
+        const fx = Math.max(...foot) - (foot.length >= 4 ? 1 : 0)
+        if (inside(fx, footY) && (fx !== gx || footY !== glintY)) art.set(fx, footY, skin.glint)
+      }
     }
+    return maxEyeLow
   }
 
   private drawMouth(art: Art, b: ReturnType<typeof headBasis>, off: Pt, radius: (x: number, y: number) => number,
-    toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin) {
+    unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin, eyeLow: number) {
     const m = this.face
     const w = clamp(m.width.x, .04, .5), open = Math.max(0, m.open.x)
     // One size for the whole mouth, so an uneven silhouette never warps the smile.
     const R = radius(b.f[0] * .93 + b.down[0] * .366, b.f[1] * .93 + b.down[1] * .366)
+    // Preserve gentle smiles and frowns on chunkier grids so they curve by at least one art pixel instead of flattening.
+    let effCurve = m.curve.x
+    if (open < .05 && Math.abs(effCurve) >= .035 && R > 1) {
+      const minRad = (unit * 1.25) / R
+      if (Math.abs(effCurve) < minRad) effCurve = Math.sign(effCurve) * minRad
+    }
     /** Wraps a mouth point around the head, then through the live squash and stretch. */
     const wrap = (u: number, t: number) => {
       const x = u + m.dragX.x, y = m.drop.x + t + m.dragY.x
@@ -311,16 +408,40 @@ export class LitRenderer {
     const upper: ReturnType<typeof wrap>[] = [], lower: typeof upper = [], mid: typeof upper = []
     for (let i = 0; i <= N; i++) {
       const t = i / N * 2 - 1, dome = 1 - t * t
-      const line = m.curve.x * (dome - .5) + m.skew.x * t
-      const fat = open * Math.sqrt(Math.max(0, dome)), lift = m.curve.x > .03 ? .1 : .5
+      const line = effCurve * (dome - .5) + m.skew.x * t
+      const fat = open * Math.sqrt(Math.max(0, dome)), lift = effCurve > .03 ? .1 : .5
       upper.push(wrap(w * t, line - fat * lift))
       lower.push(wrap(w * t, line + fat * (1 - lift)))
       mid.push(wrap(w * t, line))
     }
     if (mid[N / 2]!.z < .12) return
+    const minMouthY = Number.isFinite(eyeLow) ? eyeLow + 2 : -Infinity
     const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
     if (gap < 2.2) {
-      for (const [x, y] of pixelLine(mid.filter(p => p.z > .08))) if (onBody(x, y)) art.set(x, y, skin.mouth)
+      const pts = mid.filter(p => p.z > .08)
+      if (!pts.length) return
+      // For gentle closed smiles/frowns on chunky grids, draw a clean symmetric pixel arc so it never stair-steps into a lopsided notch.
+      const spanPx = Math.hypot(pts.at(-1)!.x - pts[0]!.x, pts.at(-1)!.y - pts[0]!.y)
+      if (Math.abs(effCurve) >= .035 && Math.abs(m.skew.x) < .018 && spanPx <= 6.5) {
+        const centerPt = mid[N / 2]!
+        const baseW = Math.max(4, Math.min(6, Math.round(spanPx) + 1))
+        const xStart = Math.round(centerPt.x - baseW / 2)
+        const baseY = Math.max(minMouthY, Math.round(centerPt.y))
+        const liftDir = effCurve > 0 ? -1 : 1
+        const cornerY = baseY + liftDir
+        const safeShift = Math.max(0, minMouthY - Math.min(baseY, cornerY))
+        const rowMid = baseY + safeShift
+        const rowEnd = cornerY + safeShift
+        for (let i = 0; i < baseW; i++) {
+          const x = xStart + i
+          const y = i === 0 || i === baseW - 1 ? rowEnd : rowMid
+          if (onBody(x, y)) art.set(x, y, skin.mouth)
+        }
+        return
+      }
+      const lineCells = pixelLine(pts)
+      const shiftY = lineCells.length ? Math.max(0, minMouthY - Math.min(...lineCells.map(p => p[1]))) : 0
+      for (const [x, y] of lineCells) if (onBody(x, y + shiftY)) art.set(x, y + shiftY, skin.mouth)
       return
     }
     const ring = [...upper, ...lower.reverse()]
@@ -335,7 +456,7 @@ export class LitRenderer {
     const xs = ring.map(p => p.x), ys = ring.map(p => p.y)
     const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys))
     const cells = new Map<number, [number, number]>()
-    const add = (x: number, y: number) => { if (onBody(x, y)) cells.set(y * art.w + x, [x, y]) }
+    const add = (x: number, y: number) => { if (y >= minMouthY && onBody(x, y)) cells.set(y * art.w + x, [x, y]) }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hit(x + .5, y + .5)) add(x, y)
     const has = (x: number, y: number) => cells.has(y * art.w + x)
     const tx = (x0 + x1) / 2, deepest = Math.max(...ys)
@@ -347,17 +468,74 @@ export class LitRenderer {
     }
   }
 
-  private drawGround(r: RigFrame, v: View, dark: boolean) {
-    const art = new Art(72, 11)
-    const low = Math.max(...this.balls.map(b => b.y + b.r))
-    const lift = clamp((272 - low - r.headY) / 120)
+  private drawGround(r: RigFrame, v: View, M: Deform, dark: boolean) {
     const unit = v.px / v.scale
-    const rx = (78 - lift * 30) * clamp(r.tail.alpha + .3 * r.f.bodyAlpha) / unit, ry = Math.max(1, (11 - lift * 4) / unit)
-    for (let y = 0; y < 11; y++) for (let x = 0; x < 72; x++) {
-      const q = ((x + .5 - 36) / Math.max(1, rx)) ** 2 + ((y + .5 - 5.5) / ry) ** 2
-      if (q < 1) art.set(x, y, dark ? (q < .42 ? '#161a2a' : '#1e2335') : (q < .42 ? '#c6bfd8' : '#dad4e4'))
+    const scaleX = Math.hypot(M.a, M.c)
+    const scaleY = Math.hypot(M.b, M.d)
+    const hasTail = r.tail.alpha > .05 && this.balls.length > 0
+    const hb = this.headBounds
+    const headCx = (hb.minX + hb.maxX) * .5
+    const headHalfW = Math.max(20, (hb.maxX - hb.minX) * .5)
+
+    let tailMinX = Infinity, tailMaxX = -Infinity, tailBottomY = -Infinity
+    if (hasTail) {
+      for (const b of this.balls) {
+        const p = apply(M, b.x, b.y)
+        const bx = r.headX + p.x
+        const by = r.headY + p.y
+        const brx = b.r * scaleX
+        const bry = b.r * scaleY
+        if (bx - brx < tailMinX) tailMinX = bx - brx
+        if (bx + brx > tailMaxX) tailMaxX = bx + brx
+        if (by + bry > tailBottomY) tailBottomY = by + bry
+      }
     }
-    this.lean.step(r.headX, r.dt)
-    this.ground.show(art, 36, 5.5, v.ox + (this.lean.x + 8) * v.scale, v.oy + 290 * v.scale, v)
+
+    const tailCx = hasTail ? (tailMinX + tailMaxX) * .5 : headCx
+    const shadowX = hasTail ? headCx * .45 + tailCx * .55 : headCx
+
+    const combinedSpan = hasTail
+      ? Math.max(hb.maxX, tailMaxX) - Math.min(hb.minX, tailMinX)
+      : hb.maxX - hb.minX
+    const footprintHalfW = Math.max(headHalfW * .76, combinedSpan * .4)
+    const vis = clamp(r.tail.alpha + .35 * r.f.bodyAlpha)
+
+    const lowY = hasTail ? Math.max(hb.bottomY, tailBottomY) : hb.bottomY
+    const restGroundY = hasTail ? 300 : 120
+    const ryEstimate = clamp(12.8 * vis / unit, 1.38, 1.58)
+    // Account for the 1-art-px outline below lowY plus 1.5 art px above shadow center.
+    const contactGap = Math.max(18, (Math.floor(ryEstimate) + 2.0) * unit)
+    const baseShadowY = lowY + contactGap
+    let shadowY = baseShadowY
+    let lift = 0
+    if (baseShadowY < restGroundY) {
+      const gapAbove = restGroundY - baseShadowY
+      lift = clamp(gapAbove / 110)
+      shadowY = baseShadowY + Math.min(gapAbove * .2, 12)
+    }
+
+    const rx = Math.max(3, footprintHalfW * (1 - lift * .24) * vis / unit)
+    const ry = clamp((12.8 - lift * 2.8) * vis / unit, 1.38, 1.58)
+
+    // Odd height puts the middle row on dy = 0 so the rows above and below taper cleanly into a soft pixel oval.
+    const halfW = Math.max(6, Math.ceil(rx) + 2)
+    const halfH = Math.max(2, Math.ceil(ry) + 1)
+    const W = halfW * 2
+    const H = halfH * 2 + 1
+    const cy = halfH + .5
+    const art = new Art(W, H)
+    const innerColor = dark ? '#0000004d' : '#1c1a2e26'
+    const outerColor = dark ? '#00000024' : '#1c1a2e12'
+    const innerRx = Math.max(1.5, rx * .7)
+    const innerRy = Math.min(.92, ry * .58)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = x + .5 - halfW
+      const dy = y + .5 - cy
+      const qOuter = (dx / rx) ** 2 + (dy / ry) ** 2
+      if (qOuter >= 1) continue
+      const qInner = (dx / innerRx) ** 2 + (dy / innerRy) ** 2
+      art.set(x, y, qInner < 1 ? innerColor : outerColor)
+    }
+    this.ground.show(art, halfW, cy, v.ox + shadowX * v.scale, v.oy + shadowY * v.scale, v)
   }
 }

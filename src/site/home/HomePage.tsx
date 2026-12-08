@@ -67,6 +67,7 @@ export interface HomePageProps {
   onOpenLesson?: (courseId: string, lessonId: string) => Promise<void> | void
   fixture?: HomeStateFixture
   samplesOverride?: boolean
+  showSema?: boolean
 }
 
 const DEFAULT_LOAD_TIMEOUT_MS = 8000
@@ -93,6 +94,7 @@ export function HomePage({
   onOpenLesson,
   fixture,
   samplesOverride,
+  showSema = true,
 }: HomePageProps) {
   const { courses: siteCourses, available: availableCourses, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
@@ -475,9 +477,11 @@ export function HomePage({
       {/* Welcome back island (calm header without duplicate nav or search buttons) */}
       <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
         <div className="sx-home-welcome-identity">
-          <div className="sx-home-welcome-sema-wrap">
-            <HomeSema lookingAtStateButton={lookingAtStateButton} size={56} />
-          </div>
+          {showSema && (
+            <div className="sx-home-welcome-sema-wrap">
+              <HomeSema lookingAtStateButton={lookingAtStateButton} size={120} />
+            </div>
+          )}
           <div className="sx-home-welcome-titles">
             <h1 className="sx-home-welcome-title" title={greetingText}>
               {greetingText}
