@@ -21,6 +21,7 @@ import { downloadSyntaxBackup } from '../search/searchData'
 import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
+import { computeStreakStats } from '../courses/streak'
 import './profile.css'
 
 export interface ProfilePageProps {
@@ -28,56 +29,6 @@ export interface ProfilePageProps {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
   samplesOverride?: boolean
-}
-
-const DAY_MS = 86_400_000
-
-function computeStreakStats(
-  records: readonly LessonFinishRecord[],
-  todayKey: string,
-): { currentStreak: number; bestStreak: number } {
-  const valid = filterActivityRecordsUpToToday(records, todayKey)
-  if (valid.length === 0) return { currentStreak: 0, bestStreak: 0 }
-
-  const dayUtcs = Array.from(
-    new Set(
-      valid
-        .map(rec => parseLocalDayKey(rec.localDay)?.utcMs)
-        .filter((ms): ms is number => typeof ms === 'number'),
-    ),
-  ).sort((a, b) => a - b)
-
-  if (dayUtcs.length === 0) return { currentStreak: 0, bestStreak: 0 }
-
-  let bestStreak = 0
-  let run = 0
-  let prev: number | null = null
-  for (const ms of dayUtcs) {
-    if (prev !== null && ms - prev === DAY_MS) {
-      run += 1
-    } else {
-      run = 1
-    }
-    if (run > bestStreak) bestStreak = run
-    prev = ms
-  }
-
-  const todayUtc = parseLocalDayKey(todayKey)?.utcMs
-  const daySet = new Set(dayUtcs)
-  let currentStreak = 0
-  if (todayUtc !== undefined) {
-    let cursor = daySet.has(todayUtc)
-      ? todayUtc
-      : daySet.has(todayUtc - DAY_MS)
-        ? todayUtc - DAY_MS
-        : null
-    while (cursor !== null && daySet.has(cursor)) {
-      currentStreak += 1
-      cursor -= DAY_MS
-    }
-  }
-
-  return { currentStreak, bestStreak }
 }
 
 export function ProfilePage({
