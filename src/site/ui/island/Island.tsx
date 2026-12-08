@@ -106,6 +106,10 @@ export interface NotchedIslandProps extends HTMLAttributes<HTMLElement> {
   notchOffset?: number
   /** Vertical over horizontal notch radius (default 1). Below 1 the notch is an ellipse that hugs a tilted orbit. */
   notchSquash?: number
+  /** Optional vertical offset (px past the edge) for the notch centre, e.g. half the gap to the tabs that share one hole. */
+  notchOffsetY?: number
+  /** Which edge carries the notch (default "top"). "bottom" flips the outline so the cutout opens downward. */
+  notchEdge?: 'top' | 'bottom'
   /** Content rendered inside the circular notch, centred on the top edge. */
   notch?: ReactNode
   /** Applies hover stroke colour change when the whole tab is interactive. */
@@ -124,6 +128,8 @@ export function NotchedIsland({
   notchCenter,
   notchOffset = 0,
   notchSquash = 1,
+  notchOffsetY = 0,
+  notchEdge = 'top',
   notch,
   interactive = false,
   className,
@@ -164,13 +170,15 @@ export function NotchedIsland({
         notchCenter,
         notchOffset,
         notchSquash,
+        notchOffsetY,
       }),
-    [size.width, size.height, notchSize, notchGap, notchAlign, notchCenter, notchOffset, notchSquash],
+    [size.width, size.height, notchSize, notchGap, notchAlign, notchCenter, notchOffset, notchSquash, notchOffsetY],
   )
 
   const Tag = as
   const squash = Number.isFinite(notchSquash) && notchSquash > 0 ? notchSquash : 1
-  const notchDepth = (notchSize / 2 + notchGap) * squash
+  const offsetY = Number.isFinite(notchOffsetY) && notchOffsetY > 0 ? notchOffsetY : 0
+  const notchDepth = Math.max(0, (notchSize / 2 + notchGap - offsetY) * squash)
   const cxCss =
     geometry.cx > 0
       ? `${geometry.cx}px`
@@ -203,6 +211,7 @@ export function NotchedIsland({
         data-notch-align={notchAlign}
         data-notch-size={notchSize}
         data-notch-gap={notchGap}
+        data-notch-edge={notchEdge}
         {...rest}
       >
         {geometry.path && (
@@ -216,6 +225,7 @@ export function NotchedIsland({
             <path
               className="sx-notched-island-path"
               d={geometry.path}
+              transform={notchEdge === 'bottom' ? `matrix(1 0 0 -1 0 ${size.height})` : undefined}
               vectorEffect="non-scaling-stroke"
             />
           </svg>

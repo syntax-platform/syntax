@@ -141,6 +141,20 @@
   padding-top: 0;
 }
 
+/* A notch on the bottom edge: the outline is flipped, the content sits at
+   the top and the tab keeps room below it for the cutout. */
+.sx-notched-island[data-notch-edge='bottom'] {
+  margin-top: 0;
+}
+
+.sx-notched-island[data-notch-edge='bottom'] .sx-notched-island-body {
+  padding-top: 0;
+}
+
+.sx-notched-island[data-notch-edge='bottom'] .sx-notched-island-notch {
+  top: 100%;
+}
+
 /* Stack spacing helper for vertical columns of Thick tabs */
 .sx-island-stack {
   display: flex;

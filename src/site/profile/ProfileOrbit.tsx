@@ -20,7 +20,7 @@ import {
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
-import { projectOrbitPoint, RING_PERIODS_SEC, RING_RATIO, ringPose, TAU } from './orbitGeometry'
+import { projectRingPoint, ringBasis, RING_PERIODS_SEC, RING_RATIO, TAU } from './orbitGeometry'
 
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
@@ -129,20 +129,46 @@ function resolveRingColor(host: Element | null): RingInk {
 }
 
 /**
- * Ring alphas: every ring uses the same weight, the front half clearly
- * visible and the back half dim.
+ * Ring alphas, independent of the faint tab line alpha so the rings read as
+ * lines, not hairlines: the front half is clearly visible, the back half dim.
  */
 const RING_ALPHA = {
-  light: { back: 0.14, front: 0.34 },
-  dark: { back: 0.16, front: 0.4 },
+  light: { back: 0.13, front: 0.3, outerFront: 0.36 },
+  dark: { back: 0.15, front: 0.34, outerFront: 0.42 },
 } as const
 
+interface RingBuffer {
+  image: ImageData
+  pixels: Uint32Array
+}
+
+const ringBuffers = new WeakMap<HTMLCanvasElement, RingBuffer>()
+
+/** A cleared pixel buffer for the canvas, reused across frames. */
+function ringBuffer(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, size: number): RingBuffer {
+  if (canvas.width !== size || canvas.height !== size) {
+    canvas.width = size
+    canvas.height = size
+  }
+  let buf = ringBuffers.get(canvas)
+  if (!buf || buf.image.width !== size || buf.image.height !== size) {
+    const image = ctx.createImageData(size, size)
+    buf = { image, pixels: new Uint32Array(image.data.buffer) }
+    ringBuffers.set(canvas, buf)
+  } else {
+    buf.pixels.fill(0)
+  }
+  return buf
+}
+
+/** Packs straight-alpha RGBA into one little-endian ImageData word. */
+function packRgba(r: number, g: number, b: number, a: number): number {
+  return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0
+}
+
 /**
- * Draw the back (z < 0) and front (z >= 0) halves of the three pixel-art
- * orbit rings onto two small canvases scaled by whole art pixels. Each ring
- * takes its own 3D pose for this moment (it wobbles and precesses), every
- * ring is one art pixel thick, and each pixel is painted once so the
- * semi-transparent line never doubles up into thicker, darker spots.
+ * Draw the back (z < 0) and front (z >= 0) halves of the three 3D tilted
+ * pixel-art orbit rings onto two small canvases scaled by whole art pixels.
  */
 function drawPixelRings(
   backCanvas: HTMLCanvasElement | null,
@@ -158,65 +184,92 @@ function drawPixelRings(
 
   const artPx = 2
   const pad = 16
-  const cssSize = ringsSize + pad * 2
-  const gridSize = Math.ceil(cssSize / artPx)
-
-  if (backCanvas.width !== gridSize || backCanvas.height !== gridSize) {
-    backCanvas.width = gridSize
-    backCanvas.height = gridSize
-  }
-  if (frontCanvas.width !== gridSize || frontCanvas.height !== gridSize) {
-    frontCanvas.width = gridSize
-    frontCanvas.height = gridSize
-  }
-
-  backCtx.clearRect(0, 0, gridSize, gridSize)
-  frontCtx.clearRect(0, 0, gridSize, gridSize)
+  const gridSize = Math.ceil((ringsSize + pad * 2) / artPx)
+  // Pixels are written straight into reused buffers and put once per canvas:
+  // the rings repaint every frame while their planes turn, and per-pixel
+  // fillStyle changes were too slow on a throttled phone.
+  const back = ringBuffer(backCanvas, backCtx, gridSize)
+  const front = ringBuffer(frontCanvas, frontCtx, gridSize)
 
   const [r, g, b] = ink.rgb
   const alpha = ink.dark ? RING_ALPHA.dark : RING_ALPHA.light
-  backCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.back})`
-  frontCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.front})`
+  const backColor = packRgba(r, g, b, alpha.back)
+  const frontColor = packRgba(r, g, b, alpha.front)
+  const outerFrontColor = packRgba(r, g, b, alpha.outerFront)
 
   const cx = gridSize / 2
   const cy = gridSize / 2
-  // One cell per art pixel: 0 empty, 1 back, 2 front (front wins where halves cross).
-  const cells = new Uint8Array(gridSize * gridSize)
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
     const radiusArt = ((ringsSize * RING_RATIO[ringIdx]!) / 2) / artPx
-    const pose = ringPose(ringIdx, phaseSec)
-    // Dense enough that consecutive samples never skip a pixel.
-    const steps = Math.max(180, Math.ceil(radiusArt * TAU * 3))
-    let prevKey = -1
+    const { u, v } = ringBasis(ringIdx as 0 | 1 | 2, phaseSec)
+    const ux = u[0], uy = u[1], uz = u[2]
+    const vx = v[0], vy = v[1], vz = v[2]
+    const period = RING_PERIODS_SEC[ringIdx]!
+    const spin = (phaseSec / period) * TAU
+    const steps = Math.max(96, Math.round(radiusArt * TAU * 1.6))
+
     for (let i = 0; i < steps; i += 1) {
-      const pt = projectOrbitPoint(radiusArt, (i / steps) * TAU, pose)
-      const px = Math.round(cx + pt.x)
-      const py = Math.round(cy + pt.y)
+      const th = (i / steps) * TAU
+      // The middle ring is dashed and its dashes travel with its planets.
+      if (ringIdx === 1) {
+        const dashPhase = (((th - spin) / TAU) * 28) % 1
+        const normDash = dashPhase < 0 ? dashPhase + 1 : dashPhase
+        if (normDash > 0.54) continue
+      } else if (ringIdx === 0) {
+        // Small gaps on the inner ring so its travel reads too.
+        const tickPhase = (((th - spin) / TAU) * 16) % 1
+        const normTick = tickPhase < 0 ? tickPhase + 1 : tickPhase
+        if (normTick > 0.86) continue
+      }
+
+      // Inlined projection (same maths as projectRingPoint) so a frame
+      // allocates nothing: thousands of points a frame otherwise feed the
+      // garbage collector, which showed up as long tasks.
+      const ct = Math.cos(th)
+      const st = Math.sin(th)
+      const ptx = radiusArt * (ct * ux + st * vx)
+      const pty = radiusArt * (ct * uy + st * vy)
+      const behind = ct * uz + st * vz < 0
+      const px = Math.round(cx + ptx)
+      const py = Math.round(cy + pty)
       if (px < 0 || py < 0 || px >= gridSize || py >= gridSize) continue
-      const key = py * gridSize + px
-      if (key === prevKey) continue
-      prevKey = key
-      const v = pt.behind ? 1 : 2
-      if (v > cells[key]!) cells[key] = v
+
+      const target = behind ? back.pixels : front.pixels
+      const isOuterFront = !behind && ringIdx === 2
+      const color = behind ? backColor : isOuterFront ? outerFrontColor : frontColor
+      target[py * gridSize + px] = color
+      if (isOuterFront) {
+        // The outer ring is two art pixels thick at the front: a second pixel
+        // one art pixel inward along the projected normal (the tangent is
+        // the derivative of the projection).
+        const tx = radiusArt * (-st * ux + ct * vx)
+        const ty = radiusArt * (-st * uy + ct * vy)
+        const len = Math.hypot(tx, ty) || 1
+        let nx = -ty / len
+        let ny = tx / len
+        if (nx * ptx + ny * pty > 0) {
+          nx = -nx
+          ny = -ny
+        }
+        const ix = Math.round(cx + ptx + nx)
+        const iy = Math.round(cy + pty + ny)
+        if ((ix !== px || iy !== py) && ix >= 0 && iy >= 0 && ix < gridSize && iy < gridSize) {
+          target[iy * gridSize + ix] = color
+        }
+      }
     }
   }
 
-  for (let key = 0; key < cells.length; key += 1) {
-    const v = cells[key]!
-    if (v === 0) continue
-    const x = key % gridSize
-    const y = (key - x) / gridSize
-    ;(v === 2 ? frontCtx : backCtx).fillRect(x, y, 1, 1)
-  }
+  backCtx.putImageData(back.image, 0, 0)
+  frontCtx.putImageData(front.image, 0, 0)
 }
 
 export interface ProfileOrbitStageProps {
   /** Outer ring diameter in px. */
   ringsSize: number
-  /** Stage box (rings plus planets riding them), from orbitLayout. */
-  stageWidth: number
-  stageHeight: number
+  /** Square stage box (rings plus planets riding them), from orbitLayout. */
+  stageSize: number
   avatarSize: number
   avatar: ReactNode
   categories: readonly StudiedCategoryPlanet[]
@@ -238,8 +291,7 @@ export interface ProfileOrbitStageProps {
  */
 export function ProfileOrbitStage({
   ringsSize,
-  stageWidth,
-  stageHeight,
+  stageSize,
   avatarSize,
   avatar,
   categories,
@@ -283,6 +335,7 @@ export function ProfileOrbitStage({
   const updatePlanetTransforms = (elapsedSec: number) => {
     const nodes = planetNodeMapRef.current
     const activeSet = highlightedRef.current
+    const bases = [ringBasis(0, elapsedSec), ringBasis(1, elapsedSec), ringBasis(2, elapsedSec)] as const
     for (let i = 0; i < placed.length; i += 1) {
       const planet = placed[i]!
       const el = nodes.get(planet.categoryId)
@@ -290,12 +343,16 @@ export function ProfileOrbitStage({
       const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
       const period = RING_PERIODS_SEC[planet.ringIndex]!
       const theta = planet.angleRad + (elapsedSec / period) * TAU
-      const pt = projectOrbitPoint(radius, theta, ringPose(planet.ringIndex, elapsedSec))
+      const pt = projectRingPoint(bases[planet.ringIndex], radius, theta)
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
 
       el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pt.depthScale.toFixed(3)})`
-      el.style.zIndex = isHighlighted ? '6' : pt.behind ? '2' : '5'
-      el.dataset.depth = pt.behind ? 'back' : 'front'
+      // Only touch z-index and the depth attribute when they change: writing
+      // them every frame forces a style recalc of the whole orbit.
+      const z = isHighlighted ? '6' : pt.behind ? '2' : '5'
+      if (el.style.zIndex !== z) el.style.zIndex = z
+      const depth = pt.behind ? 'back' : 'front'
+      if (el.dataset.depth !== depth) el.dataset.depth = depth
     }
   }
 
@@ -307,8 +364,9 @@ export function ProfileOrbitStage({
     const shouldAnimate = !paused && !reducedMotion && pageVisible
     if (!shouldAnimate) return
 
-    // Rings and planets move together every frame: the rings turn in 3D and
-    // the planets ride them, so neither may lag the other.
+    // The ring planes turn, so the rings repaint on the same frame as the
+    // planets (a few thousand art pixels, well under a millisecond); a
+    // slower ring clock would let planets drift off their rings.
     return subscribePlanetClock((_phaseSec, dtSec) => {
       orbitElapsedRef.current += dtSec
       updatePlanetTransforms(orbitElapsedRef.current)
@@ -331,7 +389,7 @@ export function ProfileOrbitStage({
       className="sx-orbit-stage"
       data-testid="profile-orbit-stage"
       data-paused={paused ? 'true' : undefined}
-      style={{ width: stageWidth, height: stageHeight }}
+      style={{ width: stageSize, height: stageSize }}
     >
       <div
         className="sx-orbit-rings-layer"
@@ -374,10 +432,10 @@ export function ProfileOrbitStage({
             const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
 
             const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
-            const initialPt = projectOrbitPoint(
+            const initialPt = projectRingPoint(
+              ringBasis(planet.ringIndex, orbitElapsedRef.current),
               radius,
               planet.angleRad + (orbitElapsedRef.current / RING_PERIODS_SEC[planet.ringIndex]!) * TAU,
-              ringPose(planet.ringIndex, orbitElapsedRef.current),
             )
 
             return (
