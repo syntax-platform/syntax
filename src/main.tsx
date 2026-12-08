@@ -11,12 +11,13 @@ import { initPartsBootGuard } from './site/slots/registry'
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
 
-// Load the primary font face now, while React builds the first screen. The
-// file itself is preloaded by index.html (see vite.config.ts), but the face
+// Load the primary font face now, while React builds the first screen. A face
 // only starts loading when text first needs it, so without this Home's first
 // layout runs in fallback fonts (loading system font files from disk) and is
-// laid out a second time when the face arrives. Retries briefly in case the
-// stylesheet with the @font-face rule has not been applied yet.
+// laid out a second time when the face arrives. (A <link rel=preload> in
+// index.html would start even earlier but holds back the boot screen's first
+// paint.) Retries briefly in case the stylesheet with the @font-face rule has
+// not been applied yet.
 function warmPrimaryFont(attempt = 0): void {
   if (typeof document === 'undefined' || !document.fonts?.load) return
   document.fonts
