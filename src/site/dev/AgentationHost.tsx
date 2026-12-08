@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import type { SyntaxChannel } from '../channel'
+import { whenCalm } from '../whenCalm'
 import { LogViewer } from './LogViewer'
 
 const LazyAgentationOverlay = lazy(() => import('./AgentationOverlay'))
@@ -42,13 +43,21 @@ export function AgentationHost({ channel }: AgentationHostProps) {
     return () => mq.removeEventListener('change', sync)
   }, [])
 
+  // The overlay's mount and its scroll handler cost a lot on a busy page, so
+  // it starts at the first calm moment after load, not during it.
+  const [overlayReady, setOverlayReady] = useState(false)
+  useEffect(() => {
+    if (!shouldLoadAgentation(channel)) return
+    return whenCalm(() => setOverlayReady(true))
+  }, [channel])
+
   if (!shouldLoadAgentation(channel)) {
     return null
   }
 
   return (
     <div data-testid="agentation-host" data-channel={channel}>
-      {isDesktop && (
+      {isDesktop && overlayReady && (
         <AgentationErrorBoundary>
           <Suspense fallback={null}>
             <LazyAgentationOverlay channel={channel} />

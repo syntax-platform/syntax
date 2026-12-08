@@ -1,6 +1,7 @@
 import { createElement, Fragment, useEffect, useState, type ComponentType } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
 import { logError } from './log'
+import { whenCalm } from './whenCalm'
 
 /**
  * A page that lives in its own chunk. Once its chunk has loaded it renders
@@ -149,10 +150,7 @@ export function preloadWhenIdle(
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
     for (const page of pages) void page.preload()
   }
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(run, { timeout: 2500 })
-    return () => window.cancelIdleCallback(id)
-  }
-  const id = window.setTimeout(run, 1200)
-  return () => window.clearTimeout(id)
+  // Evaluating a chunk is one task that cannot be split: wait for a calm
+  // moment so it does not interrupt the first scroll.
+  return whenCalm(run)
 }
