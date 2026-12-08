@@ -949,3 +949,13 @@ Returning to Home from Profile on desktop stalled about 200 ms at 4x CPU slowdow
 With the option kept, SP2's other changes (a cache of tab pill positions, a memoized Profile hero, a hoisted constant) measured no gain on Dev or Stable, six runs each: Stable `next` 85 to 104 ms, Stable SP2 89 to 119 ms. They are not merged (about 400 changed lines with no measured gain). The remaining Stable cost is Sema resuming and drawing on Home; SP3 takes that on.
 
 Rejected: dropping per-page feedback for a Dev-only speed gain; merging changes whose gain is not measurable.
+
+## N45. Speed never removes motion the owner can see (2026-12-08)
+
+The owner, 2026-12-08: the site is "overoptimised"; the rainbow "Dev" mark is broken unless hovered; swapping pages "should be fast and smooth" with a good animation. Two earlier speed changes had taken motion away. #130 played the rainbow flow only on hover, because its repaint spread over the sticky header. U6 (#159) played the page entrance only on the first visit to a tab, and as a faint fade.
+
+Now the rainbow always flows, inside its own small layer so only the word is repainted (scrolling at 4x CPU slowdown measured the same before and after: 1 frame over 20 ms in 3 seconds). Every tab switch plays a 200 ms fade and a 14 px slide from the side of the tab it replaces, with opacity and transform only, and the transform is dropped when it ends. The switch's longest task rose about 15 ms at 4x CPU slowdown, a cost the owner's request outweighs. #166 (Sema's idle cache, reverted) was the third case of the same mistake.
+
+Rule from here: a speed change that stops, shortens or removes visible motion needs the owner's yes first. Speed work keeps every pixel and every animation, and proves it on a real screen.
+
+Rejected: keeping hover-only motion; an entrance only on first visits.

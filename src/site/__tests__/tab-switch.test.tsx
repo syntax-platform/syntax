@@ -80,20 +80,23 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     expect(libraryPane.hidden).toBe(false)
     expect(libraryPane.hasAttribute('inert')).toBe(false)
     expect(libraryPane.className).toContain('sx-page-enter')
+    expect(libraryPane.style.getPropertyValue('--sx-page-dx')).toBe('14px')
 
-    // Switch Library -> Home: same DOM instance (no remount, no re-entrance!)
+    // Switch Library -> Home: same DOM instance (no remount), entrance from the left
     fireEvent.click(within(dock).getByRole('link', { name: 'Home' }))
     expect(homePane.hidden).toBe(false)
     expect(homePane.hasAttribute('inert')).toBe(false)
-    expect(homePane.className).not.toContain('sx-page-enter')
+    expect(homePane.className).toContain('sx-page-enter')
+    expect(homePane.style.getPropertyValue('--sx-page-dx')).toBe('-14px')
     expect(libraryPane.hidden).toBe(true)
+    expect(libraryPane.className).not.toContain('sx-page-enter')
     expect(libraryPane.hasAttribute('inert')).toBe(true)
     expect(screen.getByTestId('page-home')).toBe(homeNodeBefore)
 
-    // Switch Home -> Library return: no re-entrance on kept-alive tab
+    // Switch Home -> Library return: the kept-alive tab plays the entrance again
     fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
     expect(libraryPane.hidden).toBe(false)
-    expect(libraryPane.className).not.toContain('sx-page-enter')
+    expect(libraryPane.className).toContain('sx-page-enter')
   })
 
   it('remembers and restores scroll position per Dock tab, and resets on active tab re-tap', () => {
@@ -154,7 +157,7 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     expect(libraryPane.hasAttribute('inert')).toBe(true)
     expect(libraryPane.className).not.toContain('sx-page-enter')
 
-    // First visit to the pre-mounted tab runs the entrance once, then return skips it
+    // Every visit to the pre-mounted tab plays the entrance
     const dock = screen.getByTestId('phone-bottom-bar')
     fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
     expect(libraryPane.hidden).toBe(false)
@@ -162,6 +165,6 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
 
     fireEvent.click(within(dock).getByRole('link', { name: 'Home' }))
     fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
-    expect(libraryPane.className).not.toContain('sx-page-enter')
+    expect(libraryPane.className).toContain('sx-page-enter')
   })
 })
