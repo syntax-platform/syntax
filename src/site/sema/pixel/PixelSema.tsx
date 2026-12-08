@@ -124,10 +124,10 @@ function detectDark(): boolean {
 }
 
 /**
- * CSS pixels per art pixel, from the stage height. These are the sizes of the
- * #103 Sema the owner prefers: chunky pixels on small Sema (2 px minimum).
+ * CSS pixels per art pixel, from the stage height: the #103 sizes the owner
+ * prefers (chunky pixels on small Sema, 2 px minimum).
  */
-function chooseArtPixelSize(heightPx: number): number {
+export function chooseArtPixelSize(heightPx: number): number {
   if (heightPx >= 260) return 5
   if (heightPx >= 190) return 4
   if (heightPx >= 135) return 3

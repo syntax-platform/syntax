@@ -19,13 +19,39 @@ export class Art {
   stamp(rows: readonly string[], x: number, y: number, colors: Record<string, string>) {
     rows.forEach((row, j) => [...row].forEach((mark, i) => { const c = colors[mark]; if (c) this.set(Math.round(x) + i, Math.round(y) + j, c) }))
   }
-  put(ctx: CanvasRenderingContext2D) {
-    const image = ctx.createImageData(this.w, this.h)
-    this.cells.forEach((color, i) => {
-      if (!color) return
-      const c = rgba(color), o = i * 4
-      image.data[o] = c[0]; image.data[o + 1] = c[1]; image.data[o + 2] = c[2]; image.data[o + 3] = c[3]
-    })
+  put(ctx: CanvasRenderingContext2D, scale = 1) {
+    const s = Math.max(1, Math.round(scale))
+    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = false
+    const outW = this.w * s
+    const outH = this.h * s
+    const image = ctx.createImageData(outW, outH)
+    const data = image.data
+    if (s === 1) {
+      this.cells.forEach((color, i) => {
+        if (!color) return
+        const c = rgba(color), o = i * 4
+        data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = c[3]
+      })
+    } else {
+      for (let y = 0; y < this.h; y++) {
+        const rowBase = y * this.w
+        const outY0 = y * s
+        for (let x = 0; x < this.w; x++) {
+          const color = this.cells[rowBase + x]
+          if (!color) continue
+          const c = rgba(color)
+          const r = c[0], g = c[1], b = c[2], a = c[3]
+          const outX0 = x * s
+          for (let dy = 0; dy < s; dy++) {
+            let o = ((outY0 + dy) * outW + outX0) * 4
+            for (let dx = 0; dx < s; dx++) {
+              data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = a
+              o += 4
+            }
+          }
+        }
+      }
+    }
     ctx.putImageData(image, 0, 0)
   }
 }
