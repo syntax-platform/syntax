@@ -405,9 +405,10 @@
   transform: scale(0.99);
 }
 
-.sx-home-island-lead:has(.sx-home-lead:focus-visible) {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
+/* The Thick tab itself never highlights: hover and keyboard focus mark only
+   the course (cover outline, title underline), like the course cards. */
+.sx-home-lead:focus-visible .sx-lib-cover {
+  outline-color: var(--sx-accent);
 }
 
 .sx-home-lead {
