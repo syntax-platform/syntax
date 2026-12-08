@@ -13,7 +13,7 @@ import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
-import { Sema } from '../sema/Sema'
+import { Sema, type SemaLookPoint } from '../sema/Sema'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -36,11 +36,45 @@ export interface DesktopBarProps {
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
 
-/** Sema's face inside the round profile button, paused when off screen or hidden. */
+/**
+ * Where the profile button Sema glances next. Each look holds for a beat,
+ * like someone glancing around a room: aside, up, a quick peek the other
+ * way, then back to you. Centre comes up often so Sema keeps meeting your eye.
+ */
+const GLANCES: readonly { x: number; y: number; holdMs: number }[] = [
+  { x: 0, y: 0, holdMs: 2600 },
+  { x: -0.85, y: -0.15, holdMs: 1500 },
+  { x: -0.55, y: -0.7, holdMs: 1100 },
+  { x: 0, y: 0, holdMs: 2200 },
+  { x: 0.9, y: 0.1, holdMs: 1300 },
+  { x: 0.4, y: 0.65, holdMs: 900 },
+  { x: 0, y: 0, holdMs: 2400 },
+  { x: 0.75, y: -0.6, holdMs: 1200 },
+  { x: -0.9, y: 0.2, holdMs: 800 },
+  { x: 0, y: 0, holdMs: 2800 },
+]
+
+function useGlance(paused: boolean): SemaLookPoint {
+  const [index, setIndex] = useState(0)
+  useEffect(() => {
+    if (paused) return
+    const timer = window.setTimeout(
+      () => setIndex(i => (i + 1) % GLANCES.length),
+      GLANCES[index]!.holdMs,
+    )
+    return () => window.clearTimeout(timer)
+  }, [index, paused])
+  const look = paused ? GLANCES[0]! : GLANCES[index]!
+  return { x: look.x, y: look.y }
+}
+
+/** Sema's face inside the round profile button, glancing around, paused when off screen or hidden. */
 function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
   const hostRef = useRef<HTMLSpanElement>(null)
   const pageVisible = usePageVisible()
   const inView = useInView(hostRef)
+  const paused = reducedMotion || !pageVisible || !inView
+  const lookAt = useGlance(paused)
   return (
     <span ref={hostRef} className="sx-profile-sema" aria-hidden="true" data-testid="profile-button-sema">
       <Sema
@@ -49,7 +83,8 @@ function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
         size={38}
         interactive={false}
         followCursor={false}
-        animationPaused={reducedMotion || !pageVisible || !inView}
+        lookAt={lookAt}
+        animationPaused={paused}
         decorative={true}
       />
     </span>

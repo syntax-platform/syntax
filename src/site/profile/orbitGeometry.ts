@@ -33,12 +33,58 @@ export interface OrbitPoint {
   depthScale: number
 }
 
+/**
+ * Orientation of one ring in 3D: tilt from face-on and roll of the major axis.
+ * Each ring wobbles on its own, so the rings visibly turn in 3D, not only
+ * their planets sliding along them.
+ */
+export interface RingPose {
+  tiltRad: number
+  rollRad: number
+}
+
+const DEG = Math.PI / 180
+export const BASE_POSE: RingPose = { tiltRad: ORBIT_TILT_DEG * DEG, rollRad: ROLL_RAD }
+
+/**
+ * Wobble per ring: tilt and roll amplitudes (degrees) and period (seconds).
+ * Tilt and roll run a quarter turn apart, so the ring's axis traces a slow
+ * circle (a precession) instead of rocking on one line. The outer ring moves
+ * least because the notch has to hold it.
+ */
+export const RING_WOBBLE: readonly { tilt: number; roll: number; period: number; phase: number }[] = [
+  { tilt: 14, roll: 18, period: 23, phase: 0 },
+  { tilt: 10, roll: 13, period: 31, phase: 2.1 },
+  { tilt: 6, roll: 8, period: 41, phase: 4.2 },
+]
+
+/** Pose of ring `ringIdx` at time `elapsedSec`. */
+export function ringPose(ringIdx: number, elapsedSec: number): RingPose {
+  const w = RING_WOBBLE[ringIdx] ?? RING_WOBBLE[2]!
+  const a = (elapsedSec / w.period) * TAU + w.phase
+  return {
+    tiltRad: (ORBIT_TILT_DEG + w.tilt * Math.sin(a)) * DEG,
+    rollRad: ROLL_RAD + w.roll * Math.cos(a) * DEG,
+  }
+}
+
+/** Poses spread over one full wobble of the given ring, for layout envelopes. */
+export function ringEnvelopePoses(ringIdx: number, count = 24): RingPose[] {
+  const w = RING_WOBBLE[ringIdx] ?? RING_WOBBLE[2]!
+  const out: RingPose[] = []
+  for (let i = 0; i < count; i += 1) out.push(ringPose(ringIdx, (i / count) * w.period - (w.phase / TAU) * w.period))
+  return out
+}
+
 /** Projects angle theta on a ring of the given radius to screen offsets from the orbit centre. */
-export function projectOrbitPoint(radius: number, theta: number): OrbitPoint {
+export function projectOrbitPoint(radius: number, theta: number, pose: RingPose = BASE_POSE): OrbitPoint {
   const ct = Math.cos(theta)
   const st = Math.sin(theta)
-  const x = radius * (ct * COS_ROLL - st * SIN_ROLL * ORBIT_FLAT_K)
-  const y = radius * (ct * SIN_ROLL + st * COS_ROLL * ORBIT_FLAT_K)
+  const k = Math.cos(pose.tiltRad)
+  const cr = Math.cos(pose.rollRad)
+  const sr = Math.sin(pose.rollRad)
+  const x = radius * (ct * cr - st * sr * k)
+  const y = radius * (ct * sr + st * cr * k)
   const zNorm = st
   return {
     x,
@@ -54,15 +100,32 @@ export const MAX_DEPTH_SCALE = 1.06
 
 /**
  * Half width and half height of the rolled ring ellipse with radius R
- * (the real extents, not the unrolled a and b).
+ * (the real extents, not the unrolled a and b), at one pose.
+ */
+export function ringExtentsAt(radius: number, pose: RingPose): { halfW: number; halfH: number } {
+  const a = radius
+  const b = radius * Math.cos(pose.tiltRad)
+  const c = Math.cos(pose.rollRad)
+  const sn = Math.sin(pose.rollRad)
+  return {
+    halfW: Math.sqrt(a * a * c * c + b * b * sn * sn),
+    halfH: Math.sqrt(a * a * sn * sn + b * b * c * c),
+  }
+}
+
+/**
+ * Largest half width and half height the outer ring reaches over its whole
+ * wobble (the inner rings are smaller and always sit inside it).
  */
 export function ringExtents(radius: number): { halfW: number; halfH: number } {
-  const a = radius
-  const b = radius * ORBIT_FLAT_K
-  return {
-    halfW: Math.sqrt(a * a * COS_ROLL * COS_ROLL + b * b * SIN_ROLL * SIN_ROLL),
-    halfH: Math.sqrt(a * a * SIN_ROLL * SIN_ROLL + b * b * COS_ROLL * COS_ROLL),
+  let halfW = 0
+  let halfH = 0
+  for (const pose of ringEnvelopePoses(2)) {
+    const e = ringExtentsAt(radius, pose)
+    if (e.halfW > halfW) halfW = e.halfW
+    if (e.halfH > halfH) halfH = e.halfH
   }
+  return { halfW, halfH }
 }
 
 /**
@@ -86,13 +149,16 @@ export function minRingToEllipseDistance(
     ey[j] = ry * Math.sin(t)
   }
   let best = Infinity
-  for (let i = 0; i < ringSteps; i += 1) {
-    const p = projectOrbitPoint(radius, (i / ringSteps) * TAU)
-    for (let j = 0; j < ellipseSteps; j += 1) {
-      const dx = p.x - ex[j]!
-      const dy = p.y - ey[j]!
-      const d2 = dx * dx + dy * dy
-      if (d2 < best) best = d2
+  // Check the outer ring at every pose of its wobble, so it never reaches the notch.
+  for (const pose of ringEnvelopePoses(2, 12)) {
+    for (let i = 0; i < ringSteps; i += 1) {
+      const p = projectOrbitPoint(radius, (i / ringSteps) * TAU, pose)
+      for (let j = 0; j < ellipseSteps; j += 1) {
+        const dx = p.x - ex[j]!
+        const dy = p.y - ey[j]!
+        const d2 = dx * dx + dy * dy
+        if (d2 < best) best = d2
+      }
     }
   }
   return Math.sqrt(best)

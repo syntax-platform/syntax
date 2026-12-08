@@ -20,7 +20,7 @@ import {
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
-import { projectOrbitPoint, RING_PERIODS_SEC, RING_RATIO, TAU } from './orbitGeometry'
+import { projectOrbitPoint, RING_PERIODS_SEC, RING_RATIO, ringPose, TAU } from './orbitGeometry'
 
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
@@ -129,17 +129,20 @@ function resolveRingColor(host: Element | null): RingInk {
 }
 
 /**
- * Ring alphas, independent of the faint tab line alpha so the rings read as
- * lines, not hairlines: the front half is clearly visible, the back half dim.
+ * Ring alphas: every ring uses the same weight, the front half clearly
+ * visible and the back half dim.
  */
 const RING_ALPHA = {
-  light: { back: 0.13, front: 0.3, outerFront: 0.36 },
-  dark: { back: 0.15, front: 0.34, outerFront: 0.42 },
+  light: { back: 0.14, front: 0.34 },
+  dark: { back: 0.16, front: 0.4 },
 } as const
 
 /**
- * Draw the back (z < 0) and front (z >= 0) halves of the three 3D tilted
- * pixel-art orbit rings onto two small canvases scaled by whole art pixels.
+ * Draw the back (z < 0) and front (z >= 0) halves of the three pixel-art
+ * orbit rings onto two small canvases scaled by whole art pixels. Each ring
+ * takes its own 3D pose for this moment (it wobbles and precesses), every
+ * ring is one art pixel thick, and each pixel is painted once so the
+ * semi-transparent line never doubles up into thicker, darker spots.
  */
 function drawPixelRings(
   backCanvas: HTMLCanvasElement | null,
@@ -172,63 +175,39 @@ function drawPixelRings(
 
   const [r, g, b] = ink.rgb
   const alpha = ink.dark ? RING_ALPHA.dark : RING_ALPHA.light
-  const backStyle = `rgba(${r}, ${g}, ${b}, ${alpha.back})`
-  const frontStyle = `rgba(${r}, ${g}, ${b}, ${alpha.front})`
-  const outerFrontStyle = `rgba(${r}, ${g}, ${b}, ${alpha.outerFront})`
+  backCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.back})`
+  frontCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.front})`
 
   const cx = gridSize / 2
   const cy = gridSize / 2
+  // One cell per art pixel: 0 empty, 1 back, 2 front (front wins where halves cross).
+  const cells = new Uint8Array(gridSize * gridSize)
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
     const radiusArt = ((ringsSize * RING_RATIO[ringIdx]!) / 2) / artPx
-    const period = RING_PERIODS_SEC[ringIdx]!
-    const spin = (phaseSec / period) * TAU
-    const steps = Math.max(96, Math.round(radiusArt * TAU * 1.6))
-
+    const pose = ringPose(ringIdx, phaseSec)
+    // Dense enough that consecutive samples never skip a pixel.
+    const steps = Math.max(180, Math.ceil(radiusArt * TAU * 3))
+    let prevKey = -1
     for (let i = 0; i < steps; i += 1) {
-      const th = (i / steps) * TAU
-      // Ring 2 is dashed and rotates its dash pattern with its planets.
-      if (ringIdx === 1) {
-        const dashPhase = (((th - spin) / TAU) * 28) % 1
-        const normDash = dashPhase < 0 ? dashPhase + 1 : dashPhase
-        if (normDash > 0.54) continue
-      } else if (ringIdx === 0) {
-        // Subtle pixel ticks on inner ring so its rotation is legible.
-        const tickPhase = (((th - spin) / TAU) * 16) % 1
-        const normTick = tickPhase < 0 ? tickPhase + 1 : tickPhase
-        if (normTick > 0.86) continue
-      }
-
-      const pt = projectOrbitPoint(radiusArt, th)
+      const pt = projectOrbitPoint(radiusArt, (i / steps) * TAU, pose)
       const px = Math.round(cx + pt.x)
       const py = Math.round(cy + pt.y)
       if (px < 0 || py < 0 || px >= gridSize || py >= gridSize) continue
-
-      const ctx = pt.behind ? backCtx : frontCtx
-      const isOuterFront = !pt.behind && ringIdx === 2
-      ctx.fillStyle = pt.behind ? backStyle : isOuterFront ? outerFrontStyle : frontStyle
-      ctx.fillRect(px, py, 1, 1)
-      if (isOuterFront) {
-        // The outer ring is two art pixels thick at the front: a second pixel
-        // one art pixel inward along the projected normal.
-        const ahead = projectOrbitPoint(radiusArt, th + 0.01)
-        const tx = ahead.x - pt.x
-        const ty = ahead.y - pt.y
-        const len = Math.hypot(tx, ty) || 1
-        // Inward normal of a counter-clockwise (in screen space) ellipse.
-        let nx = -ty / len
-        let ny = tx / len
-        if (nx * pt.x + ny * pt.y > 0) {
-          nx = -nx
-          ny = -ny
-        }
-        const ix = Math.round(cx + pt.x + nx)
-        const iy = Math.round(cy + pt.y + ny)
-        if ((ix !== px || iy !== py) && ix >= 0 && iy >= 0 && ix < gridSize && iy < gridSize) {
-          ctx.fillRect(ix, iy, 1, 1)
-        }
-      }
+      const key = py * gridSize + px
+      if (key === prevKey) continue
+      prevKey = key
+      const v = pt.behind ? 1 : 2
+      if (v > cells[key]!) cells[key] = v
     }
+  }
+
+  for (let key = 0; key < cells.length; key += 1) {
+    const v = cells[key]!
+    if (v === 0) continue
+    const x = key % gridSize
+    const y = (key - x) / gridSize
+    ;(v === 2 ? frontCtx : backCtx).fillRect(x, y, 1, 1)
   }
 }
 
@@ -311,7 +290,7 @@ export function ProfileOrbitStage({
       const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
       const period = RING_PERIODS_SEC[planet.ringIndex]!
       const theta = planet.angleRad + (elapsedSec / period) * TAU
-      const pt = projectOrbitPoint(radius, theta)
+      const pt = projectOrbitPoint(radius, theta, ringPose(planet.ringIndex, elapsedSec))
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
 
       el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pt.depthScale.toFixed(3)})`
@@ -328,18 +307,12 @@ export function ProfileOrbitStage({
     const shouldAnimate = !paused && !reducedMotion && pageVisible
     if (!shouldAnimate) return
 
-    // Update planet transforms every rAF frame (60 fps compositor) and repaint
-    // the pixel-art ring dashes at ~16 fps so 4x CPU stays near 60 fps with zero long tasks.
-    const RING_STEP_SEC = 1 / 16
-    let lastRingSec = orbitElapsedRef.current
-
+    // Rings and planets move together every frame: the rings turn in 3D and
+    // the planets ride them, so neither may lag the other.
     return subscribePlanetClock((_phaseSec, dtSec) => {
       orbitElapsedRef.current += dtSec
       updatePlanetTransforms(orbitElapsedRef.current)
-      if (orbitElapsedRef.current - lastRingSec >= RING_STEP_SEC) {
-        lastRingSec = orbitElapsedRef.current
-        drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk)
-      }
+      drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ringsSize, placed, paused, reducedMotion, pageVisible, themeRev])
@@ -404,6 +377,7 @@ export function ProfileOrbitStage({
             const initialPt = projectOrbitPoint(
               radius,
               planet.angleRad + (orbitElapsedRef.current / RING_PERIODS_SEC[planet.ringIndex]!) * TAU,
+              ringPose(planet.ringIndex, orbitElapsedRef.current),
             )
 
             return (
