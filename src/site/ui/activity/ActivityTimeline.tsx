@@ -40,6 +40,7 @@ import {
   type CourseCatalogHint,
 } from './activityModel'
 import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import './activity.css'
 
 export type ActivityViewState = 'ready' | 'empty' | 'loading' | 'error'
@@ -954,17 +955,16 @@ export function ActivityTimeline({
     [index.availableYears],
   )
 
-  const courseChoices = useMemo<CapsuleChoice<string>[]>(
+  const courseOptions = useMemo<FilterMenuOption<string>[]>(
     () => [
-      { value: 'all', label: 'Every course' },
-      ...index.courses.map(course => ({
-        value: course.id,
-        label: course.name,
-        ariaLabel: course.name,
-      })),
+      { value: 'all', label: 'All courses' },
+      ...index.courses.map(course => ({ value: course.id, label: course.name })),
     ],
     [index.courses],
   )
+  const selectedCourseName = selectedCourseId
+    ? (index.courseById.get(selectedCourseId)?.name ?? null)
+    : null
 
   const periodChoices = useMemo<CapsuleChoice<ChartPeriod>[]>(
     () => [
@@ -1145,15 +1145,25 @@ export function ActivityTimeline({
           </p>
         </div>
 
-        <CapsuleControl
-          size="small"
-          choices={courseChoices}
-          value={selectedCourseId ?? 'all'}
-          onChange={handleCourseChange}
-          ariaLabel="Calendar courses"
-          className="sx-activity-course-filter"
+        <FilterMenu
+          className="sx-activity-course-menu"
+          triggerLabel={selectedCourseName ?? 'All courses'}
+          filtered={selectedCourseId !== null}
+          ariaLabel="Course"
+          align="start"
           disabled={controlsDisabled}
-          testId="activity-course-capsule"
+          groups={[
+            {
+              label: 'Course',
+              options: courseOptions,
+              value: selectedCourseId ?? 'all',
+              onSelect: handleCourseChange,
+              itemTestIdPrefix: 'activity-course-option',
+            },
+          ]}
+          testId="activity-course-menu"
+          triggerTestId="activity-course-trigger"
+          panelTestId="activity-course-dropdown"
         />
 
         {showCalendar && (
@@ -1312,9 +1322,8 @@ export function ActivityTimeline({
             className="sx-activity-columns"
             role="group"
             aria-label="Lesson totals by period"
-            data-dense={chart.dense ? 'true' : undefined}
-            data-monthly={chart.monthly ? 'true' : undefined}
-            data-staggered={chart.staggered ? 'true' : undefined}
+            data-count={chart.buckets.length}
+            data-dense={chart.buckets.length > 14 ? 'true' : undefined}
             data-dimming={isBarDimming ? 'true' : undefined}
             data-testid="activity-chart-bars"
             onPointerOver={handleBarsPointerHover}
@@ -1333,11 +1342,6 @@ export function ActivityTimeline({
             {chart.buckets.map(bucket => {
               const isHot = popupTarget?.kind === 'bar' && popupTarget.key === bucket.key
               const heightPercent = `${(bucket.total / chart.maxTotal) * 100}%`
-              const segmentCount = bucket.segments.length
-              const minStackPx =
-                segmentCount > 0
-                  ? segmentCount * (chart.dense ? 3 : 10) + (segmentCount - 1) * (chart.dense ? 1 : 2)
-                  : 0
               const ariaLabel = formatSpokenBreakdown(
                 bucket.fullLabel,
                 bucket.total,
@@ -1367,10 +1371,10 @@ export function ActivityTimeline({
                           {
                             '--amount': heightPercent,
                             '--bar-index': bucket.index,
-                            minBlockSize: `${minStackPx}px`,
                           } as CSSProperties
                         }
                       >
+                        <span className="sx-activity-bar-fill">
                         {bucket.segments.map(seg => (
                           <span
                             key={seg.courseId}
@@ -1385,6 +1389,7 @@ export function ActivityTimeline({
                             }
                           />
                         ))}
+                        </span>
                         <span className="sx-activity-annotation sx-activity-minor sx-activity-number">
                           {formatCount(bucket.total, locale)}
                         </span>

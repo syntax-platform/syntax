@@ -288,9 +288,13 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     fireEvent.click(rollingBtn)
     expect(dayHeadline.textContent).toBe(initialDaysText)
 
-    const curvesBtn = screen.getByTestId('activity-course-capsule').querySelector<HTMLButtonElement>('[data-choice="sample-curves-and-motion"]')!
-    fireEvent.click(curvesBtn)
-    expect(curvesBtn.getAttribute('aria-pressed')).toBe('true')
+    // The course filter is the Library's filter menu (P2): one trigger, a list of courses.
+    const courseTrigger = screen.getByTestId('activity-course-trigger')
+    expect(courseTrigger.textContent).toContain('All courses')
+    fireEvent.click(courseTrigger)
+    fireEvent.click(screen.getByTestId('activity-course-option-sample-curves-and-motion'))
+    expect(screen.getByTestId('activity-course-trigger').textContent).toContain('Curves in Motion')
+    expect(screen.getByTestId('activity-course-trigger').className).toContain('is-filtered')
     expect(dayHeadline.textContent).not.toBe(initialDaysText)
     // Chart headline remains unaffected by calendar course filter
     expect(chartHeadline.textContent).toBe(initialChartText)

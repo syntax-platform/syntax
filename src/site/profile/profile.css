@@ -58,18 +58,31 @@
 
 .sx-profile-subtitle {
   margin: 6px 0 0;
-  font-size: var(--sx-text-meta);
+  font-size: var(--sx-text-body);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
-  max-width: 420px;
+  max-width: 360px;
 }
 
+/* Sign in (or the account's actions) right under the line it answers. */
 .sx-profile-hero-actions {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 16px;
+}
+
+.sx-profile-sign-in {
+  min-width: 140px;
+}
+
+/* Desk: the rhythm numbers sit on the right of the hero, beside the orbit. */
+.sx-profile-hero-rhythm {
+  margin: 0;
+  display: flex;
+  gap: 32px;
 }
 
 /* Desk: name on the left, actions on the right, both beside the hole. */
@@ -93,8 +106,17 @@
   }
 
   .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-actions {
+    justify-content: flex-start;
+  }
+
+  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm {
     justify-content: flex-end;
     max-width: var(--sx-hero-col-max, 300px);
+  }
+
+  .sx-profile-hero-rhythm .sx-profile-metric-cell {
+    align-items: flex-end;
+    text-align: right;
   }
 }
 
@@ -228,7 +250,7 @@
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   white-space: nowrap;
   pointer-events: none;
@@ -399,7 +421,7 @@
 
 .sx-profile-progress-island .sx-donut-center-count {
   font-size: var(--sx-text-title);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-tight);
   font-variant-numeric: tabular-nums;
 }
@@ -443,6 +465,25 @@
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Four numbers (split desk): one row when the tab has room, else two even
+   rows, never three and a stray one. */
+.sx-profile-progress-body {
+  container-type: inline-size;
+}
+
+.sx-profile-metrics-grid[data-count='4'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (min-width: 440px) {
+  .sx-profile-metrics-grid[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.sx-profile-metrics-grid {
   row-gap: 16px;
   column-gap: 12px;
 }
@@ -459,7 +500,7 @@
   margin: 0;
   font-size: var(--sx-text-title);
   line-height: var(--sx-leading-snug);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
@@ -493,7 +534,7 @@
   min-height: 44px;
   padding: 0 6px;
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink-muted);
   text-decoration: none;
   border-radius: var(--sx-radius-sm);
@@ -610,7 +651,7 @@
   gap: 7px;
   font-size: var(--sx-text-body);
   line-height: var(--sx-leading-snug);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
@@ -777,25 +818,6 @@
 
   .sx-profile-section .sx-island-header-action {
     margin-inline-start: -6px;
-  }
-}
-
-/* The course filter scrolls sideways on narrow tabs and fades at the edge,
-   so a cut-off chip reads as "more this way", not as broken. */
-.sx-profile-activity-island .sx-activity-course-filter {
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-
-.sx-profile-activity-island .sx-activity-course-filter::-webkit-scrollbar {
-  display: none;
-}
-
-@media (max-width: 639px) {
-  .sx-profile-activity-island .sx-activity-course-filter {
-    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 72px), transparent);
-    mask-image: linear-gradient(90deg, black calc(100% - 72px), transparent);
   }
 }
 

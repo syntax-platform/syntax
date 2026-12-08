@@ -208,36 +208,6 @@
   margin-left: auto;
 }
 
-.sx-lib-menu-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  height: 40px;
-  padding: 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.sx-lib-menu-trigger.is-filtered {
-  border-color: var(--sx-border);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-}
-
-.sx-lib-menu-chev {
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-lib-menu-chev.is-open {
-  transform: rotate(180deg);
-}
-
 /* Before-grid extension slot */
 .sx-lib-before-grid-slot {
   display: flex;
@@ -375,11 +345,6 @@
     background-color: var(--sx-lib-arrow-hover);
   }
 
-  .sx-lib-menu-trigger:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-
   .sx-lib-search-more:hover {
     background-color: var(--sx-tint-1);
     color: var(--sx-ink);
@@ -433,11 +398,6 @@
     display: inline-flex;
   }
 
-  .sx-lib-menu-trigger {
-    height: 44px;
-    padding: 0 var(--sx-space-2);
-  }
-
   .sx-lib-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sx-space-4) var(--sx-space-3);
@@ -472,8 +432,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-lib-strip-btn,
   .sx-lib-strip-arrow,
-  .sx-lib-strip-arrow-disc,
-  .sx-lib-menu-chev {
+  .sx-lib-strip-arrow-disc {
     transition: none !important;
   }
 

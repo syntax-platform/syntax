@@ -146,7 +146,13 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     // Signed out, the hero leads with progress, never "Guest learner" (rule 3, map 7).
     expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toMatch(/^1 of \d+ lessons?$/)
-    expect(screen.getByTestId('profile-sign-in').className).not.toContain('primary')
+    // Signing in is the page's one primary action (P2): a filled accent
+    // button right under the progress line it answers, never above it.
+    const signIn = screen.getByTestId('profile-sign-in')
+    expect(signIn.className).toContain('is-primary')
+    const syncLine = screen.getByTestId('profile-sync-line')
+    expect(syncLine.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('profile-display-name').compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
     expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
     expect(screen.getByTestId('progress-donut')).toBeTruthy()

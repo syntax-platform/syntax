@@ -377,7 +377,7 @@ export function buildSummaryModel(
     }))
     .filter(item => item.count > 0)
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-    .slice(0, 4)
+    .slice(0, 6)
 
   if (byCourse.length === 0 && installedCourseHints.length > 0) {
     byCourse = installedCourseHints.slice(0, 3).map((hint, idx) => ({
