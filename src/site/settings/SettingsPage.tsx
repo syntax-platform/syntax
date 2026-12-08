@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SEMA_EXPRESSIONS, SEMA_SHAPES, SEMA_TAILS } from '../sema/bloub'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { logInfo } from '../log'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import type { ColorModePreference } from '../theme/colorMode'
 import { SettingsSema } from './SettingsSema'
 import { ConfirmDialog } from './SettingsStates'
@@ -351,7 +351,7 @@ export function SettingsPage({
         </div>
       </section>
 
-      <Slot name="settings.end" className="sx-settings-end-slot" />
+      <Slot id="settings.end@1" model={{}} className="sx-settings-end-slot" />
 
       <ConfirmDialog
         open={confirmResetOpen}

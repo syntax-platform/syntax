@@ -8,7 +8,7 @@ import {
   setSamplesEnabledForTest,
 } from '../courses'
 import { SiteApp } from '../SiteApp'
-import { clearSlots } from '../slots/registry'
+import { resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
 
 const SITE_SOURCE_FILES = import.meta.glob('../**/*.{ts,tsx,js,jsx,css}', {
@@ -55,12 +55,12 @@ beforeEach(() => {
   resetSiteExtensionsForTest()
   setSamplesEnabledForTest(null)
   window.scrollTo = vi.fn()
-  clearSlots()
+  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  clearSlots()
+  resetPartsRegistry()
   setSamplesEnabledForTest(null)
   vi.restoreAllMocks()
 })

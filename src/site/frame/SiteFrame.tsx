@@ -14,6 +14,7 @@ import { logError, logInfo, logWarn } from '../log'
 import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
 import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
+import { ModStatusBar } from '../slots/Part'
 import { DesktopBar } from './DesktopBar'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { getSlideDirection, type RouteState, type SettingsOrigin } from './routeState'
@@ -340,6 +341,7 @@ export function SiteFrame({
         tabIndex={-1}
         className={isLegacyCourse ? 'sx-site-main sx-site-main-course' : 'sx-site-main'}
       >
+        <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />
         <SitePageErrorBoundary
           resetKey={route.pageKey}
           channel={channel}

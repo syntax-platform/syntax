@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { logError, logInfo, logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { HomeSema } from '../home/HomeSema'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   getWelcomeAlternativeCourses,
   getWelcomeFeaturedLesson,
@@ -333,7 +333,7 @@ export function WelcomePage({
         )}
       </footer>
 
-      <Slot name="welcome.end" className="sx-welcome-end-slot" />
+      <Slot id="welcome.end@1" model={{}} className="sx-welcome-end-slot" />
     </div>
   )
 }

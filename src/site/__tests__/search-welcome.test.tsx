@@ -3,7 +3,13 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { memoryLocation } from 'wouter/memory-location'
 import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
 import { SiteApp } from '../SiteApp'
-import { clearSlots, registerSlot } from '../slots/registry'
+import {
+  add,
+  defineMod,
+  getModSystemSnapshot,
+  registerMod,
+  resetPartsRegistry,
+} from '../slots/registry'
 import { clearRecentSearches, recordRecentSearch } from '../search/searchData'
 import { buildSearchGroups, buildSettingsEntries } from '../search/searchModel'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
@@ -62,12 +68,12 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  clearSlots()
+  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  clearSlots()
+  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
@@ -365,20 +371,20 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
       return <span data-testid="healthy-search-slot">Healthy search addition</span>
     }
 
-    registerSlot({
-      id: 'broken-search-extra',
-      slot: 'search.results.end',
-      label: 'Broken search helper',
-      order: 1,
-      Component: BrokenSearchExtra,
-    })
-    registerSlot({
-      id: 'healthy-search-extra',
-      slot: 'search.results.end',
-      label: 'Healthy search helper',
-      order: 2,
-      Component: HealthySearchExtra,
-    })
+    registerMod(
+      defineMod({
+        id: 'broken-search-extra',
+        name: 'Broken search helper',
+        contributions: [add('search.results.end@1', BrokenSearchExtra, { order: 1 })],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'healthy-search-extra',
+        name: 'Healthy search helper',
+        contributions: [add('search.results.end@1', HealthySearchExtra, { order: 2 })],
+      }),
+    )
 
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
@@ -389,13 +395,15 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     fireEvent.change(searchInput, { target: { value: 'curves' } })
 
     expect(within(deskBar).getByTestId('search-group-your-courses')).toBeTruthy()
-    expect(within(deskBar).getByText("Broken search helper couldn't load.")).toBeTruthy()
+    expect(screen.getByTestId('mod-fault-broken-search-extra').textContent).toContain(
+      'Broken search helper',
+    )
     expect(within(deskBar).getByTestId('healthy-search-slot')).toBeTruthy()
 
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.scope === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }
@@ -554,20 +562,20 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
       return <span data-testid="healthy-welcome-slot">Healthy welcome addition</span>
     }
 
-    registerSlot({
-      id: 'broken-welcome-extra',
-      slot: 'welcome.end',
-      label: 'Broken welcome card',
-      order: 1,
-      Component: BrokenWelcomeExtra,
-    })
-    registerSlot({
-      id: 'healthy-welcome-extra',
-      slot: 'welcome.end',
-      label: 'Healthy welcome card',
-      order: 2,
-      Component: HealthyWelcomeExtra,
-    })
+    registerMod(
+      defineMod({
+        id: 'broken-welcome-extra',
+        name: 'Broken welcome card',
+        contributions: [add('welcome.end@1', BrokenWelcomeExtra, { order: 1 })],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'healthy-welcome-extra',
+        name: 'Healthy welcome card',
+        contributions: [add('welcome.end@1', HealthyWelcomeExtra, { order: 2 })],
+      }),
+    )
 
     render(
       <WelcomePage
@@ -579,13 +587,13 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     )
 
     expect(screen.getByTestId('welcome-lead-action')).toBeTruthy()
-    expect(screen.getByText("Broken welcome card couldn't load.")).toBeTruthy()
+    expect(getModSystemSnapshot().disabledModIds).toContain('broken-welcome-extra')
     expect(screen.getByTestId('healthy-welcome-slot')).toBeTruthy()
 
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.scope === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }

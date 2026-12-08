@@ -14,8 +14,8 @@ import {
   parseSiteRoute,
 } from '../frame/routeState'
 import { SiteApp } from '../SiteApp'
-import { clearSlots, registerSlot } from '../slots/registry'
-import { Slot } from '../slots/Slot'
+import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
+import { Slot } from '../slots/Part'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -43,13 +43,13 @@ function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMo
 beforeEach(() => {
   mockMatchMedia()
   window.scrollTo = vi.fn()
-  clearSlots()
+  resetPartsRegistry()
   resetChannelLogForTest()
 })
 
 afterEach(() => {
   cleanup()
-  clearSlots()
+  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
@@ -134,20 +134,20 @@ describe('Slot isolation primitive', () => {
       return <span data-testid="healthy-slot-item">Healthy item</span>
     }
 
-    registerSlot({
-      id: 'broken-widget',
-      slot: 'frame.bar.end',
-      label: 'Broken counter',
-      order: 1,
-      Component: BrokenAddition,
-    })
-    registerSlot({
-      id: 'healthy-widget',
-      slot: 'frame.bar.end',
-      label: 'Healthy widget',
-      order: 2,
-      Component: HealthyAddition,
-    })
+    registerMod(
+      defineMod({
+        id: 'broken-widget',
+        name: 'Broken counter',
+        contributions: [add('frame.bar.end@1', BrokenAddition, { order: 1 })],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'healthy-widget',
+        name: 'Healthy widget',
+        contributions: [add('frame.bar.end@1', HealthyAddition, { order: 2 })],
+      }),
+    )
 
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} />)
@@ -156,15 +156,15 @@ describe('Slot isolation primitive', () => {
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
 
-    // Broken entry renders a plain notice naming it, while healthy sibling still renders
-    expect(screen.getAllByText("Broken counter couldn't load.").length).toBeGreaterThan(0)
+    // Broken entry is auto-disabled and named in ModStatusBar while healthy sibling still renders
+    expect(screen.getByTestId('mod-fault-broken-widget').textContent).toContain('Broken counter')
     expect(screen.getAllByTestId('healthy-slot-item').length).toBeGreaterThan(0)
 
-    // Structured JSON log emitted with scope "slots"
+    // Structured JSON log emitted with scope "mods"
     const jsonErrorCall = errSpy.mock.calls.find(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.scope === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }
@@ -173,7 +173,7 @@ describe('Slot isolation primitive', () => {
   })
 
   it('renders null when a slot has no registered entries', () => {
-    const { container } = render(<Slot name="home.after-lead" />)
+    const { container } = render(<Slot id="home.after-lead@1" model={{}} />)
     expect(container.firstChild).toBeNull()
   })
 })
