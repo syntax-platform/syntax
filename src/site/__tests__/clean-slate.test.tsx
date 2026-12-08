@@ -181,11 +181,9 @@ describe('Samples appear only with the flag and every sample is marked', () => {
 
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     expect(screen.getByTestId('remake-sema')).toBeTruthy()
-    expect(
-      screen.getByText(
-        'The lesson player is being remade. Your place in this course is saved.',
-      ),
-    ).toBeTruthy()
+    // The course page shows the course, not the remake notice
+    expect(screen.queryByText(/lesson player is being remade/)).toBeNull()
+    expect(screen.getByTestId('course-progress-line').textContent).toMatch(/lesson/)
 
     // Opening a lesson opens the quiet fullscreen lesson remake page with a way back
     const firstLessonLink = screen
@@ -193,6 +191,7 @@ describe('Samples appear only with the flag and every sample is marked', () => {
       .querySelector('.sx-remake-lesson-link')!
     fireEvent.click(firstLessonLink)
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
+    expect(screen.getByText(/lesson player is being remade/)).toBeTruthy()
     expect(screen.getByTestId('remake-back-course')).toBeTruthy()
 
     // Pressing Back to Library returns to Library cleanly
