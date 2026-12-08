@@ -254,11 +254,11 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     const page = screen.getByTestId('page-home')
     const orderedTestIds = [
       'home-greeting',
+      'home-streak',
       'home-continue-island',
       'home-also-in-progress',
       'home-stats-island',
       'home-try-next',
-      'home-activity-island',
     ]
     const elements = orderedTestIds.map(id => screen.getByTestId(id))
 

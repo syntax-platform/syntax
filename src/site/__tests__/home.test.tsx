@@ -360,8 +360,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByTestId('home-loading')).toBeTruthy()
     expect(screen.getByText('Loading your next lesson')).toBeTruthy()
-    expect(screen.getByText('Loading learning activity')).toBeTruthy()
-    expect(screen.getByTestId('activity-timeline').getAttribute('data-loading')).toBe('true')
+    expect(screen.queryByTestId('home-streak')).toBeNull()
 
     act(() => {
       vi.advanceTimersByTime(8050)
@@ -549,8 +548,8 @@ describe('Home Section 7 states render exact required words', () => {
   })
 })
 
-describe('Learning activity timeline on Home', () => {
-  it('renders the Learning activity timeline below course rows on Home', () => {
+describe('Home tiles: streak and lesson path', () => {
+  it('shows the streak tile and the lead lesson path; the activity calendar lives on Profile', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -563,16 +562,17 @@ describe('Learning activity timeline on Home', () => {
           tryNext: SAMPLE_TRY_NEXT_COURSES,
           todayKey: FIXED_PREVIEW_TODAY,
           activityRecords: [],
-          activityState: 'empty',
         }}
       />,
     )
 
-    const timeline = screen.getByTestId('activity-timeline')
-    expect(timeline).toBeTruthy()
-    expect(timeline.textContent).toContain('Learning activity')
-    expect(timeline.textContent).toContain('Finishes by day')
-    expect(timeline.textContent).toContain('Finish a lesson to add your first day.')
+    const streak = screen.getByTestId('home-streak')
+    expect(streak.textContent).toContain('0')
+    expect(streak.textContent).toContain('days in a row')
+    expect(streak.querySelectorAll('li')).toHaveLength(7)
+    expect(screen.getByTestId('home-lesson-path')).toBeTruthy()
+    expect(screen.queryByTestId('activity-timeline')).toBeNull()
+    expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')
   })
 })
 
@@ -652,7 +652,7 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.getByTestId('activity-timeline')).toBeTruthy()
+    expect(screen.getByTestId('home-streak')).toBeTruthy()
     expect(screen.getByTestId('mod-fault-broken-home-widget').textContent).toContain('Study note')
     expect(screen.getByTestId('healthy-home-end')).toBeTruthy()
 

@@ -108,7 +108,7 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-state-empty-library')).toBeTruthy()
     expect(screen.getByText('No courses yet')).toBeTruthy()
-    expect(screen.getByText('Finish a lesson to add your first day.')).toBeTruthy()
+    expect(screen.queryByTestId('home-streak')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
     expect(document.body.textContent).not.toContain('Thinking in Code')
     cleanup()

@@ -1,5 +1,5 @@
+import type { ActivityViewState } from '../ui/activity/ActivityTimeline'
 import {
-  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -32,7 +32,6 @@ import {
 import { logError, logInfo, logWarn } from '../log'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
-import { ActivityTimeline, type ActivityViewState } from '../ui/activity/ActivityTimeline'
 import {
   buildHomeViewModel,
   buildTryNextCandidates,
@@ -40,6 +39,8 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
+import { GreetingSquiggle, HomeBoardShapes, LessonPath, StreakTile } from './HomeDecor'
+import { computeStreakStats, lastSevenDays } from '../courses/streak'
 import './home.css'
 
 export interface HomeStateFixture {
@@ -122,29 +123,6 @@ export function HomePage({
   } | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
   const [statsRetried, setStatsRetried] = useState(false)
-  const [activityMounted, setActivityMounted] = useState<boolean>(
-    () => Boolean(fixture) || (!samplesEnabled && readLocalLessonActivityRecords().length === 0),
-  )
-
-  // Defer mounting the below-the-fold 371-cell ActivityTimeline until after the
-  // first frame so switching tabs to Home paints and animates the nav pill immediately.
-  useEffect(() => {
-    if (activityMounted) return
-    const id = requestAnimationFrame(() => {
-      startTransition(() => setActivityMounted(true))
-    })
-    return () => cancelAnimationFrame(id)
-  }, [activityMounted])
-  const [activityState, setActivityState] = useState<ActivityViewState>(() => {
-    if (fixture?.loading) return 'loading'
-    if (fixture?.activityState === 'loading') return 'loading'
-    if (fixture?.activityState === 'error') return 'error'
-    if (fixture?.activityState === 'empty') return 'empty'
-    if (fixture?.activityState === 'ready' || fixture?.activityState === 'stale') return 'ready'
-    if (fixture?.activityRecords) return fixture.activityRecords.length > 0 ? 'ready' : 'empty'
-    return samplesEnabled ? 'ready' : 'empty'
-  })
-
   // Track online/offline live
   useEffect(() => {
     const onOff = () => setLiveOffline(true)
@@ -206,26 +184,14 @@ export function HomePage({
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
-  const { activityRecordsForStats, timelineFixtureRecords } = useMemo(() => {
-    if (fixture?.activityRecords) {
-      return {
-        activityRecordsForStats: fixture.activityRecords,
-        timelineFixtureRecords: fixture.activityRecords,
-      }
-    }
+  const activityRecordsForStats = useMemo(() => {
+    if (fixture?.activityRecords) return fixture.activityRecords
     void progressRev
     const local = readLocalLessonActivityRecords()
     if (!fixture && samplesEnabled && local.length === 0) {
-      const sampleRecords = getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
-      return {
-        activityRecordsForStats: sampleRecords,
-        timelineFixtureRecords: sampleRecords,
-      }
+      return getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
     }
-    return {
-      activityRecordsForStats: local,
-      timelineFixtureRecords: undefined,
-    }
+    return local
   }, [fixture, samplesEnabled, progressRev])
 
   const learningStats = useMemo(
@@ -246,6 +212,14 @@ export function HomePage({
       }),
     [liveCourses, activityRecordsForStats, fixture?.todayKey],
   )
+
+  const streak = useMemo(() => {
+    const today = fixture?.todayKey ?? toLocalDayKey()
+    return {
+      ...computeStreakStats(activityRecordsForStats, today),
+      week: lastSevenDays(activityRecordsForStats, today),
+    }
+  }, [activityRecordsForStats, fixture?.todayKey])
 
   const resolvedStatsState: ProgressStatsState = isFixtureLoading
     ? 'loading'
@@ -382,6 +356,15 @@ export function HomePage({
     resolvedSignedIn && resolvedFirstName
       ? `Welcome back, ${resolvedFirstName}`
       : 'Welcome back'
+
+  // Which dashboard arrangement the tiles take (see home.css, "Dashboard grid").
+  const homeLayout = isFixtureLoading
+    ? 'loading'
+    : viewModel.lead.kind !== 'lesson'
+      ? 'state'
+      : viewModel.alsoInProgress.length > 0
+        ? 'full'
+        : 'single'
 
   const lookingAtStateButton = !isFixtureLoading && viewModel.lead.kind === 'state'
 
@@ -528,8 +511,9 @@ export function HomePage({
     <div
       className="sx-home"
       data-testid="page-home"
-      data-activity-state={isFixtureLoading ? 'loading' : activityState}
+      data-layout={homeLayout}
     >
+      <HomeBoardShapes />
       {/* Welcome back island (calm header without duplicate nav or search buttons) */}
       <Part id="home.welcome@1" model={homeIslandModel}>
         <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
@@ -543,6 +527,7 @@ export function HomePage({
             <h1 className="sx-home-welcome-title" title={greetingText}>
               {greetingText}
             </h1>
+            <GreetingSquiggle />
             <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
               {welcomeSummaryLine}
             </p>
@@ -567,6 +552,10 @@ export function HomePage({
         )}
         </section>
       </Part>
+
+      {!isFixtureLoading && liveCourses.length > 0 && (
+        <StreakTile current={streak.currentStreak} week={streak.week} />
+      )}
 
       {/* Extension slot for added Home islands */}
       <Slot id="home.islands@1" model={homeIslandModel} className="sx-home-islands" />
@@ -714,6 +703,14 @@ export function HomePage({
                           , lesson {course.nextLessonNumber} of {course.totalLessons}
                         </span>
                       </span>
+                    )}
+
+                    {!loadError && !unavailableOffline && (
+                      <LessonPath
+                        total={course.totalLessons}
+                        done={course.completedLessons}
+                        hue={course.hue}
+                      />
                     )}
 
                     <span
@@ -912,27 +909,6 @@ export function HomePage({
             })}
         </div>
       )}
-      </Part>
-
-      {/* Island 6: Learning activity timeline (mounted after first paint) */}
-      <Part
-        id="home.activity@1"
-        model={{ courseCount: liveCourses.length, offline, isLoading: isFixtureLoading }}
-      >
-        <div className="sx-island sx-home-island-activity" data-testid="home-activity-island">
-          {activityMounted ? (
-            <ActivityTimeline
-              courses={liveCourses}
-              todayKey={fixture?.todayKey}
-              fixtureRecords={timelineFixtureRecords}
-              fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
-              loadActivity={fixture?.loadActivity}
-              onStateChange={setActivityState}
-            />
-          ) : (
-            <div style={{ minHeight: 360 }} aria-hidden="true" />
-          )}
-        </div>
       </Part>
 
       {/* Extension slot 2: end of Home */}
