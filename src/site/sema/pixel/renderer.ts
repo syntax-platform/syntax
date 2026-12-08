@@ -2,7 +2,7 @@ import type { BotFrame } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
 import { BROWS, FaceRig, NARROW } from './face'
 import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
-import { SKINS, SPEC, rimBand, tinted, tone, toneColor, type Skin } from './shade'
+import { SKINS, SPEC, addOutline as paintOutline, rimBand, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 import {
   COMPACT_BLINK_EYE,
@@ -125,25 +125,8 @@ export class LitRenderer {
 
   /** Adds a crisp 1-art-pixel selective-color outline around a sprite using the skin's own ramp tones. */
   private addOutline(art: Art, tones: Int16Array, W: number, H: number, skin: Skin, alpha: number, dark: boolean) {
-    if (alpha <= .02) return
     const darkFloor = dark && skin === SKINS.ink ? 1 : 0
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const idx = y * W + x
-      if (tones[idx]! >= 0) continue
-      let best = -1
-      const check = (nx: number, ny: number) => {
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) return
-        const t = tones[ny * W + nx]!
-        if (t >= 0) {
-          const score = t === SPEC ? 5 : t >= 100 ? 1 : t
-          if (score > best) best = score
-        }
-      }
-      check(x - 1, y); check(x + 1, y); check(x, y - 1); check(x, y + 1)
-      if (best < 0 || !dissolve(x, y, alpha)) continue
-      const rampIdx = best >= 4 ? 2 : best >= 2 ? 1 : darkFloor
-      art.set(x, y, skin.ramp[rampIdx]!)
-    }
+    paintOutline(art, tones, W, H, skin.ramp, alpha, darkFloor)
   }
 
   private drawTail(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number, tier: SemaTier) {

@@ -64,6 +64,7 @@ const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => m
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./dev/UiKitPage').then(mod => mod.UiKitPage))
+const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 
 const MemoHomePage = memo(HomePage)
@@ -827,6 +828,12 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/ui">
                   <UiKitPage colorMode={colorMode} onChangeColorMode={setColorMode} />
+                </Route>
+              )}
+
+              {isDevBuild && (
+                <Route path="/dev/planets">
+                  <DevPlanetsPage />
                 </Route>
               )}
 
