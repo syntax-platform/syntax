@@ -32,17 +32,14 @@ What landed, in short:
 
 ## Running now
 
-Nothing. Every builder route is out of usage on 2026-12-08 night: the laptop's Antigravity (until about 2026-12-14), Codex (until 2026-12-10), Iris's Antigravity (both Google accounts, every model), and the Iris gateway (Gemini refused by its zero-spend setting, gpt-6-astra refused upstream). The gateway setting is not changed.
+Nothing. Builders since the evening of 2026-12-08 are Opus on the laptop (low for small jobs, medium for important ones; Profile counts as important), at most three at once.
 
-Waiting to resume, each with its brief in `scratch/orchestrator/briefs-1208/` and its thread kept:
-- **U2c**: fixes to PR #177 (Profile with 3D planets and split thick tabs): the cutout follows the orbit's ellipse, a bigger orbit, no phone overflow, pixel rings.
-- **SM8**: Sema's face stays inside the body while stretched, on top of #178.
-- **LG2**: Home's first render and Clerk's start, without losing any motion (N45).
+Merged that evening: #180 (Sema keeps #176's eyes, only the pixel size back to #103), #181 (Sema in the top bar profile button, not on the Resume tile), #182 (rings tip and roll, even ring lines, planets that visibly spin, Profile Sema glances around while the cursor rests), #183 (Sema's face stays inside the body while stretched), #184 (Profile: top tab with the upper half of a round cutout, round avatar, ring perspective, lit 3D planets, the planet's own ring in 3D, 11 layout fixes), #185 (shorter tasks after load: at 4x CPU with wheel scrolling, long-task time 919 to 642 ms at 1440 and 858 to 693 ms at 390, worst pause 542 to 283 ms and 454 to 300 ms, orchestrator's own runs).
 
 ## Next
 
-1. When usage returns: U2c, SM8, LG2; review with screenshots, merge, redeploy `web-next`.
-2. The rest of the lag after load: Home's first render and Clerk.
+1. The owner's verdict on the new Profile (avatar size on phones, space inside the cutout) and on small stretched Sema.
+2. The rest of the lag after load: first-frame text layout (170 to 190 ms), Clerk's core script (up to 220 ms, one task), Sema's pixel drawing (about 23% of the main thread on Home).
 3. The owner's walk of `web-next` closes milestone 4.
 4. The reorganisation of the repositories once the owner has read R2.
 5. Milestone 6 in the product study; then 7 and 8.
