@@ -29,6 +29,7 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { Sema } from '../sema/Sema'
+import { useGlance, usePointerIdle } from '../sema/useGlance'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
 import {
@@ -495,6 +496,12 @@ export function ProfilePage({
     '--sx-split-head-min': `${splitHeadMin}px`,
   } as CSSProperties
 
+  // Sema follows the cursor while it moves and looks around the room while it
+  // rests (owner, 2026-12-08: "more like looking around").
+  const pointerIdle = usePointerIdle()
+  const semaGlancing = pointerIdle && !semaHovered && heroInView && pageVisible
+  const semaGlance = useGlance(!semaGlancing)
+
   const avatarNode = (
     <div
       className="sx-profile-avatar-shell"
@@ -528,6 +535,7 @@ export function ProfilePage({
             size={isPhone ? 114 : 136}
             interactive={true}
             followCursor={true}
+            lookAt={semaGlancing ? semaGlance : null}
             ariaLabel="Your Sema companion"
           />
         </div>
