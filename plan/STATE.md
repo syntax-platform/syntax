@@ -235,7 +235,9 @@ Merged into `next`:
 - #124 Planet part and category registry, `#/dev/planets`.
 - #125 Home rebuilt to the measured spec (5+3+4 board, Streak, Lead hover, Lanes snap).
 
-Running: U2 Profile overhaul, SM2 Sema face/eyes/stretch and test bench, CK2 lazy Clerk, BF1 and BF2 (20 of the 37 bugs in the bug hunt), UC1 UI consistency audit.
-Queued: SM3 Sema 3D turn and onboarding (OB1 recommends extending the pixel renderer), Clerk appearance designed for Syntax, fix batches from the audit, U6 motion pass.
-Known cost: main chunk 196 kB gzip (Clerk and vaul); CK2 moves Clerk out.
+Then merged: #127 Sema face, eyes, stretch and test bench; #128 and #129 bug batches (19 bugs); #130 scroll lag fix (no per-frame repaint); #131 Resume highlights the course only; #132 Profile rebuilt (big circle notch hero, progress in a side column on desk); #133 Profile pre-mounts on idle.
+Decided (N41): Clerk stays loaded up front, CK2 dropped; memory is fine (10 MB with all tabs alive); smoothness rules bind every builder.
+UC1 audit: 73 findings in 8 batches (`scratch/UIF/UI-AUDIT.md`).
+Running: SP1 Sema renderer 3x cheaper (pixel-identical), UA1 shared parts (audit batch 1), UA3 Home (batch 3), UA6 Settings/Extensions/Add (batch 6).
+Queued: audit batches 2, 5, 7, 8; SM3 Sema 3D turn and onboarding; Clerk appearance designed for Syntax; U6 motion pass.
 Preview: http://100.94.229.17:5312/web-next/
