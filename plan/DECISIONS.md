@@ -933,3 +933,11 @@ The owner reported heavy scrolling lag on Profile and Home and asked whether laz
 Finishes N39. N39 removed the original's code from `next` but left three things written for it: `ARCHITECTURE.md`, `COURSE_PLAN.md` (the old math course plan, which names a real teacher) and `.agents/skills/` (video pipeline and old course skills, whose pipeline N39 already removed). They described code that is no longer here, and `AGENTS.md` had to warn readers not to follow them. All three are removed from `next`; they stay at the tag `baseline-original` and on `main`. The `.gitignore` lines for the removed `manim-pipeline/` go with them.
 
 Rejected: keeping them with the warning, because a reader who skips `AGENTS.md` meets a wrong map of the code first.
+
+## N43. Issue forms as organisation defaults, and private security reports (2026-12-08)
+
+GitHub shows issue forms only from a repository's default branch, which is `main` and stays untouched until `next` replaces it. No repository in the organisation has forms of its own, so the two forms from `next` (`.github/ISSUE_TEMPLATE/`) are also placed in the organisation's `.github` repository, which supplies defaults to every repository without its own. When `next` replaces `main`, the copy in `syntax` takes over for that repository; the organisation copy stays for the others.
+
+Private vulnerability reporting is turned on for `syntax`, so the pinned report guide (#154) can send security problems somewhere private. The organisation page lists no email.
+
+Rejected: editing `main` to add the forms (forbidden until `next` replaces it); a public email address (none exists, and an inbox nobody watches is worse than none).
