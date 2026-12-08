@@ -1,13 +1,13 @@
 # State
 
-Last updated 2026-12-08, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-08, late evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
 | Milestone | Where it stands |
 |---|---|
 | M0, M0b. Fresh start, the original running as the reference | Done |
-| 1. The map of every screen | Drawn and shown. A second agent's walk of the journeys is owed. |
+| 1. The map of every screen | Done 2026-12-08 (#187) |
 | 2. The rules of the look, and the library | In progress. Superseded in practice by `plan/UI-FINAL.md` for the website. |
 | 3. Every main screen | In progress. Home, Library and Profile are built on `next`. |
 | 4. The website, in code we keep | Built on `next`. Waits only on the owner's walk of `web-next`. |
@@ -20,7 +20,7 @@ Last updated 2026-12-08, evening. This file says where things stand now. The his
 
 ## The website on `next`
 
-Preview: http://100.94.229.17:5312/web-next/?homePreview=forty-samples (rebuilt after #174).
+Preview: http://100.94.229.17:5312/web-next/?homePreview=forty-samples (rebuilt after #190; the Dev mark's tooltip and `<meta name="syntax-build">` now name the commit).
 
 What landed, in short:
 - Frame, Library, Home, Search, Welcome, Settings (#84 to #93); old app removed (#95); old-site look restored (#99); Home dashboard (#101).
@@ -30,15 +30,20 @@ What landed, in short:
 - Lag after load (#173): deferred work waits until the person stops scrolling (`src/site/whenCalm.ts`), Sema's eye table is built lazily. At 4x CPU, pauses over 50 ms while scrolling fell from 17 to 6. Still open: Home's first render (about 0.7 s at 4x) and Clerk's script. No loading page needed.
 - Onboarding with Sema (#162). Sema back to #103 (#174), keeping the lazy eye table, the 24px minimum, the face avatar and the off-screen pause. #176 made pixels finer; the owner preferred the #103 pixel size, so #178 restored it, keeping the centred Profile face and eyes that no longer shear when stretched.
 
+- Judge J2 (2026-12-08, private `scratch/J2/REPORT.md`): every page at 1440 and 390, light and dark, keyboard, the five journeys. Top findings fixed in #188 (Add shows covers and opens Course pages, one search, Course page lead is one control, lesson state marks, Sema off the course cover, Close on the lesson page), #189 (Profile's numbers from one list of finished lessons, the orbit centre back to f980f19 as the owner asked, 120 px avatar on phones, progress title instead of "Guest learner", one left edge, a highlighted planet slows the orbit to a quarter speed instead of stopping it) and #190 (five text sizes on Home and Library, neutral "days in a row" tile, Library strip with subjects and glass arrows, Profile marked in the Settings area on phones, Logs in the Menu, build commit shown). Still open from J2: the lesson page is the "being remade" page until milestones 6 and 7.
+
 ## Running now
 
-Nothing. Builders since the evening of 2026-12-08 are Opus on the laptop (low for small jobs, medium for important ones; Profile counts as important), at most three at once.
+- P2, Profile overhaul (owner, 2026-12-08 evening): a prominent Sign in beside the progress line, calm compact Lessons over time and Sessions a day, short desk windows, Learning activity using the Library's filter and order control, a full layout walk, five text sizes.
+- SB2, the top bar profile button: the whole pixel Sema fitting the round button with a smooth outline and rounded corners (not zoomed in).
+
+ Builders since the evening of 2026-12-08 are Opus on the laptop (low for small jobs, medium for important ones; Profile counts as important), at most three at once.
 
 Merged that evening: #180 (Sema keeps #176's eyes, only the pixel size back to #103), #181 (Sema in the top bar profile button, not on the Resume tile), #182 (rings tip and roll, even ring lines, planets that visibly spin, Profile Sema glances around while the cursor rests), #183 (Sema's face stays inside the body while stretched), #184 (Profile: top tab with the upper half of a round cutout, round avatar, ring perspective, lit 3D planets, the planet's own ring in 3D, 11 layout fixes), #185 (shorter tasks after load: at 4x CPU with wheel scrolling, long-task time 919 to 642 ms at 1440 and 858 to 693 ms at 390, worst pause 542 to 283 ms and 454 to 300 ms, orchestrator's own runs).
 
 ## Next
 
-1. The owner's verdict on the new Profile (avatar size on phones, space inside the cutout) and on small stretched Sema.
+1. Merge P2 and SB2; the owner's verdict on Profile and on small stretched Sema.
 2. The rest of the lag after load: first-frame text layout (170 to 190 ms), Clerk's core script (up to 220 ms, one task), Sema's pixel drawing (about 23% of the main thread on Home).
 3. The owner's walk of `web-next` closes milestone 4.
 4. The reorganisation of the repositories once the owner has read R2.
