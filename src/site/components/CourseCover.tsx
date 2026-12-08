@@ -560,7 +560,7 @@ export function CourseCover({
           <div className="sx-lib-prog-track">
             <span
               className="sx-lib-prog-fill"
-              style={{ width: `${displayPercent}%` }}
+              style={{ transform: `scaleX(${displayPercent / 100})` }}
             />
           </div>
         </div>

@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Shared CourseCard (src/site/ui/card/)
+   C10 (15/600 title + 13/400 meta, 1.35 leading), C64 (2px focus ring, 90ms
+   press, hover underline + cover outline, no rotation), C69 (14px corners).
+   ========================================================================== */
+
+.sx-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-card.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.sx-card .sx-lib-cover {
+  border-radius: var(--sx-radius-md);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-card:focus-visible {
+  outline: none;
+}
+
+.sx-card:focus-visible .sx-lib-cover {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .sx-card:not(.is-disabled):not(:focus-visible):hover .sx-lib-cover {
+    outline-color: var(--sx-ink-subtle);
+  }
+
+  .sx-card:not(.is-disabled):hover .sx-card-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+}
+
+.sx-card:not(.is-disabled):active .sx-lib-cover {
+  transform: scale(0.97);
+}
+
+@media (pointer: coarse) {
+  .sx-card:not(.is-disabled):active .sx-lib-cover {
+    transform: scale(0.95);
+  }
+}
+
+.sx-card-caption {
+  margin-top: var(--sx-space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-1);
+  min-width: 0;
+  width: 100%;
+}
+
+.sx-card-title {
+  margin: 0;
+  width: 100%;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sx-card-meta {
+  margin: 0;
+  width: 100%;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-card .sx-lib-cover {
+    transition: none;
+  }
+
+  .sx-card:not(.is-disabled):active .sx-lib-cover {
+    transform: none;
+  }
+}

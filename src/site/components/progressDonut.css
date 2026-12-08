@@ -50,18 +50,18 @@
 
 .sx-stats-metric-value {
   margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
 
 .sx-stats-metric-label {
-  font-size: 12px;
+  font-size: var(--sx-text-meta);
   font-weight: 400;
-  line-height: 16px;
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
 }
 
@@ -95,17 +95,7 @@
 }
 
 .sx-donut-reveal-stroke {
-  stroke-dashoffset: var(--donut-circumference, 491);
-  animation: sx-donut-draw 450ms var(--sx-ease-out) forwards;
-}
-
-@keyframes sx-donut-draw {
-  from {
-    stroke-dashoffset: var(--donut-circumference, 491);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+  stroke-dashoffset: 0;
 }
 
 .sx-donut-segment {
@@ -153,18 +143,18 @@
 }
 
 .sx-donut-center-count {
-  font-size: 1.75rem;
+  font-size: var(--sx-text-display);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
 
 .sx-donut-center-label {
   max-width: 100%;
-  font-size: 0.75rem;
-  line-height: 1.25;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -172,9 +162,9 @@
 }
 
 .sx-donut-center-sub {
-  font-size: 0.75rem;
+  font-size: var(--sx-text-meta);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--sx-leading-snug);
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
@@ -292,26 +282,7 @@
   padding: 0 16px;
 }
 
-/* Still skeleton shapes for Loading state (2000ms opacity pulse) */
-@keyframes sx-donut-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.sx-donut-skeleton-ring,
-.sx-donut-skeleton-dot,
-.sx-donut-skeleton-label,
-.sx-donut-skeleton-pct,
-.sx-stats-skeleton-num,
-.sx-stats-skeleton-lbl {
-  animation: sx-donut-pulse 2000ms ease-in-out infinite;
-}
-
+/* Static calm skeleton shapes for Loading state */
 .sx-donut-skeleton-ring {
   border-radius: 50%;
   border: 22px solid var(--sx-tint-2);
@@ -395,7 +366,7 @@
   }
 
   .sx-donut-center-count {
-    font-size: 22px;
+    font-size: var(--sx-text-title);
   }
 
   .sx-donut-legend-row {
@@ -407,12 +378,8 @@
 
   .sx-donut-label,
   .sx-donut-pct {
-    font-size: 13px;
-    line-height: 18px;
-  }
-
-  .sx-stats-metric-value {
-    font-size: 20px;
+    font-size: var(--sx-text-meta);
+    line-height: var(--sx-leading-snug);
   }
 }
 

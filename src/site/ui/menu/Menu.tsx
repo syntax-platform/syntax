@@ -1,0 +1,225 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
+import { Check } from 'lucide-react'
+import { Part } from '../../slots/Part'
+import './menu.css'
+
+const MENU_ITEM_SELECTOR =
+  '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled])'
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+export interface MenuPanelProps {
+  open: boolean
+  onClose: (restoreFocus?: boolean) => void
+  ariaLabel: string
+  id?: string
+  align?: 'start' | 'end'
+  anchorRef?: RefObject<HTMLElement | null>
+  testId?: string
+  className?: string
+  children: ReactNode
+}
+
+export function MenuPanel({
+  open,
+  onClose,
+  ariaLabel,
+  id,
+  align = 'end',
+  anchorRef,
+  testId,
+  className,
+  children,
+}: MenuPanelProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  const [maxHeightPx, setMaxHeightPx] = useState<number | null>(null)
+
+  useIsomorphicLayoutEffect(() => {
+    if (!open || typeof window === 'undefined') {
+      setMaxHeightPx(null)
+      return
+    }
+    const anchor = anchorRef?.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    // Bound popup height to available viewport below the trigger with 16px outer clearance (C25).
+    const available = Math.floor(window.innerHeight - rect.bottom - 22)
+    if (available > 120) {
+      setMaxHeightPx(Math.min(440, available))
+    } else {
+      setMaxHeightPx(Math.max(120, Math.floor(window.innerHeight - 32)))
+    }
+  }, [open, anchorRef])
+
+  useEffect(() => {
+    if (!open) return
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (!target) return
+      if (panelRef.current?.contains(target)) return
+      if (anchorRef?.current?.contains(target)) return
+      onCloseRef.current(false)
+    }
+
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCloseRef.current(true)
+        anchorRef?.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, anchorRef])
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const panel = panelRef.current
+    if (!panel) return
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
+    if (items.length === 0) return
+
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement)
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      const next = currentIndex >= 0 ? (currentIndex + 1) % items.length : 0
+      items[next]?.focus()
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      const next = currentIndex >= 0 ? (currentIndex - 1 + items.length) % items.length : items.length - 1
+      items[next]?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      items[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      items[items.length - 1]?.focus()
+    }
+  }
+
+  if (!open) return null
+
+  const classes = [
+    'sx-menu-panel',
+    align === 'start' ? 'is-align-start' : 'is-align-end',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const style: CSSProperties | undefined = maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined
+
+  return (
+    <Part id="ui.menu@1" model={{ open, align }}>
+      <div
+        ref={panelRef}
+        id={id}
+        role="menu"
+        aria-label={ariaLabel}
+        className={classes}
+        style={style}
+        data-sx-portal="true"
+        data-testid={testId}
+        onKeyDown={handleKeyDown}
+      >
+        {children}
+      </div>
+    </Part>
+  )
+}
+
+export function MenuGroupLabel({ children }: { children: ReactNode }) {
+  return (
+    <div className="sx-menu-group-label" aria-hidden="true">
+      {children}
+    </div>
+  )
+}
+
+export interface MenuItemProps {
+  icon?: ReactNode
+  hint?: ReactNode
+  disabled?: boolean
+  onSelect: () => void
+  testId?: string
+  children: ReactNode
+}
+
+export function MenuItem({ icon, hint, disabled, onSelect, testId, children }: MenuItemProps) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={disabled}
+      className="sx-menu-item"
+      data-testid={testId}
+      onClick={() => {
+        if (!disabled) onSelect()
+      }}
+    >
+      {icon !== undefined && (
+        <span className="sx-menu-item-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      <span className="sx-menu-item-label">{children}</span>
+      {hint !== undefined && <span className="sx-menu-item-hint">{hint}</span>}
+    </button>
+  )
+}
+
+export interface MenuRadioItemProps {
+  checked: boolean
+  disabled?: boolean
+  onSelect: () => void
+  testId?: string
+  children: ReactNode
+}
+
+export function MenuRadioItem({
+  checked,
+  disabled,
+  onSelect,
+  testId,
+  children,
+}: MenuRadioItemProps) {
+  return (
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={checked}
+      disabled={disabled}
+      className="sx-menu-item"
+      data-testid={testId}
+      onClick={() => {
+        if (!disabled) onSelect()
+      }}
+    >
+      <span className="sx-menu-item-icon" aria-hidden="true">
+        {checked ? <Check size={16} strokeWidth={2} /> : null}
+      </span>
+      <span className="sx-menu-item-label">{children}</span>
+    </button>
+  )
+}
+
+export function MenuSeparator() {
+  return <div className="sx-menu-separator" role="separator" />
+}

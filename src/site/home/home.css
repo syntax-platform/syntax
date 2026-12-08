@@ -28,36 +28,9 @@
 }
 
 /* --------------------------------------------------------------------------
-   Page Entrance Choreography (Section 2: 40ms stagger, 260ms, 10px rise)
-   Uses fill-mode: backwards so transform is released after entrance finishes
-   and press scale(:active) works without conflict.
+   Board layout uses the shell's common page entrance (no staggered mount
+   choreography on tiles; motion fires only on learner state changes).
    -------------------------------------------------------------------------- */
-.sx-home-tile-enter {
-  animation: sx-tile-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1)
-    calc(var(--sx-enter-index, 0) * 40ms) backwards;
-}
-
-@keyframes sx-tile-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Shared 2000ms skeleton pulse */
-@keyframes sx-skeleton-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
 
 /* --------------------------------------------------------------------------
    Welcome Tile (Section 3.2)
@@ -103,10 +76,10 @@
 
 .sx-home-welcome-title {
   margin: 0;
-  font-size: 28px;
-  line-height: 34px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: var(--sx-text-title);
+  line-height: var(--sx-leading-snug);
+  font-weight: 400;
+  letter-spacing: -0.015em;
   color: var(--sx-ink);
   min-width: 0;
   overflow-wrap: break-word;
@@ -114,9 +87,9 @@
 
 .sx-home-welcome-sub {
   margin: 6px 0 0;
-  min-height: 20px;
-  font-size: 14px;
-  line-height: 20px;
+  min-height: 18px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 400;
   color: var(--sx-ink-muted);
 }
@@ -129,8 +102,8 @@
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--sx-border);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
 }
 
@@ -143,7 +116,7 @@
 }
 
 .sx-home-welcome-stat-num {
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
@@ -195,8 +168,8 @@
 }
 
 .sx-home-streak-title {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 600;
   color: var(--sx-ink-muted);
 }
@@ -204,8 +177,8 @@
 .sx-home-streak-best {
   grid-column: 2;
   grid-row: 1;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink-muted);
@@ -224,10 +197,10 @@
 
 .sx-home-streak-num {
   display: inline-block;
-  font-size: 40px;
-  line-height: 44px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: var(--sx-text-display);
+  line-height: var(--sx-leading-tight);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
@@ -257,8 +230,8 @@
 }
 
 .sx-home-streak-unit {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
   font-weight: 500;
   color: var(--sx-ink-muted);
 }
@@ -300,19 +273,6 @@
   transition:
     transform 120ms cubic-bezier(0, 0, 0.2, 1),
     outline-color 120ms cubic-bezier(0, 0, 0.2, 1);
-  animation: sx-streak-day-pop 180ms cubic-bezier(0, 0, 0.2, 1)
-    calc(var(--day-i, 0) * 25ms) backwards;
-}
-
-@keyframes sx-streak-day-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 .sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
@@ -351,8 +311,8 @@
 }
 
 .sx-home-streak-day-letter {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 500;
   color: var(--sx-ink-muted);
 }
@@ -366,8 +326,8 @@
   order: 3;
   margin: 10px 0 0;
   min-height: 18px;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 400;
   color: var(--sx-ink-muted);
   white-space: nowrap;
@@ -381,20 +341,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   Lead Course / Resume Tile (Section 3.4, fixes B35)
-   Single pressable link filling the Thick tab, Sema beside cover,
-   cover outline + immediate title underline on hover, scale(0.99) press.
+   Lead Course / Resume Tile (Single inset/outline owner on Island, C6)
+   Full-island hit area via stretched ::after, Sema beside cover with clear
+   gap, cover outline + immediate title underline on hover, scale(0.99) press.
    -------------------------------------------------------------------------- */
 .sx-home-island-lead {
-  padding: 0;
   overflow: visible;
-  transition:
-    border-color 150ms cubic-bezier(0, 0, 0.2, 1),
-    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.sx-home-island-lead.sx-home-island-lead-pad {
-  padding: 24px;
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sx-home-lead-wrap {
@@ -414,15 +367,21 @@
 .sx-home-lead {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   width: 100%;
   margin: 0;
-  padding: 24px;
-  border-radius: calc(var(--sx-radius-tab) - 2px);
+  padding: 0;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
   outline: none;
+}
+
+.sx-home-lead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sx-radius-tab);
 }
 
 .sx-home-lead:focus-visible {
@@ -438,13 +397,20 @@
 }
 
 .sx-home-lead-cover-col {
-  position: relative;
-  flex: 0 0 256px;
-  width: 256px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.sx-home-lead-cover-col .sx-lib-cover {
+  flex: 0 0 244px;
+  width: 244px;
 }
 
 .sx-home-lead .sx-lib-cover {
-  border-radius: 14px;
+  border-radius: var(--sx-radius-md);
   outline: 2px solid transparent;
   outline-offset: 3px;
   transition:
@@ -453,10 +419,8 @@
 }
 
 .sx-home-lead-sema {
-  position: absolute;
-  right: -12px;
-  bottom: 0;
-  z-index: 2;
+  position: static;
+  flex-shrink: 0;
   pointer-events: none;
   line-height: 0;
   user-select: none;
@@ -498,10 +462,10 @@
 .sx-lead-lesson-title {
   margin: 0;
   width: 100%;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 38px;
-  letter-spacing: -0.025em;
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
   color: var(--sx-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -549,9 +513,9 @@
   display: flex;
   align-items: baseline;
   max-width: 100%;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  font-weight: 400;
   color: var(--sx-ink-muted);
 }
 
@@ -585,15 +549,20 @@
 
 .sx-lesson-step.is-done {
   background-color: var(--step-ink);
+}
+
+.sx-lesson-step.is-done.is-animating {
   animation: sx-step-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1)
     calc(var(--i, 0) * 35ms) backwards;
 }
 
 .sx-lesson-step.is-next {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--step-ink);
   background-image: linear-gradient(
     90deg,
     var(--step-ink) 0 50%,
-    color-mix(in srgb, var(--step-ink) 16%, transparent) 50% 100%
+    transparent 50% 100%
   );
 }
 
@@ -629,11 +598,12 @@
   min-width: 144px;
   padding: 0 28px;
   margin-top: 4px;
-  border-radius: var(--sx-radius-pill);
+  border-radius: var(--sx-radius-md);
   background-color: var(--sx-accent);
   color: var(--sx-accent-ink);
-  font-size: 15px;
+  font-size: var(--sx-text-body);
   font-weight: 600;
+  line-height: var(--sx-leading-snug);
   transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
@@ -672,18 +642,18 @@
 
 .sx-home-state-heading {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 26px;
-  letter-spacing: -0.02em;
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.015em;
   color: var(--sx-ink);
   max-width: 38ch;
 }
 
 .sx-home-state-copy {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
   color: var(--sx-ink-muted);
   max-width: 40ch;
 }
@@ -697,17 +667,21 @@
   gap: 12px;
 }
 
+.sx-home-state-actions .sx-site-btn-primary {
+  border-radius: var(--sx-radius-md);
+}
+
 .sx-home-quiet-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 44px;
   padding: 0 16px;
-  border-radius: var(--sx-radius-pill);
+  border-radius: var(--sx-radius-md);
   border: 0;
   background: transparent;
   color: var(--sx-ink);
-  font-size: 15px;
+  font-size: var(--sx-text-body);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -743,12 +717,13 @@
   min-width: 0;
 }
 
-.sx-home-row-heading {
+.sx-home-row-heading,
+.sx-home .sx-island-heading {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 26px;
-  letter-spacing: -0.02em;
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.015em;
   color: var(--sx-ink);
 }
 
@@ -762,17 +737,21 @@
   min-height: 40px;
   padding: 0 10px;
   margin-right: -10px;
-  border-radius: var(--sx-radius-pill);
-  font-size: 14px;
+  border-radius: var(--sx-radius-sm);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 600;
   color: var(--sx-ink-muted);
   text-decoration: none;
-  transition: color 150ms cubic-bezier(0, 0, 0.2, 1);
+  transition:
+    color 150ms cubic-bezier(0, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 @media (hover: hover) {
   .sx-home-see-all:hover {
     color: var(--sx-ink);
+    background-color: var(--sx-tint-1);
     text-decoration: underline;
     text-underline-offset: 3px;
     text-decoration-thickness: 1.5px;
@@ -782,9 +761,10 @@
 .sx-home-card-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  margin-inline: -6px;
+  padding: 6px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -802,7 +782,7 @@
 }
 
 .sx-course-card .sx-lib-cover {
-  border-radius: 12px;
+  border-radius: var(--sx-radius-md);
   outline: 2px solid transparent;
   outline-offset: 3px;
   transform: none;
@@ -849,21 +829,21 @@
 
 .sx-course-card-name {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: var(--sx-text-body);
   font-weight: 600;
-  line-height: 19px;
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 38px;
+  min-height: calc(var(--sx-text-body) * var(--sx-leading-snug) * 2);
 }
 
 .sx-course-card-meta {
   margin-top: 4px;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   font-weight: 400;
   color: var(--sx-ink-muted);
   white-space: nowrap;
@@ -872,7 +852,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Loading Skeletons (2000ms opacity pulse, exact item rectangles)
+   Loading Skeletons (calm static placeholders, exact item rectangles)
    -------------------------------------------------------------------------- */
 .sx-home-skeleton-sema,
 .sx-home-skeleton-bar,
@@ -883,7 +863,6 @@
 .sx-home-skeleton-card-line,
 .sx-home-streak-skel-sq {
   background-color: var(--sx-tint-2);
-  animation: sx-skeleton-pulse 2000ms ease-in-out infinite;
 }
 
 .sx-home-skeleton-sema {
@@ -983,7 +962,7 @@
   height: 44px;
   width: 144px;
   margin-top: 4px;
-  border-radius: var(--sx-radius-pill);
+  border-radius: var(--sx-radius-md);
 }
 
 .sx-home-skeleton-heading {
@@ -996,7 +975,7 @@
 .sx-home-skeleton-card-cover {
   width: 100%;
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  border-radius: var(--sx-radius-md);
 }
 
 .sx-home-skeleton-card-line {
@@ -1094,14 +1073,15 @@
     grid-template-areas:
       'w w w w w s s s p p p p'
       'l l l l l l l l p p p p'
-      'a a a a a a a a n n n n';
+      'a a a a a a a a a a a a'
+      'n n n n n n n n n n n n';
   }
 
   .sx-home[data-layout='single'] {
     grid-template-areas:
       'w w w w w s s s p p p p'
       'l l l l l l l l p p p p'
-      'n n n n n n n n p p p p';
+      'n n n n n n n n n n n n';
   }
 
   .sx-home[data-layout='state'] {
@@ -1161,81 +1141,14 @@
     display: none;
   }
 
-  /* Wide 8-col course lane: 4 cards across with 16px gap */
+  /* Both Lanes use the same full-width 5-card artwork-card layout (C17/C72) */
   .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-list,
-  .sx-home[data-layout='single'] [data-testid='home-not-started'] .sx-home-card-list,
-  .sx-home[data-layout='single'] [data-testid='home-try-next'] .sx-home-card-list,
-  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-primary .sx-home-card-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-item:nth-child(n + 5),
-  .sx-home[data-layout='single'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(n + 5),
-  .sx-home[data-layout='single'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(n + 5) {
-    display: none;
-  }
-
-  /* Narrow 4-col Not started / Try next in full layout: up to 3 level compact rows */
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-list,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-list,
+  .sx-home[data-layout] [data-testid='home-not-started'] .sx-home-card-list,
+  .sx-home[data-layout] [data-testid='home-try-next'] .sx-home-card-list,
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-primary .sx-home-card-list,
   .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-card-list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-home-card-item:nth-child(n + 4),
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-home-card-item:nth-child(n + 4) {
-    display: none;
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
-    column-gap: 14px;
-    row-gap: 2px;
-    align-items: center;
-    align-content: center;
-  }
-
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card .sx-lib-cover,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card .sx-lib-cover {
-    grid-row: 1 / span 2;
-    width: 72px;
-    height: 54px;
-    border-radius: 10px;
-    transform: none;
-  }
-
-  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
-    .sx-course-card-name:last-child {
-    grid-row: 1 / span 2;
-  }
-
-  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
-    .sx-course-card-name {
-    margin: 0;
-    min-height: 0;
-    overflow-wrap: anywhere;
-    align-self: center;
-  }
-
-  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-card-item {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
-    gap: 14px;
-    align-items: center;
-  }
-
-  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-skeleton-card-cover {
-    width: 72px;
-    height: 54px;
-    border-radius: 10px;
-  }
-
-  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-secondary .sx-home-skeleton-card-line {
-    margin-top: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
   }
 
   /* Your progress tile in 4-col right rail (Section 3.5) */
@@ -1259,17 +1172,7 @@
   }
 
   .sx-home[data-layout] .sx-donut-center-count {
-    font-size: 22px;
-  }
-
-  .sx-home[data-layout] .sx-donut-center-label {
-    font-size: 11px;
-  }
-
-  .sx-home[data-layout] .sx-island-heading {
-    font-size: 20px;
-    line-height: 26px;
-    font-weight: 700;
+    font-size: var(--sx-text-title);
   }
 }
 
@@ -1317,7 +1220,8 @@
 }
 
 /* --------------------------------------------------------------------------
-   Phone layout (< 640px) — Section 3.1..3.6 & B15
+   Phone layout (< 640px) — Lead directly after greeting (C16), Streak after
+   Lead, Lanes snap with page gutter inset & unclipped outlines (C18/C72).
    -------------------------------------------------------------------------- */
 @media (max-width: 639px) {
   .sx-home,
@@ -1326,36 +1230,63 @@
     gap: 16px;
   }
 
-  /* Welcome on phone */
+  .sx-home-loading-reveal,
+  .sx-home-loading {
+    display: contents;
+  }
+
   .sx-home-welcome-tab {
+    order: 1;
     min-height: 0;
   }
 
+  .sx-home-island-lead,
+  .sx-home-state-block {
+    order: 2;
+  }
+
+  .sx-home-streak {
+    order: 3;
+    min-height: 0;
+  }
+
+  [data-testid='home-also-in-progress'],
+  .sx-home-skeleton-lane-primary {
+    order: 4;
+  }
+
+  [data-testid='home-not-started'],
+  [data-testid='home-try-next'],
+  .sx-home-skeleton-lane-secondary {
+    order: 5;
+  }
+
+  .sx-stats-island {
+    order: 6;
+  }
+
+  .sx-home-islands,
+  .sx-home-slot {
+    order: 7;
+  }
+
+  /* Welcome on phone */
   .sx-home-welcome-identity {
-    gap: 16px;
+    gap: 14px;
   }
 
   .sx-home-welcome-sema-wrap,
   .sx-home-skeleton-sema {
-    width: 72px;
-    height: 104px;
-  }
-
-  .sx-home-welcome-title {
-    font-size: 24px;
-    line-height: 30px;
+    width: 64px;
+    height: 92px;
   }
 
   .sx-home-welcome-summary {
-    margin-top: 12px;
-    padding-top: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
   }
 
   /* Streak on phone: compact two-row Thick tab */
-  .sx-home-streak {
-    min-height: 0;
-  }
-
   .sx-home-streak-top {
     display: flex;
     align-items: center;
@@ -1371,21 +1302,10 @@
     margin-right: auto;
   }
 
-  .sx-home-streak-num {
-    font-size: 28px;
-    line-height: 32px;
-  }
-
-  .sx-home-streak-unit {
-    font-size: 14px;
-    line-height: 18px;
-  }
-
   .sx-home-streak-detail {
     order: 2;
     margin-top: 4px;
-    min-height: 16px;
-    line-height: 16px;
+    min-height: 18px;
   }
 
   .sx-home-streak-week {
@@ -1401,10 +1321,6 @@
   }
 
   /* Lead course on phone */
-  .sx-home-island-lead.sx-home-island-lead-pad {
-    padding: 18px;
-  }
-
   .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active) {
     transform: scale(0.98);
   }
@@ -1413,30 +1329,31 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 12px;
     width: 100%;
-    padding: 18px;
+    padding: 0;
   }
 
   .sx-home-lead-cover-col {
     flex: 0 0 auto;
-    width: 188px;
+    width: auto;
     align-self: center;
+    gap: 10px;
   }
 
-  .sx-home-lead-sema {
-    right: -12px;
-    bottom: 0;
+  .sx-home-lead-cover-col .sx-lib-cover {
+    flex: 0 0 172px;
+    width: 172px;
   }
 
   .sx-home-lead-body {
     width: 100%;
-    gap: 10px;
+    gap: 8px;
   }
 
   .sx-lead-lesson-title {
-    font-size: 24px;
-    line-height: 30px;
+    font-size: var(--sx-text-title);
+    line-height: var(--sx-leading-tight);
   }
 
   .sx-lesson-steps {
@@ -1453,13 +1370,13 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 12px;
   }
 
   .sx-home-skeleton-cover {
     flex: 0 0 auto;
-    width: 188px;
-    height: 141px;
+    width: 172px;
+    height: 129px;
     align-self: center;
   }
 
@@ -1472,7 +1389,7 @@
     height: 48px;
   }
 
-  /* Lanes on phone: edge-to-edge inside Thick tab, mandatory snap, unclipped outlines (B15) */
+  /* Lanes on phone: edge-to-edge inside Thick tab, gutter snap inset, unclipped outlines (C18/C72) */
   .sx-home-see-all {
     min-height: 44px;
   }
@@ -1482,12 +1399,12 @@
     flex-wrap: nowrap;
     gap: 12px;
     margin-inline: -18px;
-    padding-inline: 18px;
+    padding-inline: var(--sx-gutter);
     padding-block: 6px;
     overflow-x: auto;
     overflow-y: visible;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 18px;
+    scroll-padding-inline: var(--sx-gutter);
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -1518,23 +1435,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   Reduced motion: 0ms entrance, no animations, no press transforms
+   Reduced motion: no animations, no press transforms
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sx-home-tile-enter,
   .sx-lead-lesson-title.is-rolling-in,
   .sx-lead-lesson-title-prev,
-  .sx-lesson-step.is-done,
-  .sx-home-streak-num.is-rolling,
-  .sx-home-streak-day-mark,
-  .sx-home-skeleton-sema,
-  .sx-home-skeleton-bar,
-  .sx-home-skeleton-cover,
-  .sx-home-skeleton-pill,
-  .sx-home-skeleton-heading,
-  .sx-home-skeleton-card-cover,
-  .sx-home-skeleton-card-line,
-  .sx-home-streak-skel-sq {
+  .sx-lesson-step.is-done.is-animating,
+  .sx-home-streak-num.is-rolling {
     animation: none;
   }
 

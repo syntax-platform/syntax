@@ -566,8 +566,8 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
     // B35: Lead hover outline and title underline
     expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
-    // B15: Phone lanes snap with matching 18px inline padding and 6px block padding so outlines never clip
-    expect(homeCss).toMatch(/\.sx-home-card-list\s*\{[\s\S]*?margin-inline:\s*-18px;[\s\S]*?padding-inline:\s*18px;[\s\S]*?padding-block:\s*6px;[\s\S]*?scroll-snap-type:\s*x mandatory;[\s\S]*?scroll-padding-inline:\s*18px;/)
+    // B15 / C18: Phone lanes snap with page-gutter inline padding (16px) and 6px block padding so outlines never clip
+    expect(homeCss).toMatch(/\.sx-home-card-list\s*\{[\s\S]*?margin-inline:\s*-18px;[\s\S]*?padding-inline:\s*var\(--sx-gutter\);[\s\S]*?padding-block:\s*6px;[\s\S]*?scroll-snap-type:\s*x mandatory;[\s\S]*?scroll-padding-inline:\s*var\(--sx-gutter\);/)
     // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*379px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*128px;[\s\S]*?height:\s*128px;/)
   })

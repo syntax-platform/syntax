@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
 import { Sema, type SemaLookPoint } from '../sema/Sema'
 
@@ -42,14 +42,34 @@ function useIsPhone(): boolean {
   return phone
 }
 
+function useInView(ref: RefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(true)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) setInView(entry.isIntersecting)
+      },
+      { rootMargin: '64px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref])
+  return inView
+}
+
 export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
   const pageVisible = usePageVisible()
+  const inView = useInView(hostRef)
   const reducedMotion = useReducedMotion()
   const isPhone = useIsPhone()
   const [hovered, setHovered] = useState(false)
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
-  const resolvedSize = size ?? (isPhone ? 72 : 88)
+  const resolvedSize = size ?? (isPhone ? 64 : 88)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }
@@ -78,6 +98,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
 
   return (
     <div
+      ref={hostRef}
       className="sx-home-sema"
       aria-hidden="true"
       data-testid="home-sema"
@@ -101,7 +122,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
         followCursor={hovered && !reducedMotion}
         lookAt={hovered ? null : lookAt}
         showTail={true}
-        animationPaused={pausedForReduced || !pageVisible}
+        animationPaused={pausedForReduced || !pageVisible || !inView}
         decorative={true}
       />
     </div>
@@ -109,13 +130,16 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
 }
 
 export function LeadSema() {
+  const hostRef = useRef<HTMLDivElement>(null)
   const pageVisible = usePageVisible()
+  const inView = useInView(hostRef)
   const reducedMotion = useReducedMotion()
   const isPhone = useIsPhone()
   const resolvedSize = isPhone ? 44 : 52
 
   return (
     <div
+      ref={hostRef}
       className="sx-home-lead-sema"
       aria-hidden="true"
       data-testid="home-lead-sema"
@@ -131,7 +155,7 @@ export function LeadSema() {
         followCursor={false}
         lookAt={{ x: -0.22, y: -0.08 }}
         showTail={true}
-        animationPaused={reducedMotion || !pageVisible}
+        animationPaused={reducedMotion || !pageVisible || !inView}
         decorative={true}
       />
     </div>

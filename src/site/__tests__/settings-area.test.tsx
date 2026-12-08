@@ -68,7 +68,7 @@ describe('Settings screen (/settings)', () => {
 
     fireEvent.click(within(screen.getByTestId('settings-sema-shape')).getByText('Cloud'))
     fireEvent.click(within(screen.getByTestId('settings-sema-tail')).getByText('Palatino'))
-    fireEvent.click(within(screen.getByTestId('settings-sema-expression')).getByText('Happy'))
+    fireEvent.change(screen.getByTestId('settings-sema-expression'), { target: { value: 'happy' } })
 
     const semaStage = screen.getByTestId('settings-sema')
     expect(semaStage.getAttribute('data-sema-shape')).toBe('cloud')
@@ -101,10 +101,8 @@ describe('Settings screen (/settings)', () => {
         .getAttribute('aria-pressed'),
     ).toBe('true')
     expect(
-      within(screen.getByTestId('settings-sema-expression'))
-        .getByText('Happy')
-        .getAttribute('aria-pressed'),
-    ).toBe('true')
+      (screen.getByTestId('settings-sema-expression') as HTMLSelectElement).value,
+    ).toBe('happy')
     expect(
       within(screen.getByTestId('settings-mark-target'))
         .getByText('Library')
@@ -191,15 +189,21 @@ describe('Extensions screen (/settings/extensions)', () => {
     expect(screen.getByTestId('page-extensions')).toBeTruthy()
     expect(screen.getByTestId('extension-row-sketch-pad')).toBeTruthy()
 
-    // Turn off Sketch Pad
-    fireEvent.click(screen.getByTestId('extension-toggle-sketch-pad'))
+    // Turn off Sketch Pad via switch and check explicit Off label (C38)
+    const toggleSwitch = screen.getByTestId('extension-toggle-sketch-pad')
+    expect(toggleSwitch.getAttribute('role')).toBe('switch')
+    expect(toggleSwitch.getAttribute('aria-checked')).toBe('true')
+
+    fireEvent.click(toggleSwitch)
     expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(false)
-    expect(screen.getByTestId('extension-toggle-sketch-pad').textContent).toBe('Turn on')
+    expect(toggleSwitch.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByTestId('extension-off-label-sketch-pad').textContent).toBe('Off')
 
     // Turn back on Sketch Pad
-    fireEvent.click(screen.getByTestId('extension-toggle-sketch-pad'))
+    fireEvent.click(toggleSwitch)
     expect(readInstalledExtensions().find(r => r.id === 'sketch-pad')?.enabled).toBe(true)
-    expect(screen.getByTestId('extension-toggle-sketch-pad').textContent).toBe('Turn off')
+    expect(toggleSwitch.getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByTestId('extension-off-label-sketch-pad')).toBeNull()
 
     // Broken course shows Repair and fixes cleanly
     const brokenRow = screen.getByTestId('extension-row-curves-local')
@@ -237,7 +241,8 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('page-add')).toBeTruthy()
     const listBefore = screen.getByTestId('add-catalog-list')
     const initialRows = within(listBefore).getAllByRole('listitem').length
-    expect(initialRows).toBe(3)
+    expect(initialRows).toBe(5)
+    expect(screen.getByTestId('add-kind-filter')).toBeTruthy()
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
@@ -309,7 +314,7 @@ describe('Add screen (/add)', () => {
     expect(within(offlineState).getByText("You're offline")).toBeTruthy()
     expect(
       within(offlineState).getByText(
-        'Finding courses needs a connection. A course in a file can still be added.',
+        'Finding courses and tools needs a connection. You can still add one from a file.',
       ),
     ).toBeTruthy()
 
@@ -323,7 +328,7 @@ describe('Add screen (/add)', () => {
     expect(within(failedState).getByText("Can't reach the list right now")).toBeTruthy()
     expect(
       within(failedState).getByText(
-        'Your courses still work. You can still add one from a file.',
+        'Your courses and tools still work. You can still add one from a file.',
       ),
     ).toBeTruthy()
     expect(within(failedState).getByText('Try again')).toBeTruthy()
