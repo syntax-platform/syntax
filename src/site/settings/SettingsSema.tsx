@@ -47,7 +47,7 @@ export function SettingsSema({ shape, tail, expression }: SettingsSemaProps) {
       data-sema-expression={expression}
     >
       <Sema
-        size={104}
+        size={134}
         state="idle"
         expression={expression}
         shape={shape}

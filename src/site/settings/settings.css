@@ -206,15 +206,15 @@
 }
 
 .sx-settings-sema-stage {
-  width: 128px;
-  min-height: 156px;
+  width: 168px;
+  min-height: 204px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--sx-radius-md);
   background-color: var(--sx-tint-1);
-  padding: var(--sx-space-3);
+  padding: var(--sx-space-3) var(--sx-space-3) var(--sx-space-4);
 }
 
 .sx-set-sema-controls {
@@ -741,7 +741,7 @@
 
   .sx-settings-sema-stage {
     width: 100%;
-    min-height: 152px;
+    min-height: 188px;
   }
 
   .sx-item-row {

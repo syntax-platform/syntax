@@ -120,9 +120,9 @@ function detectDark(): boolean {
 }
 
 function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 235) return 5
-  if (heightPx >= 175) return 4
-  if (heightPx >= 120) return 3
+  if (heightPx >= 250) return 5
+  if (heightPx >= 195) return 4
+  if (heightPx >= 140) return 3
   return 2
 }
 
@@ -136,7 +136,7 @@ export function PixelSema({
   expression = 'neutral',
   shape = 'classic',
   tail = 'original',
-  size = 80,
+  size = 86,
   skin = 'blueberry',
   interactive = false,
   followCursor = true,
@@ -399,7 +399,7 @@ export function PixelSema({
       const tailPullMag = Math.hypot(p.pullX, p.pullY)
       if (p.tailGrabbing && tailPullMag > 8) {
         activeState = 'idle'
-        activeExpr = 'surprised'
+        activeExpr = 'shy'
       } else if (p.dragging && livePullMag > 10) {
         p.dragHoldSec += dt
         if (livePullMag > p.peakPullMag) p.peakPullMag = livePullMag
@@ -448,9 +448,9 @@ export function PixelSema({
         let lookMix = 0
 
         if (p.tailGrabbing) {
-          lookYaw = clamp((p.pullX / 32) * 24, -26, 26)
-          lookPitch = clamp(-16 - (p.pullY / 32) * 10, -28, 12)
-          lookMix = 0.9
+          lookYaw = clamp((p.pullX / 30) * 14, -15, 15)
+          lookPitch = clamp(-4 - (p.pullY / 28) * 5, -10, 4)
+          lookMix = 0.72
         } else if (p.dragging) {
           lookYaw = clamp((p.dx / 44) * 32, -34, 34)
           lookPitch = clamp((-p.dy / 44) * 26, -28, 28)
@@ -681,10 +681,10 @@ export function PixelSema({
       p.tailMoved = Math.max(p.tailMoved, l)
       p.lastClientX = clientX
       p.lastClientY = clientY
-      p.pullX = 32 * Math.tanh(dx / 58)
-      p.pullY = dy >= 0 ? 30 * Math.tanh(dy / 58) : -12 * Math.tanh(-dy / 45)
-      p.targetDx = p.pullX * 0.22
-      p.targetDy = Math.max(0, p.pullY * 0.18)
+      p.pullX = 30 * Math.tanh(dx / 56)
+      p.pullY = dy >= 0 ? 28 * Math.tanh(dy / 56) : -10 * Math.tanh(-dy / 45)
+      p.targetDx = p.pullX * 0.2
+      p.targetDy = Math.max(0, p.pullY * 0.14)
       return
     }
 

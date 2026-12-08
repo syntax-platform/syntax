@@ -141,9 +141,9 @@ async function verifyBrowser(browserType, name, url, captureShots) {
         const info = await inspectSema(page)
         assert(info && info.head.visBox && info.tail.visBox && info.ground.visBox, `${name} ${vp.key} ${theme}: missing Sema layers`)
         assert(info.overflow <= 1, `${name} ${vp.key} ${theme}: horizontal overflow ${info.overflow}px`)
-        assert(info.hostRect.height >= 90, `${name}: expected bigger Home Sema (got ${info.hostRect.height}px)`)
+        assert(info.hostRect.height >= 100, `${name}: expected bigger Home Sema (got ${info.hostRect.height}px)`)
         assert(Math.round(info.head.artPx) >= 2, `${name}: expected chunkier artPx >= 2 (got ${info.head.artPx})`)
-        assert(info.head.visBox.artW <= 26, `${name}: expected lower art pixel resolution <= 26 (got ${info.head.visBox.artW})`)
+        assert(info.head.visBox.artW <= 28, `${name}: expected lower art pixel resolution <= 28 (got ${info.head.visBox.artW})`)
         assert(!info.head.visBox.clipped && !info.tail.visBox.clipped && !info.ground.visBox.clipped, `${name}: layer clipped at rest`)
 
         // Shadow sits cleanly under Sema and uses dark translucent shadow in dark mode
@@ -193,7 +193,7 @@ async function verifyBrowser(browserType, name, url, captureShots) {
 
     const sel = '[data-testid="settings-sema"] [data-sema-renderer="pixel"]'
     const rest = await inspectSema(page, sel)
-    assert(rest.hostRect.height >= 120, `${name}: expected bigger Settings Sema (got ${rest.hostRect.height}px)`)
+    assert(rest.hostRect.height >= 155, `${name}: expected bigger Settings Sema (got ${rest.hostRect.height}px)`)
     assert(Math.round(rest.head.artPx) >= 3, `${name}: expected Settings artPx >= 3 (got ${rest.head.artPx})`)
 
     // Tail drag down-right: tail stays attached, keeps comma proportions, shadow stays underneath
@@ -208,7 +208,7 @@ async function verifyBrowser(browserType, name, url, captureShots) {
     const tailGapDownRight = tailDownRight.ground.visBox.top - tailDownRight.tail.visBox.bottom
     assert(tailGapDownRight >= -0.5, `${name}: tail crossed shadow during tail drag (gap=${tailGapDownRight}px)`)
     const headTailGapDownRight = tailDownRight.tail.visBox.top - tailDownRight.head.visBox.bottom
-    assert(headTailGapDownRight >= -1 && headTailGapDownRight <= 26, `${name}: tail detached from head during tail drag (gap=${headTailGapDownRight}px)`)
+    assert(headTailGapDownRight >= -1 && headTailGapDownRight <= 32, `${name}: tail detached from head during tail drag (gap=${headTailGapDownRight}px)`)
     const tailHeightRatioDown = tailDownRight.tail.visBox.h / rest.tail.visBox.h
     assert(tailHeightRatioDown >= 0.85 && tailHeightRatioDown <= 1.25, `${name}: tail stretched out of semicolon shape (ratio=${tailHeightRatioDown.toFixed(2)})`)
     const shadowShiftTail = tailDownRight.ground.visBox.cx - rest.ground.visBox.cx

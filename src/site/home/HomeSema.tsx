@@ -12,7 +12,7 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function HomeSema({ lookingAtStateButton = false, size = 78 }: HomeSemaProps) {
+export function HomeSema({ lookingAtStateButton = false, size = 86 }: HomeSemaProps) {
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
