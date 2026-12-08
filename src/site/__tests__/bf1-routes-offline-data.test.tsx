@@ -405,8 +405,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const dock = screen.getByTestId('phone-bottom-bar')
     const homeTab = dock.querySelector('[data-nav-tab="home"]')
+    const libraryTab = dock.querySelector('[data-nav-tab="library"]')
     const profileTab = dock.querySelector('[data-nav-tab="profile"]')
-    expect(homeTab?.getAttribute('aria-current')).toBe('page')
+    expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
+    expect(homeTab?.getAttribute('aria-current')).toBeNull()
+    expect(libraryTab?.getAttribute('aria-current')).toBeNull()
     expect(profileTab?.getAttribute('aria-current')).toBeNull()
   })
 
