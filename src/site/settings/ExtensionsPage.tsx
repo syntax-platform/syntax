@@ -8,7 +8,7 @@ import {
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
 import { logInfo } from '../log'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   buildExtensionItems,
   readExtensionsPreviewMode,
@@ -183,8 +183,8 @@ export function ExtensionsPage({
 
         <div className="sx-item-actions">
           <Slot
-            name="extensions.row.actions"
-            props={{ record: item.record, isBroken }}
+            id="extensions.row.actions@1"
+            model={{ record: item.record, isBroken }}
             className="sx-ext-row-slot"
           />
 

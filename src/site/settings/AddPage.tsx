@@ -10,7 +10,7 @@ import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../log'
 import type { SearchCatalogStatus } from '../search/searchModel'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import {
   buildAddCatalogEntries,
@@ -453,7 +453,7 @@ export function AddPage({
         </ul>
       )}
 
-      <Slot name="add.end" className="sx-add-end-slot" />
+      <Slot id="add.end@1" model={{}} className="sx-add-end-slot" />
 
       <AddImportPanel
         mode={importMode}

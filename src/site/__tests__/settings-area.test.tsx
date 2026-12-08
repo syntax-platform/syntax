@@ -8,7 +8,7 @@ import {
 } from '../courses'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from '../SiteApp'
-import { clearSlots, registerSlot } from '../slots/registry'
+import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
@@ -40,12 +40,12 @@ beforeEach(() => {
   resetHasEverHadCourseForTest()
   resetSiteExtensionsForTest()
   window.scrollTo = vi.fn()
-  clearSlots()
+  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  clearSlots()
+  resetPartsRegistry()
   vi.restoreAllMocks()
 })
 
@@ -351,38 +351,40 @@ describe('Slot isolation across Settings, Extensions, and Add', () => {
     }
 
     const cases = [
-      { path: '/settings', slot: 'settings.end', pageTestId: 'page-settings', label: 'Broken settings extra' },
+      { path: '/settings', slot: 'settings.end@1', pageTestId: 'page-settings', label: 'Broken settings extra' },
       {
         path: '/settings/extensions',
-        slot: 'extensions.row.actions',
+        slot: 'extensions.row.actions@1',
         pageTestId: 'page-extensions',
         label: 'Broken row action',
       },
-      { path: '/add', slot: 'add.end', pageTestId: 'page-add', label: 'Broken add extra' },
+      { path: '/add', slot: 'add.end@1', pageTestId: 'page-add', label: 'Broken add extra' },
     ] as const
 
     for (const testCase of cases) {
-      clearSlots()
-      registerSlot({
-        id: `broken-${testCase.slot}`,
-        slot: testCase.slot,
-        label: testCase.label,
-        order: 1,
-        Component: BrokenSlot,
-      })
-      registerSlot({
-        id: `healthy-${testCase.slot}`,
-        slot: testCase.slot,
-        label: 'Healthy extra',
-        order: 2,
-        Component: HealthySlot,
-      })
+      resetPartsRegistry()
+      registerMod(
+        defineMod({
+          id: `broken-${testCase.slot}`,
+          name: testCase.label,
+          contributions: [add(testCase.slot, BrokenSlot, { order: 1 })],
+        }),
+      )
+      registerMod(
+        defineMod({
+          id: `healthy-${testCase.slot}`,
+          name: 'Healthy extra',
+          contributions: [add(testCase.slot, HealthySlot, { order: 2 })],
+        }),
+      )
 
       const loc = memoryLocation({ path: testCase.path })
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
       expect(screen.getByTestId(testCase.pageTestId)).toBeTruthy()
-      expect(screen.getAllByText(`${testCase.label} couldn't load.`).length).toBeGreaterThan(0)
+      expect(screen.getByTestId(`mod-fault-broken-${testCase.slot}`).textContent).toContain(
+        testCase.label,
+      )
       expect(screen.getAllByTestId('healthy-s6-slot').length).toBeGreaterThan(0)
       cleanup()
     }
@@ -390,7 +392,7 @@ describe('Slot isolation across Settings, Extensions, and Add', () => {
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.area === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }

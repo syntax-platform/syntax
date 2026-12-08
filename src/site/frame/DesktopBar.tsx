@@ -6,7 +6,7 @@ import type { SyntaxChannel } from '../channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
-import { Slot } from '../slots/Slot'
+import { Part, Slot } from '../slots/Part'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 
 export interface DesktopBarProps {
@@ -271,7 +271,12 @@ export function DesktopBar({
             onNavigate={onNavigate}
           />
 
-          <div className="sx-desk-nav-stage">
+          <Part
+            id="frame.nav@1"
+            model={{ route, onNavigate, isPhone: false }}
+            className="sx-part-token-scope"
+          >
+            <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
               {isSettingsArea ? (
                 <DesktopSettingsNav
@@ -290,7 +295,8 @@ export function DesktopBar({
                 />
               )}
             </AnimatePresence>
-          </div>
+            </div>
+          </Part>
         </div>
 
         <div className="sx-desk-bar-right">
@@ -306,7 +312,7 @@ export function DesktopBar({
             searchContext={searchContext}
           />
 
-          <Slot name="frame.bar.end" className="sx-bar-end-slot" />
+          <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
 
           <a
             href="#/profile"

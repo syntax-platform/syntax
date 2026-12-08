@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { logDebug, logInfo, logWarn } from '../log'
-import { Slot } from '../slots/Slot'
+import { Part, Slot } from '../slots/Part'
 import { CourseCover } from '../components/CourseCover'
 import {
   readLastKnownCourseCount,
@@ -349,6 +349,17 @@ export function LibraryPage({
     filteredCourses.length === 1 ? 'item' : 'items'
   }`
 
+  const gridModel = useMemo(
+    () => ({
+      count: filteredCourses.length,
+      total: totalCount,
+      activeState,
+      activeSubject,
+      searchValue,
+    }),
+    [filteredCourses.length, totalCount, activeState, activeSubject, searchValue],
+  )
+
   const renderCard = (course: LibraryCourse) => {
     const state = getCourseState(course)
     const unavailable = isOffline && Boolean(course.needsConnection)
@@ -388,11 +399,26 @@ export function LibraryPage({
           handleOpenCourse(course)
         }}
       >
-        <CourseCover
-          course={course}
-          isOffline={isOffline}
-          justAdded={justAddedId === course.id}
-        />
+        <div className="sx-lib-cover-slot-frame">
+          <Part
+            id="library.card.cover@1"
+            model={{ course, isOffline, justAdded: justAddedId === course.id }}
+          >
+            <CourseCover
+              course={course}
+              isOffline={isOffline}
+              justAdded={justAddedId === course.id}
+              showBadgeSlot={false}
+            />
+          </Part>
+          <div className="sx-lib-card-badge-anchor">
+            <Slot
+              id="library.card.badge@1"
+              model={{ course }}
+              className="sx-lib-card-badge-slot"
+            />
+          </div>
+        </div>
         <div className="sx-lib-card-cap">
           <div className="sx-library-card-title" title={course.name}>
             {course.name}
@@ -420,19 +446,21 @@ export function LibraryPage({
           </span>
         )}
         {!hideHeaderExtras && (
-          <a
-            href="#/add"
-            className="sx-lib-add-btn sx-pressable"
-            data-testid="library-add-course"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              onNavigate('/add')
-            }}
-          >
-            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-            <span>Add a course</span>
-          </a>
+          <Part id="library.add-button@1" model={{ onNavigate }}>
+            <a
+              href="#/add"
+              className="sx-lib-add-btn sx-pressable"
+              data-testid="library-add-course"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onNavigate('/add')
+              }}
+            >
+              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+              <span>Add a course</span>
+            </a>
+          </Part>
         )}
       </div>
 
@@ -448,11 +476,17 @@ export function LibraryPage({
           data-testid="library-controls-row"
         >
           {showStrip && (
-            <LibraryStrip
-              states={visibleStates}
-              activeState={activeState}
-              onSelect={handleSelectState}
-            />
+            <Part
+              id="library.strip@1"
+              model={{ states: visibleStates, activeState, onSelect: handleSelectState }}
+              className="sx-part-token-scope"
+            >
+              <LibraryStrip
+                states={visibleStates}
+                activeState={activeState}
+                onSelect={handleSelectState}
+              />
+            </Part>
           )}
 
           <span
@@ -476,14 +510,8 @@ export function LibraryPage({
       )}
 
       <Slot
-        name="library.before-grid"
-        props={{
-          count: filteredCourses.length,
-          total: totalCount,
-          activeState,
-          activeSubject,
-          searchValue,
-        }}
+        id="library.before-grid@1"
+        model={gridModel}
         className="sx-lib-before-grid-slot"
       />
 
@@ -516,47 +544,49 @@ export function LibraryPage({
         />
       ) : (
         <>
-          {shouldGlideCards ? (
-            <ul
-              className="sx-lib-grid"
-              role="list"
-              aria-label={gridAriaLabel}
-              data-testid="library-grid"
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
+          <Part id="library.grid@1" model={gridModel}>
+            {shouldGlideCards ? (
+              <ul
+                className="sx-lib-grid"
+                role="list"
+                aria-label={gridAriaLabel}
+                data-testid="library-grid"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {filteredCourses.map(course => (
+                    <motion.li
+                      key={course.id}
+                      layout="position"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0, pointerEvents: 'none' }}
+                      transition={{ duration: 0.2, ease: GRID_EASE }}
+                      className="sx-lib-grid-item"
+                    >
+                      {renderCard(course)}
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            ) : (
+              <motion.ul
+                key={`${activeState}:${activeSubject ?? ''}:${effectiveOrder}:${searchValue.trim()}`}
+                initial={reducedMotion ? false : { opacity: 0.45 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: reducedMotion ? 0 : 0.16, ease: GRID_EASE }}
+                className="sx-lib-grid"
+                role="list"
+                aria-label={gridAriaLabel}
+                data-testid="library-grid"
+              >
                 {filteredCourses.map(course => (
-                  <motion.li
-                    key={course.id}
-                    layout="position"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0, pointerEvents: 'none' }}
-                    transition={{ duration: 0.2, ease: GRID_EASE }}
-                    className="sx-lib-grid-item"
-                  >
+                  <li key={course.id} className="sx-lib-grid-item">
                     {renderCard(course)}
-                  </motion.li>
+                  </li>
                 ))}
-              </AnimatePresence>
-            </ul>
-          ) : (
-            <motion.ul
-              key={`${activeState}:${activeSubject ?? ''}:${effectiveOrder}:${searchValue.trim()}`}
-              initial={reducedMotion ? false : { opacity: 0.45 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: reducedMotion ? 0 : 0.16, ease: GRID_EASE }}
-              className="sx-lib-grid"
-              role="list"
-              aria-label={gridAriaLabel}
-              data-testid="library-grid"
-            >
-              {filteredCourses.map(course => (
-                <li key={course.id} className="sx-lib-grid-item">
-                  {renderCard(course)}
-                </li>
-              ))}
-            </motion.ul>
-          )}
+              </motion.ul>
+            )}
+          </Part>
 
           {searchValue.trim().length > 0 && (
             <button

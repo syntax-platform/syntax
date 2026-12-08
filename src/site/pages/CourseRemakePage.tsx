@@ -19,6 +19,7 @@ export interface CourseRemakePageProps {
   openedLessonFromCourse?: boolean
   onGoBack?: () => void
   onNavigate: (path: string) => void
+  showSema?: boolean
 }
 
 export function CourseRemakePage({
@@ -29,6 +30,7 @@ export function CourseRemakePage({
   openedLessonFromCourse = false,
   onGoBack,
   onNavigate,
+  showSema = true,
 }: CourseRemakePageProps) {
   const courseName = course?.name ?? defaultResolveCourseName(courseId)
   const matchedLesson = lessonId
@@ -106,21 +108,23 @@ export function CourseRemakePage({
               showProgressLine={false}
             />
           </div>
-          <div className="sx-remake-sema" aria-hidden="true" data-testid="remake-sema">
-            <Sema
-              size={60}
-              state="idle"
-              expression="curious"
-              shape="classic"
-              tail="original"
-              skin="blueberry"
-              interactive={true}
-              followCursor={false}
-              lookAt={{ x: -0.15, y: 0.08 }}
-              showTail={true}
-              decorative={true}
-            />
-          </div>
+          {showSema && (
+            <div className="sx-remake-sema" aria-hidden="true" data-testid="remake-sema">
+              <Sema
+                size={132}
+                state="idle"
+                expression="curious"
+                shape="classic"
+                tail="original"
+                skin="blueberry"
+                interactive={true}
+                followCursor={false}
+                lookAt={{ x: -0.15, y: 0.08 }}
+                showTail={true}
+                decorative={true}
+              />
+            </div>
+          )}
         </div>
 
         <div className="sx-remake-copy">

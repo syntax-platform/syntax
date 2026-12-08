@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { logError, logInfo, logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { HomeSema } from '../home/HomeSema'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   getWelcomeAlternativeCourses,
   getWelcomeFeaturedLesson,
@@ -21,6 +21,7 @@ export interface WelcomePageProps {
   seenAgainFromSettings?: boolean
   stateOverride?: WelcomeStateOverride
   samplesOverride?: boolean
+  showSema?: boolean
 }
 
 export function WelcomePage({
@@ -31,6 +32,7 @@ export function WelcomePage({
   seenAgainFromSettings = false,
   stateOverride,
   samplesOverride,
+  showSema = true,
 }: WelcomePageProps) {
   const [retryCount, setRetryCount] = useState(0)
   const [recoveredFromOverride, setRecoveredFromOverride] = useState(false)
@@ -119,15 +121,18 @@ export function WelcomePage({
 
       {/* Hello */}
       <header className="sx-welcome-hello">
-        <div className="sx-welcome-sema-wrap" data-testid="welcome-sema">
-          <HomeSema
-            lookingAtStateButton={
-              effectiveState === 'first-failed' ||
-              effectiveState === 'all-failed' ||
-              effectiveState === 'offline'
-            }
-          />
-        </div>
+        {showSema && (
+          <div className="sx-welcome-sema-wrap" data-testid="welcome-sema">
+            <HomeSema
+              size={132}
+              lookingAtStateButton={
+                effectiveState === 'first-failed' ||
+                effectiveState === 'all-failed' ||
+                effectiveState === 'offline'
+              }
+            />
+          </div>
+        )}
         <div className="sx-welcome-hello-text">
           <h1 className="sx-welcome-headline">Learn by doing.</h1>
           <p className="sx-welcome-sub">
@@ -328,7 +333,7 @@ export function WelcomePage({
         )}
       </footer>
 
-      <Slot name="welcome.end" className="sx-welcome-end-slot" />
+      <Slot id="welcome.end@1" model={{}} className="sx-welcome-end-slot" />
     </div>
   )
 }

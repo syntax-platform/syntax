@@ -14,7 +14,7 @@ import {
 import { logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote, type LibraryCourse } from '../library/libraryModel'
-import { Slot } from '../slots/Slot'
+import { Slot } from '../slots/Part'
 import {
   formatSearchResultCount,
   type SearchCatalogStatus,
@@ -522,8 +522,8 @@ export function SearchPanel({
 
         {/* Fenced extension slot at the end of results */}
         <Slot
-          name="search.results.end"
-          props={{ query: trimmed }}
+          id="search.results.end@1"
+          model={{ query: trimmed }}
           className="sx-search-end-slot"
         />
       </div>

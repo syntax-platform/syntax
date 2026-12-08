@@ -5,6 +5,10 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './site/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
+import { initPartsBootGuard } from './site/slots/registry'
+
+// Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
+initPartsBootGuard()
 
 function SyntaxRoot() {
   return (

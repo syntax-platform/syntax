@@ -16,7 +16,7 @@ import {
   SAMPLE_COURSES_THREE_IN_PROGRESS,
   SAMPLE_TRY_NEXT_COURSES,
 } from '../home/homeFixtures'
-import { clearSlots, registerSlot } from '../slots/registry'
+import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -62,12 +62,12 @@ beforeEach(() => {
   mockMatchMedia()
   localStorage.clear()
   window.scrollTo = vi.fn()
-  clearSlots()
+  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  clearSlots()
+  resetPartsRegistry()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -620,18 +620,20 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
       return <div data-testid="healthy-home-end">Healthy end note</div>
     }
 
-    registerSlot({
-      id: 'broken-home-widget',
-      slot: 'home.after-lead',
-      label: 'Study note',
-      Component: BrokenHomeCard,
-    })
-    registerSlot({
-      id: 'healthy-end-widget',
-      slot: 'home.end',
-      label: 'End note',
-      Component: HealthyEndNote,
-    })
+    registerMod(
+      defineMod({
+        id: 'broken-home-widget',
+        name: 'Study note',
+        contributions: [add('home.after-lead@1', BrokenHomeCard)],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'healthy-end-widget',
+        name: 'End note',
+        contributions: [add('home.end@1', HealthyEndNote)],
+      }),
+    )
 
     const { hook } = memoryLocation({ path: '/' })
     render(
@@ -651,13 +653,13 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
-    expect(screen.getByText("Study note couldn't load.")).toBeTruthy()
+    expect(screen.getByTestId('mod-fault-broken-home-widget').textContent).toContain('Study note')
     expect(screen.getByTestId('healthy-home-end')).toBeTruthy()
 
     const loggedSlotError = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.area === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }

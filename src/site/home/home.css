@@ -56,8 +56,8 @@
 }
 
 .sx-home-welcome-sema-wrap {
-  width: 60px;
-  height: 60px;
+  width: 112px;
+  min-height: 154px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -617,6 +617,14 @@
 }
 
 /* Extension slots on Home */
+.sx-home-islands {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: inherit;
+  width: 100%;
+}
+
 .sx-home-slot {
   display: flex;
   flex-direction: column;

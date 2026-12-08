@@ -5,7 +5,7 @@ import type { SyntaxChannel } from '../channel'
 import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
-import { Slot } from '../slots/Slot'
+import { Part, Slot } from '../slots/Part'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
 
 export interface PhoneTopBarProps {
@@ -132,7 +132,7 @@ export function PhoneTopBar({
                 Settings
               </a>
             )}
-            <Slot name="frame.bar.end" className="sx-bar-end-slot" />
+            <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
           </>
         ) : (
           <>
@@ -247,11 +247,16 @@ export function PhoneBottomBar({
   return (
     <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar">
       <div className="sx-phone-bottom-fade" aria-hidden="true" />
-      <nav
-        className="sx-phone-bottom-bar"
-        aria-label="Main"
-        onKeyDown={handleTabArrowKeys}
+      <Part
+        id="frame.phone-nav@1"
+        model={{ route, onNavigate, isPhone: true }}
+        className="sx-part-token-scope"
       >
+        <nav
+          className="sx-phone-bottom-bar"
+          aria-label="Main"
+          onKeyDown={handleTabArrowKeys}
+        >
         {tabs.map(({ id, label, path, Icon }) => {
           const active = activePhoneTab === id
           return (
@@ -287,7 +292,8 @@ export function PhoneBottomBar({
             </a>
           )
         })}
-      </nav>
+        </nav>
+      </Part>
     </div>
   )
 }

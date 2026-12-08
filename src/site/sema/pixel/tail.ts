@@ -1,4 +1,4 @@
-import { RAD, mix, type V3 } from './math'
+import { RAD, clamp, mix, type V3 } from './math'
 
 /**
  * A real comma: a full round dot that flows into a tapering hook.
@@ -8,7 +8,7 @@ const SPINE = [
   { x: 0, y: -29, z: 0, r: 45 }, { x: 12, y: -13, z: 3, r: 40 }, { x: 22, y: 6, z: 5, r: 31 }, { x: 24, y: 26, z: 4, r: 22.5 },
   { x: 15, y: 46, z: 1, r: 15 }, { x: -3, y: 62, z: -4, r: 9 }, { x: -25, y: 72, z: -9, r: 4 },
 ]
-export const PIVOT = 190
+export const PIVOT = 206
 
 export interface TailPose { t: number; yaw: number; pitch: number; roll: number; rot: number; x: number; y: number; sx: number; sy: number; scale: number }
 export interface Ball { x: number; y: number; z: number; r: number; s: number }
@@ -39,6 +39,13 @@ export class Tail {
   /** Each part of the hook replays the engine's motion a little later than the part above it. */
   balls(flick: number, grab: { x: number; y: number }): Ball[] {
     const now = this.past.at(-1)!, out: Ball[] = [], count = 34, last = SPINE.length - 1
+    // Keep the semicolon comma silhouette (round top + left-curving tapering tip) intact
+    // at every point of a drag: cohesive elastic translation plus a gentle bounded swing.
+    const gx = clamp(grab.x, -30, 30)
+    const gy = clamp(grab.y, -10, 28)
+    const grabMag = Math.hypot(gx, gy)
+    const grabTilt = clamp(-gx * 0.25, -9, 9)
+    const clampedFlick = clamp(flick, -20, 20)
     for (let i = 0; i <= count; i++) {
       const s = i / count, j = Math.min(last - 1, Math.floor(s * last)), k = s * last - j
       const knot = (q: number) => SPINE[Math.max(0, Math.min(last, q))]!
@@ -46,18 +53,18 @@ export class Tail {
       const free = Math.max(0, s - .16) / .84
       const p = this.at(now.t - free * .15)
       const wave = Math.sin(now.t * 2.15 - free * 2.4) * 4.2 * free * free
-      const turn = ((p.roll + 13) * .47 + wave + flick * free + (p.yaw - now.yaw) * .5 * free + p.rot * .72) * RAD
+      const turn = ((p.roll + 13) * .47 + wave + clampedFlick * free + grabTilt * (0.4 + 0.6 * free) + (p.yaw - now.yaw) * .5 * free + p.rot * .72) * RAD
       const c = Math.cos(turn), n = Math.sin(turn), x0 = val('x'), y0 = val('y') + 29, z0 = val('z')
       const x1 = x0 * c - y0 * n, y1 = x0 * n + y0 * c - 29
       const yaw = p.yaw * RAD * .62, pitch = p.pitch * RAD * .48
       const y2 = y1 * Math.cos(pitch) - z0 * Math.sin(pitch), z2 = y1 * Math.sin(pitch) + z0 * Math.cos(pitch)
       const x3 = x1 * Math.cos(yaw) + z2 * Math.sin(yaw), z3 = -x1 * Math.sin(yaw) + z2 * Math.cos(yaw)
-      const pull = Math.pow(free, 1.35), thin = 1 - Math.min(.22, Math.hypot(grab.x, grab.y) / 500) * pull
+      const thin = 1 - Math.min(.04, grabMag / 800) * free
       out.push({
-        x: x3 * p.sx * p.scale + Math.sin(yaw) * 16 + p.x + grab.x * pull,
-        y: (PIVOT + y2 * p.scale) * p.sy - Math.sin(pitch) * 6 + p.y + grab.y * pull,
+        x: x3 * p.sx * p.scale + Math.sin(yaw) * 16 + p.x + gx,
+        y: (PIVOT + y2 * p.scale) * p.sy - Math.sin(pitch) * 6 + p.y + gy,
         z: z3 * p.scale,
-        r: Math.max(1.5, val('r')) * p.scale * thin,
+        r: Math.max(6.2, val('r')) * p.scale * thin,
         s,
       })
     }

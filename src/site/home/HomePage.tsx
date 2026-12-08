@@ -30,7 +30,8 @@ import {
   type ProgressStatsState,
 } from '../components/ProgressDonut'
 import { logError, logInfo, logWarn } from '../log'
-import { Slot } from '../slots/Slot'
+import { Part, Slot } from '../slots/Part'
+import type { HomeIslandModel } from '../slots/targets'
 import { ActivityTimeline, type ActivityViewState } from '../ui/activity/ActivityTimeline'
 import {
   buildHomeViewModel,
@@ -68,6 +69,7 @@ export interface HomePageProps {
   onOpenLesson?: (courseId: string, lessonId: string) => Promise<void> | void
   fixture?: HomeStateFixture
   samplesOverride?: boolean
+  showSema?: boolean
 }
 
 const DEFAULT_LOAD_TIMEOUT_MS = 8000
@@ -94,6 +96,7 @@ export function HomePage({
   onOpenLesson,
   fixture,
   samplesOverride,
+  showSema = true,
 }: HomePageProps) {
   const { courses: siteCourses, available: availableCourses, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
@@ -500,6 +503,27 @@ export function HomePage({
     )
   }
 
+  const homeIslandModel = useMemo<HomeIslandModel>(
+    () => ({
+      courseCount: liveCourses.length,
+      inProgressCount,
+      signedIn: resolvedSignedIn,
+      firstName: resolvedFirstName,
+      offline,
+      isLoading: isFixtureLoading,
+      onNavigate,
+    }),
+    [
+      liveCourses.length,
+      inProgressCount,
+      resolvedSignedIn,
+      resolvedFirstName,
+      offline,
+      isFixtureLoading,
+      onNavigate,
+    ],
+  )
+
   return (
     <div
       className="sx-home"
@@ -507,11 +531,14 @@ export function HomePage({
       data-activity-state={isFixtureLoading ? 'loading' : activityState}
     >
       {/* Welcome back island (calm header without duplicate nav or search buttons) */}
-      <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
+      <Part id="home.welcome@1" model={homeIslandModel}>
+        <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
         <div className="sx-home-welcome-identity">
-          <div className="sx-home-welcome-sema-wrap">
-            <HomeSema lookingAtStateButton={lookingAtStateButton} size={56} />
-          </div>
+          {showSema && (
+            <div className="sx-home-welcome-sema-wrap">
+              <HomeSema lookingAtStateButton={lookingAtStateButton} size={120} />
+            </div>
+          )}
           <div className="sx-home-welcome-titles">
             <h1 className="sx-home-welcome-title" title={greetingText}>
               {greetingText}
@@ -538,9 +565,14 @@ export function HomePage({
             )}
           </div>
         )}
-      </section>
+        </section>
+      </Part>
+
+      {/* Extension slot for added Home islands */}
+      <Slot id="home.islands@1" model={homeIslandModel} className="sx-home-islands" />
 
       {/* Lead or Loading Skeleton or Section 7 State Block */}
+      <Part id="home.lead@1" model={homeIslandModel}>
       {isFixtureLoading ? (
         <div className="sx-home-loading" data-testid="home-loading">
           <span className="sx-sr-only" role="status" aria-live="polite">
@@ -827,7 +859,7 @@ export function HomePage({
           })()}
 
           {/* Extension slot 1: after lead */}
-          <Slot name="home.after-lead" className="sx-home-slot" />
+          <Slot id="home.after-lead@1" model={{}} className="sx-home-slot" />
 
           {/* Island 3: Also in progress */}
           {renderCourseRow({
@@ -880,25 +912,31 @@ export function HomePage({
             })}
         </div>
       )}
+      </Part>
 
-      {/* Island 6: Learning activity timeline (below the fold, mounted after first paint) */}
-      <div className="sx-island sx-home-island-activity" data-testid="home-activity-island">
-        {activityMounted ? (
-          <ActivityTimeline
-            courses={liveCourses}
-            todayKey={fixture?.todayKey}
-            fixtureRecords={timelineFixtureRecords}
-            fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
-            loadActivity={fixture?.loadActivity}
-            onStateChange={setActivityState}
-          />
-        ) : (
-          <div style={{ minHeight: 360 }} aria-hidden="true" />
-        )}
-      </div>
+      {/* Island 6: Learning activity timeline (mounted after first paint) */}
+      <Part
+        id="home.activity@1"
+        model={{ courseCount: liveCourses.length, offline, isLoading: isFixtureLoading }}
+      >
+        <div className="sx-island sx-home-island-activity" data-testid="home-activity-island">
+          {activityMounted ? (
+            <ActivityTimeline
+              courses={liveCourses}
+              todayKey={fixture?.todayKey}
+              fixtureRecords={timelineFixtureRecords}
+              fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
+              loadActivity={fixture?.loadActivity}
+              onStateChange={setActivityState}
+            />
+          ) : (
+            <div style={{ minHeight: 360 }} aria-hidden="true" />
+          )}
+        </div>
+      </Part>
 
       {/* Extension slot 2: end of Home */}
-      <Slot name="home.end" className="sx-home-slot" />
+      <Slot id="home.end@1" model={{}} className="sx-home-slot" />
 
       {/* Notice when opening a lesson fails */}
       {leadNotice && (

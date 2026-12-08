@@ -114,6 +114,14 @@ function SiteAppInner({
     return () => setLogChannel(null)
   }, [channel])
 
+  const initialDemoUrlRef = useRef<{ search: string; hash: string } | null>(null)
+  if (initialDemoUrlRef.current === null && typeof window !== 'undefined') {
+    initialDemoUrlRef.current = {
+      search: window.location.search,
+      hash: window.location.hash,
+    }
+  }
+
   useEffect(() => {
     logChannelStartup()
   }, [])
@@ -142,6 +150,23 @@ function SiteAppInner({
       window.removeEventListener('unhandledrejection', onUnhandledRejection)
     }
   }, [])
+
+  useEffect(() => {
+    if (channel === 'stable') return
+    const url = initialDemoUrlRef.current
+    if (!url || !/[?&]mods=/.test(`${url.search}${url.hash}`)) return
+    let cancelled = false
+    let cleanup: (() => void) | undefined
+    void import('./slots/demoMods').then(mod => {
+      if (!cancelled) {
+        cleanup = mod.installDevDemoMods(channel, url)
+      }
+    })
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [channel])
 
   useEffect(() => {
     const onOffline = () => setBrowserOffline(true)
@@ -485,6 +510,7 @@ function SiteAppInner({
               isSignedIn={Boolean(account)}
               isOfflineOverride={isOfflineOverride}
               samplesOverride={samplesOverride}
+              showSema={prefs.showSema}
             />
           ) : (
             <HomePage
@@ -493,6 +519,7 @@ function SiteAppInner({
               onNavigate={navigate}
               fixture={resolvedHomeFixture}
               samplesOverride={samplesOverride}
+              showSema={prefs.showSema}
             />
           )}
         </Route>
@@ -505,6 +532,7 @@ function SiteAppInner({
             isOfflineOverride={isOfflineOverride}
             seenAgainFromSettings={seenAgainFromSettings}
             samplesOverride={samplesOverride}
+            showSema={prefs.showSema}
           />
         </Route>
 
@@ -577,6 +605,7 @@ function SiteAppInner({
                 openedLessonFromCourse={openedLessonFromCourse}
                 onGoBack={handleCourseBack}
                 onNavigate={navigate}
+                showSema={prefs.showSema}
               />
             )
           }}
