@@ -2,6 +2,19 @@
 
 Last updated 2026-12-08.
 
+## The afternoon and evening of 2026-12-08
+
+- **PR #169, Profile notch.** The tab's cutout now wraps the whole set of rings, not only the avatar; on narrow phones the rings shrink until the cutout fits.
+- **PR #170 and #172, planets and rings.** A planet's highlight clears when the pointer leaves or on a press elsewhere or Escape; each ring turns on its own again. #172 gave a slow test more time after the full suite timed it out.
+- **PR #173, lag after load.** Work that waited for idle time now also waits until the person stops scrolling or tapping (`src/site/whenCalm.ts`), and Sema's eye table is built on first use instead of at load. At 4x CPU slowdown with real wheel scrolling: pauses over 50 ms went from 17 and 11 to 6 and 4, long-task time from about 2.2 s and 1.6 s to about 1 s. Still open: Home's first render (about 0.7 s at 4x) and Clerk's script. No loading page is needed.
+- **PR #174, Sema back to #103.** At the owner's word, Sema is the version from PR #103 again, keeping only the good later fixes (the lazy eye table, the 24px minimum, the face avatar, pausing off screen). The Settings Sema matches #103 pixel for pixel.
+- **Milestone links.** Previews of the major milestones, ms1 to ms6, were built by a builder on Iris.
+- **R2, the organisation proposal.** Its page is finished and was shown inside the conversation; nothing on GitHub was changed.
+- **Builders.** The laptop's Antigravity is out of quota until about 2026-12-14 and Codex until 2026-12-10, so builders run on Iris on the owner's second Gemini account.
+- **Running now:** SM7 (Sema's eyes stay crisp when stretched, and polish for small Sema) and U2b (Profile with spinning 3D pixel planets, tilted rings that turn, and separate thick tabs for Learning activity, Lessons over time and Sessions a day). Both on Iris.
+
+Milestone 4 still waits on the owner's walk of `web-next`.
+
 ## The evening of 2026-12-07, after the owner's review of PR #108
 
 The owner said Home still looked bad, asked for far more of the reference site's quality, and listed fixes. Done, each a small PR into `next` with tests passing and a private preview:
