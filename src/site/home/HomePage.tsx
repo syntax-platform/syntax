@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
@@ -383,14 +382,12 @@ export function HomePage({
     showSeeAll: boolean
     seeAllPath: string
     seeAllAriaLabel: string
-    enterIndex: number
   }) {
     if (options.courses.length === 0) return null
 
     return (
       <Island
-        className="sx-home-row-section sx-home-tile-enter"
-        style={{ ['--sx-enter-index' as string]: options.enterIndex } as CSSProperties}
+        className="sx-home-row-section"
         aria-labelledby={options.headingId}
         data-testid={options.testId}
       >
@@ -423,6 +420,7 @@ export function HomePage({
         <ul
           className="sx-home-card-list"
           role="list"
+          data-lane="true"
           data-count={options.courses.length}
         >
           {options.courses.map(course => {
@@ -529,8 +527,7 @@ export function HomePage({
       {/* Welcome back island */}
       <Part id="home.welcome@1" model={homeIslandModel}>
         <Island
-          className={`sx-home-welcome-tab${isFixtureLoading ? ' sx-home-welcome-skeleton' : ' sx-home-tile-enter'}`}
-          style={{ ['--sx-enter-index' as string]: 0 } as CSSProperties}
+          className={`sx-home-welcome-tab${isFixtureLoading ? ' sx-home-welcome-skeleton' : ''}`}
           data-testid="home-greeting"
           aria-label="Welcome"
         >
@@ -590,8 +587,6 @@ export function HomePage({
             best={streak.bestStreak}
             weekCounts={streak.weekCounts}
             todayUtcMs={streak.todayUtcMs}
-            className="sx-home-tile-enter"
-            style={{ ['--sx-enter-index' as string]: 1 } as CSSProperties}
           />
         )
       )}
@@ -606,7 +601,7 @@ export function HomePage({
           <span className="sx-sr-only" role="status" aria-live="polite">
             Loading your next lesson
           </span>
-          <Island as="div" className="sx-home-island-lead sx-home-island-lead-pad" aria-hidden="true">
+          <Island as="div" className="sx-home-island-lead" aria-hidden="true">
             <div className="sx-home-skeleton-lead">
               <div className="sx-home-skeleton-cover" />
               <div className="sx-home-skeleton-lead-body">
@@ -626,8 +621,8 @@ export function HomePage({
 
           <Island className="sx-home-row-section sx-home-skeleton-lane-primary" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
-            <ul className="sx-home-card-list" role="list">
-              {[0, 1, 2, 3].map(idx => (
+            <ul className="sx-home-card-list" role="list" data-lane="true">
+              {[0, 1, 2, 3, 4].map(idx => (
                 <li key={idx} className="sx-home-card-item">
                   <div className="sx-home-skeleton-card-cover" />
                   <div className="sx-home-skeleton-card-line" />
@@ -639,8 +634,8 @@ export function HomePage({
 
           <Island className="sx-home-row-section sx-home-skeleton-lane-secondary" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
-            <ul className="sx-home-card-list" role="list">
-              {[0, 1, 2].map(idx => (
+            <ul className="sx-home-card-list" role="list" data-lane="true">
+              {[0, 1, 2, 3, 4].map(idx => (
                 <li key={idx} className="sx-home-card-item">
                   <div className="sx-home-skeleton-card-cover" />
                   <div className="sx-home-skeleton-card-line" />
@@ -681,9 +676,7 @@ export function HomePage({
             return (
               <Island
                 as="div"
-                flush={true}
-                className="sx-home-island-lead sx-home-lead-wrap sx-home-tile-enter"
-                style={{ ['--sx-enter-index' as string]: 2 } as CSSProperties}
+                className="sx-home-island-lead sx-home-lead-wrap"
                 data-testid="home-continue-island"
               >
                 <a
@@ -767,6 +760,7 @@ export function HomePage({
                         total={course.totalLessons}
                         done={course.completedLessons}
                         hue={course.hue}
+                        animate={Boolean(finishTransition && finishTransition.courseId === course.id)}
                       />
                     )}
 
@@ -793,8 +787,7 @@ export function HomePage({
             if (variant === 'all-finished-with-try-next') {
               return (
                 <Island
-                  className="sx-home-state-block sx-home-tile-enter"
-                  style={{ ['--sx-enter-index' as string]: 2 } as CSSProperties}
+                  className="sx-home-state-block"
                   data-testid="home-state-all-finished"
                 >
                   <p className="sx-home-state-heading">
@@ -821,8 +814,7 @@ export function HomePage({
             if (variant === 'all-finished-none') {
               return (
                 <Island
-                  className="sx-home-state-block sx-home-tile-enter"
-                  style={{ ['--sx-enter-index' as string]: 2 } as CSSProperties}
+                  className="sx-home-state-block"
                   data-testid="home-state-all-finished-none"
                 >
                   <p className="sx-home-state-heading">
@@ -851,8 +843,7 @@ export function HomePage({
             if (variant === 'empty-library') {
               return (
                 <Island
-                  className="sx-home-state-block sx-home-tile-enter"
-                  style={{ ['--sx-enter-index' as string]: 1 } as CSSProperties}
+                  className="sx-home-state-block"
                   data-testid="home-state-empty-library"
                 >
                   <p className="sx-home-state-heading">No courses yet</p>
@@ -878,8 +869,7 @@ export function HomePage({
             }
             return (
               <Island
-                className="sx-home-state-block sx-home-tile-enter"
-                style={{ ['--sx-enter-index' as string]: 1 } as CSSProperties}
+                className="sx-home-state-block"
                 role="alert"
                 data-testid="home-state-load-error"
               >
@@ -930,7 +920,6 @@ export function HomePage({
             showSeeAll: viewModel.hasMoreInProgress,
             seeAllPath: '/library?show=in-progress',
             seeAllAriaLabel: 'See all courses in progress',
-            enterIndex: 3,
           })}
 
           {/* Island 4: Your progress stats island with the big circle */}
@@ -938,12 +927,6 @@ export function HomePage({
             <LearningStatsIsland
               stats={learningStats}
               state={resolvedStatsState}
-              className="sx-home-tile-enter"
-              style={
-                {
-                  ['--sx-enter-index' as string]: viewModel.alsoInProgress.length > 0 ? 4 : 3,
-                } as CSSProperties
-              }
               onRetry={() => {
                 setStatsRetried(true)
                 setProgressRev(n => n + 1)
@@ -964,7 +947,6 @@ export function HomePage({
               showSeeAll: viewModel.lastRowShowSeeAll,
               seeAllPath: '/library?show=not-started',
               seeAllAriaLabel: 'See all courses not started',
-              enterIndex: viewModel.alsoInProgress.length > 0 ? 5 : 4,
             })}
 
           {viewModel.lastRowKind === 'try-next' &&
@@ -978,7 +960,6 @@ export function HomePage({
               showSeeAll: viewModel.lastRowShowSeeAll,
               seeAllPath: '/add',
               seeAllAriaLabel: 'See all courses you can add',
-              enterIndex: viewModel.alsoInProgress.length > 0 ? 5 : 4,
             })}
         </div>
       )}
