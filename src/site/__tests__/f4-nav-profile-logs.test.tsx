@@ -100,11 +100,10 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
     fireEvent.click(screen.getByTestId('home-lead'))
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
 
-    // Top back link and primary button say "Back to Home", not "Back to course"
+    // Single quiet top back link says "Back to Home", not "Back to course", and no duplicate back button inside the card
     const topBack = screen.getByTestId('remake-back-course')
     expect(topBack.textContent).toContain('Back to Home')
-    const primaryBack = screen.getByTestId('remake-back-origin')
-    expect(primaryBack.textContent).toBe('Back to Home')
+    expect(screen.queryByTestId('remake-back-origin')).toBeNull()
   })
 
   it('preserves Library origin when returning from a course opened in Library', () => {

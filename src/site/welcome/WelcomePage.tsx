@@ -4,6 +4,9 @@ import { logError, logInfo, logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { HomeSema } from '../home/HomeSema'
 import { Slot } from '../slots/Part'
+import { CourseCard } from '../ui/card'
+import { Island } from '../ui/island'
+import { LoadingBlock, StateBlock } from '../ui/state'
 import {
   getWelcomeAlternativeCourses,
   getWelcomeFeaturedLesson,
@@ -112,15 +115,21 @@ export function WelcomePage({
               onNavigate('/settings')
             }}
           >
-            <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
             <span>Back to Settings</span>
           </a>
           <span className="sx-welcome-seen-note">This is what a newcomer sees.</span>
         </div>
       )}
 
-      {/* Hello */}
+      {/* Hello: headline aligns to the shared 720px column left edge on desktop (C22) */}
       <header className="sx-welcome-hello">
+        <div className="sx-welcome-hello-text">
+          <h1 className="sx-welcome-headline">Learn by doing.</h1>
+          <p className="sx-welcome-sub">
+            Short lessons where you work things out yourself. Free, and no account needed.
+          </p>
+        </div>
         {showSema && (
           <div className="sx-welcome-sema-wrap" data-testid="welcome-sema">
             <HomeSema
@@ -133,114 +142,119 @@ export function WelcomePage({
             />
           </div>
         )}
-        <div className="sx-welcome-hello-text">
-          <h1 className="sx-welcome-headline">Learn by doing.</h1>
-          <p className="sx-welcome-sub">
-            Short lessons where you work things out yourself. Free, and no account needed.
-          </p>
-        </div>
       </header>
 
       {/* Your first lesson */}
       <section className="sx-welcome-lead-section" aria-label="Your first lesson">
         {effectiveState === 'loading' && (
-          <div className="sx-welcome-lead-skel" data-testid="welcome-state-loading">
+          <Island
+            as="div"
+            className="sx-welcome-lead-skel"
+            data-testid="welcome-state-loading"
+          >
             <span className="sx-sr-only">Loading a first lesson</span>
-            <div className="sx-welcome-skel-cover" aria-hidden="true" />
+            <LoadingBlock
+              className="sx-welcome-skel-cover"
+              height="auto"
+              label="Loading course cover"
+            />
             <div className="sx-welcome-skel-body" aria-hidden="true">
-              <div className="sx-welcome-skel-course" />
-              <div className="sx-welcome-skel-lesson" />
-              <div className="sx-welcome-skel-btn" />
+              <LoadingBlock className="sx-welcome-skel-course" height={14} width="48%" />
+              <LoadingBlock className="sx-welcome-skel-lesson" height={24} width="78%" />
+              <LoadingBlock className="sx-welcome-skel-btn" height={44} width={112} />
             </div>
-          </div>
+          </Island>
         )}
 
         {effectiveState === 'first-failed' && (
-          <div className="sx-welcome-state-box" role="alert" data-testid="welcome-state-first-failed">
-            <p className="sx-welcome-state-line">The first lesson didn&apos;t load.</p>
-            <button
-              type="button"
-              className="sx-btn-outline sx-pressable"
-              onClick={handleRetry}
-            >
-              Try again
-            </button>
-          </div>
+          <StateBlock
+            compact
+            art="failed"
+            title="The first lesson didn't load."
+            primaryAction={{
+              label: 'Try again',
+              onClick: handleRetry,
+              variant: 'outline',
+            }}
+            role="alert"
+            testId="welcome-state-first-failed"
+          />
         )}
 
         {effectiveState === 'all-failed' && (
-          <div className="sx-welcome-state-box" role="alert" data-testid="welcome-state-all-failed">
-            <p className="sx-welcome-state-line">
-              Courses didn&apos;t load. Check your connection and try again.
-            </p>
-            <button
-              type="button"
-              className="sx-btn-outline sx-pressable"
-              onClick={handleRetry}
-            >
-              Try again
-            </button>
-          </div>
+          <StateBlock
+            compact
+            art="failed"
+            title="Courses didn't load. Check your connection and try again."
+            primaryAction={{
+              label: 'Try again',
+              onClick: handleRetry,
+              variant: 'outline',
+            }}
+            role="alert"
+            testId="welcome-state-all-failed"
+          />
         )}
 
         {effectiveState === 'offline' && (
-          <div className="sx-welcome-state-box" role="status" data-testid="welcome-state-offline">
-            <p className="sx-welcome-state-line">
-              You&apos;re offline. Connect once to get your first course.
-            </p>
-          </div>
+          <StateBlock
+            compact
+            art="offline"
+            title="You're offline. Connect once to get your first course."
+            role="status"
+            testId="welcome-state-offline"
+          />
         )}
 
         {(effectiveState === 'ready' || effectiveState === 'long-names') && featured && (
-          <button
-            type="button"
-            className="sx-welcome-lead sx-pressable"
-            aria-label={leadAriaLabel}
-            data-testid="welcome-lead-action"
-            onClick={() => {
-              logInfo('course', 'course.lesson_opened', `Started first lesson "${featured.lessonTitle}".`, {
-                courseId: featured.course.id,
-                lessonId: featured.lessonId,
-                source: 'welcome',
-              })
-              startWelcomeFirstLesson(featured, onNavigate)
-            }}
-          >
-            <span className="sx-welcome-lead-cover" aria-hidden="true">
-              <CourseCover
-                course={featured.course}
-                size="lead"
-                showBadgeSlot={false}
-                showProgressLine={false}
-              />
-            </span>
-            <span className="sx-welcome-lead-info">
-              <span className="sx-welcome-lead-course">{featured.course.name}</span>
-              <span className="sx-welcome-lead-lesson">{featured.lessonTitle}</span>
-              <span className="sx-welcome-lead-cta" aria-hidden="true">
-                {leadWord}
+          <Island as="div" interactive className="sx-welcome-lead-island">
+            <button
+              type="button"
+              className="sx-welcome-lead"
+              aria-label={leadAriaLabel}
+              data-testid="welcome-lead-action"
+              onClick={() => {
+                logInfo('course', 'course.lesson_opened', `Started first lesson "${featured.lessonTitle}".`, {
+                  courseId: featured.course.id,
+                  lessonId: featured.lessonId,
+                  source: 'welcome',
+                })
+                startWelcomeFirstLesson(featured, onNavigate)
+              }}
+            >
+              <span className="sx-welcome-lead-cover" aria-hidden="true">
+                <CourseCover
+                  course={featured.course}
+                  size="lead"
+                  showBadgeSlot={false}
+                  showProgressLine={false}
+                />
               </span>
-            </span>
-          </button>
+              <span className="sx-welcome-lead-info">
+                <span className="sx-welcome-lead-course">{featured.course.name}</span>
+                <span className="sx-welcome-lead-lesson">{featured.lessonTitle}</span>
+                <span className="sx-welcome-lead-cta" aria-hidden="true">
+                  {leadWord}
+                </span>
+              </span>
+            </button>
+          </Island>
         )}
 
         {(effectiveState === 'ready' || effectiveState === 'long-names') && !featured && (
-          <div className="sx-welcome-state-box" data-testid="welcome-state-empty">
-            <p className="sx-welcome-state-line">
-              No courses are installed yet. Add a course from a file or a link to start.
-            </p>
-            <a
-              href="#/add"
-              className="sx-site-btn-primary sx-pressable"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onNavigate('/add')
-              }}
-            >
-              Add a course
-            </a>
-          </div>
+          <StateBlock
+            compact
+            art="empty"
+            title="No courses are installed yet."
+            description="Add a course from a file or a link to start."
+            primaryAction={{
+              label: 'Add a course',
+              onClick: () => onNavigate('/add'),
+              variant: 'primary',
+            }}
+            role="status"
+            testId="welcome-state-empty"
+          />
         )}
       </section>
 
@@ -271,11 +285,12 @@ export function WelcomePage({
           <ul className="sx-welcome-alt-grid" role="list">
             {alternatives.map(course => (
               <li key={course.id} className="sx-welcome-alt-item">
-                <a
+                <CourseCard
+                  course={course}
                   href={`#/course/${encodeURIComponent(course.id)}`}
-                  className="sx-welcome-alt-card"
-                  aria-label={course.name}
-                  data-testid="welcome-alt-card"
+                  showBadgeSlot={false}
+                  showProgressLine={false}
+                  testId="welcome-alt-card"
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                     event.preventDefault()
@@ -286,14 +301,7 @@ export function WelcomePage({
                     })
                     onNavigate(`/course/${encodeURIComponent(course.id)}`)
                   }}
-                >
-                  <CourseCover
-                    course={course}
-                    showBadgeSlot={false}
-                    showProgressLine={false}
-                  />
-                  <span className="sx-welcome-alt-name">{course.name}</span>
-                </a>
+                />
               </li>
             ))}
           </ul>

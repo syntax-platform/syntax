@@ -209,11 +209,13 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
+    // An unknown lesson in a known course keeps the learner in that course
+    // with a Back to course recovery (C51), in the focused lesson frame.
     await waitFor(() => {
-      expect(screen.getByTestId('page-not-here')).toBeTruthy()
+      expect(screen.getByTestId('page-lesson-not-found')).toBeTruthy()
     })
     expect(screen.queryByTestId('page-lesson-remake')).toBeNull()
-    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to course' })).toBeTruthy()
   })
 
   it('B12: Add and start opens the first lesson directly after importing a course', async () => {
@@ -405,8 +407,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const dock = screen.getByTestId('phone-bottom-bar')
     const homeTab = dock.querySelector('[data-nav-tab="home"]')
+    const libraryTab = dock.querySelector('[data-nav-tab="library"]')
     const profileTab = dock.querySelector('[data-nav-tab="profile"]')
-    expect(homeTab?.getAttribute('aria-current')).toBe('page')
+    expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
+    expect(homeTab?.getAttribute('aria-current')).toBeNull()
+    expect(libraryTab?.getAttribute('aria-current')).toBeNull()
     expect(profileTab?.getAttribute('aria-current')).toBeNull()
   })
 

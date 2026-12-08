@@ -55,6 +55,7 @@ import {
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { registerOfflineShell } from './offline/registerSw'
+import { LoadingBlock } from './ui/state'
 
 // Pages off the first screen load in their own chunks and are fetched while
 // the browser is idle, so the first paint carries only Home, Library and the
@@ -86,6 +87,21 @@ export interface SiteAppProps {
 
 function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
+}
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      className="sx-page-loading"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading page"
+      data-testid="page-loading"
+    >
+      <LoadingBlock height={36} width="32%" label="Loading title" />
+      <LoadingBlock height={180} label="Loading content" />
+    </div>
+  )
 }
 
 const useSiteHashLocation: BaseLocationHook = () => {
@@ -357,7 +373,7 @@ function SiteAppInner({
         showSearchInPhoneTop: false,
       }
     }
-    if (parsedRoute.area === 'lesson' && (!matchedRouteCourse || !matchedRouteLesson)) {
+    if (parsedRoute.area === 'lesson' && !matchedRouteCourse) {
       return {
         ...parsedRoute,
         area: 'main' as const,
@@ -399,8 +415,10 @@ function SiteAppInner({
 
   useEffect(() => {
     setLogRoute(route.cleanPath)
-    setSettingsOrigin(prev => nextSettingsOrigin(prev, route))
-    setCourseOrigin(prev => nextCourseOrigin(prev, route, searchString))
+    startTransition(() => {
+      setSettingsOrigin(prev => nextSettingsOrigin(prev, route))
+      setCourseOrigin(prev => nextCourseOrigin(prev, route, searchString))
+    })
     if (lastRecordedRouteRef.current === route.cleanPath) return
     const prevRecorded = lastRecordedRouteRef.current
     lastRecordedRouteRef.current = route.cleanPath
@@ -734,33 +752,33 @@ function SiteAppInner({
     }
   }, [preloadLibraryOnIdle, activeKeepAliveTab, nextTabToPremount])
 
-  // Track whether the user has navigated away from the initial route so the first
-  // paint stays at full opacity while subsequent page entries fade in smoothly.
-  const initialPageKeyRef = useRef(route.pageKey)
-  const [hasNavigated, setHasNavigated] = useState(false)
-  useEffect(() => {
-    if (!hasNavigated && route.pageKey !== initialPageKeyRef.current) {
-      setHasNavigated(true)
-    }
-  }, [hasNavigated, route.pageKey])
-
   // Per-tab scroll memory for Home, Library and Profile.
+  // Track current scrollY in a passive listener so tab switches never force a
+  // synchronous layout read (window.scrollY) right after KeepAlivePane toggles
+  // content-visibility in useLayoutEffect (C60).
   const scrollByTabRef = useRef<Record<PhoneTab, number>>({
     home: 0,
     library: 0,
     profile: 0,
   })
+  const lastScrollYRef = useRef<number>(0)
+  const activeKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
+  activeKeepAliveTabRef.current = activeKeepAliveTab
   const prevKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
   const prevRoutePageKeyRef = useRef<string>(route.pageKey)
 
   useEffect(() => {
-    if (!activeKeepAliveTab) return
     const onScroll = () => {
-      scrollByTabRef.current[activeKeepAliveTab] = window.scrollY
+      const y = window.scrollY
+      lastScrollYRef.current = y
+      const currentTab = activeKeepAliveTabRef.current
+      if (currentTab) {
+        scrollByTabRef.current[currentTab] = y
+      }
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [activeKeepAliveTab])
+  }, [])
 
   useLayoutEffect(() => {
     const prevTab = prevKeepAliveTabRef.current
@@ -768,15 +786,15 @@ function SiteAppInner({
     if (prevKey === route.pageKey) return
 
     if (prevTab && prevTab !== activeKeepAliveTab) {
-      scrollByTabRef.current[prevTab] = window.scrollY
+      scrollByTabRef.current[prevTab] = lastScrollYRef.current
     }
     prevKeepAliveTabRef.current = activeKeepAliveTab
     prevRoutePageKeyRef.current = route.pageKey
 
-    if (activeKeepAliveTab) {
-      window.scrollTo({ top: scrollByTabRef.current[activeKeepAliveTab] ?? 0 })
-    } else {
-      window.scrollTo({ top: 0 })
+    const targetTop = activeKeepAliveTab ? (scrollByTabRef.current[activeKeepAliveTab] ?? 0) : 0
+    if (lastScrollYRef.current !== targetTop) {
+      lastScrollYRef.current = targetTop
+      window.scrollTo({ top: targetTop })
     }
   }, [activeKeepAliveTab, route.pageKey])
 
@@ -784,6 +802,7 @@ function SiteAppInner({
     if (activeKeepAliveTab) {
       scrollByTabRef.current[activeKeepAliveTab] = 0
     }
+    lastScrollYRef.current = 0
     if (typeof window === 'undefined') return
     const reduced =
       typeof window.matchMedia === 'function' &&
@@ -797,6 +816,10 @@ function SiteAppInner({
     },
     [pushNotice],
   )
+
+  const handleDismissNotice = useCallback(() => {
+    setNotice(null)
+  }, [])
 
   return (
     <SiteFrame
@@ -818,7 +841,7 @@ function SiteAppInner({
       searchContext={searchContext}
       notice={notice}
       menu={siteMenu}
-      onDismissNotice={() => setNotice(null)}
+      onDismissNotice={handleDismissNotice}
       onRetryError={handleRetryError}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
@@ -826,7 +849,7 @@ function SiteAppInner({
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
-          shouldAnimate={hasNavigated}
+          shouldAnimate={true}
         >
           <MemoHomePage
             firstName={firstName}
@@ -843,7 +866,7 @@ function SiteAppInner({
         <KeepAlivePane
           tab="library"
           active={activeKeepAliveTab === 'library'}
-          shouldAnimate={hasNavigated}
+          shouldAnimate={true}
         >
           <MemoLibraryPage
             searchValue={searchValue}
@@ -860,9 +883,9 @@ function SiteAppInner({
         <KeepAlivePane
           tab="profile"
           active={activeKeepAliveTab === 'profile'}
-          shouldAnimate={hasNavigated}
+          shouldAnimate={true}
         >
-          <Suspense fallback={<div className="sx-page-loading" aria-busy="true" />}>
+          <Suspense fallback={<RouteLoadingFallback />}>
             <MemoProfilePage
               prefs={prefs}
               onNavigate={navigate}
@@ -874,11 +897,8 @@ function SiteAppInner({
       )}
 
       {activeKeepAliveTab === null && (
-        <div
-          key={route.pageKey}
-          className={hasNavigated ? 'sx-page-enter' : undefined}
-        >
-          <Suspense fallback={<div className="sx-page-loading" aria-busy="true" />}>
+        <div key={route.pageKey} className="sx-page-enter">
+          <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
               <Route path="/">
                 <WelcomePage
@@ -938,7 +958,9 @@ function SiteAppInner({
 
               <Route path="/course/:courseId/*?">
                 {() => {
-                  if (!route.courseId || !matchedRouteCourse || (route.lessonId && !matchedRouteLesson)) {
+                  // An unknown lesson inside a known course opens the course page's own
+                  // "Back to course" recovery state, not the generic Not here page.
+                  if (!route.courseId || !matchedRouteCourse) {
                     return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
                   }
                   return (

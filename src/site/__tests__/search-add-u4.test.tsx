@@ -195,25 +195,23 @@ describe('U4 phone search icon expansion and Add page search', () => {
     expect(document.activeElement).toBe(triggerAfter)
   })
 
-  it('expands the phone search icon on the Add page to filter in place and collapses on Cancel', () => {
+  it('hides the phone top bar search icon on Add while the page search field filters in place', () => {
     mockMatchMedia({ phone: true })
     const { hook } = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
-    const trigger = within(phoneBar).getByTestId('phone-search-trigger')
-    expect(trigger.getAttribute('aria-label')).toBe('Search courses and tools')
+    expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
+    expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
 
-    fireEvent.click(trigger)
-    const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
+    const addSearchRow = screen.getByTestId('add-search-row')
+    const input = addSearchRow.querySelector('input[type="search"]') as HTMLInputElement
     expect(input).toBeTruthy()
-    expect(document.activeElement).toBe(input)
 
     fireEvent.change(input, { target: { value: 'machine' } })
     expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(1)
 
-    fireEvent.click(within(phoneBar).getByTestId('search-phone-cancel'))
-    expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
+    fireEvent.change(input, { target: { value: '' } })
     expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(5)
   })
 })
