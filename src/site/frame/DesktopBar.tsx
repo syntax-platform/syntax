@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type RefObject } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
@@ -9,6 +9,7 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { useTabIntent } from './tabIntent'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -66,7 +67,7 @@ function DesktopSettingsNav({
   const pill = useSlidingPill<SettingsTab>(activeKey, [navRef, trackRef])
 
   return (
-    <motion.div
+    <m.div
       key="desk-settings-nav"
       className="sx-desk-settings-group"
       initial={{ opacity: 0, x: 12 }}
@@ -133,27 +134,31 @@ function DesktopSettingsNav({
           })}
         </div>
       </nav>
-    </motion.div>
+    </m.div>
   )
 }
 
 function DesktopMainNav({
   route,
+  pendingPath,
   onTabClick,
   onTabScrollTop,
 }: {
   route: RouteState
+  pendingPath: string | null
   onTabClick: (path: string, isCurrent: boolean) => void
   onTabScrollTop: () => void
 }) {
   const navRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
-  const activeKey: DeskMainTabKey | null = hasCourseTab ? 'course' : route.mainTab
+  const pendingKey: DeskMainTabKey | null =
+    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
+  const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
   const pill = useSlidingPill<DeskMainTabKey>(activeKey, [navRef, trackRef])
 
   return (
-    <motion.nav
+    <m.nav
       ref={navRef}
       key="desk-main-nav"
       className="sx-capsule"
@@ -225,7 +230,7 @@ function DesktopMainNav({
           </a>
         )}
       </div>
-    </motion.nav>
+    </m.nav>
   )
 }
 
@@ -256,12 +261,14 @@ export function DesktopBar({
 
   const profileInitial = account?.displayName?.trim().charAt(0).toUpperCase() || null
 
+  const { pendingPath, go } = useTabIntent(route.cleanPath, onNavigate)
+
   function handleTabClick(path: string, isCurrent: boolean) {
     if (isCurrent) {
       onTabScrollTop()
       return
     }
-    onNavigate(path)
+    go(path)
   }
 
   return (
@@ -293,6 +300,7 @@ export function DesktopBar({
                 <DesktopMainNav
                   key="desk-main-nav"
                   route={route}
+                  pendingPath={pendingPath}
                   onTabClick={handleTabClick}
                   onTabScrollTop={onTabScrollTop}
                 />

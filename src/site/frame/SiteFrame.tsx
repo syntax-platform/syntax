@@ -7,7 +7,7 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
 import { logError, logInfo, logWarn } from '../log'
@@ -360,7 +360,7 @@ export function SiteFrame({
           onGoHome={() => onNavigate('/')}
           onOpenLibrary={() => onNavigate('/library')}
         >
-          <motion.div
+          <m.div
             key={route.pageKey}
             initial={slideDirection === 0 ? false : { opacity: 0.7, x: slideDirection * 12 }}
             animate={{ opacity: 1, x: 0 }}
@@ -368,7 +368,7 @@ export function SiteFrame({
             className="sx-page-motion"
           >
             {children}
-          </motion.div>
+          </m.div>
         </SitePageErrorBoundary>
       </main>
 

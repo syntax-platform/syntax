@@ -377,10 +377,23 @@ export function PixelSema({
     let lastExprKey: SemaExpressionName | null = null
     let lastShapeKey: SemaShapeName | null = null
     let lastTailKey: SemaTailName | null = null
+    // Drawing the pixel art is the costly part of a frame. Off screen nothing
+    // is drawn, and at rest Sema draws at 30 frames a second, which pixel art
+    // cannot tell apart from 60; touch and drag get every frame.
+    let onScreen = true
+    let lastDrawMs = 0
+    const host = hostRef.current
+    const seen =
+      host && typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(entries => {
+            onScreen = entries.some(entry => entry.isIntersecting)
+          })
+        : null
+    if (seen && host) seen.observe(host)
 
     const tick = (nowMs: number) => {
       raf = requestAnimationFrame(tick)
-      if (document.hidden) {
+      if (document.hidden || !onScreen) {
         lastTs = nowMs
         return
       }
@@ -582,7 +595,13 @@ export function PixelSema({
       p.latestFrame = rigFrame
 
       const renderer = rendererRef.current
-      if (renderer) {
+      // Springs step every frame, drawn or not, so their timing never depends on the draw rate.
+      const flick = p.flick.step(0, dt)
+      const grab = { x: p.grabX.step(p.pullX, dt), y: p.grabY.step(p.pullY, dt) }
+      const handled = p.dragging || p.tailGrabbing || Boolean(p.overrideReaction)
+      const due = handled || nowMs - lastDrawMs >= 32
+      if (renderer && due) {
+        lastDrawMs = nowMs
         const g = geomRef.current
         renderer.draw(
           rigFrame,
@@ -590,11 +609,8 @@ export function PixelSema({
             skin: skinPropRef.current,
             face: p.extraFace,
             lid: 0,
-            flick: p.flick.step(0, dt),
-            grab: {
-              x: p.grabX.step(p.pullX, dt),
-              y: p.grabY.step(p.pullY, dt),
-            },
+            flick,
+            grab,
             dark: isDarkRef.current,
           },
           {
@@ -613,6 +629,7 @@ export function PixelSema({
     tick(lastTs)
     return () => {
       cancelAnimationFrame(raf)
+      seen?.disconnect()
     }
   }, [animationPaused])
 

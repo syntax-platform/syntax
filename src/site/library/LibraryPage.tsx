@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { logDebug, logInfo, logWarn } from '../log'
@@ -554,7 +554,7 @@ export function LibraryPage({
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   {filteredCourses.map(course => (
-                    <motion.li
+                    <m.li
                       key={course.id}
                       layout="position"
                       initial={{ opacity: 0 }}
@@ -564,12 +564,12 @@ export function LibraryPage({
                       className="sx-lib-grid-item"
                     >
                       {renderCard(course)}
-                    </motion.li>
+                    </m.li>
                   ))}
                 </AnimatePresence>
               </ul>
             ) : (
-              <motion.ul
+              <m.ul
                 key={`${activeState}:${activeSubject ?? ''}:${effectiveOrder}:${searchValue.trim()}`}
                 initial={reducedMotion ? false : { opacity: 0.45 }}
                 animate={{ opacity: 1 }}
@@ -584,7 +584,7 @@ export function LibraryPage({
                     {renderCard(course)}
                   </li>
                 ))}
-              </motion.ul>
+              </m.ul>
             )}
           </Part>
 

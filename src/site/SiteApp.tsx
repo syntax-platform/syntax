@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import type { SiteAccount } from './account'
@@ -22,9 +22,7 @@ import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
-import { CourseRemakePage } from './pages/CourseRemakePage'
 import { NotHerePage } from './pages/Placeholders'
-import { ProfilePage } from './profile/ProfilePage'
 import {
   downloadSyntaxBackup,
   recordRecentSearch,
@@ -32,9 +30,6 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import type { SiteNoticeData } from './search/SearchNotice'
-import { AddPage } from './settings/AddPage'
-import { ExtensionsPage } from './settings/ExtensionsPage'
-import { SettingsPage } from './settings/SettingsPage'
 import {
   DEFAULT_COLOR_MODE,
   DEFAULT_SITE_PREFS,
@@ -52,6 +47,18 @@ import {
   markHasHadCourse,
   readHasEverHadCourse,
 } from './welcome/welcomeRule'
+
+import { lazyPage, preloadWhenIdle } from './lazyPage'
+
+// Pages off the first screen load in their own chunks and are fetched while
+// the browser is idle, so the first paint carries only Home, Library and the
+// frame. See lazyPage.ts.
+const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
+const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
+const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
+const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
+const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
@@ -89,6 +96,8 @@ function SiteAppInner({
   )
 
   const [prefs, setPrefs] = useState<SitePrefs>(loadSitePrefs)
+
+  useEffect(() => preloadWhenIdle(SPLIT_PAGES), [])
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
   const [searchValue, setSearchValue] = useState('')
   const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
@@ -514,6 +523,7 @@ function SiteAppInner({
       onDismissNotice={() => setNotice(null)}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
+      <Suspense fallback={<div className="sx-page-loading" aria-busy="true" />}>
       <Switch>
         <Route path="/">
           {showWelcomeAtRoot ? (
@@ -628,6 +638,7 @@ function SiteAppInner({
           <NotHerePage path={route.cleanPath} onNavigate={navigate} />
         </Route>
       </Switch>
+      </Suspense>
       <AgentationHost channel={channel} />
     </SiteFrame>
   )
