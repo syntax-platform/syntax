@@ -50,6 +50,52 @@
   gap: 10px;
 }
 
+.sx-dev-sema-turn-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-block-start: 16px;
+}
+
+.sx-dev-sema-turn-preview {
+  display: grid;
+  place-items: center;
+  flex: 1 1 190px;
+  min-block-size: 190px;
+}
+
+.sx-dev-sema-turn-controls {
+  display: grid;
+  flex: 1 1 230px;
+  gap: 12px;
+}
+
+.sx-dev-sema-turn-controls label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.sx-dev-sema-turn-controls input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.sx-dev-sema-turn-controls select {
+  font: inherit;
+  color: var(--sx-ink);
+  background: var(--sx-bg);
+  border: 1px solid var(--sx-border);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+.sx-dev-sema-turn-controls output {
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .sx-dev-sema-bench-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
