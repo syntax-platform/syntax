@@ -60,6 +60,7 @@ const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage'
 const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
+const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 
 export interface SiteAppProps {
@@ -243,9 +244,11 @@ function SiteAppInner({
     [allKnownCourses],
   )
 
+  const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev')
+
   const route = useMemo(
-    () => parseSiteRoute(location, resolveCourseName),
-    [location, resolveCourseName],
+    () => parseSiteRoute(location, resolveCourseName, isDevBuild),
+    [location, resolveCourseName, isDevBuild],
   )
 
   const searchIndex = useSearchIndex({
@@ -670,6 +673,12 @@ function SiteAppInner({
             )
           }}
         </Route>
+
+        {isDevBuild && (
+          <Route path="/dev/sema">
+            <DevSemaPage />
+          </Route>
+        )}
 
         <Route>
           <NotHerePage path={route.cleanPath} onNavigate={navigate} />

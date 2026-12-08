@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import type { SiteCourse } from '../courses'
@@ -38,6 +39,19 @@ export function CourseRemakePage({
     : null
   const lessonName = matchedLesson?.name ?? (lessonId ? defaultResolveCourseName(lessonId) : null)
   const isLessonView = Boolean(lessonId)
+  const [compactCourseSema, setCompactCourseSema] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 480px)').matches
+      : false,
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 480px)')
+    const onChange = () => setCompactCourseSema(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   const coverCourse: CourseCoverCourse = course
     ? siteCourseToLibraryCourse(course)
@@ -123,7 +137,7 @@ export function CourseRemakePage({
           {showSema && (
             <div className="sx-remake-sema" aria-hidden="true" data-testid="remake-sema">
               <Sema
-                size={132}
+                size={compactCourseSema ? 96 : 128}
                 state="idle"
                 expression="curious"
                 shape="classic"

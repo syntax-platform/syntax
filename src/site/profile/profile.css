@@ -54,14 +54,12 @@
   position: absolute;
   right: -6px;
   bottom: -4px;
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-bg);
-  border: 1px solid var(--sx-border-strong);
   display: grid;
   place-items: center;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .sx-profile-titles {
@@ -432,6 +430,12 @@
   flex-shrink: 0;
 }
 
+.sx-orbit-rings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .sx-orbit-ring {
   position: absolute;
   top: 50%;
@@ -443,6 +447,7 @@
   border: 1px solid color-mix(in srgb, var(--sx-ink) 10%, transparent);
   pointer-events: none;
   animation: sx-orbit-spin var(--t) linear infinite;
+  pointer-events: none;
 }
 
 .sx-orbit-ring-1 { --d: 176px; --t: 36s; }
@@ -513,7 +518,6 @@
   bottom: 0;
   width: 42px;
   height: 42px;
-  border-width: 2px;
 }
 
 .sx-profile-hero .sx-profile-titles {

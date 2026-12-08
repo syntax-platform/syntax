@@ -16,6 +16,13 @@
   cursor: grabbing;
 }
 
+.sx-pixel-sema-face {
+  border-radius: 50%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 2px solid var(--sx-border-strong, #c5cad3);
+}
+
 .sx-pixel-sema-layer {
   position: absolute;
   left: 0;

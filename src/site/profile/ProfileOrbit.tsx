@@ -19,25 +19,27 @@ export function ProfileOrbit({ planets, children }: { planets: readonly OrbitPla
   const rings = [0, 1, 2].map(ring => planets.filter((_, i) => i % 3 === ring).slice(0, 2))
 
   return (
-    <div className="sx-orbit" aria-hidden="true" data-testid="profile-orbit">
-      {rings.map((ringPlanets, ring) => (
-        <div key={ring} className={`sx-orbit-ring sx-orbit-ring-${ring + 1}`}>
-          {ringPlanets.map((planet, i) => (
-            <span
-              key={planet.id}
-              className="sx-orbit-planet"
-              title={planet.name}
-              style={{
-                ['--planet-ink' as string]: `var(--sx-cov-${planet.hue}-ln)`,
-                ['--planet-bg' as string]: `var(--sx-cov-${planet.hue}-md)`,
-                ['--angle' as string]: `${i * 180 + ring * 50}deg`,
-              }}
-            />
-          ))}
-        </div>
-      ))}
-      <div className="sx-orbit-ring sx-orbit-ring-4" />
-      <div className="sx-orbit-ring sx-orbit-ring-5" />
+    <div className="sx-orbit" data-testid="profile-orbit">
+      <div className="sx-orbit-rings" aria-hidden="true">
+        {rings.map((ringPlanets, ring) => (
+          <div key={ring} className={`sx-orbit-ring sx-orbit-ring-${ring + 1}`}>
+            {ringPlanets.map((planet, i) => (
+              <span
+                key={planet.id}
+                className="sx-orbit-planet"
+                title={planet.name}
+                style={{
+                  ['--planet-ink' as string]: `var(--sx-cov-${planet.hue}-ln)`,
+                  ['--planet-bg' as string]: `var(--sx-cov-${planet.hue}-md)`,
+                  ['--angle' as string]: `${i * 180 + ring * 50}deg`,
+                }}
+              />
+            ))}
+          </div>
+        ))}
+        <div className="sx-orbit-ring sx-orbit-ring-4" />
+        <div className="sx-orbit-ring sx-orbit-ring-5" />
+      </div>
       <div className="sx-orbit-core">{children}</div>
     </div>
   )

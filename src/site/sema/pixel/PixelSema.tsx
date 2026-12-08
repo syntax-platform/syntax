@@ -13,6 +13,14 @@ import {
 } from '../bloub'
 import { Spring, apply, clamp, deform } from './math'
 import { LitRenderer, type RigFrame } from './renderer'
+import { SKINS } from './shade'
+import {
+  clampSemaSize,
+  resolveArtPixelSize,
+  selectSemaTier,
+  type SemaTier,
+  type SemaVariant,
+} from './tiers'
 import './pixelSema.css'
 
 export type PixelSemaState =
@@ -46,6 +54,7 @@ export interface PixelSemaProps {
   shape?: SemaShapeName
   tail?: SemaTailName
   size?: number
+  variant?: SemaVariant
   skin?: PixelSemaSkin
   interactive?: boolean
   followCursor?: boolean
@@ -119,13 +128,6 @@ function detectDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
-function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 260) return 5
-  if (heightPx >= 190) return 4
-  if (heightPx >= 135) return 3
-  return 2
-}
-
 /**
  * Approved lit pixel-art Sema (from origin/trial/sema-pixel commit 75abcc9,
  * trial/sema/lit-before/). Drives bloub's BotEngine and renders the three
@@ -137,6 +139,7 @@ export function PixelSema({
   shape = 'classic',
   tail = 'original',
   size = 120,
+  variant = 'full',
   skin = 'blueberry',
   interactive = false,
   followCursor = true,
@@ -162,15 +165,22 @@ export function PixelSema({
   }
   const rendererRef = useRef<LitRenderer | null>(null)
 
+  const clampedSize = clampSemaSize(size)
+  const tier: SemaTier = selectSemaTier(clampedSize)
+  const isFace = variant === 'face'
+  const effectiveShowTail = isFace ? false : showTail
+
   const statePropRef = useRef(state)
   const exprPropRef = useRef(expression)
   const shapePropRef = useRef(shape)
   const tailPropRef = useRef(tail)
   const skinPropRef = useRef(skin)
+  const variantRef = useRef<SemaVariant>(variant)
+  const tierRef = useRef<SemaTier>(tier)
   const followRef = useRef(followCursor)
   const lookAtRef = useRef(lookAt)
   const speakLevelRef = useRef(speakLevel)
-  const showTailRef = useRef(showTail)
+  const showTailRef = useRef(effectiveShowTail)
   const onPokeRef = useRef(onPoke)
   const dragLaunchThreshRef = useRef(dragLaunchThresholdPx)
   const onDragLaunchRef = useRef(onDragLaunch)
@@ -180,22 +190,33 @@ export function PixelSema({
   shapePropRef.current = shape
   tailPropRef.current = tail
   skinPropRef.current = skin
+  variantRef.current = variant
+  tierRef.current = tier
   followRef.current = followCursor
   lookAtRef.current = lookAt
   speakLevelRef.current = speakLevel
-  showTailRef.current = showTail
+  showTailRef.current = effectiveShowTail
   onPokeRef.current = onPoke
   dragLaunchThreshRef.current = dragLaunchThresholdPx
   onDragLaunchRef.current = onDragLaunch
 
-  const vbTop = showTail ? TAIL_VB_TOP : -VB
-  const vbHeight = showTail ? TAIL_VB_HEIGHT : VB * 2
-  const stageHeight = showTail ? Math.round(size * 1.28) : size
-  const stageWidth = showTail ? Math.round(stageHeight * ((VB * 2) / vbHeight)) : size
-  const scale = stageHeight / vbHeight
-  const ox = VB * scale
-  const oy = -vbTop * scale
-  const artPx = chooseArtPixelSize(stageHeight)
+  const vbTop = effectiveShowTail ? TAIL_VB_TOP : -VB
+  const vbHeight = effectiveShowTail ? TAIL_VB_HEIGHT : VB * 2
+  const stageHeight = isFace
+    ? clampedSize
+    : effectiveShowTail
+      ? Math.round(clampedSize * 1.28)
+      : clampedSize
+  const stageWidth = isFace
+    ? clampedSize
+    : effectiveShowTail
+      ? Math.round(stageHeight * ((VB * 2) / vbHeight))
+      : clampedSize
+  const faceInnerSize = Math.max(16, clampedSize - 4)
+  const scale = isFace ? (faceInnerSize * 0.56) / R : stageHeight / vbHeight
+  const ox = isFace ? faceInnerSize * 0.5 : VB * scale
+  const oy = isFace ? faceInnerSize * 0.5 : -vbTop * scale
+  const artPx = resolveArtPixelSize(clampedSize, variant)
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
   geomRef.current.stageWidth = stageWidth
@@ -363,6 +384,93 @@ export function PixelSema({
       document.removeEventListener('pointerleave', onLeave)
     }
   }, [followCursor])
+
+  useLayoutEffect(() => {
+    if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
+      rendererRef.current = new LitRenderer(groundRef.current, hookRef.current, headRef.current)
+    }
+    if (!animationPaused) return
+    // Draw one settled still frame so paused / reduced-motion instances are never blank.
+    const engine = engineRef.current!
+    const renderer = rendererRef.current
+    if (!renderer) return
+    const beh = resolveSemaBehavior(statePropRef.current)
+    const nextExprKey = beh.expressionOverride ?? exprPropRef.current
+    engine.setState(beh.engineState, 0)
+    engine.setExpression(resolveExpression(nextExprKey), 0)
+    engine.setShape(resolveShapeRadii(shapePropRef.current), 0)
+    engine.setTail(resolveTailProfile(tailPropRef.current), 0)
+    if (lookAtRef.current) {
+      engine.setLook(
+        {
+          yaw: clamp(lookAtRef.current.x * 34 * tierRef.current.motionScale, -36, 36),
+          pitch: clamp(-lookAtRef.current.y * 28 * tierRef.current.motionScale, -30, 30),
+          mix: 0.92,
+          spin: 0,
+          wander: 0,
+        },
+        0,
+      )
+    } else {
+      engine.setLook(null, 0)
+    }
+    const f = engine.sample(0.6)
+    // Settle face springs to the target expression for crisp still frames.
+    for (let i = 0; i < 24; i++) {
+      renderer.face.step(nextExprKey, 0.04, { x: 0, y: 0, amount: 0 }, 1, 0, 0.25)
+    }
+    const g = geomRef.current
+    const stillFrame: RigFrame = {
+      f,
+      clock: 0.6,
+      dt: 0.016,
+      headX: 0,
+      headY: 0,
+      angle: 0,
+      stretch: 1,
+      pokeX: 1,
+      pokeY: 1,
+      expr: nextExprKey,
+      dragging: false,
+      reacting: false,
+      speak: 0,
+      tail: {
+        t: 0.6,
+        yaw: f.pose3d.yaw,
+        pitch: f.pose3d.pitch,
+        roll: f.pose3d.roll,
+        rot: f.pose3d.rot,
+        x: f.pose3d.offX * R,
+        y: f.pose3d.offY * R,
+        sx: 1,
+        sy: 1,
+        scale: showTailRef.current ? 1 : 0.45,
+        alpha: showTailRef.current ? 1 : 0,
+      },
+    }
+    renderer.draw(
+      stillFrame,
+      {
+        skin: skinPropRef.current,
+        face: null,
+        lid: 0,
+        flick: 0,
+        grab: { x: 0, y: 0 },
+        dark: isDarkRef.current,
+        tier: tierRef.current,
+        variant: variantRef.current,
+      },
+      {
+        ox: g.ox,
+        oy: g.oy,
+        scale: g.scale,
+        px: g.artPx,
+        dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+        left: g.left,
+        top: g.top,
+      },
+    )
+  }, [animationPaused, clampedSize, variant, expression, state, shape, tail, skin])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
@@ -599,7 +707,8 @@ export function PixelSema({
       const flick = p.flick.step(0, dt)
       const grab = { x: p.grabX.step(p.pullX, dt), y: p.grabY.step(p.pullY, dt) }
       const handled = p.dragging || p.tailGrabbing || Boolean(p.overrideReaction)
-      const due = handled || nowMs - lastDrawMs >= 32
+      const activeTier = tierRef.current
+      const due = handled || nowMs - lastDrawMs >= activeTier.restFrameMs
       if (renderer && due) {
         lastDrawMs = nowMs
         const g = geomRef.current
@@ -612,6 +721,8 @@ export function PixelSema({
             flick,
             grab,
             dark: isDarkRef.current,
+            tier: activeTier,
+            variant: variantRef.current,
           },
           {
             ox: g.ox,
@@ -634,6 +745,7 @@ export function PixelSema({
   }, [animationPaused])
 
   const isOverTail = (clientX: number, clientY: number, pointerType: string): boolean => {
+    if (variantRef.current === 'face') return false
     const renderer = rendererRef.current
     const r = physRef.current.latestFrame
     const el = hostRef.current
@@ -911,13 +1023,22 @@ export function PixelSema({
     }
   }
 
+  const faceBg = isFace ? (SKINS[skin] ?? SKINS.blueberry!).ramp[2] : undefined
+
   return (
     <div
       ref={hostRef}
-      style={{ width: stageWidth, height: stageHeight }}
-      className={`sx-pixel-sema${interactive ? ' is-interactive' : ''}${className ? ` ${className}` : ''}`}
+      style={{
+        width: stageWidth,
+        height: stageHeight,
+        ...(faceBg ? { backgroundColor: faceBg } : {}),
+      }}
+      className={`sx-pixel-sema${isFace ? ' sx-pixel-sema-face' : ''}${interactive ? ' is-interactive' : ''}${className ? ` ${className}` : ''}`}
       data-sema-renderer="pixel"
       data-sema-skin={skin}
+      data-sema-tier={tier.id}
+      data-sema-variant={variant}
+      data-sema-size={clampedSize}
       role={decorative ? undefined : interactive ? 'button' : 'img'}
       tabIndex={decorative ? -1 : interactive ? 0 : undefined}
       aria-hidden={decorative ? true : undefined}

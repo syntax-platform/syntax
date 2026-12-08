@@ -153,8 +153,16 @@
   }
 
   .sx-remake-visual {
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    justify-content: center;
     gap: var(--sx-space-3);
+  }
+
+  .sx-remake-cover {
+    width: 164px;
+    max-width: 52vw;
+    flex-shrink: 1;
   }
 }
