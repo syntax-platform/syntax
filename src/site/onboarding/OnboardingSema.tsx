@@ -128,7 +128,6 @@ export function OnboardingSema({
           ? 'happy'
           : 'attentive'
   const expression = tempExpression ?? baseExpression
-  const move = step === 4 && !reducedMotion ? 'turn' : undefined
 
   return (
     <div
@@ -154,7 +153,6 @@ export function OnboardingSema({
           followCursor={false}
           lookAt={step === 4 ? null : lookAt}
           showTail={true}
-          move={move}
           animationPaused={paused}
           decorative={true}
         />

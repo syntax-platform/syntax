@@ -38,7 +38,15 @@ export function CourseLoading({
     <div className="sx-course-loading" data-fading={!pending || undefined}>
       <div className="sx-course-loading-slot">
         {hasSema && (
-          <Sema size={96} move="loader" animationPaused={!pending} decorative />
+          <Sema
+            size={96}
+            state="idle"
+            expression="curious"
+            interactive={false}
+            followCursor={false}
+            animationPaused={!pending}
+            decorative
+          />
         )}
       </div>
       {pending && (
