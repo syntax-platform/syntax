@@ -2,6 +2,19 @@
 
 Last updated 2026-12-07.
 
+## The evening of 2026-12-07, after the owner's review of PR #108
+
+The owner said Home still looked bad, asked for far more of the reference site's quality, and listed fixes. Done, each a small PR into `next` with tests passing and a private preview:
+
+- **PR #109, the site menu.** A menu button beside the profile button, built like the Library order dropdown the owner loves: Settings, Extensions, Add courses, Light, Dark and Auto, and switches for sounds and Sema. Settings left the Profile page.
+- **PR #110, Home fixes.** The donut highlight is found by angle, so it holds across gaps; a new streak tile; the lesson dots became a row of steps. The greeting underline it added was removed again in #113 at the owner's word.
+- **PR #111, the course page.** The "being remade" notice shows only on a lesson.
+- **PR #112, Profile.** The learner in a large circle with turning rings and courses as planets, the numbers beside the progress circle, and a storage meter.
+- **PR #113, Sema.** An unbroken rim light instead of lone dots, and readable cross and sad faces at pixel sizes.
+- **PR #114, speed.** At 4x CPU slowdown: main bundle 651 to 496 kB, first paint 896 to 840 ms, and the tab pill moves 8 ms after a press instead of 79 ms. Pages off the first screen load in their own chunks while idle; Sema draws at 30 fps at rest and nothing off screen.
+
+Still open from the owner's list: the Learning activity layout on Profile, Search, and the remaining cost of mounting Home (about 90 ms at 4x slowdown).
+
 ## Home board follow-up
 
 PR #107 put the Home tiles side by side on desktop. The owner reported misplaced decorations after seeing the preview. The follow-up anchors the spark and flourish to their tiles, fits the progress label, centers the narrow course rows, and brings Continue above the phone bar at 390 by 844. The separate site-wide performance trace remains open.
