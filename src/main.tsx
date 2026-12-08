@@ -1,6 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { MotionConfig } from 'framer-motion'
+import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
 import './site/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
@@ -10,13 +10,17 @@ import { initPartsBootGuard } from './site/slots/registry'
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
 
+const loadMotionFeatures = () => import('./site/motionFeatures').then(mod => mod.default)
+
 function SyntaxRoot() {
   return (
-    <MotionConfig reducedMotion="user">
-      <SiteRootErrorBoundary>
-        <SiteApp />
-      </SiteRootErrorBoundary>
-    </MotionConfig>
+    <LazyMotion features={loadMotionFeatures} strict>
+      <MotionConfig reducedMotion="user">
+        <SiteRootErrorBoundary>
+          <SiteApp />
+        </SiteRootErrorBoundary>
+      </MotionConfig>
+    </LazyMotion>
   )
 }
 

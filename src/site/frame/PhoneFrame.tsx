@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type RefObject } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
 import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
@@ -8,6 +8,7 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { useTabIntent } from './tabIntent'
 
 export interface PhoneTopBarProps {
   route: RouteState
@@ -192,7 +193,7 @@ export function PhoneTopBar({
                   }}
                 >
                   {active && (
-                    <motion.span
+                    <m.span
                       layoutId="phone-settings-pill"
                       className="sx-capsule-pill"
                       data-place="inside"
@@ -217,13 +218,14 @@ export function PhoneBottomBar({
   onNavigate,
   onTabScrollTop,
 }: PhoneBottomBarProps) {
+  const { pendingPath, go } = useTabIntent(route.cleanPath, onNavigate)
   if (hidden) return null
 
-  const activePhoneTab: PhoneTab | null = route.isNotHere
-    ? null
-    : route.area === 'settings'
-      ? settingsOrigin.phoneTab
-      : route.phoneTab
+  const pendingTab: PhoneTab | null =
+    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : pendingPath === '/profile' ? 'profile' : null
+  const activePhoneTab: PhoneTab | null =
+    pendingTab ??
+    (route.isNotHere ? null : route.area === 'settings' ? settingsOrigin.phoneTab : route.phoneTab)
 
   const tabs: Array<{
     id: PhoneTab
@@ -266,11 +268,11 @@ export function PhoneBottomBar({
                   onTabScrollTop()
                   return
                 }
-                onNavigate(path)
+                go(path)
               }}
             >
               {active && (
-                <motion.span
+                <m.span
                   layoutId="phone-bottom-pill"
                   className="sx-phone-tab-pill"
                   data-testid="phone-active-pill"
