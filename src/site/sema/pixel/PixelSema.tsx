@@ -124,15 +124,14 @@ function detectDark(): boolean {
 }
 
 /**
- * Pick an integer CSS pixel size per art pixel based on the head diameter so
- * every Sema from 44px up to large previews keeps a 24-38 art-pixel head grid.
+ * CSS pixels per art pixel, from the stage height. These are the sizes of the
+ * #103 Sema the owner prefers: chunky pixels on small Sema (2 px minimum).
  */
-export function chooseArtPixelSize(headDiameterPx: number): number {
-  if (headDiameterPx >= 150) return 5
-  if (headDiameterPx >= 120) return 4
-  if (headDiameterPx >= 84) return 3
-  if (headDiameterPx >= 48) return 2
-  return 1
+function chooseArtPixelSize(heightPx: number): number {
+  if (heightPx >= 260) return 5
+  if (heightPx >= 190) return 4
+  if (heightPx >= 135) return 3
+  return 2
 }
 
 /**
@@ -220,7 +219,7 @@ export function PixelSema({
   const scale = isFace ? (faceInnerSize * 0.43) / R : stageHeight / vbHeight
   const ox = isFace ? clampedSize * 0.5 : VB * scale
   const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
-  const artPx = chooseArtPixelSize(2 * R * scale)
+  const artPx = chooseArtPixelSize(stageHeight)
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
   geomRef.current.stageWidth = stageWidth
