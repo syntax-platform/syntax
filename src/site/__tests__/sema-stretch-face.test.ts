@@ -6,8 +6,8 @@ import { makeSemaCanvasSink } from './sema-renderer-frames'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 // Drag vectors in screen px, as PixelSema reads them from the pointer: the four sides, the corners, and a gentle pull.
-const PULLS = [[60, 0], [-60, 0], [0, -60], [0, 60], [45, -45], [-45, 45], [42, 42], [-42, -42], [18, -10]] as const
-const SIZES = [24, 32, 48, 96, 220, 840] as const
+const PULLS = [[60, 0], [-60, 0], [0, -60], [0, 60], [45, -45], [-42, 42]] as const
+const SIZES = [24, 32, 48, 96, 220] as const
 const MOODS = ['scared', 'sad', 'neutral'] as const
 
 /** Mirrors PixelSema's drag: stretch from the pull length, eyes looking along it. */
