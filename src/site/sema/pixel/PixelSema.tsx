@@ -472,8 +472,8 @@ export function PixelSema({
           lookPitch = clamp(-4 - (p.pullY / 28) * 5, -10, 4)
           lookMix = 0.72
         } else if (p.dragging) {
-          lookYaw = clamp((p.dx / 44) * 32, -34, 34)
-          lookPitch = clamp((-p.dy / 44) * 26, -28, 28)
+          lookYaw = clamp((p.dx / 44) * 20, -22, 22)
+          lookPitch = clamp((-p.dy / 44) * 16, -18, 18)
           lookMix = 0.95
         } else if (lookAtRef.current) {
           lookYaw = clamp(lookAtRef.current.x * 34, -36, 36)
