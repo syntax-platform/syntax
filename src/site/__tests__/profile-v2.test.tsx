@@ -56,7 +56,7 @@ describe('U2 Profile v2 overhaul', () => {
     expect(page.getAttribute('data-layout')).toBe('two-col')
     const hero = screen.getByTestId('profile-hero')
     expect(hero.classList.contains('sx-notched-island')).toBe(true)
-    expect(hero.getAttribute('data-notch-size')).toBe('144')
+    expect(hero.getAttribute('data-notch-size')).toBe('360')
     expect(hero.getAttribute('data-notch-align')).toBe('center')
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
@@ -74,7 +74,7 @@ describe('U2 Profile v2 overhaul', () => {
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
   })
 
-  it('uses 120px centered notch and stacked layout on phone', () => {
+  it('uses a 288px centered notch around the rings and stacked layout on phone', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
@@ -82,7 +82,7 @@ describe('U2 Profile v2 overhaul', () => {
     const page = screen.getByTestId('page-profile')
     expect(page.getAttribute('data-layout')).toBe('stack')
     const hero = screen.getByTestId('profile-hero')
-    expect(hero.getAttribute('data-notch-size')).toBe('120')
+    expect(hero.getAttribute('data-notch-size')).toBe('288')
     expect(hero.getAttribute('data-notch-align')).toBe('center')
   })
 
