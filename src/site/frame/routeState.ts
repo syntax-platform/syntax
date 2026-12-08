@@ -33,7 +33,7 @@ export interface RouteState {
 export const DEFAULT_SETTINGS_ORIGIN: SettingsOrigin = {
   path: '/',
   label: 'Home',
-  phoneTab: 'profile',
+  phoneTab: 'home',
 }
 
 export const DEFAULT_COURSE_ORIGIN: CourseOrigin = {

@@ -1,6 +1,7 @@
 import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
+import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
+import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
 import { useAccount } from './account'
 import { useAuthActions } from './clerkAuth'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './clerkSync'
@@ -8,7 +9,7 @@ import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } fr
 import { AgentationHost } from './dev/AgentationHost'
 import { logError, logInfo, setLogChannel, setLogRoute } from './log'
 import type { SiteSearchContext } from './components/SearchField'
-import { recordCourseProgressOpened, useSiteCourses } from './courses'
+import { recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
 import {
   DEFAULT_COURSE_ORIGIN,
   DEFAULT_SETTINGS_ORIGIN,
@@ -53,6 +54,7 @@ import {
 } from './welcome/welcomeRule'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
+import { registerOfflineShell } from './offline/registerSw'
 
 // Pages off the first screen load in their own chunks and are fetched while
 // the browser is idle, so the first paint carries only Home, Library and the
@@ -84,6 +86,21 @@ export interface SiteAppProps {
 
 function ErrorPreviewThrower(): null {
   throw new Error('Preview error: course manifest could not be parsed')
+}
+
+const useSiteHashLocation: BaseLocationHook = () => {
+  const [rawLocation, setLocation] = useHashLocation()
+  const qIdx = rawLocation.indexOf('?')
+  const cleanLocation = qIdx >= 0 ? rawLocation.slice(0, qIdx) || '/' : rawLocation
+  return [cleanLocation, setLocation]
+}
+
+const useSiteHashSearch: BaseSearchHook = () => {
+  const browserSearch = useBrowserSearch()
+  const [rawHash] = useHashLocation()
+  if (browserSearch) return browserSearch
+  const qIdx = rawHash.indexOf('?')
+  return qIdx >= 0 ? rawHash.slice(qIdx + 1) : ''
 }
 
 function SiteAppInner({
@@ -139,6 +156,57 @@ function SiteAppInner({
   const channel = channelOverride ?? getChannel()
   const isOffline = isOfflineOverride ?? browserOffline
 
+  const resolvedHomeFixture = useMemo(() => {
+    if (homeFixture) return homeFixture
+    if ((import.meta.env.DEV || channel === 'dev') && typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      return getDevHomePreviewFixture(params.get('homePreview'))
+    }
+    return undefined
+  }, [homeFixture, channel])
+
+  const effectiveKnownCourses = useMemo<SiteCourse[]>(() => {
+    if (!resolvedHomeFixture) return allKnownCourses
+    const byId = new Map<string, SiteCourse>()
+    for (const c of allKnownCourses) byId.set(c.id, c)
+    const fixtureItems = [
+      ...(Array.isArray(resolvedHomeFixture.courses) ? resolvedHomeFixture.courses : []),
+      ...(Array.isArray(resolvedHomeFixture.tryNext) ? resolvedHomeFixture.tryNext : []),
+    ]
+    for (const item of fixtureItems) {
+      if (byId.has(item.id)) continue
+      byId.set(item.id, {
+        id: item.id,
+        name: item.name,
+        subject: item.subject ?? null,
+        author: 'Syntax',
+        quietLine: '',
+        cover: {
+          hue: item.hue,
+          art: item.art,
+          description: item.name,
+        },
+        lessons: [
+          {
+            id: item.nextLessonId,
+            name: item.nextLessonTitle,
+          },
+        ],
+        progress: {
+          completedLessonIds: [],
+          lastOpenedLessonId: item.hasOpenedLesson ? item.nextLessonId : null,
+          lastOpenedAt: item.lastOpenedAt || null,
+          finishedAt: null,
+        },
+        addedAt: item.installedAt,
+        enabled: !item.disabled,
+        isSample: true,
+        needsConnection: Boolean(item.needsConnection),
+      })
+    }
+    return Array.from(byId.values())
+  }, [allKnownCourses, resolvedHomeFixture])
+
   useEffect(() => {
     setLogChannel(channel)
     return () => setLogChannel(null)
@@ -154,6 +222,7 @@ function SiteAppInner({
 
   useEffect(() => {
     logChannelStartup()
+    void registerOfflineShell()
   }, [])
 
   useEffect(() => {
@@ -250,18 +319,66 @@ function SiteAppInner({
 
   const resolveCourseName = useCallback(
     (courseId: string) => {
-      const matched = allKnownCourses.find(item => item.id === courseId)
+      const matched = effectiveKnownCourses.find(item => item.id === courseId)
       return matched?.name ?? defaultResolveCourseName(courseId)
     },
-    [allKnownCourses],
+    [effectiveKnownCourses],
   )
 
   const isDevBuild = Boolean(import.meta.env.DEV || channel === 'dev')
 
-  const route = useMemo(
+  const parsedRoute = useMemo(
     () => parseSiteRoute(location, resolveCourseName, isDevBuild),
     [location, resolveCourseName, isDevBuild],
   )
+
+  const matchedRouteCourse = useMemo(() => {
+    if (!parsedRoute.courseId) return null
+    return effectiveKnownCourses.find(item => item.id === parsedRoute.courseId) ?? null
+  }, [effectiveKnownCourses, parsedRoute.courseId])
+
+  const matchedRouteLesson = useMemo(() => {
+    if (!matchedRouteCourse || !parsedRoute.lessonId) return null
+    return matchedRouteCourse.lessons.find(item => item.id === parsedRoute.lessonId) ?? null
+  }, [matchedRouteCourse, parsedRoute.lessonId])
+
+  const route = useMemo(() => {
+    if (parsedRoute.area === 'course' && !matchedRouteCourse) {
+      return {
+        ...parsedRoute,
+        area: 'main' as const,
+        pageKey: 'not-here',
+        screenTitle: 'Not here',
+        phoneTab: 'home' as const,
+        courseId: null,
+        courseName: null,
+        lessonId: null,
+        isNotHere: true,
+        showSearchInPhoneTop: false,
+      }
+    }
+    if (parsedRoute.area === 'lesson' && (!matchedRouteCourse || !matchedRouteLesson)) {
+      return {
+        ...parsedRoute,
+        area: 'main' as const,
+        pageKey: 'not-here',
+        screenTitle: 'Not here',
+        phoneTab: 'home' as const,
+        courseId: null,
+        courseName: null,
+        lessonId: null,
+        isNotHere: true,
+        showSearchInPhoneTop: false,
+      }
+    }
+    if (parsedRoute.area === 'lesson' && matchedRouteCourse && !matchedRouteCourse.enabled) {
+      return {
+        ...parsedRoute,
+        area: 'course' as const,
+      }
+    }
+    return parsedRoute
+  }, [parsedRoute, matchedRouteCourse, matchedRouteLesson])
 
   const searchIndex = useSearchIndex({
     installedCourses,
@@ -293,33 +410,36 @@ function SiteAppInner({
       setOpenedLessonFromCourse(false)
     }
     if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
-      recordCourseProgressOpened(route.courseId, route.lessonId ?? undefined)
       const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
-      if (route.area === 'lesson' && route.lessonId) {
-        const matchedLesson = lessonsRef.current.find(
-          l => l.courseId === route.courseId && l.id === route.lessonId,
-        )
-        if (matchedLesson) {
+      if (matchedCourse && !matchedCourse.disabled) {
+        if (route.area === 'lesson' && route.lessonId) {
+          const matchedLesson = lessonsRef.current.find(
+            l => l.courseId === route.courseId && l.id === route.lessonId,
+          )
+          if (matchedLesson) {
+            recordCourseProgressOpened(route.courseId, route.lessonId)
+            recordRecentSearch({
+              id: `lesson:${matchedLesson.courseId}:${matchedLesson.id}`,
+              kind: 'lesson',
+              title: matchedLesson.title,
+              meta: `Lesson in ${matchedLesson.courseName}`,
+              path: matchedLesson.path,
+              hue: matchedCourse.hue ?? 'blue',
+              art: matchedCourse.art ?? 'slope',
+            })
+          }
+        } else if (route.area === 'course') {
+          recordCourseProgressOpened(route.courseId)
           recordRecentSearch({
-            id: `lesson:${matchedLesson.courseId}:${matchedLesson.id}`,
-            kind: 'lesson',
-            title: matchedLesson.title,
-            meta: `Lesson in ${matchedLesson.courseName}`,
-            path: matchedLesson.path,
-            hue: matchedCourse?.hue ?? 'blue',
-            art: matchedCourse?.art ?? 'slope',
+            id: route.courseId,
+            kind: 'course',
+            title: matchedCourse.name,
+            meta: 'Course',
+            path: `/course/${encodeURIComponent(route.courseId)}`,
+            hue: matchedCourse.hue ?? 'blue',
+            art: matchedCourse.art ?? 'slope',
           })
         }
-      } else if (route.area === 'course') {
-        recordRecentSearch({
-          id: route.courseId,
-          kind: 'course',
-          title: matchedCourse?.name ?? route.courseName ?? defaultResolveCourseName(route.courseId),
-          meta: 'Course',
-          path: `/course/${encodeURIComponent(route.courseId)}`,
-          hue: matchedCourse?.hue ?? 'blue',
-          art: matchedCourse?.art ?? 'slope',
-        })
       }
     }
   }, [route, searchString])
@@ -337,6 +457,7 @@ function SiteAppInner({
       })
       const keepLibrarySearch =
         (prev === '/library' && route.cleanPath.startsWith('/course/')) ||
+        (prev.startsWith('/course/') && route.cleanPath.startsWith('/course/')) ||
         (prev.startsWith('/course/') && route.cleanPath === '/library')
       if (!keepLibrarySearch) {
         setSearchValue('')
@@ -402,12 +523,8 @@ function SiteAppInner({
   }, [auth, pushNotice])
 
   const handleCourseBack = useCallback(() => {
-    if (courseOrigin.fromHistory && typeof window !== 'undefined' && window.history.length > 1) {
-      window.history.back()
-      return
-    }
     navigate(courseOrigin.path)
-  }, [courseOrigin, navigate])
+  }, [courseOrigin.path, navigate])
 
   const handleSearchSettingAction = useCallback(
     (action: SearchSettingAction) => {
@@ -531,14 +648,6 @@ function SiteAppInner({
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
-  const resolvedHomeFixture = useMemo(() => {
-    if (homeFixture) return homeFixture
-    if ((import.meta.env.DEV || channel === 'dev') && typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      return getDevHomePreviewFixture(params.get('homePreview'))
-    }
-    return undefined
-  }, [homeFixture, channel])
   const rootScreen = decideRootScreen({
     courseCount: installedCourses.length,
     hasEverHadCourse,
@@ -550,9 +659,13 @@ function SiteAppInner({
     return new URLSearchParams(clean).get('from') === 'settings'
   }, [searchString])
 
-  const showErrorPreview = useMemo(() => {
+  const [showErrorPreview, setShowErrorPreview] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     return new URLSearchParams(window.location.search).get('errorPreview') === '1'
+  })
+
+  const handleRetryError = useCallback(() => {
+    setShowErrorPreview(false)
   }, [])
 
   const activeKeepAliveTab: PhoneTab | null =
@@ -682,6 +795,7 @@ function SiteAppInner({
       notice={notice}
       menu={siteMenu}
       onDismissNotice={() => setNotice(null)}
+      onRetryError={handleRetryError}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
       {mountedTabs.home && !showWelcomeAtRoot && (
@@ -800,20 +914,19 @@ function SiteAppInner({
 
               <Route path="/course/:courseId/*?">
                 {() => {
-                  if (!route.courseId) {
+                  if (!route.courseId || !matchedRouteCourse || (route.lessonId && !matchedRouteLesson)) {
                     return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
                   }
-                  const matchedCourse =
-                    allKnownCourses.find(item => item.id === route.courseId) ?? null
                   return (
                     <CourseRemakePage
                       courseId={route.courseId}
                       lessonId={route.lessonId}
-                      course={matchedCourse}
+                      course={matchedRouteCourse}
                       origin={courseOrigin}
                       openedLessonFromCourse={openedLessonFromCourse}
                       onGoBack={handleCourseBack}
                       onNavigate={navigate}
+                      onNotice={msg => pushNotice(msg)}
                       showSema={prefs.showSema}
                     />
                   )
@@ -851,7 +964,7 @@ function SiteAppInner({
 
 export function SiteApp({
   channelOverride,
-  routerHook = useHashLocation,
+  routerHook,
   startedWithoutExtensions = false,
   homeFixture,
   catalogStatusOverride,
@@ -859,8 +972,10 @@ export function SiteApp({
   samplesOverride,
   preloadLibraryOnIdle,
 }: SiteAppProps) {
+  const effectiveHook = routerHook ?? useSiteHashLocation
+  const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
   return (
-    <Router hook={routerHook}>
+    <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
       <SiteAppInner
         channelOverride={channelOverride}
         startedWithoutExtensions={startedWithoutExtensions}
