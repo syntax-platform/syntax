@@ -1,60 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { annotate } from 'rough-notation'
 import { Flame } from 'lucide-react'
 import type { CourseCoverHue } from '../library/libraryModel'
 
 /*
- * The small hand-made touches on Home: a hand-drawn underline under the
- * greeting (drawn by rough-notation), the lessons of the lead course as a row
- * of steps, and the streak with this week's days.
+ * The small touches on Home: the lessons of the lead course as a row of
+ * steps, and the streak with this week's days.
  */
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false
-}
-
-/**
- * Wraps text in a hand-drawn underline. The stroke color comes from CSS
- * (`.sx-rough-mark .rough-annotation path`), so it follows the color mode.
- */
-export function RoughUnderline({ children, delay = 250 }: { children: ReactNode; delay?: number }) {
-  const ref = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el || typeof el.getBoundingClientRect !== 'function') return
-    let annotation: ReturnType<typeof annotate> | null = null
-    const timer = window.setTimeout(() => {
-      try {
-        annotation = annotate(el, {
-          type: 'underline',
-          multiline: true,
-          color: 'currentColor',
-          strokeWidth: 3,
-          padding: [0, 2],
-          iterations: 1,
-          animate: !prefersReducedMotion(),
-          animationDuration: 650,
-        })
-        annotation.show()
-      } catch {
-        // Drawing is decoration only; Home is complete without it.
-      }
-    }, delay)
-    return () => {
-      window.clearTimeout(timer)
-      annotation?.remove()
-    }
-  }, [delay])
-
-  return (
-    <span ref={ref} className="sx-rough-mark">
-      {children}
-    </span>
-  )
-}
 
 const STEP_LIMIT = 14
 

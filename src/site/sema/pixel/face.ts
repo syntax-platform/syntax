@@ -15,6 +15,13 @@ export const MOUTHS: Record<string, MouthShape> = {
 export const BLUSH: Record<string, number> = {
   neutral: .75, happy: 1, laughing: 1.15, excited: 1, shy: 1.45, proud: 1, curious: .75, sleepy: .8, purr: 1.5, giggle: 1.25, beam: 1.15,
 }
+/**
+ * Moods drawn with a brow at pixel sizes, where narrowed eyes alone read as
+ * closed. 1 slants the inner end down (cross), -1 lifts it (worried).
+ */
+export const BROWS: Record<string, number> = { angry: 1, sad: -1, scared: -1 }
+/** Moods whose eyes narrow; at pixel sizes they keep at least three rows. */
+export const NARROW: Record<string, number> = { angry: 1, sad: 1, scared: 1, unimpressed: 1, suspicious: 1 }
 /** Moods that rest with their eyes closed. */
 export const LIDS: Record<string, number> = { proud: 1 }
 /** Happy eyes bow upward into soft arches when they close. */
@@ -22,6 +29,8 @@ export const ARCH: Record<string, number> = { happy: 1, laughing: 1, purr: 1, gi
 
 /** Every feature is a spring, so faces melt into each other and overshoot a little. */
 export class FaceRig {
+  /** The mood the face is moving toward, for features drawn per mood (brows). */
+  mood = 'neutral'
   width = new Spring(.235, 260, 22)
   curve = new Spring(.115, 240, 19)
   open = new Spring(0, 300, 22)
@@ -36,6 +45,7 @@ export class FaceRig {
   dragY = new Spring(0, 150, 12)
 
   step(key: string, dt: number, pull: { x: number; y: number; amount: number }, squash: number, talk: number, eyeHeight: number) {
+    this.mood = key
     const t = MOUTHS[key] ?? MOUTHS.neutral!
     const p = pull.amount, across = Math.abs(pull.x)
     // A pull drags the lips wide along its axis, or long across it, on top of the body's own stretch.
