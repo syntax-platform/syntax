@@ -20,7 +20,17 @@
   border-radius: 50%;
   overflow: hidden;
   box-sizing: border-box;
+  background: var(--sx-tint-1, #f3f4f6);
+}
+
+.sx-pixel-sema-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   border: 2px solid var(--sx-border-strong, #c5cad3);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .sx-pixel-sema-layer {

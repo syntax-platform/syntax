@@ -1,18 +1,16 @@
 import type { BotFrame } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
-import { BROWS, FaceRig, NARROW } from './face'
+import {
+  FaceRig,
+  buildSafeBodyMask,
+  placeAndStampFace,
+  type FacePlacementResult,
+} from './face'
 import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
 import { SKINS, SPEC, addOutline as paintOutline, rimBand, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 import {
-  COMPACT_BLINK_EYE,
-  COMPACT_FACES,
-  MICRO_BLINK_EYE,
-  MICRO_FACES,
-  resolveCoreMood,
-  resolveFaceStyle,
   selectSemaTier,
-  type SemaFaceStyle,
   type SemaTier,
   type SemaVariant,
 } from './tiers'
@@ -33,6 +31,22 @@ export interface Extras {
   dark: boolean
   tier?: SemaTier
   variant?: SemaVariant
+  /** Quantized integer look offset in art pixels. */
+  lookX?: number
+  lookY?: number
+  /** Subtle head tilt in art pixels (0 on smallest tiers or reduced motion). */
+  headTiltX?: number
+  headTiltY?: number
+}
+
+export interface HeadArtResult {
+  art: Art
+  body: Uint8Array
+  safeBody: Uint8Array
+  ax: number
+  ay: number
+  headAt: { x: number; y: number }
+  face: FacePlacementResult | null
 }
 export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
 type Pt = { x: number; y: number }
@@ -78,6 +92,7 @@ export class LitRenderer {
   readonly tail = new Tail()
   balls: Ball[] = []
   headAt = { x: 0, y: 0 }
+  lastFaceResult: FacePlacementResult | null = null
   private ground: Layer
   private hook: Layer
   private head: Layer
@@ -116,6 +131,25 @@ export class LitRenderer {
     } else {
       this.ground.clear()
     }
+  }
+
+  /**
+   * Render Sema's head and face directly to an offscreen Art grid without
+   * writing to DOM canvases. Useful for pixel-grid invariant tests.
+   */
+  renderHeadArt(r: RigFrame, e: Extras, v: View): HeadArtResult {
+    const tier = e.tier ?? selectSemaTier(128)
+    const variant: SemaVariant = e.variant ?? 'full'
+    const skin = tinted(SKINS[e.skin] ?? SKINS.blueberry!, !!r.f.tintHex)
+    const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
+    const inv = invert(M)
+    const unit = v.px / v.scale
+    const amount = clamp((r.stretch - 1) / .24)
+    const talk = r.speak > 0 ? (.5 + .5 * Math.sin(r.clock * 15) * Math.sin(r.clock * 6.3 + 1)) * r.speak * .3 : 0
+    const key = r.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
+    this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk,
+      Math.max(0, ...r.f.eyes.map(eye => eyeSize(numbers(eye.d)).hh / 100)))
+    return this.buildHeadArt(r, e, v, skin, M, inv, unit, tier, variant)
   }
 
   private toScreen(r: RigFrame, M: Deform, v: View, x: number, y: number) {
@@ -176,6 +210,23 @@ export class LitRenderer {
   }
 
   private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number, tier: SemaTier, variant: SemaVariant) {
+    const res = this.buildHeadArt(r, e, v, skin, M, inv, unit, tier, variant)
+    this.headAt = res.headAt
+    this.lastFaceResult = res.face
+    this.head.show(res.art, res.ax, res.ay, res.headAt.x, res.headAt.y, v)
+  }
+
+  private buildHeadArt(
+    r: RigFrame,
+    e: Extras,
+    v: View,
+    skin: Skin,
+    M: Deform,
+    inv: Deform,
+    unit: number,
+    tier: SemaTier,
+    _variant: SemaVariant,
+  ): HeadArtResult {
     const f = r.f
     const halfSpan = Math.max(20, Math.min(68, Math.ceil(185 / unit)))
     const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
@@ -219,7 +270,6 @@ export class LitRenderer {
     }
     /** Dots are lit as small spheres by the same light. */
     const sphere = (ux: number, uy: number, ur: number, alpha: number, paint: Skin) => {
-      // Whole pixel diameters on a matching center give clean discs with no stray pixel.
       const raw = toArt(ux, uy), size = Math.max(1, Math.round(ur * 2 / unit)), rad = size / 2
       const seat = (n: number) => size % 2 ? Math.floor(n) + .5 : Math.round(n)
       const c = { x: seat(raw.x), y: seat(raw.y) }
@@ -293,27 +343,81 @@ export class LitRenderer {
       body[i] = 1
       art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
     })
-    if (variant !== 'face' && tier.outlineWidth > 0) {
+    // Keep the crisp 1-art-pixel selective-color outline in both full and face avatar modes.
+    if (tier.outlineWidth > 0) {
       this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
     }
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
+    const safeBody = buildSafeBodyMask(body, W, H)
 
-    const headDiamArtPx = (mean * 2) / unit
-    const faceStyle = resolveFaceStyle(headDiamArtPx, tier)
+    let faceResult: FacePlacementResult | null = null
     if (hasFace) {
-      if (faceStyle === 'micro' || faceStyle === 'compact') {
-        this.drawTierFace(art, f, faceStyle, tier, ax, ay, unit, onBody, skin, e.lid)
-      } else {
-        const eyeLow = this.drawEyes(art, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
-        this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, unit, toArt, onBody, skin, eyeLow)
+      // Determine per-eye blink state (supports full blink, half-blink, and single-eye wink).
+      const activeEyes = f.eyes.filter(eye => eye.alpha >= 0.4)
+      const eyeH0 = activeEyes[0] ? eyeSize(numbers(activeEyes[0].d)).hh : 20
+      const eyeH1 = activeEyes[1] ? eyeSize(numbers(activeEyes[1].d)).hh : eyeH0
+      const lid = clamp(Math.max(e.lid, this.face.lids.x), 0, 1)
+      const resolveBlink = (hh: number): 'open' | 'half' | 'closed' => {
+        if (lid >= 0.65 || hh < 5.2) return 'closed'
+        if (lid >= 0.28 || hh < 9.5) return 'half'
+        return 'open'
       }
+      // Moods with intentionally narrow/curved eyes should not trigger auto-blink from eye height.
+      const mKey = this.face.mood
+      const skipAutoBlink =
+        mKey === 'happy' ||
+        mKey === 'sleepy' ||
+        mKey === 'unimpressed' ||
+        mKey === 'angry' ||
+        mKey === 'sad' ||
+        mKey === 'suspicious'
+      const leftBlink = skipAutoBlink
+        ? (lid >= 0.65 ? 'closed' : lid >= 0.28 ? 'half' : 'open')
+        : resolveBlink(eyeH0)
+      const rightBlink = skipAutoBlink
+        ? (lid >= 0.65 ? 'closed' : lid >= 0.28 ? 'half' : 'open')
+        : resolveBlink(eyeH1)
+
+      const fallbackLookX = clamp(
+        Math.round((f.pose3d.yaw / 28) * tier.lookRangeX[1]),
+        tier.lookRangeX[0],
+        tier.lookRangeX[1],
+      )
+      const fallbackLookY = clamp(
+        Math.round((-f.pose3d.pitch / 28) * Math.max(Math.abs(tier.lookRangeY[0]), Math.abs(tier.lookRangeY[1]))),
+        tier.lookRangeY[0],
+        tier.lookRangeY[1],
+      )
+
+      faceResult = placeAndStampFace({
+        art,
+        body,
+        W,
+        H,
+        tier,
+        mood: mKey,
+        skin,
+        lookX: e.lookX ?? fallbackLookX,
+        lookY: e.lookY ?? fallbackLookY,
+        leftBlink,
+        rightBlink,
+        talking: r.speak > 0.25 && Math.sin(r.clock * 15) > 0,
+        stretch: r.stretch,
+        pokeY: r.pokeY,
+      })
     }
+
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
     if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
     if (!f.dotsBehind) dots()
     arcs('front')
-    this.headAt = this.toScreen(r, M, v, cx, cy)
-    this.head.show(art, ax, ay, this.headAt.x, this.headAt.y, v)
+
+    const baseHeadAt = this.toScreen(r, M, v, cx, cy)
+    const tiltX = (e.headTiltX ?? 0) * v.px
+    const tiltY = (e.headTiltY ?? 0) * v.px
+    const headAt = { x: baseHeadAt.x + tiltX, y: baseHeadAt.y + tiltY }
+
+    return { art, body, safeBody, ax, ay, headAt, face: faceResult }
   }
 
   private drawCheck(art: Art, amount: number, unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean) {
@@ -325,314 +429,6 @@ export class LitRenderer {
       const p = toArt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
       for (let y = Math.floor(p.y - rad); y <= p.y + rad; y++) for (let x = Math.floor(p.x - rad); x <= p.x + rad; x++)
         if (Math.hypot(x + .5 - p.x, y + .5 - p.y) <= rad && onBody(x, y)) art.set(x, y, '#fffdf0')
-    }
-  }
-
-  private drawTierFace(
-    art: Art,
-    f: BotFrame,
-    faceStyle: Extract<SemaFaceStyle, 'micro' | 'compact'>,
-    tier: SemaTier,
-    ax: number,
-    ay: number,
-    unit: number,
-    onBody: (x: number, y: number) => boolean,
-    skin: Skin,
-    lid: number,
-  ) {
-    const coreMood = resolveCoreMood(this.face.mood)
-    const table = faceStyle === 'micro' ? MICRO_FACES : COMPACT_FACES
-    const stamp = table[coreMood]
-    const blinkEye = faceStyle === 'micro' ? MICRO_BLINK_EYE : COMPACT_BLINK_EYE
-
-    // Detect engine blink (when both eyes flatten sharply below normal height)
-    const eyeHeights = f.eyes.filter(e => e.alpha >= 0.4).map(e => eyeSize(numbers(e.d)).hh)
-    const minEyeH = eyeHeights.length ? Math.min(...eyeHeights) : 20
-    const isBlinking =
-      lid > 0.55 ||
-      (coreMood !== 'happy' && coreMood !== 'sleepy' && coreMood !== 'unimpressed' && coreMood !== 'angry' && minEyeH < 5.5)
-
-    // Quantized look shift in art pixels so small eyes stay crisp and never shimmer
-    const rawLookX = (f.pose3d.yaw / 28) * tier.maxLookPx + (this.face.dragX.x * 100) / unit
-    const rawLookY = (-f.pose3d.pitch / 28) * tier.maxLookPx + (this.face.dragY.x * 100) / unit
-    const lookX = clamp(Math.round(rawLookX), -tier.maxLookPx, tier.maxLookPx)
-    const lookY = clamp(Math.round(rawLookY), -Math.max(1, Math.floor(tier.maxLookPx * 0.75)), Math.max(1, Math.floor(tier.maxLookPx * 0.75)))
-
-    const fx = ax + lookX
-    const fy = ay + lookY
-
-    const palette: Record<string, string> = {
-      E: skin.eye,
-      G: skin.glint,
-      I: skin.iris,
-      M: skin.mouth,
-      T: skin.tongue,
-    }
-    const mouthPalette: Record<string, string> = {
-      M: skin.mouth,
-      I: skin.inside,
-      T: skin.tongue,
-    }
-
-    const stampOnBody = (rows: readonly string[], cx: number, cy: number, colors: Record<string, string>) => {
-      const h = rows.length
-      const w = rows[0]?.length ?? 0
-      const x0 = Math.round(cx - w / 2)
-      const y0 = Math.round(cy - h / 2)
-      for (let j = 0; j < h; j++) {
-        const row = rows[j]!
-        for (let i = 0; i < row.length; i++) {
-          const ch = row[i]!
-          const color = colors[ch]
-          if (color && onBody(x0 + i, y0 + j)) {
-            art.set(x0 + i, y0 + j, color)
-          }
-        }
-      }
-    }
-
-    const leftRows = isBlinking ? blinkEye : stamp.leftEye
-    const rightRows = isBlinking ? blinkEye : stamp.rightEye
-
-    stampOnBody(leftRows, fx - stamp.eyeHalfGap, fy + stamp.eyeOffsetY, palette)
-    stampOnBody(rightRows, fx + stamp.eyeHalfGap, fy + stamp.eyeOffsetY, palette)
-    stampOnBody(stamp.mouth, fx, fy + stamp.mouthOffsetY, mouthPalette)
-  }
-
-  private drawEyes(art: Art, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
-    onBody: (x: number, y: number) => boolean, skin: Skin, lid: number): number {
-    const happy = this.face.arch.x > .4
-    const mood = this.face.mood
-    const brow = BROWS[mood] ?? 0
-    const sleepy = mood === 'sleepy'
-    const narrow = ((NARROW[mood] ?? 0) > 0 || sleepy) && lid < .5
-    const shown = f.eyes.filter(eye => eye.alpha >= .4)
-    const midX = shown.length ? shown.reduce((sum, eye) => { const n = numbers(eye.matrix); return sum + toArt(n[4]!, n[5]!).x }, 0) / shown.length : 0
-    let maxEyeLow = -Infinity
-    for (const eye of f.eyes) {
-      if (eye.alpha < .4) continue
-      const { hw, hh } = eyeSize(numbers(eye.d))
-      const [a, b, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
-      // Full eye to art transform. Only the center snaps, so eyes stay symmetric and never shimmer.
-      const open = Math.max(.02, 1 - lid)
-      let A = M.a * a + M.c * b, B = M.b * a + M.d * b, C = M.a * c + M.c * g, D = M.b * c + M.d * g
-      // Angry and sad expressions use steep mirrored tilts that rasterize into jagged blobs on pixel grids.
-      // Straighten angry eyes completely (the brow + top-inner lid cut carry the cross read cleanly) and soften sad tilt.
-      const lean = Math.atan2(-C, D)
-      const fix =
-        mood === 'angry'
-          ? -lean
-          : mood === 'sad'
-            ? -lean * 0.6
-            : -lean * (1 - smooth(.27, .5, Math.abs(lean)))
-      const fc = Math.cos(fix), fs = Math.sin(fix)
-      ;[A, B, C, D] = [A * fc - B * fs, A * fs + B * fc, C * fc - D * fs, C * fs + D * fc]
-      const det = A * D - B * C || 1e-6
-      const raw = toArt(ex, ey)
-      const x0 = Math.round(raw.x * 2) / 2, y0 = Math.round(raw.y * 2) / 2
-      const rawHalf = Math.hypot(hw * B, hh * D) / unit * open
-      // Sleepy eyes render as clean downward-curved resting lashes.
-      if (sleepy && lid < .85) {
-        const halfWide = Math.hypot(hw * A, hh * C) / unit
-        const w = Math.max(2.6, halfWide * 1.15), bow = 2.0, slope = clamp(B / (A || 1e-6), -.4, .4)
-        const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: x0 + t * w, y: y0 + t * w * slope + bow * (.5 - t * t) } })
-        for (const [x, y] of pixelLine(line)) for (const row of [0, 1]) if (onBody(x, y + row)) {
-          art.set(x, y + row, skin.eye)
-          if (y + row > maxEyeLow) maxEyeLow = y + row
-        }
-        continue
-      }
-      // A narrowed mood keeps a small open eye; drawn as a lash it would read as asleep.
-      const minHalf = mood === 'angry' ? 2.1 : 1.65
-      const stretch = narrow && rawHalf < minHalf ? minHalf / Math.max(rawHalf, .05) : 1
-      const half = rawHalf * stretch
-      const halfWide = Math.hypot(hw * A, hh * C) / unit
-      if (half < 1.45) {
-        // Closed: one drawn lash, bowed up when happy and down when resting.
-        const w = Math.max(2.4, halfWide * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(B / (A || 1e-6), -.6, .6)
-        const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: x0 + t * w, y: y0 + t * w * slope + bow * (.5 - t * t) } })
-        for (const [x, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) if (onBody(x, y + row)) {
-          art.set(x, y + row, skin.eye)
-          if (y + row > maxEyeLow) maxEyeLow = y + row
-        }
-        continue
-      }
-      const cells: [number, number][] = [], taken = new Set<number>()
-      const key = (x: number, y: number) => y * art.w + x
-      const spanX = Math.ceil(hw * Math.abs(A) / unit + hh * Math.abs(C) / unit) + 1
-      const spanY = Math.ceil((hw * Math.abs(B) + hh * Math.abs(D)) * stretch / unit) + 1
-      const rr = Math.min(hw, hh)
-      for (let y = Math.floor(y0) - spanY; y <= y0 + spanY; y++) for (let x = Math.floor(x0) - spanX; x <= x0 + spanX; x++) {
-        const dx = (x + .5 - x0) * unit, dy = (y + .5 - y0) * unit / (open * stretch)
-        const lx = (D * dx - C * dy) / det, ly = (-B * dx + A * dy) / det
-        const qx = Math.max(0, Math.abs(lx) - (hw - rr)), qy = Math.max(0, Math.abs(ly) - (hh - rr))
-        if (qx * qx + qy * qy <= rr * rr && onBody(x, y)) { cells.push([x, y]); taken.add(key(x, y)) }
-      }
-      if (!cells.length) continue
-      let top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
-      let left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
-      let tall = low - top + 1, wide = right - left + 1
-      // Trim the four bounding corners if rasterization produced a harsh solid rectangle on a pill eye.
-      if (wide >= 3 && tall >= 4 && cells.length === wide * tall) {
-        const corners = new Set([key(left, top), key(right, top), key(left, low), key(right, low)])
-        for (let i = cells.length - 1; i >= 0; i--) {
-          const k = key(cells[i]![0], cells[i]![1])
-          if (corners.has(k)) { taken.delete(k); cells.splice(i, 1) }
-        }
-        top = Math.min(...cells.map(p => p[1])); low = Math.max(...cells.map(p => p[1]))
-        left = Math.min(...cells.map(p => p[0])); right = Math.max(...cells.map(p => p[0]))
-        tall = low - top + 1; wide = right - left + 1
-      }
-      // For angry eyes, slice the upper-inner corner cleanly so the eye shape matches the slanted angry brow.
-      const innerLeft = (left + right) / 2 > midX
-      if (mood === 'angry' && wide >= 3 && tall >= 3) {
-        const cutSpan = Math.max(1, right - left)
-        for (let i = cells.length - 1; i >= 0; i--) {
-          const [cxCell, cyCell] = cells[i]!
-          const t = (cxCell - left) / cutSpan
-          const innerness = innerLeft ? 1 - t : t
-          if (cyCell === top && innerness > 0.55) {
-            const k = key(cxCell, cyCell)
-            taken.delete(k)
-            cells.splice(i, 1)
-          }
-        }
-        if (cells.length) {
-          top = Math.min(...cells.map(p => p[1])); low = Math.max(...cells.map(p => p[1]))
-          left = Math.min(...cells.map(p => p[0])); right = Math.max(...cells.map(p => p[0]))
-          tall = low - top + 1; wide = right - left + 1
-        }
-      }
-      if (low > maxEyeLow) maxEyeLow = low
-      const inside = (x: number, y: number) => taken.has(key(x, y))
-      for (const [x, y] of cells) art.set(x, y, skin.eye)
-      if (brow !== 0) {
-        // One slanted pixel line directly above the eye. Its inner end drops for cross and lifts for worried.
-        const from = left - 1, to = right + 1, span = Math.max(1, to - from)
-        const browBase = mood === 'angry' ? top - 1 : top - 2
-        for (let x = from; x <= to; x++) {
-          const t = (x - from) / span, innerness = innerLeft ? 1 - t : t
-          const y = browBase + Math.round(brow * innerness * 1.6 - brow * .8)
-          if (onBody(x, y) && !inside(x, y)) art.set(x, y, skin.eye)
-        }
-      } else if (mood === 'unimpressed' || (mood === 'suspicious' && tall <= 4)) {
-        // Flat heavy lid line across the top of deadpan / narrowed suspicious eyes.
-        for (let x = left - 1; x <= right + 1; x++) {
-          const y = top - 1
-          if (onBody(x, y) && !inside(x, y)) art.set(x, y, skin.eye)
-        }
-      }
-      if (tall >= 4 && wide >= 3) {
-        const glow = Math.max(1, Math.round(tall * .24))
-        for (const [x, y] of cells) {
-          if (y < low && y >= low - glow && inside(x - 1, y) && inside(x + 1, y)) art.set(x, y, skin.iris)
-        }
-        // Compact eyes (wide === 3, tall === 4..5): give the inner bottom center pixel a soft iris lift.
-        if (wide === 3 && tall <= 5 && inside(left + 1, low - 1)) {
-          art.set(left + 1, low - 1, skin.iris)
-        }
-      }
-      if (tall < 3 || wide < 2) continue
-      // The main glint faces the key light, so it stays upper left whichever way Sema looks.
-      const size = tall >= 7 && wide >= 5 ? 2 : 1
-      const glintY = tall >= 4 ? top + 1 : top
-      const row = cells.filter(p => p[1] === glintY).map(p => p[0])
-      let gx = (row.length ? Math.min(...row) : left) + (wide >= 4 && row.length >= 4 ? 1 : 0)
-      if (!inside(gx, glintY) && row.length) gx = Math.min(...row)
-      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-        if (inside(gx + i, glintY + j)) art.set(gx + i, glintY + j, skin.glint)
-      }
-      const footY = tall >= 6 ? low - 2 : low - 1
-      const foot = cells.filter(p => p[1] === footY).map(p => p[0])
-      if (tall >= 5 && wide >= 4 && foot.length >= 2) {
-        const fx = Math.max(...foot) - (foot.length >= 4 ? 1 : 0)
-        if (inside(fx, footY) && (fx !== gx || footY !== glintY)) art.set(fx, footY, skin.glint)
-      }
-    }
-    return maxEyeLow
-  }
-
-  private drawMouth(art: Art, b: ReturnType<typeof headBasis>, off: Pt, radius: (x: number, y: number) => number,
-    unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin, eyeLow: number) {
-    const m = this.face
-    const w = clamp(m.width.x, .04, .5), open = Math.max(0, m.open.x)
-    // One size for the whole mouth, so an uneven silhouette never warps the smile.
-    const R = radius(b.f[0] * .93 + b.down[0] * .366, b.f[1] * .93 + b.down[1] * .366)
-    // Preserve gentle smiles and frowns on chunkier grids so they curve by at least one art pixel instead of flattening.
-    let effCurve = m.curve.x
-    if (open < .05 && Math.abs(effCurve) >= .035 && R > 1) {
-      const minRad = (unit * 1.25) / R
-      if (Math.abs(effCurve) < minRad) effCurve = Math.sign(effCurve) * minRad
-    }
-    /** Wraps a mouth point around the head, then through the live squash and stretch. */
-    const wrap = (u: number, t: number) => {
-      const x = u + m.dragX.x, y = m.drop.x + t + m.dragY.x
-      const cu = Math.cos(x) * Math.cos(y), su = Math.sin(x) * Math.cos(y), st = Math.sin(y)
-      const on = (i: 0 | 1 | 2) => b.f[i] * cu + b.right[i] * su + b.down[i] * st
-      const dx = on(0), dy = on(1)
-      return { ...toArt(dx * R + off.x, dy * R + off.y), z: on(2) }
-    }
-    const N = 20
-    const upper: ReturnType<typeof wrap>[] = [], lower: typeof upper = [], mid: typeof upper = []
-    for (let i = 0; i <= N; i++) {
-      const t = i / N * 2 - 1, dome = 1 - t * t
-      const line = effCurve * (dome - .5) + m.skew.x * t
-      const fat = open * Math.sqrt(Math.max(0, dome)), lift = effCurve > .03 ? .1 : .5
-      upper.push(wrap(w * t, line - fat * lift))
-      lower.push(wrap(w * t, line + fat * (1 - lift)))
-      mid.push(wrap(w * t, line))
-    }
-    if (mid[N / 2]!.z < .12) return
-    const minMouthY = Number.isFinite(eyeLow) ? eyeLow + 2 : -Infinity
-    const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
-    if (gap < 2.2) {
-      const pts = mid.filter(p => p.z > .08)
-      if (!pts.length) return
-      // For gentle closed smiles/frowns on chunky grids, draw a clean symmetric pixel arc so it never stair-steps into a lopsided notch.
-      const spanPx = Math.hypot(pts.at(-1)!.x - pts[0]!.x, pts.at(-1)!.y - pts[0]!.y)
-      if (Math.abs(effCurve) >= .035 && Math.abs(m.skew.x) < .018 && spanPx <= 6.5) {
-        const centerPt = mid[N / 2]!
-        const baseW = Math.max(4, Math.min(6, Math.round(spanPx) + 1))
-        const xStart = Math.round(centerPt.x - baseW / 2)
-        const baseY = Math.max(minMouthY, Math.round(centerPt.y))
-        const liftDir = effCurve > 0 ? -1 : 1
-        const cornerY = baseY + liftDir
-        const safeShift = Math.max(0, minMouthY - Math.min(baseY, cornerY))
-        const rowMid = baseY + safeShift
-        const rowEnd = cornerY + safeShift
-        for (let i = 0; i < baseW; i++) {
-          const x = xStart + i
-          const y = i === 0 || i === baseW - 1 ? rowEnd : rowMid
-          if (onBody(x, y)) art.set(x, y, skin.mouth)
-        }
-        return
-      }
-      const lineCells = pixelLine(pts)
-      const shiftY = lineCells.length ? Math.max(0, minMouthY - Math.min(...lineCells.map(p => p[1]))) : 0
-      for (const [x, y] of lineCells) if (onBody(x, y + shiftY)) art.set(x, y + shiftY, skin.mouth)
-      return
-    }
-    const ring = [...upper, ...lower.reverse()]
-    const hit = (px: number, py: number) => {
-      let inside = false
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const p = ring[i]!, q = ring[j]!
-        if (p.y > py !== q.y > py && px < (q.x - p.x) * (py - p.y) / (q.y - p.y) + p.x) inside = !inside
-      }
-      return inside
-    }
-    const xs = ring.map(p => p.x), ys = ring.map(p => p.y)
-    const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys))
-    const cells = new Map<number, [number, number]>()
-    const add = (x: number, y: number) => { if (y >= minMouthY && onBody(x, y)) cells.set(y * art.w + x, [x, y]) }
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hit(x + .5, y + .5)) add(x, y)
-    const has = (x: number, y: number) => cells.has(y * art.w + x)
-    const tx = (x0 + x1) / 2, deepest = Math.max(...ys)
-    for (const [x, y] of cells.values()) {
-      const edge = !has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1)
-      const bite = !edge && m.teeth.x > .5
-      const tongue = !edge && gap > 3.6 && ((x + .5 - tx) / ((x1 - x0) * .36)) ** 2 + ((y + .5 - deepest) / (gap * .6)) ** 2 < 1
-      art.set(x, y, edge ? skin.mouth : bite ? '#fffaf0' : tongue ? skin.tongue : skin.inside)
     }
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BotEngine,
   DEMI_VIEWBOX,
@@ -11,13 +11,15 @@ import {
   type SemaTailName,
   type StateId,
 } from '../bloub'
+import { LookController } from './face'
 import { Spring, apply, clamp, deform } from './math'
 import { LitRenderer, type RigFrame } from './renderer'
-import { SKINS } from './shade'
 import {
+  SEMA_STRETCH_PRESETS,
   clampSemaSize,
   resolveArtPixelSize,
   selectSemaTier,
+  type SemaStretchPreset,
   type SemaTier,
   type SemaVariant,
 } from './tiers'
@@ -48,6 +50,19 @@ export type PixelSemaDragLaunchInfo = {
 
 export type PixelSemaSkin = 'blueberry' | 'cream' | 'ink'
 
+export interface PixelSemaRenderInfo {
+  headCanvas: HTMLCanvasElement | null
+  hookCanvas: HTMLCanvasElement | null
+  groundCanvas: HTMLCanvasElement | null
+  tier: SemaTier
+  lookX: number
+  lookY: number
+  headTiltX: number
+  headTiltY: number
+  squashed: false | 'tight' | 'extreme'
+  clock: number
+}
+
 export interface PixelSemaProps {
   state?: PixelSemaState
   expression?: SemaExpressionName
@@ -58,6 +73,9 @@ export interface PixelSemaProps {
   skin?: PixelSemaSkin
   interactive?: boolean
   followCursor?: boolean
+  /** When true, Sema pays attention and follows the pointer anywhere on the page. */
+  attention?: boolean
+  onAttentionChange?: (active: boolean) => void
   lookAt?: PixelSemaLookPoint | null
   speakLevel?: number
   showTail?: boolean
@@ -69,6 +87,16 @@ export interface PixelSemaProps {
   onDragLaunch?: (info: PixelSemaDragLaunchInfo) => void
   animationPaused?: boolean
   decorative?: boolean
+  /** Preset deformation for testing / dev bench. */
+  stretchPreset?: SemaStretchPreset
+  /** Explicit blink lid amount in [0, 1] for testing / dev bench. */
+  lidOverride?: number
+  /** Explicit device pixel ratio (1 or 2) for dev bench. */
+  dprOverride?: 1 | 2
+  /** Incrementing counter to advance one animation frame while paused. */
+  stepSignal?: number
+  /** Callback fired after each rendered frame (used by dev bench zoom view). */
+  onFrameRender?: (info: PixelSemaRenderInfo) => void
 }
 
 const R = RAYON_BOULE // 100
@@ -128,10 +156,17 @@ function detectDark(): boolean {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }
 
+function detectReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+const ATTENTION_IDLE_MS = 8000
+
 /**
- * Approved lit pixel-art Sema (from origin/trial/sema-pixel commit 75abcc9,
- * trial/sema/lit-before/). Drives bloub's BotEngine and renders the three
- * crisp pixel-art canvas layers (ground shadow, comma tail, lit head).
+ * Approved lit pixel-art Sema. Drives bloub's BotEngine and renders the three
+ * crisp pixel-art canvas layers (ground shadow, comma tail, lit head) with
+ * per-tier hand-authored face stamps that are never resampled.
  */
 export function PixelSema({
   state = 'idle',
@@ -143,6 +178,8 @@ export function PixelSema({
   skin = 'blueberry',
   interactive = false,
   followCursor = true,
+  attention,
+  onAttentionChange,
   lookAt = null,
   speakLevel = 0,
   showTail = true,
@@ -153,6 +190,11 @@ export function PixelSema({
   onDragLaunch,
   animationPaused = false,
   decorative = false,
+  stretchPreset = 'rest',
+  lidOverride,
+  dprOverride,
+  stepSignal = 0,
+  onFrameRender,
 }: PixelSemaProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const groundRef = useRef<HTMLCanvasElement | null>(null)
@@ -164,6 +206,24 @@ export function PixelSema({
     engineRef.current = new BotEngine(R)
   }
   const rendererRef = useRef<LitRenderer | null>(null)
+  const lookCtrlRef = useRef<LookController>(new LookController())
+
+  const [internalAttention, setInternalAttention] = useState<boolean>(Boolean(attention))
+  const attentionControlled = attention !== undefined
+  const attentionActive = attentionControlled ? Boolean(attention) : internalAttention
+
+  const setAttentionActive = useCallback(
+    (next: boolean) => {
+      if (!attentionControlled) {
+        setInternalAttention(prev => {
+          if (prev === next) return prev
+          return next
+        })
+      }
+      onAttentionChange?.(next)
+    },
+    [attentionControlled, onAttentionChange],
+  )
 
   const clampedSize = clampSemaSize(size)
   const tier: SemaTier = selectSemaTier(clampedSize)
@@ -178,12 +238,17 @@ export function PixelSema({
   const variantRef = useRef<SemaVariant>(variant)
   const tierRef = useRef<SemaTier>(tier)
   const followRef = useRef(followCursor)
+  const attentionRef = useRef(attentionActive)
   const lookAtRef = useRef(lookAt)
   const speakLevelRef = useRef(speakLevel)
   const showTailRef = useRef(effectiveShowTail)
   const onPokeRef = useRef(onPoke)
   const dragLaunchThreshRef = useRef(dragLaunchThresholdPx)
   const onDragLaunchRef = useRef(onDragLaunch)
+  const stretchPresetRef = useRef<SemaStretchPreset>(stretchPreset)
+  const lidOverrideRef = useRef<number | undefined>(lidOverride)
+  const dprOverrideRef = useRef<1 | 2 | undefined>(dprOverride)
+  const onFrameRenderRef = useRef(onFrameRender)
 
   statePropRef.current = state
   exprPropRef.current = expression
@@ -193,12 +258,17 @@ export function PixelSema({
   variantRef.current = variant
   tierRef.current = tier
   followRef.current = followCursor
+  attentionRef.current = attentionActive
   lookAtRef.current = lookAt
   speakLevelRef.current = speakLevel
   showTailRef.current = effectiveShowTail
   onPokeRef.current = onPoke
   dragLaunchThreshRef.current = dragLaunchThresholdPx
   onDragLaunchRef.current = onDragLaunch
+  stretchPresetRef.current = stretchPreset
+  lidOverrideRef.current = lidOverride
+  dprOverrideRef.current = dprOverride
+  onFrameRenderRef.current = onFrameRender
 
   const vbTop = effectiveShowTail ? TAIL_VB_TOP : -VB
   const vbHeight = effectiveShowTail ? TAIL_VB_HEIGHT : VB * 2
@@ -212,10 +282,12 @@ export function PixelSema({
     : effectiveShowTail
       ? Math.round(stageHeight * ((VB * 2) / vbHeight))
       : clampedSize
+  // Face avatar: head fills ~86% of the circle's inner diameter (43% radius)
+  // with the 2px grey border drawn on top via ::after.
   const faceInnerSize = Math.max(16, clampedSize - 4)
-  const scale = isFace ? (faceInnerSize * 0.56) / R : stageHeight / vbHeight
-  const ox = isFace ? faceInnerSize * 0.5 : VB * scale
-  const oy = isFace ? faceInnerSize * 0.5 : -vbTop * scale
+  const scale = isFace ? (faceInnerSize * 0.43) / R : stageHeight / vbHeight
+  const ox = isFace ? clampedSize * 0.5 : VB * scale
+  const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
   const artPx = resolveArtPixelSize(clampedSize, variant)
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
@@ -227,6 +299,7 @@ export function PixelSema({
   geomRef.current.artPx = artPx
 
   const isDarkRef = useRef<boolean>(detectDark())
+  const reducedMotionRef = useRef<boolean>(detectReducedMotion())
   const centerCacheRef = useRef<{ cx: number; cy: number; width: number; valid: boolean }>({
     cx: 0,
     cy: 0,
@@ -312,9 +385,21 @@ export function PixelSema({
     return () => obs.disconnect()
   }, [])
 
+  useEffect(() => {
+    reducedMotionRef.current = detectReducedMotion()
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => {
+      reducedMotionRef.current = mq.matches
+    }
+    mq.addEventListener?.('change', onChange)
+    return () => mq.removeEventListener?.('change', onChange)
+  }, [])
+
   const refreshBoundsRef = useRef<() => void>(() => {})
   const detachWindowDragRef = useRef<() => void>(() => {})
   const lastHandledEventRef = useRef<Event | null>(null)
+  const stillClockRef = useRef<number>(0.6)
 
   useEffect(() => {
     const el = hostRef.current
@@ -354,60 +439,174 @@ export function PixelSema({
     }
   }, [])
 
+  // Attention mode: one passive window pointermove listener, rAF-throttled,
+  // removed when attention ends after ~8 s of no pointer movement or on a click elsewhere.
   useEffect(() => {
-    if (!followCursor) return
+    if (!attentionActive) return
+    let rafId = 0
+    let pendingX = 0
+    let pendingY = 0
+    let hasPending = false
     let lastRectRefresh = 0
-    const onMove = (e: PointerEvent) => {
-      physRef.current.cursorX = e.clientX
-      physRef.current.cursorY = e.clientY
+    let idleTimer: ReturnType<typeof setTimeout> | null = null
+
+    const resetIdleTimer = () => {
+      if (idleTimer !== null) clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => {
+        idleTimer = null
+        physRef.current.hasCursor = false
+        setAttentionActive(false)
+      }, ATTENTION_IDLE_MS)
+    }
+
+    const flushMove = () => {
+      rafId = 0
+      if (!hasPending) return
+      hasPending = false
+      physRef.current.cursorX = pendingX
+      physRef.current.cursorY = pendingY
       physRef.current.hasCursor = true
       const now = performance.now()
       if (now - lastRectRefresh > 450 && hostRef.current) {
         lastRectRefresh = now
-        const rect = hostRef.current.getBoundingClientRect()
-        if (rect.width > 0 && rect.height > 0) {
-          geomRef.current.left = rect.left
-          geomRef.current.top = rect.top
-          centerCacheRef.current = {
-            cx: rect.left + rect.width * 0.5,
-            cy: rect.top + rect.height * (showTailRef.current ? 0.37 : 0.5),
-            width: rect.width,
-            valid: true,
-          }
-        }
+        refreshBoundsRef.current()
       }
+    }
+
+    const onAttentionMove = (e: PointerEvent) => {
+      pendingX = e.clientX
+      pendingY = e.clientY
+      hasPending = true
+      resetIdleTimer()
+      if (!rafId) {
+        rafId = requestAnimationFrame(flushMove)
+      }
+    }
+
+    const onOutsideDown = (e: PointerEvent) => {
+      const host = hostRef.current
+      if (host && e.target instanceof Node && host.contains(e.target)) {
+        resetIdleTimer()
+        return
+      }
+      physRef.current.hasCursor = false
+      setAttentionActive(false)
+    }
+
+    resetIdleTimer()
+    window.addEventListener('pointermove', onAttentionMove, { passive: true })
+    window.addEventListener('pointerdown', onOutsideDown, { passive: true })
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      if (idleTimer !== null) clearTimeout(idleTimer)
+      window.removeEventListener('pointermove', onAttentionMove)
+      window.removeEventListener('pointerdown', onOutsideDown)
+    }
+  }, [attentionActive, setAttentionActive])
+
+  // At rest: follow the pointer when within ~6 head widths of Sema, plus
+  // follow the last touch point while touching.
+  useEffect(() => {
+    if (!followCursor || attentionActive) return
+    let rafId = 0
+    let pendingX = 0
+    let pendingY = 0
+    let pendingIsTouch = false
+    let hasPending = false
+    let touchDown = false
+    let lastRectRefresh = 0
+
+    const flushRestMove = () => {
+      rafId = 0
+      if (!hasPending) return
+      hasPending = false
+      const now = performance.now()
+      if ((!centerCacheRef.current.valid || now - lastRectRefresh > 450) && hostRef.current) {
+        lastRectRefresh = now
+        refreshBoundsRef.current()
+      }
+      const cache = centerCacheRef.current
+      if (!cache.valid) return
+      const headWidthPx = Math.max(24, 2 * R * geomRef.current.scale)
+      const restRadius = headWidthPx * 6
+      const dist = Math.hypot(pendingX - cache.cx, pendingY - cache.cy)
+      if (pendingIsTouch || dist <= restRadius) {
+        physRef.current.cursorX = pendingX
+        physRef.current.cursorY = pendingY
+        physRef.current.hasCursor = true
+      } else {
+        physRef.current.hasCursor = false
+      }
+    }
+
+    const scheduleMove = (clientX: number, clientY: number, isTouch: boolean) => {
+      pendingX = clientX
+      pendingY = clientY
+      pendingIsTouch = isTouch
+      hasPending = true
+      if (!rafId) {
+        rafId = requestAnimationFrame(flushRestMove)
+      }
+    }
+
+    const onRestMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' && !touchDown) return
+      scheduleMove(e.clientX, e.clientY, e.pointerType === 'touch')
+    }
+    const onTouchDown = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return
+      touchDown = true
+      scheduleMove(e.clientX, e.clientY, true)
+    }
+    const onTouchEnd = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return
+      touchDown = false
+      physRef.current.hasCursor = false
     }
     const onLeave = () => {
       physRef.current.hasCursor = false
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
+
+    document.addEventListener('pointermove', onRestMove, { passive: true })
+    document.addEventListener('pointerdown', onTouchDown, { passive: true })
+    document.addEventListener('pointerup', onTouchEnd, { passive: true })
+    document.addEventListener('pointercancel', onTouchEnd, { passive: true })
     document.addEventListener('pointerleave', onLeave)
     return () => {
-      window.removeEventListener('pointermove', onMove)
+      if (rafId) cancelAnimationFrame(rafId)
+      document.removeEventListener('pointermove', onRestMove)
+      document.removeEventListener('pointerdown', onTouchDown)
+      document.removeEventListener('pointerup', onTouchEnd)
+      document.removeEventListener('pointercancel', onTouchEnd)
       document.removeEventListener('pointerleave', onLeave)
     }
-  }, [followCursor])
+  }, [followCursor, attentionActive])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
       rendererRef.current = new LitRenderer(groundRef.current, hookRef.current, headRef.current)
     }
     if (!animationPaused) return
-    // Draw one settled still frame so paused / reduced-motion instances are never blank.
+    // Draw one settled still frame (or advance one 1/30s frame on stepSignal)
+    // so paused / reduced-motion instances are never blank.
     const engine = engineRef.current!
     const renderer = rendererRef.current
     if (!renderer) return
     const beh = resolveSemaBehavior(statePropRef.current)
     const nextExprKey = beh.expressionOverride ?? exprPropRef.current
+    const sampleClock = 0.6 + stepSignal * (1 / 30)
+    stillClockRef.current = sampleClock
     engine.setState(beh.engineState, 0)
     engine.setExpression(resolveExpression(nextExprKey), 0)
     engine.setShape(resolveShapeRadii(shapePropRef.current), 0)
     engine.setTail(resolveTailProfile(tailPropRef.current), 0)
+    const nx = lookAtRef.current ? clamp(lookAtRef.current.x, -1, 1) : 0
+    const ny = lookAtRef.current ? clamp(lookAtRef.current.y, -1, 1) : 0
     if (lookAtRef.current) {
       engine.setLook(
         {
-          yaw: clamp(lookAtRef.current.x * 34 * tierRef.current.motionScale, -36, 36),
-          pitch: clamp(-lookAtRef.current.y * 28 * tierRef.current.motionScale, -30, 30),
+          yaw: clamp(nx * 34 * tierRef.current.motionScale, -36, 36),
+          pitch: clamp(-ny * 28 * tierRef.current.motionScale, -30, 30),
           mix: 0.92,
           spin: 0,
           wander: 0,
@@ -417,28 +616,30 @@ export function PixelSema({
     } else {
       engine.setLook(null, 0)
     }
-    const f = engine.sample(0.6)
-    // Settle face springs to the target expression for crisp still frames.
+    const f = engine.sample(sampleClock)
     for (let i = 0; i < 24; i++) {
       renderer.face.step(nextExprKey, 0.04, { x: 0, y: 0, amount: 0 }, 1, 0, 0.25)
     }
+    const lookState = lookCtrlRef.current.snap(nx, ny, tierRef.current, reducedMotionRef.current)
+    const presetCfg = SEMA_STRETCH_PRESETS[stretchPresetRef.current] ?? SEMA_STRETCH_PRESETS.rest
     const g = geomRef.current
+    const dpr = dprOverrideRef.current ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
     const stillFrame: RigFrame = {
       f,
-      clock: 0.6,
-      dt: 0.016,
-      headX: 0,
-      headY: 0,
-      angle: 0,
-      stretch: 1,
-      pokeX: 1,
-      pokeY: 1,
+      clock: sampleClock,
+      dt: 1 / 30,
+      headX: presetCfg.headX,
+      headY: presetCfg.headY,
+      angle: presetCfg.angle,
+      stretch: presetCfg.stretch,
+      pokeX: presetCfg.pokeX,
+      pokeY: presetCfg.pokeY,
       expr: nextExprKey,
       dragging: false,
       reacting: false,
       speak: 0,
       tail: {
-        t: 0.6,
+        t: sampleClock,
         yaw: f.pose3d.yaw,
         pitch: f.pose3d.pitch,
         roll: f.pose3d.roll,
@@ -456,24 +657,40 @@ export function PixelSema({
       {
         skin: skinPropRef.current,
         face: null,
-        lid: 0,
+        lid: lidOverrideRef.current ?? 0,
         flick: 0,
         grab: { x: 0, y: 0 },
         dark: isDarkRef.current,
         tier: tierRef.current,
         variant: variantRef.current,
+        lookX: lookState.lookX,
+        lookY: lookState.lookY,
+        headTiltX: lookState.tiltX,
+        headTiltY: lookState.tiltY,
       },
       {
         ox: g.ox,
         oy: g.oy,
         scale: g.scale,
         px: g.artPx,
-        dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+        dpr,
         left: g.left,
         top: g.top,
       },
     )
-  }, [animationPaused, clampedSize, variant, expression, state, shape, tail, skin])
+    onFrameRenderRef.current?.({
+      headCanvas: headRef.current,
+      hookCanvas: hookRef.current,
+      groundCanvas: groundRef.current,
+      tier: tierRef.current,
+      lookX: renderer.lastFaceResult?.lookX ?? lookState.lookX,
+      lookY: renderer.lastFaceResult?.lookY ?? lookState.lookY,
+      headTiltX: lookState.tiltX,
+      headTiltY: lookState.tiltY,
+      squashed: renderer.lastFaceResult?.squashed ?? false,
+      clock: sampleClock,
+    })
+  }, [animationPaused, clampedSize, variant, expression, state, shape, tail, skin, lookAt, stretchPreset, lidOverride, dprOverride, stepSignal])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
@@ -564,40 +781,59 @@ export function PixelSema({
         lastTailKey = nextTailKey
       }
 
+      let normLookX = 0
+      let normLookY = 0
+      if (p.tailGrabbing) {
+        normLookX = clamp(p.pullX / 30, -1, 1) * 0.5
+        normLookY = clamp(0.2 + (p.pullY / 28) * 0.3, -0.4, 0.5)
+      } else if (p.dragging) {
+        normLookX = clamp(p.dx / 44, -1, 1)
+        normLookY = clamp(p.dy / 44, -1, 1)
+      } else if (lookAtRef.current) {
+        normLookX = clamp(lookAtRef.current.x, -1, 1)
+        normLookY = clamp(lookAtRef.current.y, -1, 1)
+      } else if ((followRef.current || attentionRef.current) && p.hasCursor && centerCacheRef.current.valid) {
+        const { cx, cy } = centerCacheRef.current
+        const span = Math.max(120, Math.min(300, 2 * R * geomRef.current.scale * 3))
+        normLookX = clamp((p.cursorX - cx) / span, -1, 1)
+        normLookY = clamp((p.cursorY - cy) / span, -1, 1)
+      }
+
       lookUpdateTimer += dt
       if (lookUpdateTimer >= 0.04) {
         lookUpdateTimer = 0
+        const mScale = reducedMotionRef.current ? 0 : tierRef.current.motionScale
         let lookYaw = 0
         let lookPitch = 0
         let lookMix = 0
 
         if (p.tailGrabbing) {
-          lookYaw = clamp((p.pullX / 30) * 14, -15, 15)
-          lookPitch = clamp(-4 - (p.pullY / 28) * 5, -10, 4)
+          lookYaw = clamp((p.pullX / 30) * 14 * mScale, -15, 15)
+          lookPitch = clamp((-4 - (p.pullY / 28) * 5) * mScale, -10, 4)
           lookMix = 0.72
         } else if (p.dragging) {
-          lookYaw = clamp((p.dx / 44) * 32, -34, 34)
-          lookPitch = clamp((-p.dy / 44) * 26, -28, 28)
+          lookYaw = clamp((p.dx / 44) * 32 * mScale, -34, 34)
+          lookPitch = clamp((-p.dy / 44) * 26 * mScale, -28, 28)
           lookMix = 0.95
         } else if (lookAtRef.current) {
-          lookYaw = clamp(lookAtRef.current.x * 34, -36, 36)
-          lookPitch = clamp(-lookAtRef.current.y * 28, -30, 30)
+          lookYaw = clamp(normLookX * 34 * mScale, -36, 36)
+          lookPitch = clamp(-normLookY * 28 * mScale, -30, 30)
           lookMix = 0.92
-        } else if (beh.nodPitchAmp) {
+        } else if (beh.nodPitchAmp && !reducedMotionRef.current) {
           lookYaw = 4
           lookPitch = 6 + Math.sin(clock * Math.PI * 2 * 1.45) * beh.nodPitchAmp
           lookMix = 0.85
-        } else if (followRef.current && p.hasCursor && centerCacheRef.current.valid) {
-          const { cx, cy } = centerCacheRef.current
-          const nx = clamp((p.cursorX - cx) / 260, -1, 1)
-          const ny = clamp((p.cursorY - cy) / 260, -1, 1)
-          lookYaw = nx * 30
-          lookPitch = -ny * 24
+        } else if ((followRef.current || attentionRef.current) && p.hasCursor && centerCacheRef.current.valid) {
+          lookYaw = normLookX * 30 * mScale
+          lookPitch = -normLookY * 24 * mScale
           lookMix = 0.88
         }
 
         if (lookMix > 0.01) {
-          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: 0.12 }, clock)
+          engine.setLook(
+            { yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: reducedMotionRef.current ? 0 : 0.12 },
+            clock,
+          )
         } else {
           engine.setLook(null, clock)
         }
@@ -626,14 +862,24 @@ export function PixelSema({
         extraY -= pulse * 3.5 * speakLevelRef.current
       }
 
-      const headX = p.dx
-      const headY = p.dy + extraY
+      const isFaceMode = variantRef.current === 'face'
+      const usePreset = !p.dragging && !p.tailGrabbing && stretchPresetRef.current !== 'rest'
+      const presetCfg = SEMA_STRETCH_PRESETS[stretchPresetRef.current] ?? SEMA_STRETCH_PRESETS.rest
+
+      const headX = usePreset ? presetCfg.headX : p.dx
+      const headY = usePreset ? presetCfg.headY : p.dy + (reducedMotionRef.current ? 0 : extraY)
       const pullMag = Math.hypot(p.dx, p.dy)
-      const pullAngleRad = Math.atan2(p.dy, p.dx)
-      const stretchAmt = Math.min(0.24, pullMag * 0.0044)
-      const stretchX = 1 + stretchAmt
-      const pokeSy = clamp(p.pokeScaleY, 0.74, 1.24) * extraScaleY
-      const pokeSx = 1 / Math.sqrt(pokeSy)
+      const pullAngleRad = usePreset ? presetCfg.angle : Math.atan2(p.dy, p.dx)
+      const stretchAmt = isFaceMode
+        ? Math.min(0.1, pullMag * 0.008)
+        : Math.min(0.24, pullMag * 0.0044)
+      const stretchX = usePreset ? presetCfg.stretch : 1 + stretchAmt
+      const pokeSy = usePreset
+        ? presetCfg.pokeY
+        : isFaceMode
+          ? clamp(p.pokeScaleY, 0.86, 1.14)
+          : clamp(p.pokeScaleY, 0.74, 1.24) * (reducedMotionRef.current ? 1 : extraScaleY)
+      const pokeSx = usePreset ? presetCfg.pokeX : 1 / Math.sqrt(pokeSy)
 
       const pose3d = f.pose3d
       const semi = f.semicolon
@@ -706,37 +952,55 @@ export function PixelSema({
       p.latestFrame = rigFrame
 
       const renderer = rendererRef.current
+      const activeTier = tierRef.current
       // Springs step every frame, drawn or not, so their timing never depends on the draw rate.
       const flick = p.flick.step(0, dt)
       const grab = { x: p.grabX.step(p.pullX, dt), y: p.grabY.step(p.pullY, dt) }
-      const handled = p.dragging || p.tailGrabbing || Boolean(p.overrideReaction)
-      const activeTier = tierRef.current
+      const lookState = lookCtrlRef.current.step(normLookX, normLookY, dt, activeTier, reducedMotionRef.current)
+      const handled = p.dragging || p.tailGrabbing || Boolean(p.overrideReaction) || attentionRef.current
       const due = handled || nowMs - lastDrawMs >= activeTier.restFrameMs
       if (renderer && due) {
         lastDrawMs = nowMs
         const g = geomRef.current
+        const dpr = dprOverrideRef.current ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
         renderer.draw(
           rigFrame,
           {
             skin: skinPropRef.current,
             face: p.extraFace,
-            lid: 0,
+            lid: lidOverrideRef.current ?? 0,
             flick,
             grab,
             dark: isDarkRef.current,
             tier: activeTier,
             variant: variantRef.current,
+            lookX: lookState.lookX,
+            lookY: lookState.lookY,
+            headTiltX: lookState.tiltX,
+            headTiltY: lookState.tiltY,
           },
           {
             ox: g.ox,
             oy: g.oy,
             scale: g.scale,
             px: g.artPx,
-            dpr: typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+            dpr,
             left: g.left,
             top: g.top,
           },
         )
+        onFrameRenderRef.current?.({
+          headCanvas: headRef.current,
+          hookCanvas: hookRef.current,
+          groundCanvas: groundRef.current,
+          tier: activeTier,
+          lookX: renderer.lastFaceResult?.lookX ?? lookState.lookX,
+          lookY: renderer.lastFaceResult?.lookY ?? lookState.lookY,
+          headTiltX: lookState.tiltX,
+          headTiltY: lookState.tiltY,
+          squashed: renderer.lastFaceResult?.squashed ?? false,
+          clock,
+        })
       }
     }
 
@@ -788,6 +1052,7 @@ export function PixelSema({
     p.pokeIndex += 1
     p.overrideReaction = reaction
     p.overrideUntil = p.clock + reaction.dur
+    setAttentionActive(true)
     onPokeRef.current?.()
   }
 
@@ -836,9 +1101,12 @@ export function PixelSema({
 
     const rectW = Math.max(36, centerCacheRef.current.width || stageWidth)
     const unitScale = (VB * 2) / rectW
-    const maxPull = 50
-    const rawX = dxPx * unitScale * 0.56
-    const rawY = dyPx * unitScale * 0.56
+    // Face avatar mode clamps pull tightly so the head stays inside the circle
+    // and never exposes more than a thin ring of background.
+    const maxPull = variantRef.current === 'face' ? 12 : 50
+    const pullGain = variantRef.current === 'face' ? 0.32 : 0.56
+    const rawX = dxPx * unitScale * pullGain
+    const rawY = dyPx * unitScale * pullGain
     const rawMag = Math.hypot(rawX, rawY)
     if (rawMag > 0.001) {
       const damped = maxPull * Math.tanh(rawMag / maxPull)
@@ -1026,26 +1294,30 @@ export function PixelSema({
     }
   }
 
-  const faceBg = isFace ? (SKINS[skin] ?? SKINS.blueberry!).ramp[2] : undefined
-
   return (
     <div
       ref={hostRef}
       style={{
         width: stageWidth,
         height: stageHeight,
-        ...(faceBg ? { backgroundColor: faceBg } : {}),
       }}
-      className={`sx-pixel-sema${isFace ? ' sx-pixel-sema-face' : ''}${interactive ? ' is-interactive' : ''}${className ? ` ${className}` : ''}`}
+      className={`sx-pixel-sema${isFace ? ' sx-pixel-sema-face' : ''}${interactive ? ' is-interactive' : ''}${attentionActive ? ' is-attention' : ''}${className ? ` ${className}` : ''}`}
       data-sema-renderer="pixel"
       data-sema-skin={skin}
       data-sema-tier={tier.id}
       data-sema-variant={variant}
       data-sema-size={clampedSize}
+      data-sema-attention={attentionActive ? 'true' : 'false'}
       role={decorative ? undefined : interactive ? 'button' : 'img'}
       tabIndex={decorative ? -1 : interactive ? 0 : undefined}
       aria-hidden={decorative ? true : undefined}
       aria-label={decorative ? undefined : ariaLabel}
+      onClick={() => {
+        if (!interactive || decorative) return
+        if (!attentionRef.current) {
+          setAttentionActive(true)
+        }
+      }}
       onKeyDown={e => {
         if (!interactive || decorative || (e.key !== 'Enter' && e.key !== ' ')) return
         e.preventDefault()
