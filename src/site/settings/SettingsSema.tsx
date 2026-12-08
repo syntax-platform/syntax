@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sema } from '../sema/Sema'
 import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 
@@ -14,8 +14,10 @@ function prefersReducedMotion(): boolean {
 }
 
 export function SettingsSema({ shape, tail, expression }: SettingsSemaProps) {
+  const stageRef = useRef<HTMLDivElement>(null)
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [pausedForReduced, setPausedForReduced] = useState(false)
+  const [isVisible, setIsVisible] = useState(true)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
@@ -23,6 +25,22 @@ export function SettingsSema({ shape, tail, expression }: SettingsSemaProps) {
     const onChange = () => setReducedMotion(mq.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) {
+          setIsVisible(entry.isIntersecting)
+        }
+      },
+      { threshold: 0.01 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
   useEffect(() => {
@@ -39,6 +57,7 @@ export function SettingsSema({ shape, tail, expression }: SettingsSemaProps) {
 
   return (
     <div
+      ref={stageRef}
       className="sx-settings-sema-stage"
       aria-hidden="true"
       data-testid="settings-sema"
@@ -57,7 +76,7 @@ export function SettingsSema({ shape, tail, expression }: SettingsSemaProps) {
         followCursor={false}
         lookAt={{ x: 0.14, y: 0.08 }}
         showTail={true}
-        animationPaused={pausedForReduced}
+        animationPaused={pausedForReduced || !isVisible}
         decorative={true}
       />
     </div>

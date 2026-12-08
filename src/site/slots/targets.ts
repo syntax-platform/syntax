@@ -72,9 +72,6 @@ export interface UiTargetModels {
   'ui.count-mark@1': {
     value: string | number
   }
-}
-
-export interface UiTargetModels {
   'ui.planet@1': {
     category: PlanetCategory
     size: number
@@ -82,6 +79,26 @@ export interface UiTargetModels {
     highlighted: boolean
     ring: boolean
     paused: boolean
+  }
+  'ui.action@1': {
+    kind: 'button' | 'icon-button' | 'switch' | 'input'
+    variant?: string
+    checked?: boolean
+  }
+  'ui.menu@1': {
+    open: boolean
+    align: 'start' | 'end'
+  }
+  'ui.card@1': {
+    courseId: string
+    disabled: boolean
+  }
+  'ui.state@1': {
+    kind: string
+    compact: boolean
+  }
+  'ui.lane@1': {
+    size: 'default' | 'compact'
   }
 }
 
@@ -144,6 +161,11 @@ const TARGET_DEFS = {
   'ui.sheet@1': { screen: 'ui', kind: 'part', label: 'Bottom sheet', allowTokens: true },
   'ui.dialog@1': { screen: 'ui', kind: 'part', label: 'Confirm dialog', allowTokens: true },
   'ui.planet@1': { screen: 'ui', kind: 'part', label: 'Category planet sphere', allowTokens: true },
+  'ui.action@1': { screen: 'ui', kind: 'part', label: 'Action buttons, switch, and input', allowTokens: true },
+  'ui.menu@1': { screen: 'ui', kind: 'part', label: 'Dropdown menu shell', allowTokens: true },
+  'ui.card@1': { screen: 'ui', kind: 'part', label: 'Course card', allowTokens: true },
+  'ui.state@1': { screen: 'ui', kind: 'part', label: 'Centered state block', allowTokens: true },
+  'ui.lane@1': { screen: 'ui', kind: 'part', label: 'Sideways course Lane', allowTokens: true },
 } as const satisfies Record<TargetId, TargetMeta>
 
 type TargetCatalog = typeof TARGET_DEFS

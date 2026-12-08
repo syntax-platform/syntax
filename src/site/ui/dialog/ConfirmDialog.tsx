@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Part } from '../../slots/Part'
+import { Button } from '../action'
 import { lockBodyScroll } from './scrollLock'
 import './dialog.css'
 
@@ -182,6 +183,7 @@ export function Dialog({
       ref={portalRef}
       className="sx-dialog-backdrop"
       data-sx-dialog-portal="true"
+      data-sx-portal="true"
       data-testid={`${testId}-backdrop`}
       onMouseDown={event => {
         if (event.target === event.currentTarget) {
@@ -227,6 +229,7 @@ export interface ConfirmDialogProps {
   title: string
   body: string
   confirmLabel: string
+  confirmTone?: 'default' | 'danger'
   cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
@@ -238,6 +241,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  confirmTone = 'default',
   cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
@@ -259,23 +263,21 @@ export function ConfirmDialog({
         {body}
       </p>
       <div className="sx-dialog-actions">
-        <button
+        <Button
           ref={cancelBtnRef}
-          type="button"
-          className="sx-btn-quiet sx-pressable"
+          variant="quiet"
           data-testid={`${testId}-cancel`}
           onClick={onCancel}
         >
           {cancelLabel}
-        </button>
-        <button
-          type="button"
-          className="sx-btn-outline sx-pressable"
+        </Button>
+        <Button
+          variant={confirmTone === 'danger' ? 'danger-outline' : 'outline'}
           data-testid={`${testId}-confirm`}
           onClick={onConfirm}
         >
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </Dialog>
   )

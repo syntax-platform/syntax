@@ -7,6 +7,7 @@ import {
 } from '../courses'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { CourseCover } from '../components/CourseCover'
+import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../log'
 import type { SearchCatalogStatus } from '../search/searchModel'
@@ -16,6 +17,7 @@ import { markHasHadCourse } from '../welcome/welcomeRule'
 import {
   buildAddCatalogEntries,
   filterAddCatalogEntries,
+  getSampleAvailableTools,
   readAddPreviewMode,
   type AddCatalogEntry,
 } from './addData'
@@ -77,9 +79,11 @@ export function AddPage({
     initialCatalogRef.current = buildAddCatalogEntries(
       availableCourses,
       initialInstalledIdsRef.current,
+      samplesEnabled ? getSampleAvailableTools() : [],
     )
   }
 
+  const addSearchInputRef = useRef<HTMLInputElement>(null)
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
@@ -242,7 +246,7 @@ export function AddPage({
   const unitPlural = hasTools && !hasCourses ? 'tools' : hasTools ? 'items' : 'courses'
 
   const countText = isLoading
-    ? 'Loading courses'
+    ? 'Loading courses and tools'
     : hideCount
       ? ''
       : formatCountWithUnit(
@@ -254,9 +258,21 @@ export function AddPage({
         )
 
   const hasAnyInstalled = installedCourses.length > 0
+  const trimmedSearch = searchValue.trim()
 
   return (
-    <section className="sx-set-page" data-testid="page-add">
+    <section className="sx-set-page sx-add-page" data-testid="page-add">
+      <div className="sx-add-search-row" data-testid="add-search-row">
+        <SearchField
+          inputRef={addSearchInputRef}
+          value={searchValue}
+          onChange={onSearchChange}
+          mode="add"
+          showShortcutHint={false}
+          onNavigate={onNavigate}
+        />
+      </div>
+
       <header className="sx-set-title-row">
         <h1 className="sx-set-title">Add</h1>
         {countText && (
@@ -305,7 +321,7 @@ export function AddPage({
         <SettingsStateBlock
           art="offline"
           title="You're offline"
-          subtitle="Finding courses needs a connection. A course in a file can still be added."
+          subtitle="Finding courses and tools needs a connection. You can still add one from a file."
           primaryLabel="From a file"
           onPrimary={() => setImportMode('file')}
           secondaryLabel="Try again"
@@ -316,7 +332,7 @@ export function AddPage({
       ) : isLoading ? (
         <ul
           className="sx-item-list"
-          aria-label="Loading courses"
+          aria-label="Loading courses and tools"
           data-testid="add-state-loading"
         >
           {Array.from({ length: 5 }, (_, idx) => (
@@ -336,7 +352,7 @@ export function AddPage({
         <SettingsStateBlock
           art="failed"
           title="Can't reach the list right now"
-          subtitle="Your courses still work. You can still add one from a file."
+          subtitle="Your courses and tools still work. You can still add one from a file."
           primaryLabel="Try again"
           onPrimary={onRetryCatalog}
           secondaryLabel="From a file"
@@ -348,8 +364,8 @@ export function AddPage({
         hasAnyInstalled ? (
           <SettingsStateBlock
             art="empty"
-            title="You already have every course in the list"
-            subtitle="You can still add a course from a file or a link."
+            title="You already have everything in the list"
+            subtitle="You can still add a course or tool from a file or a link."
             primaryLabel="Open your Library"
             onPrimary={() => onNavigate('/library')}
             testId="add-state-all-added"
@@ -357,8 +373,8 @@ export function AddPage({
         ) : (
           <SettingsStateBlock
             art="empty"
-            title="No courses in the list yet"
-            subtitle="You can still add a course from a file or a link."
+            title="Nothing in the list yet"
+            subtitle="You can still add a course or tool from a file or a link."
             primaryLabel="From a file"
             onPrimary={() => setImportMode('file')}
             secondaryLabel="From a link"
@@ -369,12 +385,29 @@ export function AddPage({
       ) : filteredEntries.length === 0 ? (
         <SettingsStateBlock
           art="search"
-          title={`No course matches "${truncateSearchQuote(searchValue.trim(), 20)}"`}
-          subtitle="Check the spelling, or add a course from a file or a link."
-          primaryLabel="Clear search"
+          title={
+            trimmedSearch
+              ? `No matches for "${truncateSearchQuote(trimmedSearch, 20)}"`
+              : activeKindFilter === 'tool'
+                ? 'No tools in the list'
+                : activeKindFilter === 'course'
+                  ? 'No courses in the list'
+                  : 'No matches'
+          }
+          subtitle={
+            trimmedSearch
+              ? 'Check the spelling, or add a course or tool from a file or a link.'
+              : 'You can still add a course or tool from a file or a link.'
+          }
+          primaryLabel={trimmedSearch ? 'Clear search' : 'Show all'}
           onPrimary={() => {
             onSearchChange('')
             setKindFilter('all')
+            if (trimmedSearch) {
+              requestAnimationFrame(() => {
+                addSearchInputRef.current?.focus()
+              })
+            }
           }}
           testId="add-state-nothing-found"
         />
@@ -447,7 +480,7 @@ export function AddPage({
                     data-testid={`add-action-${entry.id}`}
                     onClick={() => handleAddEntry(entry)}
                   >
-                    {isAdded && <Check size={15} strokeWidth={2.2} aria-hidden="true" />}
+                    {isAdded && <Check size={16} strokeWidth={2} aria-hidden="true" />}
                     <span>{isAdded ? 'Added' : 'Add'}</span>
                   </button>
                 </div>
