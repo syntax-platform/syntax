@@ -9,6 +9,7 @@ import {
 import { CourseCover } from '../components/CourseCover'
 import { logInfo } from '../log'
 import { Slot } from '../slots/Part'
+import { CountMark } from '../ui/countMark'
 import {
   buildExtensionItems,
   readExtensionsPreviewMode,
@@ -226,9 +227,9 @@ export function ExtensionsPage({
       <header className="sx-set-title-row">
         <h1 className="sx-set-title">Extensions</h1>
         {items.length > 0 && (
-          <span className="sx-set-count sx-set-num" data-testid="extensions-count">
+          <CountMark data-testid="extensions-count">
             {formatCountWithUnit(items.length, items.length, false, 'extension', 'extensions')}
-          </span>
+          </CountMark>
         )}
       </header>
 
@@ -244,18 +245,24 @@ export function ExtensionsPage({
       ) : showGroupHeadings ? (
         <>
           <section className="sx-set-section" aria-labelledby="ext-courses-heading">
-            <h2 id="ext-courses-heading" className="sx-set-section-title">
-              Courses
-            </h2>
+            <div className="sx-set-section-head">
+              <h2 id="ext-courses-heading" className="sx-set-section-title">
+                Courses
+              </h2>
+              <CountMark>{courses.length}</CountMark>
+            </div>
             <ul className="sx-item-list" role="list" aria-label="Installed courses">
               {courses.map(renderRow)}
             </ul>
           </section>
 
           <section className="sx-set-section" aria-labelledby="ext-tools-heading">
-            <h2 id="ext-tools-heading" className="sx-set-section-title">
-              Tools
-            </h2>
+            <div className="sx-set-section-head">
+              <h2 id="ext-tools-heading" className="sx-set-section-title">
+                Tools
+              </h2>
+              <CountMark>{tools.length}</CountMark>
+            </div>
             <ul className="sx-item-list" role="list" aria-label="Installed tools">
               {tools.map(renderRow)}
             </ul>

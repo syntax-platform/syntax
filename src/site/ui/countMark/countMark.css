@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Count mark
+   Small outline shape in the Thick tab language (not a pill):
+   1.5px --sx-tab-line, radius 7px, height 20px, padding 0 6px,
+   12px tabular numbers, ink-muted.
+   ========================================================================== */
+
+.sx-count-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
+  border: 1.5px solid var(--sx-tab-line);
+  border-radius: 7px;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+  flex-shrink: 0;
+}

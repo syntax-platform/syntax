@@ -58,6 +58,7 @@ const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage'
 const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
+const UiKitPage = lazyPage('UI kit', () => import('./dev/UiKitPage').then(mod => mod.UiKitPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 
 export interface SiteAppProps {
@@ -223,9 +224,11 @@ function SiteAppInner({
     [allKnownCourses],
   )
 
+  const allowDevRoutes = import.meta.env.DEV || channel === 'dev'
+
   const route = useMemo(
-    () => parseSiteRoute(location, resolveCourseName),
-    [location, resolveCourseName],
+    () => parseSiteRoute(location, resolveCourseName, allowDevRoutes),
+    [location, resolveCourseName, allowDevRoutes],
   )
 
   const searchIndex = useSearchIndex({
@@ -633,6 +636,12 @@ function SiteAppInner({
             )
           }}
         </Route>
+
+        {allowDevRoutes && (
+          <Route path="/dev/ui">
+            <UiKitPage colorMode={colorMode} onChangeColorMode={setColorMode} />
+          </Route>
+        )}
 
         <Route>
           <NotHerePage path={route.cleanPath} onNavigate={navigate} />

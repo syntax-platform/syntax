@@ -38,7 +38,7 @@
    -------------------------------------------------------------------------- */
 .sx-lib-title-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sx-space-3);
   margin-bottom: var(--sx-space-4);
 }
@@ -53,9 +53,7 @@
 }
 
 .sx-lib-count-desk {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-subtle);
+  display: inline-flex;
 }
 
 .sx-lib-add-btn {
@@ -100,9 +98,6 @@
 
 .sx-lib-count-phone {
   display: none;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-subtle);
 }
 
 /* Outlined capsule strip + sliding pill + frosted glass arrows */
@@ -626,7 +621,7 @@
   }
 
   .sx-lib-count-phone {
-    display: block;
+    display: inline-flex;
   }
 
   .sx-lib-menu-trigger {

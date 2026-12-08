@@ -5,6 +5,7 @@ import { useLocation, useSearch } from 'wouter'
 import { logDebug, logInfo, logWarn } from '../log'
 import { Part, Slot } from '../slots/Part'
 import { CourseCover } from '../components/CourseCover'
+import { CountMark } from '../ui/countMark'
 import {
   readLastKnownCourseCount,
   recordCourseOpened,
@@ -436,14 +437,14 @@ export function LibraryPage({
       <div className="sx-lib-title-row">
         <h1 className="sx-lib-title">Library</h1>
         {!hideHeaderExtras && (
-          <span
-            className="sx-lib-count-desk sx-lib-num"
+          <CountMark
+            className="sx-lib-count-desk"
             aria-live="polite"
             role={isLoading ? 'status' : undefined}
             data-testid="library-count"
           >
             {countText}
-          </span>
+          </CountMark>
         )}
         {!hideHeaderExtras && (
           <Part id="library.add-button@1" model={{ onNavigate }}>
@@ -489,13 +490,13 @@ export function LibraryPage({
             </Part>
           )}
 
-          <span
-            className="sx-lib-count-phone sx-lib-num"
+          <CountMark
+            className="sx-lib-count-phone"
             aria-hidden="true"
             data-testid="library-count-phone"
           >
             {countText}
-          </span>
+          </CountMark>
 
           {showControls && (
             <LibraryViewMenu

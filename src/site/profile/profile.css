@@ -7,7 +7,7 @@
 .sx-profile-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   width: 100%;
 }
 
@@ -104,7 +104,6 @@
 }
 
 .sx-profile-stat-card {
-  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -178,15 +177,14 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: var(--sx-radius-sm);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
+  border: 0;
+  background-color: transparent;
   min-width: 0;
 }
 
 @media (hover: hover) {
   .sx-profile-pkg-card:hover {
     background-color: var(--sx-tint-1);
-    border-color: var(--sx-border-strong);
   }
 }
 
@@ -247,11 +245,11 @@
   text-overflow: ellipsis;
 }
 
-/* Storage & Saved Course Data rows */
+/* Storage & Saved Course Data rows (hairline-separated, never nested boxes) */
 .sx-profile-rows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .sx-profile-row {
@@ -259,11 +257,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 16px;
-  border-radius: var(--sx-radius-sm);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
+  padding: 14px 0;
+  border-top: 1px solid var(--sx-border);
+  background-color: transparent;
   flex-wrap: wrap;
+}
+
+.sx-profile-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.sx-profile-row:last-child {
+  padding-bottom: 0;
 }
 
 .sx-profile-row-copy {
@@ -364,11 +370,7 @@
 
   .sx-profile-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .sx-profile-stat-card {
-    padding: 14px;
+    gap: 16px;
   }
 
   .sx-profile-stat-value {
@@ -500,18 +502,17 @@
 .sx-profile-overview {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: 16px;
+  gap: 24px;
   align-items: stretch;
 }
 
 .sx-profile-overview .sx-profile-stats-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 24px;
 }
 
 .sx-profile-overview .sx-profile-stat-card {
   justify-content: center;
-  padding: 18px 20px;
 }
 
 .sx-profile-overview .sx-profile-stat-value {
@@ -563,11 +564,19 @@
   }
 
   .sx-profile-hero {
-    padding: 4px 16px 20px;
+    padding: 4px 18px 20px;
   }
 
   .sx-profile-hero .sx-profile-titles h1 {
     font-size: 26px;
+  }
+
+  .sx-profile-overview {
+    gap: 16px;
+  }
+
+  .sx-profile-overview .sx-profile-stats-grid {
+    gap: 16px;
   }
 
   .sx-profile-overview .sx-profile-stat-value {
