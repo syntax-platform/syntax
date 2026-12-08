@@ -457,9 +457,9 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
   })
 
   it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
-    const [coverCss, libraryCss, homeCss, welcomeCss] = await Promise.all([
+    const [coverCss, cardCss, homeCss, welcomeCss] = await Promise.all([
       readSiteCss('../components/courseCover.css'),
-      readSiteCss('../library/library.css'),
+      readSiteCss('../ui/card/card.css'),
       readSiteCss('../home/home.css'),
       readSiteCss('../welcome/welcome.css'),
     ])
@@ -467,10 +467,10 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     // Base cover outline geometry
     expect(coverCss).toMatch(/\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*3px;/)
 
-    // Library: focus-visible selection ring + hover cover outline + hover title underline
-    expect(libraryCss).toMatch(/\.sx-lib-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(libraryCss).toMatch(/\.sx-lib-card:not\(\.is-unavailable\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-border-strong\);/)
-    expect(libraryCss).toMatch(/\.sx-lib-card:not\(\.is-unavailable\):hover\s+\.sx-library-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
+    // Library (via shared ui/card): focus-visible selection ring + hover cover outline + hover title underline
+    expect(cardCss).toMatch(/\.sx-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
+    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
     // Home: focus-visible selection ring + hover cover outline + hover title underline
     expect(homeCss).toMatch(/\.sx-course-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
@@ -489,7 +489,7 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
     expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-library-card-title')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-card-title')).toBeTruthy()
   })
 })
 
