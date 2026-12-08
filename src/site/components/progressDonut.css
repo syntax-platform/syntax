@@ -198,7 +198,7 @@
   justify-content: center;
   text-align: center;
   pointer-events: none;
-  padding: 0 44px;
+  padding-inline: 23%;
   gap: 2px;
 }
 
@@ -422,10 +422,6 @@
 
   .sx-donut-skeleton-ring {
     border-width: 32px;
-  }
-
-  .sx-donut-center {
-    padding: 0 34px;
   }
 
   .sx-donut-center-count {

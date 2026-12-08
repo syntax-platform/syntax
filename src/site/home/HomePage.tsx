@@ -39,7 +39,7 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { GreetingSquiggle, HomeBoardShapes, LessonPath, StreakTile } from './HomeDecor'
+import { GreetingSquiggle, LessonPath, StreakTile, WelcomeFlourish } from './HomeDecor'
 import { computeStreakStats, lastSevenDays } from '../courses/streak'
 import './home.css'
 
@@ -513,7 +513,6 @@ export function HomePage({
       data-testid="page-home"
       data-layout={homeLayout}
     >
-      <HomeBoardShapes />
       {/* Welcome back island (calm header without duplicate nav or search buttons) */}
       <Part id="home.welcome@1" model={homeIslandModel}>
         <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
@@ -548,6 +547,7 @@ export function HomePage({
                 </span>
               </>
             )}
+            <WelcomeFlourish />
           </div>
         )}
         </section>
