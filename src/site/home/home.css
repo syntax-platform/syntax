@@ -1,28 +1,28 @@
 /* ==========================================================================
-   Home Screen Styles (Slice 2)
-   Single 1100px content column matching the 5-card grid, generous space,
-   zero panels or borders around regions, one accent on the lead's filled
-   word, shared CourseCover from src/site/components/CourseCover.tsx.
+   Home Screen Styles (Slice F2: Dashboard of Islands)
+   Single 1100px centered column of island cards measured from Atsumaru,
+   preserving F1 Welcome back tab, cover progress bars, hover underline,
+   and single-control pressable Continue lead.
    ========================================================================== */
 
 .sx-home {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-8);
+  gap: 20px;
   width: 100%;
-  /* Hold Home's minimum height as if both course rows were present so Home stays
-     the same height with two courses or forty, with spare room below activity. */
-  min-height: 1420px;
 }
 
-.sx-home[data-activity-state='ready'] {
-  min-height: 1773px;
+.sx-home-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
 }
 
 .sx-home-loading-reveal {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-8);
+  gap: 20px;
   animation: sx-home-fade-in 150ms var(--sx-ease-out);
 }
 
@@ -36,36 +36,28 @@
 }
 
 /* --------------------------------------------------------------------------
-   Welcome Back Tab (matched to origin/main .sx-profile-hero)
+   Welcome Back Island (calm greeting with Sema and quiet summary, no buttons)
    -------------------------------------------------------------------------- */
 .sx-home-welcome-tab {
-  border: 1.5px solid var(--sx-border);
-  border-radius: 18px;
-  padding: 22px 24px;
-  background: var(--sx-bg);
+  padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
-}
-
-:root[data-theme='dark'] .sx-home-welcome-tab {
-  background: #181818;
-  border-color: #2c2c2c;
 }
 
 .sx-home-welcome-identity {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
-  flex: 1 1 220px;
+  flex: 1 1 260px;
 }
 
 .sx-home-welcome-sema-wrap {
-  width: 58px;
-  height: 58px;
+  width: 60px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,16 +76,16 @@
 .sx-home-welcome-titles {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
 .sx-home-welcome-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 25px;
   line-height: 1.2;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--sx-ink);
   min-width: 0;
   overflow: hidden;
@@ -109,100 +101,44 @@
   color: var(--sx-ink-muted);
 }
 
-.sx-home-welcome-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.sx-home-hero-primary {
+.sx-home-welcome-summary {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 17px;
-  border-radius: 11px;
-  background: #456dff;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
+  gap: 14px;
   flex-shrink: 0;
-  box-shadow: 0 3px 0 #2e50d4;
-  transition: filter 120ms ease, transform 90ms ease, box-shadow 90ms ease;
-}
-
-.sx-home-hero-primary:hover {
-  filter: brightness(1.05);
-}
-
-.sx-home-hero-primary:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 #2e50d4;
-}
-
-.sx-home-hero-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 11px;
-  border: 1.5px solid var(--sx-border);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  box-shadow: 0 2px 0 var(--sx-border);
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    transform 90ms ease,
-    box-shadow 90ms ease;
-}
-
-:root[data-theme='dark'] .sx-home-hero-secondary {
-  background: #1d1d1d;
-  border-color: #323232;
-  box-shadow: 0 2px 0 #0a0a0a;
-}
-
-.sx-home-hero-secondary:hover {
-  background: var(--sx-tint-1);
-  border-color: var(--sx-border-strong);
-}
-
-:root[data-theme='dark'] .sx-home-hero-secondary:hover {
-  background: #262626;
-  border-color: #4a4a4a;
-}
-
-.sx-home-hero-secondary:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-.sx-home-hero-kbd {
-  font-family: var(--sx-font-sans);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
-  padding: 1px 5px;
-  border-radius: 5px;
-  border: 1px solid var(--sx-border);
-  background: var(--sx-tint-1);
+}
+
+.sx-home-welcome-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.sx-home-welcome-stat-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+.sx-home-welcome-stat-sep {
+  width: 1px;
+  height: 14px;
+  background-color: color-mix(in srgb, var(--sx-ink-muted) 25%, transparent);
 }
 
 /* --------------------------------------------------------------------------
-   The Lead (one single pressable control across the 5-column grid)
+   The Lead (one single pressable control filling the Continue island)
    Cover spans cols 1-2; words align to col 3 edge (home.md sections 5.3 & 5.6)
    -------------------------------------------------------------------------- */
+.sx-home-island-lead {
+  padding: 0;
+  overflow: hidden;
+}
+
 .sx-home-lead-wrap {
   position: relative;
 }
@@ -212,10 +148,10 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--sx-space-6);
   align-items: center;
-  width: calc(100% + 24px);
-  margin: -12px;
-  padding: 12px;
-  border-radius: var(--sx-radius-lg);
+  width: 100%;
+  margin: 0;
+  padding: 18px;
+  border-radius: 11px;
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -230,7 +166,7 @@
 
 @media (hover: hover) {
   .sx-home-lead:not([aria-disabled='true']):hover {
-    background-color: var(--sx-tint-1);
+    background-color: color-mix(in srgb, var(--sx-tint-2) 65%, transparent);
   }
 
   .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-filled-word {
@@ -239,7 +175,7 @@
 }
 
 .sx-home-lead:not([aria-disabled='true']):active {
-  transform: scale(0.99);
+  transform: scale(0.995);
 }
 
 .sx-home-lead-cover-col {
@@ -374,17 +310,17 @@
 }
 
 /* --------------------------------------------------------------------------
-   Section 7.1 State Block (exact same height as lead, no box, centred)
+   Section 7.1 State Block (inside the Continue island, centred)
    -------------------------------------------------------------------------- */
 .sx-home-state-block {
-  min-height: 296px;
+  min-height: 248px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   gap: var(--sx-space-3);
-  padding: var(--sx-space-4) 0;
+  padding: 24px 18px;
 }
 
 .sx-home-state-heading {
@@ -521,6 +457,10 @@
 }
 
 @media (hover: hover) {
+  .sx-course-card:not([aria-disabled='true']):not(:focus-visible):hover .sx-lib-cover {
+    outline-color: var(--sx-border-strong);
+  }
+
   .sx-course-card:not([aria-disabled='true']):hover .sx-course-card-name {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -671,6 +611,11 @@
   cursor: pointer;
 }
 
+/* Activity timeline fills the full width of its dashboard island */
+.sx-home-island-activity .sx-activity {
+  max-inline-size: none;
+}
+
 /* Extension slots on Home */
 .sx-home-slot {
   display: flex;
@@ -711,25 +656,20 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 639px) {
   .sx-home,
+  .sx-home-loading,
   .sx-home-loading-reveal {
-    gap: var(--sx-space-6);
-  }
-
-  .sx-home {
-    min-height: 1460px;
-  }
-
-  .sx-home[data-activity-state='ready'] {
-    min-height: 1782px;
-  }
-
-  .sx-home-welcome-tab {
-    padding: 18px;
     gap: 16px;
   }
 
-  .sx-home-hero-kbd {
-    display: none;
+  .sx-home-welcome-tab {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .sx-home-welcome-summary {
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--sx-ink-muted) 15%, transparent);
   }
 
   .sx-home-welcome-title {
@@ -745,9 +685,9 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--sx-space-3);
-    width: calc(100% + 16px);
-    margin: -8px;
-    padding: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 16px;
   }
 
   .sx-home-lead-cover-col {
@@ -791,13 +731,13 @@
     min-height: 44px;
   }
 
-  /* Sideways snap rows on phone: 2 whole cards + 3rd visibly cut at screen edge */
+  /* Sideways snap rows on phone inside course islands: 2 whole cards + 3rd visibly cut */
   .sx-home-card-list {
     display: flex;
     flex-wrap: nowrap;
     gap: var(--sx-space-3);
-    margin-right: calc(-1 * var(--sx-gutter));
-    padding-right: var(--sx-gutter);
+    margin-inline: -16px;
+    padding-inline: 16px;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -835,10 +775,6 @@
 
   .sx-home-welcome-identity {
     flex: 0 1 auto;
-  }
-
-  .sx-home-welcome-actions {
-    width: 100%;
   }
 }
 

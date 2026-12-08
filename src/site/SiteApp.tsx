@@ -455,7 +455,7 @@ function SiteAppInner({
         </Route>
 
         <Route path="/profile">
-          <ProfilePlaceholder onNavigate={navigate} />
+          <ProfilePlaceholder onNavigate={navigate} samplesOverride={samplesOverride} />
         </Route>
 
         <Route path="/settings">
