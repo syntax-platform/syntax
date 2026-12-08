@@ -26,6 +26,7 @@ interface SitePageErrorBoundaryProps {
   resetKey: string
   channel: SyntaxChannel
   isHome?: boolean
+  onRetry?: () => void
   onGoHome: () => void
   onOpenLibrary: () => void
   children: ReactNode
@@ -64,6 +65,7 @@ class SitePageErrorBoundary extends Component<
   }
 
   private handleRetry = () => {
+    this.props.onRetry?.()
     this.setState({ error: null, componentStack: null })
   }
 
@@ -124,6 +126,7 @@ export interface SiteFrameProps {
   menu?: SiteMenuModel
   onDismissNotice?: () => void
   onTabScrollTop?: () => void
+  onRetryError?: () => void
   children: ReactNode
 }
 
@@ -160,6 +163,7 @@ export function SiteFrame({
   menu,
   onDismissNotice,
   onTabScrollTop,
+  onRetryError,
   children,
 }: SiteFrameProps) {
   const deskSearchRef = useRef<HTMLInputElement>(null)
@@ -265,15 +269,18 @@ export function SiteFrame({
   if (hideFrame) {
     return (
       <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
-        <SitePageErrorBoundary
-          resetKey={route.pageKey}
-          channel={channel}
-          isHome={route.cleanPath === '/'}
-          onGoHome={() => onNavigate('/')}
-          onOpenLibrary={() => onNavigate('/library')}
-        >
-          {children}
-        </SitePageErrorBoundary>
+        <main id="site-main-content" tabIndex={-1} className="sx-site-main-fullscreen">
+          <SitePageErrorBoundary
+            resetKey={route.pageKey}
+            channel={channel}
+            isHome={route.cleanPath === '/'}
+            onRetry={onRetryError}
+            onGoHome={() => onNavigate('/')}
+            onOpenLibrary={() => onNavigate('/library')}
+          >
+            {children}
+          </SitePageErrorBoundary>
+        </main>
       </div>
     )
   }
@@ -369,6 +376,7 @@ export function SiteFrame({
           resetKey={route.pageKey}
           channel={channel}
           isHome={route.cleanPath === '/'}
+          onRetry={onRetryError}
           onGoHome={() => onNavigate('/')}
           onOpenLibrary={() => onNavigate('/library')}
         >

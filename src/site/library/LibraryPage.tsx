@@ -14,7 +14,7 @@ import {
   type LibraryLoadStatus,
 } from './libraryData'
 import {
-  buildLibraryUrlForState,
+  buildLibraryUrl,
   filterAndOrderCourses,
   formatCardAriaLabel,
   formatLessonProgressLine,
@@ -25,6 +25,7 @@ import {
   matchesSearch,
   parseAddedCourseFromSearch,
   parseStripStateFromSearch,
+  parseSubjectFromSearch,
   readSavedOrder,
   saveOrder,
   STRIP_STATE_LABELS,
@@ -106,7 +107,6 @@ export function LibraryPage({
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
   )
   const [timedOut, setTimedOut] = useState(false)
-  const [activeSubject, setActiveSubject] = useState<string | null>(null)
   const [order, setOrder] = useState<LibraryOrder>(readSavedOrder)
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
   const [addedAnnouncement, setAddedAnnouncement] = useState<string | null>(null)
@@ -153,18 +153,16 @@ export function LibraryPage({
   const showStrip = showControls && visibleStates.length > 1
   const availableSubjects = useMemo(() => getAvailableSubjects(courses), [courses])
 
-  // Clear activeSubject if that subject no longer exists in the Library
-  useEffect(() => {
-    if (activeSubject && !availableSubjects.includes(activeSubject)) {
-      setActiveSubject(null)
-    }
-  }, [activeSubject, availableSubjects])
-
-  // Active strip state lives in the URL (?show=...)
+  // Active strip state and subject filter live in the URL (?show=...&subject=...)
   const activeState: LibraryStripState = useMemo(() => {
     if (!showStrip) return 'all'
     return parseStripStateFromSearch(searchString, visibleStates)
   }, [showStrip, searchString, visibleStates])
+
+  const activeSubject: string | null = useMemo(() => {
+    if (!showControls) return null
+    return parseSubjectFromSearch(searchString, availableSubjects)
+  }, [showControls, searchString, availableSubjects])
 
   // Handle a newly added course (?added=<id>): open on All, scroll into view, outline once
   const pageVisible = usePageVisible()
@@ -233,9 +231,21 @@ export function LibraryPage({
         from: activeState,
         to: nextState,
       })
-      setLocation(buildLibraryUrlForState(nextState))
+      setLocation(buildLibraryUrl({ state: nextState, subject: activeSubject }))
     },
-    [activeState, setLocation],
+    [activeState, activeSubject, setLocation],
+  )
+
+  const handleSelectSubject = useCallback(
+    (nextSubject: string | null) => {
+      if (nextSubject === activeSubject) return
+      logDebug('library', 'library.subject_changed', `Changed Library subject to ${nextSubject ?? 'all'}.`, {
+        from: activeSubject,
+        to: nextSubject,
+      })
+      setLocation(buildLibraryUrl({ state: activeState, subject: nextSubject }))
+    },
+    [activeState, activeSubject, setLocation],
   )
 
   const handleSelectOrder = useCallback((nextOrder: LibraryOrder) => {
@@ -244,18 +254,16 @@ export function LibraryPage({
   }, [])
 
   const handleResetFilters = useCallback(() => {
-    setActiveSubject(null)
-    if (activeState !== 'all') {
-      setLocation(buildLibraryUrlForState('all'))
+    if (activeState !== 'all' || activeSubject !== null) {
+      setLocation(buildLibraryUrl({ state: 'all', subject: null }))
     }
-  }, [activeState, setLocation])
+  }, [activeState, activeSubject, setLocation])
 
   const handleShowAllMatches = useCallback(() => {
-    setActiveSubject(null)
-    if (activeState !== 'all') {
-      setLocation(buildLibraryUrlForState('all'))
+    if (activeState !== 'all' || activeSubject !== null) {
+      setLocation(buildLibraryUrl({ state: 'all', subject: null }))
     }
-  }, [activeState, setLocation])
+  }, [activeState, activeSubject, setLocation])
 
   const handleClearSearch = useCallback(() => {
     onSearchChange('')
@@ -505,7 +513,7 @@ export function LibraryPage({
               subjects={availableSubjects}
               activeSubject={activeSubject}
               activeOrder={order}
-              onSelectSubject={setActiveSubject}
+              onSelectSubject={handleSelectSubject}
               onSelectOrder={handleSelectOrder}
             />
           )}
