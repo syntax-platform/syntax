@@ -240,8 +240,9 @@ Decided (N41): Clerk stays loaded up front, CK2 dropped; memory is fine (10 MB w
 UC1 audit: 73 findings in 8 batches (`scratch/UIF/UI-AUDIT.md`).
 Then merged: #135 Settings/Extensions/Add (batch 6), #136 shared parts (batch 1), #137 Home (batch 3), #138 Sema draws 3x to 5x cheaper with 512 frames pixel-identical, #139 Library (batch 5), #140 navigation (batch 2), #141 course and lesson (batch 7), #142 search (batch 8). Seven of eight audit batches are in.
 Then merged: #144 ROADMAP status row for M4, #145 to #148 README rewrite, issue forms and AGENTS.md brought in line with N39, #149 the original's leftover documents removed (N42), #150 pull request template fitted to REVIEW.md, #151 Profile batch 4 (shared parts on Profile, every studied category gets a planet, Other slice highlights its planets). All eight audit batches are in.
-Usage at about 04:40: laptop Codex is out until 2026-12-10 12:52; Iris Antigravity out; Iris Codex refuses gpt-6-astra (403). Laptop Antigravity resets about 04:55.
-Running on laptop Codex (likely to stop on usage, then moved to Antigravity): SM3a (Sema 3D turn and course loader), CK3 (Clerk screens designed for Syntax).
-Queued after: SM3b onboarding flow (OB1 storyboard), U6 motion pass, warm Home to Library switch about 55 ms at 4x (gate 50 ms).
-Milestone 4 still needs CK3 and the owner's walk of `web-next`.
+Then merged: #153 Library cards skip re-rendering on a tab switch; #156 ROADMAP M4 and B rows and N43 (issue forms as organisation defaults in `syntax-platform/.github` PR #2, private security reporting on, pinned guides #154 and #155); #157 Clerk screens styled for Syntax (CK3); #159 one page entrance and shared overlay motion with motion tokens (U6); #158 Sema 3D turn and the course loader (SM3a); #160 M4 waits only on the owner's walk.
+Usage: laptop Codex is out until 2026-12-10 12:52, so builders run on laptop Antigravity (gemini-4-neon, medium).
+Running: SP2 (desktop return to Home stalls about 200 ms at 4x; measured on `next` with and without U6), R2 (proposal for reorganising the organisation, a page; nothing moves), SM3b (onboarding with Sema, OB1 storyboard steps 1 to 4).
+Queued after: Sema's first frame on resume (after SP2 measures it), the reorganisation once the owner has seen R2.
+Milestone 4 waits only on the owner's walk of `web-next`.
 Preview: http://100.94.229.17:5312/web-next/
