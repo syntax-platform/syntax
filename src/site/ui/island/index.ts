@@ -9,6 +9,7 @@ export {
 } from './Island'
 export {
   buildNotchedIslandPath,
+  maxNotchSizeForWidth,
   type NotchAlign,
   type NotchedIslandPathInput,
   type NotchedIslandPathResult,

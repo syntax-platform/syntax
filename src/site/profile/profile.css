@@ -4,7 +4,9 @@
    ========================================================================== */
 
 .sx-profile-page {
-  --sx-hero-top: 112px;
+  /* Room above the hero for the top half of the outer ring and its planets:
+     ring radius 180 + notch gap 24 + 16 clear. */
+  --sx-hero-top: 220px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -64,6 +66,10 @@
 /* --------------------------------------------------------------------------
    Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
    -------------------------------------------------------------------------- */
+.sx-profile-avatar-slot {
+  flex: none;
+}
+
 .sx-profile-avatar-shell {
   width: 100%;
   height: 100%;
@@ -186,10 +192,6 @@
   transform: translate(-50%, -50%);
   z-index: 0;
   pointer-events: none;
-  /* Keep the big outer 2px circle crisp around the avatar and sides, softening
-     only near the top edge so it never crowds the top bar. */
-  mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
 }
 
 .sx-orbit-ring {
@@ -740,7 +742,8 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   .sx-profile-page {
-    --sx-hero-top: 96px;
+    /* ring radius 144 + notch gap 18 + 12 clear */
+    --sx-hero-top: 174px;
   }
 
   .sx-profile-hero-stage {
@@ -753,8 +756,6 @@
   .sx-orbit-rings-layer {
     width: 320px;
     height: 320px;
-    mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
   }
 
   .sx-profile-progress-island .sx-donut-wrap {
