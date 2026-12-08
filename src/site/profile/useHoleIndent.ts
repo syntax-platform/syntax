@@ -19,11 +19,17 @@ export interface HoleIndentOptions {
   /** Clear space kept between a block and the hole. */
   clear: number
   enabled: boolean
+  /**
+   * Give every block the same indent (the largest any block needs), so the
+   * content keeps one edge instead of stepping down the curve (rule 4).
+   */
+  uniform?: boolean
 }
 
 /**
  * Steps each block in a split tab in from the hole just enough to clear it,
- * measured at the block's own depth, so headers and rows sit beside the
+ * measured at the block's own depth (or, with `uniform`, gives every block
+ * the largest of those indents so the content keeps one edge), so headers and rows sit beside the
  * curve instead of waiting below it. Blocks below the hole keep full width.
  * Re-measures when the tab resizes; a couple of passes settle the layout
  * because narrowing one block can move the ones after it.
@@ -38,6 +44,7 @@ export function useHoleIndent({
   padding,
   clear,
   enabled,
+  uniform = false,
 }: HoleIndentOptions): void {
   useIsomorphicLayoutEffect(() => {
     if (typeof document === 'undefined') return
@@ -62,10 +69,16 @@ export function useHoleIndent({
       for (let pass = 0; pass < 3; pass += 1) {
         let changed = false
         const tabTop = tab.getBoundingClientRect().top
-        for (const el of blocks()) {
+        const list = blocks()
+        const indents = list.map(el => {
           const top = el.getBoundingClientRect().top - tabTop
           const reach = cornerNotchReach(radius, offX, offY, top)
-          const indent = reach > 0 ? Math.max(0, Math.ceil(reach + clear - padding)) : 0
+          return reach > 0 ? Math.max(0, Math.ceil(reach + clear - padding)) : 0
+        })
+        const shared = Math.max(0, ...indents)
+        for (let i = 0; i < list.length; i += 1) {
+          const el = list[i]!
+          const indent = uniform ? shared : indents[i]!
           const next = indent > 0 ? `${indent}px` : ''
           if (el.style[prop] !== next) {
             el.style[prop] = next
@@ -99,5 +112,5 @@ export function useHoleIndent({
       mo?.disconnect()
       for (const el of blocks()) reset(el)
     }
-  }, [tabTestId, selector, side, radius, offX, offY, padding, clear, enabled])
+  }, [tabTestId, selector, side, radius, offX, offY, padding, clear, enabled, uniform])
 }

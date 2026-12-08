@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   filterActivityRecordsUpToToday,
+  formatUtcDayKey,
+  parseLocalDayKey,
   recordLessonFinish,
   readLocalLessonActivityRecords,
   type LessonFinishRecord,
@@ -19,6 +21,58 @@ import {
   computeIntensityLevels,
 } from '../ui/activity/activityModel'
 import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
+
+/**
+ * A dense year of finishes in three courses, for the timeline's interaction
+ * tests (popups, capsules, bars). These are not the preview samples: the
+ * preview's activity log is built from the sample courses' own progress.
+ */
+const THREE_COURSE_IDS = [
+  'sample-curves-and-motion',
+  'sample-patterns-in-sound',
+  'sample-fair-games',
+] as const
+
+function buildThreeCourseRecords(todayKey: string): LessonFinishRecord[] {
+  const parsed = parseLocalDayKey(todayKey)
+  if (!parsed) return []
+  const dayMs = 86_400_000
+  const todayUtc = parsed.utcMs
+  const todayWeekday = new Date(todayUtc).getUTCDay()
+  const startUtc = todayUtc - (364 + todayWeekday) * dayMs
+  const totalDays = Math.round((todayUtc - startUtc) / dayMs)
+
+  const out: LessonFinishRecord[] = []
+  const pushCounts = (utcMs: number, counts: [number, number, number]) => {
+    const localDay = formatUtcDayKey(utcMs)
+    counts.forEach((count, courseIdx) => {
+      const courseId = THREE_COURSE_IDS[courseIdx]!
+      for (let k = 1; k <= count; k += 1) {
+        out.push({ courseId, lessonId: `sample-${courseIdx}-${localDay}-${k}`, localDay })
+      }
+    })
+  }
+
+  for (let i = 0; i <= totalDays; i += 1) {
+    const utcMs = startUtc + i * dayMs
+    if (utcMs >= todayUtc - 2 * dayMs) continue
+    const raw = Math.sin(i * 113.23 + 43.8) * 2007
+    const fraction = raw - Math.floor(raw)
+    const odds = 0.39 + (0.24 * (Math.sin(i / 13) + 1)) / 2
+    if (fraction >= odds) continue
+    const counts: [number, number, number] = [0, 0, 0]
+    const primary = i % 3
+    counts[primary] = 1 + Math.floor(((odds - fraction) / odds) ** 2.1 * 6)
+    if (i % 5 === 0) counts[(i + 1) % 3] = 2
+    pushCounts(utcMs, counts)
+  }
+
+  pushCounts(todayUtc, [3, 2, 1])
+  pushCounts(todayUtc - dayMs, [2, 0, 1])
+  return out
+}
+
+const THREE_COURSE_RECORDS = buildThreeCourseRecords(FIXED_PREVIEW_TODAY)
 
 function mockMatchMedia(overrides?: { reducedMotion?: boolean; dark?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -148,7 +202,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
       <ActivityTimeline
         courses={SAMPLE_COURSES}
         todayKey={FIXED_PREVIEW_TODAY}
-        fixtureRecords={SAMPLE_ACTIVITY_RECORDS}
+        fixtureRecords={THREE_COURSE_RECORDS}
         fixtureState="ready"
       />,
     )
@@ -209,7 +263,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
       <ActivityTimeline
         courses={SAMPLE_COURSES}
         todayKey={FIXED_PREVIEW_TODAY}
-        fixtureRecords={SAMPLE_ACTIVITY_RECORDS}
+        fixtureRecords={THREE_COURSE_RECORDS}
         fixtureState="ready"
       />,
     )

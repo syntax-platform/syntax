@@ -23,6 +23,7 @@ export * from './types'
 export * from './activityStore'
 export * from './deviceStore'
 export * from './stats'
+export * from './finishedLessons'
 export {
   FIXED_PREVIEW_TODAY,
   SAMPLE_ACTIVITY_COURSE_IDS,

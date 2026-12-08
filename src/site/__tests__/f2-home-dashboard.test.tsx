@@ -152,7 +152,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     )
   })
 
-  it('renders legend percentages that sum to 100 and supports hover/tap highlight with centre readout', () => {
+  it('renders legend counts that sum to the total and supports hover/tap highlight with centre readout', () => {
     const stats = computeLearningStats({
       courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
       activityRecords: SAMPLE_ACTIVITY_RECORDS,
@@ -161,9 +161,11 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     render(<ProgressDonut donut={stats.donut} />)
 
     const legend = screen.getByTestId('donut-legend')
-    const pctNodes = Array.from(legend.querySelectorAll('.sx-donut-pct'))
-    const pctSum = pctNodes.reduce((sum, el) => sum + Number.parseInt(el.textContent || '0', 10), 0)
-    expect(pctSum).toBe(100)
+    // Map section 8: progress is said in counts, never a percentage.
+    const countNodes = Array.from(legend.querySelectorAll('.sx-donut-pct'))
+    expect(countNodes.every(el => !(el.textContent ?? '').includes('%'))).toBe(true)
+    const countSum = countNodes.reduce((sum, el) => sum + Number.parseInt(el.textContent || '0', 10), 0)
+    expect(countSum).toBe(stats.donut.total)
 
     expect(screen.getByTestId('donut-center-count').textContent).toBe('7')
     expect(screen.getByTestId('donut-center-label').textContent).toBe('lessons')
@@ -435,8 +437,8 @@ describe('F2 single data source: Home and Profile totals agree', () => {
       coursesInProgress: homeStats.values.coursesInProgress,
     })
     expect(profileStats.slices).toEqual([
-      { label: 'Analytic Geometry', pct: '60%' },
-      { label: 'Wave Motion', pct: '40%' },
+      { label: 'Analytic Geometry', pct: '3' },
+      { label: 'Wave Motion', pct: '2' },
     ])
     expect(homeStats.slices).toEqual(profileStats.slices)
   })
