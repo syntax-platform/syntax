@@ -5,11 +5,9 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from 'react'
-import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
-import { dark } from '@clerk/themes'
+import { ClerkProvider, useAuth, useClerk, useUser, type ClerkProviderProps } from '@clerk/react'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -31,6 +29,7 @@ import {
 } from './clerkSync'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from './courses'
 import { logInfo, logWarn } from './log'
+import './clerkAppearance.css'
 
 export interface AuthActions {
   isClerkActive: boolean
@@ -98,19 +97,6 @@ function resolveAllowedRedirectOrigins(): string[] {
 
 export function useAuthActions(): AuthActions {
   return useContext(AuthActionsContext)
-}
-
-function useDocumentDarkMode(): boolean {
-  const [isDark, setIsDark] = useState(
-    () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark',
-  )
-  useEffect(() => {
-    const read = () => setIsDark(document.documentElement.dataset.theme === 'dark')
-    const obs = new MutationObserver(read)
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => obs.disconnect()
-  }, [])
-  return isDark
 }
 
 function hasPendingClerkHandshake(): boolean {
@@ -377,13 +363,100 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   return <AuthActionsContext.Provider value={actions}>{children}</AuthActionsContext.Provider>
 }
 
+const clerkAppearance: ClerkProviderProps['appearance'] = {
+  options: { animations: false, shimmer: false },
+  variables: {
+    colorPrimary: 'var(--sx-accent)',
+    colorPrimaryForeground: 'var(--sx-accent-ink)',
+    colorBackground: 'var(--sx-bg)',
+    colorForeground: 'var(--sx-ink)',
+    colorInput: 'var(--sx-bg)',
+    colorInputForeground: 'var(--sx-ink)',
+    colorMuted: 'var(--sx-tint-1)',
+    colorMutedForeground: 'var(--sx-ink-muted)',
+    colorNeutral: 'var(--sx-ink)',
+    colorBorder: 'var(--sx-border)',
+    colorDanger: 'var(--sx-danger-ink)',
+    colorRing: 'var(--sx-accent)',
+    colorModalBackdrop: 'var(--sx-backdrop)',
+    colorShadow: 'transparent',
+    borderRadius: 'var(--sx-radius-md)',
+    fontFamily: 'var(--sx-font-sans)',
+    fontFamilyMono: 'var(--sx-font-mono)',
+    fontSize: {
+      xs: 'var(--sx-text-meta)',
+      sm: 'var(--sx-text-meta)',
+      md: 'var(--sx-text-body)',
+      lg: 'var(--sx-text-item)',
+      xl: 'var(--sx-text-title)',
+    },
+  },
+  elements: {
+    modalBackdrop: 'sx-clerk-backdrop',
+    modalContent: 'sx-clerk-modal',
+    modalCloseButton: 'sx-icon-btn sx-clerk-close',
+    cardBox: 'sx-clerk-card-box',
+    card: 'sx-clerk-card',
+    header: 'sx-clerk-heading',
+    headerTitle: 'sx-clerk-title',
+    headerSubtitle: 'sx-clerk-subtitle',
+    footer: 'sx-clerk-footer',
+    formFieldInput: 'sx-input sx-clerk-input',
+    otpCodeFieldInput: 'sx-clerk-code',
+    formButtonPrimary: 'sx-action-btn is-primary sx-clerk-primary',
+    socialButtonsBlockButton: 'sx-action-btn is-outline sx-clerk-outline',
+    alternativeMethodsBlockButton: 'sx-action-btn is-outline sx-clerk-outline',
+    footerActionLink: 'sx-clerk-link',
+    formFieldErrorText: 'sx-clerk-error',
+    alert: 'sx-clerk-alert',
+    navbar: 'sx-clerk-navbar',
+    navbarTitle: 'sx-clerk-title',
+    navbarDescription: 'sx-clerk-subtitle',
+    profilePage: 'sx-clerk-profile',
+    userButtonPopoverCard: 'sx-clerk-popover',
+  },
+}
+
+const clerkLocalization: ClerkProviderProps['localization'] = {
+  signIn: {
+    start: {
+      title: 'Sign in to Syntax',
+      subtitle: 'Your progress follows you to every device.',
+    },
+    emailCode: {
+      title: 'Check your email',
+      subtitle: 'Enter the code we sent to finish signing in.',
+    },
+    forgotPassword: {
+      title: 'Reset your password',
+      subtitle_email: 'Enter the code we sent to your email to choose a new password.',
+    },
+    resetPassword: { title: 'Choose a new password' },
+  },
+  signUp: {
+    start: {
+      title: 'Create a Syntax account',
+      subtitle: 'Save your progress and pick up on any device.',
+    },
+    emailCode: {
+      title: 'Check your email',
+      subtitle: 'Enter the code we sent to verify your email address.',
+    },
+  },
+  userProfile: {
+    navbar: { title: 'Your account', description: 'Manage how you sign in to Syntax.' },
+  },
+  unstable__errors: {
+    form_code_incorrect: 'That code did not match. Try again or request a new code.',
+  },
+}
+
 export interface SyntaxAuthProviderProps {
   children: ReactNode
   publishableKeyOverride?: string
 }
 
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
-  const isDark = useDocumentDarkMode()
   const publishableKey = getClerkPublishableKey(publishableKeyOverride)
   const clerkEnabled = isClerkConfigured(publishableKeyOverride)
   const redirectUrl = useMemo(() => resolveBaseRedirectUrl(), [])
@@ -394,55 +467,6 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
       warnMissingClerkKeyOnce()
     }
   }, [clerkEnabled])
-
-  const clerkAppearance = useMemo(
-    () => ({
-      theme: isDark ? dark : undefined,
-      variables: {
-        colorPrimary: '#456dff',
-        colorPrimaryForeground: '#ffffff',
-        colorBackground: isDark ? '#181818' : '#ffffff',
-        colorInput: isDark ? '#222222' : '#f7f7f7',
-        colorForeground: isDark ? '#ffffff' : '#141414',
-        colorNeutral: isDark ? '#e5e5e5' : '#141414',
-        borderRadius: '12px',
-        fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
-      },
-      elements: {
-        modalBackdrop: {
-          backgroundColor: 'rgba(0, 0, 0, 0.56)',
-          backdropFilter: 'blur(8px)',
-        },
-        cardBox: {
-          boxShadow: isDark
-            ? '0 24px 64px rgba(0, 0, 0, 0.72)'
-            : '0 20px 54px rgba(0, 0, 0, 0.16)',
-          border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.1)',
-          borderRadius: '20px',
-        },
-        formButtonPrimary: {
-          backgroundColor: '#456dff',
-          color: '#ffffff',
-          borderRadius: '11px',
-          fontWeight: 700,
-        },
-        socialButtonsBlockButton: {
-          borderRadius: '11px',
-          border: isDark ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(0, 0, 0, 0.12)',
-        },
-        footer: {
-          background: isDark ? '#151515' : '#fafafa',
-        },
-        footerActionLink: {
-          color: isDark ? '#7491ff' : '#456dff',
-        },
-        badge: {
-          borderRadius: '999px',
-        },
-      },
-    }),
-    [isDark],
-  )
 
   if (!clerkEnabled) {
     return (
@@ -460,6 +484,7 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
       afterSignOutUrl={redirectUrl}
       allowedRedirectOrigins={allowedRedirectOrigins}
       appearance={clerkAppearance}
+      localization={clerkLocalization}
     >
       <ClerkAccountBridge>{children}</ClerkAccountBridge>
     </ClerkProvider>
