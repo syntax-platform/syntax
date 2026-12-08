@@ -698,8 +698,10 @@
     padding: 16px;
   }
 
-  .sx-home-lead-cover-col {
-    width: 100%;
+  .sx-home-lead-cover-col,
+  .sx-home-skeleton-cover {
+    width: min(100%, 180px);
+    align-self: center;
   }
 
   .sx-home-lead-body {
@@ -783,13 +785,6 @@
 
   .sx-home-welcome-identity {
     flex: 0 1 auto;
-  }
-}
-
-/* Short phone viewport: shrink lead cover to 2/3 width so filled word fits above bottom bar */
-@media (max-width: 639px) and (max-height: 700px) {
-  .sx-home-lead-cover-col {
-    width: 66.67%;
   }
 }
 
@@ -931,8 +926,7 @@
   .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    column-gap: var(--sx-space-3);
+    gap: 2px var(--sx-space-3);
     align-items: center;
     align-content: center;
   }
@@ -942,10 +936,16 @@
     grid-row: 1 / span 2;
   }
 
-  .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card-name,
-  .sx-home[data-layout='full'] [data-testid='home-try-next'] .sx-course-card-name {
-    align-self: end;
-    -webkit-line-clamp: 1;
+  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
+    .sx-course-card-name:last-child {
+    grid-row: 1 / span 2;
+  }
+
+  .sx-home[data-layout='full'] :is([data-testid='home-not-started'], [data-testid='home-try-next'])
+    .sx-course-card-name {
+    min-height: 0;
+    overflow-wrap: anywhere;
+    align-self: center;
   }
 
   /* "Your progress" stands tall and narrow beside the lead. */
@@ -970,46 +970,24 @@
 }
 
 
-/* --------------------------------------------------------------------------
-   Drawn things (HomeDecor.tsx). Shapes live behind the tiles and peek out of
-   the gaps, so the board reads as a desk with things on it, not a stack of
-   slabs. Only transform and opacity ever animate.
-   -------------------------------------------------------------------------- */
-.sx-home {
-  position: relative;
-  isolation: isolate;
-}
-
-.sx-home-shapes {
+.sx-home-welcome-flourish {
   display: none;
+  width: 52px;
+  height: 16px;
+  margin-inline-start: auto;
+  color: var(--sx-cov-amber-ln);
+  opacity: 0.65;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 @media (min-width: 1024px) {
-  .sx-home-shapes {
+  .sx-home-welcome-flourish {
     display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
   }
 }
-
-.sx-shape {
-  position: absolute;
-  overflow: visible;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 3.5;
-}
-
-.sx-shape-squiggle { width: 104px; top: -18px; left: 34%; stroke: var(--sx-cov-amber-ln); opacity: 0.55; transform: rotate(-6deg); }
-.sx-shape-ring     { width: 44px;  top: 46%;  right: -22px; stroke: var(--sx-cov-violet-ln); opacity: 0.45; }
-.sx-shape-plus     { width: 22px;  top: 63%;  left: 66.2%; stroke: var(--sx-cov-rose-ln); opacity: 0.6; transform: rotate(12deg); }
-.sx-shape-tri      { width: 38px;  bottom: -20px; left: -18px; stroke: var(--sx-cov-teal-ln); opacity: 0.45; transform: rotate(-14deg); }
-.sx-shape-dots     { width: 40px;  top: -14px; right: 22%; fill: var(--sx-cov-sky-ln); stroke: none; opacity: 0.5; }
-.sx-shape-semi     { width: 16px;  bottom: 18%; right: -16px; stroke: var(--sx-cov-green-ln); opacity: 0.5; transform: rotate(10deg); }
-.sx-shape-semi circle { fill: var(--sx-cov-green-ln); stroke: none; }
 
 /* A hand-drawn underline under the greeting, drawn in once. */
 .sx-greeting-squiggle {
@@ -1065,19 +1043,10 @@
   fill: var(--sx-bg);
   stroke: var(--path-ink);
   stroke-width: 3;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sx-stone-breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes sx-stone-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.22); }
 }
 
 /* The streak tile: one big number, a spark, and the week as dots. */
 .sx-home-streak {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1086,12 +1055,16 @@
   overflow: hidden;
 }
 
+.sx-home-streak-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .sx-home-streak-spark {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
+  flex: none;
   fill: var(--sx-cov-amber-ln);
   opacity: 0.9;
   transform: rotate(8deg);
@@ -1156,8 +1129,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-greeting-squiggle,
-  .sx-lesson-stone.is-next {
+  .sx-greeting-squiggle {
     animation: none;
   }
 }
@@ -1181,12 +1153,5 @@
 
   .sx-home-streak-week {
     margin-left: auto;
-  }
-
-  .sx-home-streak-spark {
-    position: static;
-    order: -1;
-    width: 18px;
-    height: 18px;
   }
 }

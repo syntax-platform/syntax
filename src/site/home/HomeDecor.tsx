@@ -1,38 +1,11 @@
 import type { CourseCoverHue } from '../library/libraryModel'
 
-/*
- * The small drawn things that make Home feel made, not stacked: shapes that sit
- * in the gaps of the board, a squiggle under the greeting, the path of a course's
- * lessons, and the week of the streak. Pure SVG and CSS. Nothing here measures
- * layout or runs a timer, so it costs nothing after the first paint.
- */
-
-/** Shapes scattered in the board's gaps on a desk. Hidden on phones and from readers. */
-export function HomeBoardShapes() {
+export function WelcomeFlourish() {
   return (
-    <div className="sx-home-shapes" aria-hidden="true">
-      <svg className="sx-shape sx-shape-squiggle" viewBox="0 0 120 24">
-        <path d="M4 14c10-12 18 12 28 0s18 12 28 0 18 12 28 0 18 12 28 0" />
-      </svg>
-      <svg className="sx-shape sx-shape-ring" viewBox="0 0 40 40">
-        <circle cx="20" cy="20" r="14" />
-      </svg>
-      <svg className="sx-shape sx-shape-plus" viewBox="0 0 24 24">
-        <path d="M12 3v18M3 12h18" />
-      </svg>
-      <svg className="sx-shape sx-shape-tri" viewBox="0 0 36 32">
-        <path d="M18 4 32 28H4Z" />
-      </svg>
-      <svg className="sx-shape sx-shape-dots" viewBox="0 0 48 16">
-        <circle cx="6" cy="8" r="3" />
-        <circle cx="24" cy="8" r="3" />
-        <circle cx="42" cy="8" r="3" />
-      </svg>
-      <svg className="sx-shape sx-shape-semi" viewBox="0 0 20 40">
-        <circle cx="10" cy="9" r="6" />
-        <path d="M10 22a6 6 0 0 1 6 6c0 5-4 9-9 11" />
-      </svg>
-    </div>
+    <svg className="sx-home-welcome-flourish" viewBox="0 0 52 16" aria-hidden="true">
+      <path d="M2 11c6-10 10 5 16-4s10 5 16-4" />
+      <circle cx="47" cy="4" r="2" />
+    </svg>
   )
 }
 
@@ -112,10 +85,12 @@ export function StreakTile({ current, week }: { current: number; week: boolean[]
   const label = current === 1 ? 'day' : 'days'
   return (
     <section className="sx-island sx-home-streak" aria-label={`${current} ${label} in a row`} data-testid="home-streak">
-      <svg className="sx-home-streak-spark" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4Z" />
-      </svg>
-      <p className="sx-home-streak-num">{current}</p>
+      <div className="sx-home-streak-count">
+        <svg className="sx-home-streak-spark" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4Z" />
+        </svg>
+        <p className="sx-home-streak-num">{current}</p>
+      </div>
       <p className="sx-home-streak-label">{label} in a row</p>
       <ol className="sx-home-streak-week" aria-hidden="true">
         {week.map((active, i) => (

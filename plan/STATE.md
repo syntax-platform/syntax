@@ -1,6 +1,11 @@
 # State
 
-Last updated 2026-12-07, 20:00 Eastern.
+Last updated 2026-12-07.
+
+## Home board follow-up
+
+PR #107 put the Home tiles side by side on desktop. The owner reported misplaced decorations after seeing the preview. The follow-up anchors the spark and flourish to their tiles, fits the progress label, centers the narrow course rows, and brings Continue above the phone bar at 390 by 844. The separate site-wide performance trace remains open.
+
 
 ## Since 2026-12-07
 

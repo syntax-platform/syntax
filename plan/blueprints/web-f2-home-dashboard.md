@@ -133,3 +133,11 @@ Extension slots `home.after-lead` (right after the Continue island) and `home.en
 | 7 Every state (all finished, empty library, loading with 8s timeout, load error, lead load error, lesson open error notice, offline states, long names, missing art) | met | Every Section 7 state and exact copy is preserved, plus empty, loading, and failed states for the stats island. |
 | 8 Keyboard order, Space/Enter activation, screen reader labels, reduced motion | met | Preserved; legend rows are keyboard-focusable buttons with descriptive accessible labels; all motion respects `prefers-reduced-motion: reduce`. |
 | 9 / 10 Plain English words ("lesson", "course", "this device", no "streak", no ampersands, no exclamation marks, no em dashes) | met | Verified across every new label and status message. |
+
+### Dashboard polish after the first board preview
+
+Keep the three desktop layouts and the vertical progress tile beside Continue. Place an amber flourish at the end of the welcome summary and put the spark beside the streak count. Retain the blue greeting underline. Each ornament moves with its content. Remove the shapes behind the cards, where borders can crop them as the board changes size.
+
+Center the compact course titles beside their covers and allow two lines. Fit the progress label inside the chart's inner circle. Cap the phone lead cover so the action is visible sooner. Keep the next lesson marker still.
+
+Check the full and empty boards on desktop and phone, light and dark, including the Continue hit area and horizontal overflow. The loading and route performance trace remains open.
