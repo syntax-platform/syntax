@@ -59,6 +59,7 @@ export interface OtherScreenTargetModels {
   'add.end@1': Record<string, never>
   'welcome.end@1': Record<string, never>
   'search.results.end@1': { query: string }
+  'ui.sheet@1': { open: boolean; title: string; isPhone: boolean }
 }
 
 export type TargetModels = HomeTargetModels &
@@ -67,7 +68,7 @@ export type TargetModels = HomeTargetModels &
   OtherScreenTargetModels
 
 export type TargetId = keyof TargetModels
-export type TargetScreen = 'home' | 'library' | 'frame' | 'settings' | 'welcome' | 'search'
+export type TargetScreen = 'home' | 'library' | 'frame' | 'settings' | 'welcome' | 'search' | 'ui'
 
 interface TargetMeta {
   screen: TargetScreen
@@ -113,6 +114,7 @@ const TARGET_DEFS = {
   'add.end@1': { screen: 'settings', kind: 'slot', label: 'End of Add' },
   'welcome.end@1': { screen: 'welcome', kind: 'slot', label: 'End of Welcome' },
   'search.results.end@1': { screen: 'search', kind: 'slot', label: 'End of search results' },
+  'ui.sheet@1': { screen: 'ui', kind: 'part', label: 'Bottom sheet', allowTokens: true },
 } as const satisfies Record<TargetId, TargetMeta>
 
 type TargetCatalog = typeof TARGET_DEFS

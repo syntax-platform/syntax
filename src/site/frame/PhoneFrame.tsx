@@ -22,6 +22,7 @@ export interface PhoneTopBarProps {
   channel: SyntaxChannel
   logoTargetPath: string
   globalSearchSignal?: number
+  phoneFocusSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
@@ -68,6 +69,7 @@ export function PhoneTopBar({
   channel,
   logoTargetPath,
   globalSearchSignal,
+  phoneFocusSignal,
   onLibrarySearchKey,
   searchContext,
   menu,
@@ -99,7 +101,11 @@ export function PhoneTopBar({
         : 'global'
 
   return (
-    <div className="sx-phone-header-shell" data-testid="phone-top-bar">
+    <div
+      className="sx-phone-header-shell"
+      data-testid="phone-top-bar"
+      data-is-add={isAdd ? 'true' : undefined}
+    >
       <header className="sx-phone-top-bar">
         {isPrimaryTop ? (
           <>
@@ -118,6 +124,8 @@ export function PhoneTopBar({
                 showShortcutHint={false}
                 onNavigate={onNavigate}
                 globalOpenSignal={globalSearchSignal}
+                focusSignal={phoneFocusSignal}
+                collapsibleOnPhone={true}
                 onLibraryKeyAction={onLibrarySearchKey}
                 searchContext={searchContext}
               />
@@ -144,20 +152,23 @@ export function PhoneTopBar({
               <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
             </button>
 
-            {isAdd ? (
+            <span className="sx-phone-top-title">{route.screenTitle}</span>
+
+            {(isAdd || route.area === 'course') && (
               <div className="sx-phone-search-slot">
                 <SearchField
                   inputRef={searchRef}
                   value={searchValue}
                   onChange={onSearchChange}
-                  mode="add"
+                  mode={isAdd ? 'add' : 'global'}
                   showShortcutHint={false}
                   onNavigate={onNavigate}
+                  globalOpenSignal={globalSearchSignal}
+                  focusSignal={phoneFocusSignal}
+                  collapsibleOnPhone={true}
                   searchContext={searchContext}
                 />
               </div>
-            ) : (
-              <span className="sx-phone-top-title">{route.screenTitle}</span>
             )}
           </>
         )}

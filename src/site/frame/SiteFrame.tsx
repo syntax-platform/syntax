@@ -168,6 +168,7 @@ export function SiteFrame({
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
   )
   const [keyboardOpen, setKeyboardOpen] = useState(false)
+  const [phoneFocusSignal, setPhoneFocusSignal] = useState(0)
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
 
@@ -203,11 +204,18 @@ export function SiteFrame({
       if (isEditableLessonTarget(event.target)) return
 
       event.preventDefault()
-      const target = isPhoneViewport() ? phoneSearchRef.current : deskSearchRef.current
-      const fallback = target ?? deskSearchRef.current ?? phoneSearchRef.current
-      if (fallback) {
-        fallback.focus()
-        fallback.select()
+      if (isPhoneViewport()) {
+        setPhoneFocusSignal(s => s + 1)
+        if (phoneSearchRef.current) {
+          phoneSearchRef.current.focus()
+          phoneSearchRef.current.select()
+        }
+        return
+      }
+      const target = deskSearchRef.current ?? phoneSearchRef.current
+      if (target) {
+        target.focus()
+        target.select()
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -316,6 +324,7 @@ export function SiteFrame({
         channel={channel}
         logoTargetPath={logoTargetPath}
         globalSearchSignal={globalSearchSignal}
+        phoneFocusSignal={phoneFocusSignal}
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}

@@ -19,6 +19,7 @@ import {
   formatSearchResultCount,
   type SearchCatalogStatus,
   type SearchGroupId,
+  type SearchLessonItem,
   type SearchLessonStatus,
   type SearchRecentEntry,
   type SearchResultGroup,
@@ -27,6 +28,7 @@ import {
 } from './searchModel'
 
 export type SearchNavigableItem =
+  | { kind: 'course-lesson'; lesson: SearchLessonItem }
   | { kind: 'recent'; entry: SearchRecentEntry }
   | { kind: 'row'; row: SearchResultRow }
   | { kind: 'nothing-found-add' }
@@ -34,6 +36,8 @@ export type SearchNavigableItem =
 export interface SearchPanelProps {
   panelId: string
   query: string
+  courseLessons?: readonly SearchLessonItem[]
+  courseLessonsLabel?: string
   recent: readonly SearchRecentEntry[]
   /** Heading over the rows shown before typing: "Recent", or "Your courses" for a first search. */
   recentLabel?: string
@@ -158,10 +162,14 @@ export function buildNavigableItems(
   expandedGroupId: SearchGroupId | null,
   totalMatches: number,
   isLoadingCatalog: boolean,
+  courseLessons: readonly SearchLessonItem[] = [],
 ): SearchNavigableItem[] {
   const trimmed = query.trim()
   if (!trimmed) {
-    return recent.map(entry => ({ kind: 'recent', entry }))
+    return [
+      ...courseLessons.map(lesson => ({ kind: 'course-lesson' as const, lesson })),
+      ...recent.map(entry => ({ kind: 'recent' as const, entry })),
+    ]
   }
 
   if (expandedGroupId) {
@@ -191,6 +199,8 @@ export function getOptionElementId(panelId: string, index: number): string {
 export function SearchPanel({
   panelId,
   query,
+  courseLessons = [],
+  courseLessonsLabel = 'In this course',
   recent,
   recentLabel = 'Recent',
   groups,
@@ -384,44 +394,99 @@ export function SearchPanel({
           {announcement}
         </div>
 
-        {/* Before typing: Recent history or first-time quiet prompt */}
+        {/* Before typing: current course lessons (when inside a course), then Recent / Your courses */}
         {!trimmed && (
-          recent.length > 0 ? (
-            <div className="sx-search-group" role="group" aria-label={recentLabel} data-testid="search-group-recent">
-              <div className="sx-search-group-heading">{recentLabel}</div>
-              {recent.map(entry => {
-                const idx = runningIndex
-                runningIndex += 1
-                const isActive = idx === activeIndex
-                return (
-                  <button
-                    key={entry.path}
-                    id={getOptionElementId(panelId, idx)}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    aria-label={`${entry.title}, ${entry.meta}`}
-                    data-active={isActive || undefined}
-                    data-testid="search-recent-row"
-                    className="sx-search-item"
-                    onMouseEnter={() => onHoverIndex(idx)}
-                    onMouseDown={event => event.preventDefault()}
-                    onClick={() => onSelectItem({ kind: 'recent', entry })}
-                  >
-                    <span className="sx-search-thumb" aria-hidden="true">
-                      <CourseCover
-                        course={makeThumbCourse(entry)}
-                        showBadgeSlot={false}
-                        showProgressLine={false}
-                      />
-                    </span>
-                    <span className="sx-search-item-text">
-                      <span className="sx-search-item-title">{entry.title}</span>
-                      <span className="sx-search-item-meta">{entry.meta}</span>
-                    </span>
-                  </button>
-                )
-              })}
+          courseLessons.length > 0 || recent.length > 0 ? (
+            <div className="sx-search-groups">
+              {courseLessons.length > 0 && (
+                <div
+                  className="sx-search-group"
+                  role="group"
+                  aria-label={courseLessonsLabel}
+                  data-testid="search-group-course-lessons"
+                >
+                  <div className="sx-search-group-heading">{courseLessonsLabel}</div>
+                  {courseLessons.map(lesson => {
+                    const idx = runningIndex
+                    runningIndex += 1
+                    const isActive = idx === activeIndex
+                    const meta =
+                      lesson.status === 'next' || lesson.status === 'in-progress'
+                        ? `Next up, lesson ${lesson.lessonNumber}`
+                        : lesson.status === 'finished'
+                          ? `Finished, lesson ${lesson.lessonNumber}`
+                          : `Lesson ${lesson.lessonNumber}`
+                    return (
+                      <button
+                        key={lesson.path}
+                        id={getOptionElementId(panelId, idx)}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        aria-label={`${lesson.title}, ${meta}`}
+                        data-active={isActive || undefined}
+                        data-testid="search-course-lesson-row"
+                        data-lesson-status={lesson.status}
+                        className="sx-search-item"
+                        onMouseEnter={() => onHoverIndex(idx)}
+                        onMouseDown={event => event.preventDefault()}
+                        onClick={() => onSelectItem({ kind: 'course-lesson', lesson })}
+                      >
+                        <span className="sx-search-icon-cell">
+                          <LessonStatusMark status={lesson.status} />
+                        </span>
+                        <span className="sx-search-item-text">
+                          <span className="sx-search-item-title">{lesson.title}</span>
+                          <span className="sx-search-item-meta">{meta}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {recent.length > 0 && (
+                <div
+                  className="sx-search-group"
+                  role="group"
+                  aria-label={recentLabel}
+                  data-testid="search-group-recent"
+                >
+                  <div className="sx-search-group-heading">{recentLabel}</div>
+                  {recent.map(entry => {
+                    const idx = runningIndex
+                    runningIndex += 1
+                    const isActive = idx === activeIndex
+                    return (
+                      <button
+                        key={entry.path}
+                        id={getOptionElementId(panelId, idx)}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        aria-label={`${entry.title}, ${entry.meta}`}
+                        data-active={isActive || undefined}
+                        data-testid="search-recent-row"
+                        className="sx-search-item"
+                        onMouseEnter={() => onHoverIndex(idx)}
+                        onMouseDown={event => event.preventDefault()}
+                        onClick={() => onSelectItem({ kind: 'recent', entry })}
+                      >
+                        <span className="sx-search-thumb" aria-hidden="true">
+                          <CourseCover
+                            course={makeThumbCourse(entry)}
+                            showBadgeSlot={false}
+                            showProgressLine={false}
+                          />
+                        </span>
+                        <span className="sx-search-item-text">
+                          <span className="sx-search-item-title">{entry.title}</span>
+                          <span className="sx-search-item-meta">{entry.meta}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
               <p className="sx-search-hint" data-testid="search-empty-hint">
                 Type to find a course, a lesson or a setting such as dark mode.
               </p>
