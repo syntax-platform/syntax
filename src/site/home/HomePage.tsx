@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { BookOpen, Search, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -328,25 +328,18 @@ export function HomePage({
     if (liveCourses.length === 0) {
       return 'Add a course to start building your Library.'
     }
-    const parts = [
-      `${liveCourses.length} ${liveCourses.length === 1 ? 'course' : 'courses'}`,
-      inProgressCount > 0 ? `${inProgressCount} in progress` : null,
-    ].filter(Boolean)
-    return parts.join(' · ')
-  }, [quietGreetingLine, liveCourses.length, inProgressCount])
-
-  const isMac =
-    typeof navigator !== 'undefined' &&
-    /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
-  const shortcutLabel = isMac ? '⌘K' : 'Ctrl+K'
-
-  const handleOpenQuickSearch = useCallback(() => {
-    const searchInput = document.querySelector<HTMLInputElement>('.sx-search-input')
-    if (searchInput) {
-      searchInput.focus()
-      searchInput.select()
+    if (
+      viewModel.lead.kind === 'state' &&
+      (viewModel.lead.variant === 'all-finished-with-try-next' ||
+        viewModel.lead.variant === 'all-finished-none')
+    ) {
+      return 'Every course in your Library is finished.'
     }
-  }, [])
+    if (inProgressCount > 0) {
+      return 'Pick up where you left off.'
+    }
+    return 'Pick a course to start.'
+  }, [quietGreetingLine, liveCourses.length, viewModel.lead, inProgressCount])
 
   const greetingText =
     resolvedSignedIn && resolvedFirstName
@@ -479,11 +472,11 @@ export function HomePage({
       data-testid="page-home"
       data-activity-state={isFixtureLoading ? 'loading' : activityState}
     >
-      {/* Welcome back tab (matched to origin/main .sx-profile-hero) */}
-      <section className="sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
+      {/* Welcome back island (calm header without duplicate nav or search buttons) */}
+      <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
         <div className="sx-home-welcome-identity">
           <div className="sx-home-welcome-sema-wrap">
-            <HomeSema lookingAtStateButton={lookingAtStateButton} size={52} />
+            <HomeSema lookingAtStateButton={lookingAtStateButton} size={56} />
           </div>
           <div className="sx-home-welcome-titles">
             <h1 className="sx-home-welcome-title" title={greetingText}>
@@ -495,25 +488,22 @@ export function HomePage({
           </div>
         </div>
 
-        <div className="sx-home-welcome-actions">
-          <button
-            type="button"
-            className="sx-home-hero-secondary"
-            onClick={handleOpenQuickSearch}
-          >
-            <Search size={14} strokeWidth={2} aria-hidden="true" />
-            <span>Quick Search</span>
-            <kbd className="sx-home-hero-kbd">{shortcutLabel}</kbd>
-          </button>
-          <button
-            type="button"
-            className="sx-home-hero-primary"
-            onClick={() => onNavigate('/library')}
-          >
-            <BookOpen size={15} strokeWidth={1.85} aria-hidden="true" />
-            <span>Open Library</span>
-          </button>
-        </div>
+        {!isFixtureLoading && liveCourses.length > 0 && (
+          <div className="sx-home-welcome-summary" data-testid="home-welcome-summary">
+            <span className="sx-home-welcome-stat">
+              <strong className="sx-home-welcome-stat-num">{liveCourses.length}</strong>{' '}
+              {liveCourses.length === 1 ? 'course' : 'courses'}
+            </span>
+            {inProgressCount > 0 && (
+              <>
+                <span className="sx-home-welcome-stat-sep" aria-hidden="true" />
+                <span className="sx-home-welcome-stat">
+                  <strong className="sx-home-welcome-stat-num">{inProgressCount}</strong> in progress
+                </span>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Lead or Loading Skeleton or Section 7 State Block */}

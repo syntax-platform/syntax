@@ -1,5 +1,10 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
+async function readSiteCss(relativePath: string): Promise<string> {
+  const fsModule = 'node:fs'
+  const fs = (await import(/* @vite-ignore */ fsModule)) as {
+    readFileSync(fileUrl: URL, encoding: 'utf8'): string
+  }
+  return fs.readFileSync(new URL(relativePath, import.meta.url), 'utf8')
+}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
@@ -272,7 +277,7 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     expect(screen.getAllByTestId('course-progress-plate').length).toBeGreaterThan(0)
   })
 
-  it('stacks the islands and internal stats grid to one column at phone width', () => {
+  it('stacks the islands and internal stats grid to one column at phone width', async () => {
     mockMatchMedia({ phone: true })
     render(
       <HomePage
@@ -295,14 +300,8 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     expect(screen.getByTestId('progress-donut')).toBeTruthy()
 
     // Verify stylesheet responsive rules explicitly stack the 2-column stats grid and resize the donut on phones
-    const donutCss = readFileSync(
-      path.resolve(process.cwd(), 'src/site/components/progressDonut.css'),
-      'utf8',
-    )
-    const homeCss = readFileSync(
-      path.resolve(process.cwd(), 'src/site/home/home.css'),
-      'utf8',
-    )
+    const donutCss = await readSiteCss('../components/progressDonut.css')
+    const homeCss = await readSiteCss('../home/home.css')
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*859px\)[\s\S]*?\.sx-stats-grid\s*\{[\s\S]*?grid-template-columns:\s*1fr/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*16px/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*160px;[\s\S]*?height:\s*160px/)
@@ -418,5 +417,56 @@ describe('F2 single data source: Home and Profile totals agree', () => {
       { label: 'Wave Motion', pct: '40%' },
     ])
     expect(homeStats.slices).toEqual(profileStats.slices)
+  })
+})
+
+describe('F3 owner fixes: calm Welcome island and restored course card selection effect', () => {
+  it('omits Open Library and Quick Search buttons from the Welcome back island', () => {
+    const loc = memoryLocation({ path: '/' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+
+    const welcomeIsland = screen.getByTestId('home-greeting')
+    expect(welcomeIsland.className).toContain('sx-island')
+    expect(welcomeIsland.className).toContain('sx-home-welcome-tab')
+    expect(welcomeIsland.querySelector('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
+    expect(screen.getByTestId('home-welcome-summary')).toBeTruthy()
+  })
+
+  it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
+    const [coverCss, libraryCss, homeCss, welcomeCss] = await Promise.all([
+      readSiteCss('../components/courseCover.css'),
+      readSiteCss('../library/library.css'),
+      readSiteCss('../home/home.css'),
+      readSiteCss('../welcome/welcome.css'),
+    ])
+
+    // Base cover outline geometry
+    expect(coverCss).toMatch(/\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid transparent;[\s\S]*?outline-offset:\s*3px;/)
+
+    // Library: focus-visible selection ring + hover cover outline + hover title underline
+    expect(libraryCss).toMatch(/\.sx-lib-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(libraryCss).toMatch(/\.sx-lib-card:not\(\.is-unavailable\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-border-strong\);/)
+    expect(libraryCss).toMatch(/\.sx-lib-card:not\(\.is-unavailable\):hover\s+\.sx-library-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
+
+    // Home: focus-visible selection ring + hover cover outline + hover title underline
+    expect(homeCss).toMatch(/\.sx-course-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-border-strong\);/)
+    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
+
+    // Welcome: focus-visible selection ring + hover cover outline + hover title underline
+    expect(welcomeCss).toMatch(/\.sx-welcome-alt-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(welcomeCss).toMatch(/\.sx-welcome-alt-card:not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-border-strong\);/)
+    expect(welcomeCss).toMatch(/\.sx-welcome-alt-card:hover\s+\.sx-welcome-alt-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
+
+    // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
+    const libLoc = memoryLocation({ path: '/library' })
+    render(<SiteApp channelOverride="dev" routerHook={libLoc.hook} samplesOverride={true} />)
+    const firstCard = screen.getAllByTestId('library-course-card')[0]!
+    firstCard.focus()
+    expect(document.activeElement).toBe(firstCard)
+    expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-library-card-title')).toBeTruthy()
   })
 })

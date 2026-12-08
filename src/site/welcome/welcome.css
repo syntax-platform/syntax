@@ -307,6 +307,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .sx-welcome-alt-card:not(:focus-visible):hover .sx-lib-cover {
+    outline-color: var(--sx-border-strong);
+  }
+
   .sx-welcome-alt-card:hover .sx-welcome-alt-name {
     text-decoration: underline;
     text-underline-offset: 3px;

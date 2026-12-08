@@ -10,8 +10,8 @@ This slice builds on `origin/next` after PR #99 (`feat/web-f1-restore`). It does
 
 Every region of Home sits in its own island card on one centered column (`max-width: 1100px` on desktop, `358px` with `16px` side gutters on a `390px` phone). Vertical gap between islands is `20px` on desktop and `16px` on a phone.
 
-1. **Welcome back tab (from F1)**
-   Sits at the top, untouched in structure and feel: pixel Sema (`52px`), greeting (`Welcome back` or `Welcome back, <firstName>`), quiet/summary line, `Quick Search` with shortcut hint, and `Open Library`. Keeping it first preserves the owner's explicit ruling from F1.
+1. **Welcome back island (refined from F1)**
+   Sits at the top in the same calm island styling (`12px` radius, `1px` translucent border, translucent tinted surface, soft shadow). Holds pixel Sema (`56px`), greeting (`Welcome back` or `Welcome back, <firstName>`), and the quiet line on the left, balanced by a quiet right-aligned Library summary (`courses` and `in progress` counts in tabular numerals when the Library is non-empty). Both the `Quick Search` button and the `Open Library` button are removed so Home does not repeat the top bar's search field or Library tab.
 2. **Continue island (the lead lesson or Section 7 state block)**
    Immediately below the Welcome back tab so the next lesson remains the largest visual focus and first interactive step (`home.md` sections 4 and 5.3). The whole lead stays one single pressable link (`<a data-testid="home-lead">`) containing the 4:3 cover with its bottom progress bar, the lesson name, the quiet course and lesson position line, and the single accent filled word (`Continue` or `Start`). No redundant heading is added inside the lead island. When there is no lesson to continue (all finished, empty library, or load error), the Section 7 state block sits inside this island at the same height.
 3. **Also in progress island**
@@ -85,8 +85,10 @@ Extension slots `home.after-lead` (right after the Continue island) and `home.en
 - `src/site/courses/index.ts`: export `stats.ts`.
 - `src/site/home/homeData.ts`: carry `subject` on `HomeCourseItem` so course and fixture stats share one path.
 - `src/site/home/homeFixtures.ts`: add `subject` to fixture courses and add dev preview presets (`forty-samples`, `three-courses`, `stats-empty`, `stats-error`) for browser verification.
-- `src/site/home/HomePage.tsx`: organize Home into the six island cards (Welcome back, Continue, Also in progress, Your progress with big circle, Not started or Try next, Learning activity).
-- `src/site/home/home.css`: island card layout, responsive stacking at phone width, updated lead and card-row framing inside islands, keeping F1's Welcome back tab, progress bar, and hover underline intact.
+- `src/site/home/HomePage.tsx`: organize Home into the six island cards (Welcome back without duplicate Quick Search / Open Library buttons, Continue, Also in progress, Your progress with big circle, Not started or Try next, Learning activity).
+- `src/site/home/home.css`: island card layout, calm Welcome back island without action buttons, responsive stacking at phone width, updated lead and card-row framing inside islands, restoring the hover cover selection outline (`outline-color: var(--sx-border-strong)`) from pre-F1 (`e7ef3f2`) alongside F1's course title hover underline.
+- `src/site/library/library.css`: restore the hover cover selection outline (`outline-color: var(--sx-border-strong)`) from `0db8ff9` (removed in `e9ec6b7`) while keeping the course title hover underline and keyboard `:focus-visible` accent ring.
+- `src/site/welcome/welcome.css`: restore the hover cover selection outline (`outline-color: var(--sx-border-strong)`) from `45ac388` (removed in `e9ec6b7`) while keeping the course title hover underline and keyboard `:focus-visible` accent ring.
 - `src/site/pages/Placeholders.tsx`: render the shared stats island on Profile (`/profile`) using `useSiteCourses` and `computeLearningStats` so Home and Profile totals agree from one source.
 - `src/site/SiteApp.tsx`: pass `samplesOverride` to Profile and support `?homePreview=` presets cleanly.
 
@@ -98,7 +100,7 @@ Extension slots `home.after-lead` (right after the Continue island) and `home.en
 | --- | --- | --- | --- |
 | Island card width (desktop 1280) | `800px` (next to `202px` sidebar) | changed because | Home has no left sidebar and aligns to Syntax's `1100px` top bar and 5-card grid (`--sx-content-max: 1100px`), keeping all islands on one centered column. |
 | Island card width (phone 390) | `358px` (`16px` side padding) | met | Matches `358px` (`390px - 2 * 16px` gutters) identically. |
-| Island corner radius | `12px` | met | Every new dashboard island uses `border-radius: 12px`. F1's Welcome back tab keeps its `18px` radius from PR #99. |
+| Island corner radius | `12px` | met | Every dashboard island, including the refined Welcome back island, uses `border-radius: 12px`. |
 | Island border | `1px solid` translucent (20% opacity) | met | `1px solid color-mix(in srgb, var(--sx-ink-muted) 20%, transparent)` in light and dark themes. |
 | Island surface fill | Translucent 50% tinted surface over canvas | met | Light `color-mix(in srgb, var(--sx-tint-1) 65%, transparent)`; dark `color-mix(in srgb, var(--sx-tint-2) 55%, transparent)` over `#111215`. |
 | Island soft shadow | `0 1px 3px rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)` | met | Exact shadow values in light mode; tuned dark-canvas opacity in dark mode so depth reads calmly. |
@@ -126,7 +128,7 @@ Extension slots `home.after-lead` (right after the Continue island) and `home.en
 | 5.4 "Also in progress" shown only when another course is in progress, capped at 5 cards + "See all" | met | Unchanged; wrapped in an island card. |
 | 5.5 "Not started" or "Try next" (never both), capped at 5 cards + "See all" | met | Unchanged; wrapped in an island card. |
 | 5.6 / 5.7 No boxes, panels, or shadows; Home fits one screen; no stats on Home | changed because | F2 brief and owner message (2026-12-07 17:50, item 5) explicitly change Home into a scrollable dashboard of island cards with a stats island containing the big circle. |
-| 5.8 Hover, focus, pressed states (plus F1 hover underline on course names and progress bar on covers) | met | Single accent focus ring, calm hover tints, F1 underline on card title hover, F1 bottom progress plate on covers. |
+| 5.8 Hover, focus, pressed states (plus F1 hover underline on course names and progress bar on covers) | met | Single accent focus ring on `:focus-visible`, restored hover cover selection outline (`outline-color: var(--sx-border-strong)` from `0db8ff9` / `e7ef3f2` / `45ac388`) alongside F1's underline on card title hover, and F1 bottom progress plate on covers. |
 | 6 Phone layout (upright lead, sideways snap card rows, floating bottom bar clearance, no page-level sideways scroll) | met | All islands stack cleanly to `358px` with zero horizontal overflow; card rows keep sideways snap scrolling inside their islands. |
 | 7 Every state (all finished, empty library, loading with 8s timeout, load error, lead load error, lesson open error notice, offline states, long names, missing art) | met | Every Section 7 state and exact copy is preserved, plus empty, loading, and failed states for the stats island. |
 | 8 Keyboard order, Space/Enter activation, screen reader labels, reduced motion | met | Preserved; legend rows are keyboard-focusable buttons with descriptive accessible labels; all motion respects `prefers-reduced-motion: reduce`. |
