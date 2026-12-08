@@ -927,3 +927,9 @@ The owner reported heavy scrolling lag on Profile and Home and asked whether laz
 3. **Clerk stays loaded up front; CK2 (lazy Clerk) is dropped.** No Clerk code runs while switching to Profile; on a cold start Clerk's own scripts cost about 50 ms spread over several tasks. Lazy loading would add a signed-in state that is unknown for a moment and the lost-tap bug (B9) for a small gain. B9 is fixed on its own if it still happens.
 4. **Memory is not worth optimizing now.** All three tabs kept alive use about 10 MB of JavaScript heap; keeping them alive is what makes switching instant. Tabs pre-mount hidden while the browser is idle, inside a React transition (#133); the first switch to Profile went from about 470 ms to 175 ms at 4x slowdown.
 5. **Next cost is Sema's pixel drawing** (SP1: at least 3x cheaper, pixel-identical output, proven by golden hashes).
+
+## N42. The original's leftover documents leave `next` (2026-12-08)
+
+Finishes N39. N39 removed the original's code from `next` but left three things written for it: `ARCHITECTURE.md`, `COURSE_PLAN.md` (the old math course plan, which names a real teacher) and `.agents/skills/` (video pipeline and old course skills, whose pipeline N39 already removed). They described code that is no longer here, and `AGENTS.md` had to warn readers not to follow them. All three are removed from `next`; they stay at the tag `baseline-original` and on `main`. The `.gitignore` lines for the removed `manim-pipeline/` go with them.
+
+Rejected: keeping them with the warning, because a reader who skips `AGENTS.md` meets a wrong map of the code first.
