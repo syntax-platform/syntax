@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-08, late evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-08, night. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -34,11 +34,16 @@ What landed, in short:
 
 ## Running now
 
-Nothing. Merged late on 2026-12-08: #192 (the whole pixel Sema in the top bar profile button with a smooth outline) and #193 (Profile overhaul: a filled Sign in under the progress line, calm one-colour charts about 180 px tall that still grow in, an orbit that also follows the window's height for short desk windows, Learning activity using the Library's filter menu as a course dropdown, five text sizes, 16 layout fixes). Rulings in N46.
+All three stopped at 18:49 on the Claude five-hour limit (resets 19:50 Toronto); each resumes from its own worktree.
+- W3, milestone 6 in the private study: commit run 2's loose ends, settle one label's origin, then the third kind, "Type an answer on a keypad", with the workbench showing all three.
+- S9, milestone 9: measure every line of Sema's check, then fix what the owner reported at about 18:30: broken in-between eyes and mouths when expressions change, faces on all ten head shapes, and the tail setting that does not show.
+- O1: Sign in in the centre of the top bar (the Profile top tab holds data instead; this moves N46's placement), Home's days tile made good and interactive, and the Welcome loading without glitches.
+
+Merged late on 2026-12-08: #192 (the whole pixel Sema in the top bar profile button with a smooth outline) and #193 (Profile overhaul). Rulings in N46.
 
 ## Next
 
-1. The owner's verdict on the overhauled Profile, the profile button and small stretched Sema.
+1. Merge W3, S9 and O1 when they report; then the owner's verdict on Profile, the top bar and Sema.
 2. The rest of the lag after load: first-frame text layout (170 to 190 ms), Clerk's core script (up to 220 ms, one task), Sema's pixel drawing (about 23% of the main thread on Home).
 3. The owner's walk of `web-next` closes milestone 4.
 4. The reorganisation of the repositories once the owner has read R2.
