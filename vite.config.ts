@@ -75,12 +75,7 @@ export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   return {
     base,
-    plugins: [
-      react(),
-      rewritePublicCssUrls(base),
-      deferEntryStylesheet(),
-      generateOfflineServiceWorker(),
-    ],
+    plugins: [react(), rewritePublicCssUrls(base), deferEntryStylesheet(), generateOfflineServiceWorker()],
     server: {
       host: '0.0.0.0',
       port: 5189,
