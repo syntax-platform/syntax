@@ -12,7 +12,7 @@ import {
   type StateId,
 } from '../bloub'
 import { Spring, apply, clamp, deform } from './math'
-import { LitRenderer, type RigFrame } from './renderer'
+import { LitRenderer, type HeadEdge, type RigFrame } from './renderer'
 import './pixelSema.css'
 
 export type PixelSemaState =
@@ -64,6 +64,8 @@ export interface PixelSemaProps {
   onDragLaunch?: (info: PixelSemaDragLaunchInfo) => void
   animationPaused?: boolean
   decorative?: boolean
+  /** The head's outer edge: the pixel outline (default) or a smooth anti-aliased silhouette around the same pixel art. */
+  edge?: HeadEdge
 }
 
 const R = RAYON_BOULE // 100
@@ -159,6 +161,7 @@ export function PixelSema({
   onDragLaunch,
   animationPaused = false,
   decorative = false,
+  edge = 'pixel',
 }: PixelSemaProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const groundRef = useRef<HTMLCanvasElement | null>(null)
@@ -181,6 +184,7 @@ export function PixelSema({
   const tailPropRef = useRef(tail)
   const skinPropRef = useRef(skin)
   const variantRef = useRef<PixelSemaVariant>(variant)
+  const edgeRef = useRef<HeadEdge>(edge)
   const followRef = useRef(followCursor)
   const lookAtRef = useRef(lookAt)
   const speakLevelRef = useRef(speakLevel)
@@ -195,6 +199,7 @@ export function PixelSema({
   tailPropRef.current = tail
   skinPropRef.current = skin
   variantRef.current = variant
+  edgeRef.current = edge
   followRef.current = followCursor
   lookAtRef.current = lookAt
   speakLevelRef.current = speakLevel
@@ -627,6 +632,7 @@ export function PixelSema({
             },
             dark: isDarkRef.current,
             faceOnly: isFaceMode,
+            edge: edgeRef.current,
           },
           {
             ox: g.ox,

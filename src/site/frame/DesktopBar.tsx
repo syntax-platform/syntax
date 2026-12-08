@@ -37,7 +37,13 @@ export interface DesktopBarProps {
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
 
-/** Sema's face inside the round profile button, glancing around, paused when off screen or hidden. */
+export const PROFILE_BUTTON_SEMA_SIZE = 42
+
+/**
+ * The whole pixel Sema inside the round profile button, glancing around, paused when off screen or hidden.
+ * Size 42 puts the head 3 px inside the 40 px button on every side at 1x, 2x and 3x (an even size keeps it on
+ * whole pixels), and edge="smooth" gives the pixel art a clean anti-aliased silhouette instead of a stair-step one.
+ */
 function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
   const hostRef = useRef<HTMLSpanElement>(null)
   const pageVisible = usePageVisible()
@@ -49,7 +55,8 @@ function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
       <Sema
         variant="face"
         state="idle"
-        size={44}
+        size={PROFILE_BUTTON_SEMA_SIZE}
+        edge="smooth"
         interactive={false}
         followCursor={false}
         lookAt={lookAt}
