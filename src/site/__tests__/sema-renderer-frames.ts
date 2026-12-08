@@ -7,7 +7,7 @@ import {
   resolveShapeRadii,
   resolveTailProfile,
 } from '../sema/bloub'
-import { chooseArtPixelSize, type PixelSemaVariant } from '../sema/pixel/PixelSema'
+import type { PixelSemaVariant } from '../sema/pixel/PixelSema'
 import type { Extras, RigFrame, View } from '../sema/pixel/renderer'
 
 export const SEMA_RENDER_SIZES = [24, 32, 48, 64, 96, 128, 220, 840] as const
@@ -20,6 +20,13 @@ const STRETCH_PRESETS = [
   { headX: 20, headY: 12, angle: 0.54, stretch: 1.24, pokeX: 1.05, pokeY: 0.95 },
 ] as const
 
+function chooseArtPixelSize(heightPx: number): number {
+  if (heightPx >= 260) return 5
+  if (heightPx >= 190) return 4
+  if (heightPx >= 135) return 3
+  return 2
+}
+
 export function makeSemaFrames(size: number, variant: PixelSemaVariant): { rig: RigFrame; extras: Extras; view: View }[] {
   const isFace = variant === 'face'
   const stageHeight = isFace ? size : Math.round(size * 1.28)
@@ -28,7 +35,7 @@ export function makeSemaFrames(size: number, variant: PixelSemaVariant): { rig: 
     ox: isFace ? size / 2 : DEMI_VIEWBOX * scale,
     oy: isFace ? size / 2 : 130 * scale,
     scale,
-    px: chooseArtPixelSize(2 * RAYON_BOULE * scale),
+    px: chooseArtPixelSize(stageHeight),
     dpr: 2,
     left: 0.25,
     top: 0.75,
