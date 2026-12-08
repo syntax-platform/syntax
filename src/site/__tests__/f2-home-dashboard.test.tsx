@@ -301,9 +301,11 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
 
     // Verify stylesheet responsive rules explicitly stack the 2-column stats grid and resize the donut on phones
     const donutCss = await readSiteCss('../components/progressDonut.css')
+    const islandCss = await readSiteCss('../ui/island/island.css')
     const homeCss = await readSiteCss('../home/home.css')
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*859px\)[\s\S]*?\.sx-stats-grid\s*\{[\s\S]*?grid-template-columns:\s*1fr/)
-    expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*16px/)
+    expect(donutCss).not.toMatch(/\.sx-island\s*\{/)
+    expect(islandCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*18px/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*160px;[\s\S]*?height:\s*160px/)
     expect(homeCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-home-lead\s*\{[\s\S]*?flex-direction:\s*column/)
   })

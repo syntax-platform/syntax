@@ -11,6 +11,7 @@ import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../log'
 import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
+import { CountMark } from '../ui/countMark'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import {
   buildAddCatalogEntries,
@@ -255,13 +256,12 @@ export function AddPage({
       <header className="sx-set-title-row">
         <h1 className="sx-set-title">Add</h1>
         {countText && (
-          <span
-            className="sx-set-count sx-set-num"
+          <CountMark
             aria-live="polite"
             data-testid="add-count"
           >
             {countText}
-          </span>
+          </CountMark>
         )}
         <div className="sx-set-title-actions">
           <button

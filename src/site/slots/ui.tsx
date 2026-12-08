@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CourseCoverHue } from '../library/libraryModel'
+import { Island } from '../ui/island'
 import { useCurrentMod } from './Part'
 import '../components/courseCover.css'
 import './ui.css'
@@ -74,7 +75,7 @@ export function IslandCard({
   'data-testid': testId,
 }: IslandCardProps) {
   return (
-    <section
+    <Island
       className={`sx-mod-island-card${className ? ` ${className}` : ''}`}
       aria-label={title}
       data-testid={testId}
@@ -90,7 +91,7 @@ export function IslandCard({
         {action && <div className="sx-mod-island-action">{action}</div>}
       </div>
       {children && <div className="sx-mod-island-body">{children}</div>}
-    </section>
+    </Island>
   )
 }
 

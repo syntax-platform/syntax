@@ -15,6 +15,7 @@ import {
   DONUT_VIEWBOX_SIZE,
   buildDonutSegments,
 } from './donutGeometry'
+import { Island, IslandHeader } from '../ui/island'
 import './progressDonut.css'
 
 export type ProgressStatsState = 'ready' | 'empty' | 'loading' | 'error'
@@ -414,38 +415,35 @@ export function LearningStatsIsland({
   ] as const
 
   return (
-    <section
-      className="sx-island sx-stats-island"
+    <Island
+      className="sx-stats-island"
       aria-labelledby={headingId}
       data-testid={testId}
       data-stats-state={resolvedState}
     >
-      <div className="sx-island-header">
-        <div className="sx-island-header-titles">
-          <h2 id={headingId} className="sx-island-heading">
-            {heading}
-          </h2>
-          <p className="sx-island-sub" data-testid={`${testId}-subtitle`}>
-            {subtitle}
-          </p>
-        </div>
-
-        {onOpenProfile && (
-          <a
-            href="#/profile"
-            className="sx-home-see-all sx-pressable"
-            aria-label="Open Profile"
-            data-testid={`${testId}-profile-link`}
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              onOpenProfile()
-            }}
-          >
-            Profile
-          </a>
-        )}
-      </div>
+      <IslandHeader
+        title={heading}
+        titleId={headingId}
+        subtitle={subtitle}
+        subtitleTestId={`${testId}-subtitle`}
+        action={
+          onOpenProfile ? (
+            <a
+              href="#/profile"
+              className="sx-home-see-all sx-pressable"
+              aria-label="Open Profile"
+              data-testid={`${testId}-profile-link`}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onOpenProfile()
+              }}
+            >
+              Profile
+            </a>
+          ) : undefined
+        }
+      />
 
       <div className="sx-stats-grid" data-testid={`${testId}-grid`}>
         <div className="sx-stats-donut-col">
@@ -480,6 +478,6 @@ export function LearningStatsIsland({
           )}
         </div>
       </div>
-    </section>
+    </Island>
   )
 }

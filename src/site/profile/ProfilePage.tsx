@@ -23,6 +23,8 @@ import { ConfirmDialog } from '../settings/SettingsStates'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import '../settings/settings.css'
 import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
+import { CountMark } from '../ui/countMark'
+import { Island } from '../ui/island'
 import { computeStreakStats } from '../courses/streak'
 import { ProfileOrbit, formatBytes, measureLocalStorageBytes } from './ProfileOrbit'
 import './profile.css'
@@ -189,7 +191,7 @@ export function ProfilePage({
   return (
     <section className="sx-profile-page" aria-label="Profile" data-testid="page-profile">
       {/* Hero identity island */}
-      <header className="sx-island sx-profile-hero" data-testid="profile-hero">
+      <Island as="header" className="sx-profile-hero" data-testid="profile-hero">
         <ProfileOrbit planets={orbitPlanets}>
           {account?.avatarUrl ? (
             <img
@@ -278,7 +280,7 @@ export function ProfilePage({
             </button>
           )}
         </div>
-      </header>
+      </Island>
 
       <div className="sx-profile-overview">
       {/* 4-card summary row (rebuilt from origin/main ProfilePage) */}
@@ -287,7 +289,7 @@ export function ProfilePage({
         aria-label="Learning statistics"
         data-testid="profile-summary-stats"
       >
-        <div className="sx-island sx-profile-stat-card">
+        <Island as="div" className="sx-profile-stat-card">
           <span className="sx-profile-stat-label">
             <Flame size={14} strokeWidth={2} aria-hidden="true" />
             <span>Current streak</span>
@@ -298,9 +300,9 @@ export function ProfilePage({
           <span className="sx-profile-stat-sub">
             Best: {streaks.bestStreak} {streaks.bestStreak === 1 ? 'day' : 'days'}
           </span>
-        </div>
+        </Island>
 
-        <div className="sx-island sx-profile-stat-card">
+        <Island as="div" className="sx-profile-stat-card">
           <span className="sx-profile-stat-label">Days active</span>
           <strong className="sx-profile-stat-value" data-testid="profile-days-active">
             {stats.daysActive}
@@ -308,9 +310,9 @@ export function ProfilePage({
           <span className="sx-profile-stat-sub">
             {stats.lessonsFinished} {stats.lessonsFinished === 1 ? 'lesson' : 'lessons'} finished
           </span>
-        </div>
+        </Island>
 
-        <div className="sx-island sx-profile-stat-card">
+        <Island as="div" className="sx-profile-stat-card">
           <span className="sx-profile-stat-label">Library</span>
           <strong className="sx-profile-stat-value" data-testid="profile-installed-count">
             {totalInstalledCount}
@@ -321,9 +323,9 @@ export function ProfilePage({
               ? ` · ${toolRecords.length} ${toolRecords.length === 1 ? 'tool' : 'tools'}`
               : ''}
           </span>
-        </div>
+        </Island>
 
-        <div className="sx-island sx-profile-stat-card">
+        <Island as="div" className="sx-profile-stat-card">
           <span className="sx-profile-stat-label">Courses finished</span>
           <strong className="sx-profile-stat-value" data-testid="profile-finished-count">
             {stats.coursesFinished}
@@ -331,7 +333,7 @@ export function ProfilePage({
           <span className="sx-profile-stat-sub">
             {stats.coursesInProgress} in progress
           </span>
-        </div>
+        </Island>
       </section>
 
       {/* Big circle from Home (reused LearningStatsIsland + ProgressDonut) */}
@@ -343,23 +345,26 @@ export function ProfilePage({
       </div>
 
       {/* Activity heatmap and sessions chart (reused ActivityTimeline) */}
-      <div className="sx-island sx-profile-activity-island" data-testid="profile-activity-island">
+      <Island as="div" className="sx-profile-activity-island" data-testid="profile-activity-island">
         <ActivityTimeline
           courses={timelineCourses}
           todayKey={todayKey}
           fixtureRecords={timelineFixtureRecords}
         />
-      </div>
+      </Island>
 
       {/* Installed courses and tools */}
       {installedItems.length > 0 && (
-        <section
-          className="sx-island sx-profile-section"
+        <Island
+          className="sx-profile-section"
           aria-labelledby="profile-installed-heading"
           data-testid="profile-installed-section"
         >
           <div className="sx-profile-section-head">
-            <h2 id="profile-installed-heading">Your courses and tools</h2>
+            <div className="sx-island-heading-row">
+              <h2 id="profile-installed-heading">Your courses and tools</h2>
+              <CountMark>{totalInstalledCount}</CountMark>
+            </div>
             <a
               href="#/settings/extensions"
               className="sx-home-see-all sx-pressable"
@@ -415,12 +420,12 @@ export function ProfilePage({
               </a>
             ))}
           </div>
-        </section>
+        </Island>
       )}
 
       {/* Device storage & saved course data */}
-      <section
-        className="sx-island sx-profile-section"
+      <Island
+        className="sx-profile-section"
         aria-labelledby="profile-storage-heading"
         data-testid="profile-storage-section"
       >
@@ -526,11 +531,12 @@ export function ProfilePage({
             )
           })}
         </div>
-      </section>
+      </Island>
 
       {/* Danger zone: separate from uninstalling a course or extension */}
-      <section
-        className="sx-island sx-profile-section sx-profile-danger-zone"
+      <Island
+        as="section"
+        className="sx-profile-section sx-profile-danger-zone"
         aria-labelledby="profile-danger-heading"
         data-testid="profile-danger-zone"
       >
@@ -561,7 +567,7 @@ export function ProfilePage({
             </button>
           </div>
         </div>
-      </section>
+      </Island>
 
       <ConfirmDialog
         open={confirmDeleteAccountOpen}
