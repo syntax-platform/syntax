@@ -420,6 +420,7 @@ function SiteAppInner({
               isSignedIn={Boolean(account)}
               isOfflineOverride={isOfflineOverride}
               samplesOverride={samplesOverride}
+              showSema={prefs.showSema}
             />
           ) : (
             <HomePage
@@ -428,6 +429,7 @@ function SiteAppInner({
               onNavigate={navigate}
               fixture={resolvedHomeFixture}
               samplesOverride={samplesOverride}
+              showSema={prefs.showSema}
             />
           )}
         </Route>
@@ -440,6 +442,7 @@ function SiteAppInner({
             isOfflineOverride={isOfflineOverride}
             seenAgainFromSettings={seenAgainFromSettings}
             samplesOverride={samplesOverride}
+            showSema={prefs.showSema}
           />
         </Route>
 
@@ -504,6 +507,7 @@ function SiteAppInner({
                 lessonId={route.lessonId}
                 course={matchedCourse}
                 onNavigate={navigate}
+                showSema={prefs.showSema}
               />
             )
           }}

@@ -120,10 +120,10 @@ function detectDark(): boolean {
 }
 
 function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 240) return 4
-  if (heightPx >= 170) return 3
-  if (heightPx >= 110) return 2
-  return 1
+  if (heightPx >= 235) return 5
+  if (heightPx >= 175) return 4
+  if (heightPx >= 120) return 3
+  return 2
 }
 
 /**
@@ -136,7 +136,7 @@ export function PixelSema({
   expression = 'neutral',
   shape = 'classic',
   tail = 'original',
-  size = 56,
+  size = 80,
   skin = 'blueberry',
   interactive = false,
   followCursor = true,
@@ -262,9 +262,9 @@ export function PixelSema({
     pullX: 0,
     pullY: 0,
     tailMoved: 0,
-    flick: new Spring(0, 130, 6.5),
-    grabX: new Spring(0, 170, 9),
-    grabY: new Spring(0, 170, 9),
+    flick: new Spring(0, 130, 8.5),
+    grabX: new Spring(0, 170, 14),
+    grabY: new Spring(0, 170, 14),
     extraFace: null as string | null,
     extraFaceUntil: 0,
   })
@@ -291,6 +291,10 @@ export function PixelSema({
     return () => obs.disconnect()
   }, [])
 
+  const refreshBoundsRef = useRef<() => void>(() => {})
+  const detachWindowDragRef = useRef<() => void>(() => {})
+  const lastHandledEventRef = useRef<Event | null>(null)
+
   useEffect(() => {
     const el = hostRef.current
     if (!el) return
@@ -307,15 +311,24 @@ export function PixelSema({
         }
       }
     }
+    refreshBoundsRef.current = updateCache
     updateCache()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCache) : null
     ro?.observe(el)
     window.addEventListener('resize', updateCache, { passive: true })
+    window.addEventListener('scroll', updateCache, { passive: true, capture: true })
     return () => {
       ro?.disconnect()
       window.removeEventListener('resize', updateCache)
+      window.removeEventListener('scroll', updateCache, true)
     }
   }, [size, showTail])
+
+  useEffect(() => {
+    return () => {
+      detachWindowDragRef.current()
+    }
+  }, [])
 
   useEffect(() => {
     if (!followCursor) return
@@ -383,7 +396,11 @@ export function PixelSema({
       let activeState = statePropRef.current
       let activeExpr = exprPropRef.current
       const livePullMag = Math.hypot(p.targetDx, p.targetDy)
-      if (p.dragging && livePullMag > 10) {
+      const tailPullMag = Math.hypot(p.pullX, p.pullY)
+      if (p.tailGrabbing && tailPullMag > 8) {
+        activeState = 'idle'
+        activeExpr = 'surprised'
+      } else if (p.dragging && livePullMag > 10) {
         p.dragHoldSec += dt
         if (livePullMag > p.peakPullMag) p.peakPullMag = livePullMag
         activeState = 'idle'
@@ -430,7 +447,11 @@ export function PixelSema({
         let lookPitch = 0
         let lookMix = 0
 
-        if (p.dragging) {
+        if (p.tailGrabbing) {
+          lookYaw = clamp((p.pullX / 32) * 24, -26, 26)
+          lookPitch = clamp(-16 - (p.pullY / 32) * 10, -28, 12)
+          lookMix = 0.9
+        } else if (p.dragging) {
           lookYaw = clamp((p.dx / 44) * 32, -34, 34)
           lookPitch = clamp((-p.dy / 44) * 26, -28, 28)
           lookMix = 0.95
@@ -494,7 +515,11 @@ export function PixelSema({
       const semi = f.semicolon
       const choreo = semi.choreo
       const followLagX = pose3d.offX * R + choreo.extraOffX - headX * 0.14
-      const followLagY = pose3d.offY * R + choreo.extraOffY - headY * 0.14
+      const followLagY =
+        pose3d.offY * R +
+        choreo.extraOffY -
+        Math.min(0, headY) * 0.14 +
+        (headY > 0 ? headY * 0.28 + stretchAmt * 65 : 0)
       p.tailVx += ((followLagX - p.tailX) * 190 - p.tailVx * 15) * dt
       p.tailVy += ((followLagY - p.tailY) * 190 - p.tailVy * 15) * dt
       p.tailX += p.tailVx * dt
@@ -591,30 +616,42 @@ export function PixelSema({
     }
   }, [animationPaused])
 
-  const isOverTail = (clientX: number, clientY: number): boolean => {
+  const isOverTail = (clientX: number, clientY: number, pointerType: string): boolean => {
     const renderer = rendererRef.current
     const r = physRef.current.latestFrame
     const el = hostRef.current
-    if (!renderer || !r || !el || r.tail.alpha < 0.5) return false
+    if (!renderer || !r || !el || r.tail.alpha < 0.5 || renderer.balls.length === 0) return false
     const rect = el.getBoundingClientRect()
     const g = geomRef.current
     const x = clientX - rect.left
     const y = clientY - rect.top
     const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
-    return renderer.balls.some(b => {
+    const slop = pointerType === 'touch' ? 10 : 6
+
+    const hx = g.ox + r.headX * g.scale
+    const hy = g.oy + r.headY * g.scale
+    const headRadiusPx = R * g.scale
+    const distHead = Math.hypot(x - hx, y - hy)
+    if (distHead < headRadiusPx * 0.85 && y <= hy + headRadiusPx * 0.72) {
+      return false
+    }
+
+    let minTailEdge = Infinity
+    for (const b of renderer.balls) {
       const pt = apply(M, b.x, b.y)
-      return (
-        Math.hypot(x - g.ox - (r.headX + pt.x) * g.scale, y - g.oy - (r.headY + pt.y) * g.scale) <
-        b.r * g.scale + 5
-      )
-    })
+      const d =
+        Math.hypot(x - g.ox - (r.headX + pt.x) * g.scale, y - g.oy - (r.headY + pt.y) * g.scale) -
+        b.r * g.scale
+      if (d < minTailEdge) minTailEdge = d
+    }
+    return minTailEdge < slop
   }
 
   const triggerPoke = () => {
     const p = physRef.current
     p.pokeScaleY = 0.78
     p.pokeVy = 5.6
-    p.flick.v += 260
+    p.flick.v += 160
     const reaction = POKE_REACTIONS[p.pokeIndex % POKE_REACTIONS.length]!
     p.pokeIndex += 1
     p.overrideReaction = reaction
@@ -622,66 +659,46 @@ export function PixelSema({
     onPokeRef.current?.()
   }
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!interactive) return
-    e.stopPropagation()
+  const applyDragMove = (
+    pointerId: number,
+    pointerType: string,
+    buttons: number,
+    clientX: number,
+    clientY: number,
+  ) => {
     const p = physRef.current
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId)
-    } catch {
-      // ignore synthetic events
-    }
-
-    p.pointerId = e.pointerId
-    p.startClientX = e.clientX
-    p.startClientY = e.clientY
-    p.lastClientX = e.clientX
-    p.lastClientY = e.clientY
-    p.lastMoveTs = performance.now()
-    p.velX = 0
-    p.velY = 0
-    p.maxDistPx = 0
-
-    if (isOverTail(e.clientX, e.clientY)) {
-      p.tailGrabbing = true
-      p.tailMoved = 0
-      p.pullX = 0
-      p.pullY = 0
+    if (p.pointerId !== pointerId) return
+    if (pointerType === 'mouse' && buttons === 0) {
+      finishActiveDrag(pointerId, clientX, clientY, true)
       return
     }
 
-    p.dragging = true
-    p.dragHoldSec = 0
-    p.peakPullMag = 0
-  }
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const p = physRef.current
-    if (p.pointerId !== e.pointerId) return
-
     if (p.tailGrabbing) {
       const g = geomRef.current
-      const dx = (e.clientX - p.startClientX) / g.scale
-      const dy = (e.clientY - p.startClientY) / g.scale
+      const dx = (clientX - p.startClientX) / g.scale
+      const dy = (clientY - p.startClientY) / g.scale
       const l = Math.hypot(dx, dy)
       p.tailMoved = Math.max(p.tailMoved, l)
-      const k = l ? (78 * Math.tanh(l / 100)) / l : 0
-      p.pullX = dx * k
-      p.pullY = dy * k
+      p.lastClientX = clientX
+      p.lastClientY = clientY
+      p.pullX = 32 * Math.tanh(dx / 58)
+      p.pullY = dy >= 0 ? 30 * Math.tanh(dy / 58) : -12 * Math.tanh(-dy / 45)
+      p.targetDx = p.pullX * 0.22
+      p.targetDy = Math.max(0, p.pullY * 0.18)
       return
     }
 
     if (!p.dragging) return
     const now = performance.now()
     const dtMove = Math.max(8, now - p.lastMoveTs) * 0.001
-    p.velX = (e.clientX - p.lastClientX) / dtMove
-    p.velY = (e.clientY - p.lastClientY) / dtMove
-    p.lastClientX = e.clientX
-    p.lastClientY = e.clientY
+    p.velX = (clientX - p.lastClientX) / dtMove
+    p.velY = (clientY - p.lastClientY) / dtMove
+    p.lastClientX = clientX
+    p.lastClientY = clientY
     p.lastMoveTs = now
 
-    const dxPx = e.clientX - p.startClientX
-    const dyPx = e.clientY - p.startClientY
+    const dxPx = clientX - p.startClientX
+    const dyPx = clientY - p.startClientY
     const dist = Math.hypot(dxPx, dyPx)
     if (dist > p.maxDistPx) p.maxDistPx = dist
 
@@ -701,11 +718,18 @@ export function PixelSema({
     }
   }
 
-  const finishDragOrPoke = (e: React.PointerEvent<HTMLDivElement>) => {
+  const finishActiveDrag = (
+    pointerId: number,
+    clientX: number,
+    clientY: number,
+    cancelled: boolean,
+  ) => {
     const p = physRef.current
-    if (p.pointerId !== e.pointerId) return
+    if (p.pointerId === -1 || (pointerId !== -1 && p.pointerId !== pointerId)) return
+    const activeId = p.pointerId
+    detachWindowDragRef.current()
     try {
-      e.currentTarget.releasePointerCapture(e.pointerId)
+      hostRef.current?.releasePointerCapture(activeId)
     } catch {
       // ignore
     }
@@ -714,12 +738,17 @@ export function PixelSema({
 
     if (p.tailGrabbing) {
       const strong = p.tailMoved > 10
+      const releasedPullX = p.pullX
       p.tailGrabbing = false
-      p.flick.v += strong ? -p.pullX * 9 : 420
+      p.targetDx = 0
+      p.targetDy = 0
       p.pullX = 0
       p.pullY = 0
-      p.extraFace = 'giggle'
-      p.extraFaceUntil = p.clock + (strong ? 1.5 : 1.1)
+      if (!cancelled) {
+        p.flick.v += strong ? clamp(-releasedPullX * 2.2, -110, 110) : 160
+        p.extraFace = 'giggle'
+        p.extraFaceUntil = p.clock + (strong ? 1.4 : 1.0)
+      }
       return
     }
 
@@ -728,13 +757,15 @@ export function PixelSema({
     p.targetDx = 0
     p.targetDy = 0
 
+    if (cancelled) return
+
     const thresh = dragLaunchThreshRef.current
-    const dxPx = e.clientX - p.startClientX
-    const dyPx = e.clientY - p.startClientY
+    const dxPx = clientX - p.startClientX
+    const dyPx = clientY - p.startClientY
     if (thresh && p.maxDistPx >= thresh && onDragLaunchRef.current) {
       onDragLaunchRef.current({
-        clientX: e.clientX,
-        clientY: e.clientY,
+        clientX,
+        clientY,
         vx: p.velX || dxPx * 3,
         vy: p.velY || dyPx * 3,
       })
@@ -761,6 +792,108 @@ export function PixelSema({
     }
   }
 
+  const attachWindowDrag = () => {
+    detachWindowDragRef.current()
+    const onWinMove = (ev: PointerEvent) => {
+      if (lastHandledEventRef.current === ev) return
+      lastHandledEventRef.current = ev
+      applyDragMove(ev.pointerId, ev.pointerType, ev.buttons, ev.clientX, ev.clientY)
+    }
+    const onWinUp = (ev: PointerEvent) => {
+      if (lastHandledEventRef.current === ev) return
+      lastHandledEventRef.current = ev
+      finishActiveDrag(ev.pointerId, ev.clientX, ev.clientY, false)
+    }
+    const onWinCancel = (ev: PointerEvent) => {
+      if (lastHandledEventRef.current === ev) return
+      lastHandledEventRef.current = ev
+      finishActiveDrag(ev.pointerId, ev.clientX, ev.clientY, true)
+    }
+    const onWinBlur = () => {
+      const p = physRef.current
+      finishActiveDrag(-1, p.lastClientX, p.lastClientY, true)
+    }
+    window.addEventListener('pointermove', onWinMove)
+    window.addEventListener('pointerup', onWinUp)
+    window.addEventListener('pointercancel', onWinCancel)
+    window.addEventListener('blur', onWinBlur)
+    detachWindowDragRef.current = () => {
+      window.removeEventListener('pointermove', onWinMove)
+      window.removeEventListener('pointerup', onWinUp)
+      window.removeEventListener('pointercancel', onWinCancel)
+      window.removeEventListener('blur', onWinBlur)
+      detachWindowDragRef.current = () => {}
+    }
+  }
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!interactive) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const p = physRef.current
+    if (p.pointerId !== -1) return
+
+    e.stopPropagation()
+    e.preventDefault()
+    refreshBoundsRef.current()
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // ignore synthetic events
+    }
+
+    p.pointerId = e.pointerId
+    p.startClientX = e.clientX
+    p.startClientY = e.clientY
+    p.lastClientX = e.clientX
+    p.lastClientY = e.clientY
+    p.lastMoveTs = performance.now()
+    p.velX = 0
+    p.velY = 0
+    p.maxDistPx = 0
+
+    attachWindowDrag()
+
+    if (isOverTail(e.clientX, e.clientY, e.pointerType)) {
+      p.tailGrabbing = true
+      p.dragging = false
+      p.tailMoved = 0
+      p.pullX = 0
+      p.pullY = 0
+      return
+    }
+
+    p.dragging = true
+    p.tailGrabbing = false
+    p.dragHoldSec = 0
+    p.peakPullMag = 0
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (lastHandledEventRef.current === e.nativeEvent) return
+    lastHandledEventRef.current = e.nativeEvent
+    applyDragMove(e.pointerId, e.pointerType, e.buttons, e.clientX, e.clientY)
+  }
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (lastHandledEventRef.current === e.nativeEvent) return
+    lastHandledEventRef.current = e.nativeEvent
+    finishActiveDrag(e.pointerId, e.clientX, e.clientY, false)
+  }
+
+  const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (lastHandledEventRef.current === e.nativeEvent) return
+    lastHandledEventRef.current = e.nativeEvent
+    finishActiveDrag(e.pointerId, e.clientX, e.clientY, true)
+  }
+
+  const handleLostPointerCapture = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = physRef.current
+    if (p.pointerId === e.pointerId && (p.dragging || p.tailGrabbing)) {
+      finishActiveDrag(e.pointerId, p.lastClientX, p.lastClientY, true)
+    }
+  }
+
   return (
     <div
       ref={hostRef}
@@ -779,8 +912,9 @@ export function PixelSema({
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={finishDragOrPoke}
-      onPointerCancel={finishDragOrPoke}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onLostPointerCapture={handleLostPointerCapture}
     >
       <canvas ref={groundRef} className="sx-pixel-sema-layer" aria-hidden="true" />
       <canvas ref={hookRef} className="sx-pixel-sema-layer" aria-hidden="true" />

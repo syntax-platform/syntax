@@ -38,6 +38,11 @@ const SOUND_CHOICES: readonly CapsuleChoice<SoundChoice>[] = [
   { value: 'off', label: 'Off' },
 ]
 
+const SHOW_SEMA_CHOICES: readonly CapsuleChoice<SoundChoice>[] = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+
 const LOGO_TARGET_CHOICES: readonly CapsuleChoice<LogoClickTarget>[] = [
   { value: 'home', label: 'Home' },
   { value: 'library', label: 'Library' },
@@ -111,6 +116,15 @@ export function SettingsPage({
     onPatchPrefs(patch)
     announceSaved('Saved')
     logInfo('settings', 'settings.sema_changed', 'Updated Sema appearance.', patch)
+  }
+
+  const handleShowSema = (next: SoundChoice) => {
+    const enabled = next === 'on'
+    onPatchPrefs({ showSema: enabled })
+    announceSaved('Saved')
+    logInfo('settings', 'settings.sema_visibility_changed', `Sema turned ${next}.`, {
+      showSema: enabled,
+    })
   }
 
   const handleLogoTarget = (next: LogoClickTarget) => {
@@ -195,50 +209,70 @@ export function SettingsPage({
           Sema
         </h2>
 
-        <div className="sx-set-sema-layout">
-          <SettingsSema
-            shape={prefs.semaShape}
-            tail={prefs.semaTail}
-            expression={prefs.semaExpression}
-          />
-
-          <div className="sx-set-sema-controls">
-            <div className="sx-set-sema-row">
-              <div className="sx-set-row-label">Shape</div>
-              <CapsuleControl
-                choices={shapeChoices}
-                value={prefs.semaShape}
-                onChange={next => handleSemaPatch({ semaShape: next })}
-                ariaLabel="Sema shape"
-                size="small"
-                testId="settings-sema-shape"
-              />
+        <div className="sx-set-list">
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Show Sema</div>
+              <p className="sx-set-row-help">Shows Sema on Home, Welcome, and course pages</p>
             </div>
-
-            <div className="sx-set-sema-row">
-              <div className="sx-set-row-label">Tail</div>
+            <div className="sx-set-row-control">
               <CapsuleControl
-                choices={tailChoices}
-                value={prefs.semaTail}
-                onChange={next => handleSemaPatch({ semaTail: next })}
-                ariaLabel="Sema tail"
-                size="small"
-                testId="settings-sema-tail"
-              />
-            </div>
-
-            <div className="sx-set-sema-row">
-              <div className="sx-set-row-label">Expression</div>
-              <CapsuleControl
-                choices={expressionChoices}
-                value={prefs.semaExpression}
-                onChange={next => handleSemaPatch({ semaExpression: next })}
-                ariaLabel="Sema expression"
-                size="small"
-                testId="settings-sema-expression"
+                choices={SHOW_SEMA_CHOICES}
+                value={prefs.showSema ? 'on' : 'off'}
+                onChange={handleShowSema}
+                ariaLabel="Show Sema"
+                testId="settings-show-sema"
               />
             </div>
           </div>
+
+          {prefs.showSema && (
+            <div className="sx-set-sema-layout">
+              <SettingsSema
+                shape={prefs.semaShape}
+                tail={prefs.semaTail}
+                expression={prefs.semaExpression}
+              />
+
+              <div className="sx-set-sema-controls">
+                <div className="sx-set-sema-row">
+                  <div className="sx-set-row-label">Shape</div>
+                  <CapsuleControl
+                    choices={shapeChoices}
+                    value={prefs.semaShape}
+                    onChange={next => handleSemaPatch({ semaShape: next })}
+                    ariaLabel="Sema shape"
+                    size="small"
+                    testId="settings-sema-shape"
+                  />
+                </div>
+
+                <div className="sx-set-sema-row">
+                  <div className="sx-set-row-label">Tail</div>
+                  <CapsuleControl
+                    choices={tailChoices}
+                    value={prefs.semaTail}
+                    onChange={next => handleSemaPatch({ semaTail: next })}
+                    ariaLabel="Sema tail"
+                    size="small"
+                    testId="settings-sema-tail"
+                  />
+                </div>
+
+                <div className="sx-set-sema-row">
+                  <div className="sx-set-row-label">Expression</div>
+                  <CapsuleControl
+                    choices={expressionChoices}
+                    value={prefs.semaExpression}
+                    onChange={next => handleSemaPatch({ semaExpression: next })}
+                    ariaLabel="Sema expression"
+                    size="small"
+                    testId="settings-sema-expression"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

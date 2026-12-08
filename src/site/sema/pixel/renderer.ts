@@ -1,7 +1,7 @@
 import type { BotFrame } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
 import { FaceRig } from './face'
-import { Spring, apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
+import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
 import { SKINS, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 
@@ -54,7 +54,7 @@ export class LitRenderer {
   private ground: Layer
   private hook: Layer
   private head: Layer
-  private lean = new Spring(0, 120, 11)
+  private headBounds = { minX: -100, maxX: 100, bottomY: 100 }
 
   constructor(ground: HTMLCanvasElement, hook: HTMLCanvasElement, head: HTMLCanvasElement) {
     this.ground = new Layer(ground)
@@ -75,7 +75,7 @@ export class LitRenderer {
     this.tail.push({ ...r.tail })
     this.drawTail(r, e, v, skin, M, inv, unit)
     this.drawHead(r, e, v, skin, M, inv, unit)
-    this.drawGround(r, v, e.dark)
+    this.drawGround(r, v, M, e.dark)
   }
 
   private toScreen(r: RigFrame, M: Deform, v: View, x: number, y: number) {
@@ -86,7 +86,25 @@ export class LitRenderer {
   private drawTail(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
     this.balls = this.tail.balls(e.flick, e.grab)
     const root = this.balls[0]!
-    const W = 96, H = 92, ax = 48, ay = 34
+    const scaleX = Math.hypot(M.a, M.c)
+    const scaleY = Math.hypot(M.b, M.d)
+    let minAx = -6, maxAx = 6, minAy = -6, maxAy = 6
+    for (const b of this.balls) {
+      const p = apply(M, b.x - root.x, b.y - root.y)
+      const rx = b.r * scaleX / unit
+      const ry = b.r * scaleY / unit
+      const px = p.x / unit
+      const py = p.y / unit
+      if (px - rx < minAx) minAx = px - rx
+      if (px + rx > maxAx) maxAx = px + rx
+      if (py - ry < minAy) minAy = py - ry
+      if (py + ry > maxAy) maxAy = py + ry
+    }
+    const pad = 4
+    const ax = Math.max(8, Math.ceil(-minAx) + pad)
+    const ay = Math.max(8, Math.ceil(-minAy) + pad)
+    const W = Math.max(16, ax + Math.ceil(maxAx) + pad)
+    const H = Math.max(16, ay + Math.ceil(maxAy) + pad)
     const tones = new Int16Array(W * H).fill(-1)
     const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
     if (r.tail.alpha > .02) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -111,11 +129,28 @@ export class LitRenderer {
 
   private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number) {
     const f = r.f
-    const W = 132, H = 124, ax = 66, ay = 62
+    const halfSpan = Math.max(18, Math.min(66, Math.ceil(175 / unit)))
+    const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
     const art = new Art(W, H)
     const pts = anchors(f.bodyPath)
     let cx = 0, cy = 0
     for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
+    if (pts.length > 0) {
+      let minX = Infinity, maxX = -Infinity, bottomY = -Infinity
+      for (const p of pts) {
+        const dp = apply(M, p.x, p.y)
+        const bx = r.headX + dp.x
+        const by = r.headY + dp.y
+        if (bx < minX) minX = bx
+        if (bx > maxX) maxX = bx
+        if (by > bottomY) bottomY = by
+      }
+      this.headBounds = { minX, maxX, bottomY }
+    } else {
+      const rx = 100 * Math.hypot(M.a, M.c)
+      const ry = 100 * Math.hypot(M.b, M.d)
+      this.headBounds = { minX: r.headX - rx, maxX: r.headX + rx, bottomY: r.headY + ry }
+    }
     const local = (x: number, y: number) => {
       const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
       return { x: cx + inv.a * dx + inv.c * dy, y: cy + inv.b * dx + inv.d * dy }
@@ -347,17 +382,67 @@ export class LitRenderer {
     }
   }
 
-  private drawGround(r: RigFrame, v: View, dark: boolean) {
-    const art = new Art(72, 11)
-    const low = Math.max(...this.balls.map(b => b.y + b.r))
-    const lift = clamp((272 - low - r.headY) / 120)
+  private drawGround(r: RigFrame, v: View, M: Deform, dark: boolean) {
     const unit = v.px / v.scale
-    const rx = (78 - lift * 30) * clamp(r.tail.alpha + .3 * r.f.bodyAlpha) / unit, ry = Math.max(1, (11 - lift * 4) / unit)
-    for (let y = 0; y < 11; y++) for (let x = 0; x < 72; x++) {
-      const q = ((x + .5 - 36) / Math.max(1, rx)) ** 2 + ((y + .5 - 5.5) / ry) ** 2
-      if (q < 1) art.set(x, y, dark ? (q < .42 ? '#161a2a' : '#1e2335') : (q < .42 ? '#c6bfd8' : '#dad4e4'))
+    const scaleX = Math.hypot(M.a, M.c)
+    const scaleY = Math.hypot(M.b, M.d)
+    const hasTail = r.tail.alpha > .05 && this.balls.length > 0
+    const hb = this.headBounds
+    const headCx = (hb.minX + hb.maxX) * .5
+    const headHalfW = Math.max(20, (hb.maxX - hb.minX) * .5)
+
+    let tailMinX = Infinity, tailMaxX = -Infinity, tailBottomY = -Infinity
+    if (hasTail) {
+      for (const b of this.balls) {
+        const p = apply(M, b.x, b.y)
+        const bx = r.headX + p.x
+        const by = r.headY + p.y
+        const brx = b.r * scaleX
+        const bry = b.r * scaleY
+        if (bx - brx < tailMinX) tailMinX = bx - brx
+        if (bx + brx > tailMaxX) tailMaxX = bx + brx
+        if (by + bry > tailBottomY) tailBottomY = by + bry
+      }
     }
-    this.lean.step(r.headX, r.dt)
-    this.ground.show(art, 36, 5.5, v.ox + (this.lean.x + 8) * v.scale, v.oy + 290 * v.scale, v)
+
+    const tailCx = hasTail ? (tailMinX + tailMaxX) * .5 : headCx
+    const shadowX = hasTail ? headCx * .45 + tailCx * .55 : headCx
+
+    const combinedSpan = hasTail
+      ? Math.max(hb.maxX, tailMaxX) - Math.min(hb.minX, tailMinX)
+      : hb.maxX - hb.minX
+    const footprintHalfW = Math.max(headHalfW * .76, combinedSpan * .4)
+    const vis = clamp(r.tail.alpha + .35 * r.f.bodyAlpha)
+
+    const lowY = hasTail ? Math.max(hb.bottomY, tailBottomY) : hb.bottomY
+    const restGroundY = hasTail ? 276 : 112
+    const ryEstimate = Math.max(1.55, 15.5 * vis / unit)
+    const contactGap = Math.max(13, (Math.floor(ryEstimate) + 1.0) * unit)
+    const baseShadowY = lowY + contactGap
+    let shadowY = baseShadowY
+    let lift = 0
+    if (baseShadowY < restGroundY) {
+      const gapAbove = restGroundY - baseShadowY
+      lift = clamp(gapAbove / 110)
+      shadowY = baseShadowY + Math.min(gapAbove * .2, 12)
+    }
+
+    const rx = Math.max(3, footprintHalfW * (1 - lift * .24) * vis / unit)
+    const ry = Math.max(1.55, (15.5 - lift * 3.5) * vis / unit)
+
+    // Odd height puts the middle row on dy = 0 so the rows above and below taper into a rounded pixel ellipse.
+    const halfW = Math.max(6, Math.ceil(rx) + 2)
+    const halfH = Math.max(2, Math.ceil(ry) + 1)
+    const W = halfW * 2
+    const H = halfH * 2 + 1
+    const cy = halfH + .5
+    const art = new Art(W, H)
+    const innerColor = dark ? '#00000094' : '#18182636'
+    const outerColor = dark ? '#0000004a' : '#1818261a'
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const q = ((x + .5 - halfW) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2
+      if (q < 1) art.set(x, y, q < .45 ? innerColor : outerColor)
+    }
+    this.ground.show(art, halfW, cy, v.ox + shadowX * v.scale, v.oy + shadowY * v.scale, v)
   }
 }

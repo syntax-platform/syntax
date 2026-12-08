@@ -1,12 +1,15 @@
-type RGB = [number, number, number]
-const table = new Map<string, RGB>()
-function rgb(hex: string): RGB {
+type RGBA = [number, number, number, number]
+const table = new Map<string, RGBA>()
+function rgba(hex: string): RGBA {
   let c = table.get(hex)
-  if (!c) table.set(hex, c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)])
+  if (!c) {
+    const a = hex.length >= 9 ? parseInt(hex.slice(7, 9), 16) : 255
+    table.set(hex, c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), a])
+  }
   return c
 }
 
-/** A small sprite. A cell holds one solid color or nothing, so there is never a blended pixel. */
+/** A small sprite. A cell holds one solid color (or translucent shadow cell) or nothing, so there is never blur. */
 export class Art {
   cells: (string | null)[]
   readonly w: number
@@ -20,8 +23,8 @@ export class Art {
     const image = ctx.createImageData(this.w, this.h)
     this.cells.forEach((color, i) => {
       if (!color) return
-      const c = rgb(color), o = i * 4
-      image.data[o] = c[0]; image.data[o + 1] = c[1]; image.data[o + 2] = c[2]; image.data[o + 3] = 255
+      const c = rgba(color), o = i * 4
+      image.data[o] = c[0]; image.data[o + 1] = c[1]; image.data[o + 2] = c[2]; image.data[o + 3] = c[3]
     })
     ctx.putImageData(image, 0, 0)
   }
