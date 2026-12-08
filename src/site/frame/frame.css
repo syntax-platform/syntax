@@ -109,7 +109,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sx-space-4);
+  gap: var(--sx-space-6);
 }
 
 .sx-desk-bar-left {
@@ -480,6 +480,10 @@
     height: 44px;
   }
 
+  .sx-phone-search-slot .sx-search-input {
+    font-size: max(16px, 1rem);
+  }
+
   .sx-phone-top-action {
     display: inline-flex;
     align-items: center;
@@ -515,6 +519,10 @@
 
   .sx-phone-settings-subbar {
     padding: 0 var(--sx-gutter) var(--sx-space-3);
+  }
+
+  .sx-phone-header-shell[data-is-add='true'] .sx-phone-settings-subbar {
+    padding-top: 18px;
   }
 
   .sx-phone-bottom-dock {

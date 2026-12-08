@@ -778,6 +778,10 @@
     height: 44px;
   }
 
+  .sx-import-input {
+    font-size: max(16px, 1rem);
+  }
+
   .sx-set-dialog-backdrop {
     align-items: flex-end;
     padding: 0;

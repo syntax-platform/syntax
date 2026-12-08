@@ -164,6 +164,14 @@
   :root {
     --sx-gutter: 16px;
   }
+
+  /* At least 16px on phone inputs stops iOS Safari auto-zooming on focus
+     while keeping pinch-zoom available for accessibility. */
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
 }
 
 /* Base element resets */
@@ -180,6 +188,18 @@ body {
 button,
 input {
   font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+[role='button'],
+[role='tab'],
+[role='switch'],
+[role='option'] {
+  touch-action: manipulation;
 }
 
 button,
