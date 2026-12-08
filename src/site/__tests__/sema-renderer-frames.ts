@@ -7,7 +7,7 @@ import {
   resolveShapeRadii,
   resolveTailProfile,
 } from '../sema/bloub'
-import type { PixelSemaVariant } from '../sema/pixel/PixelSema'
+import { chooseArtPixelSize, type PixelSemaVariant } from '../sema/pixel/PixelSema'
 import type { Extras, RigFrame, View } from '../sema/pixel/renderer'
 
 export const SEMA_RENDER_SIZES = [24, 32, 48, 64, 96, 128, 220, 840] as const
@@ -19,13 +19,6 @@ const STRETCH_PRESETS = [
   { headX: -18, headY: -14, angle: -2.4, stretch: 1.18, pokeX: 0.96, pokeY: 1.04 },
   { headX: 20, headY: 12, angle: 0.54, stretch: 1.24, pokeX: 1.05, pokeY: 0.95 },
 ] as const
-
-function chooseArtPixelSize(heightPx: number): number {
-  if (heightPx >= 260) return 5
-  if (heightPx >= 190) return 4
-  if (heightPx >= 135) return 3
-  return 2
-}
 
 export function makeSemaFrames(size: number, variant: PixelSemaVariant): { rig: RigFrame; extras: Extras; view: View }[] {
   const isFace = variant === 'face'
