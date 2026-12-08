@@ -16,6 +16,7 @@ import type { SiteSearchContext } from '../components/SearchField'
 import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
 import { ModStatusBar } from '../slots/Part'
 import { DesktopBar } from './DesktopBar'
+import type { SiteMenuModel } from './SiteMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { getSlideDirection, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import '../components/capsule/capsule.css'
@@ -120,6 +121,7 @@ export interface SiteFrameProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   notice?: SiteNoticeData | null
+  menu?: SiteMenuModel
   onDismissNotice?: () => void
   children: ReactNode
 }
@@ -154,6 +156,7 @@ export function SiteFrame({
   onLibrarySearchKey,
   searchContext,
   notice = null,
+  menu,
   onDismissNotice,
   children,
 }: SiteFrameProps) {
@@ -298,6 +301,7 @@ export function SiteFrame({
         globalSearchSignal={globalSearchSignal}
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
+        menu={menu}
       />
 
       <PhoneTopBar
@@ -314,6 +318,7 @@ export function SiteFrame({
         globalSearchSignal={globalSearchSignal}
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
+        menu={menu}
       />
 
       {isOffline && (

@@ -8,6 +8,7 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
+import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -23,6 +24,7 @@ export interface DesktopBarProps {
   globalSearchSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
+  menu?: SiteMenuModel
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
@@ -241,6 +243,7 @@ export function DesktopBar({
   globalSearchSignal,
   onLibrarySearchKey,
   searchContext,
+  menu,
 }: DesktopBarProps) {
   const isSettingsArea = route.area === 'settings'
   const isProfile = route.cleanPath === '/profile'
@@ -313,6 +316,10 @@ export function DesktopBar({
           />
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+
+          {menu && (
+            <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />
+          )}
 
           <a
             href="#/profile"
