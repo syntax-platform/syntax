@@ -16,6 +16,8 @@ import { ProgressDonut } from '../components/ProgressDonut'
 import {
   computeLearningStats,
   deleteCourseProgress,
+  finishedLessonCount,
+  finishedLessonRecords,
   getDefaultSampleActivityRecords,
   readAllCourseProgress,
   readLocalLessonActivityRecords,
@@ -55,7 +57,7 @@ import {
 } from './ProfileOrbit'
 import {
   holeHalfWidth,
-  avatarSizeForRings,
+  ringRatioForAvatar,
   orbitLayout,
   profileRingsSize,
 } from './orbitGeometry'
@@ -128,15 +130,19 @@ export function ProfilePage({
 
   const todayKey = useMemo(() => toLocalDayKey(), [])
 
-  const { activityRecords, timelineFixtureRecords } = useMemo(() => {
+  // Every number on Profile is built from these records: one per finished
+  // lesson of an enabled course, dated from the activity log (see
+  // finishedLessonRecords), so the progress donut, the summary, the timeline
+  // and the charts always count the same lessons.
+  const activityRecords = useMemo(() => {
     void progressRev
     const local = readLocalLessonActivityRecords()
-    if (samplesEnabled && local.length === 0) {
-      const sampleRecords = getDefaultSampleActivityRecords({ samples: true, todayKey })
-      return { activityRecords: sampleRecords, timelineFixtureRecords: sampleRecords }
-    }
-    return { activityRecords: local, timelineFixtureRecords: undefined }
-  }, [samplesEnabled, todayKey, progressRev])
+    const log =
+      samplesEnabled && local.length === 0
+        ? getDefaultSampleActivityRecords({ samples: true, todayKey })
+        : local
+    return finishedLessonRecords({ courses, records: log, todayKey })
+  }, [courses, samplesEnabled, todayKey, progressRev])
 
   const stats = useMemo(
     () =>
@@ -168,7 +174,7 @@ export function ProfilePage({
     const byCat = new Map<string, { name: string; lessons: number }>()
     for (const course of courses) {
       if (course.enabled === false) continue
-      const done = course.progress.completedLessonIds.length
+      const done = finishedLessonCount(course)
       if (done <= 0) continue
       const resolved = resolveCategory(course.subject?.trim() || 'General')
       const existing = byCat.get(resolved.id)
@@ -316,7 +322,7 @@ export function ProfilePage({
         id: course.id,
         name: course.name,
         meta: isEnabled
-          ? `${course.progress.completedLessonIds.length} of ${course.lessons.length} ${
+          ? `${finishedLessonCount(course)} of ${course.lessons.length} ${
               course.lessons.length === 1 ? 'lesson' : 'lessons'
             }`
           : 'Off',
@@ -363,7 +369,9 @@ export function ProfilePage({
       .map(([courseId, entry]) => {
         const course = courseById.get(courseId)
         const total = course?.lessons.length ?? 0
-        const done = entry.completedLessonIds.length
+        const done = course
+          ? finishedLessonCount({ lessons: course.lessons, progress: entry })
+          : entry.completedLessonIds.length
         const progressText =
           total > 0
             ? `${done} of ${total} ${total === 1 ? 'lesson' : 'lessons'} finished`
@@ -448,9 +456,10 @@ export function ProfilePage({
     },
   ] as const
 
-  // On phones the rings shrink to fit the tab, so the avatar shrinks with them
-  // (about the desk proportion) instead of filling the inner ring.
-  const avatarMax = isPhone ? 120 : 144
+  // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
+  // On a phone the rings cannot grow past the tab, so the inner rings move
+  // out around the avatar instead (ringRatioForAvatar).
+  const avatarSize = isPhone ? 120 : 144
   // The orbit is the hero (owner, 2026-12-08). Its rings tumble in every
   // direction, so it needs a round space: the tab above (name and Sign in)
   // cuts a half circle up from its bottom edge, the tabs below cut the other
@@ -466,12 +475,17 @@ export function ProfilePage({
     heroWidth,
     isPhone,
     twoCol: isDesktopTwoCol,
-    avatarSize: isPhone ? 64 : 112,
+    avatarSize,
     planetMax,
     clearance: ringsClearance,
     seamHalf,
   })
-  const avatarSize = avatarSizeForRings(ringsSize, avatarMax, isPhone ? 64 : 112)
+  // Phone: the inner ring's far side just clears the avatar's edge, so the
+  // three rings keep as much room between them as the tab allows.
+  const ringRatio = useMemo(
+    () => ringRatioForAvatar(ringsSize, avatarSize, isPhone ? 2 : 14),
+    [ringsSize, avatarSize, isPhone],
+  )
   const orbit = useMemo(
     () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
     [ringsSize, planetMax, ringsClearance],
@@ -568,7 +582,7 @@ export function ProfilePage({
             shape={prefs.semaShape}
             tail={prefs.semaTail}
             expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={Math.round(avatarSize * 1.5)}
+            size={isPhone ? 114 : 136}
             interactive={true}
             followCursor={true}
             lookAt={semaGlancing ? semaGlance : null}
@@ -669,6 +683,7 @@ export function ProfilePage({
           ringsSize={ringsSize}
           stageSize={orbit.stageSize}
           avatarSize={avatarSize}
+          ringRatio={ringRatio}
           avatar={avatarNode}
           categories={studiedCategories}
           isPhone={isPhone}
@@ -1076,7 +1091,7 @@ export function ProfilePage({
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
-        fixtureRecords={timelineFixtureRecords}
+        fixtureRecords={activityRecords}
       >
         <div className="sx-profile-hero-and-top" style={heroStageStyle}>
           {heroSection}

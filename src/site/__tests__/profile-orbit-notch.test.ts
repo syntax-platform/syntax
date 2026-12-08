@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildNotchedIslandPath, type NotchAlign } from '../ui/island'
 import {
-  avatarSizeForRings,
   CAMERA_DISTANCE,
   cornerNotchReach,
   orbitLayout,
@@ -10,6 +9,7 @@ import {
   projectRingPoint,
   RING_RATIO,
   ringBasis,
+  ringRatioForAvatar,
   ringScreenReach,
   TAU,
 } from '../profile/orbitGeometry'
@@ -143,10 +143,12 @@ const CASES: Case[] = [
   { viewport: 1024, heroWidth: 976, isPhone: false, twoCol: true },
   { viewport: 768, heroWidth: 720, isPhone: false, twoCol: false },
   { viewport: 390, heroWidth: 358, isPhone: true, twoCol: false },
+  { viewport: 360, heroWidth: 328, isPhone: true, twoCol: false },
 ]
 
 function layoutFor(c: Case) {
-  const avatarMin = c.isPhone ? 64 : 112
+  // UI-FINAL section 5: the avatar is 144px on desk and 120px on a phone, always.
+  const avatarSize = c.isPhone ? 120 : 144
   const planetMax = c.isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
   const clearance = c.isPhone ? 8 : 12
   const seamHalf = c.isPhone ? 8 : 12
@@ -154,14 +156,14 @@ function layoutFor(c: Case) {
     heroWidth: c.heroWidth,
     isPhone: c.isPhone,
     twoCol: c.twoCol,
-    avatarSize: avatarMin,
+    avatarSize,
     planetMax,
     clearance,
     seamHalf,
   })
-  const avatarSize = avatarSizeForRings(ringsSize, c.isPhone ? 120 : 144, avatarMin)
+  const ringRatio = ringRatioForAvatar(ringsSize, avatarSize, c.isPhone ? 2 : 14)
   const orbit = orbitLayout({ ringsSize, planetMax, clearance })
-  return { ringsSize, avatarSize, planetMax, clearance, seamHalf, orbit }
+  return { ringsSize, avatarSize, ringRatio, planetMax, clearance, seamHalf, orbit }
 }
 
 /**
@@ -291,7 +293,7 @@ describe('round orbit hole', () => {
 
   for (const c of CASES) {
     describe(`at ${c.viewport}px`, () => {
-      const { ringsSize, avatarSize, orbit, planetMax, clearance } = layoutFor(c)
+      const { ringsSize, avatarSize, ringRatio, orbit, planetMax, clearance } = layoutFor(c)
       const tabs = tabsFor(c)
 
       it('sizes the orbit as the hero and keeps the stage inside the page', () => {
@@ -304,10 +306,17 @@ describe('round orbit hole', () => {
         expect(ringScreenReach(ringsSize / 2, ringsSize / 2, planetMax / 2).reach + clearance).toBeLessThanOrEqual(
           orbit.notchRadius + 1e-9,
         )
-        // The innermost ring clears the avatar even on its far side, where perspective pulls it in.
-        const inner = (ringsSize * RING_RATIO[0]) / 2
+        // The avatar never shrinks: 144 desk, 120 phone.
+        expect(avatarSize).toBe(c.isPhone ? 120 : 144)
+        // The innermost ring clears the avatar even on its far side, where
+        // perspective pulls it in (14px on desk, its edge on a phone).
+        const inner = (ringsSize * ringRatio[0]) / 2
         const farInner = inner * perspectiveScale(-inner, (CAMERA_DISTANCE * ringsSize) / 2)
-        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual(14)
+        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual(c.isPhone ? 2 - 1e-9 : 14)
+        // Desk keeps the 1 : 1.45 : 1.95 spacing; rings stay in order everywhere.
+        if (!c.isPhone) expect(ringRatio).toEqual(RING_RATIO)
+        expect(ringRatio[0]).toBeLessThan(ringRatio[1])
+        expect(ringRatio[1]).toBeLessThan(ringRatio[2])
       })
 
       for (const tab of tabs) {

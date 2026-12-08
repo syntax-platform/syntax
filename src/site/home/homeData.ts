@@ -1,4 +1,5 @@
 import {
+  finishedLessonCount,
   getNextLessonForCourse,
   type SiteCourse,
 } from '../courses'
@@ -63,7 +64,7 @@ export function siteCourseToHomeItem(
   inLibrary: boolean,
 ): HomeCourseItem {
   const next = getNextLessonForCourse(course)
-  const completedLessons = course.progress.completedLessonIds.length
+  const completedLessons = finishedLessonCount(course)
   const totalLessons = course.lessons.length
   const lastOpenedAt = course.progress.lastOpenedAt ?? 0
   const hasOpenedLesson =

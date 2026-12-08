@@ -9,6 +9,7 @@ import {
   toLocalDayKey,
   type LessonFinishRecord,
 } from './activityStore'
+import { finishedLessonCount } from './finishedLessons'
 import type { SiteCourse } from './types'
 
 export interface LearningCourseStatInput {
@@ -72,7 +73,7 @@ function cleanStatLabel(text: string): string {
 
 export function siteCoursesToStatInputs(courses: readonly SiteCourse[]): LearningCourseStatInput[] {
   return courses.map(course => {
-    const completedLessons = course.progress.completedLessonIds.length
+    const completedLessons = finishedLessonCount(course)
     const hasOpenedLesson =
       completedLessons > 0 ||
       course.progress.lastOpenedLessonId !== null ||

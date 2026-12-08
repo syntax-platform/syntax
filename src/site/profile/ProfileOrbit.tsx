@@ -226,6 +226,7 @@ export function rasterRings(
   bases: readonly { u: readonly number[]; v: readonly number[] }[],
   alphaFar: number,
   alphaNear: number,
+  ringRatio: readonly [number, number, number] = RING_RATIO,
 ): void {
   const { alpha, front, touched } = cells
   for (let i = 0; i < cells.count; i += 1) {
@@ -239,7 +240,7 @@ export function rasterRings(
   const cam = CAMERA_DISTANCE * outerArt
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
-    const r = outerArt * RING_RATIO[ringIdx]!
+    const r = outerArt * ringRatio[ringIdx]!
     const basis = bases[ringIdx]!
     const ux = basis.u[0]!, uy = basis.u[1]!, uz = basis.u[2]!
     const vx = basis.v[0]!, vy = basis.v[1]!, vz = basis.v[2]!
@@ -294,6 +295,7 @@ function drawPixelRings(
   ringsSize: number,
   phaseSec: number,
   ink: RingInk,
+  ringRatio: readonly [number, number, number],
 ): void {
   if (!backCanvas || !frontCanvas) return
   const backCtx = backCanvas.getContext('2d')
@@ -312,6 +314,7 @@ function drawPixelRings(
     [ringBasis(0, phaseSec), ringBasis(1, phaseSec), ringBasis(2, phaseSec)],
     alphaRange.far,
     alphaRange.near,
+    ringRatio,
   )
   const [r, g, b] = ink.rgb
   for (let i = 0; i < cells.count; i += 1) {
@@ -348,6 +351,8 @@ export interface ProfileOrbitStageProps {
   /** Square stage box (rings plus planets riding them), from orbitLayout. */
   stageSize: number
   avatarSize: number
+  /** Ring radii as fractions of the outer ring (ringRatioForAvatar). */
+  ringRatio?: readonly [number, number, number]
   avatar: ReactNode
   categories: readonly StudiedCategoryPlanet[]
   isPhone: boolean
@@ -370,6 +375,7 @@ export function ProfileOrbitStage({
   ringsSize,
   stageSize,
   avatarSize,
+  ringRatio = RING_RATIO,
   avatar,
   categories,
   isPhone,
@@ -417,7 +423,7 @@ export function ProfileOrbitStage({
       const planet = placed[i]!
       const el = nodes.get(planet.categoryId)
       if (!el) continue
-      const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
+      const radius = (ringsSize * ringRatio[planet.ringIndex]!) / 2
       const period = RING_PERIODS_SEC[planet.ringIndex]!
       const theta = planet.angleRad + (elapsedSec / period) * TAU
       const pt = projectRingPoint(bases[planet.ringIndex], radius, theta, ringsSize / 2)
@@ -436,7 +442,7 @@ export function ProfileOrbitStage({
 
   useEffect(() => {
     const ringInk = resolveRingColor(stageRef.current)
-    drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk)
+    drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk, ringRatio)
     updatePlanetTransforms(orbitElapsedRef.current)
 
     const shouldAnimate = !paused && !reducedMotion && pageVisible
@@ -448,10 +454,10 @@ export function ProfileOrbitStage({
     return subscribePlanetClock((_phaseSec, dtSec) => {
       orbitElapsedRef.current += dtSec
       updatePlanetTransforms(orbitElapsedRef.current)
-      drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk)
+      drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk, ringRatio)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, placed, paused, reducedMotion, pageVisible, themeRev])
+  }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev])
 
   // Keep highlighted planet on top even while paused.
   useEffect(() => {
@@ -509,7 +515,7 @@ export function ProfileOrbitStage({
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
             const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
 
-            const radius = (ringsSize * RING_RATIO[planet.ringIndex]!) / 2
+            const radius = (ringsSize * ringRatio[planet.ringIndex]!) / 2
             const initialPt = projectRingPoint(
               ringBasis(planet.ringIndex, orbitElapsedRef.current),
               radius,

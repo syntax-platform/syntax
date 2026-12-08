@@ -264,41 +264,25 @@
 }
 
 .sx-profile-avatar-sema {
-  /* A smooth round portrait: Sema's pixel face is clipped by an anti-aliased
-     circle and the ring is drawn on top, so no pixel step shows at the edge. */
-  position: relative;
+  /* Sema in the orbit, as it was at f980f19 (owner, 2026-12-08: "before was
+     perfect"): a tinted circle with a 2px line, Sema's whole drawing inside
+     it, never clipped. Only the top bar's profile button is a clipped,
+     smooth round picture (frame.css .sx-profile-sema). */
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  overflow: hidden;
-  /* clip-path as well: Sema's canvas is its own compositor layer, and a
-     rounded overflow alone did not clip it in every engine. */
-  clip-path: circle(50% at 50% 50%);
-  isolation: isolate;
+  border: 2px solid var(--sx-tab-line);
   background-color: var(--sx-tint-1);
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.sx-profile-avatar-sema > * {
-  flex: none;
-}
-
-.sx-profile-avatar-sema::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--sx-tab-line);
-  pointer-events: none;
-  transition: box-shadow var(--sx-dur-fast) var(--sx-ease-out);
+  overflow: visible;
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
-  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema::after {
-    box-shadow: inset 0 0 0 2px var(--sx-ink-subtle);
+  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema {
+    border-color: var(--sx-ink-subtle);
   }
 }
 
