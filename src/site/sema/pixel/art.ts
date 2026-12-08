@@ -14,19 +14,36 @@ export class Art {
   cells: (string | null)[]
   readonly w: number
   readonly h: number
-  constructor(w: number, h: number) { this.w = w; this.h = h; this.cells = new Array(w * h).fill(null) }
+  constructor(w: number, h: number, cells: (string | null)[] = new Array(w * h).fill(null)) {
+    this.w = w
+    this.h = h
+    this.cells = cells
+  }
   set(x: number, y: number, color: string) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.cells[y * this.w + x] = color }
   stamp(rows: readonly string[], x: number, y: number, colors: Record<string, string>) {
     rows.forEach((row, j) => [...row].forEach((mark, i) => { const c = colors[mark]; if (c) this.set(Math.round(x) + i, Math.round(y) + j, c) }))
   }
-  put(ctx: CanvasRenderingContext2D) {
-    const image = ctx.createImageData(this.w, this.h)
-    this.cells.forEach((color, i) => {
-      if (!color) return
-      const c = rgba(color), o = i * 4
-      image.data[o] = c[0]; image.data[o + 1] = c[1]; image.data[o + 2] = c[2]; image.data[o + 3] = c[3]
-    })
-    ctx.putImageData(image, 0, 0)
+  put(ctx: CanvasRenderingContext2D, image = ctx.createImageData(this.w, this.h), previous?: Art) {
+    const pixels = image.data
+    if (!previous) pixels.fill(0)
+    let changed = !previous
+    const priorCells = previous?.cells
+    for (let i = 0; i < this.cells.length; i++) {
+      const color = this.cells[i]
+      if (priorCells && color === priorCells[i]) continue
+      const offset = i * 4
+      if (color) {
+        const channels = rgba(color)
+        pixels[offset] = channels[0]
+        pixels[offset + 1] = channels[1]
+        pixels[offset + 2] = channels[2]
+        pixels[offset + 3] = channels[3]
+      } else if (priorCells) {
+        pixels.fill(0, offset, offset + 4)
+      }
+      changed = true
+    }
+    if (changed) ctx.putImageData(image, 0, 0)
   }
 }
 
@@ -34,22 +51,31 @@ export class Art {
 export function cleanup(t: Int16Array, w: number, h: number, minNeighbors = 4, tipAfterY = h) {
   const full = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && t[y * w + x]! >= 0
   const drop: number[] = []
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!full(x, y)) continue
-    let n = 0
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && full(x + i, y + j)) n++
+  for (let y = 0, index = 0; y < h; y++) for (let x = 0; x < w; x++, index++) {
+    if (t[index]! < 0) continue
     const needed = y > tipAfterY ? minNeighbors : 4
-    if (n < needed) drop.push(y * w + x)
+    // A filled cross already has the four neighbors the ordinary body needs.
+    if (needed <= 4 && x > 0 && x < w - 1 && t[index - 1]! >= 0 && t[index + 1]! >= 0 &&
+      t[index - w]! >= 0 && t[index + w]! >= 0) continue
+    const count = +full(x - 1, y - 1) + +full(x, y - 1) + +full(x + 1, y - 1) +
+      +full(x - 1, y) + +full(x + 1, y) +
+      +full(x - 1, y + 1) + +full(x, y + 1) + +full(x + 1, y + 1)
+    if (count < needed) drop.push(index)
   }
   for (const i of drop) t[i] = -1
   const src = t.slice()
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x, value = src[i]!
     if (value < 0) continue
-    const near = [src[i - 1]!, src[i + 1]!, src[i - w]!, src[i + w]!].filter(n => n >= 0)
-    if (near.includes(value) || near.length < 3) continue
-    const votes = (n: number) => near.filter(m => m === n).length
-    t[i] = [...near].sort((a, b) => votes(b) - votes(a))[0]!
+    const left = src[i - 1]!, right = src[i + 1]!, up = src[i - w]!, down = src[i + w]!
+    if (left === value || right === value || up === value || down === value) continue
+    if (+(left >= 0) + +(right >= 0) + +(up >= 0) + +(down >= 0) < 3) continue
+    // Keep the original tie order (left, right, up, down). With at most four
+    // votes, the first pair wins, or the first neighbor if they all differ.
+    if (left >= 0 && (left === right || left === up || left === down)) t[i] = left
+    else if (right >= 0 && (right === up || right === down)) t[i] = right
+    else if (up >= 0 && up === down) t[i] = up
+    else t[i] = left >= 0 ? left : right
   }
 }
 

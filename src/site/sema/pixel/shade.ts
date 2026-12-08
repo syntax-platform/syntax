@@ -65,7 +65,11 @@ export function tone(n: V3, ao: number, glossy: boolean, rim = true): number {
   const d = dot(n, KEY)
   const key = Math.pow(clamp((d + .28) / 1.28), 1.25)
   const light = (key * .88 + (.5 - .5 * n[1]) * .12) * (1 - ao * .74)
-  if (glossy && Math.pow(clamp(dot(n, HALF)), 70) > .52) return SPEC
+  if (glossy) {
+    const shine = dot(n, HALF)
+    // Below .98 the 70th power cannot reach the specular cutoff.
+    if (shine > .98 && Math.pow(clamp(shine), 70) > .52) return SPEC
+  }
   const edge = 1 - clamp(n[2])
   if (rim && d < .12 && edge > .74 && dot(n, RIM) > .66) return RIMTONE
   if (d < -.1 && edge > .42 && edge < .86 && dot(n, FILL) > .8 && ao < .3) return BOUNCE
@@ -118,20 +122,16 @@ export function addOutline(
   darkFloor = 0,
 ) {
   if (alpha <= .02) return
+  const score = (t: number) => t === SPEC ? 5 : t >= 100 ? 1 : t
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const idx = y * W + x
     if (tones[idx]! >= 0) continue
-    let best = -1
-    const check = (nx: number, ny: number) => {
-      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return
-      const t = tones[ny * W + nx]!
-      if (t >= 0) {
-        const score = t === SPEC ? 5 : t >= 100 ? 1 : t
-        if (score > best) best = score
-      }
-    }
-    check(x - 1, y); check(x + 1, y); check(x, y - 1); check(x, y + 1)
-    if (best < 0 || !dissolve(x, y, alpha)) continue
+    const left = x > 0 ? tones[idx - 1]! : -1
+    const right = x + 1 < W ? tones[idx + 1]! : -1
+    const up = y > 0 ? tones[idx - W]! : -1
+    const down = y + 1 < H ? tones[idx + W]! : -1
+    if (Math.max(left, right, up, down) < 0 || !dissolve(x, y, alpha)) continue
+    const best = Math.max(score(left), score(right), score(up), score(down))
     const rampIdx = best >= 4 ? 2 : best >= 2 ? 1 : darkFloor
     art.set(x, y, ramp[rampIdx]!)
   }
