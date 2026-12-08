@@ -27,6 +27,7 @@ import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
+import { CourseLoading } from './pages/CourseLoading'
 import { NotHerePage } from './pages/Placeholders'
 import {
   downloadSyntaxBackup,
@@ -64,7 +65,11 @@ const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').th
 const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
 const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
-const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
+const CourseRemakePage = lazyPage(
+  'Course',
+  () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage),
+  CourseLoading,
+)
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
@@ -897,7 +902,7 @@ function SiteAppInner({
       )}
 
       {activeKeepAliveTab === null && (
-        <div key={route.pageKey} className="sx-page-enter">
+        <div key={route.pageKey} className={route.courseId ? 'sx-page-enter sx-course-load-host' : 'sx-page-enter'}>
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
               <Route path="/">
