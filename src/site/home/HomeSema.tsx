@@ -42,7 +42,7 @@ function useIsPhone(): boolean {
   return phone
 }
 
-function useInView(ref: RefObject<HTMLElement | null>): boolean {
+export function useInView(ref: RefObject<HTMLElement | null>): boolean {
   const [inView, setInView] = useState(true)
   useEffect(() => {
     const el = ref.current
@@ -123,39 +123,6 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
         lookAt={hovered ? null : lookAt}
         showTail={true}
         animationPaused={pausedForReduced || !pageVisible || !inView}
-        decorative={true}
-      />
-    </div>
-  )
-}
-
-export function LeadSema() {
-  const hostRef = useRef<HTMLDivElement>(null)
-  const pageVisible = usePageVisible()
-  const inView = useInView(hostRef)
-  const reducedMotion = useReducedMotion()
-  const isPhone = useIsPhone()
-  const resolvedSize = isPhone ? 44 : 52
-
-  return (
-    <div
-      ref={hostRef}
-      className="sx-home-lead-sema"
-      aria-hidden="true"
-      data-testid="home-lead-sema"
-    >
-      <Sema
-        size={resolvedSize}
-        state="idle"
-        expression="attentive"
-        shape="classic"
-        tail="original"
-        skin="blueberry"
-        interactive={false}
-        followCursor={false}
-        lookAt={{ x: -0.22, y: -0.08 }}
-        showTail={true}
-        animationPaused={reducedMotion || !pageVisible || !inView}
         decorative={true}
       />
     </div>
