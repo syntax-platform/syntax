@@ -1,59 +1,8 @@
 /* ==========================================================================
-   Island Card & Big Donut Chart Styles (Slice F2)
-   Measured from Atsumaru offline capture: 12px radius, 1px translucent
-   border, soft shadow, translucent tinted surface, 18px desk / 16px phone
-   padding, 2-column internal grid (24px gap) stacking to 1 column on phone.
+   Big Donut Chart Styles (Slice F2)
+   Thick tab container styles live in src/site/ui/island/island.css.
+   2-column internal grid (24px gap) stacking to 1 column on phone.
    ========================================================================== */
-
-.sx-island {
-  width: 100%;
-  border-radius: 12px;
-  padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--sx-ink-muted) 20%, transparent);
-  background-color: color-mix(in srgb, var(--sx-tint-1) 65%, transparent);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.1),
-    0 1px 2px -1px rgba(0, 0, 0, 0.1);
-}
-
-:root[data-theme='dark'] .sx-island {
-  border-color: color-mix(in srgb, var(--sx-ink-muted) 20%, transparent);
-  background-color: color-mix(in srgb, var(--sx-tint-2) 55%, transparent);
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.28),
-    0 1px 2px -1px rgba(0, 0, 0, 0.2);
-}
-
-.sx-island-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 40px;
-}
-
-.sx-island-header-titles {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sx-island-heading {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
-  letter-spacing: -0.02em;
-  color: var(--sx-ink);
-}
-
-.sx-island-sub {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-}
 
 /* --------------------------------------------------------------------------
    Stats Island 2-column internal grid (stacks on phone / narrow tablet)
@@ -406,10 +355,6 @@
 }
 
 @media (max-width: 639px) {
-  .sx-island {
-    padding: 16px;
-  }
-
   .sx-donut-wrap {
     gap: 16px;
   }

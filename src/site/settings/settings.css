@@ -25,9 +25,15 @@
    -------------------------------------------------------------------------- */
 .sx-set-title-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--sx-space-3);
+}
+
+.sx-set-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
 }
 
 .sx-set-title {
@@ -37,12 +43,6 @@
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.025em;
   color: var(--sx-ink);
-}
-
-.sx-set-count {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-subtle);
 }
 
 .sx-set-saved-note {

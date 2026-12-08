@@ -33,6 +33,7 @@ import {
 import { logError, logInfo, logWarn } from '../log'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
+import { Island } from '../ui/island'
 import {
   buildHomeViewModel,
   buildTryNextCandidates,
@@ -383,8 +384,8 @@ export function HomePage({
     if (options.courses.length === 0) return null
 
     return (
-      <section
-        className="sx-island sx-home-row-section"
+      <Island
+        className="sx-home-row-section"
         aria-labelledby={options.headingId}
         data-testid={options.testId}
       >
@@ -484,7 +485,7 @@ export function HomePage({
             )
           })}
         </ul>
-      </section>
+      </Island>
     )
   }
 
@@ -517,7 +518,7 @@ export function HomePage({
     >
       {/* Welcome back island (calm header without duplicate nav or search buttons) */}
       <Part id="home.welcome@1" model={homeIslandModel}>
-        <section className="sx-island sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
+        <Island className="sx-home-welcome-tab" data-testid="home-greeting" aria-label="Welcome">
         <div className="sx-home-welcome-identity">
           {showSema && (
             <div className="sx-home-welcome-sema-wrap">
@@ -550,7 +551,7 @@ export function HomePage({
             )}
           </div>
         )}
-        </section>
+        </Island>
       </Part>
 
       {!isFixtureLoading && liveCourses.length > 0 && (
@@ -572,7 +573,7 @@ export function HomePage({
           <span className="sx-sr-only" role="status" aria-live="polite">
             Loading your next lesson
           </span>
-          <div className="sx-island sx-home-island-lead-pad" aria-hidden="true">
+          <Island as="div" className="sx-home-island-lead-pad" aria-hidden="true">
             <div className="sx-home-skeleton-lead">
               <div className="sx-home-skeleton-cover" />
               <div className="sx-home-skeleton-lead-body">
@@ -581,7 +582,7 @@ export function HomePage({
                 <div className="sx-home-skeleton-pill" />
               </div>
             </div>
-          </div>
+          </Island>
 
           <LearningStatsIsland
             stats={learningStats}
@@ -589,7 +590,7 @@ export function HomePage({
             onOpenProfile={() => onNavigate('/profile')}
           />
 
-          <section className="sx-island sx-home-row-section" aria-hidden="true">
+          <Island className="sx-home-row-section" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
             <ul className="sx-home-card-list" role="list">
               {[0, 1, 2, 3, 4].map(idx => (
@@ -599,7 +600,7 @@ export function HomePage({
                 </li>
               ))}
             </ul>
-          </section>
+          </Island>
         </div>
       ) : (
         <div className="sx-home-loading-reveal">
@@ -631,8 +632,11 @@ export function HomePage({
             }
 
             return (
-              <div
-                className="sx-island sx-home-island-lead sx-home-lead-wrap"
+              <Island
+                as="div"
+                flush={true}
+                interactive={!unavailableOffline}
+                className="sx-home-island-lead sx-home-lead-wrap"
                 data-testid="home-continue-island"
               >
                 <a
@@ -734,14 +738,14 @@ export function HomePage({
                     </span>
                   </div>
                 </a>
-              </div>
+              </Island>
             )
           })() : (() => {
             const { variant } = viewModel.lead
             if (variant === 'all-finished-with-try-next') {
               return (
-                <section
-                  className="sx-island sx-home-state-block"
+                <Island
+                  className="sx-home-state-block"
                   data-testid="home-state-all-finished"
                 >
                   <p className="sx-home-state-heading">
@@ -762,13 +766,13 @@ export function HomePage({
                       Add a course
                     </a>
                   </div>
-                </section>
+                </Island>
               )
             }
             if (variant === 'all-finished-none') {
               return (
-                <section
-                  className="sx-island sx-home-state-block"
+                <Island
+                  className="sx-home-state-block"
                   data-testid="home-state-all-finished-none"
                 >
                   <p className="sx-home-state-heading">
@@ -791,13 +795,13 @@ export function HomePage({
                       Open your Library
                     </a>
                   </div>
-                </section>
+                </Island>
               )
             }
             if (variant === 'empty-library') {
               return (
-                <section
-                  className="sx-island sx-home-state-block"
+                <Island
+                  className="sx-home-state-block"
                   data-testid="home-state-empty-library"
                 >
                   <p className="sx-home-state-heading">No courses yet</p>
@@ -818,12 +822,12 @@ export function HomePage({
                       Add a course
                     </a>
                   </div>
-                </section>
+                </Island>
               )
             }
             return (
-              <section
-                className="sx-island sx-home-state-block"
+              <Island
+                className="sx-home-state-block"
                 role="alert"
                 data-testid="home-state-load-error"
               >
@@ -856,7 +860,7 @@ export function HomePage({
                     Open your Library
                   </a>
                 </div>
-              </section>
+              </Island>
             )
           })()}
 

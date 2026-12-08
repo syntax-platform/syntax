@@ -37,20 +37,9 @@
 }
 
 .sx-mod-island-card {
-  width: 100%;
-  border: 1.5px solid var(--sx-border);
-  border-radius: 18px;
-  padding: 20px 24px;
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-3);
-}
-
-:root[data-theme='dark'] .sx-mod-island-card {
-  background-color: #181818;
-  border-color: #2c2c2c;
 }
 
 .sx-mod-island-head {
@@ -106,10 +95,4 @@
   font-size: var(--sx-text-body);
   line-height: var(--sx-leading-body);
   color: var(--sx-ink);
-}
-
-@media (max-width: 639px) {
-  .sx-mod-island-card {
-    padding: 16px 18px;
-  }
 }

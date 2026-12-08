@@ -61,6 +61,7 @@ const ExtensionsPage = lazyPage('Extensions', () => import('./settings/Extension
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage('Course', () => import('./pages/CourseRemakePage').then(mod => mod.CourseRemakePage))
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
+const UiKitPage = lazyPage('UI kit', () => import('./dev/UiKitPage').then(mod => mod.UiKitPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 
 export interface SiteAppProps {
@@ -677,6 +678,11 @@ function SiteAppInner({
         {isDevBuild && (
           <Route path="/dev/sema">
             <DevSemaPage />
+          </Route>
+        )}
+        {isDevBuild && (
+          <Route path="/dev/ui">
+            <UiKitPage colorMode={colorMode} onChangeColorMode={setColorMode} />
           </Route>
         )}
 

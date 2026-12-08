@@ -1,5 +1,6 @@
 import { Flame } from 'lucide-react'
 import type { CourseCoverHue } from '../library/libraryModel'
+import { Island } from '../ui/island'
 
 /*
  * The small touches on Home: the lessons of the lead course as a row of
@@ -58,8 +59,8 @@ export function StreakTile({
   const unit = current === 1 ? 'day' : 'days'
   const lit = current > 0
   return (
-    <section
-      className="sx-island sx-home-streak"
+    <Island
+      className="sx-home-streak"
       data-lit={lit || undefined}
       aria-label={`Streak: ${current} ${unit} in a row. Best ${best}.`}
       data-testid="home-streak"
@@ -91,6 +92,6 @@ export function StreakTile({
         })}
       </ol>
       {best > current && <p className="sx-home-streak-best">Best {best}</p>}
-    </section>
+    </Island>
   )
 }
