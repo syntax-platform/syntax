@@ -990,7 +990,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Greeting: larger, with a hand-drawn underline (rough-notation).
+   Greeting: larger and bolder.
    -------------------------------------------------------------------------- */
 .sx-home-welcome-title {
   font-size: 30px;
@@ -998,18 +998,6 @@
   letter-spacing: -0.03em;
   overflow: visible;
   white-space: normal;
-  padding-bottom: 6px;
-}
-
-.sx-rough-mark {
-  position: relative;
-  color: inherit;
-}
-
-/* rough-notation draws its svg beside the text; color it from tokens. */
-.sx-home-welcome-titles .rough-annotation path {
-  stroke: var(--sx-accent);
-  opacity: 0.9;
 }
 
 @media (max-width: 639px) {

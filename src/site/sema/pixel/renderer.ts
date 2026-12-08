@@ -1,8 +1,8 @@
 import type { BotFrame } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
-import { FaceRig } from './face'
+import { BROWS, FaceRig, NARROW } from './face'
 import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
-import { SKINS, SPEC, tinted, tone, toneColor, type Skin } from './shade'
+import { SKINS, SPEC, rimBand, tinted, tone, toneColor, type Skin } from './shade'
 import { Tail, tubeAt, type Ball, type TailPose } from './tail'
 
 /** What the build's read only hook reports after every tick of the untouched original rig. */
@@ -141,9 +141,10 @@ export class LitRenderer {
       const far = Math.hypot(...to)
       const facing = dot(n, [to[0] / far, to[1] / far, to[2] / far])
       const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
-      tones[y * W + x] = tone(n, ao, hit.s < .45)
+      tones[y * W + x] = tone(n, ao, hit.s < .45, false)
     }
     cleanup(tones, W, H, 2, ay + 2)
+    rimBand(tones, W, H)
     const art = new Art(W, H)
     tones.forEach((t, i) => { if (t >= 0 && dissolve(i % W, Math.floor(i / W), r.tail.alpha)) art.cells[i] = toneColor(skin, t) })
     this.addOutline(art, tones, W, H, skin, r.tail.alpha, e.dark)
@@ -253,7 +254,7 @@ export class LitRenderer {
       const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h), slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
       const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
       const i = y * W + x
-      tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40)
+      tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40, false)
       if (!hasFace) continue
       // Cheeks live on the head's sphere, so they turn, foreshorten and stretch with it.
       const R = radius(X, Y), d: V3 = [X / R, Y / R, z]
@@ -262,6 +263,7 @@ export class LitRenderer {
       for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < this.face.blush.x - .04 && this.face.blush.x > .4) cheeks[i] = 1
     }
     cleanup(tones, W, H)
+    rimBand(tones, W, H)
     const body = new Uint8Array(W * H)
     tones.forEach((t, i) => {
       if (t < 0 || !dissolve(i % W, Math.floor(i / W), f.bodyAlpha)) return
@@ -298,6 +300,11 @@ export class LitRenderer {
   private drawEyes(art: Art, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
     onBody: (x: number, y: number) => boolean, skin: Skin, lid: number): number {
     const happy = this.face.arch.x > .4
+    const mood = this.face.mood
+    const brow = BROWS[mood] ?? 0
+    const narrow = (NARROW[mood] ?? 0) > 0 && lid < .5
+    const shown = f.eyes.filter(eye => eye.alpha >= .4)
+    const midX = shown.length ? shown.reduce((sum, eye) => { const n = numbers(eye.matrix); return sum + toArt(n[4]!, n[5]!).x }, 0) / shown.length : 0
     let maxEyeLow = -Infinity
     for (const eye of f.eyes) {
       if (eye.alpha < .4) continue
@@ -313,7 +320,10 @@ export class LitRenderer {
       const det = A * D - B * C || 1e-6
       const raw = toArt(ex, ey)
       const x0 = Math.round(raw.x * 2) / 2, y0 = Math.round(raw.y * 2) / 2
-      const half = Math.hypot(hw * B, hh * D) / unit * open
+      const rawHalf = Math.hypot(hw * B, hh * D) / unit * open
+      // A narrowed mood keeps a small open eye; drawn as a lash it would read as asleep.
+      const stretch = narrow && rawHalf < 1.6 ? 1.6 / Math.max(rawHalf, .05) : 1
+      const half = rawHalf * stretch
       const halfWide = Math.hypot(hw * A, hh * C) / unit
       if (half < 1.45) {
         // Closed: one drawn lash, bowed up when happy and down when resting.
@@ -328,10 +338,10 @@ export class LitRenderer {
       const cells: [number, number][] = [], taken = new Set<number>()
       const key = (x: number, y: number) => y * art.w + x
       const spanX = Math.ceil(hw * Math.abs(A) / unit + hh * Math.abs(C) / unit) + 1
-      const spanY = Math.ceil((hw * Math.abs(B) + hh * Math.abs(D)) / unit) + 1
+      const spanY = Math.ceil((hw * Math.abs(B) + hh * Math.abs(D)) * stretch / unit) + 1
       const rr = Math.min(hw, hh)
       for (let y = Math.floor(y0) - spanY; y <= y0 + spanY; y++) for (let x = Math.floor(x0) - spanX; x <= x0 + spanX; x++) {
-        const dx = (x + .5 - x0) * unit, dy = (y + .5 - y0) * unit / open
+        const dx = (x + .5 - x0) * unit, dy = (y + .5 - y0) * unit / (open * stretch)
         const lx = (D * dx - C * dy) / det, ly = (-B * dx + A * dy) / det
         const qx = Math.max(0, Math.abs(lx) - (hw - rr)), qy = Math.max(0, Math.abs(ly) - (hh - rr))
         if (qx * qx + qy * qy <= rr * rr && onBody(x, y)) { cells.push([x, y]); taken.add(key(x, y)) }
@@ -354,6 +364,16 @@ export class LitRenderer {
       if (low > maxEyeLow) maxEyeLow = low
       const inside = (x: number, y: number) => taken.has(key(x, y))
       for (const [x, y] of cells) art.set(x, y, skin.eye)
+      if (brow !== 0) {
+        // One slanted pixel line above the eye. Its inner end, nearer the middle of the face, drops for cross and lifts for worried.
+        const innerLeft = (left + right) / 2 > midX
+        const from = left - 1, to = right + 1, span = Math.max(1, to - from)
+        for (let x = from; x <= to; x++) {
+          const t = (x - from) / span, innerness = innerLeft ? 1 - t : t
+          const y = top - 2 + Math.round(brow * innerness * 1.5 - brow * .5)
+          if (onBody(x, y) && !inside(x, y)) art.set(x, y, skin.eye)
+        }
+      }
       if (tall >= 4 && wide >= 3) {
         const glow = Math.max(1, Math.round(tall * .24))
         for (const [x, y] of cells) {

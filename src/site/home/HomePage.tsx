@@ -40,7 +40,7 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { LessonSteps, RoughUnderline, StreakTile } from './HomeDecor'
+import { LessonSteps, StreakTile } from './HomeDecor'
 import { computeStreakStats, lastSevenDays } from '../courses/streak'
 import './home.css'
 
@@ -526,7 +526,7 @@ export function HomePage({
           )}
           <div className="sx-home-welcome-titles">
             <h1 className="sx-home-welcome-title" title={greetingText}>
-              <RoughUnderline>{greetingText}</RoughUnderline>
+              {greetingText}
             </h1>
             <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
               {welcomeSummaryLine}
