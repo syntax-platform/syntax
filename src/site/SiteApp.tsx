@@ -22,6 +22,7 @@ import {
   type SettingsOrigin,
 } from './frame/routeState'
 import { KeepAlivePane } from './frame/KeepAlivePane'
+import { whenCalm } from './whenCalm'
 import { SiteFrame } from './frame/SiteFrame'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
@@ -726,7 +727,7 @@ function SiteAppInner({
     )
   }, [activeKeepAliveTab])
 
-  // Pre-mount the other Dock tabs hidden while the browser is idle, one at a
+  // Pre-mount the other Dock tabs hidden while the page is calm, one at a
   // time (Library, then Profile), so the first switch to each is a style change
   // rather than a mount. The mount runs as a transition, so React builds the
   // page in small slices between frames instead of one long blocking task.
@@ -751,21 +752,12 @@ function SiteAppInner({
       if (tab === 'profile') void ProfilePage.preload().then(mount)
       else mount()
     }
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-      cancelIdleCallback?: (id: number) => void
-    }
-    if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(mountTab, { timeout: 1500 })
-      return () => {
-        cancelled = true
-        win.cancelIdleCallback?.(id)
-      }
-    }
-    const timer = window.setTimeout(mountTab, 350)
+    // The mount's commit cannot be split, so it waits for a calm moment and
+    // never lands in the middle of a scroll.
+    const cancelCalm = whenCalm(mountTab)
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
+      cancelCalm()
     }
   }, [preloadLibraryOnIdle, activeKeepAliveTab, nextTabToPremount])
 
