@@ -17,7 +17,7 @@ The order is the owner's, set on the evening of 2026-12-05 (DECISIONS N36, which
 |---|---|---|
 | M0. Fresh start | Done | [M0 evidence](#m0-evidence) |
 | M0b. The reference build is running, and the owner has the link | Done | [M0b evidence](#m0b-evidence) |
-| 1. The map of every screen | Drawn, and shown to the owner. The walk by a second agent is owed. | |
+| 1. The map of every screen | Done on 2026-12-08. The map (`plan/design/screens/SITE.md`) lists the ten screens, the frame chosen from three alternatives, the five journeys with tap counts and the words, and says per screen what the original and Dev had and which it follows. A reviewer who did not write it walked the five journeys on both builds and on the map (`reviews/map-walk.md`, 2026-12-06), and every finding is answered (`reviews/map-walk-answers.md`). The page of tiles (`site-map.html`) was shown to the owner inside the conversation on 2026-12-05 and again on 2026-12-08. | [M1 evidence](#m1-evidence) |
 | 2. The rules of the look, and the library | In progress. The owner liked the library's first draft and rejected its rework, with seven rulings. | |
 | 3. Every main screen | In progress: Home is drafted beside the library | |
 | 4. The website, in code we keep | Started on 2026-12-07 at the owner's word (N38). All six slices are merged, each at a private preview, and the whole of `next` at `web-next` (now at commit `a0e8dc3`): slice 1, the frame, the look and the channel mark (PR #84); slice 3, the Library in layout A (PR #86); slice 2, Home (PR #87); slice 5, Search and Welcome (PR #89); slice 4, the activity timeline on Home (PR #90); slice 6, the settings area (PR #93, preview `web-s6-settings`). The capsule debt is paid: one shared outlined capsule in `src/site/components/capsule` now serves the frame tabs, the Library strip, the activity timeline and Settings colour mode (PR #92). Two of its checks ran ahead: the audit of the original with the keep, remake, drop list, and the research on how the codebase is organised. The owner's issue pass came on 2026-12-07 at 23:15 and became `plan/UI-FINAL.md` (PR #118). Since then PRs #119 to #143 landed: Clerk sign-in and sync, the Thick tab ruling sitewide, phone tab switching kept alive, the Home and Profile rebuilds, 19 bugs from the bug hunt, the scroll lag fix (no repaint while scrolling, N41), and all eight batches of a 73-finding UI audit (the Profile batch last, PR #151). PR #153 made the return to Library cheaper. PR #157 styled Clerk's sign-in, sign-up, code and account screens for Syntax (tokens, Thick tab, Sema beside the heading, full-height sheet on phone). `web-next` was rebuilt at `bf2c4fb`. Still needed before milestone 4 can be marked done: the owner's walk of `web-next` at the live preview. | |
@@ -356,6 +356,14 @@ Until 2026-12-05 the roadmap ran M1 Understand, T1 the lesson trial, M2 Design t
 | A. The organisation's page | A. The owner's pick of one banner gives way to their word that all three are used. |
 | B. The repositories, put in order | B. |
 | C. A real beta | Part of milestone 4's check, so it no longer waits for a spare slot. |
+
+## M1 evidence
+
+- Files: `plan/design/screens/` (README, SITE.md, RULES.md, home.md, library.md, site-map.html, reviews/map-walk.md, reviews/map-walk-answers.md), copied from the planning folder on 2026-12-08 with "You" renamed "Profile" on the page of tiles.
+- Check line 1: SITE.md sections 2 (screens), 5 (the frame, three alternatives weighed, no hidden menu), 6 (five journeys with tap counts), 7 (the words).
+- Check line 2: SITE.md section 3.
+- Check line 3: `reviews/map-walk.md` (a reviewer who did not write the map, both builds and the map, desk and phone) and `reviews/map-walk-answers.md`.
+- Check line 4: shown inside the conversation 2026-12-05 about 23:03, and the copied page rendered and shown again on 2026-12-08.
 
 ## M0b evidence
 
