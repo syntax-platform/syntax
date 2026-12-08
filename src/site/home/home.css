@@ -595,7 +595,7 @@
   background-color: var(--sx-accent);
   color: var(--sx-accent-ink);
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
