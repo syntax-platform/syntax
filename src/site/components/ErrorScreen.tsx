@@ -30,6 +30,8 @@ export function shouldShowErrorDiagnostics(channel: SyntaxChannel): boolean {
 export function getBuildLabel(): string {
   const explicit = (import.meta.env?.VITE_SYNTAX_BUILD ?? '').trim()
   if (explicit) return explicit
+  const commit = (import.meta.env?.VITE_SYNTAX_COMMIT ?? '').trim()
+  if (commit && commit !== 'unknown') return commit
   const mode = (import.meta.env?.MODE ?? 'production').trim()
   return mode || 'production'
 }

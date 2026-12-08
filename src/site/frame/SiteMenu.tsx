@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogIn, LogOut, Plus, Settings } from 'lucide-react'
+import { Blocks, LogOut, Plus, Settings, Terminal } from 'lucide-react'
+import { openLogViewer } from '../dev/logViewerControl'
 import type { SiteAccount } from '../account'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../theme/colorMode'
@@ -20,8 +21,11 @@ export interface SiteMenuModel {
   showSema: boolean
   onShowSema: (on: boolean) => void
   account?: SiteAccount | null
+  /** Kept for callers; the Menu shows no Sign in (it lives on Profile, map 5). */
   onSignIn?: () => void
   onSignOut?: () => void
+  /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
+  showLogs?: boolean
 }
 
 export interface SiteMenuProps extends SiteMenuModel {
@@ -32,8 +36,10 @@ export interface SiteMenuProps extends SiteMenuModel {
   placement?: 'desk' | 'phone'
 }
 
+// Up and down stop once on each On/Off row (on its chosen word); left and
+// right move between the words of a row.
 const MENU_ITEM_SELECTOR =
-  '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled])'
+  '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]):not([data-roving="off"]), [role="menuitemcheckbox"]:not([disabled])'
 
 const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
   { id: 'light', label: 'Light' },
@@ -65,6 +71,7 @@ function MenuModeSwitchRow({
       <div
         ref={capsuleRef}
         className="sx-capsule sx-site-menu-modes"
+        data-menu-choices="mode"
         role="group"
         aria-labelledby={labelledBy}
         data-ready={pill.ready ? 'true' : undefined}
@@ -108,8 +115,8 @@ export function SiteMenu({
   showSema,
   onShowSema,
   account,
-  onSignIn,
   onSignOut,
+  showLogs = false,
   onNavigate,
   path,
   channelLabel,
@@ -166,10 +173,9 @@ export function SiteMenu({
     }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       const current = document.activeElement as HTMLElement | null
-      if (!current?.dataset.menuMode) return
-      const modes = Array.from(
-        wrapRef.current?.querySelectorAll<HTMLElement>('[data-menu-mode]') ?? [],
-      )
+      const group = current?.closest<HTMLElement>('[data-menu-choices]')
+      if (!current || !group) return
+      const modes = Array.from(group.querySelectorAll<HTMLElement>('[role="menuitemradio"]'))
       const index = modes.indexOf(current)
       if (index === -1 || modes.length < 2) return
       event.preventDefault()
@@ -233,6 +239,19 @@ export function SiteMenu({
           </MenuItem>
         ))}
 
+        {showLogs && (
+          <MenuItem
+            icon={<Terminal size={16} strokeWidth={2} aria-hidden="true" />}
+            testId="site-menu-logs"
+            onSelect={() => {
+              close(false)
+              openLogViewer()
+            }}
+          >
+            Logs
+          </MenuItem>
+        )}
+
         <MenuSeparator />
 
         <div id={`${menuId}-mode`}>
@@ -247,10 +266,9 @@ export function SiteMenu({
         <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
         <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
 
-        {(account || onSignIn) && (
+        {account && (
           <>
             <MenuSeparator />
-            {account ? (
               <>
                 <button
                   type="button"
@@ -286,20 +304,6 @@ export function SiteMenu({
                   </MenuItem>
                 )}
               </>
-            ) : (
-              onSignIn && (
-                <MenuItem
-                  icon={<LogIn size={16} strokeWidth={2} aria-hidden="true" />}
-                  testId="site-menu-sign-in"
-                  onSelect={() => {
-                    close(false)
-                    onSignIn()
-                  }}
-                >
-                  Sign in
-                </MenuItem>
-              )
-            )}
           </>
         )}
 
@@ -309,6 +313,10 @@ export function SiteMenu({
   )
 }
 
+/**
+ * Sounds and Show Sema: the same On/Off control as Settings (the outlined
+ * capsule with the raised pill), not a coloured toggle (rule 1).
+ */
 function MenuSwitch({
   label,
   checked,
@@ -320,23 +328,61 @@ function MenuSwitch({
   onChange: (next: boolean) => void
   testId: string
 }) {
+  const labelId = useId()
+  const capsuleRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const value = checked ? 'on' : 'off'
+  const pill = useSlidingPill<'on' | 'off'>(value, [capsuleRef, trackRef])
+  const choices = [
+    { id: 'on' as const, label: 'On' },
+    { id: 'off' as const, label: 'Off' },
+  ]
+
   return (
-    <button
-      type="button"
-      role="menuitemcheckbox"
-      aria-checked={checked}
-      data-testid={testId}
-      className="sx-menu-item sx-site-menu-switch-row"
-      onClick={() => onChange(!checked)}
-    >
-      <span className="sx-menu-item-label">{label}</span>
-      <span
-        className="sx-switch sx-site-menu-switch"
-        aria-checked={checked}
-        aria-hidden="true"
-      >
-        <span className="sx-switch-thumb" />
+    <div className="sx-site-menu-switch-row" data-testid={testId}>
+      <span id={labelId} className="sx-menu-item-label">
+        {label}
       </span>
-    </button>
+      <div
+        ref={capsuleRef}
+        className="sx-capsule sx-site-menu-onoff"
+        role="group"
+        aria-labelledby={labelId}
+        data-menu-choices={testId}
+        data-ready={pill.ready ? 'true' : undefined}
+      >
+        <div ref={trackRef} className="sx-capsule-track">
+          <span
+            className="sx-capsule-pill"
+            data-place="measured"
+            aria-hidden="true"
+            ref={pill.pillRef}
+            style={pill.pillStyle}
+          />
+          {choices.map(choice => {
+            const active = value === choice.id
+            return (
+              <button
+                key={choice.id}
+                ref={pill.register(choice.id)}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                aria-label={`${label} ${choice.label}`}
+                data-roving={active ? undefined : 'off'}
+                data-testid={`${testId}-${choice.id}`}
+                tabIndex={active ? 0 : -1}
+                className="sx-capsule-item sx-site-menu-onoff-item"
+                onClick={() => {
+                  if (!active) onChange(choice.id === 'on')
+                }}
+              >
+                <span className="sx-capsule-label">{choice.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
   )
 }

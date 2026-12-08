@@ -51,7 +51,7 @@
 .sx-stats-metric-value {
   margin: 0;
   font-size: var(--sx-text-title);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -144,7 +144,7 @@
 
 .sx-donut-center-count {
   font-size: var(--sx-text-display);
-  font-weight: 700;
+  font-weight: 500;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -163,7 +163,7 @@
 
 .sx-donut-center-sub {
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
@@ -236,7 +236,7 @@
 .sx-donut-label {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--sx-text-meta);
   font-weight: 400;
   line-height: 18px;
   color: var(--sx-ink);
@@ -253,8 +253,8 @@
 .sx-donut-pct {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);

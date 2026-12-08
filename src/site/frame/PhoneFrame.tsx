@@ -170,9 +170,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
             </IconButton>
 
-            {!isSettingsArea && (
-              <span className="sx-phone-top-title">{route.screenTitle}</span>
-            )}
+            <span className="sx-phone-top-title">{route.screenTitle}</span>
 
             {route.area === 'course' && (
               <div className="sx-phone-search-slot">
@@ -249,6 +247,7 @@ const PHONE_TABS: ReadonlyArray<{
 
 export const PhoneBottomBar = memo(function PhoneBottomBar({
   route,
+  settingsOrigin,
   hidden,
   onNavigate,
   onTabScrollTop,
@@ -274,9 +273,12 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
   if (hidden) return null
 
   const pendingTab = pathToPhoneTab(pendingPath)
+  const inSettingsArea = route.area === 'settings'
+  // In the settings area the tab that led here stays marked; Profile when no
+  // tab did (Search, the Menu, a link). Map 5.
   const activePhoneTab: PhoneTab | null =
     pendingTab ??
-    (route.isNotHere || route.area === 'settings' ? null : route.phoneTab)
+    (route.isNotHere ? null : inSettingsArea ? settingsOrigin.phoneTab : route.phoneTab)
   const activeIndex = activePhoneTab
     ? PHONE_TABS.findIndex(tab => tab.id === activePhoneTab)
     : -1
@@ -312,7 +314,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 href={`#${path}`}
                 data-nav-tab={id}
                 data-active={active || undefined}
-                aria-current={active ? 'page' : undefined}
+                aria-current={active && !inSettingsArea ? 'page' : undefined}
                 className="sx-phone-tab"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return

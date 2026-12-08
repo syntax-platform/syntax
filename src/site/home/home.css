@@ -116,7 +116,7 @@
 }
 
 .sx-home-welcome-stat-num {
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
 }
@@ -164,13 +164,13 @@
 }
 
 .sx-home-streak[data-lit] .sx-home-streak-spark {
-  color: var(--sx-cov-orange-ln);
+  color: var(--sx-ink);
 }
 
 .sx-home-streak-title {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink-muted);
 }
 
@@ -199,7 +199,7 @@
   display: inline-block;
   font-size: var(--sx-text-display);
   line-height: var(--sx-leading-tight);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
@@ -277,16 +277,16 @@
 }
 
 .sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
-  background-color: var(--sx-cov-orange-ln);
+  background-color: var(--sx-ink);
   border-color: transparent;
 }
 
 .sx-home-streak-day-btn[data-today] .sx-home-streak-day-mark {
-  outline-color: var(--sx-ink);
+  outline-color: var(--sx-border-strong);
 }
 
 .sx-home-streak-day-btn[data-selected] .sx-home-streak-day-mark {
-  outline-color: var(--sx-accent);
+  outline-color: var(--sx-ink);
 }
 
 @media (hover: hover) {
@@ -296,7 +296,7 @@
   }
 
   .sx-home-streak-day-btn[data-selected]:hover .sx-home-streak-day-mark {
-    outline-color: var(--sx-accent);
+    outline-color: var(--sx-ink);
   }
 }
 
@@ -319,7 +319,7 @@
 }
 
 .sx-home-streak-day-btn[data-today] .sx-home-streak-day-letter {
-  font-weight: 700;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
@@ -733,7 +733,7 @@
   border-radius: var(--sx-radius-sm);
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink-muted);
   text-decoration: none;
   transition:
@@ -1194,7 +1194,7 @@
   }
 
   .sx-home-streak-num {
-    font-size: 28px;
+    font-size: var(--sx-text-display);
     line-height: 32px;
   }
 

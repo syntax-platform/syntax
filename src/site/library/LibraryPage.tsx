@@ -29,7 +29,10 @@ import {
   saveOrder,
   STRIP_STATE_LABELS,
   type LibraryCourse,
+  activeStripKey,
+  subjectFromStripKey,
   type LibraryOrder,
+  type LibraryStripKey,
   type LibraryStripState,
 } from './libraryModel'
 import {
@@ -219,19 +222,22 @@ export function LibraryPage({
   const showControls = effectiveStatus === 'ready' && totalCount >= 5
 
   const visibleStates = useMemo(() => getVisibleStripStates(courses), [courses])
-  const showStrip = showControls && visibleStates.length > 1
   const availableSubjects = useMemo(() => getAvailableSubjects(courses), [courses])
+  // The strip holds the progress choices, then the subjects (map 8).
+  const showStrip = showControls && (visibleStates.length > 1 || availableSubjects.length > 0)
 
   // Active strip state and subject filter live in the URL (?show=...&subject=...)
-  const activeState: LibraryStripState = useMemo(() => {
-    if (!showStrip) return 'all'
-    return parseStripStateFromSearch(searchString, visibleStates)
-  }, [showStrip, searchString, visibleStates])
-
   const activeSubject: string | null = useMemo(() => {
     if (!showControls) return null
     return parseSubjectFromSearch(searchString, availableSubjects)
   }, [showControls, searchString, availableSubjects])
+
+  // The strip marks one choice, so a chosen subject shows all of that subject
+  // even if an older link also carries ?show=.
+  const activeState: LibraryStripState = useMemo(() => {
+    if (!showStrip || activeSubject) return 'all'
+    return parseStripStateFromSearch(searchString, visibleStates)
+  }, [showStrip, activeSubject, searchString, visibleStates])
 
   // Handle a newly added course (?added=<id>): open on All, scroll into view, outline once
   const pageVisible = usePageVisible()
@@ -316,14 +322,27 @@ export function LibraryPage({
     [activeState, activeSubject, setLocation],
   )
 
-  const handleSelectSubject = useCallback(
-    (nextSubject: string | null) => {
+  // One strip, one marked choice: a subject shows all of that subject, and a
+  // progress choice shows every subject.
+  const handleSelectStripKey = useCallback(
+    (nextKey: LibraryStripKey) => {
+      const nextSubject = subjectFromStripKey(nextKey)
+      if (nextSubject === null) {
+        const nextState = nextKey as LibraryStripState
+        if (nextState === activeState && activeSubject === null) return
+        logDebug('library', 'library.filter_changed', `Changed Library filter to ${nextState}.`, {
+          from: activeStripKey(activeState, activeSubject),
+          to: nextState,
+        })
+        setLocation(buildLibraryUrl({ state: nextState, subject: null }))
+        return
+      }
       if (nextSubject === activeSubject) return
-      logDebug('library', 'library.subject_changed', `Changed Library subject to ${nextSubject ?? 'all'}.`, {
-        from: activeSubject,
+      logDebug('library', 'library.subject_changed', `Changed Library subject to ${nextSubject}.`, {
+        from: activeStripKey(activeState, activeSubject),
         to: nextSubject,
       })
-      setLocation(buildLibraryUrl({ state: activeState, subject: nextSubject }))
+      setLocation(buildLibraryUrl({ state: 'all', subject: nextSubject }))
     },
     [activeState, activeSubject, setLocation],
   )
@@ -501,13 +520,20 @@ export function LibraryPage({
           {showStrip && (
             <Part
               id="library.strip@1"
-              model={{ states: visibleStates, activeState, onSelect: handleSelectState }}
+              model={{
+                states: visibleStates,
+                subjects: availableSubjects,
+                activeState,
+                activeSubject,
+                onSelect: handleSelectState,
+              }}
               className="sx-part-token-scope"
             >
               <LibraryStrip
                 states={visibleStates}
-                activeState={activeState}
-                onSelect={handleSelectState}
+                subjects={availableSubjects}
+                activeState={activeStripKey(activeState, activeSubject)}
+                onSelect={handleSelectStripKey}
               />
             </Part>
           )}
@@ -523,13 +549,7 @@ export function LibraryPage({
           </CountMark>
 
           {showControls && (
-            <LibraryViewMenu
-              subjects={availableSubjects}
-              activeSubject={activeSubject}
-              activeOrder={order}
-              onSelectSubject={handleSelectSubject}
-              onSelectOrder={handleSelectOrder}
-            />
+            <LibraryViewMenu activeOrder={order} onSelectOrder={handleSelectOrder} />
           )}
         </div>
       )}

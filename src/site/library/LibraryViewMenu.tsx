@@ -6,35 +6,20 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { ChevronDown } from 'lucide-react'
-import {
-  MenuGroupLabel,
-  MenuPanel,
-  MenuRadioItem,
-  MenuSeparator,
-} from '../ui/menu'
+import { MenuGroupLabel, MenuPanel, MenuRadioItem } from '../ui/menu'
 import { getOrderLabel, ORDER_OPTIONS, type LibraryOrder } from './libraryModel'
 
+/** The one control that orders the Library. Subjects live on the strip (map 8). */
 export interface LibraryViewMenuProps {
-  subjects: readonly string[]
-  activeSubject: string | null
   activeOrder: LibraryOrder
-  onSelectSubject: (subject: string | null) => void
   onSelectOrder: (order: LibraryOrder) => void
 }
 
-export function LibraryViewMenu({
-  subjects,
-  activeSubject,
-  activeOrder,
-  onSelectSubject,
-  onSelectOrder,
-}: LibraryViewMenuProps) {
+export function LibraryViewMenu({ activeOrder, onSelectOrder }: LibraryViewMenuProps) {
   const [open, setOpen] = useState(false)
   const [initialFocusEdge, setInitialFocusEdge] = useState<'first' | 'last'>('first')
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
-
-  const showSubjects = subjects.length >= 2
 
   const closeMenu = useCallback((returnFocus = false) => {
     setOpen(false)
@@ -64,7 +49,6 @@ export function LibraryViewMenu({
   }
 
   const orderLabel = getOrderLabel(activeOrder)
-  const triggerText = activeSubject ? `${activeSubject}, ${orderLabel}` : `Order: ${orderLabel}`
 
   return (
     <div
@@ -74,7 +58,8 @@ export function LibraryViewMenu({
       <button
         ref={triggerRef}
         type="button"
-        className={`sx-lib-menu-trigger sx-pressable${activeSubject ? ' is-filtered' : ''}`}
+        className="sx-lib-menu-trigger sx-pressable"
+        aria-label={`Order: ${orderLabel}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -102,7 +87,7 @@ export function LibraryViewMenu({
         >
           <path d="M4 7h16M7 12h10M10 17h4" />
         </svg>
-        <span className="sx-lib-menu-trigger-label">{triggerText}</span>
+        <span className="sx-lib-menu-trigger-label">{orderLabel}</span>
         <ChevronDown
           size={16}
           strokeWidth={2}
@@ -118,37 +103,9 @@ export function LibraryViewMenu({
         align="end"
         initialFocus={initialFocusEdge}
         anchorRef={triggerRef}
-        ariaLabel={showSubjects ? 'Subject and order' : 'Order'}
+        ariaLabel="Order"
         testId="library-menu-dropdown"
       >
-        {showSubjects && (
-          <>
-            <MenuGroupLabel>Subject</MenuGroupLabel>
-            <MenuRadioItem
-              checked={activeSubject === null}
-              onSelect={() => {
-                onSelectSubject(null)
-                closeMenu(true)
-              }}
-            >
-              All subjects
-            </MenuRadioItem>
-            {subjects.map(subject => (
-              <MenuRadioItem
-                key={`subj:${subject}`}
-                checked={activeSubject === subject}
-                onSelect={() => {
-                  onSelectSubject(subject)
-                  closeMenu(true)
-                }}
-              >
-                {subject}
-              </MenuRadioItem>
-            ))}
-            <MenuSeparator />
-          </>
-        )}
-
         <MenuGroupLabel>Order</MenuGroupLabel>
         {ORDER_OPTIONS.map(option => (
           <MenuRadioItem

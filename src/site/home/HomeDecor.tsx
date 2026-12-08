@@ -5,7 +5,8 @@ import { Island } from '../ui/island'
 
 /*
  * Home tile details: the lessons of the lead course as a row of steps,
- * and the rebuilt interactive Streak tile with 7-day breakdown and count roll.
+ * and the days in a row tile with a 7-day breakdown and count roll. The tile
+ * keeps to the neutral look (rule 1): no colour, the accent only for focus.
  */
 
 const STEP_LIMIT = 14
@@ -123,8 +124,8 @@ export function StreakTile({
       return `${dayLabel}: ${count} ${count === 1 ? 'lesson' : 'lessons'}`
     }
     if (todayCount > 0) return 'Active today'
-    if (current === 0) return 'Finish 1 lesson to start a streak.'
-    return 'Finish 1 lesson to extend'
+    if (current === 0) return 'Finish 1 lesson to start counting'
+    return 'Finish 1 lesson today to keep it going'
   })()
 
   const tileClass = ['sx-home-streak', className ?? ''].filter(Boolean).join(' ')
@@ -134,7 +135,7 @@ export function StreakTile({
       className={tileClass}
       style={style}
       data-lit={lit || undefined}
-      aria-label={`Streak: ${current} ${unit} in a row. Best ${best}.`}
+      aria-label={`${current} ${unit} in a row. Best ${best}.`}
       data-testid="home-streak"
     >
       <div className="sx-home-streak-top">
@@ -142,7 +143,7 @@ export function StreakTile({
           <span className="sx-home-streak-spark" aria-hidden="true">
             <Flame size={16} strokeWidth={2.2} />
           </span>
-          <span className="sx-home-streak-title">Streak</span>
+          <span className="sx-home-streak-title">Days in a row</span>
         </div>
         <p className="sx-home-streak-value">
           <span
