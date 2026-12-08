@@ -149,6 +149,8 @@ export function AddImportPanel({
               type="file"
               accept=".syntaxcourse,.json"
               className="sx-import-file-input"
+              tabIndex={-1}
+              aria-hidden="true"
               data-testid="add-file-input"
               onChange={event => {
                 const file = event.target.files?.[0] ?? null
