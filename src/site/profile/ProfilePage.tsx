@@ -22,7 +22,11 @@ import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
 import { computeStreakStats } from '../courses/streak'
+import { ProfileOrbit, formatBytes, measureLocalStorageBytes } from './ProfileOrbit'
 import './profile.css'
+
+/** Browsers give a site about 5 MB of localStorage. */
+const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024
 
 export interface ProfilePageProps {
   prefs?: SitePrefs
@@ -131,38 +135,44 @@ export function ProfilePage({
 
   const totalInstalledCount = courses.length + toolRecords.length
 
+  const orbitPlanets = useMemo(
+    () => courses.slice(0, 6).map(course => ({ id: course.id, name: course.name, hue: course.cover.hue })),
+    [courses],
+  )
+
+  const storageBytes = useMemo(() => {
+    void progressRev
+    return measureLocalStorageBytes()
+  }, [progressRev])
+
   return (
     <section className="sx-profile-page" aria-label="Profile" data-testid="page-profile">
       {/* Hero identity island */}
       <header className="sx-island sx-profile-hero" data-testid="profile-hero">
-        <div className="sx-profile-identity">
-          <div className="sx-profile-avatar-wrap">
-            <div className="sx-profile-avatar-fallback" aria-hidden="true">
-              G
-            </div>
-            <div className="sx-profile-sema-chip" title="Your Sema companion">
-              <Sema
-                state="idle"
-                shape={prefs.semaShape}
-                tail={prefs.semaTail}
-                expression={prefs.semaExpression}
-                size={24}
-                followCursor={false}
-                decorative={true}
-              />
-            </div>
+        <ProfileOrbit planets={orbitPlanets}>
+          <div className="sx-profile-avatar-fallback">G</div>
+          <div className="sx-profile-sema-chip" title="Your Sema companion">
+            <Sema
+              state="idle"
+              shape={prefs.semaShape}
+              tail={prefs.semaTail}
+              expression={prefs.semaExpression}
+              size={34}
+              followCursor={false}
+              decorative={true}
+            />
           </div>
+        </ProfileOrbit>
 
-          <div className="sx-profile-titles">
-            <h1>Guest learner</h1>
-            <p className="sx-profile-subtitle">
-              Your courses, progress, and settings are saved on this device.
-            </p>
-          </div>
+        <div className="sx-profile-titles">
+          <h1>Guest learner</h1>
+          <p className="sx-profile-subtitle">
+            Your courses, progress, and settings are saved on this device.
+          </p>
         </div>
-
       </header>
 
+      <div className="sx-profile-overview">
       {/* 4-card summary row (rebuilt from origin/main ProfilePage) */}
       <section
         className="sx-profile-stats-grid"
@@ -222,6 +232,7 @@ export function ProfilePage({
         heading="Your progress"
         testId="profile-stats-island"
       />
+      </div>
 
       {/* Activity heatmap and sessions chart (reused ActivityTimeline) */}
       <div className="sx-island sx-profile-activity-island" data-testid="profile-activity-island">
@@ -317,9 +328,21 @@ export function ProfilePage({
                 <span>Saved on this device</span>
               </p>
               <span className="sx-profile-row-meta">
-                Progress, preferences, and added courses stay in this browser. Download a JSON copy
-                anytime.
+                Progress, preferences, and added courses stay in this browser.
               </span>
+              {storageBytes !== null && storageBytes > 0 && (
+                <div className="sx-profile-meter" data-testid="profile-storage-meter">
+                  <span className="sx-profile-meter-track" aria-hidden="true">
+                    <span
+                      className="sx-profile-meter-fill"
+                      style={{ transform: `scaleX(${Math.min(1, Math.max(0.01, storageBytes / STORAGE_BUDGET_BYTES))})` }}
+                    />
+                  </span>
+                  <span className="sx-profile-meter-label">
+                    {formatBytes(storageBytes)} of about {formatBytes(STORAGE_BUDGET_BYTES)}
+                  </span>
+                </div>
+              )}
             </div>
             <button
               type="button"

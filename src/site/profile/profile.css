@@ -379,3 +379,205 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Orbit hero (ProfileOrbit.tsx): the learner in a circle at the center of
+   three turning rings, with their courses as planets.
+   -------------------------------------------------------------------------- */
+.sx-profile-hero {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 8px 24px 28px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.sx-orbit {
+  --orbit-scale: 1;
+  position: relative;
+  width: 100%;
+  height: calc(320px * var(--orbit-scale));
+  flex-shrink: 0;
+}
+
+.sx-orbit-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--d) * var(--orbit-scale));
+  height: calc(var(--d) * var(--orbit-scale));
+  margin: calc(var(--d) * var(--orbit-scale) / -2) 0 0 calc(var(--d) * var(--orbit-scale) / -2);
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sx-ink) 10%, transparent);
+  animation: sx-orbit-spin var(--t) linear infinite;
+}
+
+.sx-orbit-ring-1 { --d: 176px; --t: 36s; }
+.sx-orbit-ring-2 { --d: 240px; --t: 54s; animation-direction: reverse; border-style: dashed; }
+.sx-orbit-ring-3 { --d: 304px; --t: 80s; border-color: color-mix(in srgb, var(--sx-ink) 7%, transparent); }
+.sx-orbit-ring-4 { --d: 520px; animation: none; border-color: color-mix(in srgb, var(--sx-ink) 5%, transparent); }
+.sx-orbit-ring-5 { --d: 820px; animation: none; border-color: color-mix(in srgb, var(--sx-ink) 4%, transparent); }
+
+.sx-orbit-planet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--p, 14px);
+  height: var(--p, 14px);
+  margin: calc(var(--p, 14px) / -2) 0 0 calc(var(--p, 14px) / -2);
+  border-radius: 50%;
+  background-color: var(--planet-bg);
+  border: 2px solid var(--planet-ink);
+  transform: rotate(var(--angle)) translateY(calc(var(--d) * var(--orbit-scale) / -2));
+}
+
+.sx-orbit-ring-1 .sx-orbit-planet { --p: 16px; }
+.sx-orbit-ring-2 .sx-orbit-planet { --p: 20px; }
+.sx-orbit-ring-3 .sx-orbit-planet { --p: 12px; }
+
+@keyframes sx-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sx-orbit-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(116px * var(--orbit-scale));
+  height: calc(116px * var(--orbit-scale));
+  transform: translate(-50%, -50%);
+}
+
+.sx-orbit-core::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sx-accent) 22%, transparent), transparent 70%);
+  animation: sx-orbit-glow 4.5s ease-in-out infinite;
+}
+
+@keyframes sx-orbit-glow {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.sx-orbit-core .sx-profile-avatar-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--sx-bg);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sx-accent) 55%, transparent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--sx-accent) 22%, var(--sx-bg)), var(--sx-tint-2));
+  font-size: calc(44px * var(--orbit-scale));
+  font-weight: 800;
+}
+
+.sx-orbit-core .sx-profile-sema-chip {
+  right: -2px;
+  bottom: 0;
+  width: 42px;
+  height: 42px;
+  border-width: 2px;
+}
+
+.sx-profile-hero .sx-profile-titles {
+  align-items: center;
+}
+
+.sx-profile-hero .sx-profile-titles h1 {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Overview: the four numbers beside the progress circle. */
+.sx-profile-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.sx-profile-overview .sx-profile-stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sx-profile-overview .sx-profile-stat-card {
+  justify-content: center;
+  padding: 18px 20px;
+}
+
+.sx-profile-overview .sx-profile-stat-value {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+/* Storage meter. */
+.sx-profile-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.sx-profile-meter-track {
+  position: relative;
+  flex: 0 1 220px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-meter-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background-color: var(--sx-accent);
+  transform-origin: left center;
+}
+
+.sx-profile-meter-label {
+  font-size: 12px;
+  color: var(--sx-ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 959px) {
+  .sx-profile-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-orbit {
+    --orbit-scale: 0.78;
+  }
+
+  .sx-profile-hero {
+    padding: 4px 16px 20px;
+  }
+
+  .sx-profile-hero .sx-profile-titles h1 {
+    font-size: 26px;
+  }
+
+  .sx-profile-overview .sx-profile-stat-value {
+    font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-orbit-ring,
+  .sx-orbit-core::before {
+    animation: none;
+  }
+}
