@@ -636,8 +636,10 @@
   pointer-events: none;
 }
 
+/* backwards, not both: the transform must not stay after the entrance, or
+   position: fixed children would be placed against the pane. */
 .sx-page-enter {
-  animation: sx-page-fade-in var(--sx-dur-enter) var(--sx-ease-out) both;
+  animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out) backwards;
 }
 
 /* Reserved lazy route loading region (C52) */

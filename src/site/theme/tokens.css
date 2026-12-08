@@ -50,6 +50,7 @@
   --sx-dur-fast: 160ms;
   --sx-dur-base: 220ms;
   --sx-dur-nav: 240ms;
+  --sx-dur-page: 200ms;
   --sx-dur-slow: 300ms;
   --sx-dur-sheet: 360ms;
   --sx-stagger: 35ms;
@@ -311,13 +312,17 @@ p {
   transform: translateY(1px) scale(0.98);
 }
 
-/* Shared page first-visit entrance (compositor-only, T1/U6 ruling) */
+/* Shared page entrance, played on every tab switch (compositor-only).
+   --sx-page-dx is set by KeepAlivePane: +14px when the new tab sits to the
+   right of the old one, -14px to the left, 0 on a first load. */
 @keyframes sx-page-fade-in {
   from {
-    opacity: 0.4;
+    opacity: 0;
+    transform: translate3d(var(--sx-page-dx, 0px), 6px, 0);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 
@@ -385,14 +390,16 @@ p {
   background-position: 0% 50%;
 }
 
-/* The flow used to run forever. A background-position animation cannot run on
-   the compositor, so it repainted the sticky header on every frame of every
-   page and made scrolling stutter. It now plays only while a pointer rests on
-   the mark. */
-@media (hover: hover) and (pointer: fine) {
-  .sx-mark:hover .sx-mark-rainbow {
-    animation: sx-rainbow-flow 5.5s linear infinite;
-  }
+/* The flow always runs, as on the original site. A background-position
+   animation repaints every frame, so the mark gets its own small layer
+   (will-change and paint containment): only the word "Dev" is repainted, never
+   the sticky header around it, which was the cause of the scroll stutter that
+   #130 fixed by pausing the flow until hover. */
+.sx-mark-channel.sx-mark-rainbow {
+  display: inline-block;
+  will-change: transform;
+  contain: paint;
+  animation: sx-rainbow-flow 5.5s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
