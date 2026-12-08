@@ -41,16 +41,23 @@ import {
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { ConfirmDialog } from '../ui/dialog'
-import { Island, IslandHeader, NotchedIsland, maxNotchSizeForWidth } from '../ui/island'
+import { Island, IslandHeader, NotchedIsland } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
 import {
+  PLANET_PX,
   ProfileOrbitStage,
   formatBytes,
   measureLocalStorageBytes,
   type StudiedCategoryPlanet,
 } from './ProfileOrbit'
+import {
+  cornerNotchReach,
+  orbitLayout,
+  profileRingsSize,
+  splitContentTop,
+} from './orbitGeometry'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -439,22 +446,50 @@ export function ProfilePage({
   ] as const
 
   const avatarSize = isPhone ? 120 : 144
-  // The notch wraps the whole set of 3D orbit rings (owner, 2026-12-08):
-  // its diameter is the outer ring, and its gap leaves room for half of the
-  // largest planet riding that ring.
-  const ringsGap = isPhone ? 18 : 24
-  const ringsMax = isPhone ? 288 : 360
-  const ringsFit =
-    heroWidth > 0 && !isDesktopTwoCol ? maxNotchSizeForWidth(heroWidth, ringsGap) : ringsMax
-  const ringsSize = Math.max(avatarSize + 40, Math.min(ringsMax, ringsFit))
+  // The orbit is the hero. The two top tabs cut one elliptical notch around
+  // it (owner, 2026-12-08): the notch follows the tilted ring ellipse and
+  // leaves room for half of the largest planet riding the outer ring.
+  const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
+  const ringsClearance = isPhone ? 8 : 12
   const splitNotchOffset = 12
-  const notchDepth = Math.ceil(ringsSize / 2 + ringsGap)
+  const splitPad = 24
+  const ringsSize = profileRingsSize({
+    heroWidth,
+    isPhone,
+    twoCol: isDesktopTwoCol,
+    avatarSize,
+    planetMax,
+    clearance: ringsClearance,
+  })
+  const orbit = useMemo(
+    () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
+    [ringsSize, planetMax, ringsClearance],
+  )
+  const notchSize = 2 * (orbit.rx - orbit.gap)
+
+  // Split tabs on desk: the header sits beside the notch and the content
+  // starts at the first depth where it has its full width clear of the notch.
+  const splitTabWidth = heroWidth > 0 ? (heroWidth - 24) / 2 : 538
+  const splitHeadPad = Math.max(
+    0,
+    Math.ceil(cornerNotchReach(orbit.rx, orbit.ry, splitNotchOffset, splitPad) + 16 - splitPad),
+  )
+  const splitContentY = splitContentTop(
+    splitTabWidth,
+    splitPad,
+    orbit.rx,
+    orbit.ry,
+    splitNotchOffset,
+    360,
+    16,
+  )
+  const splitHeadMin = Math.max(36, splitContentY - splitPad - 18)
 
   const heroStageStyle = {
     '--sx-rings-size': `${ringsSize}px`,
-    '--sx-rings-gap': `${ringsGap}px`,
-    '--sx-notch-depth': `${notchDepth}px`,
-    '--sx-orbit-half': `${Math.ceil(ringsSize / 2)}px`,
+    '--sx-orbit-half': `${orbit.stageH / 2}px`,
+    '--sx-split-head-pad': `${splitHeadPad}px`,
+    '--sx-split-head-min': `${splitHeadMin}px`,
   } as CSSProperties
 
   const avatarNode = (
@@ -572,6 +607,8 @@ export function ProfilePage({
       <div className="sx-profile-hero-orbit-wrap">
         <ProfileOrbitStage
           ringsSize={ringsSize}
+          stageWidth={orbit.stageW}
+          stageHeight={orbit.stageH}
           avatarSize={avatarSize}
           avatar={avatarNode}
           categories={studiedCategories}
@@ -646,8 +683,9 @@ export function ProfilePage({
       <NotchedIsland
         as="section"
         className="sx-profile-progress-island sx-profile-split-left"
-        notchSize={ringsSize}
-        notchGap={ringsGap}
+        notchSize={notchSize}
+        notchGap={orbit.gap}
+        notchSquash={orbit.squash}
         notchAlign={isDesktopTwoCol ? 'top-right' : 'center'}
         notchOffset={isDesktopTwoCol ? splitNotchOffset : 0}
         aria-labelledby="profile-progress-heading"
@@ -660,8 +698,9 @@ export function ProfilePage({
         <NotchedIsland
           as="section"
           className="sx-profile-summary-island sx-profile-split-right"
-          notchSize={ringsSize}
-          notchGap={ringsGap}
+          notchSize={notchSize}
+          notchGap={orbit.gap}
+          notchSquash={orbit.squash}
           notchAlign="top-left"
           notchOffset={splitNotchOffset}
           aria-labelledby="profile-summary-heading"

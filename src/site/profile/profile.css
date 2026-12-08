@@ -36,7 +36,8 @@
   align-items: center;
   text-align: center;
   min-width: 0;
-  margin-bottom: 12px;
+  /* 24px from Sign in to the top of the orbit (16px on phone). */
+  margin-bottom: 24px;
   position: relative;
   z-index: 4;
 }
@@ -289,20 +290,21 @@
     align-items: stretch;
   }
 
+  /* The header sits beside the elliptical notch; its height runs down to
+     the first depth where the content below has its full width clear of
+     the notch (both computed from the orbit in ProfilePage). */
+  .sx-profile-split-left .sx-island-header,
+  .sx-profile-split-right .sx-island-header {
+    align-items: flex-start;
+    min-height: var(--sx-split-head-min, 36px);
+  }
+
   .sx-profile-split-left .sx-island-header {
-    padding-right: 196px;
+    padding-right: var(--sx-split-head-pad, 0px);
   }
 
   .sx-profile-split-right .sx-island-header {
-    padding-left: 196px;
-  }
-
-  .sx-profile-split-left .sx-profile-progress-body {
-    margin-top: 110px;
-  }
-
-  .sx-profile-split-right .sx-activity-summary-stack {
-    margin-top: 110px;
+    padding-left: var(--sx-split-head-pad, 0px);
   }
 }
 
@@ -625,6 +627,10 @@
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
+  .sx-profile-hero-identity {
+    margin-bottom: 16px;
+  }
+
   .sx-profile-progress-island .sx-donut-wrap {
     gap: 14px;
   }

@@ -20,6 +20,7 @@ import {
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
+import { projectOrbitPoint, RING_PERIODS_SEC, RING_RATIO, TAU } from './orbitGeometry'
 
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
@@ -38,21 +39,6 @@ interface PlacedPlanet extends StudiedCategoryPlanet {
   staggerIndex: number
 }
 
-const TAU = Math.PI * 2
-/** Shared tilt from face-on (~64 deg), matching Sema's 3D tilted orbit feel. */
-const ORBIT_TILT_RAD = (64 * Math.PI) / 180
-/** Flattening ratio b/a = cos(tilt). */
-const ORBIT_FLAT_K = Math.cos(ORBIT_TILT_RAD)
-/** Slight roll of the major axis (-14 deg) so rings sweep dynamically across the avatar. */
-const ORBIT_ROLL_RAD = (-14 * Math.PI) / 180
-const COS_ROLL = Math.cos(ORBIT_ROLL_RAD)
-const SIN_ROLL = Math.sin(ORBIT_ROLL_RAD)
-
-/** Ring diameters as fractions of outer ringsSize (224 / 292 / 360). */
-const RING_RATIO: readonly [number, number, number] = [224 / 360, 292 / 360, 1]
-/** Ring revolution periods in seconds (36s, 54s reverse, 80s). */
-const RING_PERIODS_SEC: readonly [number, number, number] = [36, -54, 80]
-
 /**
  * Starting angles (degrees) chosen so planets spread around both front (0..180)
  * and back (-180..0) halves of the 3D tilted ellipses, with inner planets crossing
@@ -64,23 +50,11 @@ const RING_SLOTS_DEG: readonly (readonly number[])[] = [
   [124, -34, 58],
 ]
 
-function projectOrbitPoint(radius: number, theta: number): {
-  x: number
-  y: number
-  zNorm: number
-  behind: boolean
-  depthScale: number
-} {
-  const ct = Math.cos(theta)
-  const st = Math.sin(theta)
-  // u = (cos roll, sin roll, 0), v = (-sin roll * k, cos roll * k, kz)
-  const x = radius * (ct * COS_ROLL - st * SIN_ROLL * ORBIT_FLAT_K)
-  const y = radius * (ct * SIN_ROLL + st * COS_ROLL * ORBIT_FLAT_K)
-  const zNorm = st // -1 (far back) .. +1 (near front)
-  const behind = zNorm < 0
-  const depthScale = 0.82 + 0.24 * ((zNorm + 1) / 2)
-  return { x, y, zNorm, behind, depthScale }
-}
+/** Planet diameter range in px (phone, desk). The notch leaves room for the largest. */
+export const PLANET_PX = {
+  phone: { min: 20, max: 30 },
+  desk: { min: 24, max: 40 },
+} as const
 
 function placePlanets(
   categories: readonly StudiedCategoryPlanet[],
@@ -89,8 +63,7 @@ function placePlanets(
   if (categories.length === 0) return []
   const sorted = [...categories].sort((a, b) => b.lessons - a.lessons || a.name.localeCompare(b.name))
   const maxLessons = sorted[0]!.lessons
-  const minPx = isPhone ? 20 : 24
-  const maxPx = isPhone ? 30 : 40
+  const { min: minPx, max: maxPx } = isPhone ? PLANET_PX.phone : PLANET_PX.desk
 
   return sorted.map((cat, idx) => {
     const ringIndex = (idx % 3) as 0 | 1 | 2
@@ -137,19 +110,32 @@ function parseCssRgba(raw: string, fallback: [number, number, number, number]): 
   return fallback
 }
 
-function resolveRingColor(host: Element | null): [number, number, number, number] {
-  const isDark =
+interface RingInk {
+  rgb: [number, number, number]
+  dark: boolean
+}
+
+function resolveRingColor(host: Element | null): RingInk {
+  const dark =
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-theme') === 'dark'
-  const fallback: [number, number, number, number] = isDark ? [255, 255, 255, 0.22] : [0, 0, 0, 0.16]
-  if (typeof window === 'undefined') return fallback
+  const fallback: [number, number, number, number] = dark ? [255, 255, 255, 0.12] : [0, 0, 0, 0.1]
+  if (typeof window === 'undefined') return { rgb: [fallback[0], fallback[1], fallback[2]], dark }
   const raw =
     (host ? window.getComputedStyle(host).getPropertyValue('--sx-tab-line') : '') ||
     window.getComputedStyle(document.documentElement).getPropertyValue('--sx-tab-line')
   const parsed = parseCssRgba(raw, fallback)
-  // Boost subtle alpha slightly so 1-art-px tilted pixel ellipses stay crisp.
-  return [parsed[0], parsed[1], parsed[2], Math.min(0.45, Math.max(parsed[3], isDark ? 0.22 : 0.16))]
+  return { rgb: [parsed[0], parsed[1], parsed[2]], dark }
 }
+
+/**
+ * Ring alphas, independent of the faint tab line alpha so the rings read as
+ * lines, not hairlines: the front half is clearly visible, the back half dim.
+ */
+const RING_ALPHA = {
+  light: { back: 0.13, front: 0.3, outerFront: 0.36 },
+  dark: { back: 0.15, front: 0.34, outerFront: 0.42 },
+} as const
 
 /**
  * Draw the back (z < 0) and front (z >= 0) halves of the three 3D tilted
@@ -160,7 +146,7 @@ function drawPixelRings(
   frontCanvas: HTMLCanvasElement | null,
   ringsSize: number,
   phaseSec: number,
-  rgba: [number, number, number, number],
+  ink: RingInk,
 ): void {
   if (!backCanvas || !frontCanvas) return
   const backCtx = backCanvas.getContext('2d')
@@ -184,10 +170,11 @@ function drawPixelRings(
   backCtx.clearRect(0, 0, gridSize, gridSize)
   frontCtx.clearRect(0, 0, gridSize, gridSize)
 
-  const [r, g, b, baseAlpha] = rgba
-  const backStyle = `rgba(${r}, ${g}, ${b}, ${(baseAlpha * 0.52).toFixed(3)})`
-  const frontStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.65, baseAlpha * 1.18).toFixed(3)})`
-  const outerFrontStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.75, baseAlpha * 1.35).toFixed(3)})`
+  const [r, g, b] = ink.rgb
+  const alpha = ink.dark ? RING_ALPHA.dark : RING_ALPHA.light
+  const backStyle = `rgba(${r}, ${g}, ${b}, ${alpha.back})`
+  const frontStyle = `rgba(${r}, ${g}, ${b}, ${alpha.front})`
+  const outerFrontStyle = `rgba(${r}, ${g}, ${b}, ${alpha.outerFront})`
 
   const cx = gridSize / 2
   const cy = gridSize / 2
@@ -218,18 +205,39 @@ function drawPixelRings(
       if (px < 0 || py < 0 || px >= gridSize || py >= gridSize) continue
 
       const ctx = pt.behind ? backCtx : frontCtx
-      ctx.fillStyle = pt.behind
-        ? backStyle
-        : ringIdx === 2
-          ? outerFrontStyle
-          : frontStyle
+      const isOuterFront = !pt.behind && ringIdx === 2
+      ctx.fillStyle = pt.behind ? backStyle : isOuterFront ? outerFrontStyle : frontStyle
       ctx.fillRect(px, py, 1, 1)
+      if (isOuterFront) {
+        // The outer ring is two art pixels thick at the front: a second pixel
+        // one art pixel inward along the projected normal.
+        const ahead = projectOrbitPoint(radiusArt, th + 0.01)
+        const tx = ahead.x - pt.x
+        const ty = ahead.y - pt.y
+        const len = Math.hypot(tx, ty) || 1
+        // Inward normal of a counter-clockwise (in screen space) ellipse.
+        let nx = -ty / len
+        let ny = tx / len
+        if (nx * pt.x + ny * pt.y > 0) {
+          nx = -nx
+          ny = -ny
+        }
+        const ix = Math.round(cx + pt.x + nx)
+        const iy = Math.round(cy + pt.y + ny)
+        if ((ix !== px || iy !== py) && ix >= 0 && iy >= 0 && ix < gridSize && iy < gridSize) {
+          ctx.fillRect(ix, iy, 1, 1)
+        }
+      }
     }
   }
 }
 
 export interface ProfileOrbitStageProps {
+  /** Outer ring diameter in px. */
   ringsSize: number
+  /** Stage box (rings plus planets riding them), from orbitLayout. */
+  stageWidth: number
+  stageHeight: number
   avatarSize: number
   avatar: ReactNode
   categories: readonly StudiedCategoryPlanet[]
@@ -251,6 +259,8 @@ export interface ProfileOrbitStageProps {
  */
 export function ProfileOrbitStage({
   ringsSize,
+  stageWidth,
+  stageHeight,
   avatarSize,
   avatar,
   categories,
@@ -311,8 +321,8 @@ export function ProfileOrbitStage({
   }
 
   useEffect(() => {
-    const ringRgba = resolveRingColor(stageRef.current)
-    drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringRgba)
+    const ringInk = resolveRingColor(stageRef.current)
+    drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk)
     updatePlanetTransforms(orbitElapsedRef.current)
 
     const shouldAnimate = !paused && !reducedMotion && pageVisible
@@ -328,7 +338,7 @@ export function ProfileOrbitStage({
       updatePlanetTransforms(orbitElapsedRef.current)
       if (orbitElapsedRef.current - lastRingSec >= RING_STEP_SEC) {
         lastRingSec = orbitElapsedRef.current
-        drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringRgba)
+        drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk)
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -348,7 +358,7 @@ export function ProfileOrbitStage({
       className="sx-orbit-stage"
       data-testid="profile-orbit-stage"
       data-paused={paused ? 'true' : undefined}
-      style={{ width: ringsSize, height: ringsSize }}
+      style={{ width: stageWidth, height: stageHeight }}
     >
       <div
         className="sx-orbit-rings-layer"

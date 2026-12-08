@@ -17,6 +17,13 @@ export interface NotchedIslandPathInput {
   cornerRadius?: number
   filletRadius?: number
   strokeWidth?: number
+  /**
+   * Vertical radius over horizontal radius of the notch (default 1, a circle).
+   * Every notch and fillet y offset is scaled by it, so a squashed notch is an
+   * ellipse that hugs a tilted orbit. A vertical scale keeps every join tangent
+   * and the side lines vertical.
+   */
+  notchSquash?: number
 }
 
 export interface NotchedIslandPathResult {
@@ -24,6 +31,8 @@ export interface NotchedIslandPathResult {
   cx: number
   cy: number
   notchRadius: number
+  /** Vertical radius of the notch (notchRadius times notchSquash). */
+  notchRadiusY: number
   hasNotch: boolean
 }
 
@@ -69,10 +78,12 @@ export function buildNotchedIslandPath({
   cornerRadius = 22,
   filletRadius = 10,
   strokeWidth = 2,
+  notchSquash = 1,
 }: NotchedIslandPathInput): NotchedIslandPathResult {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return { path: '', cx: 0, cy: 0, notchRadius: 0, hasNotch: false }
+    return { path: '', cx: 0, cy: 0, notchRadius: 0, notchRadiusY: 0, hasNotch: false }
   }
+  const k = Number.isFinite(notchSquash) && notchSquash > 0 ? notchSquash : 1
 
   const inset = strokeWidth / 2
   const x0 = inset
@@ -86,6 +97,9 @@ export function buildNotchedIslandPath({
   const notchRadius = notchSize > 0 ? notchSize / 2 + Math.max(0, notchGap) : 0
   const rf = Math.max(0, filletRadius)
   const minEdgeMargin = 4
+  const notchRadiusY = notchRadius * k
+  const notchArc = `A ${fmt(notchRadius)} ${fmt(notchRadiusY)} 0 0 0`
+  const filletArc = `A ${fmt(rf)} ${fmt(rf * k)} 0 0 1`
 
   if (notchAlign === 'top-right' || notchAlign === 'top-left') {
     const h = Math.max(0, Number.isFinite(notchOffset) ? notchOffset : 0)
@@ -101,7 +115,7 @@ export function buildNotchedIslandPath({
       (notchAlign === 'top-right'
         ? cx - dxTop >= x0 + rc + minEdgeMargin
         : cx + dxTop <= x1 - rc - minEdgeMargin)
-    const fitsVertical = canArc && y0 + dySide <= y1 - rc - minEdgeMargin
+    const fitsVertical = canArc && y0 + dySide * k <= y1 - rc - minEdgeMargin
 
     if (!fitsHorizontal || !fitsVertical) {
       return {
@@ -109,6 +123,7 @@ export function buildNotchedIslandPath({
         cx,
         cy: y0,
         notchRadius,
+        notchRadiusY,
         hasNotch: false,
       }
     }
@@ -116,18 +131,18 @@ export function buildNotchedIslandPath({
     if (notchAlign === 'top-right') {
       const p1x = cx - dxTop
       const p2x = cx - ratio * dxTop
-      const p2y = y0 + ratio * rf
+      const p2y = y0 + ratio * rf * k
       const p3x = cx - ratio * (h + rf)
-      const p3y = y0 + ratio * dySide
-      const p4y = y0 + dySide
+      const p3y = y0 + ratio * dySide * k
+      const p4y = y0 + dySide * k
 
       const commands = [`M ${fmt(x0 + rc)} ${fmt(y0)}`, `L ${fmt(p1x)} ${fmt(y0)}`]
       if (rf > 0) {
-        commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p2x)} ${fmt(p2y)}`)
+        commands.push(`${filletArc} ${fmt(p2x)} ${fmt(p2y)}`)
       }
-      commands.push(`A ${fmt(notchRadius)} ${fmt(notchRadius)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
+      commands.push(`${notchArc} ${fmt(p3x)} ${fmt(p3y)}`)
       if (rf > 0) {
-        commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(x1)} ${fmt(p4y)}`)
+        commands.push(`${filletArc} ${fmt(x1)} ${fmt(p4y)}`)
       }
       commands.push(
         `L ${fmt(x1)} ${fmt(y1 - rc)}`,
@@ -144,16 +159,17 @@ export function buildNotchedIslandPath({
         cx,
         cy: y0,
         notchRadius,
+        notchRadiusY,
         hasNotch: true,
       }
     }
 
     // notchAlign === 'top-left'
-    const p1y = y0 + dySide
+    const p1y = y0 + dySide * k
     const p2x = cx + ratio * (h + rf)
-    const p2y = y0 + ratio * dySide
+    const p2y = y0 + ratio * dySide * k
     const p3x = cx + ratio * dxTop
-    const p3y = y0 + ratio * rf
+    const p3y = y0 + ratio * rf * k
     const p4x = cx + dxTop
 
     const commands = [
@@ -167,11 +183,11 @@ export function buildNotchedIslandPath({
       `L ${fmt(x0)} ${fmt(p1y)}`,
     ]
     if (rf > 0) {
-      commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p2x)} ${fmt(p2y)}`)
+      commands.push(`${filletArc} ${fmt(p2x)} ${fmt(p2y)}`)
     }
-    commands.push(`A ${fmt(notchRadius)} ${fmt(notchRadius)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
+    commands.push(`${notchArc} ${fmt(p3x)} ${fmt(p3y)}`)
     if (rf > 0) {
-      commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p4x)} ${fmt(y0)}`)
+      commands.push(`${filletArc} ${fmt(p4x)} ${fmt(y0)}`)
     }
     commands.push('Z')
 
@@ -180,6 +196,7 @@ export function buildNotchedIslandPath({
       cx,
       cy: y0,
       notchRadius,
+      notchRadiusY,
       hasNotch: true,
     }
   }
@@ -187,7 +204,7 @@ export function buildNotchedIslandPath({
   const dx = notchRadius > 0 ? Math.sqrt(notchRadius * notchRadius + 2 * notchRadius * rf) : 0
   const minRequiredWidth = 2 * rc + 2 * dx + 2 * minEdgeMargin
   const fitsHorizontally = notchRadius > 0 && innerW >= minRequiredWidth
-  const fitsVertically = notchRadius > 0 && notchRadius < innerH - rc
+  const fitsVertically = notchRadius > 0 && notchRadiusY < innerH - rc
 
   if (!fitsHorizontally || !fitsVertically) {
     const fallbackCx = notchAlign === 'start' ? Math.min(width / 2, x0 + rc + notchSize / 2) : width / 2
@@ -196,6 +213,7 @@ export function buildNotchedIslandPath({
       cx: fallbackCx,
       cy: y0,
       notchRadius,
+      notchRadiusY,
       hasNotch: false,
     }
   }
@@ -213,7 +231,7 @@ export function buildNotchedIslandPath({
   const p4x = cx + dx
   const ratio = notchRadius / (notchRadius + rf)
   const p2x = cx - ratio * dx
-  const p2y = y0 + ratio * rf
+  const p2y = y0 + ratio * rf * k
   const p3x = cx + ratio * dx
   const p3y = p2y
 
@@ -223,13 +241,13 @@ export function buildNotchedIslandPath({
   ]
 
   if (rf > 0) {
-    commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p2x)} ${fmt(p2y)}`)
+    commands.push(`${filletArc} ${fmt(p2x)} ${fmt(p2y)}`)
   }
 
-  commands.push(`A ${fmt(notchRadius)} ${fmt(notchRadius)} 0 0 0 ${fmt(p3x)} ${fmt(p3y)}`)
+  commands.push(`${notchArc} ${fmt(p3x)} ${fmt(p3y)}`)
 
   if (rf > 0) {
-    commands.push(`A ${fmt(rf)} ${fmt(rf)} 0 0 1 ${fmt(p4x)} ${fmt(y0)}`)
+    commands.push(`${filletArc} ${fmt(p4x)} ${fmt(y0)}`)
   }
 
   commands.push(
@@ -249,13 +267,16 @@ export function buildNotchedIslandPath({
     cx,
     cy: y0,
     notchRadius,
+    notchRadiusY,
     hasNotch: true,
   }
 }
 
 /**
  * The largest round item (diameter in px) whose notch still fits a tab of the
- * given width, using the same fit rule as buildNotchedIslandPath. Callers that
+ * given width, using the same fit rule as buildNotchedIslandPath. The rule is
+ * horizontal only, so it holds for a squashed (elliptical) notch too: the
+ * squash scales y offsets and leaves every x position unchanged. Callers that
  * must keep a notch on narrow screens shrink what sits in it to this size.
  */
 export function maxNotchSizeForWidth(

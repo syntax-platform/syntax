@@ -104,6 +104,8 @@ export interface NotchedIslandProps extends HTMLAttributes<HTMLElement> {
   notchCenter?: number
   /** Optional horizontal offset (px outside the inner vertical edge) for "top-right" / "top-left" split notches. */
   notchOffset?: number
+  /** Vertical over horizontal notch radius (default 1). Below 1 the notch is an ellipse that hugs a tilted orbit. */
+  notchSquash?: number
   /** Content rendered inside the circular notch, centred on the top edge. */
   notch?: ReactNode
   /** Applies hover stroke colour change when the whole tab is interactive. */
@@ -121,6 +123,7 @@ export function NotchedIsland({
   notchAlign = 'center',
   notchCenter,
   notchOffset = 0,
+  notchSquash = 1,
   notch,
   interactive = false,
   className,
@@ -160,12 +163,14 @@ export function NotchedIsland({
         notchAlign,
         notchCenter,
         notchOffset,
+        notchSquash,
       }),
-    [size.width, size.height, notchSize, notchGap, notchAlign, notchCenter, notchOffset],
+    [size.width, size.height, notchSize, notchGap, notchAlign, notchCenter, notchOffset, notchSquash],
   )
 
   const Tag = as
-  const notchDepth = notchSize / 2 + notchGap
+  const squash = Number.isFinite(notchSquash) && notchSquash > 0 ? notchSquash : 1
+  const notchDepth = (notchSize / 2 + notchGap) * squash
   const cxCss =
     geometry.cx > 0
       ? `${geometry.cx}px`
