@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type AnimationEvent } from 'react'
 import {
   ArrowLeft,
   Download,
@@ -36,6 +36,9 @@ export type SearchNavigableItem =
 
 export interface SearchPanelProps {
   panelId: string
+  panelState?: 'open' | 'closed'
+  panelNodeRef?: (node: HTMLDivElement | null) => void
+  onPanelAnimationEnd?: (event: AnimationEvent<HTMLElement>) => void
   query: string
   courseLessons?: readonly SearchLessonItem[]
   courseLessonsLabel?: string
@@ -199,6 +202,9 @@ export function getOptionElementId(panelId: string, index: number): string {
 
 export function SearchPanel({
   panelId,
+  panelState = 'open',
+  panelNodeRef,
+  onPanelAnimationEnd,
   query,
   courseLessons = [],
   courseLessonsLabel = 'In this course',
@@ -217,7 +223,7 @@ export function SearchPanel({
   onClose,
 }: SearchPanelProps) {
   const trimmed = query.trim()
-  const listRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
   const loggedCatalogFailRef = useRef(false)
 
   const isLoadingCatalog = !isOffline && catalogStatus === 'loading'
@@ -375,21 +381,28 @@ export function SearchPanel({
 
   return (
     <>
-      <div
-        className="sx-search-backdrop"
-        aria-hidden="true"
-        onMouseDown={event => {
-          event.preventDefault()
-          onClose()
-        }}
-      />
+      {panelState === 'open' && (
+        <div
+          className="sx-search-backdrop"
+          aria-hidden="true"
+          onMouseDown={event => {
+            event.preventDefault()
+            onClose()
+          }}
+        />
+      )}
       <div
         id={panelId}
-        ref={listRef}
+        ref={node => {
+          listRef.current = node
+          panelNodeRef?.(node)
+        }}
         className="sx-search-panel"
+        data-state={panelState}
         role="listbox"
         aria-label="Search results"
         data-testid="search-results-panel"
+        onAnimationEnd={onPanelAnimationEnd}
       >
         <div className="sx-sr-only" aria-live="polite" aria-atomic="true">
           {announcement}

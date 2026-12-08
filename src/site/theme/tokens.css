@@ -43,12 +43,19 @@
   --sx-radius-tab: 22px;
   --sx-radius-pill: 9999px;
 
-  /* Motion (RULES.md rule 9) */
+  /* Motion (RULES.md rule 9, U6 motion pass) */
   --sx-dur-press: 90ms;
+  --sx-dur-enter: 120ms;
+  --sx-dur-exit: 120ms;
   --sx-dur-fast: 160ms;
   --sx-dur-base: 220ms;
-  --sx-dur-nav: 250ms;
+  --sx-dur-nav: 240ms;
+  --sx-dur-slow: 300ms;
+  --sx-dur-sheet: 360ms;
+  --sx-stagger: 35ms;
   --sx-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sx-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --sx-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Z-index layers */
   --sx-z-bar: 200;
@@ -302,6 +309,57 @@ p {
 
 .sx-pressable:active {
   transform: translateY(1px) scale(0.98);
+}
+
+/* Shared page first-visit entrance (compositor-only, T1/U6 ruling) */
+@keyframes sx-page-fade-in {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Shared overlay enter and exit pair (menu, dialog, desk sheet, search) */
+@keyframes sx-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sx-overlay-y, 4px)) scale(var(--sx-overlay-scale, 0.99));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sx-overlay-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--sx-overlay-y, 4px)) scale(var(--sx-overlay-scale, 0.99));
+  }
+}
+
+@keyframes sx-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 /* Channel mark rainbow animation (matched to origin/main dev-rainbow-shift) */

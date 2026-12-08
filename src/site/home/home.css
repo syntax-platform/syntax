@@ -1,7 +1,7 @@
 /* ==========================================================================
    Home Screen Styles (U3: Rebuilt to HOME-SPEC.md)
    12-column Board (5+3+4 Row 1) of Thick tabs (Island), 24px desk / 16px phone
-   gaps, 40ms staggered 260ms entrance choreography, interactive Streak tile,
+   gaps, shared page entrance choreography, interactive Streak tile,
    Lead course with Sema beside cover + outline/underline hover, level Lanes
    with zero rotation and unclipped mandatory snap on phones.
    ========================================================================== */
@@ -207,8 +207,8 @@
 
 .sx-home-streak-num.is-rolling {
   animation:
-    sx-streak-roll 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
-    sx-streak-fade 300ms ease-out both;
+    sx-streak-roll var(--sx-dur-slow) var(--sx-ease-out) both,
+    sx-streak-fade var(--sx-dur-slow) var(--sx-ease-out) both;
 }
 
 @keyframes sx-streak-roll {
@@ -272,8 +272,8 @@
   outline: 2px solid transparent;
   outline-offset: 2px;
   transition:
-    transform 120ms cubic-bezier(0, 0, 0.2, 1),
-    outline-color 120ms cubic-bezier(0, 0, 0.2, 1);
+    transform var(--sx-dur-enter) var(--sx-ease-out),
+    outline-color var(--sx-dur-enter) var(--sx-ease-out);
 }
 
 .sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
@@ -302,8 +302,8 @@
 
 .sx-home-streak-day-btn:active .sx-home-streak-day-mark {
   transform: scale(0.94);
-  transition-duration: 90ms;
-  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-duration: var(--sx-dur-press);
+  transition-timing-function: var(--sx-ease-out);
 }
 
 .sx-home-streak-day-btn:focus-visible .sx-home-streak-day-mark {
@@ -348,7 +348,7 @@
    -------------------------------------------------------------------------- */
 .sx-home-island-lead {
   overflow: visible;
-  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
 .sx-home-lead-wrap {
@@ -415,8 +415,8 @@
   outline: 2px solid transparent;
   outline-offset: 3px;
   transition:
-    outline-color 150ms cubic-bezier(0, 0, 0.2, 1),
-    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
 .sx-home-lead-sema {
@@ -476,7 +476,7 @@
 }
 
 .sx-lead-lesson-title.is-rolling-in {
-  animation: sx-lead-roll-in 300ms var(--sx-ease-out) both;
+  animation: sx-lead-roll-in var(--sx-dur-slow) var(--sx-ease-out) both;
 }
 
 .sx-lead-lesson-title-prev {
@@ -485,7 +485,7 @@
   right: 0;
   top: 0;
   pointer-events: none;
-  animation: sx-lead-roll-out 300ms var(--sx-ease-out) both;
+  animation: sx-lead-roll-out var(--sx-dur-slow) var(--sx-ease-out) both;
 }
 
 @keyframes sx-lead-roll-in {
@@ -553,8 +553,8 @@
 }
 
 .sx-lesson-step.is-done.is-animating {
-  animation: sx-step-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1)
-    calc(var(--i, 0) * 35ms) backwards;
+  animation: sx-step-in var(--sx-dur-slow) var(--sx-ease-out)
+    calc(var(--i, 0) * var(--sx-stagger)) backwards;
 }
 
 .sx-lesson-step.is-next {
@@ -605,7 +605,7 @@
   font-size: var(--sx-text-body);
   font-weight: 600;
   line-height: var(--sx-leading-snug);
-  transition: background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-lead-filled-word[data-unavailable='true'] {
@@ -745,8 +745,8 @@
   color: var(--sx-ink-muted);
   text-decoration: none;
   transition:
-    color 150ms cubic-bezier(0, 0, 0.2, 1),
-    background-color 150ms cubic-bezier(0, 0, 0.2, 1);
+    color var(--sx-dur-fast) var(--sx-ease-out),
+    background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
@@ -788,8 +788,8 @@
   outline-offset: 3px;
   transform: none;
   transition:
-    outline-color 150ms cubic-bezier(0, 0, 0.2, 1),
-    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
 .sx-course-card[aria-disabled='true'] {
