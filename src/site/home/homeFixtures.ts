@@ -172,6 +172,16 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         activityState: 'ready',
         statsState: 'error',
       }
+    case 'single-course':
+      return {
+        firstName: 'Ada',
+        signedIn: true,
+        courses: SAMPLE_COURSES_THREE_IN_PROGRESS.slice(0, 1),
+        tryNext: SAMPLE_TRY_NEXT_COURSES,
+        todayKey: FIXED_PREVIEW_TODAY,
+        activityRecords: SAMPLE_ACTIVITY_RECORDS,
+        activityState: 'ready',
+      }
     case 'two-courses':
       return {
         firstName: 'Ada',

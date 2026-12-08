@@ -384,6 +384,8 @@ export interface LearningStatsIslandProps {
   onOpenProfile?: () => void
   heading?: string
   testId?: string
+  className?: string
+  style?: CSSProperties
 }
 
 export function LearningStatsIsland({
@@ -393,6 +395,8 @@ export function LearningStatsIsland({
   onOpenProfile,
   heading = 'Your progress',
   testId = 'home-stats-island',
+  className,
+  style,
 }: LearningStatsIslandProps) {
   const headingId = useId()
   const resolvedState: ProgressStatsState =
@@ -416,7 +420,8 @@ export function LearningStatsIsland({
 
   return (
     <Island
-      className="sx-stats-island"
+      className={className ? `sx-stats-island ${className}` : 'sx-stats-island'}
+      style={style}
       aria-labelledby={headingId}
       data-testid={testId}
       data-stats-state={resolvedState}

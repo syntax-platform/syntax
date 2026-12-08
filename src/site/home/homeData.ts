@@ -46,9 +46,11 @@ export type HomeLeadChoice =
 export interface HomeViewModel {
   lead: HomeLeadChoice
   alsoInProgress: HomeCourseItem[]
+  alsoInProgressTotal: number
   hasMoreInProgress: boolean
   lastRowKind: 'not-started' | 'try-next' | null
   lastRowCourses: HomeCourseItem[]
+  lastRowTotal: number
   lastRowShowSeeAll: boolean
 }
 
@@ -133,23 +135,27 @@ export function buildHomeViewModel(input: {
     return {
       lead: { kind: 'state', variant: 'load-error' },
       alsoInProgress: [],
+      alsoInProgressTotal: 0,
       hasMoreInProgress: false,
       lastRowKind: null,
       lastRowCourses: [],
+      lastRowTotal: 0,
       lastRowShowSeeAll: false,
     }
   }
 
-  const availableTryNext =
-    offline || tryNextFailed ? [] : tryNextCourses.slice(0, 5)
+  const availableTryNextPool = offline || tryNextFailed ? [] : tryNextCourses
+  const availableTryNext = availableTryNextPool.slice(0, 5)
 
   if (libraryCourses.length === 0) {
     return {
       lead: { kind: 'state', variant: 'empty-library' },
       alsoInProgress: [],
+      alsoInProgressTotal: 0,
       hasMoreInProgress: false,
       lastRowKind: availableTryNext.length > 0 ? 'try-next' : null,
       lastRowCourses: availableTryNext,
+      lastRowTotal: availableTryNextPool.length,
       lastRowShowSeeAll: availableTryNext.length > 0,
     }
   }
@@ -171,9 +177,11 @@ export function buildHomeViewModel(input: {
           availableTryNext.length > 0 ? 'all-finished-with-try-next' : 'all-finished-none',
       },
       alsoInProgress: [],
+      alsoInProgressTotal: 0,
       hasMoreInProgress: false,
       lastRowKind: availableTryNext.length > 0 ? 'try-next' : null,
       lastRowCourses: availableTryNext,
+      lastRowTotal: availableTryNextPool.length,
       lastRowShowSeeAll: availableTryNext.length > 0,
     }
   }
@@ -222,15 +230,18 @@ export function buildHomeViewModel(input: {
 
   let lastRowKind: 'not-started' | 'try-next' | null = null
   let lastRowCourses: HomeCourseItem[] = []
+  let lastRowTotal = 0
   let lastRowShowSeeAll = false
 
   if (remainingNotStarted.length > 0) {
     lastRowKind = 'not-started'
     lastRowCourses = remainingNotStarted.slice(0, 5)
+    lastRowTotal = remainingNotStarted.length
     lastRowShowSeeAll = remainingNotStarted.length > 5
   } else if (availableTryNext.length > 0) {
     lastRowKind = 'try-next'
     lastRowCourses = availableTryNext
+    lastRowTotal = availableTryNextPool.length
     lastRowShowSeeAll = true
   }
 
@@ -243,9 +254,11 @@ export function buildHomeViewModel(input: {
       loadError: Boolean(leadCourse!.loadFailed),
     },
     alsoInProgress,
+    alsoInProgressTotal: remainingInProgress.length,
     hasMoreInProgress,
     lastRowKind,
     lastRowCourses,
+    lastRowTotal,
     lastRowShowSeeAll,
   }
 }

@@ -306,7 +306,7 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*859px\)[\s\S]*?\.sx-stats-grid\s*\{[\s\S]*?grid-template-columns:\s*1fr/)
     expect(donutCss).not.toMatch(/\.sx-island\s*\{/)
     expect(islandCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*18px/)
-    expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*160px;[\s\S]*?height:\s*160px/)
+    expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*152px;[\s\S]*?height:\s*152px/)
     expect(homeCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-home-lead\s*\{[\s\S]*?flex-direction:\s*column/)
   })
 })
@@ -454,7 +454,7 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
 
     // Home: focus-visible selection ring + hover cover outline + hover title underline
     expect(homeCss).toMatch(/\.sx-course-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-border-strong\);/)
+    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
     // Welcome: focus-visible selection ring + hover cover outline + hover title underline
@@ -470,5 +470,85 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(document.activeElement).toBe(firstCard)
     expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
     expect(firstCard.querySelector('.sx-library-card-title')).toBeTruthy()
+  })
+})
+
+describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/B25/B34/B35)', () => {
+  it('renders interactive 7-day Streak tile with hover/focus/click day readout and Best label', () => {
+    render(
+      <HomePage
+        firstName="Ada"
+        signedIn={true}
+        onNavigate={vi.fn()}
+        fixture={{
+          firstName: 'Ada',
+          signedIn: true,
+          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
+          tryNext: SAMPLE_TRY_NEXT_COURSES,
+          todayKey: FIXED_PREVIEW_TODAY,
+          activityRecords: SAMPLE_ACTIVITY_RECORDS,
+          activityState: 'ready',
+        }}
+      />,
+    )
+
+    expect(screen.getByTestId('home-streak-best').textContent).toMatch(/^Best \d+$/)
+    const detail = screen.getByTestId('home-streak-detail')
+    expect(detail.textContent).toBeTruthy()
+
+    const day0 = screen.getByTestId('home-streak-day-0')
+    expect(day0.tagName).toBe('BUTTON')
+    fireEvent.focus(day0)
+    expect(detail.textContent).toMatch(/^[A-Z][a-z]{2}: \d+ lessons?$/)
+    fireEvent.blur(day0)
+
+    fireEvent.click(day0)
+    expect(day0.getAttribute('aria-pressed')).toBe('true')
+    expect(detail.textContent).toMatch(/^[A-Z][a-z]{2}: \d+ lessons?$/)
+    fireEvent.click(day0)
+    expect(day0.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('renders Sema beside the Lead course cover and CountMark on Lanes', () => {
+    render(
+      <HomePage
+        firstName="Ada"
+        signedIn={true}
+        onNavigate={vi.fn()}
+        fixture={{
+          firstName: 'Ada',
+          signedIn: true,
+          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
+          tryNext: SAMPLE_TRY_NEXT_COURSES,
+          todayKey: FIXED_PREVIEW_TODAY,
+          activityRecords: SAMPLE_ACTIVITY_RECORDS,
+          activityState: 'ready',
+        }}
+      />,
+    )
+
+    const lead = screen.getByTestId('home-lead')
+    expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeTruthy()
+    expect(screen.getByTestId('home-also-in-progress').querySelector('.sx-count-mark')).toBeTruthy()
+    expect(screen.getByTestId('home-try-next').querySelector('.sx-count-mark')).toBeTruthy()
+  })
+
+  it('enforces 5+3+4 grid, zero cover rotation/zoom (B34), lead hover outline+underline (B35), unclipped phone snap (B15), and 360px legend fit (B25)', async () => {
+    const [homeCss, donutCss] = await Promise.all([
+      readSiteCss('../home/home.css'),
+      readSiteCss('../components/progressDonut.css'),
+    ])
+
+    // 5+3+4 Row 1 desktop Board grid
+    expect(homeCss).toContain("'w w w w w s s s p p p p'")
+    // B34: no cover rotation or 1.04 scale zoom anywhere
+    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
+    // B35: Lead hover outline and title underline
+    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
+    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
+    // B15: Phone lanes snap with matching 18px inline padding and 6px block padding so outlines never clip
+    expect(homeCss).toMatch(/\.sx-home-card-list\s*\{[\s\S]*?margin-inline:\s*-18px;[\s\S]*?padding-inline:\s*18px;[\s\S]*?padding-block:\s*6px;[\s\S]*?scroll-snap-type:\s*x mandatory;[\s\S]*?scroll-padding-inline:\s*18px;/)
+    // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated
+    expect(donutCss).toMatch(/@media\s*\(max-width:\s*379px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*128px;[\s\S]*?height:\s*128px;/)
   })
 })
