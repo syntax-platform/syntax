@@ -13,6 +13,15 @@ import {
   type StateId,
 } from '../bloub'
 import { LookController } from './face'
+import {
+  claimIdleCaptureSlot,
+  createIdlePlaybackState,
+  playIdleFrame,
+  resetIdlePlaybackState,
+  sharedSemaIdleCache,
+  type IdleCycleConfig,
+  type IdlePlaybackState,
+} from './idleCache'
 import { Spring, apply, clamp, deform } from './math'
 import { LitRenderer, type RigFrame } from './renderer'
 import { FRONT, playSemaMove, type SemaMove, type SemaRotation } from './turn'
@@ -242,6 +251,7 @@ export function PixelSema({
   const isFace = variant === 'face'
   const effectiveShowTail = isFace ? false : showTail
 
+  const clampedSizeRef = useRef(clampedSize)
   const statePropRef = useRef(state)
   const exprPropRef = useRef(expression)
   const shapePropRef = useRef(shape)
@@ -262,6 +272,7 @@ export function PixelSema({
   const dprOverrideRef = useRef<1 | 2 | undefined>(dprOverride)
   const onFrameRenderRef = useRef(onFrameRender)
 
+  clampedSizeRef.current = clampedSize
   statePropRef.current = state
   exprPropRef.current = expression
   shapePropRef.current = shape
@@ -376,12 +387,21 @@ export function PixelSema({
   })
 
   const mountedSyncRef = useRef(false)
+  const idlePlaybackRef = useRef<IdlePlaybackState>(createIdlePlaybackState())
+  const idleStateRef = useRef({
+    active: false,
+    key: '',
+    frameIndex: 0,
+    lastClock: 0,
+    propChangedAt: -10,
+  })
   useEffect(() => {
     if (!mountedSyncRef.current) {
       mountedSyncRef.current = true
       return
     }
     const p = physRef.current
+    idleStateRef.current.propChangedAt = p.clock
     p.overrideReaction = null
     p.overrideUntil = 0
     p.pokeScaleY = 0.91
@@ -431,9 +451,9 @@ export function PixelSema({
     }
     refreshBoundsRef.current = updateCache
     if (still) return
-    updateCache()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCache) : null
     ro?.observe(el)
+    if (!ro) updateCache()
     window.addEventListener('resize', updateCache, { passive: true })
     window.addEventListener('scroll', updateCache, { passive: true, capture: true })
     return () => {
@@ -602,6 +622,11 @@ export function PixelSema({
     const engine = engineRef.current!
     const renderer = rendererRef.current
     if (!renderer) return
+    if (idleStateRef.current.active) {
+      idleStateRef.current.active = false
+      resetIdlePlaybackState(idlePlaybackRef.current)
+      renderer.invalidateLayers()
+    }
     const beh = resolveSemaBehavior(statePropRef.current)
     const nextExprKey = beh.expressionOverride ?? exprPropRef.current
     const sampleClock = 0.6 + stepSignal * (1 / 30)
@@ -736,6 +761,7 @@ export function PixelSema({
     let onScreen = true
     let lastDrawMs = 0
     let running = false
+    let skipUncachedFrames = 2
     const host = hostRef.current
     const canRun = () => onScreen && !document.hidden
     const start = () => {
@@ -755,6 +781,51 @@ export function PixelSema({
     const onVisibility = () => start()
     document.addEventListener('visibilitychange', onVisibility)
 
+    const buildIdleConfig = (): IdleCycleConfig => ({
+      size: clampedSizeRef.current,
+      variant: variantRef.current,
+      showTail: showTailRef.current,
+      expression: exprPropRef.current,
+      shape: shapePropRef.current,
+      tail: tailPropRef.current,
+      skin: skinPropRef.current,
+      dark: isDarkRef.current,
+      lookAt: lookAtRef.current,
+    })
+
+    const isEligibleForIdleCache = (): boolean => {
+      const p = physRef.current
+      if (
+        statePropRef.current !== 'idle' ||
+        p.dragging ||
+        p.tailGrabbing ||
+        Boolean(p.overrideReaction) ||
+        Boolean(p.extraFace) ||
+        attentionRef.current ||
+        (followRef.current && p.hasCursor) ||
+        stretchPresetRef.current !== 'rest' ||
+        lidOverrideRef.current !== undefined ||
+        speakLevelRef.current > 0.05 ||
+        reducedMotionRef.current
+      ) {
+        return false
+      }
+      if (idleStateRef.current.active) return true
+      if (p.clock - idleStateRef.current.propChangedAt < 0.55) return false
+      return (
+        Math.abs(p.dx) <= 0.05 &&
+        Math.abs(p.dy) <= 0.05 &&
+        Math.abs(p.vx) <= 0.05 &&
+        Math.abs(p.vy) <= 0.05 &&
+        Math.abs(p.pokeScaleY - 1) <= 0.002 &&
+        Math.abs(p.pokeVy) <= 0.02 &&
+        Math.abs(p.flick.x) <= 0.05 &&
+        Math.abs(p.flick.v) <= 0.05 &&
+        Math.abs(p.grabX.x) <= 0.05 &&
+        Math.abs(p.grabY.x) <= 0.05
+      )
+    }
+
     const tick = (nowMs: number) => {
       if (!canRun()) {
         running = false
@@ -765,6 +836,84 @@ export function PixelSema({
 
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTs) * 0.001))
       lastTs = nowMs
+
+      if (
+        isEligibleForIdleCache() &&
+        groundRef.current &&
+        hookRef.current &&
+        headRef.current
+      ) {
+        const activeTier = tierRef.current
+        const idle = idleStateRef.current
+        if (idle.active && nowMs - lastDrawMs < activeTier.restFrameMs) {
+          return
+        }
+        const cfg = buildIdleConfig()
+        const cycle = sharedSemaIdleCache.getOrCreate(cfg)
+        const keyChanged = idle.key !== cycle.key
+        if (keyChanged) {
+          idle.key = cycle.key
+          idle.frameIndex = 0
+          resetIdlePlaybackState(idlePlaybackRef.current)
+        }
+        if (keyChanged || !idle.active || nowMs - lastDrawMs >= activeTier.restFrameMs) {
+          let frame
+          if (cycle.complete) {
+            frame = cycle.getFrame(idle.frameIndex)!
+            idle.frameIndex = (idle.frameIndex + 1) % cycle.frameCount
+          } else if (idle.frameIndex < cycle.frames.length) {
+            frame = cycle.getFrame(idle.frameIndex)!
+            idle.frameIndex = (idle.frameIndex + 1) % cycle.frameCount
+          } else {
+            if (skipUncachedFrames > 0) {
+              skipUncachedFrames--
+              return
+            }
+            if (cycle.frames.length === 0 && !claimIdleCaptureSlot(nowMs)) {
+              return
+            }
+            frame = cycle.captureNextFrame()
+            idle.frameIndex = cycle.complete ? 0 : cycle.frames.length
+          }
+          lastDrawMs = nowMs
+          const g = geomRef.current
+          const dpr = dprOverrideRef.current ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
+          playIdleFrame(
+            { ground: groundRef.current, hook: hookRef.current, head: headRef.current },
+            frame,
+            idlePlaybackRef.current,
+            { px: g.artPx, dpr, left: g.left, top: g.top },
+          )
+          if (rendererRef.current && cycle.restBalls.length > 0 && rendererRef.current.balls !== cycle.restBalls) {
+            rendererRef.current.balls = cycle.restBalls
+          }
+          idle.active = true
+          idle.lastClock = frame.clock
+          physRef.current.clock = frame.clock
+          onFrameRenderRef.current?.({
+            headCanvas: headRef.current,
+            hookCanvas: hookRef.current,
+            groundCanvas: groundRef.current,
+            tier: activeTier,
+            lookX: frame.lookX,
+            lookY: frame.lookY,
+            headTiltX: frame.headTiltX,
+            headTiltY: frame.headTiltY,
+            squashed: frame.squashed,
+            clock: frame.clock,
+          })
+        }
+        return
+      }
+
+      if (idleStateRef.current.active) {
+        idleStateRef.current.active = false
+        resetIdlePlaybackState(idlePlaybackRef.current)
+        rendererRef.current?.invalidateLayers()
+        const nx = lookAtRef.current ? clamp(lookAtRef.current.x, -1, 1) : 0
+        const ny = lookAtRef.current ? clamp(lookAtRef.current.y, -1, 1) : 0
+        lookCtrlRef.current.snap(nx, ny, tierRef.current, reducedMotionRef.current)
+      }
 
       const p = physRef.current
       p.clock += dt
@@ -1041,8 +1190,38 @@ export function PixelSema({
       }
     }
 
-    running = true
-    tick(lastTs)
+    // If a cached idle frame is already ready, blit it immediately (~0.05 ms)
+    // on resume; otherwise schedule the first live capture on rAF so React's
+    // commit task stays free of Sema rasterization.
+    if (isEligibleForIdleCache() && groundRef.current && hookRef.current && headRef.current) {
+      const existing = sharedSemaIdleCache.get(buildIdleConfig())
+      const idle = idleStateRef.current
+      const cachedFrame = existing?.getFrame(idle.key === existing.key ? idle.frameIndex : 0)
+      if (existing && cachedFrame) {
+        if (idle.key !== existing.key) {
+          idle.key = existing.key
+          idle.frameIndex = 0
+          resetIdlePlaybackState(idlePlaybackRef.current)
+        }
+        const g = geomRef.current
+        const dpr = dprOverrideRef.current ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
+        playIdleFrame(
+          { ground: groundRef.current, hook: hookRef.current, head: headRef.current },
+          cachedFrame,
+          idlePlaybackRef.current,
+          { px: g.artPx, dpr, left: g.left, top: g.top },
+        )
+        if (rendererRef.current && existing.restBalls.length > 0) {
+          rendererRef.current.balls = existing.restBalls
+        }
+        idle.active = true
+        idle.lastClock = cachedFrame.clock
+        physRef.current.clock = cachedFrame.clock
+        lastDrawMs = lastTs
+        skipUncachedFrames = 0
+      }
+    }
+    start()
     return () => {
       running = false
       cancelAnimationFrame(raf)
@@ -1056,16 +1235,19 @@ export function PixelSema({
     const renderer = rendererRef.current
     const r = physRef.current.latestFrame
     const el = hostRef.current
-    if (!renderer || !r || !el || r.tail.alpha < 0.5 || renderer.balls.length === 0) return false
+    const tailAlpha = r ? r.tail.alpha : idleStateRef.current.active && showTailRef.current ? 1 : 0
+    if (!renderer || !el || tailAlpha < 0.5 || renderer.balls.length === 0) return false
     const rect = el.getBoundingClientRect()
     const g = geomRef.current
     const x = clientX - rect.left
     const y = clientY - rect.top
-    const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
+    const headX = r ? r.headX : 0
+    const headY = r ? r.headY : 0
+    const M = r ? deform(r.angle, r.stretch, r.pokeX, r.pokeY) : deform(0, 1, 1, 1)
     const slop = pointerType === 'touch' ? 10 : 6
 
-    const hx = g.ox + r.headX * g.scale
-    const hy = g.oy + r.headY * g.scale
+    const hx = g.ox + headX * g.scale
+    const hy = g.oy + headY * g.scale
     const headRadiusPx = R * g.scale
     const distHead = Math.hypot(x - hx, y - hy)
     if (distHead < headRadiusPx * 0.85 && y <= hy + headRadiusPx * 0.72) {
@@ -1076,7 +1258,7 @@ export function PixelSema({
     for (const b of renderer.balls) {
       const pt = apply(M, b.x, b.y)
       const d =
-        Math.hypot(x - g.ox - (r.headX + pt.x) * g.scale, y - g.oy - (r.headY + pt.y) * g.scale) -
+        Math.hypot(x - g.ox - (headX + pt.x) * g.scale, y - g.oy - (headY + pt.y) * g.scale) -
         b.r * g.scale
       if (d < minTailEdge) minTailEdge = d
     }
