@@ -37,6 +37,12 @@ export interface SemaTier {
   restFrameMs: number
   /** Max eye shift in art pixels (quantized on small tiers so eyes never shimmer). */
   maxLookPx: number
+  /** Quantized horizontal look bounds [minX, maxX] in integer art pixels. */
+  lookRangeX: readonly [number, number]
+  /** Quantized vertical look bounds [minY, maxY] in integer art pixels. */
+  lookRangeY: readonly [number, number]
+  /** Subtle head tilt toward pointer in art pixels (0 on smallest tiers, 1 on larger). */
+  headTiltPx: number
   /** Multiplier on 3D head yaw/pitch/roll motion. */
   motionScale: number
   /** Whether to render the ground shadow under the tail. */
@@ -60,6 +66,9 @@ export const SEMA_TIERS: readonly SemaTier[] = [
     animation: 'micro',
     restFrameMs: 66,
     maxLookPx: 1,
+    lookRangeX: [-1, 1],
+    lookRangeY: [-1, 0],
+    headTiltPx: 0,
     motionScale: 0.35,
     showGround: false,
     tailMinRadius: 14,
@@ -76,7 +85,10 @@ export const SEMA_TIERS: readonly SemaTier[] = [
     faceStyle: 'compact',
     animation: 'compact',
     restFrameMs: 50,
-    maxLookPx: 2,
+    maxLookPx: 1,
+    lookRangeX: [-1, 1],
+    lookRangeY: [-1, 1],
+    headTiltPx: 0,
     motionScale: 0.55,
     showGround: false,
     tailMinRadius: 11,
@@ -93,7 +105,10 @@ export const SEMA_TIERS: readonly SemaTier[] = [
     faceStyle: 'standard',
     animation: 'compact',
     restFrameMs: 42,
-    maxLookPx: 3,
+    maxLookPx: 2,
+    lookRangeX: [-2, 2],
+    lookRangeY: [-1, 1],
+    headTiltPx: 1,
     motionScale: 0.75,
     showGround: true,
     tailMinRadius: 9,
@@ -111,6 +126,9 @@ export const SEMA_TIERS: readonly SemaTier[] = [
     animation: 'compact',
     restFrameMs: 36,
     maxLookPx: 2,
+    lookRangeX: [-2, 2],
+    lookRangeY: [-1, 1],
+    headTiltPx: 1,
     motionScale: 0.85,
     showGround: true,
     tailMinRadius: 10,
@@ -127,7 +145,10 @@ export const SEMA_TIERS: readonly SemaTier[] = [
     faceStyle: 'standard',
     animation: 'standard',
     restFrameMs: 32,
-    maxLookPx: 4,
+    maxLookPx: 3,
+    lookRangeX: [-3, 3],
+    lookRangeY: [-2, 2],
+    headTiltPx: 1,
     motionScale: 1,
     showGround: true,
     tailMinRadius: 7,
@@ -144,7 +165,10 @@ export const SEMA_TIERS: readonly SemaTier[] = [
     faceStyle: 'standard',
     animation: 'standard',
     restFrameMs: 32,
-    maxLookPx: 6,
+    maxLookPx: 3,
+    lookRangeX: [-3, 3],
+    lookRangeY: [-2, 2],
+    headTiltPx: 1,
     motionScale: 1,
     showGround: true,
     tailMinRadius: 6.2,
@@ -430,3 +454,82 @@ export const COMPACT_FACES: Record<CoreMood, PixelFaceStamp> = {
 
 export const MICRO_BLINK_EYE: readonly string[] = ['EEE']
 export const COMPACT_BLINK_EYE: readonly string[] = ['EEEE']
+
+export type SemaStretchPreset = 'rest' | 'tall' | 'wide' | 'squash' | 'extreme'
+
+export interface StretchPresetConfig {
+  id: SemaStretchPreset
+  label: string
+  /** Pull angle in radians. */
+  angle: number
+  /** Stretch factor along pull axis (>= 1). */
+  stretch: number
+  /** Horizontal poke scale. */
+  pokeX: number
+  /** Vertical poke scale (< 1 squashes, > 1 stretches vertically). */
+  pokeY: number
+  /** Head displacement in bloub units. */
+  headX: number
+  headY: number
+}
+
+export const SEMA_STRETCH_PRESETS: Record<SemaStretchPreset, StretchPresetConfig> = {
+  rest: {
+    id: 'rest',
+    label: 'Rest',
+    angle: 0,
+    stretch: 1,
+    pokeX: 1,
+    pokeY: 1,
+    headX: 0,
+    headY: 0,
+  },
+  tall: {
+    id: 'tall',
+    label: 'Tall',
+    angle: Math.PI / 2,
+    stretch: 1.18,
+    pokeX: 0.92,
+    pokeY: 1.18,
+    headX: 0,
+    headY: -10,
+  },
+  wide: {
+    id: 'wide',
+    label: 'Wide',
+    angle: 0,
+    stretch: 1.22,
+    pokeX: 1.14,
+    pokeY: 0.88,
+    headX: 12,
+    headY: 0,
+  },
+  squash: {
+    id: 'squash',
+    label: 'Squash',
+    angle: 0,
+    stretch: 1.08,
+    pokeX: 1.18,
+    pokeY: 0.72,
+    headX: 0,
+    headY: 8,
+  },
+  extreme: {
+    id: 'extreme',
+    label: 'Extreme',
+    angle: 0.22,
+    stretch: 1.32,
+    pokeX: 1.24,
+    pokeY: 0.65,
+    headX: 18,
+    headY: 12,
+  },
+}
+
+export const SEMA_STRETCH_PRESET_LIST: readonly StretchPresetConfig[] = [
+  SEMA_STRETCH_PRESETS.rest,
+  SEMA_STRETCH_PRESETS.tall,
+  SEMA_STRETCH_PRESETS.wide,
+  SEMA_STRETCH_PRESETS.squash,
+  SEMA_STRETCH_PRESETS.extreme,
+] as const
