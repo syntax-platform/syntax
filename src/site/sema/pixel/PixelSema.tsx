@@ -708,23 +708,38 @@ export function PixelSema({
     // Drawing the pixel art is the costly part of a frame. Off screen nothing
     // is drawn, and at rest Sema draws at 30 frames a second, which pixel art
     // cannot tell apart from 60; touch and drag get every frame.
+    // When Sema cannot be seen (scrolled away, a kept-alive tab, a hidden
+    // browser tab) the loop stops asking for frames at all, so a page with
+    // Sema off screen scrolls exactly like a page without Sema.
     let onScreen = true
     let lastDrawMs = 0
+    let running = false
     const host = hostRef.current
+    const canRun = () => onScreen && !document.hidden
+    const start = () => {
+      if (running || !canRun()) return
+      running = true
+      lastTs = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
     const seen =
       host && typeof IntersectionObserver === 'function'
         ? new IntersectionObserver(entries => {
             onScreen = entries.some(entry => entry.isIntersecting)
+            start()
           })
         : null
     if (seen && host) seen.observe(host)
+    const onVisibility = () => start()
+    document.addEventListener('visibilitychange', onVisibility)
 
     const tick = (nowMs: number) => {
-      raf = requestAnimationFrame(tick)
-      if (document.hidden || !onScreen) {
-        lastTs = nowMs
+      if (!canRun()) {
+        running = false
+        raf = 0
         return
       }
+      raf = requestAnimationFrame(tick)
 
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTs) * 0.001))
       lastTs = nowMs
@@ -1004,10 +1019,13 @@ export function PixelSema({
       }
     }
 
+    running = true
     tick(lastTs)
     return () => {
+      running = false
       cancelAnimationFrame(raf)
       seen?.disconnect()
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [animationPaused])
 
