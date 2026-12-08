@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePageVisible } from '../frame/pageVisibility'
 import { Sema, type SemaLookPoint } from '../sema/Sema'
 
 export interface HomeSemaProps {
@@ -13,6 +14,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export function HomeSema({ lookingAtStateButton = false, size = 120 }: HomeSemaProps) {
+  const pageVisible = usePageVisible()
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
@@ -68,7 +70,7 @@ export function HomeSema({ lookingAtStateButton = false, size = 120 }: HomeSemaP
         followCursor={false}
         lookAt={lookAt}
         showTail={true}
-        animationPaused={pausedForReduced}
+        animationPaused={pausedForReduced || !pageVisible}
         decorative={true}
       />
     </div>

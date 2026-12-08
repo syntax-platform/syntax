@@ -567,6 +567,7 @@
 
   .sx-phone-tab {
     position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -574,6 +575,9 @@
     border-radius: calc(var(--sx-radius-lg) - 4px);
     color: var(--sx-ink-muted);
     user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .sx-phone-tab[data-active='true'] {
@@ -582,12 +586,21 @@
 
   .sx-phone-tab-pill {
     position: absolute;
-    inset: 0;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
     border-radius: calc(var(--sx-radius-lg) - 4px);
     background-color: var(--sx-tint-1);
     box-shadow: var(--sx-shadow-pill);
     z-index: 1;
     pointer-events: none;
+    transform: translateX(calc(var(--sx-pill-index, 0) * 100%));
+    will-change: transform;
+  }
+
+  .sx-phone-tab-pill[data-ready='true'] {
+    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   :root[data-theme='dark'] .sx-phone-tab-pill {
@@ -602,6 +615,18 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
+  }
+
+  .sx-phone-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+
+  .sx-phone-tab:active .sx-phone-tab-icon {
+    transform: scale(0.92);
   }
 
   .sx-phone-tab-label {
@@ -646,6 +671,35 @@
 
 .sx-page-motion {
   min-width: 0;
+}
+
+.sx-keepalive-pane {
+  min-width: 0;
+}
+
+.sx-keepalive-pane[hidden] {
+  display: block;
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 0px;
+  height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes sx-page-fade-in {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sx-page-enter {
+  animation: sx-page-fade-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Shared page title row */
@@ -1071,11 +1125,19 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-pancake > span,
   .sx-site-modes-pill,
-  .sx-site-switch > span {
+  .sx-site-switch > span,
+  .sx-phone-tab,
+  .sx-phone-tab-pill[data-ready='true'],
+  .sx-phone-tab-icon {
     transition: none;
   }
 
-  .sx-site-dropdown {
+  .sx-phone-tab:active .sx-phone-tab-icon {
+    transform: none;
+  }
+
+  .sx-site-dropdown,
+  .sx-page-enter {
     animation: none;
   }
 }

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useAccount } from './account'
@@ -17,8 +17,10 @@ import {
   nextSettingsOrigin,
   parseSiteRoute,
   type CourseOrigin,
+  type PhoneTab,
   type SettingsOrigin,
 } from './frame/routeState'
+import { KeepAlivePane } from './frame/KeepAlivePane'
 import { SiteFrame } from './frame/SiteFrame'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
@@ -64,6 +66,10 @@ const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').t
 const UiKitPage = lazyPage('UI kit', () => import('./dev/UiKitPage').then(mod => mod.UiKitPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 
+const MemoHomePage = memo(HomePage)
+const MemoLibraryPage = memo(LibraryPage)
+const MemoProfilePage = memo(ProfilePage)
+
 export interface SiteAppProps {
   channelOverride?: SyntaxChannel
   routerHook?: BaseLocationHook
@@ -72,6 +78,7 @@ export interface SiteAppProps {
   catalogStatusOverride?: SearchCatalogStatus
   isOfflineOverride?: boolean
   samplesOverride?: boolean
+  preloadLibraryOnIdle?: boolean
 }
 
 function ErrorPreviewThrower(): null {
@@ -85,6 +92,7 @@ function SiteAppInner({
   catalogStatusOverride,
   isOfflineOverride,
   samplesOverride,
+  preloadLibraryOnIdle = import.meta.env.MODE !== 'test',
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
@@ -229,7 +237,9 @@ function SiteAppInner({
       if (qIdx >= 0) {
         const pathPart = '/' + rawHash.slice(0, qIdx).replace(/^\/+/, '')
         const queryPart = rawHash.slice(qIdx + 1)
-        setLocation(`${pathPart}?${queryPart}`, { replace: true })
+        if (queryPart.length > 0) {
+          setLocation(`${pathPart}?${queryPart}`, { replace: true })
+        }
       }
     }
     checkHashRoutes()
@@ -344,6 +354,9 @@ function SiteAppInner({
     document.title = channelBadge ? `${baseTitle} (${channelBadge})` : baseTitle
   }, [route, channel])
 
+  const locationRef = useRef(location)
+  locationRef.current = location
+
   const navigate = useCallback(
     (path: string) => {
       const hasQuery = path.includes('?')
@@ -351,12 +364,11 @@ function SiteAppInner({
         !hasQuery && typeof window !== 'undefined' && window.location.search
           ? `${path}?`
           : path
-      if (target !== location || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
+      if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
         setLocation(target)
       }
-      window.scrollTo({ top: 0 })
     },
-    [location, setLocation],
+    [setLocation],
   )
 
   const pushNotice = useCallback((message: string, onUndo?: () => void) => {
@@ -542,6 +554,112 @@ function SiteAppInner({
     return new URLSearchParams(window.location.search).get('errorPreview') === '1'
   }, [])
 
+  const activeKeepAliveTab: PhoneTab | null =
+    route.cleanPath === '/' && !showWelcomeAtRoot
+      ? 'home'
+      : route.cleanPath === '/library'
+        ? 'library'
+        : route.cleanPath === '/profile'
+          ? 'profile'
+          : null
+
+  const [mountedTabs, setMountedTabs] = useState<Readonly<Record<PhoneTab, boolean>>>(() => ({
+    home: activeKeepAliveTab === 'home',
+    library: activeKeepAliveTab === 'library',
+    profile: activeKeepAliveTab === 'profile',
+  }))
+
+  // Mark a keep-alive tab as mounted once visited so it stays mounted when hidden.
+  useEffect(() => {
+    if (!activeKeepAliveTab) return
+    setMountedTabs(prev =>
+      prev[activeKeepAliveTab] ? prev : { ...prev, [activeKeepAliveTab]: true },
+    )
+  }, [activeKeepAliveTab])
+
+  // Pre-mount Library hidden on idle after Home settles so the first Home -> Library
+  // switch is a style change rather than a mount.
+  useEffect(() => {
+    if (!preloadLibraryOnIdle || activeKeepAliveTab !== 'home' || mountedTabs.library) return
+    const mountLibrary = () => {
+      setMountedTabs(prev => (prev.library ? prev : { ...prev, library: true }))
+    }
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(mountLibrary, { timeout: 1200 })
+      return () => win.cancelIdleCallback?.(id)
+    }
+    const timer = window.setTimeout(mountLibrary, 350)
+    return () => window.clearTimeout(timer)
+  }, [preloadLibraryOnIdle, activeKeepAliveTab, mountedTabs.library])
+
+  // Track whether the user has navigated away from the initial route so the first
+  // paint stays at full opacity while subsequent page entries fade in smoothly.
+  const initialPageKeyRef = useRef(route.pageKey)
+  const [hasNavigated, setHasNavigated] = useState(false)
+  useEffect(() => {
+    if (!hasNavigated && route.pageKey !== initialPageKeyRef.current) {
+      setHasNavigated(true)
+    }
+  }, [hasNavigated, route.pageKey])
+
+  // Per-tab scroll memory for Home, Library and Profile.
+  const scrollByTabRef = useRef<Record<PhoneTab, number>>({
+    home: 0,
+    library: 0,
+    profile: 0,
+  })
+  const prevKeepAliveTabRef = useRef<PhoneTab | null>(activeKeepAliveTab)
+  const prevRoutePageKeyRef = useRef<string>(route.pageKey)
+
+  useEffect(() => {
+    if (!activeKeepAliveTab) return
+    const onScroll = () => {
+      scrollByTabRef.current[activeKeepAliveTab] = window.scrollY
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [activeKeepAliveTab])
+
+  useLayoutEffect(() => {
+    const prevTab = prevKeepAliveTabRef.current
+    const prevKey = prevRoutePageKeyRef.current
+    if (prevKey === route.pageKey) return
+
+    if (prevTab && prevTab !== activeKeepAliveTab) {
+      scrollByTabRef.current[prevTab] = window.scrollY
+    }
+    prevKeepAliveTabRef.current = activeKeepAliveTab
+    prevRoutePageKeyRef.current = route.pageKey
+
+    if (activeKeepAliveTab) {
+      window.scrollTo({ top: scrollByTabRef.current[activeKeepAliveTab] ?? 0 })
+    } else {
+      window.scrollTo({ top: 0 })
+    }
+  }, [activeKeepAliveTab, route.pageKey])
+
+  const handleTabScrollTop = useCallback(() => {
+    if (activeKeepAliveTab) {
+      scrollByTabRef.current[activeKeepAliveTab] = 0
+    }
+    if (typeof window === 'undefined') return
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+  }, [activeKeepAliveTab])
+
+  const handleProfileNotice = useCallback(
+    (msg: string) => {
+      pushNotice(msg)
+    },
+    [pushNotice],
+  )
+
   return (
     <SiteFrame
       route={route}
@@ -552,6 +670,7 @@ function SiteAppInner({
       searchValue={searchValue}
       onSearchChange={setSearchValue}
       onNavigate={navigate}
+      onTabScrollTop={handleTabScrollTop}
       account={account}
       channel={channel}
       logoTargetPath={logoTargetPath}
@@ -564,44 +683,30 @@ function SiteAppInner({
       onDismissNotice={() => setNotice(null)}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
-      <Suspense fallback={<div className="sx-page-loading" aria-busy="true" />}>
-      <Switch>
-        <Route path="/">
-          {showWelcomeAtRoot ? (
-            <WelcomePage
-              onNavigate={navigate}
-              onOpenSignIn={handleOpenSignIn}
-              isSignedIn={Boolean(account)}
-              isOfflineOverride={isOfflineOverride}
-              samplesOverride={samplesOverride}
-              showSema={prefs.showSema}
-            />
-          ) : (
-            <HomePage
-              firstName={firstName}
-              signedIn={Boolean(account)}
-              onNavigate={navigate}
-              fixture={resolvedHomeFixture}
-              samplesOverride={samplesOverride}
-              showSema={prefs.showSema}
-            />
-          )}
-        </Route>
-
-        <Route path="/welcome">
-          <WelcomePage
+      {mountedTabs.home && !showWelcomeAtRoot && (
+        <KeepAlivePane
+          tab="home"
+          active={activeKeepAliveTab === 'home'}
+          shouldAnimate={hasNavigated}
+        >
+          <MemoHomePage
+            firstName={firstName}
+            signedIn={Boolean(account)}
             onNavigate={navigate}
-            onOpenSignIn={handleOpenSignIn}
-            isSignedIn={Boolean(account)}
-            isOfflineOverride={isOfflineOverride}
-            seenAgainFromSettings={seenAgainFromSettings}
+            fixture={resolvedHomeFixture}
             samplesOverride={samplesOverride}
             showSema={prefs.showSema}
           />
-        </Route>
+        </KeepAlivePane>
+      )}
 
-        <Route path="/library">
-          <LibraryPage
+      {mountedTabs.library && (
+        <KeepAlivePane
+          tab="library"
+          active={activeKeepAliveTab === 'library'}
+          shouldAnimate={hasNavigated}
+        >
+          <MemoLibraryPage
             searchValue={searchValue}
             onSearchChange={setSearchValue}
             onNavigate={navigate}
@@ -609,88 +714,129 @@ function SiteAppInner({
             searchActionSignal={librarySearchAction}
             samplesOverride={samplesOverride}
           />
-        </Route>
+        </KeepAlivePane>
+      )}
 
-        <Route path="/profile">
-          <ProfilePage
-            prefs={prefs}
-            onNavigate={navigate}
-            onNotice={msg => pushNotice(msg)}
-            samplesOverride={samplesOverride}
-          />
-        </Route>
+      {mountedTabs.profile && (
+        <KeepAlivePane
+          tab="profile"
+          active={activeKeepAliveTab === 'profile'}
+          shouldAnimate={hasNavigated}
+        >
+          <Suspense fallback={<div className="sx-page-loading" aria-busy="true" />}>
+            <MemoProfilePage
+              prefs={prefs}
+              onNavigate={navigate}
+              onNotice={handleProfileNotice}
+              samplesOverride={samplesOverride}
+            />
+          </Suspense>
+        </KeepAlivePane>
+      )}
 
-        <Route path="/settings">
-          <SettingsPage
-            colorMode={colorMode}
-            onChangeColorMode={setColorMode}
-            soundOn={soundOn}
-            onChangeSound={updateSound}
-            prefs={prefs}
-            onPatchPrefs={patchPrefs}
-            onResetAllSettings={resetAllSettings}
-            onNavigate={navigate}
-          />
-        </Route>
+      {activeKeepAliveTab === null && (
+        <div
+          key={route.pageKey}
+          className={hasNavigated ? 'sx-page-enter' : undefined}
+        >
+          <Suspense fallback={<div className="sx-page-loading" aria-busy="true" />}>
+            <Switch>
+              <Route path="/">
+                <WelcomePage
+                  onNavigate={navigate}
+                  onOpenSignIn={handleOpenSignIn}
+                  isSignedIn={Boolean(account)}
+                  isOfflineOverride={isOfflineOverride}
+                  samplesOverride={samplesOverride}
+                  showSema={prefs.showSema}
+                />
+              </Route>
 
-        <Route path="/settings/extensions">
-          <ExtensionsPage
-            onNavigate={navigate}
-            onNotice={msg => pushNotice(msg)}
-          />
-        </Route>
+              <Route path="/welcome">
+                <WelcomePage
+                  onNavigate={navigate}
+                  onOpenSignIn={handleOpenSignIn}
+                  isSignedIn={Boolean(account)}
+                  isOfflineOverride={isOfflineOverride}
+                  seenAgainFromSettings={seenAgainFromSettings}
+                  samplesOverride={samplesOverride}
+                  showSema={prefs.showSema}
+                />
+              </Route>
 
-        <Route path="/add">
-          <AddPage
-            searchValue={searchValue}
-            onSearchChange={setSearchValue}
-            catalogStatus={catalogStatusOverride ?? 'ready'}
-            isOffline={isOffline}
-            onRetryCatalog={refreshCourses}
-            onNavigate={navigate}
-            onNotice={msg => pushNotice(msg)}
-            samplesOverride={samplesOverride}
-          />
-        </Route>
+              <Route path="/settings">
+                <SettingsPage
+                  colorMode={colorMode}
+                  onChangeColorMode={setColorMode}
+                  soundOn={soundOn}
+                  onChangeSound={updateSound}
+                  prefs={prefs}
+                  onPatchPrefs={patchPrefs}
+                  onResetAllSettings={resetAllSettings}
+                  onNavigate={navigate}
+                />
+              </Route>
 
-        <Route path="/course/:courseId/*?">
-          {() => {
-            if (!route.courseId) {
-              return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
-            }
-            const matchedCourse =
-              allKnownCourses.find(item => item.id === route.courseId) ?? null
-            return (
-              <CourseRemakePage
-                courseId={route.courseId}
-                lessonId={route.lessonId}
-                course={matchedCourse}
-                origin={courseOrigin}
-                openedLessonFromCourse={openedLessonFromCourse}
-                onGoBack={handleCourseBack}
-                onNavigate={navigate}
-                showSema={prefs.showSema}
-              />
-            )
-          }}
-        </Route>
+              <Route path="/settings/extensions">
+                <ExtensionsPage
+                  onNavigate={navigate}
+                  onNotice={msg => pushNotice(msg)}
+                />
+              </Route>
 
-        {isDevBuild && (
-          <Route path="/dev/sema">
-            <DevSemaPage />
-          </Route>
-        )}
-        {isDevBuild && (
-          <Route path="/dev/ui">
-            <UiKitPage colorMode={colorMode} onChangeColorMode={setColorMode} />
-          </Route>
-        )}
+              <Route path="/add">
+                <AddPage
+                  searchValue={searchValue}
+                  onSearchChange={setSearchValue}
+                  catalogStatus={catalogStatusOverride ?? 'ready'}
+                  isOffline={isOffline}
+                  onRetryCatalog={refreshCourses}
+                  onNavigate={navigate}
+                  onNotice={msg => pushNotice(msg)}
+                  samplesOverride={samplesOverride}
+                />
+              </Route>
 
-        <Route>
-          <NotHerePage path={route.cleanPath} onNavigate={navigate} />
-        </Route>
-      </Switch>
-      </Suspense>
+              <Route path="/course/:courseId/*?">
+                {() => {
+                  if (!route.courseId) {
+                    return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
+                  }
+                  const matchedCourse =
+                    allKnownCourses.find(item => item.id === route.courseId) ?? null
+                  return (
+                    <CourseRemakePage
+                      courseId={route.courseId}
+                      lessonId={route.lessonId}
+                      course={matchedCourse}
+                      origin={courseOrigin}
+                      openedLessonFromCourse={openedLessonFromCourse}
+                      onGoBack={handleCourseBack}
+                      onNavigate={navigate}
+                      showSema={prefs.showSema}
+                    />
+                  )
+                }}
+              </Route>
+
+              {isDevBuild && (
+                <Route path="/dev/sema">
+                  <DevSemaPage />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/ui">
+                  <UiKitPage colorMode={colorMode} onChangeColorMode={setColorMode} />
+                </Route>
+              )}
+
+              <Route>
+                <NotHerePage path={route.cleanPath} onNavigate={navigate} />
+              </Route>
+            </Switch>
+          </Suspense>
+        </div>
+      )}
       <AgentationHost channel={channel} />
     </SiteFrame>
   )
@@ -704,6 +850,7 @@ export function SiteApp({
   catalogStatusOverride,
   isOfflineOverride,
   samplesOverride,
+  preloadLibraryOnIdle,
 }: SiteAppProps) {
   return (
     <Router hook={routerHook}>
@@ -714,6 +861,7 @@ export function SiteApp({
         catalogStatusOverride={catalogStatusOverride}
         isOfflineOverride={isOfflineOverride}
         samplesOverride={samplesOverride}
+        preloadLibraryOnIdle={preloadLibraryOnIdle}
       />
     </Router>
   )
