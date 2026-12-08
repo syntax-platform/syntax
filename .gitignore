@@ -11,8 +11,6 @@ playwright-report/
 *.local
 .data/
 *.tsbuildinfo
-manim-pipeline/.cache/
 **/__pycache__/
 *.pyc
-manim-pipeline/media/
 public/assets/walkthroughs/.qa/
