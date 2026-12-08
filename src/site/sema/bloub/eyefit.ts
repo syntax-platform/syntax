@@ -401,7 +401,7 @@ const NUL = { x: 0, y: 0 } as const
 const clef = (state: StateId, expr: string | null) => `${state}|${expr ?? ''}`
 
 /**
- * Table des decalages, batie a l'import : une entree par (forme, etat a corps de base,
+ * Table des decalages : une entree par (forme, etat a corps de base,
  * expression). Seuls `idle` et `swirl` portent le visage de repos, donc seuls eux se
  * declinent par expression: les trois autres etats a corps de base ont un visage releve
  * sur la video et une seule entree.
@@ -427,7 +427,31 @@ function batir(): Map<number[], Map<string, { x: number; y: number }>> {
   )
 }
 
-const DECALAGES = batir()
+/**
+ * Built lazily, one entry at a time, the first time Sema asks for it. Building the
+ * whole table at import took about 60 ms on a fast machine (230 ms at 4x CPU
+ * slowdown) in the middle of page load, though the first frame needs one entry.
+ * Each entry is the same pure computation as in `batir`, so the values are equal.
+ */
+const DECALAGES = new Map<number[], Map<string, { x: number; y: number }>>()
+const FORMES = new Set(SHAPES.map((forme) => forme.radii))
+const DEFS = new Map(STATES.map((def) => [def.id, def]))
+const PAR_ID = new Map<string, BotExpression>(EXPRESSIONS.map((expr) => [expr.id, expr]))
+
+function entree(radii: number[], def: StateDef, exprId: string | null): { x: number; y: number } {
+  let par = DECALAGES.get(radii)
+  if (!par) {
+    par = new Map()
+    DECALAGES.set(radii, par)
+  }
+  const k = clef(def.id, exprId)
+  let valeur = par.get(k)
+  if (!valeur) {
+    valeur = decalagePour(def, radii, exprId === null ? null : (PAR_ID.get(exprId) ?? null))
+    par.set(k, valeur)
+  }
+  return valeur
+}
 
 /**
  * Decalage a appliquer aux deux yeux pour cette forme sur cet etat, en unites de rayon
@@ -443,11 +467,13 @@ export function decalageDesYeux(
   state: StateId,
   expr: string | null
 ): { x: number; y: number } {
-  if (!radii) return NUL
-  const par = DECALAGES.get(radii)
-  if (!par) return NUL
-  // un etat sans visage de repos n'a qu'une entree, quelle que soit l'expression
-  return par.get(clef(state, expr)) ?? par.get(clef(state, null)) ?? NUL
+  if (!radii || !FORMES.has(radii)) return NUL
+  const def = DEFS.get(state)
+  if (!def || !def.baseBody) return NUL
+  // un etat sans visage de repos n'a qu'une entree, quelle que soit l'expression ;
+  // une expression inconnue prend l'entree sans expression, comme avant
+  const exprId = def.baseFace && expr !== null && PAR_ID.has(expr) ? expr : null
+  return entree(radii, def, exprId)
 }
 
 /** Pour les tests : de quoi verifier la table sans refaire la geometrie. */
