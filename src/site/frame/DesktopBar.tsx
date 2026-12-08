@@ -1,5 +1,5 @@
-import { useRef, type KeyboardEvent, type RefObject } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
+import { memo, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
@@ -7,6 +7,7 @@ import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
+import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { useTabIntent } from './tabIntent'
@@ -37,6 +38,10 @@ const AREA_TRANSITION = {
   ease: [0.2, 0.8, 0.2, 1] as const,
 }
 
+const INSTANT_TRANSITION = {
+  duration: 0,
+} as const
+
 function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   const container = event.currentTarget
@@ -57,11 +62,13 @@ function DesktopSettingsNav({
   settingsOrigin,
   onNavigate,
   onTabClick,
+  reducedMotion,
 }: {
   route: RouteState
   settingsOrigin: SettingsOrigin
   onNavigate: (path: string) => void
   onTabClick: (path: string, isCurrent: boolean) => void
+  reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -72,21 +79,21 @@ function DesktopSettingsNav({
     <m.div
       key="desk-settings-nav"
       className="sx-desk-settings-group"
-      initial={{ opacity: 0, x: 12 }}
+      initial={reducedMotion ? false : { opacity: 0, x: 12 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 12 }}
-      transition={AREA_TRANSITION}
+      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: 12 }}
+      transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
     >
-      <button
-        type="button"
-        className="sx-back-bubble sx-pressable"
+      <Button
+        variant="outline"
+        className="sx-back-bubble"
         aria-label={`Back to ${settingsOrigin.label}`}
         data-testid="settings-back-bubble"
         onClick={() => onNavigate(settingsOrigin.path)}
       >
-        <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+        <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
         <span className="sx-back-bubble-label">{settingsOrigin.label}</span>
-      </button>
+      </Button>
 
       <nav
         ref={navRef}
@@ -140,16 +147,40 @@ function DesktopSettingsNav({
   )
 }
 
+function isHiddenDesktopBar(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(max-width: 639px)').matches
+}
+
+function useIsPhoneViewport(): boolean {
+  const [isPhone, setIsPhone] = useState<boolean>(isHiddenDesktopBar)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 639px)')
+    const onChange = () => setIsPhone(mq.matches)
+    onChange()
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    }
+    mq.addListener(onChange)
+    return () => mq.removeListener(onChange)
+  }, [])
+  return isPhone
+}
+
 function DesktopMainNav({
   route,
   pendingPath,
   onTabClick,
   onTabScrollTop,
+  reducedMotion,
 }: {
   route: RouteState
   pendingPath: string | null
   onTabClick: (path: string, isCurrent: boolean) => void
   onTabScrollTop: () => void
+  reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -157,7 +188,7 @@ function DesktopMainNav({
   const pendingKey: DeskMainTabKey | null =
     pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
   const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
-  const pill = useSlidingPill<DeskMainTabKey>(activeKey, [navRef, trackRef])
+  const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeKey, [navRef, trackRef])
 
   return (
     <m.nav
@@ -166,10 +197,10 @@ function DesktopMainNav({
       className="sx-capsule"
       aria-label="Main"
       data-ready={pill.ready ? 'true' : undefined}
-      initial={{ opacity: 0, x: -12 }}
+      initial={reducedMotion ? false : { opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -12 }}
-      transition={AREA_TRANSITION}
+      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
+      transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
       onKeyDown={handleTabArrowKeys}
     >
       <div ref={trackRef} className="sx-capsule-track">
@@ -236,7 +267,7 @@ function DesktopMainNav({
   )
 }
 
-export function DesktopBar({
+export const DesktopBar = memo(function DesktopBar({
   route,
   settingsOrigin,
   searchRef,
@@ -254,10 +285,14 @@ export function DesktopBar({
   pendingPath: controlledPendingPath,
   onTabGo,
 }: DesktopBarProps) {
+  const isPhone = useIsPhoneViewport()
   const isSettingsArea = route.area === 'settings'
+  const reducedMotion = Boolean(useReducedMotion())
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
+
+  if (isPhone) return null
 
   const isProfile = pendingPath ? pendingPath === '/profile' : route.cleanPath === '/profile'
   const searchMode =
@@ -301,6 +336,7 @@ export function DesktopBar({
                   settingsOrigin={settingsOrigin}
                   onNavigate={onNavigate}
                   onTabClick={handleTabClick}
+                  reducedMotion={reducedMotion}
                 />
               ) : (
                 <DesktopMainNav
@@ -309,6 +345,7 @@ export function DesktopBar({
                   pendingPath={pendingPath}
                   onTabClick={handleTabClick}
                   onTabScrollTop={onTabScrollTop}
+                  reducedMotion={reducedMotion}
                 />
               )}
             </AnimatePresence>
@@ -366,4 +403,4 @@ export function DesktopBar({
       </div>
     </header>
   )
-}
+})

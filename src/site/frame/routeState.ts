@@ -181,7 +181,7 @@ export function parseSiteRoute(
       courseName: null,
       lessonId: null,
       isNotHere: false,
-      showSearchInPhoneTop: true,
+      showSearchInPhoneTop: false,
     }
   }
 
@@ -297,20 +297,24 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
   if (route.area === 'lesson' || route.area === 'settings' || route.isNotHere) {
     return prev
   }
+  let next: SettingsOrigin
   if (route.area === 'course' && route.courseId) {
-    return {
+    next = {
       path: `/course/${encodeURIComponent(route.courseId)}`,
       label: route.courseName ?? 'Course',
       phoneTab: 'library',
     }
+  } else if (route.cleanPath === '/library') {
+    next = { path: '/library', label: 'Library', phoneTab: 'library' }
+  } else if (route.cleanPath === '/profile') {
+    next = { path: '/profile', label: 'Profile', phoneTab: 'profile' }
+  } else {
+    next = { path: '/', label: 'Home', phoneTab: 'home' }
   }
-  if (route.cleanPath === '/library') {
-    return { path: '/library', label: 'Library', phoneTab: 'library' }
+  if (prev.path === next.path && prev.label === next.label && prev.phoneTab === next.phoneTab) {
+    return prev
   }
-  if (route.cleanPath === '/profile') {
-    return { path: '/profile', label: 'Profile', phoneTab: 'profile' }
-  }
-  return { path: '/', label: 'Home', phoneTab: 'home' }
+  return next
 }
 
 export function nextCourseOrigin(
@@ -327,25 +331,30 @@ export function nextCourseOrigin(
       : `?${searchString}`
     : ''
   const fullPath = `${route.cleanPath}${cleanSearch}`
+  let next: CourseOrigin
   if (route.cleanPath === '/library') {
-    return { path: fullPath, label: 'Library', fromHistory: true }
+    next = { path: fullPath, label: 'Library', fromHistory: true }
+  } else if (route.cleanPath === '/profile') {
+    next = { path: fullPath, label: 'Profile', fromHistory: true }
+  } else if (route.cleanPath === '/add') {
+    next = { path: fullPath, label: 'Add', fromHistory: true }
+  } else if (route.cleanPath === '/settings/extensions') {
+    next = { path: fullPath, label: 'Extensions', fromHistory: true }
+  } else if (route.cleanPath === '/settings') {
+    next = { path: fullPath, label: 'Settings', fromHistory: true }
+  } else if (route.cleanPath === '/welcome') {
+    next = { path: fullPath, label: 'Welcome', fromHistory: true }
+  } else {
+    next = { path: fullPath, label: 'Home', fromHistory: true }
   }
-  if (route.cleanPath === '/profile') {
-    return { path: fullPath, label: 'Profile', fromHistory: true }
+  if (
+    prev.path === next.path &&
+    prev.label === next.label &&
+    prev.fromHistory === next.fromHistory
+  ) {
+    return prev
   }
-  if (route.cleanPath === '/add') {
-    return { path: fullPath, label: 'Add', fromHistory: true }
-  }
-  if (route.cleanPath === '/settings/extensions') {
-    return { path: fullPath, label: 'Extensions', fromHistory: true }
-  }
-  if (route.cleanPath === '/settings') {
-    return { path: fullPath, label: 'Settings', fromHistory: true }
-  }
-  if (route.cleanPath === '/welcome') {
-    return { path: fullPath, label: 'Welcome', fromHistory: true }
-  }
-  return { path: fullPath, label: 'Home', fromHistory: true }
+  return next
 }
 
 const MAIN_ORDER: Record<string, number> = {

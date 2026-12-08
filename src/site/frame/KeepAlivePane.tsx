@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { PageVisibilityProvider } from './pageVisibility'
 import type { PhoneTab } from './routeState'
 
@@ -24,7 +24,7 @@ export function KeepAlivePane({
 }: KeepAlivePaneProps) {
   const paneRef = useRef<HTMLDivElement>(null)
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = paneRef.current
     if (!el) return
     if (active) {
