@@ -7,6 +7,8 @@ export interface SlidingPill<K extends string> {
   itemFor: (key: K) => HTMLElement | undefined
   /** Style for the measured pill. */
   pillStyle: CSSProperties
+  /** Ref for the pill element, so its first placement can be written before the first paint. */
+  pillRef: (el: HTMLElement | null) => void
   /** True after the first placement; the capsule sets data-ready from it. */
   ready: boolean
   /** Measure again, for callers that change layout on their own. */
@@ -21,6 +23,13 @@ export interface SlidingPill<K extends string> {
  * pill snaps cleanly onto the new active tab instead of gliding from outside
  * the capsule.
  */
+function pillStyleFor(rect: { left: number; width: number }): { inlineSize: string | undefined; transform: string } {
+  return {
+    inlineSize: rect.width > 0 ? `${rect.width}px` : undefined,
+    transform: `translateX(${rect.left}px)`,
+  }
+}
+
 export function useSlidingPill<K extends string>(
   activeKey: K | null,
   observe: readonly RefObject<HTMLElement | null>[],
@@ -31,19 +40,39 @@ export function useSlidingPill<K extends string>(
   const [rect, setRect] = useState({ left: 0, width: 0 })
   const [ready, setReady] = useState(false)
 
-  const measure = useCallback(() => {
-    if (activeKey === null) {
-      setRect(prev => (prev.left === 0 && prev.width === 0 ? prev : { left: 0, width: 0 }))
-      return
-    }
+  const pillEl = useRef<HTMLElement | null>(null)
+  const pillRef = useCallback((el: HTMLElement | null) => {
+    pillEl.current = el
+  }, [])
+
+  const readRect = useCallback((): { left: number; width: number } | null => {
+    if (activeKey === null) return { left: 0, width: 0 }
     const el = items.current.get(activeKey)
-    if (!el) return
-    const left = el.offsetLeft
-    const width = el.offsetWidth
-    setRect(prev => (prev.left === left && prev.width === width ? prev : { left, width }))
+    if (!el) return null
+    return { left: el.offsetLeft, width: el.offsetWidth }
   }, [activeKey])
 
+  const measure = useCallback(() => {
+    const next = readRect()
+    if (!next) return
+    setRect(prev => (prev.left === next.left && prev.width === next.width ? prev : next))
+  }, [readRect])
+
+  // On mount the first placement waits for the ResizeObserver's first report,
+  // which the browser delivers after its own layout and before the first
+  // paint. Reading offsetLeft here instead would force the whole page's first
+  // layout inside React's commit and make that one task far longer. Later
+  // changes of the active choice still measure right here.
+  const placedByObserverRef = useRef(false)
+  const mountedRef = useRef(false)
+
   useLayoutEffect(() => {
+    const firstRun = !mountedRef.current
+    mountedRef.current = true
+    if (firstRun && typeof ResizeObserver !== 'undefined') {
+      placedByObserverRef.current = true
+      return undefined
+    }
     const prevKey = prevActiveKeyRef.current
     const prevUnmounted =
       prevKey !== null && prevKey !== activeKey && !items.current.has(prevKey)
@@ -68,16 +97,38 @@ export function useSlidingPill<K extends string>(
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  useEffect(() => {
+  // Created in a layout effect so its first report arrives in the first frame,
+  // after the browser's layout and before paint. That first report writes the
+  // pill's style straight onto the element, so the pill is already under the
+  // active choice when the capsule first appears, and then lets React catch up
+  // with the same values. (A synchronous React render here would also flush
+  // every pending effect of the page into this frame.)
+  const measureRef = useRef(measure)
+  measureRef.current = measure
+  const readRectRef = useRef(readRect)
+  readRectRef.current = readRect
+  useLayoutEffect(() => {
     if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => measure())
+    const observer = new ResizeObserver(() => {
+      if (placedByObserverRef.current) {
+        placedByObserverRef.current = false
+        const next = readRectRef.current()
+        const pill = pillEl.current
+        if (next && pill) {
+          const style = pillStyleFor(next)
+          pill.style.inlineSize = style.inlineSize ?? ''
+          pill.style.transform = style.transform
+        }
+      }
+      measureRef.current()
+    })
     for (const ref of observe) {
       if (ref.current) observer.observe(ref.current)
     }
     return () => observer.disconnect()
     // The refs are stable objects; their elements exist after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measure])
+  }, [])
 
   const register = useCallback((key: K) => {
     let callback = refCallbacks.current.get(key)
@@ -96,10 +147,8 @@ export function useSlidingPill<K extends string>(
   return {
     register,
     itemFor,
-    pillStyle: {
-      inlineSize: rect.width > 0 ? `${rect.width}px` : undefined,
-      transform: `translateX(${rect.left}px)`,
-    },
+    pillStyle: pillStyleFor(rect),
+    pillRef,
     ready,
     measure,
   }

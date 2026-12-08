@@ -67,7 +67,7 @@ export function CapsuleControl<T extends string>({
       data-testid={testId}
     >
       <div ref={trackRef} className="sx-capsule-track">
-        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" style={pill.pillStyle} />
+        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
         {choices.map(choice => {
           const active = choice.value === value
           return (

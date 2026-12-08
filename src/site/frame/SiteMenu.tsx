@@ -74,6 +74,7 @@ function MenuModeSwitchRow({
             className="sx-capsule-pill"
             data-place="measured"
             aria-hidden="true"
+            ref={pill.pillRef}
             style={pill.pillStyle}
           />
           {MODES.map(mode => {

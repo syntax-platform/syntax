@@ -16,8 +16,16 @@ export interface Extras { skin: string; face: string | null; lid: number; flick:
 export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
 type Pt = { x: number; y: number }
 
+function sameCells(a: readonly (string | null)[] | null, b: readonly (string | null)[]) {
+  if (!a || a.length !== b.length) return false
+  for (let i = 0; i < b.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
 class Layer {
   ctx: CanvasRenderingContext2D | null
+  private lastCells: readonly (string | null)[] | null = null
+  private lastCellPx = 0
   constructor(readonly canvas: HTMLCanvasElement) { this.ctx = canvas.getContext('2d') }
   /** The art keeps one stable pixel pattern; the whole sprite then glides on device pixels. */
   show(art: Art, ax: number, ay: number, x: number, y: number, v: View) {
@@ -26,11 +34,20 @@ class Layer {
     const cellDevicePx = Math.max(1, Math.round(v.px * dpr))
     const backingW = art.w * cellDevicePx
     const backingH = art.h * cellDevicePx
+    let resized = false
     if (this.canvas.width !== backingW || this.canvas.height !== backingH) {
       this.canvas.width = backingW
       this.canvas.height = backingH
+      resized = true
     }
-    art.put(this.ctx, cellDevicePx)
+    // Most frames rasterize to exactly the pixels already on the canvas (the
+    // motion is in the transform below). A canvas keeps its pixels until it is
+    // resized, so the upload is skipped then: same pixels, less work per frame.
+    if (resized || cellDevicePx !== this.lastCellPx || !sameCells(this.lastCells, art.cells)) {
+      art.put(this.ctx, cellDevicePx)
+      this.lastCells = art.cells.slice()
+      this.lastCellPx = cellDevicePx
+    }
     const cssPx = cellDevicePx / dpr
     this.canvas.style.width = art.w * cssPx + 'px'
     this.canvas.style.height = art.h * cssPx + 'px'
