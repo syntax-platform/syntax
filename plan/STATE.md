@@ -221,3 +221,21 @@ Every open pull request carries labels since 2026-12-05, because the owner asked
 - 2026-12-05, about 21:13: the owner opened the four things and changed the order around what they saw. The library's first draft was liked. The lesson page of the trial was rejected as a worse version of the best product's. The screens come first, each as a text file. One agent always rebuilds the lesson's components in the product study. The extension system waits, and the MCP is last (N36). About twenty minutes later the owner asked that every design agent be given the latest Dev site as well as the original. The orchestrator misread one sentence of that message, about the top bar, and corrected it within the hour.
 - 2026-12-05, late evening: the owner widened Sema's goal to true pixel art, with light from the page as the end, and asked for the site whose look is the bar to be rebuilt whole in a private repository as a reference. They rejected a rework of the library page with seven rulings, and the agent that made it was closed. They raised the count of agents to five and then to ten, and set aside a fast model for research and testing. They said what the extension system is: one whole system, drawn from products that already built one, whose subject is what an AI is handed. Two attempts to show it, a page of five switches and a picture of parts, were both rejected. The map of every screen, the lesson workbench, a new Library page and Sema's first tails drawn on the grid were shown inside the conversation. The owner rejected the tails (N36).
 - 2026-12-06, after midnight: the count of agents rose to thirteen, sixteen and seventeen, with four standing testers and their lead, and a second orchestrator. The owner reacted to two new Library pages: the fundamentals are liked, and a Library is an even collection, like albums. They rejected the first piece of the private rebuild, and asked that the whole of what the site sends a browser be downloaded and proved complete before anything is rebuilt. They asked that an answer in a course be worked out by the system and never typed by an AI, said that a count of passed checks is not a benchmark, and said which kind of model counts as weak (N37). At about 01:10 the server restarted and cut off at least one agent's run, and at about 02:00 the orchestrator's own thread moved to the review machine, with every agent staying where it was (N37, item 8).
+
+## 2026-12-08 early morning: UI final pass (plan/UI-FINAL.md)
+
+Merged into `next`:
+- #117 phone search full width, course suggestions before typing.
+- #118 plan/UI-FINAL.md: names for every part, the Thick tab ruling (old site's 2px outline card), slices.
+- #119 Clerk sign-in and cloud sync (existing Syntax development instance); uninstall is separate from Delete account data.
+- #120 Sema size tiers (24 px minimum), face variant, Sema beside the course icon, `#/dev/sema`.
+- #121 UI kit: Island (Thick tab), NotchedIsland, Count mark, `#/dev/ui`; every grey island replaced.
+- #122 phone search icon, in-course search, Add page spacing and 16px inputs, swipe-down Sheet (vaul).
+- #123 phone tab switching: compositor pill, keep-alive Home/Library/Profile, 120 ms fade (longest task 178 ms to 0).
+- #124 Planet part and category registry, `#/dev/planets`.
+- #125 Home rebuilt to the measured spec (5+3+4 board, Streak, Lead hover, Lanes snap).
+
+Running: U2 Profile overhaul, SM2 Sema face/eyes/stretch and test bench, CK2 lazy Clerk, BF1 and BF2 (20 of the 37 bugs in the bug hunt), UC1 UI consistency audit.
+Queued: SM3 Sema 3D turn and onboarding (OB1 recommends extending the pixel renderer), Clerk appearance designed for Syntax, fix batches from the audit, U6 motion pass.
+Known cost: main chunk 196 kB gzip (Clerk and vaul); CK2 moves Clerk out.
+Preview: http://100.94.229.17:5312/web-next/
