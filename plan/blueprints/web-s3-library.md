@@ -117,3 +117,7 @@ It is not for building Home, Course pages, Lesson internals, Add, Profile, Setti
 1. Measure rendered card bounding boxes at 1, 3, and 40 courses to assert equal card width and height at both 1280x800 and 390x844.
 2. Verify strip narrowing updates URL, browser Back restores `"All"`, reload preserves state, keyboard menu + Escape work, and search narrows in place.
 3. Capture screenshots at 1280x800 and 390x844 in both light and dark modes for: 3 courses, 40 courses, narrowed grid, nothing found, empty Library, and loading.
+
+## Tab switch cost (2026-12-08)
+
+`LibraryCardItem` is wrapped in `React.memo`. Returning to Library re-renders `LibraryPage` because `usePageVisible()` changes; its card props (`course`, `isOffline`, `justAdded`, the memoized `onOpen` and `registerCardRef`) do not, so the cards skip rendering.
