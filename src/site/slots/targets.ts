@@ -2,6 +2,7 @@ import type { CourseCoverCourse } from '../components/CourseCover'
 import type { SiteExtensionRecord } from '../courses'
 import type { RouteState } from '../frame/routeState'
 import type { LibraryCourse, LibraryStripState } from '../library/libraryModel'
+import type { PlanetCategory } from '../ui/planet/categories'
 
 export interface HomeIslandModel {
   courseCount: number
@@ -72,6 +73,17 @@ export interface UiTargetModels {
   }
 }
 
+export interface UiTargetModels {
+  'ui.planet@1': {
+    category: PlanetCategory
+    size: number
+    lessons?: number
+    highlighted: boolean
+    ring: boolean
+    paused: boolean
+  }
+}
+
 export type TargetModels = HomeTargetModels &
   LibraryTargetModels &
   FrameTargetModels &
@@ -129,6 +141,7 @@ const TARGET_DEFS = {
   'ui.island@1': { screen: 'ui', kind: 'part', label: 'Thick tab (Island)', allowTokens: true },
   'ui.count-mark@1': { screen: 'ui', kind: 'part', label: 'Count mark', allowTokens: true },
   'ui.sheet@1': { screen: 'ui', kind: 'part', label: 'Bottom sheet', allowTokens: true },
+  'ui.planet@1': { screen: 'ui', kind: 'part', label: 'Category planet sphere', allowTokens: true },
 } as const satisfies Record<TargetId, TargetMeta>
 
 type TargetCatalog = typeof TARGET_DEFS
