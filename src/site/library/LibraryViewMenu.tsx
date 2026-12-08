@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -31,8 +30,7 @@ export function LibraryViewMenu({
   onSelectOrder,
 }: LibraryViewMenuProps) {
   const [open, setOpen] = useState(false)
-  const [initialFocusEdge, setInitialFocusEdge] = useState<'first' | 'last' | null>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
+  const [initialFocusEdge, setInitialFocusEdge] = useState<'first' | 'last'>('first')
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
 
@@ -40,25 +38,11 @@ export function LibraryViewMenu({
 
   const closeMenu = useCallback((returnFocus = false) => {
     setOpen(false)
-    setInitialFocusEdge(null)
+    setInitialFocusEdge('first')
     if (returnFocus) {
       requestAnimationFrame(() => triggerRef.current?.focus())
     }
   }, [])
-
-  // Focus the requested edge item when opened via keyboard.
-  useEffect(() => {
-    if (!open || !initialFocusEdge) return
-    const panel = wrapRef.current?.querySelector<HTMLElement>('[role="menu"]')
-    if (!panel) return
-    const items = Array.from(
-      panel.querySelectorAll<HTMLElement>('[role="menuitemradio"]:not([disabled])'),
-    )
-    if (items.length === 0) return
-    const target = initialFocusEdge === 'last' ? items[items.length - 1] : items[0]
-    target?.focus()
-    setInitialFocusEdge(null)
-  }, [open, initialFocusEdge])
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
@@ -79,21 +63,13 @@ export function LibraryViewMenu({
     }
   }
 
-  const handleWrapKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (open && event.key === 'Tab') {
-      closeMenu(false)
-    }
-  }
-
   const orderLabel = getOrderLabel(activeOrder)
   const triggerText = activeSubject ? `${activeSubject}, ${orderLabel}` : `Order: ${orderLabel}`
 
   return (
     <div
-      ref={wrapRef}
       className="sx-lib-menu-wrap"
       data-testid="library-view-menu"
-      onKeyDown={handleWrapKeyDown}
     >
       <button
         ref={triggerRef}
@@ -140,6 +116,7 @@ export function LibraryViewMenu({
         onClose={closeMenu}
         id={menuId}
         align="end"
+        initialFocus={initialFocusEdge}
         anchorRef={triggerRef}
         ariaLabel={showSubjects ? 'Subject and order' : 'Order'}
         testId="library-menu-dropdown"

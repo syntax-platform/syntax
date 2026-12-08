@@ -373,7 +373,7 @@ function SiteAppInner({
         showSearchInPhoneTop: false,
       }
     }
-    if (parsedRoute.area === 'lesson' && (!matchedRouteCourse || !matchedRouteLesson)) {
+    if (parsedRoute.area === 'lesson' && !matchedRouteCourse) {
       return {
         ...parsedRoute,
         area: 'main' as const,
@@ -958,7 +958,9 @@ function SiteAppInner({
 
               <Route path="/course/:courseId/*?">
                 {() => {
-                  if (!route.courseId || !matchedRouteCourse || (route.lessonId && !matchedRouteLesson)) {
+                  // An unknown lesson inside a known course opens the course page's own
+                  // "Back to course" recovery state, not the generic Not here page.
+                  if (!route.courseId || !matchedRouteCourse) {
                     return <NotHerePage path={route.cleanPath} onNavigate={navigate} />
                   }
                   return (

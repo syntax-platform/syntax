@@ -47,7 +47,7 @@
   overscroll-behavior: contain;
   padding: var(--sx-space-2);
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
+  border: 1px solid var(--sx-float-border);
   background-color: var(--sx-bg);
   box-shadow: var(--sx-shadow-overlay);
   z-index: calc(var(--sx-z-popover) + 1);
@@ -226,33 +226,9 @@
   color: var(--sx-ink);
 }
 
-.sx-search-prompt {
-  margin: 0;
-  padding: var(--sx-space-4) var(--sx-space-3);
-  font-size: var(--sx-text-body);
-  color: var(--sx-ink-muted);
-}
-
-.sx-search-nothing {
-  padding: var(--sx-space-3) 0 var(--sx-space-1);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-1);
-}
-
-.sx-search-nothing-title {
-  margin: 0;
-  padding: 0 var(--sx-space-3);
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  color: var(--sx-ink);
-}
-
-.sx-search-nothing-sub {
-  margin: 0 0 var(--sx-space-2);
-  padding: 0 var(--sx-space-3);
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
+.sx-search-state-option {
+  width: 100%;
+  border-radius: var(--sx-radius-sm);
 }
 
 .sx-search-offline-note {
@@ -277,10 +253,7 @@
 }
 
 .sx-search-skeleton-thumb {
-  width: 44px;
-  height: 33px;
   border-radius: 7px;
-  background-color: var(--sx-tint-1);
   flex-shrink: 0;
 }
 
@@ -292,18 +265,7 @@
 }
 
 .sx-search-skeleton-bar {
-  height: 12px;
   border-radius: 6px;
-  background-color: var(--sx-tint-1);
-}
-
-.sx-search-skeleton-bar.is-wide {
-  width: 62%;
-}
-
-.sx-search-skeleton-bar.is-short {
-  width: 34%;
-  height: 10px;
 }
 
 .sx-search-end-slot {
@@ -386,10 +348,12 @@
     margin: -8px -8px -8px 0;
   }
 
+  .sx-search-panel .sx-state.sx-search-state {
+    min-height: 360px;
+    padding: var(--sx-space-8) var(--sx-space-4) var(--sx-space-6);
+  }
+
   .sx-search-group-heading,
-  .sx-search-prompt,
-  .sx-search-nothing-title,
-  .sx-search-nothing-sub,
   .sx-search-offline-note {
     padding-inline: var(--sx-space-2);
   }
@@ -414,7 +378,7 @@
   min-height: 44px;
   padding: var(--sx-space-2) var(--sx-space-3) var(--sx-space-2) var(--sx-space-4);
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
+  border: 1px solid var(--sx-float-border);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   box-shadow: var(--sx-shadow-float);

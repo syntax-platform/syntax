@@ -238,6 +238,8 @@ Merged into `next`:
 Then merged: #127 Sema face, eyes, stretch and test bench; #128 and #129 bug batches (19 bugs); #130 scroll lag fix (no per-frame repaint); #131 Resume highlights the course only; #132 Profile rebuilt (big circle notch hero, progress in a side column on desk); #133 Profile pre-mounts on idle.
 Decided (N41): Clerk stays loaded up front, CK2 dropped; memory is fine (10 MB with all tabs alive); smoothness rules bind every builder.
 UC1 audit: 73 findings in 8 batches (`scratch/UIF/UI-AUDIT.md`).
-Running: SP1 Sema renderer 3x cheaper (pixel-identical), UA1 shared parts (audit batch 1), UA3 Home (batch 3), UA6 Settings/Extensions/Add (batch 6).
-Queued: audit batches 2, 5, 7, 8; SM3 Sema 3D turn and onboarding; Clerk appearance designed for Syntax; U6 motion pass.
+Then merged: #135 Settings/Extensions/Add (batch 6), #136 shared parts (batch 1), #137 Home (batch 3), #138 Sema draws 3x to 5x cheaper with 512 frames pixel-identical, #139 Library (batch 5), #140 navigation (batch 2), #141 course and lesson (batch 7), #142 search (batch 8). Seven of eight audit batches are in.
+Waiting on usage (01:26): every builder is out (laptop Codex resets 4:19 AM, laptop Antigravity about 4:55 AM, Iris Antigravity out, Iris Codex refuses gpt-6-astra with a 403). A scheduled task resumes at 4:25 AM.
+Waiting to run: UA4b (Profile batch 4, finishing branch `fix/web-ua4-profile`, one commit that passes tests), SM3a (Sema 3D turn and course loader, renderer option A from OB1), CK3 (Clerk screens designed for Syntax).
+Queued after: SM3b onboarding flow (OB1 storyboard), U6 motion pass, warm Home to Library switch still 69 ms at 4x (gate 50 ms).
 Preview: http://100.94.229.17:5312/web-next/

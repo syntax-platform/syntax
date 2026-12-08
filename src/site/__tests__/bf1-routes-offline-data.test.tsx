@@ -209,11 +209,13 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       />,
     )
 
+    // An unknown lesson in a known course keeps the learner in that course
+    // with a Back to course recovery (C51), in the focused lesson frame.
     await waitFor(() => {
-      expect(screen.getByTestId('page-not-here')).toBeTruthy()
+      expect(screen.getByTestId('page-lesson-not-found')).toBeTruthy()
     })
     expect(screen.queryByTestId('page-lesson-remake')).toBeNull()
-    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to course' })).toBeTruthy()
   })
 
   it('B12: Add and start opens the first lesson directly after importing a course', async () => {
