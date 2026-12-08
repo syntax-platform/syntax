@@ -52,6 +52,7 @@
 
 .sx-menu-item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -213,4 +214,12 @@
   .sx-filter-chev {
     transition: none !important;
   }
+}
+
+/* Filter menu rows hold one line each; a long course name ends in an ellipsis.
+   The row keeps the full name in its text, so screen readers read all of it. */
+.sx-filter-panel .sx-menu-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

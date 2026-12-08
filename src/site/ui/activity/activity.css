@@ -459,6 +459,9 @@
   padding: 0;
   display: grid;
   justify-items: center;
+  /* The column is the bar's slot; a wider axis label overflows centred and
+     never widens its bar. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 26px;
   border-radius: 6px;
 }
@@ -643,6 +646,10 @@
 .sx-activity-popup dd {
   flex-shrink: 0;
   color: var(--sx-ink);
+}
+
+.sx-activity-popup-more dt {
+  color: var(--sx-ink-muted);
 }
 
 .sx-activity-popup-dot {

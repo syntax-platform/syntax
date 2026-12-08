@@ -150,6 +150,7 @@ export function FilterMenu({
         anchorRef={triggerRef}
         ariaLabel={ariaLabel}
         testId={panelTestId}
+        className="sx-filter-panel"
       >
         {groups.map((group, groupIndex) => (
           <Fragment key={group.label}>

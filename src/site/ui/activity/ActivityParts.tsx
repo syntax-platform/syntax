@@ -281,8 +281,10 @@ function useAnchoredPopup(containerRef: MutableRefObject<HTMLDivElement | null>)
     let x = anchorRect.left - rootRect.left + anchorRect.width / 2 - popW / 2
     x = Math.max(margin, Math.min(x, Math.max(margin, rootRect.width - popW - margin)))
 
+    // Above the mark, even past the top of the chart; below it only when the
+    // window has no room above.
     let y = anchorRect.top - rootRect.top - popH - 10
-    if (y < margin) {
+    if (anchorRect.top - popH - 10 < margin) {
       y = anchorRect.bottom - rootRect.top + 10
     }
 
@@ -308,6 +310,15 @@ function useAnchoredPopup(containerRef: MutableRefObject<HTMLDivElement | null>)
   }, [popup, hide, containerRef])
 
   return { popupRef, popup, setPopup, coords, hide }
+}
+
+const POPUP_ROWS = 5
+
+/** The readout lists the five busiest courses; the rest are counted in one line. */
+export function topBreakdown(breakdown: readonly ActivityCourseBreakdown[]) {
+  if (breakdown.length <= POPUP_ROWS + 1) return { shown: breakdown, more: 0 }
+  const sorted = [...breakdown].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  return { shown: sorted.slice(0, POPUP_ROWS), more: sorted.length - POPUP_ROWS }
 }
 
 function ActivityPopup({
@@ -338,7 +349,7 @@ function ActivityPopup({
           <strong>{`${formatCountUnit(popup.total, 'lesson', locale)} finished`}</strong>
           {popup.breakdown.length > 0 && (
             <dl>
-              {popup.breakdown.map(item => (
+              {topBreakdown(popup.breakdown).shown.map(item => (
                 <div key={item.courseId} className="sx-activity-popup-row">
                   <dt>
                     <span className="sx-activity-popup-dot" style={colorVars(item.color)} />
@@ -347,6 +358,13 @@ function ActivityPopup({
                   <dd className="sx-activity-number">{formatCount(item.count, locale)}</dd>
                 </div>
               ))}
+              {topBreakdown(popup.breakdown).more > 0 && (
+                <div className="sx-activity-popup-row sx-activity-popup-more">
+                  <dt>{`${topBreakdown(popup.breakdown).more} more ${
+                    topBreakdown(popup.breakdown).more === 1 ? 'course' : 'courses'
+                  }`}</dt>
+                </div>
+              )}
             </dl>
           )}
         </>
