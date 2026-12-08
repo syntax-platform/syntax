@@ -52,6 +52,18 @@ export function CourseRemakePage({
       }
 
   const coursePath = `/course/${encodeURIComponent(courseId)}`
+  const doneCount = course
+    ? course.lessons.filter(item => course.progress.completedLessonIds.includes(item.id)).length
+    : 0
+  const totalCount = course?.lessons.length ?? 0
+  const courseProgressLine =
+    totalCount === 0
+      ? course?.quietLine ?? ''
+      : doneCount === 0
+        ? `${totalCount} ${totalCount === 1 ? 'lesson' : 'lessons'}. ${course?.quietLine ?? ''}`.trim()
+        : doneCount >= totalCount
+          ? `All ${totalCount} lessons finished.`
+          : `${doneCount} of ${totalCount} lessons finished.`
   const backLabel = `Back to ${origin.label}`
   const isOriginLibrary = origin.path === '/library' || origin.path.startsWith('/library?')
   const isOriginHome = origin.path === '/' || origin.path.startsWith('/?')
@@ -130,9 +142,15 @@ export function CourseRemakePage({
         <div className="sx-remake-copy">
           {isLessonView && <p className="sx-remake-kicker">{courseName}</p>}
           <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-          <p className="sx-remake-notice">
-            The lesson player is being remade. Your place in this course is saved.
-          </p>
+          {isLessonView ? (
+            <p className="sx-remake-notice">
+              The lesson player is being remade. Your place in this course is saved.
+            </p>
+          ) : course ? (
+            <p className="sx-remake-notice" data-testid="course-progress-line">
+              {courseProgressLine}
+            </p>
+          ) : null}
 
           <div className="sx-remake-actions">
             {isLessonView && openedLessonFromCourse ? (
