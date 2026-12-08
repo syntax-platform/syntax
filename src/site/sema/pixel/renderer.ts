@@ -59,7 +59,16 @@ class Layer {
   ctx: CanvasRenderingContext2D | null
   private image?: ImageData
   private previous?: Art
+  private lastDevX: number | null = null
+  private lastDevY: number | null = null
+  private lastDpr = 0
   constructor(readonly canvas: HTMLCanvasElement) { this.ctx = canvas.getContext('2d') }
+  private snapDev(valueCss: number, originCss: number, dpr: number, prevDev: number | null): number {
+    const rawDev = (valueCss + originCss) * dpr
+    if (prevDev === null) return Math.round(rawDev)
+    if (rawDev >= prevDev + 0.78 || rawDev <= prevDev - 0.78) return Math.round(rawDev)
+    return prevDev
+  }
   /** The art keeps one stable pixel pattern; the whole sprite then glides on device pixels. */
   show(art: Art, ax: number, ay: number, x: number, y: number, v: View) {
     if (!this.ctx) return
@@ -75,12 +84,24 @@ class Layer {
     this.previous = art
     this.canvas.style.width = art.w * v.px + 'px'
     this.canvas.style.height = art.h * v.px + 'px'
-    const snap = (n: number, origin: number) => Math.round((n + origin) * v.dpr) / v.dpr - origin
-    this.canvas.style.transform = `translate(${snap(x - ax * v.px, v.left)}px, ${snap(y - ay * v.px, v.top)}px)`
+    if (this.lastDpr !== v.dpr) {
+      this.lastDpr = v.dpr
+      this.lastDevX = null
+      this.lastDevY = null
+    }
+    const devX = this.snapDev(x - ax * v.px, v.left, v.dpr, this.lastDevX)
+    const devY = this.snapDev(y - ay * v.px, v.top, v.dpr, this.lastDevY)
+    this.lastDevX = devX
+    this.lastDevY = devY
+    const tx = devX / v.dpr - v.left
+    const ty = devY / v.dpr - v.top
+    this.canvas.style.transform = `translate(${tx}px, ${ty}px)`
   }
   clear() {
     if (!this.ctx || !this.previous) return
     this.previous = undefined
+    this.lastDevX = null
+    this.lastDevY = null
     if (this.canvas.width > 0 && this.canvas.height > 0) {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
     }
@@ -166,7 +187,41 @@ class HeadSurface {
       unit, span, inv.a, inv.b, inv.c, inv.d, inv.z, tier.cleanupNeighbors,
       r.tail.alpha, +drawsBody, notch?.x ?? 0, notch?.y ?? 0, notch?.r ?? 0,
     ]
-    if (this.shape === shape && parameters.every((value, i) => Object.is(value, this.parameters[i]))) return this.tones
+    if (this.shape) {
+      const sameExact = this.shape === shape && parameters.every((value, i) => Object.is(value, this.parameters[i]))
+      if (sameExact) return this.tones
+      // Ignore sub-art-pixel idle breathing jitter so the head silhouette and specular
+      // shine stay rock-solid at rest instead of flickering between two pixel shapes.
+      const prev = this.parameters
+      const sameStruct =
+        prev.length === parameters.length &&
+        Object.is(parameters[0], prev[0]) && // unit
+        Object.is(parameters[1], prev[1]) && // span
+        Object.is(parameters[7], prev[7]) && // cleanupNeighbors
+        Object.is(parameters[9], prev[9]) && // drawsBody
+        Object.is(parameters[10], prev[10]) && // notch.x
+        Object.is(parameters[11], prev[11]) && // notch.y
+        Object.is(parameters[12], prev[12]) && // notch.r
+        Math.abs(parameters[2]! - prev[2]!) < 0.003 &&
+        Math.abs(parameters[3]! - prev[3]!) < 0.003 &&
+        Math.abs(parameters[4]! - prev[4]!) < 0.003 &&
+        Math.abs(parameters[5]! - prev[5]!) < 0.003 &&
+        Math.abs(parameters[6]! - prev[6]!) < 0.003 &&
+        Math.abs(parameters[8]! - prev[8]!) < 0.01
+      if (sameStruct) {
+        const tol = unit * 0.35
+        let withinTol = true
+        const a = this.shape.radii
+        const b = shape.radii
+        for (let i = 0; i < RADIUS_STEPS; i++) {
+          if (Math.abs(a[i]! - b[i]!) > tol) {
+            withinTol = false
+            break
+          }
+        }
+        if (withinTol) return this.tones
+      }
+    }
     this.shape = shape
     this.parameters = parameters
     this.painted = undefined
@@ -274,6 +329,10 @@ export class LitRenderer {
   private tailRowBalls: Ball[] = []
   private tailHit: TubeHit = { n: [0, 0, 0], z: 0, s: 0 }
   private eyes: { path: string; height: number }[] = []
+  private lastBodyCx: number | null = null
+  private lastBodyCy: number | null = null
+  private lastHeadGridW = 0
+  private dragSquint = false
 
   constructor(ground: HTMLCanvasElement, hook: HTMLCanvasElement, head: HTMLCanvasElement) {
     this.ground = new Layer(ground)
@@ -579,21 +638,42 @@ export class LitRenderer {
         if (lid >= 0.28 || hh < 9.5) return 'half'
         return 'open'
       }
-      // Moods with intentionally narrow/curved eyes should not trigger auto-blink from eye height.
+      // Moods with intentionally narrow/curved eyes (and active drag stretch) must
+      // never trigger asymmetric auto-blink from 3D perspective eye height differences.
       const mKey = this.face.mood
       const skipAutoBlink =
+        r.dragging ||
         mKey === 'happy' ||
         mKey === 'sleepy' ||
         mKey === 'unimpressed' ||
         mKey === 'angry' ||
         mKey === 'sad' ||
-        mKey === 'suspicious'
+        mKey === 'suspicious' ||
+        mKey === 'scared' ||
+        mKey === 'gasp' ||
+        mKey === 'strain'
       const leftBlink = skipAutoBlink
         ? (lid >= 0.65 ? 'closed' : lid >= 0.28 ? 'half' : 'open')
         : resolveBlink(eyeH0)
       const rightBlink = skipAutoBlink
         ? (lid >= 0.65 ? 'closed' : lid >= 0.28 ? 'half' : 'open')
         : resolveBlink(eyeH1)
+
+      if (r.dragging) {
+        if (r.stretch >= 1.16 || r.pokeY <= 0.74) this.dragSquint = true
+        else if (r.stretch < 1.12 && r.pokeY > 0.78) this.dragSquint = false
+      } else {
+        this.dragSquint = false
+      }
+      const squashMode: false | 'tight' | 'extreme' | undefined = r.dragging
+        ? (this.dragSquint ? 'extreme' : false)
+        : undefined
+
+      if (this.lastHeadGridW !== W) {
+        this.lastHeadGridW = W
+        this.lastBodyCx = null
+        this.lastBodyCy = null
+      }
 
       const fallbackLookX = clamp(
         Math.round((f.pose3d.yaw / 28) * tier.lookRangeX[1]),
@@ -622,7 +702,12 @@ export class LitRenderer {
         talking: r.speak > 0.25 && Math.sin(r.clock * 15) > 0,
         stretch: r.stretch,
         pokeY: r.pokeY,
+        prevBodyCx: this.lastBodyCx,
+        prevBodyCy: this.lastBodyCy,
+        squashMode,
       })
+      this.lastBodyCx = faceResult.fx - faceResult.lookX
+      this.lastBodyCy = faceResult.fy - faceResult.lookY
     }
 
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)

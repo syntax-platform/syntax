@@ -813,6 +813,11 @@ export interface StampFaceOptions {
   /** Current squash/stretch metrics from body deformation. */
   stretch: number
   pokeY: number
+  /** Optional previous body centroid for hysteresis (prevents 1px rest flicker on .5 seams). */
+  prevBodyCx?: number | null
+  prevBodyCy?: number | null
+  /** Optional explicit squashed face override (with hysteresis managed by renderer). */
+  squashMode?: false | 'tight' | 'extreme'
 }
 
 /**
@@ -849,8 +854,16 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
     }
   }
 
-  const bodyCx = count > 0 ? Math.round(sumX / count) : Math.floor(W / 2)
-  const bodyCy = count > 0 ? Math.round(sumY / count) : Math.floor(H / 2)
+  const rawCx = count > 0 ? sumX / count : Math.floor(W / 2)
+  const rawCy = count > 0 ? sumY / count : Math.floor(H / 2)
+  const bodyCx =
+    opts.prevBodyCx !== undefined && opts.prevBodyCx !== null
+      ? quantizeWithHysteresis(rawCx, opts.prevBodyCx, 0, W - 1, 0.28)
+      : Math.round(rawCx)
+  const bodyCy =
+    opts.prevBodyCy !== undefined && opts.prevBodyCy !== null
+      ? quantizeWithHysteresis(rawCy, opts.prevBodyCy, 0, H - 1, 0.28)
+      : Math.round(rawCy)
   const safeWidth = maxSafeX >= minSafeX ? maxSafeX - minSafeX + 1 : 0
   const safeHeight = maxSafeY >= minSafeY ? maxSafeY - minSafeY + 1 : 0
 
@@ -862,8 +875,10 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
   const desiredX = bodyCx + clampedLookX
   const desiredY = bodyCy + clampedLookY
 
-  const isExtremeSquash = pokeY <= 0.72 || stretch >= 1.26
-  const isTightSquash = pokeY <= 0.78 || stretch >= 1.22
+  const isExtremeSquash =
+    opts.squashMode !== undefined ? opts.squashMode === 'extreme' : pokeY <= 0.72 || stretch >= 1.26
+  const isTightSquash =
+    opts.squashMode !== undefined ? opts.squashMode === 'tight' : pokeY <= 0.78 || stretch >= 1.22
 
   const pickEyeRows = (normalRows: readonly string[], blinkState: 'open' | 'half' | 'closed') => {
     if (blinkState === 'closed') return kit.blinkEye
