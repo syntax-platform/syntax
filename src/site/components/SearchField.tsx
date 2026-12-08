@@ -1,8 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Search, X } from 'lucide-react'
 import { logInfo } from '../log'
 import {
   buildSearchGroups,
+  extractCourseIdFromPath,
+  filterRecentForRoute,
+  getCourseLessonsForEmptyPanel,
   suggestCourses,
   type SearchGroupId,
   type SearchRecentEntry,
@@ -33,6 +37,8 @@ export interface SearchFieldProps {
   showShortcutHint: boolean
   onNavigate: (path: string) => void
   globalOpenSignal?: number
+  focusSignal?: number
+  collapsibleOnPhone?: boolean
   onLibraryKeyAction?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
 }
@@ -65,17 +71,22 @@ export function SearchField({
   showShortcutHint,
   onNavigate,
   globalOpenSignal = 0,
+  focusSignal = 0,
+  collapsibleOnPhone = false,
   onLibraryKeyAction,
   searchContext,
 }: SearchFieldProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const queryLogTimerRef = useRef<number | null>(null)
   const [open, setOpen] = useState(false)
+  const [phoneExpanded, setPhoneExpanded] = useState(false)
   const [forcedGlobalOpen, setForcedGlobalOpen] = useState(false)
   const [expandedGroupId, setExpandedGroupId] = useState<SearchGroupId | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const lastSignalRef = useRef(globalOpenSignal)
+  const lastFocusSignalRef = useRef(focusSignal)
   const isMac = useMemo(detectMacPlatform, [])
   const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const panelId = `sx-search-panel-${rawId}`
@@ -87,21 +98,43 @@ export function SearchField({
         ? 'Search courses and tools'
         : 'Search'
 
+  const isInPlaceMode = mode === 'library' || mode === 'add'
+
   useEffect(() => {
     if (globalOpenSignal > lastSignalRef.current) {
       lastSignalRef.current = globalOpenSignal
       setForcedGlobalOpen(true)
+      setPhoneExpanded(true)
       setOpen(true)
       setExpandedGroupId(null)
       setActiveIndex(0)
-      const input = inputRef.current
-      if (input && input.offsetParent !== null) {
-        input.focus()
-      }
+      requestAnimationFrame(() => {
+        const input = inputRef.current
+        if (input && input.offsetParent !== null) {
+          input.focus()
+        }
+      })
     }
   }, [globalOpenSignal, inputRef])
 
-  const isInPlaceMode = mode === 'library' || mode === 'add'
+  useEffect(() => {
+    if (focusSignal > lastFocusSignalRef.current) {
+      lastFocusSignalRef.current = focusSignal
+      setPhoneExpanded(true)
+      if (!isInPlaceMode) {
+        setOpen(true)
+      }
+      setExpandedGroupId(null)
+      setActiveIndex(0)
+      requestAnimationFrame(() => {
+        const input = inputRef.current
+        if (input) {
+          input.focus()
+          input.select()
+        }
+      })
+    }
+  }, [focusSignal, isInPlaceMode, inputRef])
 
   useEffect(() => {
     if (!isInPlaceMode) {
@@ -115,6 +148,7 @@ export function SearchField({
     if (routePath !== undefined && prevRoutePathRef.current !== routePath) {
       prevRoutePathRef.current = routePath
       setOpen(false)
+      setPhoneExpanded(false)
       setForcedGlobalOpen(false)
       setExpandedGroupId(null)
       if (document.activeElement === inputRef.current) {
@@ -160,12 +194,39 @@ export function SearchField({
 
   const isLoadingCatalog = !index.isOffline && index.catalogStatus === 'loading'
 
-  // Before typing, the panel offers the last things opened from search. A person who has not
-  // searched yet sees their own courses instead of an empty prompt, most recently opened first.
+  const currentCourseId = useMemo(() => extractCourseIdFromPath(routePath), [routePath])
+
+  const courseLessons = useMemo(
+    () => getCourseLessonsForEmptyPanel(index.lessons, currentCourseId),
+    [index.lessons, currentCourseId],
+  )
+
+  const courseLessonsLabel = useMemo(() => {
+    const first = courseLessons[0]
+    if (!first) return 'In this course'
+    return `Lessons in ${first.courseName}`
+  }, [courseLessons])
+
+  const shownCourseLessonPaths = useMemo(
+    () => new Set(courseLessons.map(lesson => lesson.path)),
+    [courseLessons],
+  )
+
+  const filteredRecent = useMemo(
+    () => filterRecentForRoute(index.recent, currentCourseId, shownCourseLessonPaths),
+    [index.recent, currentCourseId, shownCourseLessonPaths],
+  )
+
+  // Before typing, the panel offers the last things opened from search (never listing the
+  // course the person is already inside). A person who has not searched yet sees their own
+  // courses instead of an empty prompt, most recently opened first.
   const hasRecent = index.recent.length > 0
   const suggestions = useMemo(
-    () => (hasRecent ? index.recent.slice(0, 5) : suggestCourses(index.installedCourses)),
-    [hasRecent, index.recent, index.installedCourses],
+    () =>
+      hasRecent
+        ? filteredRecent.slice(0, 5)
+        : suggestCourses(index.installedCourses, 4, currentCourseId),
+    [hasRecent, filteredRecent, index.installedCourses, currentCourseId],
   )
 
   const navigableItems = useMemo(
@@ -177,8 +238,9 @@ export function SearchField({
         expandedGroupId,
         totalMatches,
         isLoadingCatalog,
+        courseLessons,
       ),
-    [value, suggestions, groups, expandedGroupId, totalMatches, isLoadingCatalog],
+    [value, suggestions, groups, expandedGroupId, totalMatches, isLoadingCatalog, courseLessons],
   )
 
   // Reset expanded group and highlight first row whenever query changes
@@ -201,6 +263,7 @@ export function SearchField({
     const onPointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false)
+        setPhoneExpanded(false)
         setForcedGlobalOpen(false)
         setExpandedGroupId(null)
       }
@@ -210,6 +273,10 @@ export function SearchField({
   }, [showPanel])
 
   function restorePreviousFocus() {
+    if (collapsibleOnPhone) {
+      triggerRef.current?.focus()
+      return
+    }
     const prev = previousFocusRef.current
     previousFocusRef.current = null
     if (prev && prev.isConnected && !containerRef.current?.contains(prev)) {
@@ -220,7 +287,18 @@ export function SearchField({
   }
 
   function closePanel(shouldRestoreFocus = false) {
+    if (collapsibleOnPhone && shouldRestoreFocus) {
+      flushSync(() => {
+        setOpen(false)
+        setPhoneExpanded(false)
+        setForcedGlobalOpen(false)
+        setExpandedGroupId(null)
+      })
+      triggerRef.current?.focus()
+      return
+    }
     setOpen(false)
+    setPhoneExpanded(false)
     setForcedGlobalOpen(false)
     setExpandedGroupId(null)
     if (shouldRestoreFocus) {
@@ -228,10 +306,44 @@ export function SearchField({
     }
   }
 
+  function handleExpandFromIcon() {
+    flushSync(() => {
+      setPhoneExpanded(true)
+      if (!isInPlaceMode) {
+        setOpen(true)
+      }
+      setExpandedGroupId(null)
+      setActiveIndex(0)
+    })
+    inputRef.current?.focus()
+  }
+
   function handleSelectItem(item: SearchNavigableItem) {
     if (queryLogTimerRef.current !== null) {
       window.clearTimeout(queryLogTimerRef.current)
       queryLogTimerRef.current = null
+    }
+    if (item.kind === 'course-lesson') {
+      logInfo('course', 'course.lesson_opened', `Opened lesson "${item.lesson.title}" from search.`, {
+        courseId: item.lesson.courseId,
+        lessonId: item.lesson.id,
+        lessonName: item.lesson.title,
+        source: 'search-course-lessons',
+      })
+      const parentCourse = index.installedCourses.find(c => c.id === item.lesson.courseId)
+      searchContext?.onRecordRecent?.({
+        id: `lesson:${item.lesson.courseId}:${item.lesson.id}`,
+        kind: 'lesson',
+        title: item.lesson.title,
+        meta: `Lesson in ${item.lesson.courseName}`,
+        path: item.lesson.path,
+        hue: parentCourse?.hue ?? 'blue',
+        art: parentCourse?.art ?? 'slope',
+      })
+      closePanel(false)
+      onChange('')
+      onNavigate(item.lesson.path)
+      return
     }
     if (item.kind === 'recent') {
       logInfo('search', 'search.result_selected', `Selected recent "${item.entry.title}".`, {
@@ -331,10 +443,32 @@ export function SearchField({
       ? getOptionElementId(panelId, activeIndex)
       : undefined
 
+  const isPhoneExpanded = !collapsibleOnPhone || phoneExpanded || showPanel || value.length > 0
+  const showPhoneCancel = showPanel || (collapsibleOnPhone && isPhoneExpanded)
+
+  if (collapsibleOnPhone && !isPhoneExpanded) {
+    return (
+      <div ref={containerRef} className="sx-search-field-shell is-phone-collapsed">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="sx-search-icon-trigger sx-pressable"
+          aria-label={placeholder}
+          aria-expanded={false}
+          data-testid="phone-search-trigger"
+          data-search-mode={mode}
+          onClick={handleExpandFromIcon}
+        >
+          <Search size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div
       ref={containerRef}
-      className="sx-search-field-shell"
+      className={`sx-search-field-shell${collapsibleOnPhone && isPhoneExpanded ? ' is-phone-expanded' : ''}`}
       onBlur={event => {
         if (!showPanel) return
         const nextFocus = event.relatedTarget as Node | null
@@ -344,7 +478,7 @@ export function SearchField({
       }}
     >
       <div
-        className={`sx-search-wrap${showPanel ? ' is-open' : ''}`}
+        className={`sx-search-wrap${showPanel || (collapsibleOnPhone && isPhoneExpanded) ? ' is-open' : ''}`}
         data-search-mode={mode}
       >
         <Search size={16} strokeWidth={1.9} className="sx-site-search-icon" aria-hidden="true" />
@@ -461,6 +595,8 @@ export function SearchField({
           <SearchPanel
             panelId={panelId}
             query={value}
+            courseLessons={courseLessons}
+            courseLessonsLabel={courseLessonsLabel}
             recent={suggestions}
             recentLabel={hasRecent ? 'Recent' : 'Your courses'}
             groups={groups}
@@ -482,7 +618,7 @@ export function SearchField({
         )}
       </div>
 
-      {showPanel && (
+      {showPhoneCancel && (
         <button
           type="button"
           className="sx-search-phone-cancel sx-pressable"

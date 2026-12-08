@@ -467,14 +467,76 @@ export function buildSearchGroups(input: SearchQueryInput): {
 }
 
 /**
+ * Extract the current course ID from a site route path like `/course/curves` or
+ * `/course/curves/lesson/cm-1`. Returns null outside a course.
+ */
+export function extractCourseIdFromPath(routePath?: string): string | null {
+  if (!routePath) return null
+  const match = /^\/course\/([^/?#]+)/.exec(routePath)
+  if (!match?.[1]) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return match[1]
+  }
+}
+
+function lessonEmptyPanelRank(status: SearchLessonStatus): number {
+  if (status === 'in-progress' || status === 'next') return 0
+  if (status === 'not-started') return 1
+  return 2
+}
+
+/**
+ * Inside a course, the empty search panel shows that course's lessons first,
+ * ordered with the next (or in-progress) lesson first, then upcoming, then finished.
+ */
+export function getCourseLessonsForEmptyPanel(
+  lessons: readonly SearchLessonItem[],
+  courseId: string | null,
+  limit = GROUP_ROW_LIMIT,
+): SearchLessonItem[] {
+  if (!courseId) return []
+  return lessons
+    .filter(lesson => lesson.courseId === courseId)
+    .sort(
+      (a, b) =>
+        lessonEmptyPanelRank(a.status) - lessonEmptyPanelRank(b.status) ||
+        a.lessonNumber - b.lessonNumber,
+    )
+    .slice(0, limit)
+}
+
+/**
+ * Filter recent entries so the course the person is already inside never appears in Recent,
+ * and lessons already shown in the current-course group are not duplicated right below.
+ */
+export function filterRecentForRoute(
+  recent: readonly SearchRecentEntry[],
+  currentCourseId: string | null,
+  shownCourseLessonPaths?: ReadonlySet<string>,
+): SearchRecentEntry[] {
+  if (!currentCourseId) return [...recent]
+  const currentCoursePath = `/course/${encodeURIComponent(currentCourseId)}`
+  return recent.filter(entry => {
+    if (entry.kind === 'course' && entry.id === currentCourseId) return false
+    if (entry.path === currentCoursePath) return false
+    if (shownCourseLessonPaths && shownCourseLessonPaths.has(entry.path)) return false
+    return true
+  })
+}
+
+/**
  * Courses offered before a first search, most recently opened first, then most progress.
  * They use the recent-row shape so the keyboard and click handling stay the same.
  */
 export function suggestCourses(
   courses: readonly LibraryCourse[],
   limit = 4,
+  excludeCourseId?: string | null,
 ): SearchRecentEntry[] {
   return [...courses]
+    .filter(course => !excludeCourseId || course.id !== excludeCourseId)
     .sort(
       (a, b) =>
         (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0) ||

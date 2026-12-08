@@ -481,11 +481,44 @@
   color: var(--sx-ink-subtle);
 }
 
-/* Phone: while search is open the logo and the menu step aside, so the field has the whole bar
-   (it shrank to about 22px beside the Cancel button). */
+/* Phone: search starts as a 44px icon button; while expanded the logo, back button,
+   title and menu step aside so the field and Cancel have the whole bar. */
+.sx-search-icon-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-search-icon-trigger:hover {
+    background-color: var(--sx-tint-2);
+  }
+}
+
+.sx-search-field-shell.is-phone-collapsed {
+  justify-content: flex-end;
+}
+
 @media (max-width: 639px) {
   .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-mark,
-  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-site-menu {
+  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-site-menu,
+  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-phone-back-btn,
+  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-phone-top-title,
+  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-bar-end-slot,
+  .sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-mark,
+  .sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-site-menu,
+  .sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-phone-back-btn,
+  .sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-phone-top-title,
+  .sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-bar-end-slot {
     display: none;
   }
 
