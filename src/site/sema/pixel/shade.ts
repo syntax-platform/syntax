@@ -1,13 +1,18 @@
+import { Art, dissolve } from './art'
 import { clamp, dot, norm, type V3 } from './math'
 
-/** Hue shifted ramps, deep to light. Shadows cool toward violet, lights move toward cyan or cream. */
-export interface Skin {
-  label: string
-  ramp: string[]
+/** Minimal 6-step pixel shading palette shared by Sema skins and Planets. */
+export interface ShadePalette {
+  ramp: readonly string[]
   spec: string
   /** Reflected ground light inside the shadow. */
   bounce: string
   rim: string
+}
+
+/** Hue shifted ramps, deep to light. Shadows cool toward violet, lights move toward cyan or cream. */
+export interface Skin extends ShadePalette {
+  label: string
   /** Cheek colors, one per ramp step, so cheeks take the same light as the skin. */
   blush: string[]
   eye: string
@@ -68,8 +73,8 @@ export function tone(n: V3, ao: number, glossy: boolean, rim = true): number {
   return light > .885 ? 5 : light > .68 ? 4 : light > .29 ? 3 : light > .155 ? 2 : light > .05 ? 1 : 0
 }
 
-export const toneColor = (skin: Skin, t: number) =>
-  t === SPEC ? skin.spec : t === BOUNCE ? skin.bounce : t === RIMTONE ? skin.rim : skin.ramp[t]!
+export const toneColor = (palette: ShadePalette, t: number) =>
+  t === SPEC ? palette.spec : t === BOUNCE ? palette.bounce : t === RIMTONE ? palette.rim : palette.ramp[t]!
 
 /** Where the rim light comes from on screen: right and a little up. */
 const RIM_SCREEN = (() => { const l = Math.hypot(RIM[0], RIM[1]); return [RIM[0] / l, RIM[1] / l] as const })()
@@ -97,4 +102,37 @@ export function rimBand(tones: Int16Array, W: number, H: number) {
     if ((ox * RIM_SCREEN[0] + oy * RIM_SCREEN[1]) / l > .55) marks.push(y * W + x)
   }
   for (const i of marks) tones[i] = RIMTONE
+}
+
+/**
+ * Adds a crisp 1-art-pixel selective-color outline around a sprite using the
+ * palette's own ramp tones so lit edges get a softer outline than shadowed ones.
+ */
+export function addOutline(
+  art: Art,
+  tones: Int16Array,
+  W: number,
+  H: number,
+  ramp: readonly string[],
+  alpha = 1,
+  darkFloor = 0,
+) {
+  if (alpha <= .02) return
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const idx = y * W + x
+    if (tones[idx]! >= 0) continue
+    let best = -1
+    const check = (nx: number, ny: number) => {
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return
+      const t = tones[ny * W + nx]!
+      if (t >= 0) {
+        const score = t === SPEC ? 5 : t >= 100 ? 1 : t
+        if (score > best) best = score
+      }
+    }
+    check(x - 1, y); check(x + 1, y); check(x, y - 1); check(x, y + 1)
+    if (best < 0 || !dissolve(x, y, alpha)) continue
+    const rampIdx = best >= 4 ? 2 : best >= 2 ? 1 : darkFloor
+    art.set(x, y, ramp[rampIdx]!)
+  }
 }

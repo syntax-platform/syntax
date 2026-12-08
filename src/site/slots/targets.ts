@@ -2,6 +2,7 @@ import type { CourseCoverCourse } from '../components/CourseCover'
 import type { SiteExtensionRecord } from '../courses'
 import type { RouteState } from '../frame/routeState'
 import type { LibraryCourse, LibraryStripState } from '../library/libraryModel'
+import type { PlanetCategory } from '../ui/planet/categories'
 
 export interface HomeIslandModel {
   courseCount: number
@@ -61,13 +62,25 @@ export interface OtherScreenTargetModels {
   'search.results.end@1': { query: string }
 }
 
+export interface UiTargetModels {
+  'ui.planet@1': {
+    category: PlanetCategory
+    size: number
+    lessons?: number
+    highlighted: boolean
+    ring: boolean
+    paused: boolean
+  }
+}
+
 export type TargetModels = HomeTargetModels &
   LibraryTargetModels &
   FrameTargetModels &
-  OtherScreenTargetModels
+  OtherScreenTargetModels &
+  UiTargetModels
 
 export type TargetId = keyof TargetModels
-export type TargetScreen = 'home' | 'library' | 'frame' | 'settings' | 'welcome' | 'search'
+export type TargetScreen = 'home' | 'library' | 'frame' | 'settings' | 'welcome' | 'search' | 'ui'
 
 interface TargetMeta {
   screen: TargetScreen
@@ -113,6 +126,7 @@ const TARGET_DEFS = {
   'add.end@1': { screen: 'settings', kind: 'slot', label: 'End of Add' },
   'welcome.end@1': { screen: 'welcome', kind: 'slot', label: 'End of Welcome' },
   'search.results.end@1': { screen: 'search', kind: 'slot', label: 'End of search results' },
+  'ui.planet@1': { screen: 'ui', kind: 'part', label: 'Category planet sphere', allowTokens: true },
 } as const satisfies Record<TargetId, TargetMeta>
 
 type TargetCatalog = typeof TARGET_DEFS

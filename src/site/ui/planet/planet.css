@@ -1,0 +1,38 @@
+/* ==========================================================================
+   Planet: pixel-art 3D-shaded category sphere in Sema's visual language
+   ========================================================================== */
+
+.sx-planet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  transform: scale(1);
+  transition:
+    transform var(--sx-dur-fast, 160ms) var(--sx-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    filter var(--sx-dur-fast, 160ms) var(--sx-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+
+.sx-planet.is-highlighted {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 8px var(--sx-planet-glow, rgba(29, 85, 238, 0.45)));
+}
+
+.sx-planet-canvas {
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-planet {
+    transition: none;
+  }
+}

@@ -243,6 +243,23 @@ export function parseSiteRoute(
     }
   }
 
+  if (allowDevRoutes && cleanPath === '/dev/planets') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'dev-planets',
+      screenTitle: 'Planets',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   return {
     cleanPath,
     area: 'main',
