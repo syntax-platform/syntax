@@ -171,7 +171,7 @@ function PlanetCanvas({
     }
 
     const shouldAnimate = !paused && !reducedMotion
-    paint(shouldAnimate ? phaseRef.current : 0)
+    paint(phaseRef.current)
 
     if (!shouldAnimate) return
 

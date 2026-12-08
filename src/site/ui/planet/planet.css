@@ -13,9 +13,7 @@
   user-select: none;
   -webkit-user-select: none;
   transform: scale(1);
-  transition:
-    transform var(--sx-dur-fast, 160ms) var(--sx-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1)),
-    filter var(--sx-dur-fast, 160ms) var(--sx-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
+  transition: transform var(--sx-dur-fast, 160ms) var(--sx-ease-out, cubic-bezier(0.2, 0.8, 0.2, 1));
 }
 
 .sx-planet.is-highlighted {

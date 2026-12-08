@@ -24,6 +24,10 @@ export interface ProgressDonutProps {
   donut: LearningDonutData
   state?: ProgressStatsState
   onRetry?: () => void
+  /** Optional externally highlighted slice id (e.g. from a hovered Profile Planet). */
+  highlightedSliceId?: string | null
+  /** Optional callback whenever the donut's active slice changes via hover, focus, or pin. */
+  onActiveSliceChange?: (sliceId: string | null) => void
 }
 
 const MASK_RADIUS = (DONUT_OUTER_RADIUS + DONUT_INNER_RADIUS) / 2
@@ -66,7 +70,13 @@ function sliceAtPoint(
   return segments[segments.length - 1].id
 }
 
-export function ProgressDonut({ donut, state, onRetry }: ProgressDonutProps) {
+export function ProgressDonut({
+  donut,
+  state,
+  onRetry,
+  highlightedSliceId = null,
+  onActiveSliceChange,
+}: ProgressDonutProps) {
   const maskId = useId().replace(/:/g, '')
   const wrapRef = useRef<HTMLDivElement>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
@@ -119,8 +129,15 @@ export function ProgressDonut({ donut, state, onRetry }: ProgressDonutProps) {
     }
   }, [pinnedId])
 
-  const activeId = hoveredId ?? focusedId ?? pinnedId
+  const internalActiveId = hoveredId ?? focusedId ?? pinnedId
+  const externalActiveId =
+    highlightedSliceId && sliceById.has(highlightedSliceId) ? highlightedSliceId : null
+  const activeId = internalActiveId ?? externalActiveId
   const activeSlice = activeId ? (sliceById.get(activeId) ?? null) : null
+
+  useEffect(() => {
+    onActiveSliceChange?.(internalActiveId)
+  }, [internalActiveId, onActiveSliceChange])
 
   const togglePin = useCallback((id: string) => {
     setPinnedId(prev => (prev === id ? null : id))
