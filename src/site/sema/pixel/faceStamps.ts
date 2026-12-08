@@ -666,15 +666,19 @@ function buildLayout(
   rightEyeRows: readonly string[],
   mouthRows: readonly string[],
   showBrows: boolean,
+  gapDelta = 0,
+  eyeYDelta = 0,
+  mouthYDelta = 0,
 ): ResolvedStampLayout {
   const leW = leftEyeRows[0]?.length ?? 0
   const leH = leftEyeRows.length
   const reW = rightEyeRows[0]?.length ?? 0
   const reH = rightEyeRows.length
-  const eyeCenterY = fy + stamp.eyeOffsetY
-  const leftEyeX = Math.round(fx - stamp.eyeHalfGap - leW / 2)
+  const effectiveGap = Math.max(2, stamp.eyeHalfGap + gapDelta)
+  const eyeCenterY = fy + stamp.eyeOffsetY + eyeYDelta
+  const leftEyeX = Math.round(fx - effectiveGap - leW / 2)
   const leftEyeY = Math.round(eyeCenterY - leH / 2)
-  const rightEyeX = Math.round(fx + stamp.eyeHalfGap - reW / 2)
+  const rightEyeX = Math.round(fx + effectiveGap - reW / 2)
   const rightEyeY = Math.round(eyeCenterY - reH / 2)
 
   // Guarantee at least 1 empty art pixel row between the lowest brow pixel and the highest eye pixel.
@@ -688,17 +692,17 @@ function buildLayout(
   const rbW = rbRows?.[0]?.length ?? 0
   const rbH = rbRows?.length ?? 0
 
-  const leftBrowX = Math.round(fx - stamp.eyeHalfGap - lbW / 2)
+  const leftBrowX = Math.round(fx - effectiveGap - lbW / 2)
   const leftBrowY = highestEyeTop - gap - lbH
-  const rightBrowX = Math.round(fx + stamp.eyeHalfGap - rbW / 2)
+  const rightBrowX = Math.round(fx + effectiveGap - rbW / 2)
   const rightBrowY = highestEyeTop - gap - rbH
 
   const mW = mouthRows[0]?.length ?? 0
   const mH = mouthRows.length
   const mouthX = Math.round(fx - mW / 2)
   const lowestEyeBottom = Math.max(leftEyeY + leH - 1, rightEyeY + reH - 1)
-  const rawMouthY = Math.round(fy + stamp.mouthOffsetY - mH / 2)
-  const mouthY = Math.max(lowestEyeBottom + 2, rawMouthY)
+  const rawMouthY = Math.round(fy + stamp.mouthOffsetY + mouthYDelta - mH / 2)
+  const mouthY = Math.max(lowestEyeBottom + 1, rawMouthY)
 
   return {
     leftEye: leftEyeRows,
@@ -751,6 +755,38 @@ function layoutFitsMask(layout: ResolvedStampLayout, mask: Uint8Array, W: number
   )
 }
 
+function deformStampRows(
+  rows: readonly string[],
+  scaleX: number,
+  scaleY: number,
+): readonly string[] {
+  if (rows.length === 0) return rows
+  const extraY = scaleY >= 1.23 ? 2 : scaleY >= 1.12 ? 1 : scaleY <= 0.86 ? -1 : 0
+  const extraX = scaleX >= 1.23 ? 2 : scaleX >= 1.12 ? 1 : scaleX <= 0.86 ? -1 : 0
+  if (extraX === 0 && extraY === 0) return rows
+
+  let out: string[] = [...rows]
+  if (extraY > 0 && out.length >= 3) {
+    const mid = Math.floor(out.length / 2)
+    const add = Math.min(extraY, Math.max(0, 8 - out.length))
+    for (let k = 0; k < add; k++) out.splice(mid, 0, out[mid]!)
+  } else if (extraY < 0 && out.length >= 4) {
+    const mid = Math.floor(out.length / 2)
+    out.splice(mid, 1)
+  }
+
+  const w = out[0]?.length ?? 0
+  if (extraX > 0 && w >= 3) {
+    const mid = Math.floor(w / 2)
+    const add = Math.min(extraX, Math.max(0, 9 - w))
+    out = out.map(r => r.slice(0, mid) + r[mid]!.repeat(add) + r.slice(mid))
+  } else if (extraX < 0 && w >= 5) {
+    const mid = Math.floor(w / 2)
+    out = out.map(r => r.slice(0, mid) + r.slice(mid + 1))
+  }
+  return out
+}
+
 function findClosestFittingPosition(
   stamp: MoodFaceStamp,
   desiredX: number,
@@ -764,8 +800,22 @@ function findClosestFittingPosition(
   mask: Uint8Array,
   W: number,
   H: number,
+  gapDelta = 0,
+  eyeYDelta = 0,
+  mouthYDelta = 0,
 ): { fx: number; fy: number; layout: ResolvedStampLayout } | null {
-  const direct = buildLayout(stamp, desiredX, desiredY, leftEyeRows, rightEyeRows, mouthRows, showBrows)
+  const direct = buildLayout(
+    stamp,
+    desiredX,
+    desiredY,
+    leftEyeRows,
+    rightEyeRows,
+    mouthRows,
+    showBrows,
+    gapDelta,
+    eyeYDelta,
+    mouthYDelta,
+  )
   if (layoutFitsMask(direct, mask, W, H)) {
     return { fx: desiredX, fy: desiredY, layout: direct }
   }
@@ -792,7 +842,18 @@ function findClosestFittingPosition(
     }
   }
   if (bestDist === Infinity) return null
-  const layout = buildLayout(stamp, bestX, bestY, leftEyeRows, rightEyeRows, mouthRows, showBrows)
+  const layout = buildLayout(
+    stamp,
+    bestX,
+    bestY,
+    leftEyeRows,
+    rightEyeRows,
+    mouthRows,
+    showBrows,
+    gapDelta,
+    eyeYDelta,
+    mouthYDelta,
+  )
   return { fx: bestX, fy: bestY, layout }
 }
 
@@ -813,6 +874,21 @@ export interface StampFaceOptions {
   /** Current squash/stretch metrics from body deformation. */
   stretch: number
   pokeY: number
+  /** Optional head deformation scale along X/Y for elastic face spacing. */
+  scaleX?: number
+  scaleY?: number
+  /** Optional elastic face drag offset in art pixels during pulls. */
+  faceDragX?: number
+  faceDragY?: number
+  /** Optional spring mouth openness from FaceRig. */
+  mouthOpen?: number
+  /** Optional strained mouth variant for extreme stretch squint. */
+  stretchMouth?: 'tight' | 'open'
+  /** Optional previous body centroid for hysteresis (prevents 1px rest flicker on .5 seams). */
+  prevBodyCx?: number | null
+  prevBodyCy?: number | null
+  /** Optional explicit squashed face override (with hysteresis managed by renderer). */
+  squashMode?: false | 'tight' | 'extreme'
 }
 
 /**
@@ -849,21 +925,51 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
     }
   }
 
-  const bodyCx = count > 0 ? Math.round(sumX / count) : Math.floor(W / 2)
-  const bodyCy = count > 0 ? Math.round(sumY / count) : Math.floor(H / 2)
+  const rawCx = count > 0 ? sumX / count : Math.floor(W / 2)
+  const rawCy = count > 0 ? sumY / count : Math.floor(H / 2)
+  const bodyCx =
+    opts.prevBodyCx !== undefined && opts.prevBodyCx !== null
+      ? quantizeWithHysteresis(rawCx, opts.prevBodyCx, 0, W - 1, 0.28)
+      : Math.round(rawCx)
+  const bodyCy =
+    opts.prevBodyCy !== undefined && opts.prevBodyCy !== null
+      ? quantizeWithHysteresis(rawCy, opts.prevBodyCy, 0, H - 1, 0.28)
+      : Math.round(rawCy)
   const safeWidth = maxSafeX >= minSafeX ? maxSafeX - minSafeX + 1 : 0
   const safeHeight = maxSafeY >= minSafeY ? maxSafeY - minSafeY + 1 : 0
 
   const kit = resolveFaceKit(tier, safeWidth, safeHeight)
   const coreMood = resolveCoreMood(mood)
 
-  const clampedLookX = clamp(Math.round(lookX), tier.lookRangeX[0], tier.lookRangeX[1])
-  const clampedLookY = clamp(Math.round(lookY), tier.lookRangeY[0], tier.lookRangeY[1])
+  const extraRange = stretch > 1.04 ? 1 : 0
+  const clampedLookX = clamp(
+    Math.round(lookX + (opts.faceDragX ?? 0)),
+    tier.lookRangeX[0] - extraRange,
+    tier.lookRangeX[1] + extraRange,
+  )
+  const clampedLookY = clamp(
+    Math.round(lookY + (opts.faceDragY ?? 0)),
+    tier.lookRangeY[0] - extraRange,
+    tier.lookRangeY[1] + extraRange,
+  )
   const desiredX = bodyCx + clampedLookX
   const desiredY = bodyCy + clampedLookY
 
-  const isExtremeSquash = pokeY <= 0.72 || stretch >= 1.26
-  const isTightSquash = pokeY <= 0.78 || stretch >= 1.22
+  // Elastic face spacing: widen/narrow eyes and stretch mouth offset when the head
+  // visibly deforms (stretch or poke squish), while staying 0 at rest so still poses stay exact.
+  const sx = opts.scaleX ?? 1
+  const sy = opts.scaleY ?? 1
+  const gapDelta =
+    sx >= 1.07 ? (sx >= 1.18 ? 2 : 1) : sx <= 0.91 ? -1 : 0
+  const eyeYDelta =
+    sy >= 1.12 ? -1 : sy <= 0.86 ? 1 : 0
+  const mouthYDelta =
+    sy >= 1.10 ? (sy >= 1.22 ? 2 : 1) : sy <= 0.88 ? -1 : 0
+
+  const isExtremeSquash =
+    opts.squashMode !== undefined ? opts.squashMode === 'extreme' : pokeY <= 0.72 || stretch >= 1.26
+  const isTightSquash =
+    opts.squashMode !== undefined ? opts.squashMode === 'tight' : pokeY <= 0.78 || stretch >= 1.22
 
   const pickEyeRows = (normalRows: readonly string[], blinkState: 'open' | 'half' | 'closed') => {
     if (blinkState === 'closed') return kit.blinkEye
@@ -877,20 +983,52 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
 
   if (isExtremeSquash) {
     const sq = kit.squashedFace.extreme
+    const extremeMouth: readonly string[] =
+      opts.stretchMouth === 'open'
+        ? (kit.tierId === '24' || kit.tierId === '32'
+          ? ['MM', 'MM']
+          : ['.MM.', 'MDDM', '.MM.'])
+        : opts.stretchMouth === 'tight'
+          ? (kit.tierId === '24' || kit.tierId === '32'
+            ? ['MMM']
+            : ['.MM.', 'M..M'])
+          : sq.mouth
+    const defLeft = deformStampRows(sq.leftEye, sx, sy)
+    const defRight = deformStampRows(sq.rightEye, sx, sy)
+    const defMouth = deformStampRows(extremeMouth, sx, sy)
     chosen = findClosestFittingPosition(
       sq,
       desiredX,
       desiredY,
       bodyCx,
       bodyCy,
-      sq.leftEye,
-      sq.rightEye,
-      sq.mouth,
+      defLeft,
+      defRight,
+      defMouth,
       false,
       safeBody,
       W,
       H,
+      gapDelta,
+      eyeYDelta,
+      mouthYDelta,
     )
+    if (!chosen && (defLeft !== sq.leftEye || defMouth !== extremeMouth || gapDelta !== 0 || eyeYDelta !== 0 || mouthYDelta !== 0)) {
+      chosen = findClosestFittingPosition(
+        sq,
+        desiredX,
+        desiredY,
+        bodyCx,
+        bodyCy,
+        sq.leftEye,
+        sq.rightEye,
+        extremeMouth,
+        false,
+        safeBody,
+        W,
+        H,
+      )
+    }
     if (chosen) squashed = 'extreme'
   }
 
@@ -898,22 +1036,45 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
     const normal = kit.moods[coreMood]
     const le = pickEyeRows(normal.leftEye, leftBlink)
     const re = pickEyeRows(normal.rightEye, rightBlink)
-    const mouthRows = talking && normal.openMouth ? normal.openMouth : normal.mouth
+    const openNow = talking || (opts.mouthOpen ?? 0) >= 0.16
+    const mouthRows = openNow && normal.openMouth ? normal.openMouth : normal.mouth
     const showBrows = leftBlink !== 'closed' || rightBlink !== 'closed'
+    const defLe = deformStampRows(le, sx, sy)
+    const defRe = deformStampRows(re, sx, sy)
+    const defMouth = deformStampRows(mouthRows, sx, sy)
     chosen = findClosestFittingPosition(
       normal,
       desiredX,
       desiredY,
       bodyCx,
       bodyCy,
-      le,
-      re,
-      mouthRows,
+      defLe,
+      defRe,
+      defMouth,
       showBrows,
       safeBody,
       W,
       H,
+      gapDelta,
+      eyeYDelta,
+      mouthYDelta,
     )
+    if (!chosen && (defLe !== le || defMouth !== mouthRows || gapDelta !== 0 || eyeYDelta !== 0 || mouthYDelta !== 0)) {
+      chosen = findClosestFittingPosition(
+        normal,
+        desiredX,
+        desiredY,
+        bodyCx,
+        bodyCy,
+        le,
+        re,
+        mouthRows,
+        showBrows,
+        safeBody,
+        W,
+        H,
+      )
+    }
   }
 
   // If normal stamp did not fit inside the deformed head (or tight squash active),

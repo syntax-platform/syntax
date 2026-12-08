@@ -358,6 +358,7 @@ export function PixelSema({
     cursorX: 0,
     cursorY: 0,
     hasCursor: false,
+    lastCursorMoveClock: -10,
     overrideReaction: null as PokeReaction | null,
     overrideUntil: 0,
     pokeIndex: 0,
@@ -432,14 +433,17 @@ export function PixelSema({
     refreshBoundsRef.current = updateCache
     if (still) return
     updateCache()
+    const markBoundsStale = () => {
+      centerCacheRef.current.valid = false
+    }
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCache) : null
     ro?.observe(el)
     window.addEventListener('resize', updateCache, { passive: true })
-    window.addEventListener('scroll', updateCache, { passive: true, capture: true })
+    window.addEventListener('scroll', markBoundsStale, { passive: true, capture: true })
     return () => {
       ro?.disconnect()
       window.removeEventListener('resize', updateCache)
-      window.removeEventListener('scroll', updateCache, true)
+      window.removeEventListener('scroll', markBoundsStale, true)
     }
   }, [size, showTail, still])
 
@@ -544,6 +548,7 @@ export function PixelSema({
         physRef.current.cursorX = pendingX
         physRef.current.cursorY = pendingY
         physRef.current.hasCursor = true
+        physRef.current.lastCursorMoveClock = physRef.current.clock
       } else {
         physRef.current.hasCursor = false
       }
@@ -727,14 +732,11 @@ export function PixelSema({
     let lastExprKey: SemaExpressionName | null = null
     let lastShapeKey: SemaShapeName | null = null
     let lastTailKey: SemaTailName | null = null
-    // Drawing the pixel art is the costly part of a frame. Off screen nothing
-    // is drawn, and at rest Sema draws at 30 frames a second, which pixel art
-    // cannot tell apart from 60; touch and drag get every frame.
-    // When Sema cannot be seen (scrolled away, a kept-alive tab, a hidden
-    // browser tab) the loop stops asking for frames at all, so a page with
-    // Sema off screen scrolls exactly like a page without Sema.
+    // Draw at the display frame rate while visible so breathing, gaze, tail sway,
+    // and elastic springs glide smoothly on device pixels. When Sema cannot be
+    // seen (scrolled away, a kept-alive tab, a hidden browser tab) the loop stops
+    // asking for frames at all, so off-screen Sema has zero scroll cost.
     let onScreen = true
-    let lastDrawMs = 0
     let running = false
     const host = hostRef.current
     const canRun = () => onScreen && !document.hidden
@@ -778,14 +780,14 @@ export function PixelSema({
       if (p.tailGrabbing && tailPullMag > 8) {
         activeState = 'idle'
         activeExpr = 'shy'
-      } else if (p.dragging && livePullMag > 10) {
+      } else if (p.dragging && livePullMag > 6) {
         p.dragHoldSec += dt
         if (livePullMag > p.peakPullMag) p.peakPullMag = livePullMag
         activeState = 'idle'
-        if (livePullMag >= 40 || (livePullMag >= 28 && p.dragHoldSec > 0.65)) {
+        if (livePullMag >= 36 || (livePullMag >= 26 && p.dragHoldSec > 0.75)) {
           activeExpr = 'angry'
-        } else if (livePullMag >= 22) {
-          activeExpr = p.stretchMoodIdx % 2 === 0 ? 'scared' : 'sad'
+        } else if (livePullMag >= 18) {
+          activeExpr = 'scared'
         } else {
           activeExpr = 'surprised'
         }
@@ -818,22 +820,53 @@ export function PixelSema({
         lastTailKey = nextTailKey
       }
 
+      // Gentle, refined idle eye glances so Sema feels alive and curious at rest
+      // without jittering (LookController spring + hysteresis keeps steps crisp).
+      const idleGlanceCycle = clock * 0.42
+      const idleGlanceX = reducedMotionRef.current
+        ? 0
+        : (Math.sin(idleGlanceCycle) * 0.55 + Math.sin(idleGlanceCycle * 0.47 + 1.4) * 0.35) * tierRef.current.motionScale
+      const idleGlanceY = reducedMotionRef.current
+        ? 0
+        : (Math.sin(idleGlanceCycle * 0.63 + 0.9) * 0.32) * tierRef.current.motionScale
+
+      // Smoothly relax cursor tracking back to idle gaze if the cursor sits still for >2.8s.
+      const cursorIdleSec = clock - p.lastCursorMoveClock
+      const cursorActive =
+        (followRef.current || attentionRef.current) &&
+        p.hasCursor &&
+        centerCacheRef.current.valid &&
+        (attentionRef.current || cursorIdleSec < 3.6)
+      const cursorBlend = cursorActive
+        ? (attentionRef.current ? 1 : clamp(1 - (cursorIdleSec - 2.8) / 0.8, 0, 1))
+        : 0
+
       let normLookX = 0
       let normLookY = 0
       if (p.tailGrabbing) {
         normLookX = clamp(p.pullX / 30, -1, 1) * 0.5
         normLookY = clamp(0.2 + (p.pullY / 28) * 0.3, -0.4, 0.5)
       } else if (p.dragging) {
-        normLookX = clamp(p.dx / 44, -1, 1)
-        normLookY = clamp(p.dy / 44, -1, 1)
-      } else if (lookAtRef.current) {
-        normLookX = clamp(lookAtRef.current.x, -1, 1)
-        normLookY = clamp(lookAtRef.current.y, -1, 1)
-      } else if ((followRef.current || attentionRef.current) && p.hasCursor && centerCacheRef.current.valid) {
-        const { cx, cy } = centerCacheRef.current
-        const span = Math.max(120, Math.min(300, 2 * R * geomRef.current.scale * 3))
-        normLookX = clamp((p.cursorX - cx) / span, -1, 1)
-        normLookY = clamp((p.cursorY - cy) / span, -1, 1)
+        normLookX = clamp(p.dx / 28, -1, 1)
+        normLookY = clamp(p.dy / 28, -1, 1)
+      } else {
+        const baseX = lookAtRef.current
+          ? clamp(lookAtRef.current.x + idleGlanceX * 0.32, -1, 1)
+          : clamp(idleGlanceX, -0.85, 0.85)
+        const baseY = lookAtRef.current
+          ? clamp(lookAtRef.current.y + idleGlanceY * 0.32, -1, 1)
+          : clamp(idleGlanceY, -0.55, 0.55)
+        if (cursorBlend > 0.01) {
+          const { cx, cy } = centerCacheRef.current
+          const span = Math.max(120, Math.min(300, 2 * R * geomRef.current.scale * 3))
+          const curX = clamp((p.cursorX - cx) / span, -1, 1)
+          const curY = clamp((p.cursorY - cy) / span, -1, 1)
+          normLookX = baseX + (curX - baseX) * cursorBlend
+          normLookY = baseY + (curY - baseY) * cursorBlend
+        } else {
+          normLookX = baseX
+          normLookY = baseY
+        }
       }
 
       lookUpdateTimer += dt
@@ -852,6 +885,10 @@ export function PixelSema({
           lookYaw = clamp((p.dx / 44) * 32 * mScale, -34, 34)
           lookPitch = clamp((-p.dy / 44) * 26 * mScale, -28, 28)
           lookMix = 0.95
+        } else if (cursorBlend > 0.01) {
+          lookYaw = normLookX * 30 * mScale
+          lookPitch = -normLookY * 24 * mScale
+          lookMix = 0.88 * cursorBlend + 0.45 * (1 - cursorBlend)
         } else if (lookAtRef.current) {
           lookYaw = clamp(normLookX * 34 * mScale, -36, 36)
           lookPitch = clamp(-normLookY * 28 * mScale, -30, 30)
@@ -860,10 +897,10 @@ export function PixelSema({
           lookYaw = 4
           lookPitch = 6 + Math.sin(clock * Math.PI * 2 * 1.45) * beh.nodPitchAmp
           lookMix = 0.85
-        } else if ((followRef.current || attentionRef.current) && p.hasCursor && centerCacheRef.current.valid) {
-          lookYaw = normLookX * 30 * mScale
-          lookPitch = -normLookY * 24 * mScale
-          lookMix = 0.88
+        } else if (!reducedMotionRef.current) {
+          lookYaw = normLookX * 16 * mScale
+          lookPitch = -normLookY * 12 * mScale
+          lookMix = 0.45
         }
 
         if (lookMix > 0.01) {
@@ -902,14 +939,22 @@ export function PixelSema({
       const isFaceMode = variantRef.current === 'face'
       const usePreset = !p.dragging && !p.tailGrabbing && stretchPresetRef.current !== 'rest'
       const presetCfg = SEMA_STRETCH_PRESETS[stretchPresetRef.current] ?? SEMA_STRETCH_PRESETS.rest
+      const idleBreathX =
+        !reducedMotionRef.current && !isFaceMode && !p.dragging && !p.tailGrabbing
+          ? Math.sin(clock * ((Math.PI * 2) / 6.8) + 0.7) * 0.85 * tierRef.current.motionScale
+          : 0
+      const idleBreathY =
+        !reducedMotionRef.current && !isFaceMode && !p.dragging && !p.tailGrabbing
+          ? Math.sin(clock * ((Math.PI * 2) / 4.2)) * 2.1 * tierRef.current.motionScale
+          : 0
 
-      const headX = usePreset ? presetCfg.headX : p.dx
-      const headY = usePreset ? presetCfg.headY : p.dy + (reducedMotionRef.current ? 0 : extraY)
+      const headX = usePreset ? presetCfg.headX : p.dx + idleBreathX
+      const headY = usePreset ? presetCfg.headY : p.dy + (reducedMotionRef.current ? 0 : extraY + idleBreathY)
       const pullMag = Math.hypot(p.dx, p.dy)
       const pullAngleRad = usePreset ? presetCfg.angle : Math.atan2(p.dy, p.dx)
       const stretchAmt = isFaceMode
-        ? Math.min(0.1, pullMag * 0.008)
-        : Math.min(0.24, pullMag * 0.0044)
+        ? Math.min(0.12, pullMag * 0.01)
+        : Math.min(0.28, pullMag * 0.0056)
       const stretchX = usePreset ? presetCfg.stretch : 1 + stretchAmt
       const pokeSy = usePreset
         ? presetCfg.pokeY
@@ -990,14 +1035,11 @@ export function PixelSema({
 
       const renderer = rendererRef.current
       const activeTier = tierRef.current
-      // Springs step every frame, drawn or not, so their timing never depends on the draw rate.
+      // Springs step every frame at the display refresh rate.
       const flick = p.flick.step(0, dt)
       const grab = { x: p.grabX.step(p.pullX, dt), y: p.grabY.step(p.pullY, dt) }
       const lookState = lookCtrlRef.current.step(normLookX, normLookY, dt, activeTier, reducedMotionRef.current)
-      const handled = p.dragging || p.tailGrabbing || Boolean(p.overrideReaction) || attentionRef.current
-      const due = handled || nowMs - lastDrawMs >= activeTier.restFrameMs
-      if (renderer && due) {
-        lastDrawMs = nowMs
+      if (renderer) {
         const g = geomRef.current
         const dpr = dprOverrideRef.current ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
         renderer.draw(
@@ -1013,8 +1055,8 @@ export function PixelSema({
             variant: variantRef.current,
             lookX: lookState.lookX,
             lookY: lookState.lookY,
-            headTiltX: lookState.tiltX,
-            headTiltY: lookState.tiltY,
+            headTiltX: lookState.smoothTiltX,
+            headTiltY: lookState.smoothTiltY,
           },
           {
             ox: g.ox,
@@ -1143,13 +1185,14 @@ export function PixelSema({
     const unitScale = (VB * 2) / rectW
     // Face avatar mode clamps pull tightly so the head stays inside the circle
     // and never exposes more than a thin ring of background.
-    const maxPull = variantRef.current === 'face' ? 12 : 50
-    const pullGain = variantRef.current === 'face' ? 0.32 : 0.56
+    const isFaceDrag = variantRef.current === 'face'
+    const maxPull = isFaceDrag ? 14 : dragLaunchThreshRef.current ? 72 : 54
+    const pullGain = isFaceDrag ? 0.42 : 0.85
     const rawX = dxPx * unitScale * pullGain
     const rawY = dyPx * unitScale * pullGain
     const rawMag = Math.hypot(rawX, rawY)
     if (rawMag > 0.001) {
-      const damped = maxPull * Math.tanh(rawMag / maxPull)
+      const damped = maxPull * Math.tanh(rawMag / (isFaceDrag ? 28 : 88))
       p.targetDx = (rawX / rawMag) * damped
       p.targetDy = (rawY / rawMag) * damped
     } else {
@@ -1215,7 +1258,8 @@ export function PixelSema({
     if (p.maxDistPx < 7) {
       triggerPoke()
     } else {
-      p.pokeVy += 3.1
+      p.pokeVy += 3.6
+      p.flick.v += clamp(-p.dx * 2.4, -130, 130)
       p.stretchMoodIdx += 1
       const releaseReaction: PokeReaction =
         p.peakPullMag >= 40 || p.dragHoldSec > 0.65
@@ -1307,6 +1351,7 @@ export function PixelSema({
     p.tailGrabbing = false
     p.dragHoldSec = 0
     p.peakPullMag = 0
+    p.pokeVy -= 3.4
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {

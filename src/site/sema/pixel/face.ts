@@ -28,6 +28,9 @@ export class LookController {
   stepY = 0
   tiltX = 0
   tiltY = 0
+  /** Continuous spring-eased head tilt in art-pixel units for smooth device-pixel gliding. */
+  smoothTiltX = 0
+  smoothTiltY = 0
 
   /**
    * Step toward normalized look direction nx, ny in [-1, 1].
@@ -53,6 +56,8 @@ export class LookController {
       this.tiltSpringY.v = 0
       this.tiltX = 0
       this.tiltY = 0
+      this.smoothTiltX = 0
+      this.smoothTiltY = 0
     } else {
       this.springX.step(targetX, dt)
       this.springY.step(targetY, dt)
@@ -60,6 +65,8 @@ export class LookController {
       const tiltTargetY = tier.headTiltPx > 0 ? clamp(ny, -1, 1) * tier.headTiltPx : 0
       this.tiltSpringX.step(tiltTargetX, dt)
       this.tiltSpringY.step(tiltTargetY, dt)
+      this.smoothTiltX = tier.headTiltPx > 0 ? clamp(this.tiltSpringX.x, -tier.headTiltPx, tier.headTiltPx) : 0
+      this.smoothTiltY = tier.headTiltPx > 0 ? clamp(this.tiltSpringY.x, -tier.headTiltPx, tier.headTiltPx) : 0
       this.tiltX =
         tier.headTiltPx > 0
           ? quantizeWithHysteresis(this.tiltSpringX.x, this.tiltX, -tier.headTiltPx, tier.headTiltPx, 0.25)
@@ -72,7 +79,14 @@ export class LookController {
 
     this.stepX = quantizeWithHysteresis(this.springX.x, this.stepX, minX, maxX, 0.22)
     this.stepY = quantizeWithHysteresis(this.springY.x, this.stepY, minY, maxY, 0.22)
-    return { lookX: this.stepX, lookY: this.stepY, tiltX: this.tiltX, tiltY: this.tiltY }
+    return {
+      lookX: this.stepX,
+      lookY: this.stepY,
+      tiltX: this.tiltX,
+      tiltY: this.tiltY,
+      smoothTiltX: this.smoothTiltX,
+      smoothTiltY: this.smoothTiltY,
+    }
   }
 
   /** Jump directly to a settled look state (for still / paused frames). */
@@ -92,15 +106,26 @@ export class LookController {
       this.tiltSpringY.x = 0
       this.tiltX = 0
       this.tiltY = 0
+      this.smoothTiltX = 0
+      this.smoothTiltY = 0
     } else {
       const tx = clamp(nx, -1, 1) * tier.headTiltPx
       const ty = clamp(ny, -1, 1) * tier.headTiltPx
       this.tiltSpringX.x = tx
       this.tiltSpringY.x = ty
+      this.smoothTiltX = tx
+      this.smoothTiltY = ty
       this.tiltX = clamp(Math.round(tx), -tier.headTiltPx, tier.headTiltPx)
       this.tiltY = clamp(Math.round(ty), -tier.headTiltPx, tier.headTiltPx)
     }
-    return { lookX: this.stepX, lookY: this.stepY, tiltX: this.tiltX, tiltY: this.tiltY }
+    return {
+      lookX: this.stepX,
+      lookY: this.stepY,
+      tiltX: this.tiltX,
+      tiltY: this.tiltY,
+      smoothTiltX: this.smoothTiltX,
+      smoothTiltY: this.smoothTiltY,
+    }
   }
 }
 

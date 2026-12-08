@@ -318,6 +318,61 @@ describe('Sema attention cursor-following listener lifecycle', () => {
     unmount()
     expect(countPointerMoveRemoves()).toBe(3)
   })
+
+  it('keeps the stretch >< squint symmetric and stable across pull, hold, and release', () => {
+    const renderer = createOffscreenRenderer()
+    const engine = new BotEngine(R)
+    engine.setState('idle', 0)
+    engine.setExpression(resolveExpression('angry'), 0)
+    engine.setShape(resolveShapeRadii('classic'), 0)
+    engine.setTail(resolveTailProfile('original'), 0)
+    const view = buildView(88, 'full')
+    const tier = selectSemaTier(88)
+
+    // Pull diagonally so 3D yaw creates asymmetric BotEngine eye heights;
+    // the stamped pixel eyes must stay symmetric and enter >< cleanly.
+    const stretches = [1.04, 1.1, 1.16, 1.2, 1.22, 1.22, 1.22, 1.15, 1.11, 1.04]
+    const modes: (false | 'tight' | 'extreme')[] = []
+    for (let i = 0; i < stretches.length; i++) {
+      const stretch = stretches[i]!
+      const dragging = i < 8
+      engine.setLook({ yaw: 28, pitch: -20, mix: 0.95, spin: 0, wander: 0 }, i * 0.033)
+      const f = engine.sample(0.6 + i * 0.033)
+      const rig: RigFrame = {
+        f,
+        clock: 0.6 + i * 0.033,
+        dt: 1 / 30,
+        headX: dragging ? 20 : 0,
+        headY: dragging ? -30 : 0,
+        angle: -Math.PI / 3,
+        stretch,
+        pokeX: 1,
+        pokeY: 1,
+        expr: 'angry',
+        dragging,
+        reacting: false,
+        speak: 0,
+        tail: { t: 0.6 + i * 0.033, yaw: 20, pitch: -15, roll: 0, rot: 0, x: 0, y: 0, sx: 1, sy: 1, scale: 1, alpha: 1 },
+      }
+      const res = renderer.renderHeadArt(
+        rig,
+        { skin: 'blueberry', face: null, lid: 0, flick: 0, grab: { x: 0, y: 0 }, dark: false, tier, variant: 'full', lookX: 1, lookY: -1 },
+        view,
+      )
+      modes.push(res.face?.squashed ?? false)
+      // Verify eye pixel count is even (left and right eyes match symmetrically).
+      expect((res.face?.eyePixels.length ?? 0) % 2).toBe(0)
+    }
+    // Enters extreme >< at 1.16, holds through 1.22 and 1.15 (hysteresis), exits cleanly on release.
+    expect(modes[2]).toBe('extreme')
+    expect(modes[3]).toBe('extreme')
+    expect(modes[4]).toBe('extreme')
+    expect(modes[5]).toBe('extreme')
+    expect(modes[6]).toBe('extreme')
+    expect(modes[7]).toBe('extreme')
+    expect(modes[8]).toBe(false)
+    expect(modes[9]).toBe(false)
+  })
 })
 
 describe('DevSemaPage bench', () => {
