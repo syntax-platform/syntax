@@ -19,6 +19,7 @@ import {
   SearchPanel,
   type SearchNavigableItem,
 } from '../search/SearchPanel'
+import { useOverlayPresence } from '../ui/overlayPresence'
 import '../search/search.css'
 
 export interface SiteSearchContext {
@@ -167,6 +168,7 @@ export function SearchField({
 
   const allowsPanel = !isInPlaceMode || forcedGlobalOpen
   const showPanel = open && allowsPanel
+  const panelPresence = useOverlayPresence<HTMLDivElement>(showPanel)
 
   const index = searchContext?.index ?? EMPTY_INDEX
 
@@ -591,9 +593,12 @@ export function SearchField({
           )
         )}
 
-        {showPanel && (
+        {panelPresence.present && (
           <SearchPanel
             panelId={panelId}
+            panelState={panelPresence.state}
+            panelNodeRef={panelPresence.setNode}
+            onPanelAnimationEnd={panelPresence.onAnimationEnd}
             query={value}
             courseLessons={courseLessons}
             courseLessonsLabel={courseLessonsLabel}

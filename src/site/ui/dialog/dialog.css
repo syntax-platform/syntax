@@ -15,6 +15,12 @@
   touch-action: none;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  animation: sx-backdrop-in var(--sx-dur-fast) var(--sx-ease-out) both;
+}
+
+.sx-dialog-backdrop[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
 }
 
 .sx-dialog {
@@ -32,14 +38,14 @@
   box-shadow: var(--sx-shadow-overlay);
   padding: var(--sx-space-6);
   outline: none;
-  animation: sx-dialog-in var(--sx-dur-fast) var(--sx-ease-out) both;
+  --sx-overlay-y: 6px;
+  --sx-overlay-scale: 0.985;
+  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
 }
 
-@keyframes sx-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
+.sx-dialog[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
 }
 
 .sx-dialog-inner {
@@ -116,6 +122,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sx-dialog-backdrop,
   .sx-dialog {
     animation: none !important;
   }

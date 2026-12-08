@@ -468,7 +468,7 @@
   }
 
   .sx-phone-settings-pill[data-ready='true'] {
-    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform var(--sx-dur-nav) var(--sx-ease-out);
   }
 
   .sx-phone-bottom-dock {
@@ -524,7 +524,7 @@
     user-select: none;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: color 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: color var(--sx-dur-enter) var(--sx-ease-out);
   }
 
   .sx-phone-tab[data-active='true'] {
@@ -547,7 +547,7 @@
   }
 
   .sx-phone-tab-pill[data-ready='true'] {
-    transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform var(--sx-dur-nav) var(--sx-ease-out);
   }
 
   :root[data-theme='dark'] .sx-phone-tab-pill {
@@ -568,7 +568,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform var(--sx-dur-press) var(--sx-ease-out);
     will-change: transform;
   }
 
@@ -636,17 +636,8 @@
   pointer-events: none;
 }
 
-@keyframes sx-page-fade-in {
-  from {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .sx-page-enter {
-  animation: sx-page-fade-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: sx-page-fade-in var(--sx-dur-enter) var(--sx-ease-out) both;
 }
 
 /* Reserved lazy route loading region (C52) */

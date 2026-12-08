@@ -122,8 +122,8 @@
 
 .sx-capsule-item.sx-lib-strip-btn {
   transition:
-    color 150ms var(--sx-ease-out),
-    opacity 150ms var(--sx-ease-out),
+    color var(--sx-dur-fast) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
     transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
@@ -157,7 +157,7 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity 150ms var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
     transform var(--sx-dur-press) var(--sx-ease-out);
   -webkit-tap-highlight-color: transparent;
 }
@@ -171,7 +171,7 @@
   display: grid;
   place-items: center;
   box-shadow: none;
-  transition: background-color 150ms var(--sx-ease-out);
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-lib-strip-arrow.is-prev {
@@ -260,7 +260,7 @@
 
 /* C65: stationary cards on sort/filter with one short compositor opacity transition */
 .sx-lib-grid.is-updating {
-  animation: sx-lib-grid-settle var(--sx-dur-fast) var(--sx-ease-out) both;
+  animation: sx-lib-grid-settle var(--sx-dur-enter) var(--sx-ease-out) both;
 }
 
 @keyframes sx-lib-grid-settle {

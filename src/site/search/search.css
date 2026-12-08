@@ -52,14 +52,14 @@
   box-shadow: var(--sx-shadow-overlay);
   z-index: calc(var(--sx-z-popover) + 1);
   transform-origin: top right;
-  animation: sx-search-drop var(--sx-dur-fast) var(--sx-ease-out) both;
+  --sx-overlay-y: -4px;
+  --sx-overlay-scale: 1;
+  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
 }
 
-@keyframes sx-search-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+.sx-search-panel[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
 }
 
 .sx-search-groups {

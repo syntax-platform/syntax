@@ -41,80 +41,9 @@
 
 
 /* --------------------------------------------------------------------------
-   Page Entrance Choreography (PROFILE-SPEC.md Section 2)
-   -------------------------------------------------------------------------- */
-@keyframes sx-profile-hero-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes sx-profile-avatar-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes sx-profile-orbits-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes sx-profile-planet-in {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes sx-profile-tab-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.sx-profile-enter-tab {
-  animation: sx-profile-tab-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.sx-profile-enter-1 {
-  animation-delay: 120ms;
-}
-
-.sx-profile-enter-2 {
-  animation-delay: 170ms;
-}
-
-.sx-profile-enter-3 {
-  animation-delay: 220ms;
-}
-
-/* --------------------------------------------------------------------------
    Hero Stage: Big Outlined Circle + Orbits (z=0), NotchedIsland (z=1),
    Avatar in Notch Hole (z=2), Planets (z=3)
+   Page entrance is owned by the shared .sx-page-enter choreography (U6).
    -------------------------------------------------------------------------- */
 .sx-profile-hero-stage {
   --sx-hero-cx: 50%;
@@ -130,7 +59,6 @@
   position: relative;
   z-index: 1;
   margin-top: 0;
-  animation: sx-profile-hero-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* --------------------------------------------------------------------------
@@ -144,7 +72,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: sx-profile-avatar-pop 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
 }
 
 .sx-profile-avatar-img {
@@ -155,7 +82,7 @@
   object-fit: cover;
   display: block;
   background-color: var(--sx-tint-1);
-  transition: border-color 150ms cubic-bezier(0, 0, 0.2, 1);
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
@@ -174,7 +101,7 @@
   align-items: center;
   justify-content: center;
   overflow: visible;
-  transition: border-color 150ms cubic-bezier(0, 0, 0.2, 1);
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
@@ -263,7 +190,6 @@
      only near the top edge so it never crowds the top bar. */
   mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
-  animation: sx-profile-orbits-in 360ms ease-out 140ms both;
 }
 
 .sx-orbit-ring {
@@ -386,12 +312,11 @@
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
-  animation: sx-profile-planet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(180ms + var(--planet-stagger, 0) * 40ms) backwards;
-  transition: opacity 180ms cubic-bezier(0, 0, 0.2, 1);
+  transition: opacity var(--sx-dur-base) var(--sx-ease-out);
 }
 
 .sx-orbit-planet-btn .sx-planet {
-  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-orbit-planet-btn.is-highlighted {
@@ -541,8 +466,8 @@
 
 .sx-profile-progress-island .sx-donut-segment {
   transition:
-    opacity 180ms cubic-bezier(0, 0, 0.2, 1),
-    transform 180ms cubic-bezier(0, 0, 0.2, 1);
+    opacity var(--sx-dur-base) var(--sx-ease-out),
+    transform var(--sx-dur-base) var(--sx-ease-out);
 }
 
 .sx-profile-progress-island .sx-donut-segment.is-active {
@@ -877,14 +802,9 @@
    Reduced Motion (PROFILE-SPEC.md Section 2 & 3.1)
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .sx-profile-hero,
-  .sx-profile-avatar-shell,
-  .sx-orbit-rings-layer,
   .sx-orbit-ring,
   .sx-orbit-track,
-  .sx-orbit-planet-upright,
-  .sx-orbit-planet-btn,
-  .sx-profile-enter-tab {
+  .sx-orbit-planet-upright {
     animation: none !important;
   }
 

@@ -81,13 +81,19 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     expect(libraryPane.hasAttribute('inert')).toBe(false)
     expect(libraryPane.className).toContain('sx-page-enter')
 
-    // Switch Library -> Home: same DOM instance (no remount!)
+    // Switch Library -> Home: same DOM instance (no remount, no re-entrance!)
     fireEvent.click(within(dock).getByRole('link', { name: 'Home' }))
     expect(homePane.hidden).toBe(false)
     expect(homePane.hasAttribute('inert')).toBe(false)
+    expect(homePane.className).not.toContain('sx-page-enter')
     expect(libraryPane.hidden).toBe(true)
     expect(libraryPane.hasAttribute('inert')).toBe(true)
     expect(screen.getByTestId('page-home')).toBe(homeNodeBefore)
+
+    // Switch Home -> Library return: no re-entrance on kept-alive tab
+    fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
+    expect(libraryPane.hidden).toBe(false)
+    expect(libraryPane.className).not.toContain('sx-page-enter')
   })
 
   it('remembers and restores scroll position per Dock tab, and resets on active tab re-tap', () => {
@@ -146,5 +152,16 @@ describe('Phone tab switching: compositor pill, keep-alive, scroll memory, idle 
     expect(libraryPane).toBeTruthy()
     expect(libraryPane.hidden).toBe(true)
     expect(libraryPane.hasAttribute('inert')).toBe(true)
+    expect(libraryPane.className).not.toContain('sx-page-enter')
+
+    // First visit to the pre-mounted tab runs the entrance once, then return skips it
+    const dock = screen.getByTestId('phone-bottom-bar')
+    fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
+    expect(libraryPane.hidden).toBe(false)
+    expect(libraryPane.className).toContain('sx-page-enter')
+
+    fireEvent.click(within(dock).getByRole('link', { name: 'Home' }))
+    fireEvent.click(within(dock).getByRole('link', { name: 'Library' }))
+    expect(libraryPane.className).not.toContain('sx-page-enter')
   })
 })

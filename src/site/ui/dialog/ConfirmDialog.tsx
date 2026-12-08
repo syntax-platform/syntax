@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Part } from '../../slots/Part'
 import { Button } from '../action'
+import { useOverlayPresence } from '../overlayPresence'
 import { lockBodyScroll } from './scrollLock'
 import './dialog.css'
 
@@ -83,7 +84,8 @@ export function Dialog({
 }: DialogProps) {
   const titleId = useId()
   const portalRef = useRef<HTMLDivElement>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const presence = useOverlayPresence<HTMLDivElement>(open)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
@@ -176,24 +178,29 @@ export function Dialog({
     }
   }, [open, initialFocusRef])
 
-  if (!open || typeof document === 'undefined') return null
+  if (!presence.present || typeof document === 'undefined') return null
 
   return createPortal(
     <div
       ref={portalRef}
       className="sx-dialog-backdrop"
+      data-state={presence.state}
       data-sx-dialog-portal="true"
       data-sx-portal="true"
       data-testid={`${testId}-backdrop`}
       onMouseDown={event => {
-        if (event.target === event.currentTarget) {
+        if (event.target === event.currentTarget && open) {
           onClose()
         }
       }}
     >
       <div
-        ref={dialogRef}
+        ref={node => {
+          dialogRef.current = node
+          presence.setNode(node)
+        }}
         className="sx-dialog"
+        data-state={presence.state}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -201,6 +208,7 @@ export function Dialog({
         tabIndex={-1}
         data-testid={testId}
         data-dialog-scroll-allow="true"
+        onAnimationEnd={presence.onAnimationEnd}
       >
         <Part id="ui.dialog@1" model={{ open, title }} className="sx-part-token-scope sx-dialog-inner">
           <div className="sx-dialog-head">

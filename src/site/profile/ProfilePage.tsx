@@ -546,7 +546,7 @@ export function ProfilePage({
   const progressIsland = (
     <Island
       as="section"
-      className="sx-profile-progress-island sx-profile-enter-tab sx-profile-enter-1"
+      className="sx-profile-progress-island"
       aria-labelledby="profile-progress-heading"
       data-testid="profile-stats-island"
     >
@@ -589,7 +589,7 @@ export function ProfilePage({
   const activityIsland = (
     <Island
       as="div"
-      className="sx-profile-activity-island sx-profile-enter-tab sx-profile-enter-2"
+      className="sx-profile-activity-island"
       data-testid="profile-activity-island"
     >
       <ActivityTimeline
@@ -602,7 +602,7 @@ export function ProfilePage({
 
   const installedIsland = (
     <Island
-      className="sx-profile-section sx-profile-enter-tab sx-profile-enter-3"
+      className="sx-profile-section"
       aria-labelledby="profile-installed-heading"
       data-testid="profile-installed-section"
     >
@@ -702,7 +702,7 @@ export function ProfilePage({
 
   const accountIsland = (
     <Island
-      className="sx-profile-section sx-profile-enter-tab sx-profile-enter-3"
+      className="sx-profile-section"
       aria-labelledby="profile-storage-heading"
       data-testid="profile-storage-section"
     >
