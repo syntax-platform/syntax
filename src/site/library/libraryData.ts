@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import {
   buildSampleSiteCourses,
+  finishedLessonCount,
   recordCourseProgressOpened,
   useSiteCourses,
   type SiteCourse,
@@ -36,7 +37,7 @@ export function saveLastKnownCourseCount(count: number): void {
 }
 
 export function siteCourseToLibraryCourse(course: SiteCourse): LibraryCourse {
-  const completedLessons = course.progress.completedLessonIds.length
+  const completedLessons = finishedLessonCount(course)
   const totalLessons = course.lessons.length
   const hasOpenedLesson =
     completedLessons > 0 ||

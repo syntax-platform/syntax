@@ -239,14 +239,29 @@ export function profileRingsSize({
 }
 
 /**
- * Avatar diameter for a ring size: the inner ring's far side (pulled in by
- * perspective) keeps at least 14px clear of the avatar's edge.
+ * Ring radii, as fractions of the outer ring, that keep the inner ring's far
+ * side (pulled in by perspective) at least `clear` px outside the avatar.
+ * The avatar never shrinks (owner, 2026-12-08; UI-FINAL section 5: 144px
+ * desk, 120px phone). On a phone the hole cannot grow past the tab's width,
+ * so when the usual 1 : 1.45 : 1.95 spacing would put the inner ring inside
+ * the avatar, the inner ring moves out just far enough and the middle ring
+ * sits halfway between it and the outer ring.
  */
-export function avatarSizeForRings(ringsSize: number, max: number, min: number): number {
+export function ringRatioForAvatar(
+  ringsSize: number,
+  avatarSize: number,
+  clear = 14,
+): readonly [number, number, number] {
   const outer = ringsSize / 2
-  const inner = outer * RING_RATIO[0]
-  const farInner = inner * perspectiveScale(-inner, CAMERA_DISTANCE * outer)
-  return Math.max(min, Math.min(max, Math.floor(2 * (farInner - 14))))
+  if (outer <= 0) return RING_RATIO
+  const cam = CAMERA_DISTANCE * outer
+  const want = avatarSize / 2 + clear
+  // Far side on screen: r * cam / (cam + r) >= want, so r >= want * cam / (cam - want).
+  const needed = want >= cam ? outer : (want * cam) / (cam - want)
+  const inner = Math.min(0.9, Math.max(RING_RATIO[0], needed / outer))
+  if (inner === RING_RATIO[0]) return RING_RATIO
+  const middle = Math.max(RING_RATIO[1], (inner + 1) / 2)
+  return [inner, middle, 1]
 }
 
 /**

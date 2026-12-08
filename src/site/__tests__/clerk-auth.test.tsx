@@ -107,7 +107,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     )
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
-    expect(screen.getByTestId('profile-display-name').textContent).toBe('Guest learner')
+    expect(screen.getByTestId('profile-display-name').textContent).toBe('Profile')
     expect(screen.getByTestId('profile-sign-in').textContent).toContain('Sign in')
 
     // Re-rendering without key should not spam the warning.

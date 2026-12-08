@@ -246,7 +246,7 @@ export function ProgressDonut({
   const chartAriaLabel = `Lesson finishes by ${groupWord}: ${donut.total} ${
     donut.total === 1 ? 'lesson' : 'lessons'
   } finished. ${donut.slices
-    .map(s => `${s.label} ${s.percentage} percent (${s.count})`)
+    .map(s => `${s.label} ${s.count}`)
     .join(', ')}.`
 
   return (
@@ -333,7 +333,7 @@ export function ProgressDonut({
                 {activeSlice.label}
               </span>
               <span className="sx-donut-center-sub" data-testid="donut-center-sub">
-                {activeSlice.percentage}%
+                {activeSlice.count === 1 ? 'lesson' : 'lessons'}
               </span>
             </>
           ) : (
@@ -363,7 +363,7 @@ export function ProgressDonut({
                 aria-pressed={isPinned}
                 aria-label={`${slice.label}: ${slice.count} ${
                   slice.count === 1 ? 'lesson' : 'lessons'
-                } finished, ${slice.percentage} percent`}
+                } finished`}
                 data-testid={`donut-legend-row-${slice.id}`}
                 data-slice-id={slice.id}
                 onPointerEnter={event => {
@@ -383,7 +383,7 @@ export function ProgressDonut({
                   {slice.label}
                 </span>
                 <span className="sx-donut-pct" data-testid={`donut-legend-pct-${slice.id}`}>
-                  {slice.percentage}%
+                  {slice.count}
                 </span>
               </button>
             </li>

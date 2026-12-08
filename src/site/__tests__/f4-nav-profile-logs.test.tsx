@@ -142,7 +142,10 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
-    expect(screen.getByTestId('profile-hero').textContent).toContain('Guest learner')
+    // Signed out, the hero leads with progress, never "Guest learner" (rule 3, map 7).
+    expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
+    expect(screen.getByTestId('profile-display-name').textContent).toMatch(/^1 of \d+ lessons?$/)
+    expect(screen.getByTestId('profile-sign-in').className).not.toContain('primary')
     expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
     expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
     expect(screen.getByTestId('progress-donut')).toBeTruthy()

@@ -184,9 +184,12 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     fireEvent.click(physicsPlanet)
     expect(physicsPlanet.getAttribute('aria-pressed')).toBe('true')
     expect(donut.getAttribute('data-active-slice')).toBe('bio-physics')
-    // The orbit stops while a planet is pinned, but the pinned planet keeps
-    // turning (DECISIONS N45: never remove visible motion): one clock left.
-    expect(getActivePlanetClockCount()).toBe(1)
+    // A pinned planet slows the orbit down; it never stops it (owner,
+    // 2026-12-08; DECISIONS N45). The orbit keeps its clock and is marked slowed.
+    const stage = screen.getByTestId('profile-orbit-stage')
+    expect(stage.getAttribute('data-paused')).toBeNull()
+    expect(stage.getAttribute('data-slowed')).toBe('true')
+    expect(getActivePlanetClockCount()).toBeGreaterThan(1)
 
     // A press anywhere else clears a pinned planet.
     fireEvent.pointerDown(document.body)
