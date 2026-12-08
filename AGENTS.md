@@ -133,7 +133,6 @@ The most common failure on this project is a change that is right where its auth
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
 | `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
 | `src/site/ui/README.md` | The list of shared parts and how to use them. Use a shared part before writing a new one. |
-| `ARCHITECTURE.md`, `COURSE_PLAN.md`, `.agents/skills/` | Written for the original. They describe the example, not the rebuild. Do not follow them for work on the rebuild. The original's own version of this file is at `git show baseline-original:AGENTS.md`. |
 
 ### What to read before working in an area
 

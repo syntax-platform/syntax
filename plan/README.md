@@ -20,7 +20,7 @@ The owner set the order (DECISIONS N36). [ROADMAP.md](ROADMAP.md) has it, and ea
 
 ## What is on this branch
 
-`next` starts at the tag `baseline-original` (commit `eb8d860`): the original app with the math course, the lesson player, the graph system, the drawing workspace, video walkthroughs and Sema. Its source is unchanged and stays that way, because every comparison is made against it. The exact list is in the root `AGENTS.md`. The root `README.md` and `ARCHITECTURE.md` still describe that original. The root `AGENTS.md` now describes the rebuild; the original's is at `git show baseline-original:AGENTS.md`.
+`next` started at the tag `baseline-original` (commit `eb8d860`): the original app with the math course, the lesson player, the graph system, the drawing workspace, video walkthroughs and Sema. Since `DECISIONS.md` N39 the original lives only at that tag and on `main`, where it stays unchanged because every comparison is made against it. The root `README.md` and `AGENTS.md` describe the rebuild; the original's are at `git show baseline-original:README.md` and `git show baseline-original:AGENTS.md`.
 
 `main` still holds the abandoned extension-system work and is what the live sites deploy from. It is left alone until `next` is ready to replace it.
 
