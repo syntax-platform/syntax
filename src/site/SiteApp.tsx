@@ -448,6 +448,18 @@ function SiteAppInner({
     setPrefs(prev => ({ ...prev, ...patch }))
   }, [])
 
+  const siteMenu = useMemo(
+    () => ({
+      colorMode,
+      onColorMode: setColorMode,
+      soundOn,
+      onSound: updateSound,
+      showSema: prefs.showSema,
+      onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
+    }),
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs],
+  )
+
   const resetAllSettings = useCallback(() => {
     setColorMode(DEFAULT_COLOR_MODE)
     updateSound(DEFAULT_SOUND_ON)
@@ -498,6 +510,7 @@ function SiteAppInner({
       onLibrarySearchKey={handleLibrarySearchKey}
       searchContext={searchContext}
       notice={notice}
+      menu={siteMenu}
       onDismissNotice={() => setNotice(null)}
     >
       {showErrorPreview && <ErrorPreviewThrower />}

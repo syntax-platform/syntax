@@ -7,6 +7,7 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
+import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 
 export interface PhoneTopBarProps {
   route: RouteState
@@ -22,6 +23,7 @@ export interface PhoneTopBarProps {
   globalSearchSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
+  menu?: SiteMenuModel
 }
 
 export interface PhoneBottomBarProps {
@@ -67,6 +69,7 @@ export function PhoneTopBar({
   globalSearchSignal,
   onLibrarySearchKey,
   searchContext,
+  menu,
 }: PhoneTopBarProps) {
   const isPrimaryTop =
     !route.isNotHere &&
@@ -75,7 +78,6 @@ export function PhoneTopBar({
       route.cleanPath === '/library' ||
       route.cleanPath === '/profile')
 
-  const isProfile = route.cleanPath === '/profile'
   const isSettingsArea = route.area === 'settings'
   const isAdd = route.cleanPath === '/add'
 
@@ -119,18 +121,8 @@ export function PhoneTopBar({
                 searchContext={searchContext}
               />
             </div>
-            {isProfile && (
-              <a
-                href="#/settings"
-                className="sx-phone-top-action sx-pressable"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate('/settings')
-                }}
-              >
-                Settings
-              </a>
+            {menu && (
+              <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
             )}
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
           </>

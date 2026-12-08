@@ -161,20 +161,6 @@ export function ProfilePage({
           </div>
         </div>
 
-        <div className="sx-profile-hero-actions">
-          <a
-            href="#/settings"
-            className="sx-btn-outline sx-desk-only-action sx-pressable"
-            data-testid="profile-settings-link"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              onNavigate('/settings')
-            }}
-          >
-            Settings
-          </a>
-        </div>
       </header>
 
       {/* 4-card summary row (rebuilt from origin/main ProfilePage) */}

@@ -824,3 +824,270 @@
 .sx-setting-capsule {
   width: fit-content;
 }
+
+/* --------------------------------------------------------------------------
+   Site menu (SiteMenu.tsx). Shares its surface, groups and separators with
+   the Library order menu, so the two read as one family.
+   -------------------------------------------------------------------------- */
+.sx-site-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.sx-site-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  cursor: pointer;
+}
+
+.sx-site-menu-trigger[data-open] {
+  background-color: var(--sx-tint-2);
+}
+
+/* Three lines that fold into a cross while the menu is open. */
+.sx-pancake {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 12px;
+}
+
+.sx-pancake > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transition:
+    transform var(--sx-dur-base) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-pancake > span:nth-child(1) { top: 0; }
+.sx-pancake > span:nth-child(2) { top: 5px; transform: scaleX(0.7); transform-origin: left; }
+.sx-pancake > span:nth-child(3) { top: 10px; }
+
+.sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+.sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+
+.sx-site-dropdown {
+  position: absolute;
+  top: calc(100% + var(--sx-space-1));
+  right: 0;
+  width: 248px;
+  padding: 6px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  z-index: var(--sx-z-popover);
+  transform-origin: top right;
+  animation: sx-site-pop 160ms var(--sx-ease-out) both;
+}
+
+.sx-site-menu-item {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  gap: var(--sx-space-2);
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  font-size: var(--sx-text-body);
+  cursor: pointer;
+  transition:
+    background-color var(--sx-dur-press) var(--sx-ease-out),
+    color var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-site-menu-item[aria-current='page'] {
+  color: var(--sx-ink);
+}
+
+.sx-site-menu-icon {
+  display: inline-flex;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-site-menu-item:focus-visible,
+.sx-site-mode:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+/* Color mode: three choices on one track with a pill that slides. */
+.sx-site-modes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 2px 4px 6px;
+  padding: 3px;
+  border-radius: var(--sx-radius-sm);
+  background-color: var(--sx-tint-1);
+}
+
+.sx-site-modes-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 7px;
+  background-color: var(--sx-bg);
+  box-shadow: var(--sx-shadow-pill);
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-site-modes[data-mode='dark'] .sx-site-modes-pill { transform: translateX(100%); }
+.sx-site-modes[data-mode='system'] .sx-site-modes-pill { transform: translateX(200%); }
+
+.sx-site-mode {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  cursor: pointer;
+  transition: color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-site-mode[aria-checked='true'] {
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+/* Switch rows: label on the left, a small switch on the right. */
+.sx-site-menu-switch-row {
+  grid-template-columns: 1fr auto;
+}
+
+.sx-site-switch {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background-color: var(--sx-tint-2);
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-site-switch > span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--sx-bg);
+  box-shadow: 0 1px 2px rgba(17, 19, 24, 0.2);
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-site-menu-switch-row[aria-checked='true'] .sx-site-switch {
+  background-color: var(--sx-accent);
+}
+
+.sx-site-menu-switch-row[aria-checked='true'] .sx-site-switch > span {
+  transform: translateX(12px);
+}
+
+.sx-site-menu-foot {
+  margin: 4px 10px 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sx-border);
+  font-size: 12px;
+  color: var(--sx-ink-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-site-menu-trigger:hover {
+    background-color: var(--sx-tint-2);
+  }
+
+  .sx-site-menu-item:hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+
+  .sx-site-menu-item:hover .sx-site-menu-icon {
+    color: var(--sx-ink);
+  }
+
+  .sx-site-mode:hover {
+    color: var(--sx-ink);
+  }
+}
+
+/* On phones the menu opens as a sheet from the top bar, full width. */
+@media (max-width: 639px) {
+  .sx-site-menu-trigger {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sx-site-dropdown {
+    position: fixed;
+    top: calc(var(--sx-phone-bar-height) + 8px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .sx-site-menu-item {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-pancake > span,
+  .sx-site-modes-pill,
+  .sx-site-switch > span {
+    transition: none;
+  }
+
+  .sx-site-dropdown {
+    animation: none;
+  }
+}
+
+@keyframes sx-site-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.sx-site-menu-group {
+  padding: 6px 10px 4px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-subtle);
+}
+
+.sx-site-menu-sep {
+  height: 1px;
+  margin: 4px;
+  background-color: var(--sx-border);
+}
