@@ -1,0 +1,263 @@
+/* ==========================================================================
+   Shared Actions, Icon Button, Boolean Switch, and Text Input (ui/action)
+   C28 (3:1 off switch track), C29 (3:1 resting input edge + 2px accent focus),
+   C34 (14px button radius), C41/C70 (44px IconButton).
+   ========================================================================== */
+
+.sx-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-2);
+  min-height: 44px;
+  padding: 0 var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-action-btn.is-compact {
+  min-height: 40px;
+  padding: 0 var(--sx-space-3);
+}
+
+@media (max-width: 639px) {
+  .sx-action-btn.is-compact {
+    min-height: 44px;
+  }
+}
+
+.sx-action-btn.is-primary {
+  padding: 0 var(--sx-space-6);
+  background-color: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  border-color: transparent;
+}
+
+@media (hover: hover) {
+  .sx-action-btn.is-primary:not(:disabled):hover {
+    background-color: var(--sx-accent-hover);
+  }
+}
+
+.sx-action-btn.is-outline {
+  background-color: transparent;
+  color: var(--sx-ink);
+  border-color: var(--sx-control-border);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .sx-action-btn.is-outline:not(:disabled):hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-control-border-hover);
+  }
+}
+
+.sx-action-btn.is-quiet {
+  background-color: transparent;
+  color: var(--sx-ink-muted);
+  border-color: transparent;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .sx-action-btn.is-quiet:not(:disabled):hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-action-btn.is-danger {
+  padding: 0 var(--sx-space-6);
+  background-color: var(--sx-danger-ink);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+:root[data-theme='dark'] .sx-action-btn.is-danger {
+  color: #111215;
+}
+
+@media (hover: hover) {
+  .sx-action-btn.is-danger:not(:disabled):hover {
+    background-color: var(--sx-danger-hover);
+  }
+}
+
+.sx-action-btn.is-danger-outline {
+  background-color: transparent;
+  color: var(--sx-danger-ink);
+  border-color: var(--sx-danger-line);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .sx-action-btn.is-danger-outline:not(:disabled):hover {
+    background-color: var(--sx-danger-tint);
+  }
+}
+
+.sx-action-btn:disabled {
+  cursor: not-allowed;
+  background-color: var(--sx-disabled-bg);
+  color: var(--sx-disabled-ink);
+  border-color: var(--sx-disabled-border);
+  transform: none;
+}
+
+/* 44x44 Icon button (desk and phone, C39 / C41 / C70) */
+.sx-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sx-radius-md);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-icon-btn:not(:disabled):hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-icon-btn:disabled {
+  cursor: not-allowed;
+  color: var(--sx-disabled-ink);
+  transform: none;
+}
+
+/* Shared boolean Switch with >= 3:1 off-track outline and defined thumb edge (C28) */
+.sx-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 36px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--sx-radius-pill);
+  border: 1.5px solid var(--sx-control-border);
+  background-color: var(--sx-tint-2);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+/* Invisible 44x44 touch target around the visual switch track */
+.sx-switch::before {
+  content: '';
+  position: absolute;
+  inset: -11px -4px;
+}
+
+.sx-switch[aria-checked='true'] {
+  background-color: var(--sx-accent);
+  border-color: var(--sx-accent);
+}
+
+.sx-switch-thumb {
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: var(--sx-bg);
+  border: 1px solid var(--sx-control-border);
+  transform: translateX(2px);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+  pointer-events: none;
+}
+
+.sx-switch[aria-checked='true'] .sx-switch-thumb {
+  border-color: transparent;
+  transform: translateX(16px);
+}
+
+.sx-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sx-switch-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.sx-switch-label {
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+/* Shared TextInput with >= 3:1 resting edge and 2px accent focus (C29) */
+.sx-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-control-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-input::placeholder {
+  color: var(--sx-ink-subtle);
+}
+
+@media (hover: hover) {
+  .sx-input:not(:disabled):hover {
+    border-color: var(--sx-control-border-hover);
+  }
+}
+
+.sx-input:focus-visible,
+.sx-input:focus {
+  border-color: var(--sx-accent);
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 0;
+}
+
+.sx-input[aria-invalid='true'] {
+  border-color: var(--sx-danger-line);
+}
+
+.sx-input:disabled {
+  cursor: not-allowed;
+  background-color: var(--sx-disabled-bg);
+  color: var(--sx-disabled-ink);
+  border-color: var(--sx-disabled-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-switch,
+  .sx-switch-thumb,
+  .sx-input {
+    transition: none;
+  }
+}

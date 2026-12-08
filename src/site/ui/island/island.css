@@ -129,10 +129,6 @@
   padding-top: calc(var(--sx-notch-depth, 70px) - 8px);
 }
 
-.sx-notched-island[data-notch-align='start'] .sx-notched-island-body {
-  padding-top: calc(var(--sx-notch-depth, 70px) - 8px);
-}
-
 /* Stack spacing helper for vertical columns of Thick tabs */
 .sx-island-stack {
   display: flex;

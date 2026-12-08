@@ -147,6 +147,54 @@
   gap: 16px;
 }
 
+.sx-uikit-action-group {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sx-uikit-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.sx-uikit-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.sx-uikit-field-label {
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+}
+
+.sx-uikit-menu-demo {
+  margin-top: 16px;
+  min-height: 52px;
+}
+
+.sx-uikit-menu-anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.sx-uikit-lane-wrap {
+  margin-top: 16px;
+}
+
+.sx-uikit-loading-stack {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 @media (max-width: 799px) {
   .sx-uikit-grid-2 {
     grid-template-columns: 1fr;

@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ChevronDown, Settings, SlidersHorizontal, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import type { CourseCoverCourse } from '../components/CourseCover'
 import type { ColorModePreference } from '../theme/colorMode'
+import { Button, IconButton, Switch, TextInput } from '../ui/action'
+import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
+import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader, NotchedIsland } from '../ui/island'
+import { Lane } from '../ui/lane'
+import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../ui/menu'
+import { Sheet } from '../ui/sheet'
+import { LoadingBlock, StateBlock } from '../ui/state'
 import './uiKit.css'
 
 export interface UiKitPageProps {
@@ -28,16 +37,72 @@ const THEME_CHOICES: readonly CapsuleChoice<ColorModePreference>[] = [
   { value: 'system', label: 'Auto' },
 ]
 
+const DEMO_COURSES: readonly CourseCoverCourse[] = [
+  {
+    id: 'demo-analytic',
+    name: 'Analytic Geometry',
+    completedLessons: 5,
+    totalLessons: 8,
+    hasOpenedLesson: true,
+    hue: 'blue',
+    art: 'slope',
+  },
+  {
+    id: 'demo-code',
+    name: 'Thinking in Code',
+    completedLessons: 2,
+    totalLessons: 10,
+    hasOpenedLesson: true,
+    hue: 'violet',
+    art: 'path',
+  },
+  {
+    id: 'demo-curves',
+    name: 'Curves in Motion',
+    completedLessons: 0,
+    totalLessons: 6,
+    hasOpenedLesson: false,
+    hue: 'teal',
+    art: 'wave',
+  },
+  {
+    id: 'demo-logic',
+    name: 'Proof and Logic',
+    completedLessons: 6,
+    totalLessons: 6,
+    hasOpenedLesson: true,
+    hue: 'amber',
+    art: 'slope',
+  },
+  {
+    id: 'demo-data',
+    name: 'Data Patterns',
+    completedLessons: 1,
+    totalLessons: 7,
+    hasOpenedLesson: true,
+    hue: 'emerald',
+    art: 'path',
+  },
+]
+
 export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
   const [yearChoice, setYearChoice] = useState('rolling')
   const [periodChoice, setPeriodChoice] = useState('week')
+  const [soundsOn, setSoundsOn] = useState(false)
+  const [semaOn, setSemaOn] = useState(true)
+  const [linkInput, setLinkInput] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [orderChoice, setOrderChoice] = useState<'active' | 'recent' | 'name'>('active')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
 
   return (
     <section className="sx-uikit-page" aria-label="UI kit" data-testid="page-dev-ui">
       <header className="sx-uikit-head">
         <div className="sx-uikit-title-row">
           <h1 className="sx-uikit-title">UI kit</h1>
-          <CountMark>4 parts</CountMark>
+          <CountMark value={10} label="10 shared parts" />
         </div>
         <CapsuleControl
           choices={THEME_CHOICES}
@@ -49,7 +114,8 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
       </header>
 
       <p className="sx-uikit-lead">
-        Shared primitives for Thick tabs, notched outlines, count marks, and switch rows.
+        Shared primitives for Thick tabs, notched outlines, count marks, actions, menus, course
+        cards, Lanes, state blocks, sheets, and dialogs.
       </p>
 
       <h2 className="sx-uikit-section-label">Thick tab (Island)</h2>
@@ -58,7 +124,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           <IslandHeader
             title="Plain Thick tab"
             subtitle="2px --sx-tab-line outline, 22px radius, page background, no shadow."
-            count={<CountMark>3</CountMark>}
+            count={<CountMark value={3} label="3 items" />}
           />
           <div className="sx-uikit-rows">
             <div className="sx-uikit-row">
@@ -153,16 +219,16 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
       <Island data-testid="uikit-count-marks">
         <IslandHeader
           title="Count mark"
-          subtitle="Outline shape in the Thick tab language (not a pill): 1.5px --sx-tab-line, radius 7px, height 20px, 12px tabular numbers."
+          subtitle="Outline shape in the Thick tab language (not a pill): 1.5px --sx-tab-line SVG stroke, radius 7px, height 20px, 12px tabular numbers."
         />
         <div className="sx-uikit-counts">
           <span className="sx-uikit-count-sample">
             <span>Library</span>
-            <CountMark data-testid="uikit-count-library">39</CountMark>
+            <CountMark value={39} label="39 courses" data-testid="uikit-count-library" />
           </span>
           <span className="sx-uikit-count-sample">
             <span>Extensions</span>
-            <CountMark data-testid="uikit-count-extensions">15</CountMark>
+            <CountMark value={15} label="15 extensions" data-testid="uikit-count-extensions" />
           </span>
           <span className="sx-uikit-count-sample">
             <span>Filtered</span>
@@ -170,10 +236,247 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
           </span>
           <span className="sx-uikit-count-sample">
             <span>Empty</span>
-            <CountMark>0</CountMark>
+            <CountMark value={0} label="0 items" />
           </span>
         </div>
       </Island>
+
+      <h2 className="sx-uikit-section-label">Actions, switches, and inputs (ui/action)</h2>
+      <Island data-testid="uikit-actions">
+        <IslandHeader
+          title="Buttons, boolean switches, and inputs"
+          subtitle="14px corners for general buttons, 44px touch targets, 3:1 control boundaries for off switches and resting text inputs."
+        />
+        <div className="sx-uikit-action-group">
+          <div className="sx-uikit-action-row">
+            <Button variant="primary" data-testid="uikit-btn-primary">
+              Continue
+            </Button>
+            <Button variant="outline" data-testid="uikit-btn-outline">
+              Add a course
+            </Button>
+            <Button variant="quiet" data-testid="uikit-btn-quiet">
+              Cancel
+            </Button>
+            <Button variant="danger-outline" data-testid="uikit-btn-danger-outline">
+              Remove
+            </Button>
+            <Button variant="danger" data-testid="uikit-btn-danger">
+              Delete account data
+            </Button>
+            <Button variant="outline" disabled={true}>
+              Disabled
+            </Button>
+            <IconButton aria-label="Close sample" data-testid="uikit-icon-btn">
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+            </IconButton>
+          </div>
+
+          <div className="sx-uikit-action-row">
+            <Switch
+              checked={soundsOn}
+              onCheckedChange={setSoundsOn}
+              label="Sounds"
+              data-testid="uikit-switch-off"
+            />
+            <Switch
+              checked={semaOn}
+              onCheckedChange={setSemaOn}
+              label="Sema companion"
+              data-testid="uikit-switch-on"
+            />
+          </div>
+
+          <div className="sx-uikit-input-row">
+            <label className="sx-uikit-field-label" htmlFor="uikit-link-input">
+              Course link
+            </label>
+            <TextInput
+              id="uikit-link-input"
+              type="url"
+              placeholder="https://example.org/course.json"
+              value={linkInput}
+              onChange={e => setLinkInput(e.target.value)}
+              data-testid="uikit-text-input"
+            />
+          </div>
+        </div>
+      </Island>
+
+      <h2 className="sx-uikit-section-label">Dropdown menu (ui/menu)</h2>
+      <Island data-testid="uikit-menu-section">
+        <IslandHeader
+          title="Shared menu shell"
+          subtitle="14px radius, 1px border, 6px inset, 10px row corners, 44px phone rows, keyboard navigation, and viewport-bounded height."
+        />
+        <div className="sx-uikit-menu-demo">
+          <div className="sx-uikit-menu-anchor">
+            <Button
+              ref={menuTriggerRef}
+              variant="outline"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              data-testid="uikit-menu-trigger"
+              onClick={() => setMenuOpen(prev => !prev)}
+            >
+              <SlidersHorizontal size={16} strokeWidth={2} aria-hidden="true" />
+              <span>Order: {orderChoice}</span>
+              <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
+            </Button>
+            <MenuPanel
+              open={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              ariaLabel="Order options"
+              align="start"
+              anchorRef={menuTriggerRef}
+              testId="uikit-menu-panel"
+            >
+              <MenuGroupLabel>Order</MenuGroupLabel>
+              <MenuRadioItem
+                checked={orderChoice === 'active'}
+                onSelect={() => {
+                  setOrderChoice('active')
+                  setMenuOpen(false)
+                }}
+              >
+                Active first
+              </MenuRadioItem>
+              <MenuRadioItem
+                checked={orderChoice === 'recent'}
+                onSelect={() => {
+                  setOrderChoice('recent')
+                  setMenuOpen(false)
+                }}
+              >
+                Recently opened
+              </MenuRadioItem>
+              <MenuRadioItem
+                checked={orderChoice === 'name'}
+                onSelect={() => {
+                  setOrderChoice('name')
+                  setMenuOpen(false)
+                }}
+              >
+                Name
+              </MenuRadioItem>
+              <MenuSeparator />
+              <MenuItem
+                icon={<Settings size={16} strokeWidth={2} />}
+                hint="G S"
+                onSelect={() => setMenuOpen(false)}
+              >
+                Settings
+              </MenuItem>
+            </MenuPanel>
+          </div>
+        </div>
+      </Island>
+
+      <h2 className="sx-uikit-section-label">Course card and Lane (ui/card, ui/lane)</h2>
+      <Island data-testid="uikit-lane-section">
+        <IslandHeader
+          title="Also in progress"
+          subtitle="Sideways snapping Lane with gutter-aligned scroll padding, clipping-safe outline room, and shared 14px CourseCard covers."
+          count={<CountMark value={DEMO_COURSES.length} label={`${DEMO_COURSES.length} courses`} />}
+        />
+        <div className="sx-uikit-lane-wrap">
+          <Lane ariaLabel="Sample courses" testId="uikit-lane">
+            {DEMO_COURSES.map(course => (
+              <CourseCard
+                key={course.id}
+                course={course}
+                meta={`${course.completedLessons} of ${course.totalLessons} lessons`}
+                onClick={() => {}}
+                testId={`uikit-card-${course.id}`}
+              />
+            ))}
+          </Lane>
+        </div>
+      </Island>
+
+      <h2 className="sx-uikit-section-label">State block and loading (ui/state)</h2>
+      <div className="sx-uikit-grid-2">
+        <Island data-testid="uikit-state-section">
+          <StateBlock
+            art="search"
+            title="No matches"
+            description="Try a shorter word or add a new course from the catalog."
+            primaryAction={{ label: 'Clear search', onClick: () => {} }}
+            secondaryAction={{ label: 'Browse catalog', onClick: () => {}, variant: 'outline' }}
+            compact={true}
+            testId="uikit-state-block"
+          />
+        </Island>
+
+        <Island data-testid="uikit-loading-section">
+          <IslandHeader
+            title="Loading skeleton"
+            subtitle="Shared opacity-only placeholder that pauses off screen and stops under reduced motion."
+          />
+          <div className="sx-uikit-loading-stack">
+            <LoadingBlock height={88} label="Loading course lead" testId="uikit-loading-block" />
+            <LoadingBlock height={20} width="65%" label="Loading title" />
+            <LoadingBlock height={16} width="45%" label="Loading subtitle" />
+          </div>
+        </Island>
+      </div>
+
+      <h2 className="sx-uikit-section-label">Sheet and ConfirmDialog (ui/sheet, ui/dialog)</h2>
+      <Island data-testid="uikit-overlays-section">
+        <IslandHeader
+          title="Shared overlays"
+          subtitle="Shared backdrop token, 44px close button, and portaled focus ring across Sheet and ConfirmDialog."
+        />
+        <div className="sx-uikit-action-row" style={{ marginTop: 16 }}>
+          <Button
+            variant="outline"
+            data-testid="uikit-open-sheet"
+            onClick={() => setSheetOpen(true)}
+          >
+            Open Sheet
+          </Button>
+          <Button
+            variant="danger-outline"
+            data-testid="uikit-open-dialog"
+            onClick={() => setDialogOpen(true)}
+          >
+            Open ConfirmDialog
+          </Button>
+        </div>
+      </Island>
+
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title="Import from a link"
+        description="Paste a course link to check it before adding."
+        testId="uikit-demo-sheet"
+      >
+        <TextInput
+          type="url"
+          placeholder="https://example.org/course.json"
+          aria-label="Course link"
+        />
+        <div className="sx-uikit-action-row">
+          <Button variant="primary" onClick={() => setSheetOpen(false)}>
+            Check link
+          </Button>
+          <Button variant="quiet" onClick={() => setSheetOpen(false)}>
+            Cancel
+          </Button>
+        </div>
+      </Sheet>
+
+      <ConfirmDialog
+        open={dialogOpen}
+        title="Remove course?"
+        body="This removes the course from this device. Your saved progress stays on your account."
+        confirmLabel="Remove"
+        confirmTone="danger"
+        onConfirm={() => setDialogOpen(false)}
+        onCancel={() => setDialogOpen(false)}
+        testId="uikit-demo-dialog"
+      />
 
       <h2 className="sx-uikit-section-label">Switch row</h2>
       <Island data-testid="uikit-switch-rows">
