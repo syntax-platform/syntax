@@ -959,3 +959,11 @@ Now the rainbow always flows, inside its own small layer so only the word is rep
 Rule from here: a speed change that stops, shortens or removes visible motion needs the owner's yes first. Speed work keeps every pixel and every animation, and proves it on a real screen.
 
 Rejected: keeping hover-only motion; an entrance only on first visits.
+
+## N46. Profile's owner rulings of 2026-12-08 evening
+
+The owner, dictated: the Sign in button "needs to be more prominent and in a better location"; "the profile thing for Sema shouldn't have pixel edges" meant only the top bar profile button, and the Sema in the Profile orbit "before was perfect"; then "I want the pixel art, but designed so the corners are smooth and it fits exactly and perfectly"; "when highlighting a planet it should slow the moving down, not stop it"; Learning activity should use the Library's filter control instead of a list of every course.
+
+So: on Profile, when signed out, Sign in is a filled accent button placed directly under the progress title and its "Saved on this device" line (#193). This overrides the map's rule 3 line "never a sign-in prompt first" and judge J2's row 7 only to this extent: progress stays the first thing seen, and the button follows it. The orbit-centre Sema is kept as at f980f19 (#189). The top bar profile button shows the whole pixel Sema with a smooth traced outline, fitting the circle with an even margin (#192). A highlighted planet eases the orbit to a quarter of its speed (#189), which also keeps N45. Learning activity and the Library share one filter menu component (`src/site/ui/menu/FilterMenu.tsx`, #193).
+
+Rejected: a quiet text-link Sign in (#189, the owner found it too hidden); zooming Sema's face into the button's circle to hide the edge (#184); stopping the orbit on highlight.
