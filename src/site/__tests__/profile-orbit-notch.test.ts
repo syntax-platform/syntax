@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { buildNotchedIslandPath, type NotchAlign } from '../ui/island'
 import {
+  cornerNotchReach,
   orbitLayout,
   profileRingsSize,
-  projectOrbitPoint,
-  ringExtents,
-  splitContentTop,
-  cornerNotchReach,
+  projectRingPoint,
+  RING_RATIO,
+  ringBasis,
   TAU,
 } from '../profile/orbitGeometry'
 import { PLANET_PX } from '../profile/ProfileOrbit'
@@ -125,7 +125,7 @@ function maxJoinAngleDeg(segs: Seg[]): number {
   return worst
 }
 
-/* Page layout at each viewport, matching ProfilePage (hero widths measured in the browser). */
+/* Page layout at each viewport, matching ProfilePage (page widths measured in the browser). */
 
 interface Case {
   viewport: number
@@ -145,6 +145,7 @@ function layoutFor(c: Case) {
   const avatarSize = c.isPhone ? 120 : 144
   const planetMax = c.isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
   const clearance = c.isPhone ? 8 : 12
+  const seamHalf = c.isPhone ? 8 : 12
   const ringsSize = profileRingsSize({
     heroWidth: c.heroWidth,
     isPhone: c.isPhone,
@@ -152,63 +153,81 @@ function layoutFor(c: Case) {
     avatarSize,
     planetMax,
     clearance,
+    seamHalf,
   })
-  return { ringsSize, avatarSize, orbit: orbitLayout({ ringsSize, planetMax, clearance }) }
+  const orbit = orbitLayout({ ringsSize, planetMax, clearance })
+  return { ringsSize, avatarSize, planetMax, clearance, seamHalf, orbit }
 }
 
-/** The tab or tabs carrying the notch, each with the orbit centre in that tab's coordinates. */
+/**
+ * Every tab that carries part of the round hole, with the orbit centre in
+ * that tab's own (unflipped) coordinates. The top tab's outline is drawn
+ * flipped, which mirrors it and keeps every distance.
+ */
 function tabsFor(c: Case) {
-  const { orbit } = layoutFor(c)
-  const notchSize = 2 * (orbit.rx - orbit.gap)
-  const height = 520
+  const { ringsSize, orbit, seamHalf } = layoutFor(c)
+  const holeDepth = orbit.notchRadius - seamHalf
+  const common = { notchSize: ringsSize, notchGap: orbit.gap, notchOffsetY: seamHalf }
+  const tabs = [
+    {
+      name: 'top',
+      geo: buildNotchedIslandPath({
+        width: c.heroWidth,
+        height: c.twoCol ? holeDepth + 32 : holeDepth + 200,
+        notchAlign: 'center',
+        ...common,
+      }),
+      centre: [c.heroWidth / 2, -seamHalf] as [number, number],
+    },
+  ]
   if (c.twoCol) {
     const tabW = (c.heroWidth - 24) / 2
     const make = (align: NotchAlign) =>
-      buildNotchedIslandPath({
-        width: tabW,
-        height,
-        notchSize,
-        notchGap: orbit.gap,
-        notchAlign: align,
-        notchOffset: 12,
-        notchSquash: orbit.squash,
-      })
-    return [
-      { name: 'left', geo: make('top-right'), centre: [tabW + 12, 0] as [number, number] },
-      { name: 'right', geo: make('top-left'), centre: [-12, 0] as [number, number] },
-    ]
+      buildNotchedIslandPath({ width: tabW, height: 520, notchAlign: align, notchOffset: 12, ...common })
+    tabs.push(
+      { name: 'lower left', geo: make('top-right'), centre: [tabW + 12, -seamHalf] },
+      { name: 'lower right', geo: make('top-left'), centre: [-12, -seamHalf] },
+    )
+  } else {
+    tabs.push({
+      name: 'lower',
+      geo: buildNotchedIslandPath({ width: c.heroWidth, height: 520, notchAlign: 'center', ...common }),
+      centre: [c.heroWidth / 2, -seamHalf],
+    })
   }
-  return [
-    {
-      name: 'centre',
-      geo: buildNotchedIslandPath({
-        width: c.heroWidth,
-        height,
-        notchSize,
-        notchGap: orbit.gap,
-        notchAlign: 'center',
-        notchSquash: orbit.squash,
-      }),
-      centre: [c.heroWidth / 2, 0] as [number, number],
-    },
-  ]
+  return tabs
 }
 
-describe('elliptical orbit notch', () => {
-  it('keeps notchSquash = 1 identical to the circular notch', () => {
+describe('round orbit hole', () => {
+  it('keeps the circular notch unchanged when no vertical offset is given', () => {
     const plain = buildNotchedIslandPath({ width: 520, height: 400, notchSize: 144, notchGap: 12 })
-    const squash1 = buildNotchedIslandPath({
+    const zero = buildNotchedIslandPath({
       width: 520,
       height: 400,
       notchSize: 144,
       notchGap: 12,
+      notchOffsetY: 0,
       notchSquash: 1,
     })
-    expect(squash1.path).toBe(plain.path)
-    expect(squash1.notchRadiusY).toBe(squash1.notchRadius)
+    expect(zero.path).toBe(plain.path)
+    expect(zero.notchDepth).toBe(zero.notchRadius)
   })
 
-  it('squashes the notch and fillet arcs vertically', () => {
+  it('lifts the notch centre above the edge by notchOffsetY', () => {
+    const geo = buildNotchedIslandPath({
+      width: 520,
+      height: 400,
+      notchSize: 300,
+      notchGap: 20,
+      notchOffsetY: 12,
+    })
+    expect(geo.hasNotch).toBe(true)
+    expect(geo.notchRadius).toBe(170)
+    expect(geo.notchDepth).toBe(158)
+    expect(geo.cy).toBe(-11)
+  })
+
+  it('still squashes the notch and fillet arcs vertically', () => {
     const geo = buildNotchedIslandPath({
       width: 520,
       height: 400,
@@ -216,30 +235,55 @@ describe('elliptical orbit notch', () => {
       notchGap: 20,
       notchSquash: 0.6,
     })
-    expect(geo.hasNotch).toBe(true)
-    expect(geo.notchRadius).toBe(170)
-    expect(geo.notchRadiusY).toBeCloseTo(102, 5)
     expect(geo.path).toContain('A 170 102 0 0 0')
     expect(geo.path).toContain('A 10 6 0 0 1')
   })
 
+  it('keeps every ring inside a circle of its radius in every orientation, so the hole can be round', () => {
+    for (const ring of [0, 1, 2] as const) {
+      for (let t = 0; t < 400; t += 3.7) {
+        const basis = ringBasis(ring, t)
+        for (let i = 0; i < 64; i += 1) {
+          const p = projectRingPoint(basis, 100, (i / 64) * TAU)
+          expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(100 + 1e-9)
+          expect(Math.abs(p.zNorm)).toBeLessThanOrEqual(1 + 1e-9)
+        }
+      }
+    }
+  })
+
+  it('turns each ring plane about a different axis over time', () => {
+    const normalAt = (ring: 0 | 1 | 2, t: number) => {
+      const { u, v } = ringBasis(ring, t)
+      return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    }
+    for (const ring of [0, 1, 2] as const) {
+      const a = normalAt(ring, 0)
+      const b = normalAt(ring, 6)
+      const dot = a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!
+      expect(dot).toBeLessThan(0.995)
+    }
+  })
+
   for (const c of CASES) {
     describe(`at ${c.viewport}px`, () => {
-      const { ringsSize, avatarSize, orbit } = layoutFor(c)
+      const { ringsSize, avatarSize, orbit, planetMax, clearance } = layoutFor(c)
       const tabs = tabsFor(c)
 
       it('sizes the orbit as the hero and keeps the stage inside the page', () => {
-        if (c.twoCol && c.viewport >= 1440) expect(ringsSize).toBe(460)
+        if (c.twoCol && c.viewport >= 1440) expect(ringsSize).toBe(420)
         expect(ringsSize).toBeGreaterThanOrEqual(avatarSize + 40)
-        expect(orbit.stageW).toBeLessThanOrEqual(c.heroWidth)
-        expect(orbit.squash).toBeLessThan(1)
+        expect(orbit.stageSize).toBeLessThanOrEqual(c.heroWidth)
+        // A planet riding the outer ring, at its largest, stays clear of the hole.
+        expect(ringsSize / 2 + (planetMax / 2) * 1.06 + clearance).toBeLessThanOrEqual(orbit.notchRadius)
+        // The innermost ring clears the avatar.
+        expect((ringsSize * RING_RATIO[0]) / 2).toBeGreaterThan(avatarSize / 2)
       })
 
       for (const tab of tabs) {
-        it(`${tab.name} tab: draws the notch and is tangent-continuous at every join`, () => {
+        it(`${tab.name} tab: draws its part of the hole and is tangent-continuous at every join`, () => {
           expect(tab.geo.hasNotch).toBe(true)
           const segs = parsePath(tab.geo.path)
-          // Each segment starts where the previous one ended.
           for (let i = 1; i < segs.length; i += 1) {
             const prev = segs[i - 1]!.end
             const next = segs[i]!.start
@@ -249,46 +293,25 @@ describe('elliptical orbit notch', () => {
           expect(maxJoinAngleDeg(segs)).toBeLessThan(1)
         })
 
-        it(`${tab.name} tab: stays at least the gap away from every point of the outer ring`, () => {
+        it(`${tab.name} tab: stays at least the gap away from the outer ring in every orientation`, () => {
           const outline = parsePath(tab.geo.path).flatMap(s => s.points)
-          const radius = ringsSize / 2
           let worst = Infinity
-          for (let i = 0; i < 720; i += 1) {
-            const p = projectOrbitPoint(radius, (i / 720) * TAU)
-            const x = tab.centre[0] + p.x
-            const y = tab.centre[1] + p.y
-            for (const q of outline) {
-              const d = Math.hypot(q[0] - x, q[1] - y)
-              if (d < worst) worst = d
-            }
+          for (const q of outline) {
+            const d = Math.hypot(q[0] - tab.centre[0], q[1] - tab.centre[1])
+            if (d < worst) worst = d
           }
-          // The gap holds half the largest planet plus the clearance; allow
-          // the 1px stroke inset of the outline.
-          expect(worst).toBeGreaterThanOrEqual(orbit.gap - 1)
+          // Allow the 1px stroke inset of the outline.
+          expect(worst - ringsSize / 2).toBeGreaterThanOrEqual(orbit.gap - 1)
         })
       }
 
       if (c.twoCol) {
-        it('starts split tab content clear of the notch with full width', () => {
+        it('lets the header of each lower tab sit beside the hole', () => {
           const tabW = (c.heroWidth - 24) / 2
-          const top = splitContentTop(tabW, 24, orbit.rx, orbit.ry, 12, 360, 16)
-          expect(top).toBeLessThanOrEqual(orbit.ry + 16)
-          expect(tabW - 48 - cornerNotchReach(orbit.rx, orbit.ry, 12, top)).toBeGreaterThanOrEqual(360 + 16 - 1)
+          const reach = cornerNotchReach(orbit.notchRadius, 12, 12, 24)
+          expect(tabW - 48 - reach - 16).toBeGreaterThanOrEqual(200)
         })
       }
     })
   }
-
-  it('measures the rolled ellipse, not the unrolled one', () => {
-    const { halfW, halfH } = ringExtents(230)
-    let maxX = 0
-    let maxY = 0
-    for (let i = 0; i < 3600; i += 1) {
-      const p = projectOrbitPoint(230, (i / 3600) * TAU)
-      maxX = Math.max(maxX, Math.abs(p.x))
-      maxY = Math.max(maxY, Math.abs(p.y))
-    }
-    expect(halfW).toBeCloseTo(maxX, 1)
-    expect(halfH).toBeCloseTo(maxY, 1)
-  })
 })

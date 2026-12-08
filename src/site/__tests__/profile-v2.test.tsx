@@ -57,9 +57,14 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     expect(page.getAttribute('data-layout')).toBe('split-top')
 
     const hero = screen.getByTestId('profile-hero')
-    // Outer ring 460px on desk; the notch follows the tilted ring ellipse.
-    expect(hero.getAttribute('data-notch-size')).toBe('460')
-    const deskOrbit = orbitLayout({ ringsSize: 460, planetMax: 40, clearance: 12 })
+    // Outer ring 420px on desk. The top tab cuts half the round hole up
+    // from its bottom edge; the two tabs below cut the other half.
+    expect(hero.classList.contains('sx-notched-island')).toBe(true)
+    expect(hero.getAttribute('data-notch-edge')).toBe('bottom')
+    expect(hero.getAttribute('data-notch-size')).toBe('420')
+    expect(hero.textContent).toContain('Sign in')
+    const deskOrbit = orbitLayout({ ringsSize: 420, planetMax: 40, clearance: 12 })
+    expect(hero.getAttribute('data-notch-gap')).toBe(String(deskOrbit.gap))
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
@@ -69,11 +74,10 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     const summaryIsland = screen.getByTestId('profile-summary-island')
     expect(statsIsland.classList.contains('sx-notched-island')).toBe(true)
     expect(statsIsland.getAttribute('data-notch-align')).toBe('top-right')
-    expect(statsIsland.getAttribute('data-notch-size')).toBe(String(2 * (deskOrbit.rx - deskOrbit.gap)))
-    expect(deskOrbit.squash).toBeLessThan(0.7)
+    expect(statsIsland.getAttribute('data-notch-size')).toBe('420')
     expect(summaryIsland.classList.contains('sx-notched-island')).toBe(true)
     expect(summaryIsland.getAttribute('data-notch-align')).toBe('top-left')
-    expect(summaryIsland.getAttribute('data-notch-size')).toBe(String(2 * (deskOrbit.rx - deskOrbit.gap)))
+    expect(summaryIsland.getAttribute('data-notch-size')).toBe('420')
 
     // 5 plain Thick tabs below: Learning activity, Lessons over time, Sessions a day, Courses and tools, Account
     const plainIslands = page.querySelectorAll('.sx-island')
@@ -88,7 +92,7 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
   })
 
-  it('stacks the top tabs on phone with only the first carrying the centered elliptical notch', () => {
+  it('stacks the top tabs on phone with only the first carrying the lower half of the round hole', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
@@ -99,8 +103,8 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     const summaryIsland = screen.getByTestId('profile-summary-island')
     expect(statsIsland.classList.contains('sx-notched-island')).toBe(true)
     // jsdom has no layout width, so the phone rings take their 300px cap.
-    const phoneOrbit = orbitLayout({ ringsSize: 300, planetMax: 30, clearance: 8 })
-    expect(statsIsland.getAttribute('data-notch-size')).toBe(String(2 * (phoneOrbit.rx - phoneOrbit.gap)))
+    expect(statsIsland.getAttribute('data-notch-size')).toBe('300')
+    expect(screen.getByTestId('profile-hero').getAttribute('data-notch-edge')).toBe('bottom')
     expect(statsIsland.getAttribute('data-notch-align')).toBe('center')
     expect(summaryIsland.classList.contains('sx-island')).toBe(true)
     expect(summaryIsland.classList.contains('sx-notched-island')).toBe(false)
