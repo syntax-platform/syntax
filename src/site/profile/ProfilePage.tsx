@@ -31,21 +31,33 @@ import { downloadSyntaxBackup } from '../search/searchData'
 import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
-import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
+import {
+  ActivityDailyPart,
+  ActivityLessonsOverTimePart,
+  ActivityProvider,
+  ActivitySessionsPart,
+  ActivitySummaryPart,
+} from '../ui/activity/ActivityTimeline'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { ConfirmDialog } from '../ui/dialog'
-import { Island, IslandHeader, NotchedIsland, maxNotchSizeForWidth } from '../ui/island'
+import { Island, IslandHeader, NotchedIsland } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
 import {
-  ProfileOrbitPlanets,
-  ProfileOrbitRings,
+  PLANET_PX,
+  ProfileOrbitStage,
   formatBytes,
   measureLocalStorageBytes,
   type StudiedCategoryPlanet,
 } from './ProfileOrbit'
+import {
+  cornerNotchReach,
+  orbitLayout,
+  profileRingsSize,
+  splitContentTop,
+} from './orbitGeometry'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -433,24 +445,55 @@ export function ProfilePage({
     },
   ] as const
 
-  const avatarSize = isPhone ? 120 : 144
-  // The hero's notch wraps the whole set of orbit rings (owner, 2026-12-08),
-  // not only the avatar: its diameter is the outer ring, and its gap leaves
-  // room for half of the largest planet riding that ring.
-  const ringsGap = isPhone ? 18 : 24
-  const ringsMax = isPhone ? 288 : 360
-  const ringsFit = heroWidth > 0 ? maxNotchSizeForWidth(heroWidth, ringsGap) : ringsMax
-  const ringsSize = Math.max(avatarSize + 40, Math.min(ringsMax, ringsFit))
-  // Ring 1 and 2 keep their proportions to ring 3 (184 / 236 / 288 on phone).
-  const heroStageStyle =
-    ringsSize < ringsMax
-      ? ({
-          '--sx-orbit-d1': `${Math.round((ringsSize * 184) / 288)}px`,
-          '--sx-orbit-d2': `${Math.round((ringsSize * 236) / 288)}px`,
-          '--sx-orbit-d3': `${ringsSize}px`,
-          '--sx-hero-top': `${Math.ceil(ringsSize / 2 + ringsGap + 12)}px`,
-        } as CSSProperties)
-      : undefined
+  // On phones the rings shrink to fit the tab, so the avatar shrinks with them
+  // (about the desk proportion) instead of filling the inner ring.
+  const avatarMax = isPhone ? 120 : 144
+  // The orbit is the hero. The two top tabs cut one elliptical notch around
+  // it (owner, 2026-12-08): the notch follows the tilted ring ellipse and
+  // leaves room for half of the largest planet riding the outer ring.
+  const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
+  const ringsClearance = isPhone ? 8 : 12
+  const splitNotchOffset = 12
+  const splitPad = 24
+  const ringsSize = profileRingsSize({
+    heroWidth,
+    isPhone,
+    twoCol: isDesktopTwoCol,
+    avatarSize: isPhone ? 96 : avatarMax,
+    planetMax,
+    clearance: ringsClearance,
+  })
+  const avatarSize = isPhone ? Math.max(96, Math.min(avatarMax, Math.round(ringsSize * 0.38))) : avatarMax
+  const orbit = useMemo(
+    () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
+    [ringsSize, planetMax, ringsClearance],
+  )
+  const notchSize = 2 * (orbit.rx - orbit.gap)
+
+  // Split tabs on desk: the header sits beside the notch and the content
+  // starts at the first depth where it has its full width clear of the notch.
+  const splitTabWidth = heroWidth > 0 ? (heroWidth - 24) / 2 : 538
+  const splitHeadPad = Math.max(
+    0,
+    Math.ceil(cornerNotchReach(orbit.rx, orbit.ry, splitNotchOffset, splitPad) + 16 - splitPad),
+  )
+  const splitContentY = splitContentTop(
+    splitTabWidth,
+    splitPad,
+    orbit.rx,
+    orbit.ry,
+    splitNotchOffset,
+    360,
+    16,
+  )
+  const splitHeadMin = Math.max(36, splitContentY - splitPad - 18)
+
+  const heroStageStyle = {
+    '--sx-rings-size': `${ringsSize}px`,
+    '--sx-orbit-half': `${orbit.stageH / 2}px`,
+    '--sx-split-head-pad': `${splitHeadPad}px`,
+    '--sx-split-head-min': `${splitHeadMin}px`,
+  } as CSSProperties
 
   const avatarNode = (
     <div
@@ -493,115 +536,100 @@ export function ProfilePage({
   )
 
   const heroSection = (
-    <div
+    <header
       ref={heroStageRef}
       style={heroStageStyle}
       className="sx-profile-hero-stage"
+      data-testid="profile-hero"
       data-phone={isPhone ? 'true' : undefined}
+      data-notch-size={ringsSize}
       data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
     >
-      <ProfileOrbitRings paused={isOrbitPaused} />
+      <div className="sx-profile-hero-identity">
+        <h1 data-testid="profile-display-name">{displayName}</h1>
+        <p className="sx-profile-subtitle">{syncSubtitle}</p>
 
-      <NotchedIsland
-        as="header"
-        className="sx-profile-hero"
-        notchSize={ringsSize}
-        notchGap={ringsGap}
-        notchAlign="center"
-        notch={
-          <div
-            className="sx-profile-avatar-slot"
-            style={{ width: avatarSize, height: avatarSize }}
-          >
-            {avatarNode}
-          </div>
-        }
-        data-testid="profile-hero"
-      >
-        <div className="sx-profile-hero-identity">
-          <h1 data-testid="profile-display-name">{displayName}</h1>
-          <p className="sx-profile-subtitle">{syncSubtitle}</p>
-
-          <div className="sx-profile-hero-actions">
-            {account ? (
-              <>
-                {auth.isClerkActive && (
-                  <Button
-                    variant="outline"
-                    size="compact"
-                    data-testid="profile-manage-account"
-                    onClick={() => auth.openAccount()}
-                  >
-                    <UserCog size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Manage account</span>
-                  </Button>
-                )}
-                {auth.isClerkActive && (
-                  <Button
-                    variant="quiet"
-                    size="compact"
-                    data-testid="profile-sync-now"
-                    disabled={cloudSync.status === 'syncing'}
-                    onClick={() => void auth.syncNow()}
-                  >
-                    <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
-                  </Button>
-                )}
+        <div className="sx-profile-hero-actions">
+          {account ? (
+            <>
+              {auth.isClerkActive && (
+                <Button
+                  variant="outline"
+                  size="compact"
+                  data-testid="profile-manage-account"
+                  onClick={() => auth.openAccount()}
+                >
+                  <UserCog size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Manage account</span>
+                </Button>
+              )}
+              {auth.isClerkActive && (
                 <Button
                   variant="quiet"
                   size="compact"
-                  data-testid="profile-sign-out"
-                  onClick={() => {
-                    void auth.signOut()
-                    onNotice?.('Signed out')
-                  }}
+                  data-testid="profile-sync-now"
+                  disabled={cloudSync.status === 'syncing'}
+                  onClick={() => void auth.syncNow()}
                 >
-                  <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Sign out</span>
+                  <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
                 </Button>
-              </>
-            ) : (
+              )}
               <Button
-                variant="primary"
-                data-testid="profile-sign-in"
+                variant="quiet"
+                size="compact"
+                data-testid="profile-sign-out"
                 onClick={() => {
-                  if (!auth.isClerkActive) {
-                    onNotice?.('Sign-in is not configured in this build')
-                    return
-                  }
-                  auth.openSignIn()
+                  void auth.signOut()
+                  onNotice?.('Signed out')
                 }}
               >
-                <LogIn size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Sign in</span>
+                <LogOut size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Sign out</span>
               </Button>
-            )}
-          </div>
+            </>
+          ) : (
+            <Button
+              variant="primary"
+              data-testid="profile-sign-in"
+              onClick={() => {
+                if (!auth.isClerkActive) {
+                  onNotice?.('Sign-in is not configured in this build')
+                  return
+                }
+                auth.openSignIn()
+              }}
+            >
+              <LogIn size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Sign in</span>
+            </Button>
+          )}
         </div>
-      </NotchedIsland>
+      </div>
 
-      <ProfileOrbitPlanets
-        categories={studiedCategories}
-        isPhone={isPhone}
-        highlightedCategoryIds={highlightedCategoryIds}
-        pinnedCategoryId={pinnedPlanetCategory}
-        activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
-        paused={isOrbitPaused}
-        onPlanetHover={setHoveredPlanetCategory}
-        onPlanetFocus={setFocusedPlanetCategory}
-        onPlanetToggle={handlePlanetToggle}
-      />
-    </div>
+      <div className="sx-profile-hero-orbit-wrap">
+        <ProfileOrbitStage
+          ringsSize={ringsSize}
+          stageWidth={orbit.stageW}
+          stageHeight={orbit.stageH}
+          avatarSize={avatarSize}
+          avatar={avatarNode}
+          categories={studiedCategories}
+          isPhone={isPhone}
+          highlightedCategoryIds={highlightedCategoryIds}
+          pinnedCategoryId={pinnedPlanetCategory}
+          activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
+          paused={isOrbitPaused}
+          onPlanetHover={setHoveredPlanetCategory}
+          onPlanetFocus={setFocusedPlanetCategory}
+          onPlanetToggle={handlePlanetToggle}
+        />
+      </div>
+    </header>
   )
 
-  const progressIsland = (
-    <Island
-      as="section"
-      className="sx-profile-progress-island"
-      aria-labelledby="profile-progress-heading"
-      data-testid="profile-stats-island"
-    >
+  const progressBody = (
+    <>
       <IslandHeader
         title="Your progress"
         titleId="profile-progress-heading"
@@ -635,20 +663,97 @@ export function ProfilePage({
           ))}
         </dl>
       </div>
-    </Island>
+    </>
+  )
+
+  const summaryBody = (
+    <>
+      <IslandHeader
+        title="Learning summary"
+        titleId="profile-summary-heading"
+        subtitle="Progress, rhythm, and finishes by course"
+      />
+      <ActivitySummaryPart />
+    </>
+  )
+
+  const topTabsSection = (
+    <div
+      className="sx-profile-top-tabs"
+      style={heroStageStyle}
+      data-testid="profile-top-tabs"
+    >
+      <NotchedIsland
+        as="section"
+        className="sx-profile-progress-island sx-profile-split-left"
+        notchSize={notchSize}
+        notchGap={orbit.gap}
+        notchSquash={orbit.squash}
+        notchAlign={isDesktopTwoCol ? 'top-right' : 'center'}
+        notchOffset={isDesktopTwoCol ? splitNotchOffset : 0}
+        aria-labelledby="profile-progress-heading"
+        data-testid="profile-stats-island"
+      >
+        {progressBody}
+      </NotchedIsland>
+
+      {isDesktopTwoCol ? (
+        <NotchedIsland
+          as="section"
+          className="sx-profile-summary-island sx-profile-split-right"
+          notchSize={notchSize}
+          notchGap={orbit.gap}
+          notchSquash={orbit.squash}
+          notchAlign="top-left"
+          notchOffset={splitNotchOffset}
+          aria-labelledby="profile-summary-heading"
+          data-testid="profile-summary-island"
+        >
+          {summaryBody}
+        </NotchedIsland>
+      ) : (
+        <Island
+          as="section"
+          className="sx-profile-summary-island"
+          aria-labelledby="profile-summary-heading"
+          data-testid="profile-summary-island"
+        >
+          {summaryBody}
+        </Island>
+      )}
+    </div>
   )
 
   const activityIsland = (
     <Island
-      as="div"
+      as="section"
       className="sx-profile-activity-island"
+      aria-labelledby="sx-activity-daily-title"
       data-testid="profile-activity-island"
     >
-      <ActivityTimeline
-        courses={timelineCourses}
-        todayKey={todayKey}
-        fixtureRecords={timelineFixtureRecords}
-      />
+      <ActivityDailyPart />
+    </Island>
+  )
+
+  const lessonsOverTimeIsland = (
+    <Island
+      as="section"
+      className="sx-profile-activity-island"
+      aria-labelledby="sx-activity-trend-title"
+      data-testid="profile-lessons-over-time-island"
+    >
+      <ActivityLessonsOverTimePart />
+    </Island>
+  )
+
+  const sessionsIsland = (
+    <Island
+      as="section"
+      className="sx-profile-activity-island"
+      aria-labelledby="sx-activity-sessions-title"
+      data-testid="profile-sessions-island"
+    >
+      <ActivitySessionsPart />
     </Island>
   )
 
@@ -911,29 +1016,23 @@ export function ProfilePage({
       className="sx-profile-page"
       aria-label="Profile"
       data-testid="page-profile"
-      data-layout={isDesktopTwoCol ? 'two-col' : 'stack'}
+      data-layout={isDesktopTwoCol ? 'split-top' : 'stack'}
     >
-      {isDesktopTwoCol ? (
-        <div className="sx-profile-columns">
-          <div className="sx-profile-main-col">
-            {heroSection}
-            {activityIsland}
-            {installedIsland}
-          </div>
-          <aside className="sx-profile-side-col" aria-label="Progress and account">
-            {progressIsland}
-            {accountIsland}
-          </aside>
-        </div>
-      ) : (
-        <>
+      <ActivityProvider
+        courses={timelineCourses}
+        todayKey={todayKey}
+        fixtureRecords={timelineFixtureRecords}
+      >
+        <div className="sx-profile-hero-and-top">
           {heroSection}
-          {progressIsland}
-          {activityIsland}
-          {installedIsland}
-          {accountIsland}
-        </>
-      )}
+          {topTabsSection}
+        </div>
+        {activityIsland}
+        {lessonsOverTimeIsland}
+        {sessionsIsland}
+        {installedIsland}
+        {accountIsland}
+      </ActivityProvider>
 
       <ConfirmDialog
         open={confirmDeleteAccountOpen}

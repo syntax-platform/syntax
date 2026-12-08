@@ -129,6 +129,18 @@
   padding-top: calc(var(--sx-notch-depth, 70px) - 8px);
 }
 
+/* Split corner-notched tabs sit side by side under a shared centerpiece;
+   they do not add top margin or push their entire body below the corner arc. */
+.sx-notched-island[data-notch-align='top-right'],
+.sx-notched-island[data-notch-align='top-left'] {
+  margin-top: 0;
+}
+
+.sx-notched-island[data-notch-align='top-right'] .sx-notched-island-body,
+.sx-notched-island[data-notch-align='top-left'] .sx-notched-island-body {
+  padding-top: 0;
+}
+
 /* Stack spacing helper for vertical columns of Thick tabs */
 .sx-island-stack {
   display: flex;

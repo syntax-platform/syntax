@@ -1,0 +1,294 @@
+import { describe, expect, it } from 'vitest'
+import { buildNotchedIslandPath, type NotchAlign } from '../ui/island'
+import {
+  orbitLayout,
+  profileRingsSize,
+  projectOrbitPoint,
+  ringExtents,
+  splitContentTop,
+  cornerNotchReach,
+  TAU,
+} from '../profile/orbitGeometry'
+import { PLANET_PX } from '../profile/ProfileOrbit'
+
+/* A tiny SVG path reader for the commands the notch builder emits (M, L, A, Z). */
+
+interface Seg {
+  start: [number, number]
+  end: [number, number]
+  /** Unit tangent at the start and at the end, in drawing direction. */
+  t0: [number, number]
+  t1: [number, number]
+  points: [number, number][]
+}
+
+function unit(x: number, y: number): [number, number] {
+  const l = Math.hypot(x, y) || 1
+  return [x / l, y / l]
+}
+
+/** SVG arc endpoint to centre parameterisation (no x-axis rotation). */
+function arcSeg(
+  p0: [number, number],
+  rxIn: number,
+  ryIn: number,
+  large: number,
+  sweep: number,
+  p1: [number, number],
+): Seg {
+  let rx = Math.abs(rxIn)
+  let ry = Math.abs(ryIn)
+  const dx2 = (p0[0] - p1[0]) / 2
+  const dy2 = (p0[1] - p1[1]) / 2
+  const lambda = (dx2 * dx2) / (rx * rx) + (dy2 * dy2) / (ry * ry)
+  if (lambda > 1) {
+    rx *= Math.sqrt(lambda)
+    ry *= Math.sqrt(lambda)
+  }
+  const num = rx * rx * ry * ry - rx * rx * dy2 * dy2 - ry * ry * dx2 * dx2
+  const den = rx * rx * dy2 * dy2 + ry * ry * dx2 * dx2
+  let coef = Math.sqrt(Math.max(0, num / den))
+  if (large === sweep) coef = -coef
+  const cxp = (coef * (rx * dy2)) / ry
+  const cyp = (coef * -(ry * dx2)) / rx
+  const cx = cxp + (p0[0] + p1[0]) / 2
+  const cy = cyp + (p0[1] + p1[1]) / 2
+  const ang = (ux: number, uy: number) => Math.atan2(uy, ux)
+  const th0 = ang((dx2 - cxp) / rx, (dy2 - cyp) / ry)
+  let dth = ang((-dx2 - cxp) / rx, (-dy2 - cyp) / ry) - th0
+  if (sweep === 0 && dth > 0) dth -= TAU
+  if (sweep === 1 && dth < 0) dth += TAU
+  const dir = Math.sign(dth)
+  const tan = (th: number) => unit(-rx * Math.sin(th) * dir, ry * Math.cos(th) * dir)
+  const n = Math.max(8, Math.ceil(Math.abs(dth) * Math.max(rx, ry) * 4))
+  const points: [number, number][] = []
+  for (let i = 0; i <= n; i += 1) {
+    const th = th0 + (dth * i) / n
+    points.push([cx + rx * Math.cos(th), cy + ry * Math.sin(th)])
+  }
+  return { start: p0, end: p1, t0: tan(th0), t1: tan(th0 + dth), points }
+}
+
+function lineSeg(p0: [number, number], p1: [number, number]): Seg {
+  const t = unit(p1[0] - p0[0], p1[1] - p0[1])
+  const n = Math.max(1, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * 4))
+  const points: [number, number][] = []
+  for (let i = 0; i <= n; i += 1) {
+    points.push([p0[0] + ((p1[0] - p0[0]) * i) / n, p0[1] + ((p1[1] - p0[1]) * i) / n])
+  }
+  return { start: p0, end: p1, t0: t, t1: t, points }
+}
+
+function parsePath(d: string): Seg[] {
+  const tokens = d.trim().split(/\s+/)
+  const segs: Seg[] = []
+  let i = 0
+  let cur: [number, number] = [0, 0]
+  let first: [number, number] = [0, 0]
+  const num = () => Number(tokens[i++])
+  while (i < tokens.length) {
+    const cmd = tokens[i++]
+    if (cmd === 'M') {
+      cur = [num(), num()]
+      first = cur
+    } else if (cmd === 'L') {
+      const p: [number, number] = [num(), num()]
+      segs.push(lineSeg(cur, p))
+      cur = p
+    } else if (cmd === 'A') {
+      const rx = num()
+      const ry = num()
+      num() // x-axis rotation, always 0
+      const large = num()
+      const sweep = num()
+      const p: [number, number] = [num(), num()]
+      segs.push(arcSeg(cur, rx, ry, large, sweep, p))
+      cur = p
+    } else if (cmd === 'Z') {
+      if (Math.hypot(cur[0] - first[0], cur[1] - first[1]) > 0.01) segs.push(lineSeg(cur, first))
+      cur = first
+    } else {
+      throw new Error(`unexpected path token ${cmd}`)
+    }
+  }
+  return segs
+}
+
+function maxJoinAngleDeg(segs: Seg[]): number {
+  let worst = 0
+  for (let i = 0; i < segs.length; i += 1) {
+    const a = segs[i]!
+    const b = segs[(i + 1) % segs.length]!
+    const dot = Math.max(-1, Math.min(1, a.t1[0] * b.t0[0] + a.t1[1] * b.t0[1]))
+    worst = Math.max(worst, (Math.acos(dot) * 180) / Math.PI)
+  }
+  return worst
+}
+
+/* Page layout at each viewport, matching ProfilePage (hero widths measured in the browser). */
+
+interface Case {
+  viewport: number
+  heroWidth: number
+  isPhone: boolean
+  twoCol: boolean
+}
+
+const CASES: Case[] = [
+  { viewport: 1440, heroWidth: 1100, isPhone: false, twoCol: true },
+  { viewport: 1024, heroWidth: 976, isPhone: false, twoCol: true },
+  { viewport: 768, heroWidth: 720, isPhone: false, twoCol: false },
+  { viewport: 390, heroWidth: 358, isPhone: true, twoCol: false },
+]
+
+function layoutFor(c: Case) {
+  const avatarSize = c.isPhone ? 120 : 144
+  const planetMax = c.isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
+  const clearance = c.isPhone ? 8 : 12
+  const ringsSize = profileRingsSize({
+    heroWidth: c.heroWidth,
+    isPhone: c.isPhone,
+    twoCol: c.twoCol,
+    avatarSize,
+    planetMax,
+    clearance,
+  })
+  return { ringsSize, avatarSize, orbit: orbitLayout({ ringsSize, planetMax, clearance }) }
+}
+
+/** The tab or tabs carrying the notch, each with the orbit centre in that tab's coordinates. */
+function tabsFor(c: Case) {
+  const { orbit } = layoutFor(c)
+  const notchSize = 2 * (orbit.rx - orbit.gap)
+  const height = 520
+  if (c.twoCol) {
+    const tabW = (c.heroWidth - 24) / 2
+    const make = (align: NotchAlign) =>
+      buildNotchedIslandPath({
+        width: tabW,
+        height,
+        notchSize,
+        notchGap: orbit.gap,
+        notchAlign: align,
+        notchOffset: 12,
+        notchSquash: orbit.squash,
+      })
+    return [
+      { name: 'left', geo: make('top-right'), centre: [tabW + 12, 0] as [number, number] },
+      { name: 'right', geo: make('top-left'), centre: [-12, 0] as [number, number] },
+    ]
+  }
+  return [
+    {
+      name: 'centre',
+      geo: buildNotchedIslandPath({
+        width: c.heroWidth,
+        height,
+        notchSize,
+        notchGap: orbit.gap,
+        notchAlign: 'center',
+        notchSquash: orbit.squash,
+      }),
+      centre: [c.heroWidth / 2, 0] as [number, number],
+    },
+  ]
+}
+
+describe('elliptical orbit notch', () => {
+  it('keeps notchSquash = 1 identical to the circular notch', () => {
+    const plain = buildNotchedIslandPath({ width: 520, height: 400, notchSize: 144, notchGap: 12 })
+    const squash1 = buildNotchedIslandPath({
+      width: 520,
+      height: 400,
+      notchSize: 144,
+      notchGap: 12,
+      notchSquash: 1,
+    })
+    expect(squash1.path).toBe(plain.path)
+    expect(squash1.notchRadiusY).toBe(squash1.notchRadius)
+  })
+
+  it('squashes the notch and fillet arcs vertically', () => {
+    const geo = buildNotchedIslandPath({
+      width: 520,
+      height: 400,
+      notchSize: 300,
+      notchGap: 20,
+      notchSquash: 0.6,
+    })
+    expect(geo.hasNotch).toBe(true)
+    expect(geo.notchRadius).toBe(170)
+    expect(geo.notchRadiusY).toBeCloseTo(102, 5)
+    expect(geo.path).toContain('A 170 102 0 0 0')
+    expect(geo.path).toContain('A 10 6 0 0 1')
+  })
+
+  for (const c of CASES) {
+    describe(`at ${c.viewport}px`, () => {
+      const { ringsSize, avatarSize, orbit } = layoutFor(c)
+      const tabs = tabsFor(c)
+
+      it('sizes the orbit as the hero and keeps the stage inside the page', () => {
+        if (c.twoCol && c.viewport >= 1440) expect(ringsSize).toBe(460)
+        expect(ringsSize).toBeGreaterThanOrEqual(avatarSize + 40)
+        expect(orbit.stageW).toBeLessThanOrEqual(c.heroWidth)
+        expect(orbit.squash).toBeLessThan(1)
+      })
+
+      for (const tab of tabs) {
+        it(`${tab.name} tab: draws the notch and is tangent-continuous at every join`, () => {
+          expect(tab.geo.hasNotch).toBe(true)
+          const segs = parsePath(tab.geo.path)
+          // Each segment starts where the previous one ended.
+          for (let i = 1; i < segs.length; i += 1) {
+            const prev = segs[i - 1]!.end
+            const next = segs[i]!.start
+            expect(Math.hypot(prev[0] - next[0], prev[1] - next[1])).toBeLessThan(0.02)
+          }
+          // Rounding to 2 decimals in the path allows a small angle error.
+          expect(maxJoinAngleDeg(segs)).toBeLessThan(1)
+        })
+
+        it(`${tab.name} tab: stays at least the gap away from every point of the outer ring`, () => {
+          const outline = parsePath(tab.geo.path).flatMap(s => s.points)
+          const radius = ringsSize / 2
+          let worst = Infinity
+          for (let i = 0; i < 720; i += 1) {
+            const p = projectOrbitPoint(radius, (i / 720) * TAU)
+            const x = tab.centre[0] + p.x
+            const y = tab.centre[1] + p.y
+            for (const q of outline) {
+              const d = Math.hypot(q[0] - x, q[1] - y)
+              if (d < worst) worst = d
+            }
+          }
+          // The gap holds half the largest planet plus the clearance; allow
+          // the 1px stroke inset of the outline.
+          expect(worst).toBeGreaterThanOrEqual(orbit.gap - 1)
+        })
+      }
+
+      if (c.twoCol) {
+        it('starts split tab content clear of the notch with full width', () => {
+          const tabW = (c.heroWidth - 24) / 2
+          const top = splitContentTop(tabW, 24, orbit.rx, orbit.ry, 12, 360, 16)
+          expect(top).toBeLessThanOrEqual(orbit.ry + 16)
+          expect(tabW - 48 - cornerNotchReach(orbit.rx, orbit.ry, 12, top)).toBeGreaterThanOrEqual(360 + 16 - 1)
+        })
+      }
+    })
+  }
+
+  it('measures the rolled ellipse, not the unrolled one', () => {
+    const { halfW, halfH } = ringExtents(230)
+    let maxX = 0
+    let maxY = 0
+    for (let i = 0; i < 3600; i += 1) {
+      const p = projectOrbitPoint(230, (i / 3600) * TAU)
+      maxX = Math.max(maxX, Math.abs(p.x))
+      maxY = Math.max(maxY, Math.abs(p.y))
+    }
+    expect(halfW).toBeCloseTo(maxX, 1)
+    expect(halfH).toBeCloseTo(maxY, 1)
+  })
+})

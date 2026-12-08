@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { usePageVisible } from '../../frame/pageVisibility'
 import { Part } from '../../slots/Part'
 import {
   getCategoriesVersion,
@@ -88,6 +89,7 @@ function PlanetCanvas({
 }: PlanetCanvasProps) {
   const hostRef = useRef<HTMLSpanElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const pageVisible = usePageVisible()
   const [dark, setDark] = useState<boolean>(isDarkThemeActive)
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [visible, setVisible] = useState<boolean>(true)
@@ -170,17 +172,25 @@ function PlanetCanvas({
       drawPlanetToCanvas(canvas, art)
     }
 
-    const shouldAnimate = !paused && !reducedMotion
+    const shouldAnimate = !paused && !reducedMotion && pageVisible
     paint(phaseRef.current)
 
     if (!shouldAnimate) return
 
+    // Stagger planet canvas repaints (~16 fps per planet) so only a couple of
+    // planets rasterize on any given 60 fps frame, keeping 4x CPU silky smooth.
+    const PLANET_STEP_SEC = 1 / 16
+    let lastPaintSec = phaseRef.current - ((Math.abs(seed) % 4) * PLANET_STEP_SEC) / 4
+
     return subscribePlanetClock(phaseSec => {
+      if (phaseSec - lastPaintSec < PLANET_STEP_SEC) return
+      lastPaintSec = phaseSec
       phaseRef.current = phaseSec
       paint(phaseSec)
     })
   }, [
     visible,
+    pageVisible,
     resolved.colors,
     resolved.hue,
     resolved.initials,

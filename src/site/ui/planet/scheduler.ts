@@ -1,51 +1,80 @@
 /**
- * One shared requestAnimationFrame loop for all visible animated Planets.
- * Throttled to ~16 fps so slow pixel-art self-rotation stays crisp with
- * minimal CPU overhead even when many planets are mounted at once.
+ * One shared requestAnimationFrame loop for all visible animated Planets
+ * (and optional orbit listeners). Renders once per frame with minimal CPU
+ * overhead and pauses automatically when the document tab is hidden.
  */
 
-type TickListener = (phaseSec: number) => void
-
-const FRAME_INTERVAL_MS = 62 // ~16 fps
+type TickListener = (phaseSec: number, dtSec: number) => void
 
 const activeListeners = new Set<TickListener>()
 let rafId: number | null = null
-let startTimeMs = 0
-let lastTickMs = 0
+let elapsedSec = 0
+let lastNowMs: number | null = null
+let visibilityWired = false
 
-function loop(nowMs: number): void {
-  rafId = null
-  if (activeListeners.size === 0) return
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden'
+}
 
-  if (startTimeMs === 0) {
-    startTimeMs = nowMs
-    lastTickMs = nowMs - FRAME_INTERVAL_MS
-  }
-
-  if (nowMs - lastTickMs >= FRAME_INTERVAL_MS) {
-    lastTickMs = nowMs
-    const phaseSec = (nowMs - startTimeMs) / 1000
-    for (const listener of activeListeners) {
-      listener(phaseSec)
-    }
-  }
-
-  if (activeListeners.size > 0 && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+function scheduleNext(): void {
+  if (
+    rafId === null &&
+    activeListeners.size > 0 &&
+    !isDocumentHidden() &&
+    typeof window !== 'undefined' &&
+    typeof window.requestAnimationFrame === 'function'
+  ) {
     rafId = window.requestAnimationFrame(loop)
   }
 }
 
+function cancelLoop(): void {
+  if (rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(rafId)
+    rafId = null
+  }
+  lastNowMs = null
+}
+
+function ensureVisibilityListener(): void {
+  if (visibilityWired || typeof document === 'undefined') return
+  visibilityWired = true
+  document.addEventListener('visibilitychange', () => {
+    if (isDocumentHidden()) {
+      cancelLoop()
+    } else {
+      scheduleNext()
+    }
+  })
+}
+
+function loop(nowMs: number): void {
+  rafId = null
+  if (activeListeners.size === 0 || isDocumentHidden()) {
+    lastNowMs = null
+    return
+  }
+
+  const dtSec = lastNowMs === null ? 0 : Math.min(0.1, Math.max(0, (nowMs - lastNowMs) / 1000))
+  lastNowMs = nowMs
+  elapsedSec += dtSec
+
+  for (const listener of activeListeners) {
+    listener(elapsedSec, dtSec)
+  }
+
+  scheduleNext()
+}
+
 /** Subscribe a visible planet to the shared animation clock. Returns an unsubscribe function. */
 export function subscribePlanetClock(listener: TickListener): () => void {
+  ensureVisibilityListener()
   activeListeners.add(listener)
-  if (rafId === null && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-    rafId = window.requestAnimationFrame(loop)
-  }
+  scheduleNext()
   return () => {
     activeListeners.delete(listener)
-    if (activeListeners.size === 0 && rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
-      window.cancelAnimationFrame(rafId)
-      rafId = null
+    if (activeListeners.size === 0) {
+      cancelLoop()
     }
   }
 }
