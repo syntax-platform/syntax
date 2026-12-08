@@ -6,9 +6,9 @@ import {
   placeAndStampFace,
   type FacePlacementResult,
 } from './face'
-import { apply, bendNormal, clamp, deform, dot, headBasis, invert, smooth, type Deform, type V3 } from './math'
-import { SKINS, SPEC, addOutline as paintOutline, rimBand, tinted, tone, toneColor, type Skin } from './shade'
-import { Tail, tubeAt, type Ball, type TailPose } from './tail'
+import { apply, bendNormal, clamp, deform, headBasis, invert, smooth, type Deform } from './math'
+import { SKINS, addOutline as paintOutline, rimBand, tinted, tone, toneColor, type Skin } from './shade'
+import { Tail, tubeAt, type Ball, type TailPose, type TubeHit } from './tail'
 import {
   selectSemaTier,
   type SemaTier,
@@ -53,12 +53,22 @@ type Pt = { x: number; y: number }
 
 class Layer {
   ctx: CanvasRenderingContext2D | null
+  private image?: ImageData
+  private previous?: Art
   constructor(readonly canvas: HTMLCanvasElement) { this.ctx = canvas.getContext('2d') }
   /** The art keeps one stable pixel pattern; the whole sprite then glides on device pixels. */
   show(art: Art, ax: number, ay: number, x: number, y: number, v: View) {
     if (!this.ctx) return
-    if (this.canvas.width !== art.w || this.canvas.height !== art.h) { this.canvas.width = art.w; this.canvas.height = art.h }
-    art.put(this.ctx)
+    if (this.canvas.width !== art.w || this.canvas.height !== art.h) {
+      this.canvas.width = art.w
+      this.canvas.height = art.h
+      this.previous = undefined
+    }
+    if (!this.image || this.image.width !== art.w || this.image.height !== art.h) {
+      this.image = this.ctx.createImageData(art.w, art.h)
+    }
+    art.put(this.ctx, this.image, this.previous)
+    this.previous = art
     this.canvas.style.width = art.w * v.px + 'px'
     this.canvas.style.height = art.h * v.px + 'px'
     const snap = (n: number, origin: number) => Math.round((n + origin) * v.dpr) / v.dpr - origin
@@ -66,6 +76,7 @@ class Layer {
   }
   clear() {
     if (!this.ctx) return
+    this.previous = undefined
     if (this.canvas.width > 0 && this.canvas.height > 0) {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
     }
@@ -73,18 +84,170 @@ class Layer {
 }
 
 const numbers = (s: string) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number)
+const compactCubic = /^(?:-?\d+(?:\.\d+)? ){4}(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/
 
-/** Bloub's eye, a little fuller. Eyes that are already huge keep their size so they never crowd the mouth. */
-function eyeSize(shape: number[]) {
-  const hw = -shape[0]!, hh = -shape[8]!
-  return { hw: hw * (1.34 - .42 * smooth(10, 18, hw)), hh: hh * (1.12 - .36 * smooth(21, 30, hh)) }
+/** Bloub's eye, a little fuller unless it is already large. */
+function eyeHeight(path: string) {
+  const height = -numbers(path)[8]!
+  return height * (1.12 - .36 * smooth(21, 30, height))
 }
 
 /** The anchor points of bloub's closed curve. */
 function anchors(path: string) {
+  // The rig emits compact cubic commands with space-delimited coordinates.
+  // Read the endpoints without tokenizing the four control coordinates.
+  if (/^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?C/.test(path) && path.endsWith('Z')) {
+    const cubics = path.slice(0, -1).split('C')
+    const points: Pt[] = []
+    for (let i = 1; i < cubics.length; i++) {
+      const match = compactCubic.exec(cubics[i]!)
+      if (!match) break
+      points.push({ x: Number(match[1]), y: Number(match[2]) })
+    }
+    if (points.length === cubics.length - 1) return points
+  }
   const n = numbers(path), out: Pt[] = []
   for (let i = 6; i + 1 < n.length; i += 6) out.push({ x: n[i]!, y: n[i + 1]! })
   return out
+}
+
+const RADIUS_STEPS = 128
+type HeadShape = ReturnType<typeof measureHead>
+
+function measureHead(path: string) {
+  const points = anchors(path)
+  let cx = 0, cy = 0
+  for (const p of points) { cx += p.x / points.length; cy += p.y / points.length }
+  const radii = new Float32Array(RADIUS_STEPS)
+  let mean = 0, least = Infinity, greatest = 0
+  if (points.length > 2) {
+    const polar = points.map(p => ({ a: Math.atan2(p.y - cy, p.x - cx), r: Math.hypot(p.x - cx, p.y - cy) })).sort((p, q) => p.a - q.a)
+    const first = polar[0]!, last = polar.at(-1)!, turn = Math.PI * 2
+    const ring = [{ a: last.a - turn, r: last.r }, ...polar, { a: first.a + turn, r: first.r }]
+    for (let i = 0, j = 0; i < RADIUS_STEPS; i++) {
+      const a = -Math.PI + i / RADIUS_STEPS * turn
+      while (j < ring.length - 2 && ring[j + 1]!.a < a) j++
+      const p = ring[j]!, q = ring[j + 1]!
+      const radius = p.r + (q.r - p.r) * clamp((a - p.a) / (q.a - p.a || 1))
+      radii[i] = radius
+      mean += radius / RADIUS_STEPS
+      least = Math.min(least, radius)
+      greatest = Math.max(greatest, radii[i]!)
+    }
+  }
+  // Leave a rig unit around the largest sampled radius for the bounds checks.
+  return { path, points, cx, cy, radii, mean, depth: Math.min(mean, least * 1.25), maxRadius: greatest + 1 }
+}
+
+/** Exact raster of the unpainted head. Color, face and placement are applied on each draw. */
+class HeadSurface {
+  private shape?: HeadShape
+  private parameters: number[] = []
+  private tones = new Int16Array(0)
+  private directions = new Float64Array(0)
+  private painted?: {
+    skin: Skin
+    alpha: number
+    outline: boolean
+    dark: boolean
+    art: Art
+    body: Uint8Array
+    safeBody: Uint8Array
+  }
+
+  raster(shape: HeadShape, r: RigFrame, M: Deform, inv: Deform, unit: number, span: number, tier: SemaTier) {
+    const { notch } = r.f
+    const drawsBody = r.f.bodyAlpha > .02 && shape.mean > 1
+    const parameters = [
+      unit, span, inv.a, inv.b, inv.c, inv.d, inv.z, tier.cleanupNeighbors,
+      r.tail.alpha, +drawsBody, notch?.x ?? 0, notch?.y ?? 0, notch?.r ?? 0,
+    ]
+    if (this.shape === shape && parameters.every((value, i) => Object.is(value, this.parameters[i]))) return this.tones
+    this.shape = shape
+    this.parameters = parameters
+    this.painted = undefined
+
+    const W = span * 2
+    const size = W * W
+    if (this.tones.length !== size) {
+      this.tones = new Int16Array(size)
+      this.directions = new Float64Array(size * 3)
+    }
+    const tones = this.tones
+    const directions = this.directions
+    tones.fill(-1)
+    if (!drawsBody) return tones
+
+    const { cx, cy, radii, depth, mean, maxRadius } = shape
+    const maxDistance2 = maxRadius ** 2
+    const boundX = Math.min(span, Math.ceil(maxRadius * Math.hypot(M.a, M.c) / unit) + 1)
+    const boundY = Math.min(span, Math.ceil(maxRadius * Math.hypot(M.b, M.d) / unit) + 1)
+    const radius = (x: number, y: number) => {
+      const t = (Math.atan2(y, x) / (Math.PI * 2) + .5) * RADIUS_STEPS
+      const i = Math.floor(t)
+      const lower = radii[i & (RADIUS_STEPS - 1)]!
+      const upper = radii[(i + 1) & (RADIUS_STEPS - 1)]!
+      return lower + (upper - lower) * (t - i)
+    }
+    const rho = (x: number, y: number) => (x * x + y * y) / (radius(x, y) ** 2 || 1)
+    const glossy = mean > 40
+    for (let y = span - boundY; y < span + boundY; y++) {
+      const dy = (y + .5 - span) * unit
+      for (let x = span - boundX, i = y * W + x; x < span + boundX; x++, i++) {
+        const dx = (x + .5 - span) * unit
+        // Keep the same arithmetic order as the local coordinates for decorations.
+        const localX = cx + inv.a * dx + inv.c * dy
+        const localY = cy + inv.b * dx + inv.d * dy
+        const X = localX - cx, Y = localY - cy
+        const distance2 = X * X + Y * Y
+        if (distance2 > maxDistance2) continue
+        const R = radius(X, Y), q = distance2 / (R ** 2 || 1)
+        if (q >= 1 || (notch && Math.hypot(localX - notch.x, localY - notch.y) < notch.r)) continue
+        const z = Math.sqrt(1 - q), h = 1.5
+        const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h)
+        const slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
+        const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
+        tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, glossy, false)
+        const offset = i * 3
+        directions[offset] = X / R
+        directions[offset + 1] = Y / R
+        directions[offset + 2] = z
+      }
+    }
+    cleanup(tones, W, W, tier.cleanupNeighbors)
+    rimBand(tones, W, W)
+    return tones
+  }
+
+  paint(W: number, H: number, skin: Skin, alpha: number, outline: boolean, dark: boolean) {
+    const last = this.painted
+    if (last?.skin === skin && last.alpha === alpha && last.outline === outline && last.dark === dark) return last
+    const art = new Art(W, H)
+    const body = new Uint8Array(W * H)
+    for (let i = 0; i < this.tones.length; i++) {
+      const t = this.tones[i]!
+      if (t < 0 || !dissolve(i % W, Math.floor(i / W), alpha)) continue
+      body[i] = 1
+      art.cells[i] = toneColor(skin, t)
+    }
+    if (outline) paintOutline(art, this.tones, W, H, skin.ramp, alpha, dark && skin === SKINS.ink ? 1 : 0)
+    const safeBody = buildSafeBodyMask(body, W, H)
+    this.painted = { skin, alpha, outline, dark, art, body, safeBody }
+    return this.painted
+  }
+
+  /** Cheeks turn and foreshorten on the head's sphere. */
+  isCheek(i: number, basis: ReturnType<typeof headBasis>, blush: number) {
+    const offset = i * 3
+    const x = this.directions[offset]!, y = this.directions[offset + 1]!, z = this.directions[offset + 2]!
+    const { f, right, down } = basis
+    if (x * f[0] + y * f[1] + z * f[2] <= 0) return false
+    const a = x * right[0] + y * right[1] + z * right[2]
+    const b = x * down[0] + y * down[1] + z * down[2]
+    const vertical = ((b - .3) / .075) ** 2
+    return ((a + .5) / .125) ** 2 + vertical < blush - .04 ||
+      ((a - .5) / .125) ** 2 + vertical < blush - .04
+  }
 }
 
 export class LitRenderer {
@@ -97,6 +260,14 @@ export class LitRenderer {
   private hook: Layer
   private head: Layer
   private headBounds = { minX: -100, maxX: 100, bottomY: 100 }
+  private headShape?: HeadShape
+  private headSurface = new HeadSurface()
+  private tailHits = new Uint32Array(0)
+  private tailDepths = new Float64Array(0)
+  private tailBounds = new Float64Array(0)
+  private tailRowBalls: Ball[] = []
+  private tailHit: TubeHit = { n: [0, 0, 0], z: 0, s: 0 }
+  private eyes: { path: string; height: number }[] = []
 
   constructor(ground: HTMLCanvasElement, hook: HTMLCanvasElement, head: HTMLCanvasElement) {
     this.ground = new Layer(ground)
@@ -111,21 +282,17 @@ export class LitRenderer {
     const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
     const inv = invert(M)
     const unit = v.px / v.scale // bloub units per art pixel
-    const amount = clamp((r.stretch - 1) / .24)
-    const talk = r.speak > 0 ? (.5 + .5 * Math.sin(r.clock * 15) * Math.sin(r.clock * 6.3 + 1)) * r.speak * .3 : 0
-    const key = r.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
-    this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk,
-      Math.max(0, ...r.f.eyes.map(eye => eyeSize(numbers(eye.d)).hh / 100)))
+    this.stepFace(r, e)
     if (variant === 'face') {
       this.balls = []
       this.hook.clear()
       this.ground.clear()
-      this.drawHead(r, e, v, skin, M, inv, unit, tier, variant)
+      this.drawHead(r, e, v, skin, M, inv, unit, tier)
       return
     }
     this.tail.push({ ...r.tail })
     this.drawTail(r, e, v, skin, M, inv, unit, tier)
-    this.drawHead(r, e, v, skin, M, inv, unit, tier, variant)
+    this.drawHead(r, e, v, skin, M, inv, unit, tier)
     if (tier.showGround) {
       this.drawGround(r, v, M, e.dark)
     } else {
@@ -139,17 +306,30 @@ export class LitRenderer {
    */
   renderHeadArt(r: RigFrame, e: Extras, v: View): HeadArtResult {
     const tier = e.tier ?? selectSemaTier(128)
-    const variant: SemaVariant = e.variant ?? 'full'
     const skin = tinted(SKINS[e.skin] ?? SKINS.blueberry!, !!r.f.tintHex)
     const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
     const inv = invert(M)
     const unit = v.px / v.scale
+    this.stepFace(r, e)
+    const result = this.buildHeadArt(r, e, v, skin, M, inv, unit, tier)
+    return { ...result, body: result.body.slice(), safeBody: result.safeBody.slice() }
+  }
+
+  private stepFace(r: RigFrame, e: Extras) {
+    let maxHeight = 0
+    for (let i = 0; i < r.f.eyes.length; i++) {
+      const path = r.f.eyes[i]!.d
+      let eye = this.eyes[i]
+      if (eye?.path !== path) {
+        eye = { path, height: eyeHeight(path) }
+        this.eyes[i] = eye
+      }
+      maxHeight = Math.max(maxHeight, eye.height / 100)
+    }
     const amount = clamp((r.stretch - 1) / .24)
     const talk = r.speak > 0 ? (.5 + .5 * Math.sin(r.clock * 15) * Math.sin(r.clock * 6.3 + 1)) * r.speak * .3 : 0
     const key = r.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
-    this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk,
-      Math.max(0, ...r.f.eyes.map(eye => eyeSize(numbers(eye.d)).hh / 100)))
-    return this.buildHeadArt(r, e, v, skin, M, inv, unit, tier, variant)
+    this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk, maxHeight)
   }
 
   private toScreen(r: RigFrame, M: Deform, v: View, x: number, y: number) {
@@ -165,11 +345,17 @@ export class LitRenderer {
 
   private drawTail(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number, tier: SemaTier) {
     this.balls = this.tail.balls(e.flick, e.grab, tier.tailMinRadius)
+    if (this.tailHits.length < this.balls.length) {
+      this.tailHits = new Uint32Array(this.balls.length)
+      this.tailDepths = new Float64Array(this.balls.length)
+      this.tailBounds = new Float64Array(this.balls.length * 4)
+    }
     const root = this.balls[0]!
     const scaleX = Math.hypot(M.a, M.c)
     const scaleY = Math.hypot(M.b, M.d)
     let minAx = -6, maxAx = 6, minAy = -6, maxAy = 6
-    for (const b of this.balls) {
+    for (let i = 0; i < this.balls.length; i++) {
+      const b = this.balls[i]!
       const p = apply(M, b.x - root.x, b.y - root.y)
       const rx = b.r * scaleX / unit
       const ry = b.r * scaleY / unit
@@ -179,6 +365,11 @@ export class LitRenderer {
       if (px + rx > maxAx) maxAx = px + rx
       if (py - ry < minAy) minAy = py - ry
       if (py + ry > maxAy) maxAy = py + ry
+      // Leave a cell of slack around each projected ball for the inverse transform.
+      this.tailBounds[i * 4] = py - ry - 1
+      this.tailBounds[i * 4 + 1] = py + ry + 1
+      this.tailBounds[i * 4 + 2] = px - rx - 1
+      this.tailBounds[i * 4 + 3] = px + rx + 1
     }
     const pad = 5
     const ax = Math.max(8, Math.ceil(-minAx) + pad)
@@ -186,19 +377,38 @@ export class LitRenderer {
     const W = Math.max(18, ax + Math.ceil(maxAx) + pad)
     const H = Math.max(18, ay + Math.ceil(maxAy) + pad)
     const tones = new Int16Array(W * H).fill(-1)
-    const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
-    if (r.tail.alpha > .02) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
-      const px = root.x + inv.a * dx + inv.c * dy, py = root.y + inv.b * dx + inv.d * dy
-      const hit = tubeAt(this.balls, px, py)
-      if (!hit) continue
-      const n = bendNormal(inv, hit.n)
-      // The head hangs above the dot and blocks its sky light: real contact, not a painted stripe.
-      const to: V3 = [C.x - px, C.y - py, -hit.z]
-      const far = Math.hypot(...to)
-      const facing = dot(n, [to[0] / far, to[1] / far, to[2] / far])
-      const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
-      tones[y * W + x] = tone(n, ao, hit.s < .45, false)
+    const centerX = r.f.pose3d.offX * 100, centerY = r.f.pose3d.offY * 100
+    // The art keeps its transparent padding, but the tube has no samples there.
+    const fromY = Math.max(0, Math.floor(ay + minAy) - 1)
+    const toY = Math.min(H, Math.ceil(ay + maxAy) + 1)
+    if (r.tail.alpha > .02) for (let y = fromY; y < toY; y++) {
+      const row = y + .5 - ay
+      const dy = row * unit
+      const rowBalls = this.tailRowBalls
+      rowBalls.length = 0
+      let left = Infinity, right = -Infinity
+      for (let i = 0; i < this.balls.length; i++) {
+        const bounds = i * 4
+        if (row < this.tailBounds[bounds]! || row > this.tailBounds[bounds + 1]!) continue
+        rowBalls.push(this.balls[i]!)
+        left = Math.min(left, this.tailBounds[bounds + 2]!)
+        right = Math.max(right, this.tailBounds[bounds + 3]!)
+      }
+      const fromX = Math.max(0, Math.floor(ax + left))
+      const toX = Math.min(W, Math.ceil(ax + right))
+      for (let x = fromX; x < toX; x++) {
+        const dx = (x + .5 - ax) * unit
+        const px = root.x + inv.a * dx + inv.c * dy, py = root.y + inv.b * dx + inv.d * dy
+        const hit = this.tailHit
+        if (!tubeAt(rowBalls, px, py, this.tailHits, this.tailDepths, hit)) continue
+        const n = bendNormal(inv, hit.n)
+        // The head hangs above the dot and blocks its sky light: real contact, not a painted stripe.
+        const toX = centerX - px, toY = centerY - py, toZ = -hit.z
+        const far = Math.hypot(toX, toY, toZ)
+        const facing = n[0] * (toX / far) + n[1] * (toY / far) + n[2] * (toZ / far)
+        const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
+        tones[y * W + x] = tone(n, ao, hit.s < .45, false)
+      }
     }
     cleanup(tones, W, H, Math.min(2, tier.cleanupNeighbors), ay + 2)
     rimBand(tones, W, H)
@@ -209,8 +419,8 @@ export class LitRenderer {
     this.hook.show(art, ax, ay, at.x, at.y, v)
   }
 
-  private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number, tier: SemaTier, variant: SemaVariant) {
-    const res = this.buildHeadArt(r, e, v, skin, M, inv, unit, tier, variant)
+  private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, unit: number, tier: SemaTier) {
+    const res = this.buildHeadArt(r, e, v, skin, M, inv, unit, tier)
     this.headAt = res.headAt
     this.lastFaceResult = res.face
     this.head.show(res.art, res.ax, res.ay, res.headAt.x, res.headAt.y, v)
@@ -225,15 +435,12 @@ export class LitRenderer {
     inv: Deform,
     unit: number,
     tier: SemaTier,
-    _variant: SemaVariant,
   ): HeadArtResult {
     const f = r.f
     const halfSpan = Math.max(20, Math.min(68, Math.ceil(185 / unit)))
     const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
-    const art = new Art(W, H)
-    const pts = anchors(f.bodyPath)
-    let cx = 0, cy = 0
-    for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
+    if (this.headShape?.path !== f.bodyPath) this.headShape = measureHead(f.bodyPath)
+    const { points: pts, cx, cy } = this.headShape
     if (pts.length > 0) {
       let minX = Infinity, maxX = -Infinity, bottomY = -Infinity
       for (const p of pts) {
@@ -255,6 +462,13 @@ export class LitRenderer {
       return { x: cx + inv.a * dx + inv.c * dy, y: cy + inv.b * dx + inv.d * dy }
     }
     const toArt = (x: number, y: number) => { const p = apply(M, x - cx, y - cy); return { x: ax + p.x / unit, y: ay + p.y / unit } }
+
+    // Inflate the live outline into a volume so every pixel has a surface direction.
+    const tones = this.headSurface.raster(this.headShape, r, M, inv, unit, halfSpan, tier)
+    const base = this.headSurface.paint(W, H, skin, f.bodyAlpha, tier.outlineWidth > 0, e.dark)
+    const { body, safeBody } = base
+    const hasBackdrop = f.arcs.length > 0 || f.dotsBehind
+    const art = new Art(W, H, hasBackdrop ? undefined : base.art.cells.slice())
 
     const arcs = (side: 'front' | 'back') => {
       for (const a of f.arcs) for (const part of a[side].split('M').slice(1)) {
@@ -290,72 +504,30 @@ export class LitRenderer {
     }
     const dots = () => { for (const d of f.dots) if (d.d) drop(d); else sphere(d.x, d.y, d.r, d.opacity, skin) }
 
-    arcs('back')
-    if (f.dotsBehind) dots()
-
-    // Body: bloub's live outline, inflated into a volume so every pixel has a surface direction.
-    const basis = headBasis(f.pose3d.yaw, f.pose3d.pitch, f.pose3d.roll)
-    const STEPS = 128, radii = new Float32Array(STEPS)
-    let mean = 0, least = Infinity
-    if (pts.length > 2) {
-      const polar = pts.map(p => ({ a: Math.atan2(p.y - cy, p.x - cx), r: Math.hypot(p.x - cx, p.y - cy) })).sort((p, q) => p.a - q.a)
-      const first = polar[0]!, last = polar.at(-1)!, turn = Math.PI * 2
-      const ring = [{ a: last.a - turn, r: last.r }, ...polar, { a: first.a + turn, r: first.r }]
-      for (let i = 0, j = 0; i < STEPS; i++) {
-        const a = -Math.PI + i / STEPS * turn
-        while (j < ring.length - 2 && ring[j + 1]!.a < a) j++
-        const p = ring[j]!, q = ring[j + 1]!
-        const value = p.r + (q.r - p.r) * clamp((a - p.a) / (q.a - p.a || 1))
-        radii[i] = value
-        mean += value / STEPS
-        least = Math.min(least, value)
+    if (hasBackdrop) {
+      arcs('back')
+      if (f.dotsBehind) dots()
+      for (let i = 0; i < base.art.cells.length; i++) {
+        const color = base.art.cells[i]
+        if (color) art.cells[i] = color
       }
     }
-    const radius = (x: number, y: number) => {
-      const t = (Math.atan2(y, x) / (Math.PI * 2) + .5) * STEPS, i = Math.floor(t)
-      const a = radii[i % STEPS]!, b = radii[(i + 1) % STEPS]!
-      return a + (b - a) * (t - i)
-    }
-    const rho = (x: number, y: number) => (x * x + y * y) / (radius(x, y) ** 2 || 1)
-    const depth = Math.min(mean, least * 1.25)
-    const tones = new Int16Array(W * H).fill(-1), cheeks = new Uint8Array(W * H)
     const hasFace = f.eyes.some(eye => eye.alpha > .4)
-    if (f.bodyAlpha > .02 && mean > 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const p = local(x, y), X = p.x - cx, Y = p.y - cy, q = rho(X, Y)
-      if (q >= 1 || (f.notch && Math.hypot(p.x - f.notch.x, p.y - f.notch.y) < f.notch.r)) continue
-      const z = Math.sqrt(1 - q), h = 1.5
-      const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h), slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
-      const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
-      const i = y * W + x
-      tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40, false)
-      if (!hasFace) continue
-      // Cheeks live on the head's sphere, so they turn, foreshorten and stretch with it.
-      const R = radius(X, Y), d: V3 = [X / R, Y / R, z]
-      if (dot(d, basis.f) <= 0) continue
-      const a = dot(d, basis.right), b = dot(d, basis.down)
-      for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < this.face.blush.x - .04 && this.face.blush.x > .4) cheeks[i] = 1
-    }
-    cleanup(tones, W, H, tier.cleanupNeighbors)
-    rimBand(tones, W, H)
-    const body = new Uint8Array(W * H)
-    tones.forEach((t, i) => {
-      if (t < 0 || !dissolve(i % W, Math.floor(i / W), f.bodyAlpha)) return
-      body[i] = 1
-      art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
-    })
-    // Keep the crisp 1-art-pixel selective-color outline in both full and face avatar modes.
-    if (tier.outlineWidth > 0) {
-      this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
+    const blush = this.face.blush.x
+    const basis = hasFace && blush > .4 ? headBasis(f.pose3d.yaw, f.pose3d.pitch, f.pose3d.roll) : null
+    if (basis) for (let i = 0; i < tones.length; i++) {
+      const t = tones[i]!
+      if (body[i] && t <= 5 && this.headSurface.isCheek(i, basis, blush)) art.cells[i] = skin.blush[t]!
     }
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
-    const safeBody = buildSafeBodyMask(body, W, H)
 
     let faceResult: FacePlacementResult | null = null
     if (hasFace) {
       // Determine per-eye blink state (supports full blink, half-blink, and single-eye wink).
-      const activeEyes = f.eyes.filter(eye => eye.alpha >= 0.4)
-      const eyeH0 = activeEyes[0] ? eyeSize(numbers(activeEyes[0].d)).hh : 20
-      const eyeH1 = activeEyes[1] ? eyeSize(numbers(activeEyes[1].d)).hh : eyeH0
+      const firstEye = f.eyes.findIndex(eye => eye.alpha >= .4)
+      const secondEye = f.eyes.findIndex((eye, i) => i > firstEye && eye.alpha >= .4)
+      const eyeH0 = this.eyes[firstEye]?.height ?? 20
+      const eyeH1 = this.eyes[secondEye]?.height ?? eyeH0
       const lid = clamp(Math.max(e.lid, this.face.lids.x), 0, 1)
       const resolveBlink = (hh: number): 'open' | 'half' | 'closed' => {
         if (lid >= 0.65 || hh < 5.2) return 'closed'
@@ -392,6 +564,7 @@ export class LitRenderer {
       faceResult = placeAndStampFace({
         art,
         body,
+        safeBody,
         W,
         H,
         tier,

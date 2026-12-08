@@ -741,13 +741,13 @@ function rowsFitMask(
   return true
 }
 
-function layoutFitsMask(layout: ResolvedStampLayout, mask: Uint8Array, W: number, H: number): boolean {
+function layoutFitsMask(layout: ResolvedStampLayout, mask: Uint8Array, W: number, H: number, dx = 0, dy = 0): boolean {
   return (
-    rowsFitMask(layout.leftEye, layout.leftEyeX, layout.leftEyeY, mask, W, H) &&
-    rowsFitMask(layout.rightEye, layout.rightEyeX, layout.rightEyeY, mask, W, H) &&
-    rowsFitMask(layout.leftBrow, layout.leftBrowX, layout.leftBrowY, mask, W, H) &&
-    rowsFitMask(layout.rightBrow, layout.rightBrowX, layout.rightBrowY, mask, W, H) &&
-    rowsFitMask(layout.mouth, layout.mouthX, layout.mouthY, mask, W, H)
+    rowsFitMask(layout.leftEye, layout.leftEyeX + dx, layout.leftEyeY + dy, mask, W, H) &&
+    rowsFitMask(layout.rightEye, layout.rightEyeX + dx, layout.rightEyeY + dy, mask, W, H) &&
+    rowsFitMask(layout.leftBrow, layout.leftBrowX + dx, layout.leftBrowY + dy, mask, W, H) &&
+    rowsFitMask(layout.rightBrow, layout.rightBrowX + dx, layout.rightBrowY + dy, mask, W, H) &&
+    rowsFitMask(layout.mouth, layout.mouthX + dx, layout.mouthY + dy, mask, W, H)
   )
 }
 
@@ -771,26 +771,35 @@ function findClosestFittingPosition(
   }
   // Search outward from desired position, preferring candidates closest to desiredX/Y
   // while staying inside the safe interior.
-  let best: { fx: number; fy: number; layout: ResolvedStampLayout; dist2: number } | null = null
+  let bestDist = Infinity
+  let bestX = desiredX
+  let bestY = desiredY
   const maxR = 6
   for (let dy = -maxR; dy <= maxR; dy++) {
     for (let dx = -maxR; dx <= maxR; dx++) {
       const fx = anchorX + dx
       const fy = anchorY + dy
-      const dist2 = (fx - desiredX) ** 2 + (fy - desiredY) ** 2
-      if (best && dist2 >= best.dist2) continue
-      const candidate = buildLayout(stamp, fx, fy, leftEyeRows, rightEyeRows, mouthRows, showBrows)
-      if (layoutFitsMask(candidate, mask, W, H)) {
-        best = { fx, fy, layout: candidate, dist2 }
+      const offsetX = fx - desiredX
+      const offsetY = fy - desiredY
+      const dist2 = offsetX ** 2 + offsetY ** 2
+      if (dist2 >= bestDist) continue
+      // Each candidate translates the same whole-pixel layout.
+      if (layoutFitsMask(direct, mask, W, H, offsetX, offsetY)) {
+        bestDist = dist2
+        bestX = fx
+        bestY = fy
       }
     }
   }
-  return best ? { fx: best.fx, fy: best.fy, layout: best.layout } : null
+  if (bestDist === Infinity) return null
+  const layout = buildLayout(stamp, bestX, bestY, leftEyeRows, rightEyeRows, mouthRows, showBrows)
+  return { fx: bestX, fy: bestY, layout }
 }
 
 export interface StampFaceOptions {
   art: Art
   body: Uint8Array
+  safeBody?: Uint8Array
   W: number
   H: number
   tier: SemaTier
@@ -812,7 +821,7 @@ export interface StampFaceOptions {
  */
 export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
   const { art, body, W, H, tier, mood, skin, lookX, lookY, leftBlink, rightBlink, talking, stretch, pokeY } = opts
-  const safeBody = buildSafeBodyMask(body, W, H)
+  const safeBody = opts.safeBody ?? buildSafeBodyMask(body, W, H)
 
   // Compute centroid and span of the deformed head body.
   let sumX = 0

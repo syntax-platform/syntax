@@ -2,7 +2,7 @@ export type V3 = [number, number, number]
 export const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const smooth = (a: number, b: number, n: number) => { const t = clamp((n - a) / (b - a)); return t * t * (3 - 2 * t) }
-export const norm = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
+export const norm = (v: V3): V3 => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
 export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const RAD = Math.PI / 180
 

@@ -1,18 +1,16 @@
 /* ==========================================================================
-   Syntax Library Styles (Slice 3, Layout A + Layout B progress plate)
+   Syntax Library Styles (UA5: shared ui/menu, ui/card, ui/state, ui/countMark)
    Uses Slice 1 tokens strictly. Covers carry the page's colour.
    ========================================================================== */
 
 :root {
-  --sx-lib-glass-veil: rgba(255, 255, 255, 0.56);
-  --sx-lib-glass-hover: rgba(255, 255, 255, 0.78);
-  --sx-lib-glass-fallback: rgba(255, 255, 255, 0.92);
+  --sx-lib-arrow-bg: rgba(255, 255, 255, 0.94);
+  --sx-lib-arrow-hover: #ffffff;
 }
 
 :root[data-theme='dark'] {
-  --sx-lib-glass-veil: rgba(17, 18, 21, 0.56);
-  --sx-lib-glass-hover: rgba(26, 28, 33, 0.78);
-  --sx-lib-glass-fallback: rgba(26, 28, 33, 0.92);
+  --sx-lib-arrow-bg: rgba(26, 28, 33, 0.94);
+  --sx-lib-arrow-hover: #24272e;
 }
 
 .sx-sr-only {
@@ -34,7 +32,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Header Row 1: Title + Count + Add a course (quiet 1px outline, no fill)
+   Header Row 1: Title + Count + Add a course (quiet 1px outline, 14px corners)
    -------------------------------------------------------------------------- */
 .sx-lib-title-row {
   display: flex;
@@ -62,7 +60,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sx-space-2);
-  height: 40px;
+  height: 44px;
   padding: 0 var(--sx-space-4);
   border-radius: var(--sx-radius-md);
   border: 1px solid var(--sx-border);
@@ -100,9 +98,7 @@
   display: none;
 }
 
-/* Outlined capsule strip + sliding pill + frosted glass arrows */
-/* The look comes from components/capsule; the Library adds the inner scroller
-   and the glass arrows, so the shell itself does not pad or scroll. */
+/* Outlined capsule strip + sliding pill + 44px edge scroll buttons (C31, C44) */
 .sx-capsule.sx-lib-strip-shell {
   min-width: 0;
   padding: 0;
@@ -128,12 +124,13 @@
   transition:
     color 150ms var(--sx-ease-out),
     opacity 150ms var(--sx-ease-out),
-    filter 150ms var(--sx-ease-out),
     transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
+/* C31: keep every strip label at >= 4.5:1 AA contrast (ink-subtle is 5.70:1 light, 6.03:1 dark) */
 .sx-lib-strip-btn.is-dimmed {
-  opacity: 0.62;
+  color: var(--sx-ink-subtle);
+  opacity: 1;
 }
 
 .sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-arrow,
@@ -141,18 +138,17 @@
   transition: none !important;
 }
 
-/* Frosted glass floating arrows: blurred translucent disc with 1px hairline, no shadow */
+/* C44: 44x44px scroll-cue hit target wrapping a distinct 32px disc, no backdrop-filter */
 .sx-lib-strip-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-lib-glass-veil);
-  backdrop-filter: blur(8px) saturate(1.4);
-  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  background: transparent;
   color: var(--sx-ink);
   display: grid;
   place-items: center;
@@ -160,32 +156,30 @@
   z-index: 3;
   opacity: 0;
   pointer-events: none;
-  box-shadow: none;
   transition:
     opacity 150ms var(--sx-ease-out),
-    background-color 150ms var(--sx-ease-out),
     transform var(--sx-dur-press) var(--sx-ease-out);
   -webkit-tap-highlight-color: transparent;
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .sx-lib-strip-arrow {
-    background-color: var(--sx-lib-glass-fallback);
-  }
-}
-
-.sx-lib-strip-arrow::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
+.sx-lib-strip-arrow-disc {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border-strong);
+  background-color: var(--sx-lib-arrow-bg);
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+  transition: background-color 150ms var(--sx-ease-out);
 }
 
 .sx-lib-strip-arrow.is-prev {
-  left: 4px;
+  left: 0;
 }
 
 .sx-lib-strip-arrow.is-next {
-  right: 4px;
+  right: 0;
 }
 
 .sx-lib-strip-shell.has-left .sx-lib-strip-arrow.is-prev,
@@ -198,7 +192,16 @@
   transform: translateY(-50%) scale(0.92);
 }
 
-/* Combined Subject and Order Menu */
+.sx-lib-strip-arrow:focus-visible {
+  outline: none;
+}
+
+.sx-lib-strip-arrow:focus-visible .sx-lib-strip-arrow-disc {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* Combined Subject and Order Menu trigger (popup shell owned by src/site/ui/menu) */
 .sx-lib-menu-wrap {
   position: relative;
   flex-shrink: 0;
@@ -235,75 +238,6 @@
   transform: rotate(180deg);
 }
 
-.sx-lib-dropdown {
-  position: absolute;
-  top: calc(100% + var(--sx-space-1));
-  right: 0;
-  min-width: 224px;
-  padding: 6px;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  box-shadow: none;
-  z-index: var(--sx-z-popover);
-  transform-origin: top right;
-  animation: sx-lib-pop 160ms var(--sx-ease-out) both;
-}
-
-@keyframes sx-lib-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(-4px);
-  }
-}
-
-.sx-lib-menu-group {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  font-weight: 400;
-  color: var(--sx-ink-subtle);
-  padding: 6px 10px 4px;
-}
-
-.sx-lib-menu-sep {
-  height: 1px;
-  background-color: var(--sx-border);
-  margin: 4px 4px;
-}
-
-.sx-lib-menu-item {
-  display: grid;
-  grid-template-columns: 18px 1fr;
-  align-items: center;
-  gap: var(--sx-space-2);
-  width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--sx-radius-sm);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  text-align: left;
-  font-size: var(--sx-text-body);
-  font-weight: 400;
-  cursor: pointer;
-  transition:
-    background-color var(--sx-dur-press) var(--sx-ease-out),
-    color var(--sx-dur-press) var(--sx-ease-out);
-}
-
-.sx-lib-menu-check {
-  visibility: hidden;
-}
-
-.sx-lib-menu-item[aria-checked='true'] {
-  color: var(--sx-ink);
-}
-
-.sx-lib-menu-item[aria-checked='true'] .sx-lib-menu-check {
-  visibility: visible;
-}
-
 /* Before-grid extension slot */
 .sx-lib-before-grid-slot {
   display: flex;
@@ -313,6 +247,7 @@
 
 /* --------------------------------------------------------------------------
    Even Collection Grid (identical card size from 1 to 400 courses)
+   CourseCard look is owned by src/site/ui/card/card.css.
    -------------------------------------------------------------------------- */
 .sx-lib-grid {
   list-style: none;
@@ -321,6 +256,20 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sx-space-6) var(--sx-space-4);
+}
+
+/* C65: stationary cards on sort/filter with one short compositor opacity transition */
+.sx-lib-grid.is-updating {
+  animation: sx-lib-grid-settle var(--sx-dur-fast) var(--sx-ease-out) both;
+}
+
+@keyframes sx-lib-grid-settle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (min-width: 920px) {
@@ -339,39 +288,8 @@
   min-width: 0;
 }
 
-.sx-lib-card {
-  display: block;
-  min-width: 0;
-  text-decoration: none;
-  color: inherit;
-  border-radius: var(--sx-radius-md);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sx-lib-card.is-unavailable {
-  cursor: not-allowed;
-}
-
-.sx-lib-card:focus-visible {
-  outline: none;
-}
-
-.sx-lib-card:focus-visible .sx-lib-cover {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
-}
-
-.sx-lib-card:not(.is-unavailable):active .sx-lib-cover {
-  transform: scale(0.97);
-}
-
-.sx-lib-card-cap {
-  margin-top: var(--sx-space-2);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
+/* Keep row height even across 1-line and 2-line titles */
+.sx-lib-card .sx-card-caption {
   min-height: calc(
     var(--sx-text-body) * var(--sx-leading-snug) * 2 +
     var(--sx-space-1) +
@@ -379,37 +297,16 @@
   );
 }
 
-.sx-library-card-title {
-  width: 100%;
-  text-align: left;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
-  font-weight: 600;
-  color: var(--sx-ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.sx-library-card-note {
-  width: 100%;
-  text-align: left;
-  margin-top: var(--sx-space-1);
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-subtle);
+.sx-lib-card .sx-card-meta {
+  font-variant-numeric: tabular-nums;
   min-height: calc(var(--sx-text-meta) * var(--sx-leading-snug));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Search hand-over link after the last cover */
 .sx-lib-search-more {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   margin-top: var(--sx-space-4);
   margin-left: -8px;
   padding: 0 var(--sx-space-2);
@@ -423,129 +320,59 @@
 }
 
 /* --------------------------------------------------------------------------
-   Message States (centred across column and remaining first-screen height)
+   Loading Skeleton (C53: matches ready control band and card caption geometry)
    -------------------------------------------------------------------------- */
-.sx-lib-state {
-  min-height: clamp(320px, 52vh, 520px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: var(--sx-space-8) var(--sx-space-4);
-}
-
-.sx-lib-state-art {
-  width: 144px;
-  height: 100px;
-  color: var(--sx-ink-subtle);
-  margin-bottom: var(--sx-space-4);
-  flex-shrink: 0;
-}
-
-.sx-lib-state-accent {
-  stroke: var(--sx-accent);
-}
-
-.sx-lib-state-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  line-height: var(--sx-leading-snug);
-  font-weight: 400;
-  color: var(--sx-ink);
-  max-width: 28ch;
-}
-
-.sx-lib-state-sub {
-  margin: var(--sx-space-2) 0 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-  max-width: 40ch;
-}
-
-.sx-lib-state-actions {
-  margin-top: var(--sx-space-6);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sx-space-3);
-}
-
-.sx-lib-state-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0 var(--sx-space-6);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border-strong);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.sx-lib-state-quiet {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0 var(--sx-space-3);
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-/* Still Loading Skeleton (no spinner, no jumping) */
 .sx-lib-skel-strip {
   width: 340px;
   max-width: 100%;
-  height: 42px;
   border-radius: var(--sx-radius-pill);
   border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
 }
 
 .sx-lib-skel-order {
-  width: 148px;
-  height: 20px;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
+  width: 164px;
+  border-radius: var(--sx-radius-md);
   margin-left: auto;
 }
 
 .sx-lib-skel-card {
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-2);
 }
 
 .sx-lib-skel-cover {
   aspect-ratio: 4 / 3;
   border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
 }
 
-.sx-lib-skel-line {
-  width: 72%;
-  height: 16px;
+.sx-lib-skel-cap {
+  margin-top: var(--sx-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-1);
+  min-height: calc(
+    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
+    var(--sx-space-1) +
+    var(--sx-text-meta) * var(--sx-leading-snug)
+  );
+}
+
+.sx-lib-skel-title {
+  width: 78%;
   border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
+}
+
+.sx-lib-skel-meta {
+  width: 48%;
+  border-radius: var(--sx-radius-sm);
 }
 
 /* --------------------------------------------------------------------------
    Hover states (mouse only)
    -------------------------------------------------------------------------- */
 @media (hover: hover) and (pointer: fine) {
-  .sx-lib-strip-arrow:hover {
-    background-color: var(--sx-lib-glass-hover);
+  .sx-lib-strip-arrow:hover .sx-lib-strip-arrow-disc {
+    background-color: var(--sx-lib-arrow-hover);
   }
 
   .sx-lib-menu-trigger:hover {
@@ -553,24 +380,7 @@
     color: var(--sx-ink);
   }
 
-  .sx-lib-menu-item:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-
-  .sx-lib-card:not(.is-unavailable):not(:focus-visible):hover .sx-lib-cover {
-    outline-color: var(--sx-border-strong);
-  }
-
-  .sx-lib-card:not(.is-unavailable):hover .sx-library-card-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1.5px;
-  }
-
-  .sx-lib-search-more:hover,
-  .sx-lib-state-btn:hover,
-  .sx-lib-state-quiet:hover {
+  .sx-lib-search-more:hover {
     background-color: var(--sx-tint-1);
     color: var(--sx-ink);
   }
@@ -611,18 +421,13 @@
   }
 
   .sx-lib-strip-scroll {
-    scroll-padding-inline: 36px;
+    scroll-padding-inline: 44px;
   }
 
   .sx-lib-strip-btn {
     min-width: 44px;
     padding: 0 11px;
     font-size: 14px;
-  }
-
-  .sx-lib-strip-arrow {
-    width: 34px;
-    height: 34px;
   }
 
   .sx-lib-count-phone {
@@ -632,10 +437,6 @@
   .sx-lib-menu-trigger {
     height: 44px;
     padding: 0 var(--sx-space-2);
-  }
-
-  .sx-lib-menu-item {
-    height: 48px;
   }
 
   .sx-lib-grid {
@@ -650,13 +451,11 @@
     height: 22px;
   }
 
-  .sx-lib-state {
-    min-height: 44vh;
-    padding: var(--sx-space-6) var(--sx-space-2);
-  }
-
   .sx-lib-skel-strip {
     width: 100%;
+  }
+
+  .sx-lib-skel-order {
     height: 44px;
   }
 }
@@ -675,24 +474,17 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-lib-strip-btn,
   .sx-lib-strip-arrow,
-  .sx-lib-menu-chev,
-  .sx-lib-menu-item,
-  .sx-lib-cover {
+  .sx-lib-strip-arrow-disc,
+  .sx-lib-menu-chev {
     transition: none !important;
   }
 
-  .sx-lib-dropdown {
+  .sx-lib-grid.is-updating {
     animation: none !important;
   }
 
-  .sx-lib-card:not(.is-unavailable):active .sx-lib-cover,
   .sx-lib-strip-btn:active,
   .sx-lib-strip-arrow:active {
     transform: none;
-  }
-
-  .sx-lib-cover.is-just-added {
-    animation: none;
-    outline-color: var(--sx-ink);
   }
 }
