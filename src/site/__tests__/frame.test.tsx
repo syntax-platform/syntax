@@ -150,7 +150,7 @@ describe('Slot isolation primitive', () => {
     )
 
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     // Frame and Home still render normally
     expect(screen.getByTestId('page-home')).toBeTruthy()
@@ -181,7 +181,7 @@ describe('Slot isolation primitive', () => {
 describe('SiteApp navigation, pill movement, search shortcut, and lesson frame hiding', () => {
   it('moves the active pill to the pressed tab and updates settings origin cleanly', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const nav = deskBar.querySelector('nav.sx-capsule')!
@@ -204,7 +204,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
 
   it('focuses the search field on Ctrl+K', () => {
     const { hook } = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={hook} />)
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement

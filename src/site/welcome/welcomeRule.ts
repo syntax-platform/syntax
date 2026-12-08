@@ -5,19 +5,21 @@ export type RootScreen = 'welcome' | 'home'
 export interface RootScreenInput {
   courseCount: number
   hasEverHadCourse: boolean
+  onboardingDone?: boolean
 }
 
 /**
- * Decides whether `/` renders Welcome or Home.
- * Per SITE.md section 2: Welcome stands in Home's place at `/` until the person
- * has a course on this device. Once a course exists (started or not), Home shows
- * and stays even if every course is later removed.
+ * Decides whether `/` renders Welcome (onboarding) or Home.
+ * Welcome stands in Home's place at `/` until the person has a course on this
+ * device or has finished or skipped onboarding. Once a course exists (started
+ * or not) or onboarding is done, Home shows and stays.
  */
 export function decideRootScreen({
   courseCount,
   hasEverHadCourse,
+  onboardingDone = false,
 }: RootScreenInput): RootScreen {
-  if (courseCount > 0 || hasEverHadCourse) {
+  if (courseCount > 0 || hasEverHadCourse || onboardingDone) {
     return 'home'
   }
   return 'welcome'

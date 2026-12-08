@@ -102,9 +102,11 @@ describe('Real build without samples shows each screen empty state', () => {
   })
 
   it('shows designed empty states on Home, Library, Add, and Extensions without samples', () => {
-    // Home
+    // First visit to / without samples shows onboarding; skipping leads to Home empty state
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
+    expect(screen.getByTestId('page-welcome')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-state-empty-library')).toBeTruthy()
     expect(screen.getByText('No courses yet')).toBeTruthy()

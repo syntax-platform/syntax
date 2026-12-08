@@ -36,6 +36,7 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import type { SiteNoticeData } from './search/SearchNotice'
+import { isOnboardingDone, type OnboardingState } from './onboarding/onboardingModel'
 import {
   DEFAULT_COLOR_MODE,
   DEFAULT_SITE_PREFS,
@@ -155,6 +156,8 @@ function SiteAppInner({
   )
 
   const [prefs, setPrefs] = useState<SitePrefs>(loadSitePrefs)
+  const prefsRef = useRef<SitePrefs>(prefs)
+  prefsRef.current = prefs
 
   useEffect(() => preloadWhenIdle(SPLIT_PAGES), [])
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
@@ -645,6 +648,15 @@ function SiteAppInner({
     markCloudSyncDirty()
   }, [])
 
+  const updateOnboarding = useCallback((next: OnboardingState): boolean => {
+    const merged: SitePrefs = { ...prefsRef.current, onboarding: next }
+    prefsRef.current = merged
+    setPrefs(merged)
+    const saved = saveSitePrefs(merged)
+    markCloudSyncDirty()
+    return saved
+  }, [])
+
   const siteMenu = useMemo(
     () => ({
       colorMode,
@@ -663,7 +675,7 @@ function SiteAppInner({
   const resetAllSettings = useCallback(() => {
     setColorMode(DEFAULT_COLOR_MODE)
     updateSound(DEFAULT_SOUND_ON)
-    setPrefs({ ...DEFAULT_SITE_PREFS })
+    setPrefs(prev => ({ ...DEFAULT_SITE_PREFS, onboarding: prev.onboarding }))
     markCloudSyncDirty()
   }, [setColorMode, updateSound])
 
@@ -674,9 +686,9 @@ function SiteAppInner({
   const rootScreen = decideRootScreen({
     courseCount: installedCourses.length,
     hasEverHadCourse,
+    onboardingDone: isOnboardingDone(prefs.onboarding),
   })
-  const showWelcomeAtRoot =
-    !resolvedHomeFixture && rootScreen === 'welcome' && allKnownCourses.length > 0
+  const showWelcomeAtRoot = !resolvedHomeFixture && rootScreen === 'welcome'
   const seenAgainFromSettings = useMemo(() => {
     const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
     return new URLSearchParams(clean).get('from') === 'settings'
@@ -910,6 +922,8 @@ function SiteAppInner({
                   onNavigate={navigate}
                   onOpenSignIn={handleOpenSignIn}
                   isSignedIn={Boolean(account)}
+                  onboarding={prefs.onboarding}
+                  onUpdateOnboarding={updateOnboarding}
                   isOfflineOverride={isOfflineOverride}
                   samplesOverride={samplesOverride}
                   showSema={prefs.showSema}
@@ -921,6 +935,8 @@ function SiteAppInner({
                   onNavigate={navigate}
                   onOpenSignIn={handleOpenSignIn}
                   isSignedIn={Boolean(account)}
+                  onboarding={prefs.onboarding}
+                  onUpdateOnboarding={updateOnboarding}
                   isOfflineOverride={isOfflineOverride}
                   seenAgainFromSettings={seenAgainFromSettings}
                   samplesOverride={samplesOverride}

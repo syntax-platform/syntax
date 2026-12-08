@@ -462,8 +462,8 @@ export function SettingsPage({
 
           <div className="sx-set-row">
             <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Welcome page</div>
-              <p className="sx-set-row-help">See the first-visit screen again</p>
+              <div className="sx-set-row-label">Welcome</div>
+              <p className="sx-set-row-help">Walk through the first-visit guide with Sema again</p>
             </div>
             <div className="sx-set-row-control">
               <a
@@ -476,7 +476,7 @@ export function SettingsPage({
                   onNavigate('/welcome?from=settings')
                 }}
               >
-                See the welcome page again
+                Show the welcome again
               </a>
             </div>
           </div>
