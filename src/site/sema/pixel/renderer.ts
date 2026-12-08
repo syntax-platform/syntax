@@ -55,8 +55,17 @@ export interface View { ox: number; oy: number; scale: number; px: number; dpr: 
 type Pt = { x: number; y: number }
 const headSpan = (unit: number) => Math.max(20, Math.min(68, Math.ceil(185 / unit)))
 
+export interface LayerPlacement {
+  tx: number
+  ty: number
+  cleared: boolean
+}
+
 class Layer {
   ctx: CanvasRenderingContext2D | null
+  lastTx = 0
+  lastTy = 0
+  cleared = true
   private image?: ImageData
   private previous?: Art
   constructor(readonly canvas: HTMLCanvasElement) { this.ctx = canvas.getContext('2d') }
@@ -73,17 +82,27 @@ class Layer {
     }
     art.put(this.ctx, this.image, this.previous)
     this.previous = art
+    this.cleared = false
+    this.lastTx = x - ax * v.px
+    this.lastTy = y - ay * v.px
     this.canvas.style.width = art.w * v.px + 'px'
     this.canvas.style.height = art.h * v.px + 'px'
     const snap = (n: number, origin: number) => Math.round((n + origin) * v.dpr) / v.dpr - origin
-    this.canvas.style.transform = `translate(${snap(x - ax * v.px, v.left)}px, ${snap(y - ay * v.px, v.top)}px)`
+    this.canvas.style.transform = `translate(${snap(this.lastTx, v.left)}px, ${snap(this.lastTy, v.top)}px)`
   }
   clear() {
+    this.cleared = true
     if (!this.ctx || !this.previous) return
     this.previous = undefined
     if (this.canvas.width > 0 && this.canvas.height > 0) {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
     }
+  }
+  invalidate() {
+    this.previous = undefined
+  }
+  placement(): LayerPlacement {
+    return { tx: this.lastTx, ty: this.lastTy, cleared: this.cleared }
   }
 }
 
@@ -279,6 +298,20 @@ export class LitRenderer {
     this.ground = new Layer(ground)
     this.hook = new Layer(hook)
     this.head = new Layer(head)
+  }
+
+  getLayerPlacement(): { ground: LayerPlacement; hook: LayerPlacement; head: LayerPlacement } {
+    return {
+      ground: this.ground.placement(),
+      hook: this.hook.placement(),
+      head: this.head.placement(),
+    }
+  }
+
+  invalidateLayers() {
+    this.ground.invalidate()
+    this.hook.invalidate()
+    this.head.invalidate()
   }
 
   draw(r: RigFrame, e: Extras, v: View) {
