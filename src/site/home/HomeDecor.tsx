@@ -19,10 +19,12 @@ export function LessonSteps({
   total,
   done,
   hue,
+  animate = false,
 }: {
   total: number
   done: number
   hue: CourseCoverHue
+  animate?: boolean
 }) {
   if (total <= 0) return null
   const finished = Math.max(0, Math.min(done, total))
@@ -56,7 +58,7 @@ export function LessonSteps({
           key={i}
           className={
             i < finished
-              ? 'sx-lesson-step is-done'
+              ? `sx-lesson-step is-done${animate ? ' is-animating' : ''}`
               : i === finished
                 ? 'sx-lesson-step is-next'
                 : 'sx-lesson-step'
