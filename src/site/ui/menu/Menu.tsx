@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { Check } from 'lucide-react'
 import { Part } from '../../slots/Part'
+import { useOverlayPresence } from '../overlayPresence'
 import './menu.css'
 
 const MENU_ITEM_SELECTOR =
@@ -43,7 +44,8 @@ export function MenuPanel({
   className,
   children,
 }: MenuPanelProps) {
-  const panelRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const presence = useOverlayPresence<HTMLDivElement>(open)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   const [maxHeightPx, setMaxHeightPx] = useState<number | null>(null)
@@ -128,7 +130,7 @@ export function MenuPanel({
     }
   }
 
-  if (!open) return null
+  if (!presence.present) return null
 
   const classes = [
     'sx-menu-panel',
@@ -143,15 +145,20 @@ export function MenuPanel({
   return (
     <Part id="ui.menu@1" model={{ open, align }}>
       <div
-        ref={panelRef}
+        ref={node => {
+          panelRef.current = node
+          presence.setNode(node)
+        }}
         id={id}
         role="menu"
         aria-label={ariaLabel}
         className={classes}
         style={style}
+        data-state={presence.state}
         data-sx-portal="true"
         data-testid={testId}
         onKeyDown={handleKeyDown}
+        onAnimationEnd={presence.onAnimationEnd}
       >
         {children}
       </div>

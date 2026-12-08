@@ -23,7 +23,14 @@
   flex-direction: column;
   gap: 2px;
   outline: none;
-  animation: sx-menu-in var(--sx-dur-fast) var(--sx-ease-out) both;
+  --sx-overlay-y: -4px;
+  --sx-overlay-scale: 1;
+  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
+}
+
+.sx-menu-panel[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
 }
 
 .sx-menu-panel.is-align-start {
@@ -32,13 +39,6 @@
 
 .sx-menu-panel.is-align-end {
   right: 0;
-}
-
-@keyframes sx-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 
 .sx-menu-group-label {

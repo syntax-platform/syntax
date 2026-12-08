@@ -13,6 +13,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.sx-sheet-overlay:not([data-vaul-overlay])[data-state='open'] {
+  animation: sx-backdrop-in var(--sx-dur-fast) var(--sx-ease-out) both;
+}
+
+.sx-sheet-overlay:not([data-vaul-overlay])[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-backdrop-out var(--sx-dur-exit) var(--sx-ease-in) both;
+}
+
 /* Phone bottom sheet (vaul) */
 .sx-sheet-content {
   position: fixed;
@@ -36,14 +45,14 @@
 }
 
 .sx-sheet-content[data-vaul-drawer] {
-  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
-  animation-duration: 0.38s;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform var(--sx-dur-sheet) var(--sx-ease-sheet);
+  animation-duration: var(--sx-dur-sheet);
+  animation-timing-function: var(--sx-ease-sheet);
 }
 
 .sx-sheet-overlay[data-vaul-overlay] {
-  animation-duration: 0.32s;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-duration: var(--sx-dur-slow);
+  animation-timing-function: var(--sx-ease-sheet);
 }
 
 .sx-sheet-handle-row {
@@ -99,14 +108,14 @@
   flex-direction: column;
   gap: var(--sx-space-4);
   outline: none;
-  animation: sx-sheet-dialog-in var(--sx-dur-fast) var(--sx-ease-out) both;
+  --sx-overlay-y: 6px;
+  --sx-overlay-scale: 0.985;
+  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
 }
 
-@keyframes sx-sheet-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
+.sx-sheet-dialog[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
 }
 
 .sx-sheet-head {
@@ -167,7 +176,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-sheet-content[data-vaul-drawer],
-  .sx-sheet-overlay[data-vaul-overlay],
+  .sx-sheet-overlay,
   .sx-sheet-dialog {
     transition: none !important;
     animation: none !important;
