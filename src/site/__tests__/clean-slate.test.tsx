@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   areSamplesEnabled,
@@ -182,7 +182,8 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     fireEvent.click(firstCard)
 
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    expect(screen.getByTestId('remake-sema')).toBeTruthy()
+    // F2: Sema no longer stands beside the course cover (UI-FINAL SM1, 2026-12-08)
+    expect(screen.queryByTestId('remake-sema')).toBeNull()
     // The course page shows the course, not the remake notice
     expect(screen.queryByText(/lesson player is being remade/)).toBeNull()
     expect(screen.getByTestId('course-progress-line').textContent).toMatch(/lesson/)
@@ -196,10 +197,12 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     expect(screen.getByText(/lesson player is being remade/)).toBeTruthy()
     expect(screen.getByTestId('remake-back-course')).toBeTruthy()
 
-    // Returning to the course and then Back to Library returns to Library cleanly
+    // Close returns to the course; the frame's Library tab returns to Library cleanly
+    // (the page itself no longer repeats "Back to Library", F2)
     fireEvent.click(screen.getByTestId('remake-back-course'))
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('remake-back-library'))
+    expect(screen.queryByTestId('remake-back-library')).toBeNull()
+    fireEvent.click(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' }))
     expect(screen.getByTestId('page-library')).toBeTruthy()
   })
 })

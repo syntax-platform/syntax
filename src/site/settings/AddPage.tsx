@@ -1,29 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, FileUp, Link2, Wrench } from 'lucide-react'
+import { FileUp, Link2 } from 'lucide-react'
 import {
   installSiteExtension,
   useSiteCourses,
   type ParsedExtensionDraft,
 } from '../courses'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
-import { CourseCover } from '../components/CourseCover'
 import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
 import { logInfo, logWarn } from '../log'
 import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
+import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import {
   buildAddCatalogEntries,
   filterAddCatalogEntries,
+  formatAddCount,
   getSampleAvailableTools,
   readAddPreviewMode,
   type AddCatalogEntry,
 } from './addData'
 import { AddImportPanel, type AddImportMode } from './AddImportPanel'
+import { AddToolSheet } from './AddToolSheet'
 import { SettingsStateBlock } from './SettingsStates'
-import { formatCountWithUnit } from './settingsModel'
 import './settings.css'
 
 export interface AddPageProps {
@@ -33,9 +34,14 @@ export interface AddPageProps {
   isOffline: boolean
   onRetryCatalog: () => void
   onNavigate: (path: string) => void
-  onNotice?: (message: string) => void
+  onNotice?: (message: string, action?: AddNoticeAction) => void
   entriesOverride?: AddCatalogEntry[]
   samplesOverride?: boolean
+}
+
+export interface AddNoticeAction {
+  label: string
+  onPress: () => void
 }
 
 type AddKindFilter = 'all' | 'course' | 'tool'
@@ -87,6 +93,9 @@ export function AddPage({
   const [sessionAddedIds, setSessionAddedIds] = useState<Set<string>>(() => new Set())
   const [kindFilter, setKindFilter] = useState<AddKindFilter>('all')
   const [importMode, setImportMode] = useState<AddImportMode>(null)
+  // The tool being looked at stays set while its sheet closes, so the sheet never empties mid-slide.
+  const [lookEntry, setLookEntry] = useState<AddCatalogEntry | null>(null)
+  const [lookOpen, setLookOpen] = useState(false)
   const loggedStateRef = useRef<string | null>(null)
 
   const previewMode = useMemo(() => readAddPreviewMode(), [])
@@ -176,19 +185,26 @@ export function AddPage({
         kind: draft.kind,
         source,
       })
-      onNotice?.(`${draft.name} added`)
-
       if (draft.kind === 'course') {
+        const firstLessonId =
+          result.record.lessons?.[0]?.id ?? draft.lessons?.[0]?.id ?? 'lesson-1'
+        const firstLessonPath = `/course/${encodeURIComponent(result.record.id)}/lesson/${encodeURIComponent(firstLessonId)}`
         if (startAfter) {
-          const firstLessonId =
-            result.record.lessons?.[0]?.id ?? draft.lessons?.[0]?.id ?? 'lesson-1'
-          onNavigate(
-            `/course/${encodeURIComponent(result.record.id)}/lesson/${encodeURIComponent(firstLessonId)}`,
-          )
+          onNotice?.(`${draft.name} added`)
+          onNavigate(firstLessonPath)
         } else {
+          // Map section 2: the notice after adding carries one action, "Start".
+          onNotice?.(`${draft.name} added`, {
+            label: 'Start',
+            onPress: () => onNavigate(firstLessonPath),
+          })
           onNavigate(`/library?added=${encodeURIComponent(result.record.id)}`)
         }
       } else {
+        onNotice?.(`${draft.name} added`, {
+          label: 'See it',
+          onPress: () => onNavigate('/settings/extensions'),
+        })
         onNavigate('/settings/extensions')
       }
 
@@ -197,17 +213,20 @@ export function AddPage({
     [onNotice, onNavigate],
   )
 
-  const handleAddEntry = (entry: AddCatalogEntry) => {
-    const isAdded = sessionAddedIds.has(entry.id) || installedNowSet.has(entry.id)
-    if (isAdded) {
-      if (entry.kind === 'course') {
-        onNavigate(`/library?added=${encodeURIComponent(entry.id)}`)
-      } else {
-        onNavigate('/settings/extensions')
-      }
+  const openEntry = (entry: AddCatalogEntry) => {
+    if (entry.kind === 'course') {
+      // Map journey 3: pressing a course on Add opens its Course page, whose lead reads
+      // "Add and start" for a course the person does not have yet.
+      logInfo('add', 'add.course_opened', `Opened ${entry.name} from Add.`, { id: entry.id })
+      onNavigate(`/course/${encodeURIComponent(entry.id)}`)
       return
     }
+    logInfo('add', 'add.tool_looked', `Looked at ${entry.name} before adding.`, { id: entry.id })
+    setLookEntry(entry)
+    setLookOpen(true)
+  }
 
+  const handleAddTool = (entry: AddCatalogEntry) => {
     const result = installSiteExtension({
       id: entry.id,
       kind: entry.kind,
@@ -220,10 +239,13 @@ export function AddPage({
       source: entry.isSample ? 'sample' : 'device',
       isSample: entry.isSample,
     })
-    if (!result.ok) return
-
-    if (entry.kind === 'course') {
-      markHasHadCourse()
+    if (!result.ok) {
+      logWarn('add', 'add.install_failed', `Could not add ${entry.name}.`, {
+        id: entry.id,
+        error: result.error,
+      })
+      onNotice?.(`${entry.name} didn't add. Try again`)
+      return
     }
     setSessionAddedIds(prev => {
       const next = new Set(prev)
@@ -235,27 +257,22 @@ export function AddPage({
       kind: entry.kind,
       source: entry.isSample ? 'sample' : 'device',
     })
-    onNotice?.(`${entry.name} added`)
+    setLookOpen(false)
+    onNotice?.(`${entry.name} added`, {
+      label: 'See it',
+      onPress: () => onNavigate('/settings/extensions'),
+    })
   }
 
   const isLoading = !effectiveOffline && effectiveStatus === 'loading'
   const isFailed = !effectiveOffline && effectiveStatus === 'failed'
   const hideCount = effectiveOffline || isFailed || (!isLoading && allEntries.length === 0)
 
-  const unitSingular = hasTools && !hasCourses ? 'tool' : hasTools ? 'item' : 'course'
-  const unitPlural = hasTools && !hasCourses ? 'tools' : hasTools ? 'items' : 'courses'
-
   const countText = isLoading
     ? 'Loading courses and tools'
     : hideCount
       ? ''
-      : formatCountWithUnit(
-          filteredEntries.length,
-          allEntries.length,
-          isNarrowed,
-          unitSingular,
-          unitPlural,
-        )
+      : formatAddCount(filteredEntries.length, allEntries.length, isNarrowed, hasCourses, hasTools)
 
   const hasAnyInstalled = installedCourses.length > 0
   const trimmedSearch = searchValue.trim()
@@ -331,20 +348,14 @@ export function AddPage({
         />
       ) : isLoading ? (
         <ul
-          className="sx-item-list"
+          className="sx-add-grid"
           aria-label="Loading courses and tools"
           data-testid="add-state-loading"
         >
           {Array.from({ length: 5 }, (_, idx) => (
-            <li key={idx} className="sx-item-row" aria-hidden="true">
-              <div className="sx-item-main">
-                <div className="sx-add-skel-thumb" />
-                <div className="sx-add-skel-lines">
-                  <div className="sx-add-skel-title" />
-                  <div className="sx-add-skel-sub" />
-                </div>
-              </div>
-              <div className="sx-add-skel-btn" />
+            <li key={idx} className="sx-add-grid-item" aria-hidden="true">
+              <div className="sx-add-skel-cover" />
+              <div className="sx-add-skel-title" />
             </li>
           ))}
         </ul>
@@ -413,77 +424,48 @@ export function AddPage({
         />
       ) : (
         <ul
-          className="sx-item-list"
+          className="sx-add-grid"
           role="list"
           aria-label="Courses and tools you can add"
           data-testid="add-catalog-list"
         >
           {filteredEntries.map(entry => {
             const isAdded = sessionAddedIds.has(entry.id) || installedNowSet.has(entry.id)
+            const coverCourse = entry.coverCourse ?? {
+              id: entry.id,
+              name: entry.name,
+              completedLessons: 0,
+              totalLessons: 0,
+              hasOpenedLesson: false,
+              hue: 'neutral' as const,
+              art: 'letter' as const,
+            }
+            const kindWord = entry.kind === 'course' ? 'course' : 'tool'
+            const href =
+              entry.kind === 'course' ? `#/course/${encodeURIComponent(entry.id)}` : undefined
 
             return (
               <li
                 key={entry.id}
-                className="sx-item-row is-single-action"
+                className="sx-add-grid-item"
                 data-testid={`add-row-${entry.id}`}
                 data-added={isAdded ? 'true' : 'false'}
+                data-kind={entry.kind}
               >
-                <div className="sx-item-main">
-                  <div className="sx-item-thumb-add">
-                    {entry.coverCourse ? (
-                      <CourseCover
-                        course={entry.coverCourse}
-                        showBadgeSlot={false}
-                        showProgressLine={false}
-                      />
-                    ) : (
-                      <div className="sx-tool-icon-tile" aria-hidden="true">
-                        <Wrench size={20} strokeWidth={1.8} />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="sx-item-text">
-                    {isAdded && entry.kind === 'course' ? (
-                      <a
-                        href={`#/library?added=${encodeURIComponent(entry.id)}`}
-                        className="sx-item-title-link"
-                        title={entry.name}
-                        onClick={event => {
-                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                          event.preventDefault()
-                          onNavigate(`/library?added=${encodeURIComponent(entry.id)}`)
-                        }}
-                      >
-                        {entry.name}
-                      </a>
-                    ) : (
-                      <span className="sx-item-title" title={entry.name}>
-                        {entry.name}
-                      </span>
-                    )}
-                    <p className="sx-item-meta">{entry.quietLine}</p>
-                  </div>
-                </div>
-
-                <div className="sx-item-actions">
-                  <button
-                    type="button"
-                    className={`sx-item-action-btn sx-pressable${isAdded ? ' is-added' : ''}`}
-                    aria-label={
-                      isAdded
-                        ? entry.kind === 'course'
-                          ? `${entry.name} added, open in Library`
-                          : `${entry.name} added, open in Extensions`
-                        : `Add ${entry.name}`
-                    }
-                    data-testid={`add-action-${entry.id}`}
-                    onClick={() => handleAddEntry(entry)}
-                  >
-                    {isAdded && <Check size={16} strokeWidth={2} aria-hidden="true" />}
-                    <span>{isAdded ? 'Added' : 'Add'}</span>
-                  </button>
-                </div>
+                <CourseCard
+                  course={coverCourse}
+                  href={href}
+                  showProgressLine={false}
+                  meta={isAdded ? 'Added' : '\u00A0'}
+                  ariaLabel={`${entry.name}, ${kindWord}${isAdded ? ', added' : ''}`}
+                  className="sx-add-card"
+                  testId={`add-card-${entry.id}`}
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    openEntry(entry)
+                  }}
+                />
               </li>
             )
           })}
@@ -491,6 +473,20 @@ export function AddPage({
       )}
 
       <Slot id="add.end@1" model={{}} className="sx-add-end-slot" />
+
+      <AddToolSheet
+        open={lookOpen}
+        entry={lookEntry}
+        isAdded={Boolean(
+          lookEntry && (sessionAddedIds.has(lookEntry.id) || installedNowSet.has(lookEntry.id)),
+        )}
+        onClose={() => setLookOpen(false)}
+        onAdd={handleAddTool}
+        onSeeIt={() => {
+          setLookOpen(false)
+          onNavigate('/settings/extensions')
+        }}
+      />
 
       <AddImportPanel
         mode={importMode}
