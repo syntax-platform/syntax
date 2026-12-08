@@ -94,17 +94,31 @@
   color: var(--sx-ink);
 }
 
+/* Each figure reads as a number with its label under it, like the summary
+   tiles above, instead of a small two column table. */
 .sx-activity-stat dl {
-  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 8px 0 0;
 }
 
 .sx-activity-stat dl div {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 21px;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 2px;
+  min-inline-size: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sx-activity-stat dd {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .sx-activity-stat dt {
@@ -226,7 +240,7 @@
   --stride: clamp(
     var(--minimum-square),
     calc((100cqw - 32px - (var(--weeks) - 1) * 2px) / var(--weeks)),
-    12.6px
+    18px
   );
   font-size: 11px;
   line-height: 11px;
