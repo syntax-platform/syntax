@@ -12,7 +12,7 @@ export interface RigFrame {
   expr: string; dragging: boolean; reacting: boolean; speak: number
   tail: TailPose & { alpha: number }
 }
-export interface Extras { skin: string; face: string | null; lid: number; flick: number; grab: { x: number; y: number }; dark: boolean }
+export interface Extras { skin: string; face: string | null; lid: number; flick: number; grab: { x: number; y: number }; dark: boolean; faceOnly?: boolean }
 export interface View { ox: number; oy: number; scale: number; px: number; dpr: number; left: number; top: number }
 type Pt = { x: number; y: number }
 
@@ -72,10 +72,14 @@ export class LitRenderer {
     const key = r.dragging && amount > .12 ? (amount > .72 ? 'strain' : amount > .4 ? 'scared' : 'gasp') : r.reacting ? r.expr : e.face ?? r.expr
     this.face.step(key, r.dt, { x: Math.cos(r.angle), y: Math.sin(r.angle), amount }, r.pokeY, talk,
       Math.max(0, ...r.f.eyes.map(eye => eyeSize(numbers(eye.d)).hh / 100)))
-    this.tail.push({ ...r.tail })
-    this.drawTail(r, e, v, skin, M, inv, unit)
+    if (!e.faceOnly) {
+      this.tail.push({ ...r.tail })
+      this.drawTail(r, e, v, skin, M, inv, unit)
+    }
     this.drawHead(r, e, v, skin, M, inv, unit)
-    this.drawGround(r, v, M, e.dark)
+    if (!e.faceOnly) {
+      this.drawGround(r, v, M, e.dark)
+    }
   }
 
   private toScreen(r: RigFrame, M: Deform, v: View, x: number, y: number) {

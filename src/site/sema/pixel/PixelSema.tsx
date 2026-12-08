@@ -39,8 +39,12 @@ export type PixelSemaDragLaunchInfo = {
 }
 
 export type PixelSemaSkin = 'blueberry' | 'cream' | 'ink'
+export type PixelSemaVariant = 'full' | 'face'
+
+export const MIN_SEMA_SIZE = 24
 
 export interface PixelSemaProps {
+  variant?: PixelSemaVariant
   state?: PixelSemaState
   expression?: SemaExpressionName
   shape?: SemaShapeName
@@ -132,6 +136,7 @@ function chooseArtPixelSize(heightPx: number): number {
  * crisp pixel-art canvas layers (ground shadow, comma tail, lit head).
  */
 export function PixelSema({
+  variant = 'full',
   state = 'idle',
   expression = 'neutral',
   shape = 'classic',
@@ -162,15 +167,20 @@ export function PixelSema({
   }
   const rendererRef = useRef<LitRenderer | null>(null)
 
+  const clampedSize = Math.max(MIN_SEMA_SIZE, Math.round(size))
+  const isFace = variant === 'face'
+  const effectiveShowTail = isFace ? false : showTail
+
   const statePropRef = useRef(state)
   const exprPropRef = useRef(expression)
   const shapePropRef = useRef(shape)
   const tailPropRef = useRef(tail)
   const skinPropRef = useRef(skin)
+  const variantRef = useRef<PixelSemaVariant>(variant)
   const followRef = useRef(followCursor)
   const lookAtRef = useRef(lookAt)
   const speakLevelRef = useRef(speakLevel)
-  const showTailRef = useRef(showTail)
+  const showTailRef = useRef(effectiveShowTail)
   const onPokeRef = useRef(onPoke)
   const dragLaunchThreshRef = useRef(dragLaunchThresholdPx)
   const onDragLaunchRef = useRef(onDragLaunch)
@@ -180,21 +190,31 @@ export function PixelSema({
   shapePropRef.current = shape
   tailPropRef.current = tail
   skinPropRef.current = skin
+  variantRef.current = variant
   followRef.current = followCursor
   lookAtRef.current = lookAt
   speakLevelRef.current = speakLevel
-  showTailRef.current = showTail
+  showTailRef.current = effectiveShowTail
   onPokeRef.current = onPoke
   dragLaunchThreshRef.current = dragLaunchThresholdPx
   onDragLaunchRef.current = onDragLaunch
 
-  const vbTop = showTail ? TAIL_VB_TOP : -VB
-  const vbHeight = showTail ? TAIL_VB_HEIGHT : VB * 2
-  const stageHeight = showTail ? Math.round(size * 1.28) : size
-  const stageWidth = showTail ? Math.round(stageHeight * ((VB * 2) / vbHeight)) : size
-  const scale = stageHeight / vbHeight
-  const ox = VB * scale
-  const oy = -vbTop * scale
+  const vbTop = effectiveShowTail ? TAIL_VB_TOP : -VB
+  const vbHeight = effectiveShowTail ? TAIL_VB_HEIGHT : VB * 2
+  const stageHeight = isFace
+    ? clampedSize
+    : effectiveShowTail
+      ? Math.round(clampedSize * 1.28)
+      : clampedSize
+  const stageWidth = isFace
+    ? clampedSize
+    : effectiveShowTail
+      ? Math.round(stageHeight * ((VB * 2) / vbHeight))
+      : clampedSize
+  const faceInnerSize = Math.max(16, clampedSize - 4)
+  const scale = isFace ? (faceInnerSize * 0.43) / R : stageHeight / vbHeight
+  const ox = isFace ? clampedSize * 0.5 : VB * scale
+  const oy = isFace ? clampedSize * 0.5 : -vbTop * scale
   const artPx = chooseArtPixelSize(stageHeight)
 
   const geomRef = useRef({ stageWidth, stageHeight, scale, ox, oy, artPx, left: 0, top: 0 })
@@ -322,7 +342,7 @@ export function PixelSema({
       window.removeEventListener('resize', updateCache)
       window.removeEventListener('scroll', updateCache, true)
     }
-  }, [size, showTail])
+  }, [clampedSize, effectiveShowTail, isFace])
 
   useEffect(() => {
     return () => {
@@ -502,13 +522,18 @@ export function PixelSema({
         extraY -= pulse * 3.5 * speakLevelRef.current
       }
 
+      const isFaceMode = variantRef.current === 'face'
       const headX = p.dx
       const headY = p.dy + extraY
       const pullMag = Math.hypot(p.dx, p.dy)
       const pullAngleRad = Math.atan2(p.dy, p.dx)
-      const stretchAmt = Math.min(0.24, pullMag * 0.0044)
+      const stretchAmt = isFaceMode
+        ? Math.min(0.12, pullMag * 0.01)
+        : Math.min(0.24, pullMag * 0.0044)
       const stretchX = 1 + stretchAmt
-      const pokeSy = clamp(p.pokeScaleY, 0.74, 1.24) * extraScaleY
+      const pokeSy = isFaceMode
+        ? clamp(p.pokeScaleY, 0.86, 1.14)
+        : clamp(p.pokeScaleY, 0.74, 1.24) * extraScaleY
       const pokeSx = 1 / Math.sqrt(pokeSy)
 
       const pose3d = f.pose3d
@@ -596,6 +621,7 @@ export function PixelSema({
               y: p.grabY.step(p.pullY, dt),
             },
             dark: isDarkRef.current,
+            faceOnly: isFaceMode,
           },
           {
             ox: g.ox,
@@ -704,12 +730,14 @@ export function PixelSema({
 
     const rectW = Math.max(36, centerCacheRef.current.width || stageWidth)
     const unitScale = (VB * 2) / rectW
-    const maxPull = 50
-    const rawX = dxPx * unitScale * 0.56
-    const rawY = dyPx * unitScale * 0.56
+    const isFaceDrag = variantRef.current === 'face'
+    const maxPull = isFaceDrag ? 14 : 50
+    const pullGain = isFaceDrag ? 0.42 : 0.56
+    const rawX = dxPx * unitScale * pullGain
+    const rawY = dyPx * unitScale * pullGain
     const rawMag = Math.hypot(rawX, rawY)
     if (rawMag > 0.001) {
-      const damped = maxPull * Math.tanh(rawMag / maxPull)
+      const damped = maxPull * Math.tanh(rawMag / (isFaceDrag ? 28 : maxPull))
       p.targetDx = (rawX / rawMag) * damped
       p.targetDy = (rawY / rawMag) * damped
     } else {
@@ -898,9 +926,11 @@ export function PixelSema({
     <div
       ref={hostRef}
       style={{ width: stageWidth, height: stageHeight }}
-      className={`sx-pixel-sema${interactive ? ' is-interactive' : ''}${className ? ` ${className}` : ''}`}
+      className={`sx-pixel-sema${isFace ? ' sx-pixel-sema-face' : ''}${interactive ? ' is-interactive' : ''}${className ? ` ${className}` : ''}`}
       data-sema-renderer="pixel"
       data-sema-skin={skin}
+      data-sema-variant={variant}
+      data-sema-size={clampedSize}
       role={decorative ? undefined : interactive ? 'button' : 'img'}
       tabIndex={decorative ? -1 : interactive ? 0 : undefined}
       aria-hidden={decorative ? true : undefined}
@@ -916,8 +946,18 @@ export function PixelSema({
       onPointerCancel={handlePointerCancel}
       onLostPointerCapture={handleLostPointerCapture}
     >
-      <canvas ref={groundRef} className="sx-pixel-sema-layer" aria-hidden="true" />
-      <canvas ref={hookRef} className="sx-pixel-sema-layer" aria-hidden="true" />
+      <canvas
+        ref={groundRef}
+        className="sx-pixel-sema-layer"
+        style={isFace ? { display: 'none' } : undefined}
+        aria-hidden="true"
+      />
+      <canvas
+        ref={hookRef}
+        className="sx-pixel-sema-layer"
+        style={isFace ? { display: 'none' } : undefined}
+        aria-hidden="true"
+      />
       <canvas ref={headRef} className="sx-pixel-sema-layer" aria-hidden="true" />
     </div>
   )
