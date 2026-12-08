@@ -122,10 +122,10 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     )
     expect(warnings).toHaveLength(1)
 
-    // Site menu shows Sign in when signed out.
+    // Sign in lives on Profile, not in the Menu (map 5).
     const deskBar = screen.getByTestId('desktop-bar')
     fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
-    expect(within(deskBar).getByTestId('site-menu-sign-in').textContent).toContain('Sign in')
+    expect(screen.queryByTestId('site-menu-sign-in')).toBeNull()
   })
 
   it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', () => {

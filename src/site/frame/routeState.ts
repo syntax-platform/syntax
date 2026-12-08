@@ -30,10 +30,23 @@ export interface RouteState {
   showSearchInPhoneTop: boolean
 }
 
+/** Arriving in the settings area by a link: back goes Home, and as no tab led
+ * here, the Profile tab is marked (map 5). */
 export const DEFAULT_SETTINGS_ORIGIN: SettingsOrigin = {
   path: '/',
   label: 'Home',
-  phoneTab: 'home',
+  phoneTab: 'profile',
+}
+
+export function isSettingsAreaPath(path: string): boolean {
+  const clean = path.split('?')[0] ?? path
+  return clean === '/add' || clean === '/settings' || clean.startsWith('/settings/')
+}
+
+/** The same way back, with the Profile tab marked: used when Search or the Menu,
+ * not a page that a tab marks, led into the settings area. */
+export function settingsOriginWithoutTab(origin: SettingsOrigin): SettingsOrigin {
+  return origin.phoneTab === 'profile' ? origin : { ...origin, phoneTab: 'profile' }
 }
 
 export const DEFAULT_COURSE_ORIGIN: CourseOrigin = {

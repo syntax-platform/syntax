@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteApp } from '../SiteApp'
@@ -45,29 +45,51 @@ afterEach(() => {
 })
 
 describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
-  it('leaves no Dock tab active on Settings, Extensions, and Add (phone)', () => {
+  it('marks Profile in the Dock on Settings, Extensions, and Add when no tab led there (map 5)', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
       render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
       const dock = screen.getByTestId('phone-bottom-bar')
-      expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
+      expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
       for (const link of within(dock).getAllByRole('link')) {
         expect(link.getAttribute('aria-current')).toBeNull()
-        expect(link.getAttribute('data-active')).toBeNull()
+        const isProfile = link.getAttribute('data-nav-tab') === 'profile'
+        expect(link.getAttribute('data-active')).toBe(isProfile ? 'true' : null)
       }
     }
   })
 
-  it('omits the duplicate phone top-bar title on Settings, Extensions, and Add (C19)', () => {
+  it('keeps the Library tab marked when Add is reached from the Library, and marks Profile when the Menu led there', async () => {
+    const { hook, navigate } = memoryLocation({ path: '/library', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    act(() => navigate('/add'))
+    const dock = screen.getByTestId('phone-bottom-bar')
+    await waitFor(() => {
+      expect(dock.querySelector('[data-nav-tab="library"]')?.getAttribute('data-active')).toBe('true')
+    })
+
+    act(() => navigate('/library'))
+    const phoneBar = screen.getByTestId('phone-top-bar')
+    fireEvent.click(within(phoneBar).getByTestId('site-menu-trigger'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
+    await waitFor(() => {
+      expect(dock.querySelector('[data-nav-tab="profile"]')?.getAttribute('data-active')).toBe('true')
+    })
+    expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
+  })
+
+  it('shows the back arrow then the screen name in the phone top bar on Settings, Extensions, and Add (map 5)', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
       render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
       const phoneBar = screen.getByTestId('phone-top-bar')
-      expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
+      expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
+        path === '/add' ? 'Add' : path === '/settings' ? 'Settings' : 'Extensions',
+      )
       const backBtn = within(phoneBar).getByRole('button', { name: /^Back to / })
       expect(backBtn.classList.contains('sx-icon-btn')).toBe(true)
       const arrowSvg = backBtn.querySelector('svg')
@@ -121,10 +143,11 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     fireEvent.keyDown(matchDevice, { key: 'ArrowRight' })
     expect(document.activeElement).toBe(within(panel).getByRole('menuitemradio', { name: 'Light' }))
 
-    // Shared boolean switch markup with off-state track
+    // Sounds uses the same On/Off capsule as Settings, not a coloured toggle (rule 1)
     const soundRow = within(panel).getByTestId('site-menu-sound')
-    expect(soundRow.querySelector('.sx-switch')).toBeTruthy()
-    expect(soundRow.querySelector('.sx-switch-thumb')).toBeTruthy()
+    expect(soundRow.querySelector('.sx-switch')).toBeNull()
+    expect(soundRow.querySelector('.sx-capsule')).toBeTruthy()
+    expect(within(soundRow).getByTestId('site-menu-sound-off').getAttribute('aria-checked')).toBe('true')
   })
 
   it('applies sx-page-enter consistently on initial load as well as navigation (C59)', () => {
@@ -150,7 +173,8 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
   })
 
   it('preserves reference equality in nextSettingsOrigin when unchanged (C60)', () => {
-    const origin = nextSettingsOrigin(DEFAULT_SETTINGS_ORIGIN, parseSiteRoute('/'))
-    expect(origin).toBe(DEFAULT_SETTINGS_ORIGIN)
+    const home = nextSettingsOrigin(DEFAULT_SETTINGS_ORIGIN, parseSiteRoute('/'))
+    expect(home.phoneTab).toBe('home')
+    expect(nextSettingsOrigin(home, parseSiteRoute('/'))).toBe(home)
   })
 })

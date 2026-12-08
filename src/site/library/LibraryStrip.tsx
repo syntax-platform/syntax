@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -10,12 +11,21 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { usePageVisible } from '../frame/pageVisibility'
 import '../components/capsule/capsule.css'
-import { STRIP_STATE_LABELS, type LibraryStripState } from './libraryModel'
+import {
+  stripKeyLabel,
+  subjectStripKey,
+  type LibraryStripKey,
+  type LibraryStripState,
+} from './libraryModel'
 
 export interface LibraryStripProps {
+  /** Progress choices first ("All", "In progress", ...). */
   states: readonly LibraryStripState[]
-  activeState: LibraryStripState
-  onSelect: (next: LibraryStripState) => void
+  /** Then the subjects (map 8). Choosing one shows all of that subject. */
+  subjects?: readonly string[]
+  /** The marked choice: a state, or `subject:<name>`. */
+  activeState: LibraryStripKey
+  onSelect: (next: LibraryStripKey) => void
 }
 
 interface ItemMetric {
@@ -24,6 +34,7 @@ interface ItemMetric {
 }
 
 const EDGE_ALLOWANCE_PX = 44
+const NO_SUBJECTS: readonly string[] = []
 
 function prefersReducedMotion(): boolean {
   return (
@@ -33,20 +44,24 @@ function prefersReducedMotion(): boolean {
   )
 }
 
-export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProps) {
+export function LibraryStrip({ states: progressStates, subjects = NO_SUBJECTS, activeState, onSelect }: LibraryStripProps) {
+  const states = useMemo<LibraryStripKey[]>(
+    () => [...progressStates, ...subjects.map(subjectStripKey)],
+    [progressStates, subjects],
+  )
   const scrollRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
-  const itemMetricsRef = useRef<Map<LibraryStripState, ItemMetric>>(new Map())
-  const pill = useSlidingPill<LibraryStripState>(activeState, [scrollRef, trackRef])
+  const itemMetricsRef = useRef<Map<LibraryStripKey, ItemMetric>>(new Map())
+  const pill = useSlidingPill<LibraryStripKey>(activeState, [scrollRef, trackRef])
   const { itemFor, measure: syncPill, ready } = pill
 
   const [hasLeft, setHasLeft] = useState(false)
   const [hasRight, setHasRight] = useState(false)
-  const [dimmedSet, setDimmedSet] = useState<Set<LibraryStripState>>(() => new Set())
+  const [dimmedSet, setDimmedSet] = useState<Set<LibraryStripKey>>(() => new Set())
 
   // Measure button geometry outside the scroll path so scrolling avoids forced layout reads.
   const measureItemMetrics = useCallback(() => {
-    const next = new Map<LibraryStripState, ItemMetric>()
+    const next = new Map<LibraryStripKey, ItemMetric>()
     for (const state of states) {
       const btn = itemFor(state)
       if (!btn) continue
@@ -80,7 +95,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     const safeLeft = scrollLeft + (nextLeft ? EDGE_ALLOWANCE_PX : 0)
     const safeRight = scrollLeft + clientWidth - (nextRight ? EDGE_ALLOWANCE_PX : 0)
 
-    const nextDimmed = new Set<LibraryStripState>()
+    const nextDimmed = new Set<LibraryStripKey>()
     if (clientWidth > 0) {
       for (const state of states) {
         if (state === activeState) continue
@@ -164,7 +179,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
   )
 
   const bringWordIntoView = useCallback(
-    (state: LibraryStripState) => {
+    (state: LibraryStripKey) => {
       const scroller = scrollRef.current
       const btn = itemFor(state)
       if (!scroller || !btn) return
@@ -309,7 +324,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
                   onSelect(state)
                 }}
               >
-                {STRIP_STATE_LABELS[state]}
+                {stripKeyLabel(state)}
               </button>
             )
           })}

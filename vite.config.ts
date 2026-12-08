@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -71,11 +72,45 @@ function generateOfflineServiceWorker(): Plugin {
   }
 }
 
+/** The short commit this build was made from, so the owner can tell builds apart. */
+export function readBuildCommit(): string {
+  const fromEnv = (process.env.VITE_SYNTAX_COMMIT ?? '').trim()
+  if (fromEnv) return fromEnv
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+  } catch {
+    return 'unknown'
+  }
+}
+
+function buildCommitMeta(commit: string): Plugin {
+  return {
+    name: 'syntax-build-commit-meta',
+    transformIndexHtml(html) {
+      const safe = commit.replace(/[^0-9a-zA-Z._-]/g, '')
+      return html.replace('</head>', `    <meta name="syntax-build" content="${safe}" />
+  </head>`)
+    },
+  }
+}
+
 export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
+  const commit = readBuildCommit()
   return {
     base,
-    plugins: [react(), rewritePublicCssUrls(base), deferEntryStylesheet(), generateOfflineServiceWorker()],
+    define: {
+      'import.meta.env.VITE_SYNTAX_COMMIT': JSON.stringify(commit),
+    },
+    plugins: [
+      react(),
+      rewritePublicCssUrls(base),
+      deferEntryStylesheet(),
+      generateOfflineServiceWorker(),
+      buildCommitMeta(commit),
+    ],
     server: {
       host: '0.0.0.0',
       port: 5189,

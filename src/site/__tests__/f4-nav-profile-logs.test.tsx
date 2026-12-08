@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { ErrorScreen, formatErrorReport } from '../components/ErrorScreen'
 import {
@@ -8,6 +8,7 @@ import {
   readCourseProgress,
 } from '../courses'
 import { LogViewer, shouldShowLogViewer } from '../dev/LogViewer'
+import { openLogViewer } from '../dev/logViewerControl'
 import {
   clearLogEntries,
   getLogEntries,
@@ -261,7 +262,9 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
     logError('course', 'course.lesson_open_failed', 'Lesson failed.')
 
     rerender(<LogViewer channel="dev" />)
-    fireEvent.click(screen.getByTestId('log-viewer-toggle'))
+    // Nothing floats over the page: the drawer opens from the Menu's Logs row.
+    expect(screen.queryByTestId('log-viewer-toggle')).toBeNull()
+    act(() => openLogViewer())
     const panel = screen.getByTestId('log-viewer-panel')
     expect(within(panel).getAllByTestId('log-viewer-row')).toHaveLength(3)
 

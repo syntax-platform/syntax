@@ -7,6 +7,7 @@ import { useAuthActions } from './clerkAuth'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import { AgentationHost } from './dev/AgentationHost'
+import { shouldShowLogViewer } from './dev/LogViewer'
 import { logError, logInfo, setLogChannel, setLogRoute } from './log'
 import type { SiteSearchContext } from './components/SearchField'
 import { recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
@@ -16,6 +17,7 @@ import {
   defaultResolveCourseName,
   nextCourseOrigin,
   nextSettingsOrigin,
+  settingsOriginWithoutTab,
   parseSiteRoute,
   type CourseOrigin,
   type PhoneTab,
@@ -536,6 +538,10 @@ function SiteAppInner({
     [setLocation],
   )
 
+  const handleSettingsEntryWithoutTab = useCallback(() => {
+    setSettingsOrigin(settingsOriginWithoutTab)
+  }, [])
+
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
     noticeSeqRef.current += 1
     setNotice({
@@ -694,8 +700,9 @@ function SiteAppInner({
       account,
       onSignIn: handleOpenSignIn,
       onSignOut: handleSignOut,
+      showLogs: shouldShowLogViewer(channel),
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, handleOpenSignIn, handleSignOut],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, handleOpenSignIn, handleSignOut, channel],
   )
 
   const resetAllSettings = useCallback(() => {
@@ -865,6 +872,7 @@ function SiteAppInner({
       searchValue={searchValue}
       onSearchChange={setSearchValue}
       onNavigate={navigate}
+      onSettingsEntryWithoutTab={handleSettingsEntryWithoutTab}
       onTabScrollTop={handleTabScrollTop}
       account={account}
       channel={channel}

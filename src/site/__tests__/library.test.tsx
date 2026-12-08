@@ -212,11 +212,22 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
       makeCourse({ id: 'n5', name: 'Five', subject: 'Math' }),
     ]
     renderLibrary({ coursesOverride: allNotStarted })
+    // No progress word narrows anything, but the subjects still do (map 8).
+    const subjectStrip = screen.getByTestId('library-strip')
+    expect(within(subjectStrip).queryByRole('tab', { name: 'Not started' })).toBeNull()
+    expect(within(subjectStrip).getAllByRole('tab').map(t => t.textContent)).toEqual(['All', 'Math', 'Science'])
+    expect(screen.getByTestId('library-view-menu')).toBeTruthy()
+
+    // One subject only and every course not started: only All remains, so no strip.
+    cleanup()
+    renderLibrary({
+      coursesOverride: allNotStarted.map(course => ({ ...course, subject: 'Math' })),
+    })
     expect(screen.queryByTestId('library-strip')).toBeNull()
     expect(screen.getByTestId('library-view-menu')).toBeTruthy()
   })
 
-  it('combines a state and a subject, and shows "No courses in this view" with "Show all courses" when empty', async () => {
+  it('puts the subjects on the strip after the progress words, one marked choice at a time', async () => {
     const courses: LibraryCourse[] = [
       makeCourse({ id: 'm1', name: 'Analytic Geometry', subject: 'Math', completedLessons: 4, totalLessons: 16, hasOpenedLesson: true }),
       makeCourse({ id: 'm2', name: 'Linear Algebra', subject: 'Math', completedLessons: 10, totalLessons: 10, hasOpenedLesson: true }),
@@ -226,29 +237,43 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     ]
     renderLibrary({ coursesOverride: courses })
 
-    // Choose "Finished" on the strip (only Linear Algebra in Math)
+    const strip = screen.getByTestId('library-strip')
+    expect(within(strip).getAllByRole('tab').map(t => t.textContent)).toEqual([
+      'All',
+      'In progress',
+      'Not started',
+      'Finished',
+      'Computer science',
+      'Math',
+      'Science',
+    ])
+
+    // Choose "Finished" (only Linear Algebra)
     fireEvent.click(screen.getByRole('tab', { name: 'Finished' }))
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
     })
 
-    // Choose "Science" in the Subject & Order menu -> empty combination
+    // Choose "Science": it shows all of that subject and becomes the one marked choice
+    fireEvent.click(screen.getByRole('tab', { name: 'Science' }))
+    await waitFor(() => {
+      expect(screen.getAllByTestId('library-course-card').length).toBe(2)
+    })
+    expect(screen.getByRole('tab', { name: 'Science' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: 'Finished' }).getAttribute('aria-selected')).toBe('false')
+    expect(screen.getByTestId('library-count').textContent).toBe('2 of 5 courses')
+
+    // The order control holds only the order now
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('In progress first')
     fireEvent.click(screen.getByTestId('library-menu-trigger'))
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Science' }))
+    expect(screen.queryByRole('menuitemradio', { name: 'Science' })).toBeNull()
+    fireEvent.keyDown(screen.getByTestId('library-menu-dropdown'), { key: 'Escape' })
 
-    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Science, Active first')
-    expect(screen.getByTestId('library-count').textContent).toBe('0 of 5 courses')
-    expect(screen.getByTestId('library-state-empty-view')).toBeTruthy()
-    expect(screen.getByText('No courses in this view')).toBeTruthy()
-
-    // Clicking "Show all courses" resets both state and subject
-    fireEvent.click(screen.getByRole('button', { name: 'Show all courses' }))
+    // "All" clears the subject
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(5)
     })
-    expect(screen.getByTestId('library-count').textContent).toBe('5')
-    expect(screen.getByTestId('library-count').getAttribute('aria-label')).toBe('5 courses')
-    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Order: Active first')
   })
 })
 
@@ -356,7 +381,7 @@ describe('Library order menu keyboard accessibility and persistence', () => {
 
     const trigger = screen.getByTestId('library-menu-trigger')
     trigger.focus()
-    expect(trigger.textContent).toContain('Order: Active first')
+    expect(trigger.textContent).toContain('In progress first')
 
     // Open with Enter
     fireEvent.keyDown(trigger, { key: 'Enter' })
@@ -366,7 +391,7 @@ describe('Library order menu keyboard accessibility and persistence', () => {
     // Escape closes without changing order and restores focus
     fireEvent.keyDown(dropdown, { key: 'Escape' })
     expect(screen.queryByTestId('library-menu-dropdown')).toBeNull()
-    expect(trigger.textContent).toContain('Order: Active first')
+    expect(trigger.textContent).toContain('In progress first')
 
     // Re-open with Space, move with ArrowDown to Name, and choose with click/Enter
     fireEvent.keyDown(trigger, { key: ' ' })
@@ -377,13 +402,13 @@ describe('Library order menu keyboard accessibility and persistence', () => {
 
     fireEvent.click(nameItem)
     expect(screen.queryByTestId('library-menu-dropdown')).toBeNull()
-    expect(trigger.textContent).toContain('Order: Name')
+    expect(trigger.textContent).toContain('Name')
     expect(localStorage.getItem(LIBRARY_ORDER_STORAGE_KEY)).toBe('name')
 
     // Re-mounting restores saved order from device storage
     cleanup()
     renderLibrary({ coursesOverride: courses })
-    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Order: Name')
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Name')
   })
 })
 
@@ -641,7 +666,7 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     expect(dropdown.style.maxHeight).toBe('440px')
 
     // Selected radio item renders shared 16px/2-stroke Check icon (C49)
-    const activeItem = screen.getByRole('menuitemradio', { name: 'Active first' })
+    const activeItem = screen.getByRole('menuitemradio', { name: 'In progress first' })
     const checkSvg = activeItem.querySelector('svg')
     expect(checkSvg?.getAttribute('width')).toBe('16')
     expect(checkSvg?.getAttribute('stroke-width')).toBe('2')

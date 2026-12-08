@@ -9,6 +9,7 @@ import {
   subscribeLogEntries,
   type LogLevel,
 } from '../log'
+import { subscribeLogViewerOpen } from './logViewerControl'
 import './logViewer.css'
 
 export function shouldShowLogViewer(channel: SyntaxChannel): boolean {
@@ -34,6 +35,9 @@ export function LogViewer({ channel }: LogViewerProps) {
   const [copied, setCopied] = useState(false)
 
   const entries = useSyncExternalStore(subscribeLogEntries, getLogEntries, getLogEntries)
+
+  // The drawer opens from the Menu's "Logs" row; nothing floats over the page.
+  useEffect(() => subscribeLogViewerOpen(() => setOpen(true)), [])
 
   useEffect(() => {
     if (!open) return
@@ -61,11 +65,6 @@ export function LogViewer({ channel }: LogViewerProps) {
       return true
     })
   }, [entries, levelFilter, areaFilter])
-
-  const errorCount = useMemo(
-    () => entries.filter(entry => entry.level === 'error').length,
-    [entries],
-  )
 
   if (!shouldShowLogViewer(channel)) {
     return null
@@ -212,20 +211,6 @@ export function LogViewer({ channel }: LogViewerProps) {
         </aside>
       )}
 
-      <button
-        type="button"
-        className={`sx-log-toggle-btn sx-pressable${open ? ' is-open' : ''}`}
-        aria-expanded={open}
-        aria-label={open ? 'Close logs' : 'Open logs'}
-        data-testid="log-viewer-toggle"
-        onClick={() => setOpen(v => !v)}
-      >
-        <Terminal size={14} strokeWidth={2.1} aria-hidden="true" />
-        <span>Logs</span>
-        <span className={`sx-log-count-pill${errorCount > 0 ? ' has-error' : ''}`}>
-          {entries.length}
-        </span>
-      </button>
     </div>
   )
 }

@@ -29,7 +29,7 @@
   background: var(--sx-ink);
   color: var(--sx-bg);
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   transform: translateY(-200%);
   transition: transform var(--sx-dur-fast) var(--sx-ease-out);
 }
@@ -47,7 +47,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0;
-  font-size: 27px;
+  font-size: var(--sx-text-display);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.045em;
@@ -59,12 +59,12 @@
 }
 
 .sx-mark-compact {
-  font-size: 22px;
+  font-size: var(--sx-text-title);
 }
 
 @media (max-width: 1120px) {
   .sx-mark {
-    font-size: 24px;
+    font-size: var(--sx-text-title);
   }
 }
 
@@ -74,10 +74,30 @@
   }
 }
 
+/* The mark's press area is 40px high on the phone (rule 6). */
+@media (max-width: 639px) {
+  .sx-mark {
+    min-height: 40px;
+    align-items: center;
+  }
+
+  /* In the settings area the phone top bar already names the screen (map 5),
+     so the page's own heading stays for screen readers only. */
+  .sx-site-root .sx-set-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 380px) {
   .sx-mark,
   .sx-mark-compact {
-    font-size: 19px;
+    font-size: var(--sx-text-title);
   }
 }
 
@@ -599,12 +619,14 @@
 
   .sx-phone-tab-label {
     font-size: var(--sx-text-meta);
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.15;
   }
 
+  /* "Its word is stronger" (map 5), but not bold: semibold is for titles (rule 5). */
   .sx-phone-tab[data-active='true'] .sx-phone-tab-label {
-    font-weight: 600;
+    font-weight: 500;
+    color: var(--sx-ink);
   }
 }
 
@@ -623,6 +645,15 @@
 .sx-site-main-course {
   max-width: none;
   padding: 0;
+}
+
+/* Dev and Beta: the feedback button (desk only, 44px at 20px from the bottom
+   right) floats; the page ends clear of it so it never covers the last row
+   (rule 2). Logs live in the Menu, so nothing else floats. */
+@media (min-width: 769px) {
+  .sx-site-root[data-dev-tools='true'] .sx-site-main:not(.sx-site-main-course) {
+    padding-bottom: 88px;
+  }
 }
 
 @media (max-width: 639px) {
@@ -940,20 +971,29 @@
 
 .sx-site-menu-mode[aria-checked='true'] {
   color: var(--sx-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-/* Switch rows: 15/500 label on the left, shared 3:1 Switch visual on the right (C28, C40) */
+/* On/Off rows: label on the left, the same On/Off capsule as Settings on the
+   right, so one control has one look and the frame stays neutral (rule 1). */
 .sx-site-menu-switch-row {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--sx-space-3);
+  min-height: 44px;
+  padding: 2px 4px 2px 10px;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink);
 }
 
-.sx-site-menu-switch {
-  pointer-events: none;
+.sx-site-menu-onoff {
+  flex-shrink: 0;
 }
 
-.sx-site-menu-switch::before {
-  display: none;
+.sx-site-menu-onoff-item {
+  min-inline-size: 52px;
+  padding: 0 12px;
 }
 
 .sx-site-menu-foot {

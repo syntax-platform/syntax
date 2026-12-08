@@ -385,8 +385,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     expect(countText).toContain(' of ')
   })
 
-  it('B32: #/add deep link matches the Home Dock tab with the Back to Home header', async () => {
-    expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('home')
+  it('B32 (map 5): #/add deep link marks Profile in the Dock, as no tab led there, with the Back to Home header', async () => {
+    expect(DEFAULT_SETTINGS_ORIGIN.phoneTab).toBe('profile')
 
     const loc = memoryLocation({ path: '/add' })
     render(
@@ -409,9 +409,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const homeTab = dock.querySelector('[data-nav-tab="home"]')
     const libraryTab = dock.querySelector('[data-nav-tab="library"]')
     const profileTab = dock.querySelector('[data-nav-tab="profile"]')
-    expect(within(dock).queryByTestId('phone-active-pill')).toBeNull()
-    expect(homeTab?.getAttribute('aria-current')).toBeNull()
-    expect(libraryTab?.getAttribute('aria-current')).toBeNull()
+    expect(within(dock).getByTestId('phone-active-pill').getAttribute('data-pill-index')).toBe('2')
+    expect(profileTab?.getAttribute('data-active')).toBe('true')
+    expect(homeTab?.getAttribute('data-active')).toBeNull()
+    expect(libraryTab?.getAttribute('data-active')).toBeNull()
+    // Marked, not the current page: Add is not Profile
     expect(profileTab?.getAttribute('aria-current')).toBeNull()
   })
 

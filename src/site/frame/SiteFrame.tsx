@@ -14,10 +14,11 @@ import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
 import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
 import { ModStatusBar } from '../slots/Part'
+import { shouldLoadAgentation } from '../dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
 import type { SiteMenuModel } from './SiteMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
-import type { CourseOrigin, RouteState, SettingsOrigin } from './routeState'
+import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
 import '../components/capsule/capsule.css'
 import './frame.css'
@@ -115,6 +116,8 @@ export interface SiteFrameProps {
   searchValue: string
   onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
+  /** Called when Search or the Menu in a top bar, not a page under a tab, leads into the settings area. */
+  onSettingsEntryWithoutTab?: () => void
   account: SiteAccount | null
   channel: SyntaxChannel
   logoTargetPath: string
@@ -152,6 +155,7 @@ export function SiteFrame({
   searchValue,
   onSearchChange,
   onNavigate,
+  onSettingsEntryWithoutTab,
   account,
   channel,
   logoTargetPath,
@@ -266,6 +270,19 @@ export function SiteFrame({
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
   }, [onTabScrollTop])
 
+  // The top bars hold only Search and the Menu as ways into the settings area,
+  // so a move there from a bar was not led by a tab (map 5).
+  const routeArea = route.area
+  const barNavigate = useCallback(
+    (path: string) => {
+      if (routeArea !== 'settings' && isSettingsAreaPath(path)) {
+        onSettingsEntryWithoutTab?.()
+      }
+      onNavigate(path)
+    },
+    [routeArea, onNavigate, onSettingsEntryWithoutTab],
+  )
+
   if (hideFrame) {
     return (
       <div className="sx-site-root sx-site-fullscreen" data-testid="site-frame-fullscreen">
@@ -288,7 +305,11 @@ export function SiteFrame({
   const isLegacyCourse = route.area === 'course'
 
   return (
-    <div className="sx-site-root" data-testid="site-frame">
+    <div
+      className="sx-site-root"
+      data-testid="site-frame"
+      data-dev-tools={shouldLoadAgentation(channel) ? 'true' : undefined}
+    >
       <a
         href="#site-main-content"
         className="sx-skip-link"
@@ -309,7 +330,7 @@ export function SiteFrame({
         searchRef={deskSearchRef}
         searchValue={searchValue}
         onSearchChange={onSearchChange}
-        onNavigate={onNavigate}
+        onNavigate={barNavigate}
         onTabScrollTop={scrollToTop}
         account={account}
         channel={channel}
@@ -330,7 +351,7 @@ export function SiteFrame({
         searchRef={phoneSearchRef}
         searchValue={searchValue}
         onSearchChange={onSearchChange}
-        onNavigate={onNavigate}
+        onNavigate={barNavigate}
         channel={channel}
         logoTargetPath={logoTargetPath}
         globalSearchSignal={globalSearchSignal}
