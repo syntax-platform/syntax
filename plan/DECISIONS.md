@@ -917,3 +917,13 @@ Revised the same evening (`plan/design/extension-system.md`, section 8), after a
 10. **Building code leaves the browser.** The browser checks, walks and loads; the command and the server behind Studio build. The Make page is replaced by Studio.
 11. **The recovery the council showed failing is fixed in X0:** safe mode in both forms, a boot stack with a 3 second check, `contain: layout` on every mod root, page-wide error handlers, and versioned places generated from code.
 12. **The exam that counts is L1's outside exam**, with and without the kit, not our own 36 of 36.
+
+## N41. Smooth before fast: what made scrolling lag, and what stays (2026-12-08)
+
+The owner reported heavy scrolling lag on Profile and Home and asked whether lazy-loading Clerk or saving memory would help. Measured with Chrome traces at 390x844 and 1440x900 under 4x CPU slowdown:
+
+1. **The lag was repainting, not JavaScript.** The Dev badge's rainbow animated `background-position` forever inside the sticky header, so the page was repainted twice a frame on every screen (about 150 ms/s of Paint). Sema kept asking for frames while unseen, and the phone Dock re-blurred the page under it every scrolled frame. All three are fixed (#130); Paint while scrolling is now 0 on Profile and Home.
+2. **Rule:** animate only transform and opacity; nothing loops unless it is on screen; no backdrop blur over scrolling content; every slice that touches a page shows a scroll trace. The rules live in the builder briefs (`scratch/orchestrator/briefs-1208/_perf-rules.md`).
+3. **Clerk stays loaded up front; CK2 (lazy Clerk) is dropped.** No Clerk code runs while switching to Profile; on a cold start Clerk's own scripts cost about 50 ms spread over several tasks. Lazy loading would add a signed-in state that is unknown for a moment and the lost-tap bug (B9) for a small gain. B9 is fixed on its own if it still happens.
+4. **Memory is not worth optimizing now.** All three tabs kept alive use about 10 MB of JavaScript heap; keeping them alive is what makes switching instant. Tabs pre-mount hidden while the browser is idle, inside a React transition (#133); the first switch to Profile went from about 470 ms to 175 ms at 4x slowdown.
+5. **Next cost is Sema's pixel drawing** (SP1: at least 3x cheaper, pixel-identical output, proven by golden hashes).
