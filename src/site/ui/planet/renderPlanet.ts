@@ -1,4 +1,4 @@
-import { Art, RIMTONE, addOutline, clamp, cleanup, rimBand, tone, toneColor, type V3 } from './pixelShade'
+import { Art, BOUNCE, RIMTONE, SPEC, addOutline, clamp, cleanup, rimBand, tone, toneColor, type V3 } from './pixelShade'
 import type { PlanetShadePalette } from './palette'
 import { stampInitials } from './pixelFont'
 
@@ -218,7 +218,7 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
     const u = px.baseU + uShift
     const tx = Math.floor((u >= 1 ? u - 1 : u) * TEX_W) & (TEX_W - 1)
     const ao = surfaceMap[px.texRowOffset + tx]!
-    tones[px.idx] = tone(px.n, ao, true, true)
+    tones[px.idx] = surfaceTone(px.n, ao)
   }
 
   cleanup(tones, W, H, 3)
@@ -275,6 +275,24 @@ export function renderPlanetArt(opts: PlanetRenderOptions): Art {
   stampInitials(art, initials, cx, cy, useLargeFont, palette.letter, palette.letterShadow)
 
   return art
+}
+
+/**
+ * Light the sphere, then move each pixel a whole ramp step lighter or darker
+ * by its surface feature (band, crater, continent). Small ao shifts alone sat
+ * inside one broad tone, so the surface and its spin barely showed; whole
+ * steps make every band read and visibly travel across the planet.
+ */
+function surfaceTone(n: V3, ao: number): number {
+  const base = tone(n, 0, true, true)
+  if (base === SPEC || base === RIMTONE || base === BOUNCE) {
+    // Keep the shine and rim, except where a dark feature passes under them.
+    return ao >= 0.2 && base === SPEC ? 4 : base
+  }
+  const band = ao <= 0.03 ? 1 : ao >= 0.2 ? -1 : 0
+  // The night side only darkens; lifting it would flatten the terminator.
+  const step = base <= 1 ? Math.min(0, band) : band
+  return clamp(base + step, 0, 5)
 }
 
 function paintRingHalf(

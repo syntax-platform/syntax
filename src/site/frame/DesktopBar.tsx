@@ -11,6 +11,10 @@ import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { useTabIntent } from './tabIntent'
+import { usePageVisible } from './pageVisibility'
+import { useInView } from '../home/HomeSema'
+import { Sema } from '../sema/Sema'
+import { useGlance } from '../sema/useGlance'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -32,6 +36,29 @@ export interface DesktopBarProps {
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
+
+/** Sema's face inside the round profile button, glancing around, paused when off screen or hidden. */
+function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
+  const hostRef = useRef<HTMLSpanElement>(null)
+  const pageVisible = usePageVisible()
+  const inView = useInView(hostRef)
+  const paused = reducedMotion || !pageVisible || !inView
+  const lookAt = useGlance(paused)
+  return (
+    <span ref={hostRef} className="sx-profile-sema" aria-hidden="true" data-testid="profile-button-sema">
+      <Sema
+        variant="face"
+        state="idle"
+        size={38}
+        interactive={false}
+        followCursor={false}
+        lookAt={lookAt}
+        animationPaused={paused}
+        decorative={true}
+      />
+    </span>
+  )
+}
 
 const AREA_TRANSITION = {
   duration: 0.24,
@@ -391,6 +418,8 @@ export const DesktopBar = memo(function DesktopBar({
                 alt=""
                 className="sx-profile-avatar"
               />
+            ) : (menu?.showSema ?? true) ? (
+              <ProfileButtonSema reducedMotion={reducedMotion} />
             ) : profileInitial ? (
               <span className="sx-profile-initial" aria-hidden="true">
                 {profileInitial}
