@@ -80,7 +80,8 @@
 
   .sx-profile-hero-tab[data-layout='split'] .sx-notched-island-body {
     flex-direction: row;
-    align-items: flex-start;
+    align-items: center;
+    min-height: calc(var(--sx-hero-tab-min, 260px) - 48px);
     justify-content: space-between;
     padding-bottom: 0;
   }
@@ -184,11 +185,6 @@
     filter var(--sx-dur-base) var(--sx-ease-out);
 }
 
-.sx-orbit-planet-anchor[data-depth='back'] .sx-orbit-planet-btn:not(.is-highlighted):not(.is-dimmed) {
-  opacity: 0.76;
-  filter: brightness(0.88);
-}
-
 .sx-orbit-planet-btn .sx-planet {
   transition: transform var(--sx-dur-fast) var(--sx-ease-out);
 }
@@ -268,21 +264,41 @@
 }
 
 .sx-profile-avatar-sema {
+  /* A smooth round portrait: Sema's pixel face is clipped by an anti-aliased
+     circle and the ring is drawn on top, so no pixel step shows at the edge. */
+  position: relative;
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  border: 2px solid var(--sx-tab-line);
+  overflow: hidden;
+  /* clip-path as well: Sema's canvas is its own compositor layer, and a
+     rounded overflow alone did not clip it in every engine. */
+  clip-path: circle(50% at 50% 50%);
+  isolation: isolate;
   background-color: var(--sx-tint-1);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: visible;
-  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-avatar-sema > * {
+  flex: none;
+}
+
+.sx-profile-avatar-sema::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--sx-tab-line);
+  pointer-events: none;
+  transition: box-shadow var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
-  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema {
-    border-color: var(--sx-ink-subtle);
+  .sx-profile-avatar-shell:hover .sx-profile-avatar-sema::after {
+    box-shadow: inset 0 0 0 2px var(--sx-ink-subtle);
   }
 }
 
@@ -741,5 +757,57 @@
   .sx-profile-lane-item.is-off .sx-profile-tool-cover,
   .sx-profile-tool-cover {
     transition: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Layout audit fixes (U2e)
+   -------------------------------------------------------------------------- */
+
+/* Stacked: the first tab's heading keeps a clear band below the hole. */
+.sx-profile-progress-island[data-notch-align='center'] .sx-notched-island-body {
+  padding-top: calc(var(--sx-notch-depth, 70px) + 8px);
+}
+
+/* Courses header on narrow screens: the count stays beside the title and
+   the action drops to its own line instead of squeezing the title. */
+@media (max-width: 639px) {
+  .sx-profile-section .sx-island-header {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .sx-profile-section .sx-island-heading-row {
+    flex-wrap: nowrap;
+  }
+
+  .sx-profile-section .sx-island-header-action {
+    margin-inline-start: -6px;
+  }
+}
+
+/* The course filter scrolls sideways on narrow tabs and fades at the edge,
+   so a cut-off chip reads as "more this way", not as broken. */
+.sx-profile-activity-island .sx-activity-course-filter {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.sx-profile-activity-island .sx-activity-course-filter::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .sx-profile-activity-island .sx-activity-course-filter {
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+  }
+}
+
+/* Wide stacked tabs (tablet): keep the legend's names and percentages together. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sx-profile-progress-island .sx-donut-legend {
+    max-inline-size: 360px;
   }
 }

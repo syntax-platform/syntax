@@ -55,6 +55,7 @@ import {
 } from './ProfileOrbit'
 import {
   holeHalfWidth,
+  avatarSizeForRings,
   orbitLayout,
   profileRingsSize,
 } from './orbitGeometry'
@@ -465,12 +466,12 @@ export function ProfilePage({
     heroWidth,
     isPhone,
     twoCol: isDesktopTwoCol,
-    avatarSize: isPhone ? 96 : avatarMax,
+    avatarSize: isPhone ? 64 : 112,
     planetMax,
     clearance: ringsClearance,
     seamHalf,
   })
-  const avatarSize = isPhone ? Math.max(96, Math.min(avatarMax, Math.round(ringsSize * 0.38))) : avatarMax
+  const avatarSize = avatarSizeForRings(ringsSize, avatarMax, isPhone ? 64 : 112)
   const orbit = useMemo(
     () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
     [ringsSize, planetMax, ringsClearance],
@@ -484,7 +485,9 @@ export function ProfilePage({
   // centred above the hole.
   const heroStrip = 32
   const heroTabMin = holeDepth + heroStrip
-  const heroContentBottom = tabPad + 112
+  // Desk: the name and the actions sit centred in the band beside the hole's
+  // upper half (not pinned to the top with an empty band below them).
+  const heroContentBottom = Math.round(heroTabMin / 2 + 56)
   const heroColMax = Math.max(
     160,
     Math.floor(
@@ -565,7 +568,7 @@ export function ProfilePage({
             shape={prefs.semaShape}
             tail={prefs.semaTail}
             expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={isPhone ? avatarSize - 6 : 136}
+            size={Math.round(avatarSize * 1.5)}
             interactive={true}
             followCursor={true}
             lookAt={semaGlancing ? semaGlance : null}

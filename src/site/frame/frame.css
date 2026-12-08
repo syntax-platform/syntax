@@ -205,7 +205,12 @@
 }
 
 .sx-profile-sema {
+  /* Sema's face fills the button and the button's round edge clips it, so
+     the edge is one smooth anti-aliased circle, never a pixel outline. */
   display: inline-flex;
+  overflow: hidden;
+  border-radius: 50%;
+  clip-path: circle(50% at 50% 50%);
   align-items: center;
   justify-content: center;
   width: 100%;
@@ -216,6 +221,7 @@
 }
 
 .sx-profile-sema > * {
+  flex: none;
   pointer-events: none;
 }
 

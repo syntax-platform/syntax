@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { buildNotchedIslandPath, type NotchAlign } from '../ui/island'
 import {
+  avatarSizeForRings,
+  CAMERA_DISTANCE,
   cornerNotchReach,
   orbitLayout,
+  perspectiveScale,
   profileRingsSize,
   projectRingPoint,
   RING_RATIO,
   ringBasis,
+  ringScreenReach,
   TAU,
 } from '../profile/orbitGeometry'
 import { PLANET_PX } from '../profile/ProfileOrbit'
@@ -142,7 +146,7 @@ const CASES: Case[] = [
 ]
 
 function layoutFor(c: Case) {
-  const avatarSize = c.isPhone ? 120 : 144
+  const avatarMin = c.isPhone ? 64 : 112
   const planetMax = c.isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
   const clearance = c.isPhone ? 8 : 12
   const seamHalf = c.isPhone ? 8 : 12
@@ -150,11 +154,12 @@ function layoutFor(c: Case) {
     heroWidth: c.heroWidth,
     isPhone: c.isPhone,
     twoCol: c.twoCol,
-    avatarSize,
+    avatarSize: avatarMin,
     planetMax,
     clearance,
     seamHalf,
   })
+  const avatarSize = avatarSizeForRings(ringsSize, c.isPhone ? 120 : 144, avatarMin)
   const orbit = orbitLayout({ ringsSize, planetMax, clearance })
   return { ringsSize, avatarSize, planetMax, clearance, seamHalf, orbit }
 }
@@ -239,17 +244,36 @@ describe('round orbit hole', () => {
     expect(geo.path).toContain('A 10 6 0 0 1')
   })
 
-  it('keeps every ring inside a circle of its radius in every orientation, so the hole can be round', () => {
+  it('projects every ring through one perspective camera: the near side larger, the far side smaller', () => {
+    const outer = 100
+    const { reach } = ringScreenReach(outer, outer)
     for (const ring of [0, 1, 2] as const) {
+      const r = outer * RING_RATIO[ring]
       for (let t = 0; t < 400; t += 3.7) {
         const basis = ringBasis(ring, t)
         for (let i = 0; i < 64; i += 1) {
-          const p = projectRingPoint(basis, 100, (i / 64) * TAU)
-          expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(100 + 1e-9)
+          const p = projectRingPoint(basis, r, (i / 64) * TAU, outer)
+          // The whole scene stays inside one circle, so the hole can be round.
+          expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(reach + 1e-9)
           expect(Math.abs(p.zNorm)).toBeLessThanOrEqual(1 + 1e-9)
+          expect(p.depthScale).toBeCloseTo(perspectiveScale(r * p.zNorm, CAMERA_DISTANCE * outer), 9)
+          // In front of the avatar plane: scaled up; behind: scaled down.
+          if (p.zNorm > 0.01) expect(p.depthScale).toBeGreaterThan(1)
+          if (p.zNorm < -0.01) expect(p.depthScale).toBeLessThan(1)
         }
       }
     }
+    // A ring tipped toward the viewer: its near point lands further from the
+    // centre than its far point.
+    const tipped = { u: [1, 0, 0] as const, v: [0, 0.5, Math.sqrt(0.75)] as const }
+    const near = projectRingPoint(tipped, outer, Math.PI / 2, outer)
+    const far = projectRingPoint(tipped, outer, -Math.PI / 2, outer)
+    expect(Math.abs(near.y)).toBeGreaterThan(Math.abs(far.y) * 1.3)
+  })
+
+  it('spreads the rings 1 : 1.45 : 1.95', () => {
+    expect(RING_RATIO[1] / RING_RATIO[0]).toBeCloseTo(1.45, 5)
+    expect(RING_RATIO[2] / RING_RATIO[0]).toBeCloseTo(1.95, 5)
   })
 
   it('turns each ring plane about a different axis over time', () => {
@@ -271,13 +295,19 @@ describe('round orbit hole', () => {
       const tabs = tabsFor(c)
 
       it('sizes the orbit as the hero and keeps the stage inside the page', () => {
-        if (c.twoCol && c.viewport >= 1440) expect(ringsSize).toBe(420)
-        expect(ringsSize).toBeGreaterThanOrEqual(avatarSize + 40)
+        if (c.twoCol) {
+          expect(ringsSize).toBeGreaterThanOrEqual(420)
+          expect(ringsSize).toBeLessThanOrEqual(470)
+        }
         expect(orbit.stageSize).toBeLessThanOrEqual(c.heroWidth)
-        // A planet riding the outer ring, at its largest, stays clear of the hole.
-        expect(ringsSize / 2 + (planetMax / 2) * 1.06 + clearance).toBeLessThanOrEqual(orbit.notchRadius)
-        // The innermost ring clears the avatar.
-        expect((ringsSize * RING_RATIO[0]) / 2).toBeGreaterThan(avatarSize / 2)
+        // A planet riding the outer ring, at its largest on screen, stays clear of the hole.
+        expect(ringScreenReach(ringsSize / 2, ringsSize / 2, planetMax / 2).reach + clearance).toBeLessThanOrEqual(
+          orbit.notchRadius + 1e-9,
+        )
+        // The innermost ring clears the avatar even on its far side, where perspective pulls it in.
+        const inner = (ringsSize * RING_RATIO[0]) / 2
+        const farInner = inner * perspectiveScale(-inner, (CAMERA_DISTANCE * ringsSize) / 2)
+        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual(14)
       })
 
       for (const tab of tabs) {
@@ -309,7 +339,9 @@ describe('round orbit hole', () => {
         it('lets the header of each lower tab sit beside the hole', () => {
           const tabW = (c.heroWidth - 24) / 2
           const reach = cornerNotchReach(orbit.notchRadius, 12, 12, 24)
-          expect(tabW - 48 - reach - 16).toBeGreaterThanOrEqual(200)
+          // The hole is larger now the rings are spread; the header keeps at
+          // least 160px beside it (it wraps its subtitle at 1024px).
+          expect(tabW - 48 - reach - 16).toBeGreaterThanOrEqual(160)
         })
       }
     })

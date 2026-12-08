@@ -33,6 +33,11 @@ export interface PlanetProps {
   ring?: boolean
   /** Pause slow self-rotation (e.g. for still comparison views). */
   paused?: boolean
+  /**
+   * When to stamp the two-letter initials on the sphere: always (default),
+   * only while highlighted (hover, focus, pin, or a paired donut slice), or never.
+   */
+  initials?: 'always' | 'highlight' | 'none'
   /** Extra CSS class name on the outer wrapper. */
   className?: string
   /** Optional hover/focus handlers for interactive orbit or donut pairing. */
@@ -67,6 +72,7 @@ interface PlanetCanvasProps {
   highlighted: boolean
   ring: boolean
   paused: boolean
+  initialsMode: 'always' | 'highlight' | 'none'
   className?: string
   onMouseEnter?: () => void
   onMouseLeave?: () => void
@@ -81,6 +87,7 @@ function PlanetCanvas({
   highlighted,
   ring,
   paused,
+  initialsMode,
   className,
   onMouseEnter,
   onMouseLeave,
@@ -160,7 +167,10 @@ function PlanetCanvas({
 
     const paint = (phaseSec: number) => {
       const art = renderPlanetArt({
-        initials: resolved.initials,
+        initials:
+          initialsMode === 'always' || (initialsMode === 'highlight' && highlighted)
+            ? resolved.initials
+            : '',
         palette,
         metrics,
         phaseSec,
@@ -194,6 +204,7 @@ function PlanetCanvas({
     resolved.colors,
     resolved.hue,
     resolved.initials,
+    initialsMode,
     metrics,
     seed,
     highlighted,
@@ -258,6 +269,7 @@ export function Planet({
   highlighted = false,
   ring = false,
   paused = false,
+  initials = 'always',
   className,
   onMouseEnter,
   onMouseLeave,
@@ -299,6 +311,7 @@ export function Planet({
         highlighted={highlighted}
         ring={ring}
         paused={paused}
+        initialsMode={initials}
         className={className}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}

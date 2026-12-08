@@ -49,10 +49,22 @@ interface RingPlane {
   turnSec: number
 }
 
-/** Ring diameters as fractions of the outer ring diameter. */
-export const RING_RATIO: readonly [number, number, number] = [224 / 360, 292 / 360, 1]
+/**
+ * Ring radii in the ratio 1 : 1.45 : 1.95 (owner, 2026-12-08: "not far
+ * enough apart"), as fractions of the outer ring, so there is a clear gap
+ * between rings at every angle and the inner ring stays well clear of the
+ * avatar.
+ */
+export const RING_RATIO: readonly [number, number, number] = [1 / 1.95, 1.45 / 1.95, 1]
 /** Seconds for a planet to travel once round its ring (36 s, 54 s reverse, 80 s). */
 export const RING_PERIODS_SEC: readonly [number, number, number] = [36, -54, 80]
+
+/**
+ * Camera distance from the orbit centre, in outer ring radii. A finite
+ * camera gives real perspective: the near side of a ring is larger and
+ * further from the centre than the far side.
+ */
+export const CAMERA_DISTANCE = 3
 
 /**
  * Three planes spread over the screen angles like an atom, each turning
@@ -84,30 +96,72 @@ export function ringBasis(ringIndex: 0 | 1 | 2, t: number): RingBasis {
 export interface OrbitPoint {
   x: number
   y: number
-  /** -1 far back .. +1 near front. */
+  /** -1 far back .. +1 near front, as a fraction of this ring's radius. */
   zNorm: number
+  /** 0 at the far side of the outer ring .. 1 at its near side (the whole scene's depth). */
+  depth: number
   behind: boolean
+  /** Perspective scale at this point (camera distance over distance to the camera). */
   depthScale: number
 }
 
-/** Largest depth scale a planet reaches (at the very front). */
-export const MAX_DEPTH_SCALE = 1.06
+/** Perspective scale for a point `z` px toward the viewer, with the camera `cameraPx` from the centre. */
+export function perspectiveScale(z: number, cameraPx: number): number {
+  return cameraPx / (cameraPx - z)
+}
 
-/** Projects angle theta on a ring of the given radius and basis to screen offsets from the orbit centre. */
-export function projectRingPoint(basis: RingBasis, radius: number, theta: number): OrbitPoint {
+/**
+ * Projects angle theta on a ring of the given radius and basis to screen
+ * offsets from the orbit centre, through a camera CAMERA_DISTANCE outer
+ * radii away. `outerRadius` sets the camera distance (the scene's size), so
+ * all three rings share one camera.
+ */
+export function projectRingPoint(
+  basis: RingBasis,
+  radius: number,
+  theta: number,
+  outerRadius: number = radius,
+): OrbitPoint {
   const ct = Math.cos(theta)
   const st = Math.sin(theta)
-  const x = radius * (ct * basis.u[0] + st * basis.v[0])
-  const y = radius * (ct * basis.u[1] + st * basis.v[1])
   const zNorm = ct * basis.u[2] + st * basis.v[2]
+  const z = radius * zNorm
+  const s = perspectiveScale(z, CAMERA_DISTANCE * outerRadius)
   return {
-    x,
-    y,
+    x: radius * (ct * basis.u[0] + st * basis.v[0]) * s,
+    y: radius * (ct * basis.u[1] + st * basis.v[1]) * s,
     zNorm,
+    depth: outerRadius > 0 ? Math.max(0, Math.min(1, (z / outerRadius + 1) / 2)) : 0.5,
     behind: zNorm < 0,
-    depthScale: 0.82 + 0.24 * ((zNorm + 1) / 2),
+    depthScale: s,
   }
 }
+
+/**
+ * Furthest a point of a ring of radius r (with the camera for outer radius R)
+ * can land from the centre on screen, at any orientation, and the
+ * perspective scale there. A tilted point with depth z sits at
+ * sqrt(r^2 - z^2) * D / (D - z); the maximum is a little past r.
+ */
+export function ringScreenReach(r: number, outerRadius: number, planetHalf = 0): { reach: number; scale: number } {
+  const cam = CAMERA_DISTANCE * outerRadius
+  let reach = 0
+  let scale = 1
+  for (let i = 0; i <= 600; i += 1) {
+    const zn = i / 600
+    const s = perspectiveScale(r * zn, cam)
+    const d = r * Math.sqrt(1 - zn * zn) * s + planetHalf * s
+    if (d > reach) {
+      reach = d
+      scale = s
+    }
+  }
+  // Sampling can miss the true peak by a hair; round up by a tenth of a pixel.
+  return { reach: reach + 0.1, scale }
+}
+
+/** Largest perspective scale a planet on the outer ring reaches (its nearest point). */
+export const MAX_DEPTH_SCALE = perspectiveScale(1, CAMERA_DISTANCE)
 
 export interface OrbitLayoutInput {
   /** Outer ring diameter in px. */
@@ -129,12 +183,15 @@ export interface OrbitLayout {
 
 export function orbitLayout({ ringsSize, planetMax, clearance }: OrbitLayoutInput): OrbitLayout {
   const radius = ringsSize / 2
-  const planetHalf = (planetMax / 2) * MAX_DEPTH_SCALE
-  const gap = Math.ceil(planetHalf + clearance)
+  const planetHalf = planetMax / 2
+  // Where the outer ring plus a planet riding it reaches on screen, over
+  // every orientation (perspective pushes the near side a little out).
+  const { reach } = ringScreenReach(radius, radius, planetHalf)
+  const gap = Math.ceil(reach - radius + clearance)
   return {
     notchRadius: radius + gap,
     gap,
-    stageSize: 2 * Math.ceil(radius + planetHalf + 2),
+    stageSize: 2 * Math.ceil(reach + 2),
   }
 }
 
@@ -166,15 +223,30 @@ export function profileRingsSize({
   clearance,
   seamHalf,
 }: ProfileRingsInput): number {
-  const min = avatarSize + 40
+  // The inner ring (radius RING_RATIO[0] of the outer) must stay clear of the avatar
+  // even on its far side, where perspective pulls it in.
+  const min = Math.ceil((avatarSize + 24) / RING_RATIO[0] / 0.85)
   if (twoCol) {
-    return heroWidth > 0 ? Math.max(360, Math.min(420, Math.round(heroWidth * 0.4 - 20))) : 420
+    return heroWidth > 0 ? Math.max(420, Math.min(470, Math.round(heroWidth * 0.4))) : 470
   }
-  const max = isPhone ? 300 : 420
+  const max = isPhone ? 320 : 440
   if (heroWidth <= 0) return max
   const gap = orbitLayout({ ringsSize: max, planetMax, clearance }).gap
   const fit = Math.floor(2 * (maxNotchRadiusForWidth(heroWidth, seamHalf) - gap))
-  return Math.max(min, Math.min(max, fit))
+  // The hole must fit the tab (or the tabs lose their cutout), so on a narrow
+  // phone the fit wins and the avatar shrinks to stay clear of the inner ring.
+  return Math.max(Math.min(min, fit, max), Math.min(max, fit), 180)
+}
+
+/**
+ * Avatar diameter for a ring size: the inner ring's far side (pulled in by
+ * perspective) keeps at least 14px clear of the avatar's edge.
+ */
+export function avatarSizeForRings(ringsSize: number, max: number, min: number): number {
+  const outer = ringsSize / 2
+  const inner = outer * RING_RATIO[0]
+  const farInner = inner * perspectiveScale(-inner, CAMERA_DISTANCE * outer)
+  return Math.max(min, Math.min(max, Math.floor(2 * (farInner - 14))))
 }
 
 /**

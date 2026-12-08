@@ -49,7 +49,7 @@ function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
       <Sema
         variant="face"
         state="idle"
-        size={38}
+        size={44}
         interactive={false}
         followCursor={false}
         lookAt={lookAt}

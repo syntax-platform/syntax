@@ -178,7 +178,7 @@ export function buildPlanetPalette(
     const step4 = cDark
     const step5 = mixRgb(cDark, WHITE, 0.44)
     rampRgb = [step0, step1, step2, step3, step4, step5]
-    rimRgb = highlighted ? WHITE : mixRgb(cRim, WHITE, 0.56)
+    rimRgb = highlighted ? mixRgb(cRim, WHITE, 0.5) : mixRgb(cRim, cDark, 0.35)
     bounceRgb = mixRgb(cMid, cDark, 0.28)
     glowRgb = cDark
   }
