@@ -116,7 +116,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
             value={view}
             onChange={setView}
             ariaLabel="Bench view"
-            size="compact"
+            size="small"
             testId="dev-sema-view"
           />
           <CapsuleControl
@@ -124,7 +124,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
             value={activeTheme}
             onChange={handleThemeChange}
             ariaLabel="Theme"
-            size="compact"
+            size="small"
             testId="dev-sema-theme"
           />
           <CapsuleControl
@@ -132,7 +132,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
             value={skin}
             onChange={setSkin}
             ariaLabel="Skin"
-            size="compact"
+            size="small"
             testId="dev-sema-skin"
           />
         </div>
@@ -171,7 +171,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                   value={variant}
                   onChange={setVariant}
                   ariaLabel="Variant"
-                  size="compact"
+                  size="small"
                   testId="dev-sema-variant"
                 />
               </div>
@@ -211,7 +211,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                       size="compact"
                       variant={expression === item.id ? 'primary' : 'outline'}
                       onClick={() => setExpression(item.id)}
-                      testId={`dev-sema-mood-${item.id}`}
+                      data-testid={`dev-sema-mood-${item.id}`}
                     >
                       {item.label}
                     </Button>
@@ -226,7 +226,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                   value={lookMode}
                   onChange={setLookMode}
                   ariaLabel="Look mode"
-                  size="compact"
+                  size="small"
                   testId="dev-sema-look-mode"
                 />
                 {lookMode === 'pad' && (
@@ -268,7 +268,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                   value={paused ? 'paused' : 'live'}
                   onChange={next => setPaused(next === 'paused')}
                   ariaLabel="Playback"
-                  size="compact"
+                  size="small"
                   testId="dev-sema-playback"
                 />
               </div>
