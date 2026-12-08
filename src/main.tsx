@@ -5,6 +5,7 @@ import '@fontsource-variable/plus-jakarta-sans'
 import './site/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
+import { SyntaxAuthProvider } from './site/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
@@ -17,7 +18,9 @@ function SyntaxRoot() {
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
         <SiteRootErrorBoundary>
-          <SiteApp />
+          <SyntaxAuthProvider>
+            <SiteApp />
+          </SyntaxAuthProvider>
         </SiteRootErrorBoundary>
       </MotionConfig>
     </LazyMotion>

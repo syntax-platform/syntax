@@ -1,0 +1,313 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { memoryLocation } from 'wouter/memory-location'
+import type { ReactNode } from 'react'
+
+// Hoisted mock state for @clerk/react so tests can toggle signed-out / signed-in / sync failures.
+const clerkMock = vi.hoisted(() => ({
+  user: null as {
+    id: string
+    fullName: string | null
+    firstName: string | null
+    username: string | null
+    imageUrl: string
+    primaryEmailAddress?: { emailAddress: string }
+    createdAt?: Date
+    unsafeMetadata: Record<string, unknown>
+    update: ReturnType<typeof vi.fn>
+  } | null,
+  isLoaded: true,
+  isSignedIn: false,
+  openSignIn: vi.fn(),
+  openUserProfile: vi.fn(),
+  signOut: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('@clerk/react', () => ({
+  ClerkProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useUser: () => ({ user: clerkMock.user, isLoaded: clerkMock.isLoaded }),
+  useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn }),
+  useClerk: () => ({
+    loaded: clerkMock.isLoaded,
+    user: clerkMock.user,
+    openSignIn: clerkMock.openSignIn,
+    openUserProfile: clerkMock.openUserProfile,
+    signOut: clerkMock.signOut,
+  }),
+}))
+
+import { resetAccountStoreForTest } from '../account'
+import { resetMissingClerkKeyWarningForTest, SyntaxAuthProvider } from '../clerkAuth'
+import { resetCloudSyncStoreForTest } from '../clerkSync'
+import {
+  installSiteExtension,
+  markCourseLessonFinished,
+  readCourseProgress,
+  readInstalledExtensions,
+} from '../courses'
+import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../log'
+import { SiteApp } from '../SiteApp'
+
+function mockMatchMedia() {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  })
+}
+
+beforeEach(() => {
+  mockMatchMedia()
+  localStorage.clear()
+  sessionStorage.clear()
+  clearLogEntries()
+  setLogSender(null)
+  setLogChannel(null)
+  setLogRoute(null)
+  resetAccountStoreForTest()
+  resetCloudSyncStoreForTest()
+  resetMissingClerkKeyWarningForTest()
+  clerkMock.user = null
+  clerkMock.isLoaded = true
+  clerkMock.isSignedIn = false
+  clerkMock.openSignIn.mockClear()
+  clerkMock.openUserProfile.mockClear()
+  clerkMock.signOut.mockClear()
+  window.scrollTo = vi.fn()
+})
+
+afterEach(() => {
+  cleanup()
+  clearLogEntries()
+  resetAccountStoreForTest()
+  resetCloudSyncStoreForTest()
+  vi.restoreAllMocks()
+})
+
+describe('Clerk auth, cloud sync, and account data controls', () => {
+  it('renders signed-out without a Clerk key, shows Sign in, and logs a warning once', () => {
+    const loc = memoryLocation({ path: '/profile', record: true })
+    const { rerender } = render(
+      <SyntaxAuthProvider publishableKeyOverride="">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    expect(screen.getByTestId('page-profile')).toBeTruthy()
+    expect(screen.getByTestId('profile-display-name').textContent).toBe('Guest learner')
+    expect(screen.getByTestId('profile-sign-in').textContent).toContain('Sign in')
+
+    // Re-rendering without key should not spam the warning.
+    rerender(
+      <SyntaxAuthProvider publishableKeyOverride="">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    const warnings = getLogEntries().filter(
+      e => e.level === 'warn' && e.event === 'auth.clerk_unconfigured',
+    )
+    expect(warnings).toHaveLength(1)
+
+    // Site menu shows Sign in when signed out.
+    const deskBar = screen.getByTestId('desktop-bar')
+    fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
+    expect(within(deskBar).getByTestId('site-menu-sign-in').textContent).toContain('Sign in')
+  })
+
+  it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
+    const updateMock = vi.fn().mockResolvedValue(undefined)
+    clerkMock.user = {
+      id: 'user_ada_123',
+      fullName: 'Ada Lovelace',
+      firstName: 'Ada',
+      username: 'adalovelace',
+      imageUrl: 'https://img.clerk.com/ada.png',
+      primaryEmailAddress: { emailAddress: 'ada@example.com' },
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      unsafeMetadata: {},
+      update: updateMock,
+    }
+    clerkMock.isSignedIn = true
+
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
+    })
+
+    // Profile avatar shows the Clerk image.
+    const profileImg = screen.getByTestId('profile-avatar-image') as HTMLImageElement
+    expect(profileImg.src).toBe('https://img.clerk.com/ada.png')
+
+    // Top bar profile button shows the Clerk picture.
+    const barProfileBtn = screen.getByTestId('profile-button')
+    const barImg = within(barProfileBtn).getByRole('presentation') as HTMLImageElement
+    expect(barImg.src).toBe('https://img.clerk.com/ada.png')
+
+    // Site menu shows the user's name and Sign out.
+    const deskBar = screen.getByTestId('desktop-bar')
+    fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
+    expect(within(deskBar).getByTestId('site-menu-account').textContent).toContain('Ada Lovelace')
+    expect(within(deskBar).getByTestId('site-menu-sign-out').textContent).toContain('Sign out')
+
+    // Structured logs recorded sign-in and initial cloud sync.
+    await waitFor(() => {
+      const events = getLogEntries().map(e => e.event)
+      expect(events).toContain('auth.sign_in')
+      expect(events).toContain('sync.start')
+      expect(events).toContain('sync.done')
+    })
+    expect(updateMock).toHaveBeenCalledTimes(1)
+
+    // Clicking Sign out logs auth.sign_out.
+    fireEvent.click(screen.getByTestId('profile-sign-out'))
+    await waitFor(() => {
+      expect(getLogEntries().some(e => e.event === 'auth.sign_out')).toBe(true)
+    })
+  })
+
+  it('logs sync.failed with reason when cloud push rejects', async () => {
+    const updateMock = vi.fn().mockRejectedValue(new Error('Network timeout'))
+    clerkMock.user = {
+      id: 'user_fail_456',
+      fullName: 'Grace Hopper',
+      firstName: 'Grace',
+      username: 'grace',
+      imageUrl: 'https://img.clerk.com/grace.png',
+      unsafeMetadata: {},
+      update: updateMock,
+    }
+    clerkMock.isSignedIn = true
+
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    await waitFor(() => {
+      const failed = getLogEntries().find(e => e.event === 'sync.failed')
+      expect(failed).toBeTruthy()
+      expect(failed?.data?.reason).toBe('Network timeout')
+    })
+  })
+
+  it('uninstalling a course removes it from the library without deleting progress', () => {
+    installSiteExtension({
+      id: 'keep-progress-course',
+      kind: 'course',
+      name: 'Analytic Geometry',
+      subject: 'Math',
+      author: 'Syntax',
+      quietLine: 'Lines and slopes.',
+      cover: { hue: 'blue', art: 'slope', description: 'Blue slope' },
+      lessons: [
+        { id: 'ag-1', name: 'Slope' },
+        { id: 'ag-2', name: 'Midpoint' },
+      ],
+      source: 'device',
+      isSample: false,
+    })
+    markCourseLessonFinished('keep-progress-course', 'ag-1', 2)
+
+    const loc = memoryLocation({ path: '/settings/extensions', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    fireEvent.click(screen.getByTestId('extension-remove-keep-progress-course'))
+    const dialog = screen.getByTestId('extension-remove-dialog')
+    expect(dialog.textContent).toContain('keeps your progress')
+    fireEvent.click(screen.getByTestId('extension-remove-dialog-confirm'))
+
+    // Removed from installed extensions, but progress stays intact.
+    expect(readInstalledExtensions().some(e => e.id === 'keep-progress-course')).toBe(false)
+    expect(readCourseProgress('keep-progress-course').completedLessonIds).toEqual(['ag-1'])
+  })
+
+  it('asks to confirm before deleting account data, and clears cloud and device data on confirm', async () => {
+    const updateMock = vi.fn().mockResolvedValue(undefined)
+    clerkMock.user = {
+      id: 'user_del_789',
+      fullName: 'Alan Turing',
+      firstName: 'Alan',
+      username: 'aturing',
+      imageUrl: 'https://img.clerk.com/alan.png',
+      unsafeMetadata: {
+        syntaxCloudV1: {
+          v: 1,
+          updatedAt: '2026-01-01T00:00:00Z',
+          soundOn: true,
+        },
+      },
+      update: updateMock,
+    }
+    clerkMock.isSignedIn = true
+
+    installSiteExtension({
+      id: 'wipe-test-course',
+      kind: 'course',
+      name: 'Logic 101',
+      subject: 'Math',
+      author: 'Syntax',
+      quietLine: 'Truth tables.',
+      cover: { hue: 'teal', art: 'gate', description: 'Logic gate' },
+      lessons: [{ id: 'l-1', name: 'Gates' }],
+      source: 'device',
+      isSample: false,
+    })
+    markCourseLessonFinished('wipe-test-course', 'l-1', 1)
+
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('profile-display-name').textContent).toBe('Alan Turing')
+    })
+
+    // Click Delete account data -> confirmation dialog opens; data is NOT deleted yet.
+    fireEvent.click(screen.getByTestId('profile-delete-account-data'))
+    const dialog = screen.getByTestId('delete-account-data-dialog')
+    expect(dialog.textContent).toContain('Delete account data?')
+    expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual(['l-1'])
+
+    // Cancel keeps data intact.
+    fireEvent.click(screen.getByTestId('delete-account-data-dialog-cancel'))
+    expect(screen.queryByTestId('delete-account-data-dialog')).toBeNull()
+    expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual(['l-1'])
+
+    // Confirm clears both cloud metadata and local device data.
+    updateMock.mockClear()
+    fireEvent.click(screen.getByTestId('profile-delete-account-data'))
+    fireEvent.click(screen.getByTestId('delete-account-data-dialog-confirm'))
+
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledWith({
+        unsafeMetadata: expect.objectContaining({ syntaxCloudV1: null }),
+      })
+    })
+    expect(readInstalledExtensions()).toEqual([])
+    expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual([])
+  })
+})

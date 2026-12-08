@@ -172,6 +172,31 @@ export function deleteCourseLessonActivity(courseId: string): void {
   }
 }
 
+export function mergeRemoteLessonActivityRecords(remoteRecords: readonly LessonFinishRecord[]): void {
+  if (remoteRecords.length === 0) return
+  const existing = readLocalLessonActivityRecords()
+  const existingKeys = new Set(existing.map(lessonActivityRecordKey))
+  const additions = remoteRecords.filter(
+    rec => isValidRecord(rec) && !existingKeys.has(lessonActivityRecordKey(rec)),
+  )
+  if (additions.length > 0) {
+    writeLocalLessonActivityRecords([...existing, ...additions])
+  }
+}
+
+export function clearAllLocalActivityAndRecency(): void {
+  try {
+    localStorage.removeItem(LESSON_ACTIVITY_STORAGE_KEY)
+    localStorage.removeItem(HOME_RECENCY_STORAGE_KEY)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(LESSON_ACTIVITY_EVENT))
+      window.dispatchEvent(new CustomEvent(HOME_RECENCY_EVENT))
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export interface ReadLessonActivityOptions {
   /** When true, storage read failures throw instead of silently returning empty. */
   throwOnStorageError?: boolean

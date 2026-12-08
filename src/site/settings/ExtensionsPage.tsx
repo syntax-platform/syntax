@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Wrench } from 'lucide-react'
+import { useAccount } from '../account'
 import {
   removeSiteExtension,
   setSiteExtensionEnabled,
@@ -33,6 +34,7 @@ export function ExtensionsPage({
   brokenReasonById,
 }: ExtensionsPageProps) {
   const { extensions: liveRecords } = useSiteCourses()
+  const account = useAccount()
 
   const [pendingRemove, setPendingRemove] = useState<ExtensionItemView | null>(null)
   const [repairedOverrideIds, setRepairedOverrideIds] = useState<Set<string>>(() => new Set())
@@ -118,10 +120,14 @@ export function ExtensionsPage({
   const removeBody = useMemo(() => {
     if (!pendingRemove) return ''
     if (pendingRemove.kind === 'course') {
-      return 'Removing keeps your progress. You can add it again later.'
+      return account
+        ? 'This takes the course out of your library. Your progress stays saved unless you delete it in Profile. You can add it again later.'
+        : 'Removing keeps your progress. You can add it again later.'
     }
-    return 'Removing takes this tool off this device. You can add it again later.'
-  }, [pendingRemove])
+    return account
+      ? 'This takes the tool out of your library. You can add it again later.'
+      : 'Removing takes this tool off this device. You can add it again later.'
+  }, [pendingRemove, account])
 
   const renderRow = (item: ExtensionItemView) => {
     const isBroken = Boolean(item.brokenReason)
@@ -214,7 +220,7 @@ export function ExtensionsPage({
             data-testid={`extension-remove-${item.id}`}
             onClick={() => setPendingRemove(item)}
           >
-            Remove
+            {account ? 'Remove from account' : 'Remove'}
           </button>
         </div>
       </li>
@@ -269,9 +275,15 @@ export function ExtensionsPage({
 
       <ConfirmDialog
         open={Boolean(pendingRemove)}
-        title={pendingRemove ? `Remove ${pendingRemove.name}?` : ''}
+        title={
+          pendingRemove
+            ? account
+              ? `Remove ${pendingRemove.name} from this account?`
+              : `Remove ${pendingRemove.name}?`
+            : ''
+        }
         body={removeBody}
-        confirmLabel="Remove"
+        confirmLabel={account ? 'Remove from account' : 'Remove'}
         onConfirm={handleConfirmRemove}
         onCancel={() => setPendingRemove(null)}
         testId="extension-remove-dialog"

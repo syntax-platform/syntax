@@ -341,6 +341,72 @@ export function deleteCourseProgress(courseId: string): void {
   writeAllCourseProgress(map)
 }
 
+export function mergeRemoteCourseProgress(
+  remoteMap: Record<
+    string,
+    {
+      completedLessonIds: string[]
+      lastOpenedLessonId?: string | null
+      lastOpenedAt?: number | null
+      finishedAt?: number | null
+    }
+  >,
+): void {
+  const local = readAllCourseProgress()
+  let changed = false
+  const merged: Record<string, SiteCourseProgress> = { ...local }
+
+  for (const [courseId, remote] of Object.entries(remoteMap)) {
+    const prev = merged[courseId]
+    const prevIds = prev?.completedLessonIds ?? []
+    const combinedIds = Array.from(new Set([...prevIds, ...remote.completedLessonIds]))
+    const remoteOpenedAt = remote.lastOpenedAt ?? null
+    const localOpenedAt = prev?.lastOpenedAt ?? null
+    const useRemoteOpened =
+      remoteOpenedAt !== null && (localOpenedAt === null || remoteOpenedAt > localOpenedAt)
+    const nextOpenedAt = useRemoteOpened ? remoteOpenedAt : localOpenedAt
+    const nextOpenedLessonId = useRemoteOpened
+      ? (remote.lastOpenedLessonId ?? prev?.lastOpenedLessonId ?? null)
+      : (prev?.lastOpenedLessonId ?? remote.lastOpenedLessonId ?? null)
+    const nextFinishedAt =
+      prev?.finishedAt !== undefined && prev?.finishedAt !== null
+        ? prev.finishedAt
+        : (remote.finishedAt ?? null)
+
+    const nextEntry: SiteCourseProgress = {
+      completedLessonIds: combinedIds,
+      lastOpenedLessonId: nextOpenedLessonId,
+      lastOpenedAt: nextOpenedAt,
+      finishedAt: nextFinishedAt,
+    }
+
+    if (
+      !prev ||
+      prev.completedLessonIds.length !== nextEntry.completedLessonIds.length ||
+      prev.lastOpenedAt !== nextEntry.lastOpenedAt ||
+      prev.lastOpenedLessonId !== nextEntry.lastOpenedLessonId ||
+      prev.finishedAt !== nextEntry.finishedAt
+    ) {
+      merged[courseId] = nextEntry
+      changed = true
+    }
+  }
+
+  if (changed) {
+    writeAllCourseProgress(merged)
+  }
+}
+
+export function clearAllDeviceCoursesAndProgress(): void {
+  try {
+    localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
+    localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
+    emitSiteCoursesChanged()
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export interface ParsedExtensionDraft {
   id: string
   kind: SiteExtensionKind
