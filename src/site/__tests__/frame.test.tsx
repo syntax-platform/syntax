@@ -77,7 +77,7 @@ describe('channel resolution and structured logging', () => {
     expect(res.channel).toBe('stable')
     expect(warnSpy).toHaveBeenCalledTimes(1)
     const parsed = JSON.parse(String(warnSpy.mock.calls[0]?.[0]))
-    expect(parsed.scope).toBe('channel')
+    expect(parsed.area).toBe('channel')
     expect(parsed.event).toBe('channel.unknown_env')
   })
 
@@ -87,7 +87,7 @@ describe('channel resolution and structured logging', () => {
     logChannelStartup()
     expect(infoSpy).toHaveBeenCalledTimes(1)
     const parsed = JSON.parse(String(infoSpy.mock.calls[0]?.[0]))
-    expect(parsed.scope).toBe('channel')
+    expect(parsed.area).toBe('channel')
     expect(parsed.event).toBe('channel.resolved')
   })
 })
@@ -164,7 +164,7 @@ describe('Slot isolation primitive', () => {
     const jsonErrorCall = errSpy.mock.calls.find(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'mods' && parsed.event === 'mod.render_crash'
+        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }
@@ -184,19 +184,22 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     render(<SiteApp channelOverride="dev" routerHook={hook} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
+    const nav = deskBar.querySelector('nav.sx-capsule')!
     const homeTab = deskBar.querySelector('[data-nav-tab="home"]')!
     const libraryTab = deskBar.querySelector('[data-nav-tab="library"]')!
 
     expect(homeTab.getAttribute('aria-current')).toBe('page')
-    expect(homeTab.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
-    expect(libraryTab.querySelector('[data-testid="active-tab-pill"]')).toBeNull()
+    expect(homeTab.getAttribute('data-active')).toBe('true')
+    expect(libraryTab.getAttribute('data-active')).toBeNull()
+    expect(nav.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
 
     fireEvent.click(libraryTab)
 
     expect(screen.getByTestId('page-library')).toBeTruthy()
     expect(libraryTab.getAttribute('aria-current')).toBe('page')
-    expect(libraryTab.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
-    expect(homeTab.querySelector('[data-testid="active-tab-pill"]')).toBeNull()
+    expect(libraryTab.getAttribute('data-active')).toBe('true')
+    expect(homeTab.getAttribute('data-active')).toBeNull()
+    expect(nav.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
   })
 
   it('focuses the search field on Ctrl+K', () => {

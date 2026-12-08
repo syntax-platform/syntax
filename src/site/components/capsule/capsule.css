@@ -18,6 +18,10 @@
   background-color: var(--sx-tint-1);
 }
 
+.sx-capsule:not([data-scroll='true']) {
+  overflow: hidden;
+}
+
 /* The row of choices inside a capsule that may scroll sideways. */
 .sx-capsule-track {
   position: relative;

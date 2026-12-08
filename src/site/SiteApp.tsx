@@ -4,14 +4,17 @@ import { useHashLocation } from 'wouter/use-hash-location'
 import type { SiteAccount } from './account'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import { AgentationHost } from './dev/AgentationHost'
-import { logInfo, setLogChannel } from './log'
+import { logError, logInfo, setLogChannel, setLogRoute } from './log'
 import type { SiteSearchContext } from './components/SearchField'
 import { recordCourseProgressOpened, useSiteCourses } from './courses'
 import {
+  DEFAULT_COURSE_ORIGIN,
   DEFAULT_SETTINGS_ORIGIN,
   defaultResolveCourseName,
+  nextCourseOrigin,
   nextSettingsOrigin,
   parseSiteRoute,
+  type CourseOrigin,
   type SettingsOrigin,
 } from './frame/routeState'
 import { SiteFrame } from './frame/SiteFrame'
@@ -20,7 +23,8 @@ import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { CourseRemakePage } from './pages/CourseRemakePage'
-import { NotHerePage, ProfilePlaceholder } from './pages/Placeholders'
+import { NotHerePage } from './pages/Placeholders'
+import { ProfilePage } from './profile/ProfilePage'
 import {
   downloadSyntaxBackup,
   recordRecentSearch,
@@ -93,6 +97,8 @@ function SiteAppInner({
     seq: number
   } | null>(null)
   const [settingsOrigin, setSettingsOrigin] = useState<SettingsOrigin>(DEFAULT_SETTINGS_ORIGIN)
+  const [courseOrigin, setCourseOrigin] = useState<CourseOrigin>(DEFAULT_COURSE_ORIGIN)
+  const [openedLessonFromCourse, setOpenedLessonFromCourse] = useState(false)
   const [notice, setNotice] = useState<SiteNoticeData | null>(null)
   const [hasEverHadCourse, setHasEverHadCourse] = useState<boolean>(readHasEverHadCourse)
   const [browserOffline, setBrowserOffline] = useState<boolean>(() =>
@@ -118,6 +124,31 @@ function SiteAppInner({
 
   useEffect(() => {
     logChannelStartup()
+  }, [])
+
+  useEffect(() => {
+    const onWindowError = (event: ErrorEvent) => {
+      logError('app', 'app.window_error', event.message || 'Unhandled window error.', {
+        filename: event.filename,
+        lineno: event.lineno,
+        colno: event.colno,
+      })
+    }
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason =
+        event.reason instanceof Error
+          ? event.reason.message
+          : typeof event.reason === 'string'
+            ? event.reason
+            : 'Unhandled promise rejection'
+      logError('app', 'app.unhandled_rejection', reason)
+    }
+    window.addEventListener('error', onWindowError)
+    window.addEventListener('unhandledrejection', onUnhandledRejection)
+    return () => {
+      window.removeEventListener('error', onWindowError)
+      window.removeEventListener('unhandledrejection', onUnhandledRejection)
+    }
   }, [])
 
   useEffect(() => {
@@ -206,9 +237,17 @@ function SiteAppInner({
   const lastRecordedRouteRef = useRef<string | null>(null)
 
   useEffect(() => {
+    setLogRoute(route.cleanPath)
     setSettingsOrigin(prev => nextSettingsOrigin(prev, route))
+    setCourseOrigin(prev => nextCourseOrigin(prev, route, searchString))
     if (lastRecordedRouteRef.current === route.cleanPath) return
+    const prevRecorded = lastRecordedRouteRef.current
     lastRecordedRouteRef.current = route.cleanPath
+    if (route.area === 'lesson') {
+      setOpenedLessonFromCourse(Boolean(prevRecorded && prevRecorded.startsWith('/course/') && !prevRecorded.includes('/lesson/')))
+    } else {
+      setOpenedLessonFromCourse(false)
+    }
     if ((route.area === 'course' || route.area === 'lesson') && route.courseId) {
       recordCourseProgressOpened(route.courseId, route.lessonId ?? undefined)
       const matchedCourse = installedCoursesRef.current.find(c => c.id === route.courseId)
@@ -239,14 +278,14 @@ function SiteAppInner({
         })
       }
     }
-  }, [route])
+  }, [route, searchString])
 
   // Clear search text when leaving routes (preserve Library search only when opening a course and returning)
   const prevCleanPathRef = useRef(route.cleanPath)
   useEffect(() => {
     const prev = prevCleanPathRef.current
     if (prev !== route.cleanPath) {
-      logInfo('navigation', 'navigation.route', `Navigated to ${route.cleanPath}.`, {
+      logInfo('navigation', 'navigation.route_changed', `Navigated to ${route.cleanPath}.`, {
         from: prev,
         to: route.cleanPath,
         area: route.area,
@@ -306,30 +345,54 @@ function SiteAppInner({
     navigate('/profile')
   }, [navigate])
 
+  const handleCourseBack = useCallback(() => {
+    if (courseOrigin.fromHistory && typeof window !== 'undefined' && window.history.length > 1) {
+      window.history.back()
+      return
+    }
+    navigate(courseOrigin.path)
+  }, [courseOrigin, navigate])
+
   const handleSearchSettingAction = useCallback(
     (action: SearchSettingAction) => {
       if (action === 'toggle-sound') {
         const prev = soundOn
         const next = !prev
         updateSound(next)
+        logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, {
+          soundOn: next,
+          source: 'search',
+        })
         pushNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(prev))
         return
       }
       if (action === 'set-dark') {
         const prev = colorMode
         setColorMode('dark')
+        logInfo('settings', 'settings.color_mode_changed', 'Color mode changed to dark.', {
+          colorMode: 'dark',
+          source: 'search',
+        })
         pushNotice('Dark mode is on', () => setColorMode(prev))
         return
       }
       if (action === 'set-light') {
         const prev = colorMode
         setColorMode('light')
+        logInfo('settings', 'settings.color_mode_changed', 'Color mode changed to light.', {
+          colorMode: 'light',
+          source: 'search',
+        })
         pushNotice('Light mode is on', () => setColorMode(prev))
         return
       }
       if (action === 'set-system') {
         const prev = colorMode
         setColorMode('system')
+        logInfo('settings', 'settings.color_mode_changed', 'Color mode changed to system.', {
+          colorMode: 'system',
+          source: 'search',
+        })
         pushNotice("Matching the device's color mode", () => setColorMode(prev))
         return
       }
@@ -421,6 +484,8 @@ function SiteAppInner({
     <SiteFrame
       route={route}
       settingsOrigin={settingsOrigin}
+      courseOrigin={courseOrigin}
+      onCourseBack={handleCourseBack}
       isFullscreenLesson={false}
       searchValue={searchValue}
       onSearchChange={setSearchValue}
@@ -483,7 +548,12 @@ function SiteAppInner({
         </Route>
 
         <Route path="/profile">
-          <ProfilePlaceholder onNavigate={navigate} samplesOverride={samplesOverride} />
+          <ProfilePage
+            prefs={prefs}
+            onNavigate={navigate}
+            onNotice={msg => pushNotice(msg)}
+            samplesOverride={samplesOverride}
+          />
         </Route>
 
         <Route path="/settings">
@@ -531,6 +601,9 @@ function SiteAppInner({
                 courseId={route.courseId}
                 lessonId={route.lessonId}
                 course={matchedCourse}
+                origin={courseOrigin}
+                openedLessonFromCourse={openedLessonFromCourse}
+                onGoBack={handleCourseBack}
                 onNavigate={navigate}
                 showSema={prefs.showSema}
               />

@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import type { SyntaxChannel } from '../channel'
+import { LogViewer } from './LogViewer'
 
 const LazyAgentationOverlay = lazy(() => import('./AgentationOverlay'))
 
@@ -41,17 +42,20 @@ export function AgentationHost({ channel }: AgentationHostProps) {
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  if (!shouldLoadAgentation(channel) || !isDesktop) {
+  if (!shouldLoadAgentation(channel)) {
     return null
   }
 
   return (
     <div data-testid="agentation-host" data-channel={channel}>
-      <AgentationErrorBoundary>
-        <Suspense fallback={null}>
-          <LazyAgentationOverlay channel={channel} />
-        </Suspense>
-      </AgentationErrorBoundary>
+      {isDesktop && (
+        <AgentationErrorBoundary>
+          <Suspense fallback={null}>
+            <LazyAgentationOverlay channel={channel} />
+          </Suspense>
+        </AgentationErrorBoundary>
+      )}
+      <LogViewer channel={channel} />
     </div>
   )
 }

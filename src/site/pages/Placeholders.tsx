@@ -72,7 +72,7 @@ export function NotHerePage({
   onNavigate,
 }: NavigateProps & { path: string }) {
   useEffect(() => {
-    logWarn('router', 'route.not_found', `No screen matched "${path}".`, { path })
+    logWarn('navigation', 'navigation.not_found', `No screen matched "${path}".`, { path })
   }, [path])
 
   return (

@@ -9,6 +9,12 @@ export interface SettingsOrigin {
   phoneTab: PhoneTab
 }
 
+export interface CourseOrigin {
+  path: string
+  label: string
+  fromHistory: boolean
+}
+
 export interface RouteState {
   cleanPath: string
   area: FrameArea
@@ -28,6 +34,12 @@ export const DEFAULT_SETTINGS_ORIGIN: SettingsOrigin = {
   path: '/',
   label: 'Home',
   phoneTab: 'profile',
+}
+
+export const DEFAULT_COURSE_ORIGIN: CourseOrigin = {
+  path: '/library',
+  label: 'Library',
+  fromHistory: false,
 }
 
 function safeDecode(segment: string): string {
@@ -247,6 +259,41 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     return { path: '/profile', label: 'Profile', phoneTab: 'profile' }
   }
   return { path: '/', label: 'Home', phoneTab: 'home' }
+}
+
+export function nextCourseOrigin(
+  prev: CourseOrigin,
+  route: RouteState,
+  searchString: string,
+): CourseOrigin {
+  if (route.area === 'course' || route.area === 'lesson' || route.isNotHere) {
+    return prev
+  }
+  const cleanSearch = searchString
+    ? searchString.startsWith('?')
+      ? searchString
+      : `?${searchString}`
+    : ''
+  const fullPath = `${route.cleanPath}${cleanSearch}`
+  if (route.cleanPath === '/library') {
+    return { path: fullPath, label: 'Library', fromHistory: true }
+  }
+  if (route.cleanPath === '/profile') {
+    return { path: fullPath, label: 'Profile', fromHistory: true }
+  }
+  if (route.cleanPath === '/add') {
+    return { path: fullPath, label: 'Add', fromHistory: true }
+  }
+  if (route.cleanPath === '/settings/extensions') {
+    return { path: fullPath, label: 'Extensions', fromHistory: true }
+  }
+  if (route.cleanPath === '/settings') {
+    return { path: fullPath, label: 'Settings', fromHistory: true }
+  }
+  if (route.cleanPath === '/welcome') {
+    return { path: fullPath, label: 'Welcome', fromHistory: true }
+  }
+  return { path: fullPath, label: 'Home', fromHistory: true }
 }
 
 const MAIN_ORDER: Record<string, number> = {

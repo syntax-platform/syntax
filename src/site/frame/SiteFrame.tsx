@@ -17,7 +17,7 @@ import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
 import { ModStatusBar } from '../slots/Part'
 import { DesktopBar } from './DesktopBar'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
-import { getSlideDirection, type RouteState, type SettingsOrigin } from './routeState'
+import { getSlideDirection, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import '../components/capsule/capsule.css'
 import './frame.css'
 
@@ -54,7 +54,7 @@ class SitePageErrorBoundary extends Component<
   componentDidCatch(error: Error, info: ErrorInfo): void {
     const componentStack = info.componentStack?.trim() ?? null
     this.setState({ componentStack })
-    logError('frame', 'page.error', 'A screen failed to render inside the site frame.', {
+    logError('frame', 'frame.screen_error', 'A screen failed to render inside the site frame.', {
       pageKey: this.props.resetKey,
       error: error.message,
       stack: error.stack,
@@ -106,6 +106,8 @@ class SitePageErrorBoundary extends Component<
 export interface SiteFrameProps {
   route: RouteState
   settingsOrigin: SettingsOrigin
+  courseOrigin?: CourseOrigin
+  onCourseBack?: () => void
   isFullscreenLesson: boolean
   searchValue: string
   onSearchChange: (next: string) => void
@@ -138,6 +140,8 @@ function isPhoneViewport(): boolean {
 export function SiteFrame({
   route,
   settingsOrigin,
+  courseOrigin,
+  onCourseBack,
   isFullscreenLesson,
   searchValue,
   onSearchChange,
@@ -299,6 +303,8 @@ export function SiteFrame({
       <PhoneTopBar
         route={route}
         settingsOrigin={settingsOrigin}
+        courseOrigin={courseOrigin}
+        onCourseBack={onCourseBack}
         searchRef={phoneSearchRef}
         searchValue={searchValue}
         onSearchChange={onSearchChange}

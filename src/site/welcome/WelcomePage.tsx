@@ -198,7 +198,7 @@ export function WelcomePage({
             aria-label={leadAriaLabel}
             data-testid="welcome-lead-action"
             onClick={() => {
-              logInfo('course', 'lesson.pressed', `Started first lesson "${featured.lessonTitle}".`, {
+              logInfo('course', 'course.lesson_opened', `Started first lesson "${featured.lessonTitle}".`, {
                 courseId: featured.course.id,
                 lessonId: featured.lessonId,
                 source: 'welcome',
@@ -279,7 +279,7 @@ export function WelcomePage({
                   onClick={event => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                     event.preventDefault()
-                    logInfo('course', 'course.pressed', `Opened course "${course.name}" from Welcome.`, {
+                    logInfo('course', 'course.opened', `Opened course "${course.name}" from Welcome.`, {
                       courseId: course.id,
                       courseName: course.name,
                       source: 'welcome',

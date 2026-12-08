@@ -1,4 +1,5 @@
 import {
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -121,7 +122,28 @@ export function HomePage({
   } | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
   const [statsRetried, setStatsRetried] = useState(false)
-  const [activityState, setActivityState] = useState<ActivityViewState>('empty')
+  const [activityMounted, setActivityMounted] = useState<boolean>(
+    () => Boolean(fixture) || (!samplesEnabled && readLocalLessonActivityRecords().length === 0),
+  )
+
+  // Defer mounting the below-the-fold 371-cell ActivityTimeline until after the
+  // first frame so switching tabs to Home paints and animates the nav pill immediately.
+  useEffect(() => {
+    if (activityMounted) return
+    const id = requestAnimationFrame(() => {
+      startTransition(() => setActivityMounted(true))
+    })
+    return () => cancelAnimationFrame(id)
+  }, [activityMounted])
+  const [activityState, setActivityState] = useState<ActivityViewState>(() => {
+    if (fixture?.loading) return 'loading'
+    if (fixture?.activityState === 'loading') return 'loading'
+    if (fixture?.activityState === 'error') return 'error'
+    if (fixture?.activityState === 'empty') return 'empty'
+    if (fixture?.activityState === 'ready' || fixture?.activityState === 'stale') return 'ready'
+    if (fixture?.activityRecords) return fixture.activityRecords.length > 0 ? 'ready' : 'empty'
+    return samplesEnabled ? 'ready' : 'empty'
+  })
 
   // Track online/offline live
   useEffect(() => {
@@ -184,16 +206,26 @@ export function HomePage({
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
-  const activityRecordsForStats = useMemo<LessonFinishRecord[]>(() => {
+  const { activityRecordsForStats, timelineFixtureRecords } = useMemo(() => {
     if (fixture?.activityRecords) {
-      return fixture.activityRecords
+      return {
+        activityRecordsForStats: fixture.activityRecords,
+        timelineFixtureRecords: fixture.activityRecords,
+      }
     }
     void progressRev
     const local = readLocalLessonActivityRecords()
     if (!fixture && samplesEnabled && local.length === 0) {
-      return getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
+      const sampleRecords = getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
+      return {
+        activityRecordsForStats: sampleRecords,
+        timelineFixtureRecords: sampleRecords,
+      }
     }
-    return local
+    return {
+      activityRecordsForStats: local,
+      timelineFixtureRecords: undefined,
+    }
   }, [fixture, samplesEnabled, progressRev])
 
   const learningStats = useMemo(
@@ -287,12 +319,13 @@ export function HomePage({
           }
           await onOpenLesson!(course.id, course.nextLessonId)
           recordCourseProgressOpened(course.id, course.nextLessonId)
-          logInfo('home', 'home.lead_opened', `Opened lesson "${course.nextLessonTitle}".`, {
+          logInfo('course', 'course.lesson_opened', `Opened lesson "${course.nextLessonTitle}".`, {
             courseId: course.id,
             lessonId: course.nextLessonId,
+            source: 'home-lead',
           })
         } catch (err) {
-          logError('home', 'home.lesson_open_failed', `${course.nextLessonTitle} didn't open.`, {
+          logError('course', 'course.lesson_open_failed', `${course.nextLessonTitle} didn't open.`, {
             courseId: course.id,
             lessonId: course.nextLessonId,
             error: err instanceof Error ? err.message : String(err),
@@ -309,9 +342,10 @@ export function HomePage({
       }
 
       recordCourseProgressOpened(course.id, course.nextLessonId)
-      logInfo('home', 'home.lead_opened', `Opened lesson "${course.nextLessonTitle}".`, {
+      logInfo('course', 'course.lesson_opened', `Opened lesson "${course.nextLessonTitle}".`, {
         courseId: course.id,
         lessonId: course.nextLessonId,
+        source: 'home-lead',
       })
       onNavigate(targetPath)
     },
@@ -416,7 +450,7 @@ export function HomePage({
 
             const navigateCourse = () => {
               if (cardUnavailable) return
-              logInfo('course', 'course.pressed', `Opened course "${course.name}".`, {
+              logInfo('course', 'course.opened', `Opened course "${course.name}".`, {
                 courseId: course.id,
                 courseName: course.name,
                 source: 'home',
@@ -880,25 +914,24 @@ export function HomePage({
       )}
       </Part>
 
-      {/* Island 6: Learning activity timeline */}
+      {/* Island 6: Learning activity timeline (mounted after first paint) */}
       <Part
         id="home.activity@1"
         model={{ courseCount: liveCourses.length, offline, isLoading: isFixtureLoading }}
       >
         <div className="sx-island sx-home-island-activity" data-testid="home-activity-island">
-        <ActivityTimeline
-          courses={liveCourses}
-          todayKey={fixture?.todayKey}
-          fixtureRecords={
-            fixture?.activityRecords ??
-            (!fixture && samplesEnabled && readLocalLessonActivityRecords().length === 0
-              ? getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
-              : undefined)
-          }
-          fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
-          loadActivity={fixture?.loadActivity}
-          onStateChange={setActivityState}
-        />
+          {activityMounted ? (
+            <ActivityTimeline
+              courses={liveCourses}
+              todayKey={fixture?.todayKey}
+              fixtureRecords={timelineFixtureRecords}
+              fixtureState={isFixtureLoading ? 'loading' : fixture?.activityState}
+              loadActivity={fixture?.loadActivity}
+              onStateChange={setActivityState}
+            />
+          ) : (
+            <div style={{ minHeight: 360 }} aria-hidden="true" />
+          )}
         </div>
       </Part>
 

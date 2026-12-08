@@ -659,7 +659,7 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
     const loggedSlotError = errSpy.mock.calls.some(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'mods' && parsed.event === 'mod.render_crash'
+        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }

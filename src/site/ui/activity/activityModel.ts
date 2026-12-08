@@ -132,18 +132,44 @@ export function getLocale(): string | undefined {
   return undefined
 }
 
+const numberFormatCache = new Map<string, Intl.NumberFormat>()
+
+function getNumberFormatter(locale?: string): Intl.NumberFormat {
+  const key = locale ?? '__default__'
+  let cached = numberFormatCache.get(key)
+  if (!cached) {
+    cached = new Intl.NumberFormat(locale)
+    numberFormatCache.set(key, cached)
+  }
+  return cached
+}
+
 export function formatCount(value: number, locale?: string): string {
-  return new Intl.NumberFormat(locale).format(value)
+  return getNumberFormatter(locale).format(value)
 }
 
 export function formatCountUnit(value: number, singular: string, locale?: string): string {
   return `${formatCount(value, locale)} ${singular}${value === 1 ? '' : 's'}`
 }
 
-export function createActivityFormatters(locale?: string) {
+export interface ActivityFormatters {
+  shortMonth: Intl.DateTimeFormat
+  dayLabel: Intl.DateTimeFormat
+  fullDayLabel: Intl.DateTimeFormat
+  fullMonth: Intl.DateTimeFormat
+  shortWeekday: Intl.DateTimeFormat
+  dayTick: Intl.DateTimeFormat
+}
+
+const activityFormattersCache = new Map<string, ActivityFormatters>()
+
+export function createActivityFormatters(locale?: string): ActivityFormatters {
+  const key = locale ?? '__default__'
+  const existing = activityFormattersCache.get(key)
+  if (existing) return existing
   const makeDate = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
-  return {
+  const created: ActivityFormatters = {
     shortMonth: makeDate({ month: 'short' }),
     dayLabel: makeDate({ weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
     fullDayLabel: makeDate({ dateStyle: 'full' }),
@@ -151,6 +177,28 @@ export function createActivityFormatters(locale?: string) {
     shortWeekday: makeDate({ weekday: 'short' }),
     dayTick: makeDate({ month: 'short', day: 'numeric' }),
   }
+  activityFormattersCache.set(key, created)
+  return created
+}
+
+const fullDayLabelCache = new Map<string, string>()
+
+export function formatFullDayLabelCached(
+  dayKey: string,
+  utcMs: number,
+  formatter: Intl.DateTimeFormat,
+  locale?: string,
+): string {
+  const cacheKey = `${locale ?? '__default__'}:${dayKey}`
+  let cached = fullDayLabelCache.get(cacheKey)
+  if (!cached) {
+    cached = formatter.format(utcMs)
+    if (fullDayLabelCache.size > 1500) {
+      fullDayLabelCache.clear()
+    }
+    fullDayLabelCache.set(cacheKey, cached)
+  }
+  return cached
 }
 
 export function formatSpokenBreakdown(

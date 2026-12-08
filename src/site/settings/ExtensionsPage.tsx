@@ -75,7 +75,8 @@ export function ExtensionsPage({
       'extensions',
       nextEnabled ? 'extensions.turned_on' : 'extensions.turned_off',
       `${item.name} turned ${nextEnabled ? 'on' : 'off'}.`,
-      { id: item.id, kind: item.kind },
+      { kind: item.kind },
+      { id: item.id },
     )
     onNotice?.(nextEnabled ? `${item.name} is on` : `${item.name} is off`)
   }
@@ -87,10 +88,13 @@ export function ExtensionsPage({
       next.add(item.id)
       return next
     })
-    logInfo('extensions', 'extensions.repaired', `Repaired ${item.name}.`, {
-      id: item.id,
-      kind: item.kind,
-    })
+    logInfo(
+      'extensions',
+      'extensions.repaired',
+      `Repaired ${item.name}.`,
+      { kind: item.kind },
+      { id: item.id },
+    )
     onNotice?.(`${item.name} repaired`)
   }
 
@@ -100,10 +104,13 @@ export function ExtensionsPage({
     setPendingRemove(null)
     const removed = removeSiteExtension(target.id)
     if (removed) {
-      logInfo('extensions', 'extensions.removed', `Removed ${target.name}.`, {
-        id: target.id,
-        kind: target.kind,
-      })
+      logInfo(
+        'extensions',
+        'extensions.removed',
+        `Removed ${target.name}.`,
+        { kind: target.kind },
+        { id: target.id },
+      )
       onNotice?.(`${target.name} removed`)
     }
   }

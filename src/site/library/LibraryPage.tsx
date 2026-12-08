@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
-import { logInfo, logWarn } from '../log'
+import { logDebug, logInfo, logWarn } from '../log'
 import { Part, Slot } from '../slots/Part'
 import { CourseCover } from '../components/CourseCover'
 import {
@@ -226,6 +226,10 @@ export function LibraryPage({
   const handleSelectState = useCallback(
     (nextState: LibraryStripState) => {
       if (nextState === activeState) return
+      logDebug('library', 'library.filter_changed', `Changed Library filter to ${nextState}.`, {
+        from: activeState,
+        to: nextState,
+      })
       setLocation(buildLibraryUrlForState(nextState))
     },
     [activeState, setLocation],
@@ -258,7 +262,7 @@ export function LibraryPage({
     (course: LibraryCourse) => {
       if (isOffline && course.needsConnection) return
       recordCourseOpened(course.id)
-      logInfo('course', 'course.pressed', `Opened course "${course.name}".`, {
+      logInfo('course', 'course.opened', `Opened course "${course.name}".`, {
         courseId: course.id,
         courseName: course.name,
         source: 'library',

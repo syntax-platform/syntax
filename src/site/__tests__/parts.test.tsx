@@ -176,7 +176,7 @@ describe('Registry operations, deterministic ordering, and validation', () => {
     expect(snapshot.disabledModIds).toContain('bad.hide')
     expect(snapshot.disabledModIds).toContain('bad.token')
     expect(
-      getLogEntries().filter(e => e.scope === 'mods' && e.event === 'mod.invalid_contribution')
+      getLogEntries().filter(e => e.area === 'mods' && e.event === 'mod.invalid_contribution')
         .length,
     ).toBe(3)
   })
@@ -403,9 +403,9 @@ describe('Unified conflict rule across replace, hide, wrap, and tokens', () => {
     expect(
       getLogEntries().some(
         e =>
-          e.scope === 'mods' &&
+          e.area === 'mods' &&
           e.event === 'mod.wrap_dropped_children' &&
-          e.details?.modId === 'mod.bad-wrap',
+          e.data?.modId === 'mod.bad-wrap',
       ),
     ).toBe(true)
   })
@@ -440,7 +440,7 @@ describe('Auto-disable on render crash and global runtime errors', () => {
     expect(screen.getByTestId('mod-fault-mod.crasher').textContent).toContain('Crashing Button')
     expect(
       getLogEntries().some(
-        e => e.scope === 'mods' && e.event === 'mod.render_crash' && e.details?.modId === 'mod.crasher',
+        e => e.area === 'mods' && e.event === 'mod.render_crash' && e.data?.modId === 'mod.crasher',
       ),
     ).toBe(true)
 
@@ -636,9 +636,9 @@ describe('Auto-disable on render crash and global runtime errors', () => {
     expect(
       getLogEntries().some(
         e =>
-          e.scope === 'mods' &&
+          e.area === 'mods' &&
           e.event === 'mod.runtime_error' &&
-          e.details?.modId === 'mod.async-err',
+          e.data?.modId === 'mod.async-err',
       ),
     ).toBe(true)
 
@@ -652,9 +652,9 @@ describe('Auto-disable on render crash and global runtime errors', () => {
     expect(
       getLogEntries().some(
         e =>
-          e.scope === 'mods' &&
+          e.area === 'mods' &&
           e.event === 'mod.runtime_error' &&
-          e.details?.modId === 'mod.reject-err',
+          e.data?.modId === 'mod.reject-err',
       ),
     ).toBe(true)
   })
@@ -708,9 +708,9 @@ describe('Boot mark in-flight stack and 3-second stability heartbeat', () => {
     expect(
       getLogEntries().some(
         e =>
-          e.scope === 'mods' &&
+          e.area === 'mods' &&
           e.event === 'mod.hang_recovered' &&
-          e.details?.cause === 'stability_heartbeat_missed',
+          e.data?.cause === 'stability_heartbeat_missed',
       ),
     ).toBe(true)
 

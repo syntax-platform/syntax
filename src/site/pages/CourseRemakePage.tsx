@@ -1,7 +1,11 @@
 import { ArrowLeft } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import type { SiteCourse } from '../courses'
-import { defaultResolveCourseName } from '../frame/routeState'
+import {
+  DEFAULT_COURSE_ORIGIN,
+  defaultResolveCourseName,
+  type CourseOrigin,
+} from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { Sema } from '../sema/Sema'
@@ -11,6 +15,9 @@ export interface CourseRemakePageProps {
   courseId: string
   lessonId: string | null
   course: SiteCourse | null
+  origin?: CourseOrigin
+  openedLessonFromCourse?: boolean
+  onGoBack?: () => void
   onNavigate: (path: string) => void
   showSema?: boolean
 }
@@ -19,6 +26,9 @@ export function CourseRemakePage({
   courseId,
   lessonId,
   course,
+  origin = DEFAULT_COURSE_ORIGIN,
+  openedLessonFromCourse = false,
+  onGoBack,
   onNavigate,
   showSema = true,
 }: CourseRemakePageProps) {
@@ -42,6 +52,24 @@ export function CourseRemakePage({
       }
 
   const coursePath = `/course/${encodeURIComponent(courseId)}`
+  const backLabel = `Back to ${origin.label}`
+  const isOriginLibrary = origin.path === '/library' || origin.path.startsWith('/library?')
+  const isOriginHome = origin.path === '/' || origin.path.startsWith('/?')
+
+  const handleBackToOrigin = () => {
+    logInfo('navigation', 'navigation.back_pressed', `Returned to ${origin.label}.`, {
+      from: isLessonView ? 'lesson' : 'course',
+      courseId,
+      ...(lessonId ? { lessonId } : {}),
+      targetPath: origin.path,
+      usedHistory: origin.fromHistory,
+    })
+    if (onGoBack) {
+      onGoBack()
+      return
+    }
+    onNavigate(origin.path)
+  }
 
   return (
     <section
@@ -51,17 +79,21 @@ export function CourseRemakePage({
       {isLessonView && (
         <div className="sx-remake-back-row">
           <a
-            href={`#${coursePath}`}
+            href={`#${openedLessonFromCourse ? coursePath : origin.path}`}
             className="sx-remake-back-link sx-pressable"
             data-testid="remake-back-course"
             onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
               event.preventDefault()
-              onNavigate(coursePath)
+              if (openedLessonFromCourse) {
+                onNavigate(coursePath)
+              } else {
+                handleBackToOrigin()
+              }
             }}
           >
             <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Back to {courseName}</span>
+            <span>{openedLessonFromCourse ? `Back to ${courseName}` : backLabel}</span>
           </a>
         </div>
       )}
@@ -103,7 +135,7 @@ export function CourseRemakePage({
           </p>
 
           <div className="sx-remake-actions">
-            {isLessonView ? (
+            {isLessonView && openedLessonFromCourse ? (
               <a
                 href={`#${coursePath}`}
                 className="sx-site-btn-primary sx-pressable"
@@ -115,35 +147,50 @@ export function CourseRemakePage({
               >
                 Back to course
               </a>
-            ) : null}
-            <a
-              href="#/library"
-              className={
-                isLessonView
-                  ? 'sx-btn-outline sx-pressable'
-                  : 'sx-site-btn-primary sx-pressable'
-              }
-              data-testid="remake-back-library"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onNavigate('/library')
-              }}
-            >
-              Back to Library
-            </a>
-            <a
-              href="#/"
-              className="sx-btn-quiet sx-pressable"
-              data-testid="remake-go-home"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onNavigate('/')
-              }}
-            >
-              Go Home
-            </a>
+            ) : (
+              <a
+                href={`#${origin.path}`}
+                className="sx-site-btn-primary sx-pressable"
+                data-testid={isOriginLibrary ? 'remake-back-library' : 'remake-back-origin'}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  handleBackToOrigin()
+                }}
+              >
+                {backLabel}
+              </a>
+            )}
+
+            {(isLessonView && openedLessonFromCourse || !isOriginLibrary) && (
+              <a
+                href="#/library"
+                className="sx-btn-outline sx-pressable"
+                data-testid="remake-back-library"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onNavigate('/library')
+                }}
+              >
+                Back to Library
+              </a>
+            )}
+
+            {!isOriginHome && (
+              <a
+                href="#/"
+                className="sx-btn-quiet sx-pressable"
+                data-testid="remake-go-home"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onNavigate('/')
+                }}
+              >
+                Go Home
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -162,7 +209,7 @@ export function CourseRemakePage({
                     onClick={event => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       event.preventDefault()
-                      logInfo('course', 'lesson.pressed', `Opened lesson "${lesson.name}".`, {
+                      logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, {
                         courseId: course.id,
                         lessonId: lesson.id,
                         lessonName: lesson.name,

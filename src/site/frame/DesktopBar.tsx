@@ -1,12 +1,13 @@
-import { type KeyboardEvent, type RefObject } from 'react'
+import { useRef, type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
+import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
-import type { RouteState, SettingsOrigin } from './routeState'
+import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -24,12 +25,7 @@ export interface DesktopBarProps {
   searchContext?: SiteSearchContext
 }
 
-const PILL_SPRING = {
-  type: 'spring' as const,
-  stiffness: 480,
-  damping: 38,
-  mass: 0.8,
-}
+type DeskMainTabKey = 'home' | 'library' | 'course'
 
 const AREA_TRANSITION = {
   duration: 0.24,
@@ -49,6 +45,186 @@ function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
       ? (index + 1) % tabs.length
       : (index - 1 + tabs.length) % tabs.length
   tabs[nextIndex]?.focus()
+}
+
+function DesktopSettingsNav({
+  route,
+  settingsOrigin,
+  onNavigate,
+  onTabClick,
+}: {
+  route: RouteState
+  settingsOrigin: SettingsOrigin
+  onNavigate: (path: string) => void
+  onTabClick: (path: string, isCurrent: boolean) => void
+}) {
+  const navRef = useRef<HTMLElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const activeKey: SettingsTab | null = route.settingsTab
+  const pill = useSlidingPill<SettingsTab>(activeKey, [navRef, trackRef])
+
+  return (
+    <motion.div
+      key="desk-settings-nav"
+      className="sx-desk-settings-group"
+      initial={{ opacity: 0, x: 12 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 12 }}
+      transition={AREA_TRANSITION}
+    >
+      <button
+        type="button"
+        className="sx-back-bubble sx-pressable"
+        aria-label={`Back to ${settingsOrigin.label}`}
+        data-testid="settings-back-bubble"
+        onClick={() => onNavigate(settingsOrigin.path)}
+      >
+        <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+        <span className="sx-back-bubble-label">{settingsOrigin.label}</span>
+      </button>
+
+      <nav
+        ref={navRef}
+        className="sx-capsule"
+        aria-label="Settings sections"
+        data-ready={pill.ready ? 'true' : undefined}
+        onKeyDown={handleTabArrowKeys}
+      >
+        <div ref={trackRef} className="sx-capsule-track">
+          {activeKey !== null && (
+            <span
+              className="sx-capsule-pill"
+              data-place="measured"
+              data-testid="active-tab-pill"
+              aria-hidden="true"
+              style={pill.pillStyle}
+            />
+          )}
+          {(
+            [
+              { id: 'settings', label: 'Settings', path: '/settings' },
+              { id: 'extensions', label: 'Extensions', path: '/settings/extensions' },
+              { id: 'add', label: 'Add', path: '/add' },
+            ] as const
+          ).map(tab => {
+            const active = activeKey === tab.id
+            return (
+              <a
+                key={tab.id}
+                ref={pill.register(tab.id)}
+                href={`#${tab.path}`}
+                data-nav-tab={tab.id}
+                data-active={active || undefined}
+                aria-current={active ? 'page' : undefined}
+                className="sx-capsule-item"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return
+                  }
+                  event.preventDefault()
+                  onTabClick(tab.path, active)
+                }}
+              >
+                <span className="sx-capsule-label">{tab.label}</span>
+              </a>
+            )
+          })}
+        </div>
+      </nav>
+    </motion.div>
+  )
+}
+
+function DesktopMainNav({
+  route,
+  onTabClick,
+  onTabScrollTop,
+}: {
+  route: RouteState
+  onTabClick: (path: string, isCurrent: boolean) => void
+  onTabScrollTop: () => void
+}) {
+  const navRef = useRef<HTMLElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
+  const activeKey: DeskMainTabKey | null = hasCourseTab ? 'course' : route.mainTab
+  const pill = useSlidingPill<DeskMainTabKey>(activeKey, [navRef, trackRef])
+
+  return (
+    <motion.nav
+      ref={navRef}
+      key="desk-main-nav"
+      className="sx-capsule"
+      aria-label="Main"
+      data-ready={pill.ready ? 'true' : undefined}
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -12 }}
+      transition={AREA_TRANSITION}
+      onKeyDown={handleTabArrowKeys}
+    >
+      <div ref={trackRef} className="sx-capsule-track">
+        {activeKey !== null && (
+          <span
+            className="sx-capsule-pill"
+            data-place="measured"
+            data-testid="active-tab-pill"
+            aria-hidden="true"
+            style={pill.pillStyle}
+          />
+        )}
+        {(
+          [
+            { id: 'home', label: 'Home', path: '/' },
+            { id: 'library', label: 'Library', path: '/library' },
+          ] as const
+        ).map(tab => {
+          const active = activeKey === tab.id
+          return (
+            <a
+              key={tab.id}
+              ref={pill.register(tab.id)}
+              href={`#${tab.path}`}
+              data-nav-tab={tab.id}
+              data-active={active || undefined}
+              aria-current={active ? 'page' : undefined}
+              className="sx-capsule-item"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                  return
+                }
+                event.preventDefault()
+                onTabClick(tab.path, active)
+              }}
+            >
+              <span className="sx-capsule-label">{tab.label}</span>
+            </a>
+          )
+        })}
+
+        {hasCourseTab && route.courseId && route.courseName && (
+          <a
+            ref={pill.register('course')}
+            href={`#/course/${encodeURIComponent(route.courseId)}`}
+            data-nav-tab="course"
+            data-active="true"
+            aria-current="page"
+            title={route.courseName}
+            className="sx-capsule-item sx-tab-item-course"
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return
+              }
+              event.preventDefault()
+              onTabScrollTop()
+            }}
+          >
+            <span className="sx-capsule-label sx-tab-label-course">{route.courseName}</span>
+          </a>
+        )}
+      </div>
+    </motion.nav>
+  )
 }
 
 export function DesktopBar({
@@ -103,144 +279,20 @@ export function DesktopBar({
             <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
               {isSettingsArea ? (
-                <motion.div
+                <DesktopSettingsNav
                   key="desk-settings-nav"
-                  className="sx-desk-settings-group"
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 12 }}
-                  transition={AREA_TRANSITION}
-                >
-                  <button
-                    type="button"
-                    className="sx-back-bubble sx-pressable"
-                    aria-label={`Back to ${settingsOrigin.label}`}
-                    data-testid="settings-back-bubble"
-                    onClick={() => onNavigate(settingsOrigin.path)}
-                  >
-                    <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
-                    <span className="sx-back-bubble-label">{settingsOrigin.label}</span>
-                  </button>
-
-                  <nav
-                    className="sx-capsule"
-                    aria-label="Settings sections"
-                    onKeyDown={handleTabArrowKeys}
-                  >
-                    {(
-                      [
-                        { id: 'settings', label: 'Settings', path: '/settings' },
-                        { id: 'extensions', label: 'Extensions', path: '/settings/extensions' },
-                        { id: 'add', label: 'Add', path: '/add' },
-                      ] as const
-                    ).map(tab => {
-                      const active = route.settingsTab === tab.id
-                      return (
-                        <a
-                          key={tab.id}
-                          href={`#${tab.path}`}
-                          data-nav-tab={tab.id}
-                          data-active={active || undefined}
-                          aria-current={active ? 'page' : undefined}
-                          className="sx-capsule-item"
-                          onClick={event => {
-                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                              return
-                            }
-                            event.preventDefault()
-                            handleTabClick(tab.path, active)
-                          }}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="desk-settings-pill"
-                              className="sx-capsule-pill"
-                              data-place="inside"
-                              data-testid="active-tab-pill"
-                              transition={PILL_SPRING}
-                            />
-                          )}
-                          <span className="sx-capsule-label">{tab.label}</span>
-                        </a>
-                      )
-                    })}
-                  </nav>
-                </motion.div>
+                  route={route}
+                  settingsOrigin={settingsOrigin}
+                  onNavigate={onNavigate}
+                  onTabClick={handleTabClick}
+                />
               ) : (
-                <motion.nav
+                <DesktopMainNav
                   key="desk-main-nav"
-                  className="sx-capsule"
-                  aria-label="Main"
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -12 }}
-                  transition={AREA_TRANSITION}
-                  onKeyDown={handleTabArrowKeys}
-                >
-                  {(
-                    [
-                      { id: 'home', label: 'Home', path: '/' },
-                      { id: 'library', label: 'Library', path: '/library' },
-                    ] as const
-                  ).map(tab => {
-                    const active = route.mainTab === tab.id
-                    return (
-                      <a
-                        key={tab.id}
-                        href={`#${tab.path}`}
-                        data-nav-tab={tab.id}
-                        data-active={active || undefined}
-                        aria-current={active ? 'page' : undefined}
-                        className="sx-capsule-item"
-                        onClick={event => {
-                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                            return
-                          }
-                          event.preventDefault()
-                          handleTabClick(tab.path, active)
-                        }}
-                      >
-                        {active && (
-                          <motion.span
-                            layoutId="desk-main-pill"
-                            className="sx-capsule-pill"
-                            data-place="inside"
-                            data-testid="active-tab-pill"
-                            transition={PILL_SPRING}
-                          />
-                        )}
-                        <span className="sx-capsule-label">{tab.label}</span>
-                      </a>
-                    )
-                  })}
-
-                  {route.area === 'course' && route.courseId && route.courseName && (
-                    <a
-                      href={`#/course/${encodeURIComponent(route.courseId)}`}
-                      data-nav-tab="course"
-                      data-active="true"
-                      aria-current="page"
-                      title={route.courseName}
-                      className="sx-capsule-item sx-tab-item-course"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                          return
-                        }
-                        event.preventDefault()
-                        onTabScrollTop()
-                      }}
-                    >
-                      <motion.span
-                        layoutId="desk-main-pill"
-                        className="sx-capsule-pill"
-                        data-place="inside"
-                        data-testid="active-tab-pill"
-                        transition={PILL_SPRING}
-                      />
-                      <span className="sx-capsule-label sx-tab-label-course">{route.courseName}</span>
-                    </a>
-                  )}
-                </motion.nav>
+                  route={route}
+                  onTabClick={handleTabClick}
+                  onTabScrollTop={onTabScrollTop}
+                />
               )}
             </AnimatePresence>
             </div>

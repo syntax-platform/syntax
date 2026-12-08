@@ -6,11 +6,13 @@ import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/Frame
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
-import type { PhoneTab, RouteState, SettingsOrigin } from './routeState'
+import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
 
 export interface PhoneTopBarProps {
   route: RouteState
   settingsOrigin: SettingsOrigin
+  courseOrigin?: CourseOrigin
+  onCourseBack?: () => void
   searchRef: RefObject<HTMLInputElement>
   searchValue: string
   onSearchChange: (next: string) => void
@@ -54,6 +56,8 @@ function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
 export function PhoneTopBar({
   route,
   settingsOrigin,
+  courseOrigin,
+  onCourseBack,
   searchRef,
   searchValue,
   onSearchChange,
@@ -78,7 +82,10 @@ export function PhoneTopBar({
   const backTarget = isSettingsArea
     ? settingsOrigin
     : route.area === 'course'
-      ? { path: '/library', label: 'Library' }
+      ? {
+          path: courseOrigin?.path ?? '/library',
+          label: courseOrigin?.label ?? 'Library',
+        }
       : { path: '/', label: 'Home' }
 
   const searchMode =
@@ -133,7 +140,13 @@ export function PhoneTopBar({
               type="button"
               className="sx-phone-back-btn sx-pressable"
               aria-label={`Back to ${backTarget.label}`}
-              onClick={() => onNavigate(backTarget.path)}
+              onClick={() => {
+                if (route.area === 'course' && onCourseBack) {
+                  onCourseBack()
+                  return
+                }
+                onNavigate(backTarget.path)
+              }}
             >
               <ArrowLeft size={20} strokeWidth={2} aria-hidden="true" />
             </button>
