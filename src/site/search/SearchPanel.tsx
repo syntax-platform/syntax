@@ -15,6 +15,7 @@ import { logWarn } from '../log'
 import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote, type LibraryCourse } from '../library/libraryModel'
 import { Slot } from '../slots/Part'
+import { LoadingBlock, StateBlock } from '../ui/state'
 import {
   formatSearchResultCount,
   type SearchCatalogStatus,
@@ -119,7 +120,7 @@ function LessonStatusMark({ status }: { status: SearchLessonStatus }) {
   )
 }
 
-function SettingRowIcon({
+export function SettingRowIcon({
   icon,
   action,
   soundOn,
@@ -131,27 +132,27 @@ function SettingRowIcon({
   switch (icon) {
     case 'sound':
       return soundOn ? (
-        <VolumeX size={17} strokeWidth={1.9} aria-hidden="true" />
+        <VolumeX size={16} strokeWidth={2} aria-hidden="true" />
       ) : (
-        <Volume2 size={17} strokeWidth={1.9} aria-hidden="true" />
+        <Volume2 size={16} strokeWidth={2} aria-hidden="true" />
       )
     case 'theme':
-      return <SunMoon size={17} strokeWidth={1.9} aria-hidden="true" />
+      return <SunMoon size={16} strokeWidth={2} aria-hidden="true" />
     case 'extensions':
-      return <Puzzle size={17} strokeWidth={1.9} aria-hidden="true" />
+      return <Puzzle size={16} strokeWidth={2} aria-hidden="true" />
     case 'add':
-      return <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+      return <Plus size={16} strokeWidth={2} aria-hidden="true" />
     case 'account':
       return action === 'sign-out' ? (
-        <LogOut size={17} strokeWidth={1.9} aria-hidden="true" />
+        <LogOut size={16} strokeWidth={2} aria-hidden="true" />
       ) : (
-        <LogIn size={17} strokeWidth={1.9} aria-hidden="true" />
+        <LogIn size={16} strokeWidth={2} aria-hidden="true" />
       )
     case 'backup':
-      return <Download size={17} strokeWidth={1.9} aria-hidden="true" />
+      return <Download size={16} strokeWidth={2} aria-hidden="true" />
     case 'settings':
     default:
-      return <Settings size={17} strokeWidth={1.9} aria-hidden="true" />
+      return <Settings size={16} strokeWidth={2} aria-hidden="true" />
   }
 }
 
@@ -492,9 +493,14 @@ export function SearchPanel({
               </p>
             </div>
           ) : (
-            <p className="sx-search-prompt" data-testid="search-empty-prompt">
-              Search for a course, a lesson or a setting.
-            </p>
+            <StateBlock
+              compact
+              art="search"
+              title="Search Syntax"
+              description="Search for a course, a lesson or a setting."
+              testId="search-empty-prompt"
+              className="sx-search-state"
+            />
           )
         )}
 
@@ -515,7 +521,7 @@ export function SearchPanel({
                 onMouseDown={event => event.preventDefault()}
                 onClick={onExitExpandedGroup}
               >
-                <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+                <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
               </button>
               <span className="sx-search-expanded-title">{expandedGroup.label}</span>
             </div>
@@ -536,13 +542,33 @@ export function SearchPanel({
               >
                 <div className="sx-search-group-heading">{group.label}</div>
                 {group.isLoadingPlaceholder ? (
-                  <div className="sx-search-skeleton-list" data-testid="search-catalog-loading" aria-hidden="true">
+                  <div
+                    className="sx-search-skeleton-list"
+                    data-testid="search-catalog-loading"
+                    role="status"
+                    aria-label="Loading more courses"
+                  >
                     {[0, 1].map(i => (
-                      <div key={i} className="sx-search-skeleton-row">
-                        <span className="sx-search-skeleton-thumb" />
+                      <div key={i} className="sx-search-skeleton-row" aria-hidden="true">
+                        <LoadingBlock
+                          width={44}
+                          height={33}
+                          label="Loading course thumbnail"
+                          className="sx-search-skeleton-thumb"
+                        />
                         <span className="sx-search-skeleton-lines">
-                          <span className="sx-search-skeleton-bar is-wide" />
-                          <span className="sx-search-skeleton-bar is-short" />
+                          <LoadingBlock
+                            width="62%"
+                            height={12}
+                            label="Loading course title"
+                            className="sx-search-skeleton-bar"
+                          />
+                          <LoadingBlock
+                            width="34%"
+                            height={10}
+                            label="Loading course details"
+                            className="sx-search-skeleton-bar"
+                          />
                         </span>
                       </div>
                     ))}
@@ -555,32 +581,47 @@ export function SearchPanel({
           </div>
         )}
 
-        {/* Nothing found */}
+        {/* Nothing found or catalog load error when no local items match */}
         {hasNothingFound && (
-          <div className="sx-search-nothing" data-testid="search-nothing-found">
-            <p className="sx-search-nothing-title">Nothing matches &ldquo;{quoted}&rdquo;</p>
-            <p className="sx-search-nothing-sub">
-              Try a shorter word, or add a course from a file or a link.
-            </p>
-            <button
-              id={getOptionElementId(panelId, 0)}
-              type="button"
-              role="option"
-              aria-selected={activeIndex === 0}
-              data-active={activeIndex === 0 || undefined}
-              data-testid="search-nothing-add"
-              className="sx-search-item sx-search-item-setting"
-              onMouseEnter={() => onHoverIndex(0)}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => onSelectItem({ kind: 'nothing-found-add' })}
-            >
-              <span className="sx-search-icon-cell sx-search-setting-icon">
-                <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
-              </span>
-              <span className="sx-search-item-text">
-                <span className="sx-search-item-title">Add a course</span>
-              </span>
-            </button>
+          <div
+            id={getOptionElementId(panelId, 0)}
+            role="option"
+            aria-selected={activeIndex === 0}
+            data-active={activeIndex === 0 || undefined}
+            className="sx-search-state-option"
+            onMouseEnter={() => onHoverIndex(0)}
+            onMouseDown={event => event.preventDefault()}
+          >
+            {!isOffline && catalogStatus === 'failed' ? (
+              <StateBlock
+                compact
+                art="failed"
+                role="alert"
+                title="Couldn't load the catalogue"
+                description="Showing items on this device only. Check your connection, or add a course from a file or a link."
+                primaryAction={{
+                  label: 'Add a course',
+                  onClick: () => onSelectItem({ kind: 'nothing-found-add' }),
+                  testId: 'search-nothing-add',
+                }}
+                testId="search-catalog-error"
+                className="sx-search-state"
+              />
+            ) : (
+              <StateBlock
+                compact
+                art="search"
+                title={`Nothing matches "${quoted}"`}
+                description="Try a shorter word, or add a course from a file or a link."
+                primaryAction={{
+                  label: 'Add a course',
+                  onClick: () => onSelectItem({ kind: 'nothing-found-add' }),
+                  testId: 'search-nothing-add',
+                }}
+                testId="search-nothing-found"
+                className="sx-search-state"
+              />
+            )}
           </div>
         )}
 

@@ -1,13 +1,20 @@
-import type { MouseEvent, ReactNode } from 'react'
+import {
+  forwardRef,
+  type HTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
 import { CourseCover, type CourseCoverCourse } from '../../components/CourseCover'
 import { Part } from '../../slots/Part'
 import './card.css'
 
-export interface CourseCardProps {
+export interface CourseCardProps extends Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
   course: CourseCoverCourse
   href?: string
   onClick?: (event: MouseEvent<HTMLElement>) => void
   meta?: ReactNode
+  ariaLabel?: string
   disabled?: boolean
   isOffline?: boolean
   justAdded?: boolean
@@ -17,22 +24,29 @@ export interface CourseCardProps {
   testId?: string
 }
 
-export function CourseCard({
-  course,
-  href,
-  onClick,
-  meta,
-  disabled = false,
-  isOffline = false,
-  justAdded = false,
-  showBadgeSlot = false,
-  showProgressLine = true,
-  className,
-  testId,
-}: CourseCardProps) {
+export const CourseCard = forwardRef<HTMLElement, CourseCardProps>(function CourseCard(
+  {
+    course,
+    href,
+    onClick,
+    meta,
+    ariaLabel,
+    disabled = false,
+    isOffline = false,
+    justAdded = false,
+    showBadgeSlot = false,
+    showProgressLine = true,
+    className,
+    testId,
+    'aria-label': ariaLabelAttr,
+    ...rest
+  },
+  ref,
+) {
   const classes = ['sx-card', disabled ? 'is-disabled' : '', className ?? '']
     .filter(Boolean)
     .join(' ')
+  const resolvedAriaLabel = ariaLabel ?? ariaLabelAttr
 
   const content = (
     <>
@@ -54,8 +68,11 @@ export function CourseCard({
     <Part id="ui.card@1" model={{ courseId: course.id, disabled }}>
       {href && !disabled ? (
         <a
+          {...rest}
+          ref={ref as Ref<HTMLAnchorElement>}
           href={href}
           className={classes}
+          aria-label={resolvedAriaLabel}
           data-testid={testId}
           onClick={onClick}
         >
@@ -63,10 +80,13 @@ export function CourseCard({
         </a>
       ) : onClick ? (
         <button
+          {...rest}
+          ref={ref as Ref<HTMLButtonElement>}
           type="button"
           className={classes}
           disabled={disabled}
           aria-disabled={disabled || undefined}
+          aria-label={resolvedAriaLabel}
           data-testid={testId}
           onClick={disabled ? undefined : onClick}
         >
@@ -74,8 +94,11 @@ export function CourseCard({
         </button>
       ) : (
         <div
+          {...rest}
+          ref={ref as Ref<HTMLDivElement>}
           className={classes}
           aria-disabled={disabled || undefined}
+          aria-label={resolvedAriaLabel}
           data-testid={testId}
         >
           {content}
@@ -83,4 +106,4 @@ export function CourseCard({
       )}
     </Part>
   )
-}
+})

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
@@ -94,7 +94,6 @@ function LibraryCardItem({
   onOpen,
   registerCardRef,
 }: LibraryCardItemProps) {
-  const itemRef = useRef<HTMLLIElement>(null)
   const state = getCourseState(course)
   const unavailable = isOffline && Boolean(course.needsConnection)
   const metaText = unavailable
@@ -109,30 +108,22 @@ function LibraryCardItem({
 
   const ariaLabel = formatCardAriaLabel(course, isOffline)
   const href = `#/course/${encodeURIComponent(course.id)}`
-
-  // Sync Library-specific attributes and focus ref onto the shared CourseCard element.
-  useLayoutEffect(() => {
-    const cardEl = itemRef.current?.querySelector<HTMLElement>('[data-testid="library-course-card"]')
-    if (!cardEl) {
-      registerCardRef(course.id, null)
-      return
-    }
-    cardEl.setAttribute('data-course-id', course.id)
-    cardEl.setAttribute('aria-label', ariaLabel)
-    if (unavailable) {
-      cardEl.setAttribute('tabindex', '-1')
-    } else {
-      cardEl.removeAttribute('tabindex')
-    }
-    registerCardRef(course.id, cardEl)
-    return () => registerCardRef(course.id, null)
-  }, [course.id, ariaLabel, unavailable, registerCardRef])
+  const setCardRef = useCallback(
+    (el: HTMLElement | null) => {
+      registerCardRef(course.id, el)
+    },
+    [course.id, registerCardRef],
+  )
 
   return (
-    <li ref={itemRef} className="sx-lib-grid-item">
+    <li className="sx-lib-grid-item">
       <CourseCard
+        ref={setCardRef}
         course={course}
         href={unavailable ? undefined : href}
+        ariaLabel={ariaLabel}
+        data-course-id={course.id}
+        tabIndex={unavailable ? -1 : undefined}
         disabled={unavailable}
         isOffline={isOffline}
         justAdded={justAdded}

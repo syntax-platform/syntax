@@ -24,6 +24,7 @@ export interface MenuPanelProps {
   ariaLabel: string
   id?: string
   align?: 'start' | 'end'
+  initialFocus?: 'first' | 'last' | 'none'
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
@@ -36,6 +37,7 @@ export function MenuPanel({
   ariaLabel,
   id,
   align = 'end',
+  initialFocus = 'first',
   anchorRef,
   testId,
   className,
@@ -64,6 +66,16 @@ export function MenuPanel({
   }, [open, anchorRef])
 
   useEffect(() => {
+    if (!open || initialFocus === 'none') return
+    const panel = panelRef.current
+    if (!panel) return
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
+    if (items.length === 0) return
+    const target = initialFocus === 'last' ? items[items.length - 1] : items[0]
+    target?.focus()
+  }, [open, initialFocus])
+
+  useEffect(() => {
     if (!open) return
 
     const onPointerDown = (event: PointerEvent) => {
@@ -79,6 +91,8 @@ export function MenuPanel({
         event.preventDefault()
         onCloseRef.current(true)
         anchorRef?.current?.focus()
+      } else if (event.key === 'Tab') {
+        onCloseRef.current(false)
       }
     }
 
