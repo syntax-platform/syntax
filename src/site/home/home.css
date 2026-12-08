@@ -240,6 +240,7 @@
   order: 2;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
   gap: 6px;
   margin-top: 18px;
 }
@@ -250,12 +251,15 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 28px;
+  width: 100%;
+  min-width: 0;
   min-height: 42px;
+  margin: 0;
   padding: 2px 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
+  text-align: center;
   cursor: pointer;
   touch-action: manipulation;
   outline: none;
@@ -263,6 +267,7 @@
 
 .sx-home-streak-day-mark {
   display: block;
+  margin-inline: auto;
   width: 22px;
   height: 22px;
   border-radius: 6px;
@@ -311,6 +316,9 @@
 }
 
 .sx-home-streak-day-letter {
+  display: block;
+  width: 100%;
+  text-align: center;
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   font-weight: 500;
