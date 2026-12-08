@@ -37,7 +37,7 @@ export class Tail {
   }
 
   /** Each part of the hook replays the engine's motion a little later than the part above it. */
-  balls(flick: number, grab: { x: number; y: number }): Ball[] {
+  balls(flick: number, grab: { x: number; y: number }, minRadius = 6.2): Ball[] {
     const now = this.past.at(-1)!, out: Ball[] = [], count = 34, last = SPINE.length - 1
     // Keep the semicolon comma silhouette (round top + left-curving tapering tip) intact
     // at every point of a drag: cohesive elastic translation plus a gentle bounded swing.
@@ -64,7 +64,7 @@ export class Tail {
         x: x3 * p.sx * p.scale + Math.sin(yaw) * 16 + p.x + gx,
         y: (PIVOT + y2 * p.scale) * p.sy - Math.sin(pitch) * 6 + p.y + gy,
         z: z3 * p.scale,
-        r: Math.max(6.2, val('r')) * p.scale * thin,
+        r: Math.max(minRadius, val('r')) * p.scale * thin,
         s,
       })
     }

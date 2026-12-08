@@ -203,13 +203,15 @@ export function ProfilePage({
           )}
           <div className="sx-profile-sema-chip" title="Your Sema companion">
             <Sema
+              variant="face"
               state="idle"
               shape={prefs.semaShape}
               tail={prefs.semaTail}
               expression={prefs.semaExpression}
-              size={34}
+              size={42}
+              interactive={true}
               followCursor={false}
-              decorative={true}
+              ariaLabel="Your Sema companion"
             />
           </div>
         </ProfileOrbit>

@@ -61,6 +61,7 @@ export function defaultResolveCourseName(courseId: string): string {
 export function parseSiteRoute(
   location: string,
   resolveCourseName: (id: string) => string = defaultResolveCourseName,
+  allowDevRoutes = false,
 ): RouteState {
   const raw = location.split('?')[0] || '/'
   const cleanPath = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw
@@ -222,6 +223,23 @@ export function parseSiteRoute(
         isNotHere: false,
         showSearchInPhoneTop: false,
       }
+    }
+  }
+
+  if (allowDevRoutes && cleanPath === '/dev/sema') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'dev-sema',
+      screenTitle: 'Sema sizes',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
     }
   }
 
