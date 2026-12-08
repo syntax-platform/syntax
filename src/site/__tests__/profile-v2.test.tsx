@@ -8,15 +8,19 @@ import {
 } from '../courses'
 import { SiteApp } from '../SiteApp'
 
-function mockMatchMedia(overrides?: { phone?: boolean; reducedMotion?: boolean }) {
+function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reducedMotion?: boolean }) {
+  const isPhone = Boolean(overrides?.phone)
+  const isDesktop = overrides?.desktop ?? !isPhone
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
       matches: query.includes('max-width: 767px') || query.includes('max-width: 639px')
-        ? Boolean(overrides?.phone)
-        : query.includes('prefers-reduced-motion: reduce')
-          ? Boolean(overrides?.reducedMotion)
-          : false,
+        ? isPhone
+        : query.includes('min-width: 1024px')
+          ? isDesktop
+          : query.includes('prefers-reduced-motion: reduce')
+            ? Boolean(overrides?.reducedMotion)
+            : false,
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -41,22 +45,24 @@ afterEach(() => {
 })
 
 describe('U2 Profile v2 overhaul', () => {
-  it('renders exactly 4 top-level Thick tabs with NotchedIsland hero and Sema face avatar', () => {
+  it('renders 5 Thick tabs in a 2-column desktop layout with NotchedIsland hero and side Progress donut', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const page = screen.getByTestId('page-profile')
+    expect(page.getAttribute('data-layout')).toBe('two-col')
     const hero = screen.getByTestId('profile-hero')
     expect(hero.classList.contains('sx-notched-island')).toBe(true)
     expect(hero.getAttribute('data-notch-size')).toBe('144')
-    expect(hero.getAttribute('data-notch-align')).toBe('start')
+    expect(hero.getAttribute('data-notch-align')).toBe('center')
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // 1 NotchedIsland + 3 Thick tabs below = 4 top-level Thick tabs total
+    // 1 NotchedIsland + 4 Thick tabs (Progress, Activity, Courses, Account) = 5 total
     const plainIslands = page.querySelectorAll('.sx-island')
-    expect(plainIslands.length).toBe(3)
+    expect(plainIslands.length).toBe(4)
+    expect(screen.getByTestId('profile-stats-island').classList.contains('sx-island')).toBe(true)
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('profile-installed-section')).toBeTruthy()
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
@@ -65,11 +71,13 @@ describe('U2 Profile v2 overhaul', () => {
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
   })
 
-  it('uses 120px centered notch on phone layout', () => {
+  it('uses 120px centered notch and stacked layout on phone', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
+    const page = screen.getByTestId('page-profile')
+    expect(page.getAttribute('data-layout')).toBe('stack')
     const hero = screen.getByTestId('profile-hero')
     expect(hero.getAttribute('data-notch-size')).toBe('120')
     expect(hero.getAttribute('data-notch-align')).toBe('center')

@@ -137,7 +137,7 @@
   color: var(--sx-ink);
 }
 
-@container sx-activity (width < 672px) {
+@container sx-activity (width < 520px) {
   .sx-activity-stats {
     display: flex;
     gap: 16px;

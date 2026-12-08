@@ -19,14 +19,15 @@ interface PlacedPlanet extends StudiedCategoryPlanet {
 }
 
 /**
- * Initial angles placed around the upper and shoulder arcs of the avatar so all
- * planets sit cleanly below the top bar and clear of the display name on load
- * and under reduced motion.
+ * Evenly spread orbital angles across the left and right wings of each ring.
+ * Keeps every planet cleanly below the top bar, clear of the centered identity
+ * text, and well separated radially and angularly so planets never overlap
+ * each other or the avatar.
  */
 const RING_SLOTS: readonly (readonly number[])[] = [
-  [-148, -32, 16],
-  [-164, -16, 164],
-  [-174, -6, 26],
+  [-136, -48, 164],
+  [-24, -158, 20],
+  [-176, -2, 158],
 ]
 
 function placePlanets(
@@ -38,7 +39,7 @@ function placePlanets(
   const capped = sorted.slice(0, 9)
   const maxLessons = Math.max(1, capped[0]?.lessons ?? 1)
   const minPx = isPhone ? 20 : 24
-  const maxPx = isPhone ? 32 : 40
+  const maxPx = isPhone ? 30 : 40
 
   const ringCounters: [number, number, number] = [0, 0, 0]
   return capped.map((cat, idx) => {

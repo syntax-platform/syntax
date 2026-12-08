@@ -11,12 +11,39 @@
   --sx-danger-ink: #b91c1c;
   --sx-danger-line: rgba(220, 38, 38, 0.42);
   --sx-danger-tint: rgba(220, 38, 38, 0.08);
+  --sx-hero-top: 112px;
   display: flex;
   flex-direction: column;
   gap: 24px;
   width: 100%;
   padding-bottom: 16px;
   overflow-x: clip;
+}
+
+.sx-profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  column-gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+.sx-profile-main-col,
+.sx-profile-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.sx-profile-side-col {
+  padding-top: var(--sx-hero-top);
+}
+
+@media (max-width: 1180px) {
+  .sx-profile-columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
 }
 
 :root[data-theme='dark'] .sx-profile-page {
@@ -98,14 +125,14 @@
 }
 
 /* --------------------------------------------------------------------------
-   Hero Stage: Orbits (z=0), NotchedIsland (z=1), Avatar (z=2), Planets (z=3)
+   Hero Stage: Big Outlined Circle + Orbits (z=0), NotchedIsland (z=1),
+   Avatar in Notch Hole (z=2), Planets (z=3)
    -------------------------------------------------------------------------- */
 .sx-profile-hero-stage {
-  --sx-hero-cx: 156px;
-  --sx-hero-top: 56px;
+  --sx-hero-cx: 50%;
   --sx-orbit-d1: 224px;
-  --sx-orbit-d2: 288px;
-  --sx-orbit-d3: 352px;
+  --sx-orbit-d2: 292px;
+  --sx-orbit-d3: 360px;
   position: relative;
   width: 100%;
   padding-top: var(--sx-hero-top);
@@ -174,16 +201,68 @@
 
 /* --------------------------------------------------------------------------
    Concentric Orbits (z=0 behind NotchedIsland) & 3D Pixel Planets (z=3)
+   All motion is compositor-only (transform / opacity) and pauses off-screen.
    -------------------------------------------------------------------------- */
-@keyframes sx-orbit-spin {
+@keyframes sx-orbit-spin-ccw {
+  from {
+    transform: rotate(0deg);
+  }
   to {
-    transform: rotate(360deg);
+    transform: rotate(-360deg);
   }
 }
 
-@keyframes sx-orbit-counter-spin {
+@keyframes sx-orbit-drift-1 {
+  from {
+    transform: rotate(-5deg);
+  }
   to {
-    transform: rotate(-360deg);
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes sx-orbit-counter-drift-1 {
+  from {
+    transform: rotate(5deg);
+  }
+  to {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes sx-orbit-drift-2 {
+  from {
+    transform: rotate(4deg);
+  }
+  to {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes sx-orbit-counter-drift-2 {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes sx-orbit-drift-3 {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes sx-orbit-counter-drift-3 {
+  from {
+    transform: rotate(3deg);
+  }
+  to {
+    transform: rotate(-3deg);
   }
 }
 
@@ -191,13 +270,15 @@
   position: absolute;
   top: var(--sx-hero-top);
   left: var(--sx-hero-cx);
-  width: 440px;
-  height: 440px;
+  width: 400px;
+  height: 400px;
   transform: translate(-50%, -50%);
   z-index: 0;
   pointer-events: none;
-  mask-image: radial-gradient(circle at center, black 0%, black 82px, transparent 204px);
-  -webkit-mask-image: radial-gradient(circle at center, black 0%, black 82px, transparent 204px);
+  /* Keep the big outer 2px circle crisp around the avatar and sides, softening
+     only near the top edge so it never crowds the top bar. */
+  mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
   animation: sx-profile-orbits-in 360ms ease-out 140ms both;
 }
 
@@ -209,26 +290,30 @@
   height: var(--d);
   margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
   border-radius: 50%;
-  border: 1px solid var(--sx-border-strong);
-  opacity: 0.65;
-  animation: sx-orbit-spin var(--t) linear infinite;
+  border: 1px solid var(--sx-tab-line);
+  opacity: 0.72;
 }
 
 .sx-orbit-ring-1 {
   --d: var(--sx-orbit-d1);
-  --t: 48s;
 }
 
 .sx-orbit-ring-2 {
   --d: var(--sx-orbit-d2);
-  --t: 72s;
+  border-width: 1.5px;
   border-style: dashed;
-  animation-direction: reverse;
+  opacity: 0.75;
+  will-change: transform;
+  animation: sx-orbit-spin-ccw 72s linear infinite;
 }
 
+/* Big circular outlined outer ring matching the Thick tab's 2px tab-line */
 .sx-orbit-ring-3 {
   --d: var(--sx-orbit-d3);
-  --t: 96s;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--sx-tab-line);
+  opacity: 1;
 }
 
 .sx-orbit-rings-layer[data-paused='true'] .sx-orbit-ring,
@@ -255,57 +340,54 @@
   height: var(--d);
   margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
   pointer-events: none;
-  animation: sx-orbit-spin var(--t) linear infinite;
+  will-change: transform;
 }
 
 .sx-orbit-track-1 {
   --d: var(--sx-orbit-d1);
-  --t: 48s;
+  animation: sx-orbit-drift-1 18s ease-in-out infinite alternate;
 }
 
 .sx-orbit-track-2 {
   --d: var(--sx-orbit-d2);
-  --t: 72s;
-  animation-direction: reverse;
+  animation: sx-orbit-drift-2 24s ease-in-out infinite alternate;
 }
 
 .sx-orbit-track-3 {
   --d: var(--sx-orbit-d3);
-  --t: 96s;
+  animation: sx-orbit-drift-3 30s ease-in-out infinite alternate;
 }
 
 .sx-orbit-planet-anchor {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 0;
-  height: 0;
-  transform: rotate(var(--angle)) translateX(calc(var(--d) / 2)) rotate(calc(var(--angle) * -1));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateX(calc(var(--d) / 2)) rotate(calc(var(--angle) * -1));
   pointer-events: none;
 }
 
 .sx-orbit-planet-upright {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  will-change: transform;
 }
 
 .sx-orbit-upright-1 {
-  animation: sx-orbit-counter-spin 48s linear infinite;
+  animation: sx-orbit-counter-drift-1 18s ease-in-out infinite alternate;
 }
 
 .sx-orbit-upright-2 {
-  animation: sx-orbit-spin 72s linear infinite;
+  animation: sx-orbit-counter-drift-2 24s ease-in-out infinite alternate;
 }
 
 .sx-orbit-upright-3 {
-  animation: sx-orbit-counter-spin 96s linear infinite;
+  animation: sx-orbit-counter-drift-3 30s ease-in-out infinite alternate;
 }
 
 .sx-orbit-planet-btn {
@@ -325,9 +407,7 @@
 }
 
 .sx-orbit-planet-btn .sx-planet {
-  transition:
-    transform 150ms cubic-bezier(0, 0, 0.2, 1),
-    filter 150ms cubic-bezier(0, 0, 0.2, 1);
+  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 .sx-orbit-planet-btn.is-highlighted {
@@ -368,28 +448,21 @@
 }
 
 /* --------------------------------------------------------------------------
-   Hero Interior Content (Desktop 2-col / Phone 1-col)
+   Hero Interior Content: Calm Centered Identity under the Notch Hole
    -------------------------------------------------------------------------- */
-.sx-profile-hero-grid {
-  display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
-  column-gap: 32px;
-  align-items: center;
-}
-
 .sx-profile-hero-identity {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding-top: 72px;
+  padding: 86px 12px 8px;
   min-width: 0;
 }
 
 .sx-profile-hero-identity h1 {
   margin: 0;
-  font-size: 24px;
-  line-height: 30px;
+  font-size: 26px;
+  line-height: 32px;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--sx-ink);
@@ -398,11 +471,11 @@
 }
 
 .sx-profile-subtitle {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 13px;
   line-height: 18px;
   color: var(--sx-ink-muted);
-  max-width: 256px;
+  max-width: 360px;
 }
 
 .sx-profile-hero-actions {
@@ -411,7 +484,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .sx-profile-sign-in-btn {
@@ -420,18 +493,18 @@
   justify-content: center;
   gap: 7px;
   height: 40px;
-  padding: 0 20px;
+  padding: 0 22px;
   border-radius: var(--sx-radius-pill);
   font-size: 14px;
   font-weight: 600;
 }
 
-/* Right column: Progress Donut + 6-stat summary */
-.sx-profile-hero-progress {
+/* Side Thick Tab (desk >= 1024px) / Stacked Thick Tab below Hero (phone):
+   Your Progress Donut + 6-stat summary */
+.sx-profile-progress-island {
   display: flex;
   flex-direction: column;
-  border-left: 1px solid var(--sx-border);
-  padding-left: 28px;
+  gap: 18px;
   min-width: 0;
 }
 
@@ -459,70 +532,78 @@
 
 .sx-profile-progress-body {
   display: flex;
-  align-items: center;
-  gap: 28px;
-  margin-top: 16px;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
 }
 
 .sx-profile-donut-col {
-  flex: 1 1 320px;
   min-width: 0;
 }
 
-/* Scope Hero ProgressDonut sizing & 180ms bidirectional highlight motion */
-.sx-profile-hero-progress .sx-donut-wrap {
+/* Scope ProgressDonut sizing & 180ms bidirectional highlight motion */
+.sx-profile-progress-island .sx-donut-wrap {
   gap: 18px;
 }
 
-.sx-profile-hero-progress .sx-donut-stage {
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-wrap {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-legend {
+  width: 100%;
+}
+
+.sx-profile-progress-island .sx-donut-stage {
   width: 168px;
   height: 168px;
   flex: 0 0 168px;
 }
 
-.sx-profile-hero-progress .sx-donut-center-count {
+.sx-profile-progress-island .sx-donut-center-count {
   font-size: 26px;
   font-weight: 800;
   line-height: 1.1;
 }
 
-.sx-profile-hero-progress .sx-donut-center-label {
+.sx-profile-progress-island .sx-donut-center-label {
   font-size: 12px;
 }
 
-.sx-profile-hero-progress .sx-donut-legend {
+.sx-profile-progress-island .sx-donut-legend {
   gap: 6px;
 }
 
-.sx-profile-hero-progress .sx-donut-legend-row {
+.sx-profile-progress-island .sx-donut-legend-row {
   margin-inline: 0;
   padding: 3px 6px;
   gap: 8px;
   min-height: 26px;
 }
 
-.sx-profile-hero-progress .sx-donut-label,
-.sx-profile-hero-progress .sx-donut-pct {
+.sx-profile-progress-island .sx-donut-label,
+.sx-profile-progress-island .sx-donut-pct {
   font-size: 13px;
   line-height: 18px;
 }
 
-.sx-profile-hero-progress .sx-donut-segment {
+.sx-profile-progress-island .sx-donut-segment {
   transition:
     opacity 180ms cubic-bezier(0, 0, 0.2, 1),
     transform 180ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.sx-profile-hero-progress .sx-donut-segment.is-active {
+.sx-profile-progress-island .sx-donut-segment.is-active {
   transform: scale(1.04);
 }
 
-/* 3x2 Stat Grid beside Donut */
+/* 3x2 Stat Grid below Donut */
 .sx-profile-metrics-grid {
   margin: 0;
-  padding: 0;
-  flex: 0 1 280px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--sx-border);
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -613,7 +694,7 @@
    -------------------------------------------------------------------------- */
 .sx-profile-pkg-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 16px;
   row-gap: 0;
 }
@@ -636,8 +717,8 @@
     transform 90ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-/* Remove bottom divider on the final desktop row (last up to 3 items) */
-.sx-profile-pkg-card:nth-last-child(-n + 3) {
+/* Remove bottom divider on the final desktop row (last 2 items) */
+.sx-profile-pkg-card:nth-last-child(-n + 2) {
   border-bottom-color: transparent;
 }
 
@@ -953,59 +1034,29 @@
 }
 
 /* --------------------------------------------------------------------------
-   Responsive Breakpoints (1024px tablet, 767px phone, 360px compact phone)
+   Responsive Breakpoints (1024px 2-col desk, 767px phone, 360px compact phone)
    -------------------------------------------------------------------------- */
-@media (max-width: 1080px) {
-  .sx-profile-progress-body {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 18px;
-  }
-
-  .sx-profile-donut-col,
-  .sx-profile-metrics-grid {
-    flex: 0 0 auto;
-    width: 100%;
-  }
-}
-
-@media (max-width: 959px) {
-  .sx-profile-pkg-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .sx-profile-pkg-card:nth-last-child(-n + 3) {
-    border-bottom-color: var(--sx-border);
-  }
-
-  .sx-profile-pkg-card:nth-last-child(-n + 2) {
-    border-bottom-color: transparent;
-  }
-}
-
 @media (max-width: 767px) {
+  .sx-profile-page {
+    --sx-hero-top: 96px;
+  }
+
   .sx-profile-hero-stage {
     --sx-hero-cx: 50%;
-    --sx-hero-top: 48px;
     --sx-orbit-d1: 184px;
     --sx-orbit-d2: 236px;
     --sx-orbit-d3: 288px;
   }
 
   .sx-orbit-rings-layer {
-    width: 340px;
-    height: 340px;
-    mask-image: radial-gradient(circle at center, black 0%, black 70px, transparent 162px);
-    -webkit-mask-image: radial-gradient(circle at center, black 0%, black 70px, transparent 162px);
-  }
-
-  .sx-profile-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    width: 320px;
+    height: 320px;
+    mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
   }
 
   .sx-profile-hero-identity {
-    padding-top: 64px;
+    padding: 72px 4px 4px;
   }
 
   .sx-profile-hero-identity h1 {
@@ -1017,19 +1068,11 @@
     height: 44px;
   }
 
-  .sx-profile-hero-progress {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--sx-border);
-    margin-top: 20px;
-    padding-top: 20px;
-  }
-
-  .sx-profile-hero-progress .sx-donut-wrap {
+  .sx-profile-progress-island .sx-donut-wrap {
     gap: 14px;
   }
 
-  .sx-profile-hero-progress .sx-donut-stage {
+  .sx-profile-progress-island .sx-donut-stage {
     width: 148px;
     height: 148px;
     flex: 0 0 148px;
@@ -1067,7 +1110,6 @@
     grid-template-columns: 1fr;
   }
 
-  .sx-profile-pkg-card:nth-last-child(-n + 3),
   .sx-profile-pkg-card:nth-last-child(-n + 2) {
     border-bottom-color: var(--sx-border);
   }
@@ -1084,27 +1126,27 @@
 
 /* Bug B25: Ensure donut legend labels never truncate to slivers at 360px */
 @media (max-width: 380px) {
-  .sx-profile-hero-progress .sx-donut-wrap {
+  .sx-profile-progress-island .sx-donut-wrap {
     gap: 12px;
   }
 
-  .sx-profile-hero-progress .sx-donut-stage {
+  .sx-profile-progress-island .sx-donut-stage {
     width: 124px;
     height: 124px;
     flex: 0 0 124px;
   }
 
-  .sx-profile-hero-progress .sx-donut-center-count {
+  .sx-profile-progress-island .sx-donut-center-count {
     font-size: 22px;
   }
 
-  .sx-profile-hero-progress .sx-donut-legend-row {
+  .sx-profile-progress-island .sx-donut-legend-row {
     padding: 2px 4px;
     gap: 6px;
   }
 
-  .sx-profile-hero-progress .sx-donut-label,
-  .sx-profile-hero-progress .sx-donut-pct {
+  .sx-profile-progress-island .sx-donut-label,
+  .sx-profile-progress-island .sx-donut-pct {
     font-size: 12px;
     line-height: 16px;
   }
@@ -1129,7 +1171,7 @@
   .sx-profile-avatar-sema,
   .sx-orbit-planet-btn,
   .sx-orbit-planet-btn .sx-planet,
-  .sx-profile-hero-progress .sx-donut-segment,
+  .sx-profile-progress-island .sx-donut-segment,
   .sx-profile-pkg-card,
   .sx-profile-pkg-chevron,
   .sx-profile-outline-btn,

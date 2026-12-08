@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronRight,
   Download,
@@ -27,11 +27,12 @@ import {
   useSiteCourses,
 } from '../courses'
 import { computeStreakStats } from '../courses/streak'
+import { usePageVisible } from '../frame/pageVisibility'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { Sema } from '../sema/Sema'
-import { ConfirmDialog } from '../settings/SettingsStates'
+import { ConfirmDialog } from '../ui/dialog'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import '../settings/settings.css'
 import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
@@ -50,17 +51,18 @@ import './profile.css'
 /** Browsers give a site about 5 MB of localStorage. */
 const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024
 const PHONE_MEDIA_QUERY = '(max-width: 767px)'
+const DESKTOP_TWO_COL_QUERY = '(min-width: 1024px)'
 
-function useIsPhoneLayout(): boolean {
-  const [isPhone, setIsPhone] = useState<boolean>(() => {
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-    return window.matchMedia(PHONE_MEDIA_QUERY).matches
+    return window.matchMedia(query).matches
   })
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(PHONE_MEDIA_QUERY)
-    const update = () => setIsPhone(mq.matches)
+    const mq = window.matchMedia(query)
+    const update = () => setMatches(mq.matches)
     update()
     if (typeof mq.addEventListener === 'function') {
       mq.addEventListener('change', update)
@@ -68,9 +70,9 @@ function useIsPhoneLayout(): boolean {
     }
     mq.addListener(update)
     return () => mq.removeListener(update)
-  }, [])
+  }, [query])
 
-  return isPhone
+  return matches
 }
 
 export interface ProfilePageProps {
@@ -86,7 +88,11 @@ export function ProfilePage({
   onNotice,
   samplesOverride,
 }: ProfilePageProps) {
-  const isPhone = useIsPhoneLayout()
+  const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
+  const isDesktopTwoCol = useMediaQuery(DESKTOP_TWO_COL_QUERY)
+  const pageVisible = usePageVisible()
+  const heroStageRef = useRef<HTMLDivElement | null>(null)
+  const [heroInView, setHeroInView] = useState(true)
   const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
@@ -205,7 +211,25 @@ export function ProfilePage({
     return matchingSlice ? matchingSlice.id : null
   }, [planetSelectedCategory, stats.donut.mode, stats.donut.slices, courseCategoryById])
 
-  const isOrbitPaused = Boolean(planetSelectedCategory || donutActiveCategoryId)
+  // Pause orbits and planets whenever the hero scrolls off screen.
+  useEffect(() => {
+    const el = heroStageRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) {
+          setHeroInView(entry.isIntersecting)
+        }
+      },
+      { rootMargin: '48px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const isOrbitPaused =
+    Boolean(planetSelectedCategory || donutActiveCategoryId) || !heroInView || !pageVisible
 
   const handlePlanetToggle = useCallback((categoryId: string) => {
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
@@ -420,396 +444,433 @@ export function ProfilePage({
     </div>
   )
 
-  return (
-    <section className="sx-profile-page" aria-label="Profile" data-testid="page-profile">
-      {/* Top-level Thick tab #1: Hero NotchedIsland + concentric Orbits & Planets */}
-      <div className="sx-profile-hero-stage" data-phone={isPhone ? 'true' : undefined}>
-        <ProfileOrbitRings paused={isOrbitPaused} />
+  const heroSection = (
+    <div
+      ref={heroStageRef}
+      className="sx-profile-hero-stage"
+      data-phone={isPhone ? 'true' : undefined}
+      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
+    >
+      <ProfileOrbitRings paused={isOrbitPaused} />
 
-        <NotchedIsland
-          as="header"
-          className="sx-profile-hero"
-          notchSize={avatarSize}
-          notchGap={10}
-          notchAlign={isPhone ? 'center' : 'start'}
-          notchCenter={isPhone ? undefined : 156}
-          notch={avatarNode}
-          data-testid="profile-hero"
-        >
-          <div className="sx-profile-hero-grid">
-            {/* Left column (desk) / Top block (phone): identity + sign-in */}
-            <div className="sx-profile-hero-identity">
-              <h1 data-testid="profile-display-name">{displayName}</h1>
-              <p className="sx-profile-subtitle">{syncSubtitle}</p>
+      <NotchedIsland
+        as="header"
+        className="sx-profile-hero"
+        notchSize={avatarSize}
+        notchGap={10}
+        notchAlign="center"
+        notch={avatarNode}
+        data-testid="profile-hero"
+      >
+        <div className="sx-profile-hero-identity">
+          <h1 data-testid="profile-display-name">{displayName}</h1>
+          <p className="sx-profile-subtitle">{syncSubtitle}</p>
 
-              <div className="sx-profile-hero-actions">
-                {account ? (
-                  <>
-                    {auth.isClerkActive && (
-                      <button
-                        type="button"
-                        className="sx-btn-outline sx-profile-row-btn sx-pressable"
-                        data-testid="profile-manage-account"
-                        onClick={() => auth.openAccount()}
-                      >
-                        <UserCog size={14} strokeWidth={2} aria-hidden="true" />
-                        <span>Manage account</span>
-                      </button>
-                    )}
-                    {auth.isClerkActive && (
-                      <button
-                        type="button"
-                        className="sx-btn-quiet sx-profile-row-btn sx-pressable"
-                        data-testid="profile-sync-now"
-                        disabled={cloudSync.status === 'syncing'}
-                        onClick={() => void auth.syncNow()}
-                      >
-                        <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
-                        <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="sx-btn-quiet sx-profile-row-btn sx-pressable"
-                      data-testid="profile-sign-out"
-                      onClick={() => {
-                        void auth.signOut()
-                        onNotice?.('Signed out')
-                      }}
-                    >
-                      <LogOut size={14} strokeWidth={2} aria-hidden="true" />
-                      <span>Sign out</span>
-                    </button>
-                  </>
-                ) : (
+          <div className="sx-profile-hero-actions">
+            {account ? (
+              <>
+                {auth.isClerkActive && (
                   <button
                     type="button"
-                    className="sx-site-btn-primary sx-profile-sign-in-btn sx-pressable"
-                    data-testid="profile-sign-in"
-                    onClick={() => {
-                      if (!auth.isClerkActive) {
-                        onNotice?.('Sign-in is not configured in this build')
-                        return
-                      }
-                      auth.openSignIn()
-                    }}
+                    className="sx-btn-outline sx-profile-row-btn sx-pressable"
+                    data-testid="profile-manage-account"
+                    onClick={() => auth.openAccount()}
                   >
-                    <LogIn size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Sign in</span>
+                    <UserCog size={14} strokeWidth={2} aria-hidden="true" />
+                    <span>Manage account</span>
                   </button>
                 )}
-              </div>
-            </div>
-
-            {/* Right column (desk) / Lower block (phone): Progress Donut + 6-stat grid */}
-            <div
-              className="sx-profile-hero-progress"
-              data-testid="profile-stats-island"
-            >
-              <div className="sx-profile-progress-head">
-                <h2 className="sx-profile-progress-title">Your progress</h2>
-                <p className="sx-profile-progress-sub">{donutSubtitle}</p>
-              </div>
-
-              <div className="sx-profile-progress-body">
-                <div className="sx-profile-donut-col">
-                  <ProgressDonut
-                    donut={stats.donut}
-                    highlightedSliceId={highlightedDonutSliceId}
-                    onActiveSliceChange={setActiveDonutSliceId}
-                  />
-                </div>
-
-                <dl
-                  className="sx-profile-metrics-grid"
-                  aria-label="Learning statistics"
-                  data-testid="profile-summary-stats"
-                >
-                  {heroMetrics.map(item => (
-                    <div key={item.key} className="sx-profile-metric-cell">
-                      <dd
-                        className="sx-profile-metric-value"
-                        data-testid={'testId' in item ? item.testId : `stat-value-${item.key}`}
-                      >
-                        {item.value}
-                      </dd>
-                      <dt className="sx-profile-metric-label">{item.label}</dt>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
-          </div>
-        </NotchedIsland>
-
-        <ProfileOrbitPlanets
-          categories={studiedCategories}
-          isPhone={isPhone}
-          highlightedCategoryId={highlightedCategoryId}
-          activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
-          paused={isOrbitPaused}
-          onPlanetHover={setHoveredPlanetCategory}
-          onPlanetFocus={setFocusedPlanetCategory}
-          onPlanetToggle={handlePlanetToggle}
-        />
-      </div>
-
-      {/* Thick tab #1 below Hero: Activity */}
-      <Island
-        as="div"
-        className="sx-profile-activity-island sx-profile-enter-tab sx-profile-enter-1"
-        data-testid="profile-activity-island"
-      >
-        <ActivityTimeline
-          courses={timelineCourses}
-          todayKey={todayKey}
-          fixtureRecords={timelineFixtureRecords}
-        />
-      </Island>
-
-      {/* Thick tab #2 below Hero: Your courses and tools */}
-      <Island
-        className="sx-profile-section sx-profile-enter-tab sx-profile-enter-2"
-        aria-labelledby="profile-installed-heading"
-        data-testid="profile-installed-section"
-      >
-        <div className="sx-profile-section-head">
-          <div className="sx-island-heading-row">
-            <h2 id="profile-installed-heading">Your courses and tools</h2>
-            <CountMark>{totalInstalledCount}</CountMark>
-          </div>
-          <a
-            href="#/settings/extensions"
-            className="sx-profile-head-link sx-pressable"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              onNavigate('/settings/extensions')
-            }}
-          >
-            Manage or remove
-          </a>
-        </div>
-
-        {installedItems.length > 0 ? (
-          <div className="sx-profile-pkg-grid">
-            {installedItems.map(item => (
-              <a
-                key={`${item.kind}:${item.id}`}
-                href={`#${item.path}`}
-                className={`sx-profile-pkg-card sx-pressable${item.enabled ? '' : ' is-off'}`}
-                data-enabled={item.enabled ? 'true' : 'false'}
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  if (item.kind === 'course' && item.enabled) {
-                    logInfo('course', 'course.opened', `Opened course "${item.name}" from Profile.`, {
-                      courseId: item.id,
-                      courseName: item.name,
-                      source: 'profile',
-                    })
-                  }
-                  onNavigate(item.path)
-                }}
-              >
-                <div className="sx-profile-pkg-thumb" aria-hidden="true">
-                  {item.kind === 'course' && item.cover ? (
-                    <CourseCover
-                      course={item.cover}
-                      showBadgeSlot={false}
-                      showProgressLine={false}
-                    />
-                  ) : (
-                    <div className="sx-profile-pkg-tool-icon">
-                      <Wrench size={16} strokeWidth={1.8} />
-                    </div>
-                  )}
-                </div>
-                <div className="sx-profile-pkg-copy">
-                  <span className="sx-profile-pkg-title" title={item.name}>
-                    {item.name}
-                  </span>
-                  <span className="sx-profile-pkg-meta">{item.meta}</span>
-                </div>
-                <ChevronRight
-                  size={14}
-                  strokeWidth={2}
-                  className="sx-profile-pkg-chevron"
-                  aria-hidden="true"
-                />
-              </a>
-            ))}
-          </div>
-        ) : (
-          <div className="sx-profile-empty-installed" data-testid="profile-installed-empty">
-            <p className="sx-profile-empty-line">No courses or tools added yet.</p>
-            <button
-              type="button"
-              className="sx-profile-outline-btn sx-pressable"
-              onClick={() => onNavigate('/add')}
-            >
-              <Plus size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Add a course</span>
-            </button>
-          </div>
-        )}
-      </Island>
-
-      {/* Thick tab #3 below Hero: Account and this device (Storage + Uninstall vs Delete account data) */}
-      <Island
-        className="sx-profile-section sx-profile-enter-tab sx-profile-enter-3"
-        aria-labelledby="profile-storage-heading"
-        data-testid="profile-storage-section"
-      >
-        <div className="sx-profile-section-head">
-          <h2 id="profile-storage-heading">Account and this device</h2>
-        </div>
-
-        {/* Section A: Storage and Backup */}
-        <div className="sx-profile-rows">
-          <div className="sx-profile-row">
-            <div className="sx-profile-row-copy">
-              <p className="sx-profile-row-title">
-                <HardDrive size={15} strokeWidth={1.9} aria-hidden="true" />
-                <span>Saved on this device</span>
-              </p>
-              <span className="sx-profile-row-meta">
-                Progress, preferences, and added courses stay in this browser.
-              </span>
-              {storageBytes !== null && storageBytes > 0 && (
-                <div className="sx-profile-meter" data-testid="profile-storage-meter">
-                  <span className="sx-profile-meter-track" aria-hidden="true">
-                    <span
-                      className="sx-profile-meter-fill"
-                      style={{
-                        transform: `scaleX(${Math.min(1, Math.max(0.01, storageBytes / STORAGE_BUDGET_BYTES))})`,
-                      }}
-                    />
-                  </span>
-                  <span className="sx-profile-meter-label">
-                    {formatBytes(storageBytes)} of about {formatBytes(STORAGE_BUDGET_BYTES)}
-                  </span>
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              className="sx-profile-outline-btn sx-pressable"
-              data-testid="profile-download-backup"
-              onClick={() => {
-                if (downloadSyntaxBackup()) {
-                  onNotice?.('Backup downloaded')
-                }
-              }}
-            >
-              <Download size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Download backup</span>
-            </button>
-          </div>
-
-          {savedProgressRows.map(row => {
-            const isConfirming = confirmClearCourseId === row.courseId
-            return (
-              <div
-                key={row.courseId}
-                className="sx-profile-row"
-                data-testid={`profile-saved-course-${row.courseId}`}
-              >
-                <div className="sx-profile-row-copy">
-                  <p className="sx-profile-row-title">{row.name}</p>
-                  <span className="sx-profile-row-meta">{row.progressText}</span>
-                </div>
-
-                {isConfirming ? (
-                  <div className="sx-profile-row-actions">
-                    <button
-                      type="button"
-                      className="sx-profile-danger-btn sx-pressable"
-                      data-testid={`profile-confirm-clear-${row.courseId}`}
-                      onClick={() => {
-                        deleteCourseProgress(row.courseId)
-                        setConfirmClearCourseId(null)
-                        setProgressRev(r => r + 1)
-                        logInfo(
-                          'course',
-                          'course.progress_cleared',
-                          `Cleared local progress for "${row.name}".`,
-                          { courseId: row.courseId, courseName: row.name, source: 'profile' },
-                        )
-                        onNotice?.(`Cleared saved progress for ${row.name}`)
-                      }}
-                    >
-                      <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-                      <span>Confirm clear</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="sx-btn-quiet sx-profile-row-btn sx-pressable"
-                      onClick={() => setConfirmClearCourseId(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
+                {auth.isClerkActive && (
                   <button
                     type="button"
                     className="sx-btn-quiet sx-profile-row-btn sx-pressable"
-                    aria-label={`Clear saved progress for ${row.name}`}
-                    data-testid={`profile-clear-${row.courseId}`}
-                    onClick={() => setConfirmClearCourseId(row.courseId)}
+                    data-testid="profile-sync-now"
+                    disabled={cloudSync.status === 'syncing'}
+                    onClick={() => void auth.syncNow()}
                   >
-                    <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-                    <span>Clear progress</span>
+                    <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+                    <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="sx-btn-quiet sx-profile-row-btn sx-pressable"
+                  data-testid="profile-sign-out"
+                  onClick={() => {
+                    void auth.signOut()
+                    onNotice?.('Signed out')
+                  }}
+                >
+                  <LogOut size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="sx-site-btn-primary sx-profile-sign-in-btn sx-pressable"
+                data-testid="profile-sign-in"
+                onClick={() => {
+                  if (!auth.isClerkActive) {
+                    onNotice?.('Sign-in is not configured in this build')
+                    return
+                  }
+                  auth.openSignIn()
+                }}
+              >
+                <LogIn size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Sign in</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </NotchedIsland>
+
+      <ProfileOrbitPlanets
+        categories={studiedCategories}
+        isPhone={isPhone}
+        highlightedCategoryId={highlightedCategoryId}
+        activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
+        paused={isOrbitPaused}
+        onPlanetHover={setHoveredPlanetCategory}
+        onPlanetFocus={setFocusedPlanetCategory}
+        onPlanetToggle={handlePlanetToggle}
+      />
+    </div>
+  )
+
+  const progressIsland = (
+    <Island
+      as="section"
+      className="sx-profile-progress-island sx-profile-enter-tab sx-profile-enter-1"
+      aria-labelledby="profile-progress-heading"
+      data-testid="profile-stats-island"
+    >
+      <div className="sx-profile-progress-head">
+        <h2 id="profile-progress-heading" className="sx-profile-progress-title">
+          Your progress
+        </h2>
+        <p className="sx-profile-progress-sub">{donutSubtitle}</p>
+      </div>
+
+      <div className="sx-profile-progress-body">
+        <div className="sx-profile-donut-col">
+          <ProgressDonut
+            donut={stats.donut}
+            highlightedSliceId={highlightedDonutSliceId}
+            onActiveSliceChange={setActiveDonutSliceId}
+          />
+        </div>
+
+        <dl
+          className="sx-profile-metrics-grid"
+          aria-label="Learning statistics"
+          data-testid="profile-summary-stats"
+        >
+          {heroMetrics.map(item => (
+            <div key={item.key} className="sx-profile-metric-cell">
+              <dd
+                className="sx-profile-metric-value"
+                data-testid={'testId' in item ? item.testId : `stat-value-${item.key}`}
+              >
+                {item.value}
+              </dd>
+              <dt className="sx-profile-metric-label">{item.label}</dt>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Island>
+  )
+
+  const activityIsland = (
+    <Island
+      as="div"
+      className="sx-profile-activity-island sx-profile-enter-tab sx-profile-enter-2"
+      data-testid="profile-activity-island"
+    >
+      <ActivityTimeline
+        courses={timelineCourses}
+        todayKey={todayKey}
+        fixtureRecords={timelineFixtureRecords}
+      />
+    </Island>
+  )
+
+  const installedIsland = (
+    <Island
+      className="sx-profile-section sx-profile-enter-tab sx-profile-enter-3"
+      aria-labelledby="profile-installed-heading"
+      data-testid="profile-installed-section"
+    >
+      <div className="sx-profile-section-head">
+        <div className="sx-island-heading-row">
+          <h2 id="profile-installed-heading">Your courses and tools</h2>
+          <CountMark>{totalInstalledCount}</CountMark>
+        </div>
+        <a
+          href="#/settings/extensions"
+          className="sx-profile-head-link sx-pressable"
+          onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            event.preventDefault()
+            onNavigate('/settings/extensions')
+          }}
+        >
+          Manage or remove
+        </a>
+      </div>
+
+      {installedItems.length > 0 ? (
+        <div className="sx-profile-pkg-grid">
+          {installedItems.map(item => (
+            <a
+              key={`${item.kind}:${item.id}`}
+              href={`#${item.path}`}
+              className={`sx-profile-pkg-card sx-pressable${item.enabled ? '' : ' is-off'}`}
+              data-enabled={item.enabled ? 'true' : 'false'}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                if (item.kind === 'course' && item.enabled) {
+                  logInfo('course', 'course.opened', `Opened course "${item.name}" from Profile.`, {
+                    courseId: item.id,
+                    courseName: item.name,
+                    source: 'profile',
+                  })
+                }
+                onNavigate(item.path)
+              }}
+            >
+              <div className="sx-profile-pkg-thumb" aria-hidden="true">
+                {item.kind === 'course' && item.cover ? (
+                  <CourseCover
+                    course={item.cover}
+                    showBadgeSlot={false}
+                    showProgressLine={false}
+                  />
+                ) : (
+                  <div className="sx-profile-pkg-tool-icon">
+                    <Wrench size={16} strokeWidth={1.8} />
+                  </div>
+                )}
               </div>
-            )
-          })}
+              <div className="sx-profile-pkg-copy">
+                <span className="sx-profile-pkg-title" title={item.name}>
+                  {item.name}
+                </span>
+                <span className="sx-profile-pkg-meta">{item.meta}</span>
+              </div>
+              <ChevronRight
+                size={14}
+                strokeWidth={2}
+                className="sx-profile-pkg-chevron"
+                aria-hidden="true"
+              />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div className="sx-profile-empty-installed" data-testid="profile-installed-empty">
+          <p className="sx-profile-empty-line">No courses or tools added yet.</p>
+          <button
+            type="button"
+            className="sx-profile-outline-btn sx-pressable"
+            onClick={() => onNavigate('/add')}
+          >
+            <Plus size={15} strokeWidth={2} aria-hidden="true" />
+            <span>Add a course</span>
+          </button>
+        </div>
+      )}
+    </Island>
+  )
+
+  const accountIsland = (
+    <Island
+      className="sx-profile-section sx-profile-enter-tab sx-profile-enter-3"
+      aria-labelledby="profile-storage-heading"
+      data-testid="profile-storage-section"
+    >
+      <div className="sx-profile-section-head">
+        <h2 id="profile-storage-heading">Account and this device</h2>
+      </div>
+
+      {/* Section A: Storage and Backup */}
+      <div className="sx-profile-rows">
+        <div className="sx-profile-row">
+          <div className="sx-profile-row-copy">
+            <p className="sx-profile-row-title">
+              <HardDrive size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span>Saved on this device</span>
+            </p>
+            <span className="sx-profile-row-meta">
+              Progress, preferences, and added courses stay in this browser.
+            </span>
+            {storageBytes !== null && storageBytes > 0 && (
+              <div className="sx-profile-meter" data-testid="profile-storage-meter">
+                <span className="sx-profile-meter-track" aria-hidden="true">
+                  <span
+                    className="sx-profile-meter-fill"
+                    style={{
+                      transform: `scaleX(${Math.min(1, Math.max(0.01, storageBytes / STORAGE_BUDGET_BYTES))})`,
+                    }}
+                  />
+                </span>
+                <span className="sx-profile-meter-label">
+                  {formatBytes(storageBytes)} of about {formatBytes(STORAGE_BUDGET_BYTES)}
+                </span>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="sx-profile-outline-btn sx-pressable"
+            data-testid="profile-download-backup"
+            onClick={() => {
+              if (downloadSyntaxBackup()) {
+                onNotice?.('Backup downloaded')
+              }
+            }}
+          >
+            <Download size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Download backup</span>
+          </button>
         </div>
 
-        <hr className="sx-profile-divider" />
-
-        {/* Section B: Uninstall vs Delete Account Data (no nested red box) */}
-        <div className="sx-profile-account-actions" data-testid="profile-danger-zone">
-          <div className="sx-profile-action-row">
-            <div className="sx-profile-row-copy">
-              <p className="sx-profile-row-title">Remove courses or tools</p>
-              <span className="sx-profile-row-meta">
-                Uninstall a course or extension without losing your progress.
-              </span>
-            </div>
-            <button
-              type="button"
-              className="sx-profile-outline-btn sx-pressable"
-              data-testid="profile-open-extensions"
-              onClick={() => onNavigate('/settings/extensions')}
+        {savedProgressRows.map(row => {
+          const isConfirming = confirmClearCourseId === row.courseId
+          return (
+            <div
+              key={row.courseId}
+              className="sx-profile-row"
+              data-testid={`profile-saved-course-${row.courseId}`}
             >
-              <span>Open Extensions</span>
-            </button>
-          </div>
+              <div className="sx-profile-row-copy">
+                <p className="sx-profile-row-title">{row.name}</p>
+                <span className="sx-profile-row-meta">{row.progressText}</span>
+              </div>
 
-          <div className="sx-profile-action-row">
-            <div className="sx-profile-row-copy">
-              <p className="sx-profile-row-title is-danger">Delete account data</p>
-              <span className="sx-profile-row-meta">
-                {account
-                  ? 'Permanently clears saved courses, progress, activity, and settings from your account and this device.'
-                  : 'Permanently clears saved courses, progress, activity, and settings.'}
-              </span>
+              {isConfirming ? (
+                <div className="sx-profile-row-actions">
+                  <button
+                    type="button"
+                    className="sx-profile-danger-btn sx-pressable"
+                    data-testid={`profile-confirm-clear-${row.courseId}`}
+                    onClick={() => {
+                      deleteCourseProgress(row.courseId)
+                      setConfirmClearCourseId(null)
+                      setProgressRev(r => r + 1)
+                      logInfo(
+                        'course',
+                        'course.progress_cleared',
+                        `Cleared local progress for "${row.name}".`,
+                        { courseId: row.courseId, courseName: row.name, source: 'profile' },
+                      )
+                      onNotice?.(`Cleared saved progress for ${row.name}`)
+                    }}
+                  >
+                    <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                    <span>Confirm clear</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="sx-btn-quiet sx-profile-row-btn sx-pressable"
+                    onClick={() => setConfirmClearCourseId(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="sx-btn-quiet sx-profile-row-btn sx-pressable"
+                  aria-label={`Clear saved progress for ${row.name}`}
+                  data-testid={`profile-clear-${row.courseId}`}
+                  onClick={() => setConfirmClearCourseId(row.courseId)}
+                >
+                  <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Clear progress</span>
+                </button>
+              )}
             </div>
-            <button
-              type="button"
-              className="sx-profile-danger-btn sx-pressable"
-              data-testid="profile-delete-account-data"
-              disabled={deletingAccountData}
-              onClick={() => setConfirmDeleteAccountOpen(true)}
-            >
-              <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-              <span>Delete account data</span>
-            </button>
+          )
+        })}
+      </div>
+
+      <hr className="sx-profile-divider" />
+
+      {/* Section B: Uninstall vs Delete Account Data (no nested red box) */}
+      <div className="sx-profile-account-actions" data-testid="profile-danger-zone">
+        <div className="sx-profile-action-row">
+          <div className="sx-profile-row-copy">
+            <p className="sx-profile-row-title">Remove courses or tools</p>
+            <span className="sx-profile-row-meta">
+              Uninstall a course or extension without losing your progress.
+            </span>
           </div>
+          <button
+            type="button"
+            className="sx-profile-outline-btn sx-pressable"
+            data-testid="profile-open-extensions"
+            onClick={() => onNavigate('/settings/extensions')}
+          >
+            <span>Open Extensions</span>
+          </button>
         </div>
-      </Island>
+
+        <div className="sx-profile-action-row">
+          <div className="sx-profile-row-copy">
+            <p className="sx-profile-row-title is-danger">Delete account data</p>
+            <span className="sx-profile-row-meta">
+              {account
+                ? 'Permanently clears saved courses, progress, activity, and settings from your account and this device.'
+                : 'Permanently clears saved courses, progress, activity, and settings.'}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="sx-profile-danger-btn sx-pressable"
+            data-testid="profile-delete-account-data"
+            disabled={deletingAccountData}
+            onClick={() => setConfirmDeleteAccountOpen(true)}
+          >
+            <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+            <span>Delete account data</span>
+          </button>
+        </div>
+      </div>
+    </Island>
+  )
+
+  return (
+    <section
+      className="sx-profile-page"
+      aria-label="Profile"
+      data-testid="page-profile"
+      data-layout={isDesktopTwoCol ? 'two-col' : 'stack'}
+    >
+      {isDesktopTwoCol ? (
+        <div className="sx-profile-columns">
+          <div className="sx-profile-main-col">
+            {heroSection}
+            {activityIsland}
+            {installedIsland}
+          </div>
+          <aside className="sx-profile-side-col" aria-label="Progress and account">
+            {progressIsland}
+            {accountIsland}
+          </aside>
+        </div>
+      ) : (
+        <>
+          {heroSection}
+          {progressIsland}
+          {activityIsland}
+          {installedIsland}
+          {accountIsland}
+        </>
+      )}
 
       <ConfirmDialog
         open={confirmDeleteAccountOpen}
