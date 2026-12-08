@@ -525,8 +525,11 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     expect(screen.getAllByTestId('search-results-panel').length).toBeGreaterThan(0)
 
     // Clicking the course card navigates to the quiet Course remake page
+    // while keeping Library mounted but hidden + inert in keep-alive
     fireEvent.click(screen.getByTestId('library-course-card'))
-    expect(screen.queryByTestId('page-library')).toBeNull()
+    const libraryPane = screen.getByTestId('page-library').closest('[data-keepalive-tab="library"]')
+    expect(libraryPane?.hasAttribute('hidden')).toBe(true)
+    expect(libraryPane?.hasAttribute('inert')).toBe(true)
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
   })
 

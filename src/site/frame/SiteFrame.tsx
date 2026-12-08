@@ -7,7 +7,6 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from 'react'
-import { m } from 'framer-motion'
 import type { SiteAccount } from '../account'
 import type { SyntaxChannel } from '../channel'
 import { logError, logInfo, logWarn } from '../log'
@@ -18,7 +17,8 @@ import { ModStatusBar } from '../slots/Part'
 import { DesktopBar } from './DesktopBar'
 import type { SiteMenuModel } from './SiteMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
-import { getSlideDirection, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
+import type { CourseOrigin, RouteState, SettingsOrigin } from './routeState'
+import { useTabIntent } from './tabIntent'
 import '../components/capsule/capsule.css'
 import './frame.css'
 
@@ -123,6 +123,7 @@ export interface SiteFrameProps {
   notice?: SiteNoticeData | null
   menu?: SiteMenuModel
   onDismissNotice?: () => void
+  onTabScrollTop?: () => void
   children: ReactNode
 }
 
@@ -158,11 +159,12 @@ export function SiteFrame({
   notice = null,
   menu,
   onDismissNotice,
+  onTabScrollTop,
   children,
 }: SiteFrameProps) {
   const deskSearchRef = useRef<HTMLInputElement>(null)
   const phoneSearchRef = useRef<HTMLInputElement>(null)
-  const prevPathRef = useRef<string>(route.cleanPath)
+  const { pendingPath, go: goTab } = useTabIntent(route.cleanPath, onNavigate)
 
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
@@ -170,11 +172,6 @@ export function SiteFrame({
   const [keyboardOpen, setKeyboardOpen] = useState(false)
 
   const hideFrame = route.area === 'lesson' || isFullscreenLesson
-
-  const slideDirection = getSlideDirection(prevPathRef.current, route.cleanPath)
-  useEffect(() => {
-    prevPathRef.current = route.cleanPath
-  }, [route.cleanPath])
 
   // Online / offline status strip with structured logging
   useEffect(() => {
@@ -246,12 +243,16 @@ export function SiteFrame({
   }, [])
 
   const scrollToTop = useCallback(() => {
+    if (onTabScrollTop) {
+      onTabScrollTop()
+      return
+    }
     if (typeof window === 'undefined') return
     const reduced =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-  }, [])
+  }, [onTabScrollTop])
 
   if (hideFrame) {
     return (
@@ -302,6 +303,8 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
+        pendingPath={pendingPath}
+        onTabGo={goTab}
       />
 
       <PhoneTopBar
@@ -360,15 +363,7 @@ export function SiteFrame({
           onGoHome={() => onNavigate('/')}
           onOpenLibrary={() => onNavigate('/library')}
         >
-          <m.div
-            key={route.pageKey}
-            initial={slideDirection === 0 ? false : { opacity: 0.7, x: slideDirection * 12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-            className="sx-page-motion"
-          >
-            {children}
-          </m.div>
+          <div className="sx-page-motion">{children}</div>
         </SitePageErrorBoundary>
       </main>
 
@@ -380,6 +375,8 @@ export function SiteFrame({
         hidden={keyboardOpen}
         onNavigate={onNavigate}
         onTabScrollTop={scrollToTop}
+        pendingPath={pendingPath}
+        onTabGo={goTab}
       />
     </div>
   )

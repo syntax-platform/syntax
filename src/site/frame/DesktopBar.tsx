@@ -26,6 +26,8 @@ export interface DesktopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
+  pendingPath?: string | null
+  onTabGo?: (path: string) => void
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
@@ -249,9 +251,15 @@ export function DesktopBar({
   onLibrarySearchKey,
   searchContext,
   menu,
+  pendingPath: controlledPendingPath,
+  onTabGo,
 }: DesktopBarProps) {
   const isSettingsArea = route.area === 'settings'
-  const isProfile = route.cleanPath === '/profile'
+  const localIntent = useTabIntent(route.cleanPath, onNavigate)
+  const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
+  const go = onTabGo ?? localIntent.go
+
+  const isProfile = pendingPath ? pendingPath === '/profile' : route.cleanPath === '/profile'
   const searchMode =
     route.cleanPath === '/library'
       ? 'library'
@@ -260,8 +268,6 @@ export function DesktopBar({
         : 'global'
 
   const profileInitial = account?.displayName?.trim().charAt(0).toUpperCase() || null
-
-  const { pendingPath, go } = useTabIntent(route.cleanPath, onNavigate)
 
   function handleTabClick(path: string, isCurrent: boolean) {
     if (isCurrent) {

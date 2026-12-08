@@ -312,6 +312,9 @@ export function PixelSema({
       }
     }
     refreshBoundsRef.current = updateCache
+    if (animationPaused) {
+      return undefined
+    }
     updateCache()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateCache) : null
     ro?.observe(el)
@@ -322,7 +325,7 @@ export function PixelSema({
       window.removeEventListener('resize', updateCache)
       window.removeEventListener('scroll', updateCache, true)
     }
-  }, [size, showTail])
+  }, [size, showTail, animationPaused])
 
   useEffect(() => {
     return () => {

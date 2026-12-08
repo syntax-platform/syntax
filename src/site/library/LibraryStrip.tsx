@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
+import { usePageVisible } from '../frame/pageVisibility'
 import '../components/capsule/capsule.css'
 import { STRIP_STATE_LABELS, type LibraryStripState } from './libraryModel'
 
@@ -72,11 +73,16 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     })
   }, [states, itemFor])
 
+  const pageVisible = usePageVisible()
+
   useLayoutEffect(() => {
+    if (!pageVisible) return
+    syncPill()
     syncEdges()
-  }, [syncEdges, states, activeState])
+  }, [pageVisible, syncPill, syncEdges, states, activeState])
 
   useEffect(() => {
+    if (!pageVisible) return
     const scroller = scrollRef.current
     const track = trackRef.current
     if (!scroller || !track) return
@@ -102,7 +108,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       window.removeEventListener('resize', onResize)
       ro?.disconnect()
     }
-  }, [syncPill, syncEdges])
+  }, [pageVisible, syncPill, syncEdges])
 
   const scrollStripTo = useCallback((targetLeft: number) => {
     const scroller = scrollRef.current

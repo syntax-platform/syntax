@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
+import { usePageVisible } from '../frame/pageVisibility'
 import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { logDebug, logInfo, logWarn } from '../log'
@@ -165,9 +166,10 @@ export function LibraryPage({
   }, [showStrip, searchString, visibleStates])
 
   // Handle a newly added course (?added=<id>): open on All, scroll into view, outline once
+  const pageVisible = usePageVisible()
   const addedParam = useMemo(() => parseAddedCourseFromSearch(searchString), [searchString])
   useEffect(() => {
-    if (!addedParam || effectiveStatus !== 'ready') return
+    if (!pageVisible || !addedParam || effectiveStatus !== 'ready') return
     const target = courses.find(c => c.id === addedParam)
     if (!target) return
     setJustAddedId(target.id)
@@ -197,7 +199,7 @@ export function LibraryPage({
       window.clearTimeout(scrollTimer)
       window.clearTimeout(clearTimer)
     }
-  }, [addedParam, courses, effectiveStatus, reducedMotion])
+  }, [pageVisible, addedParam, courses, effectiveStatus, reducedMotion])
 
   const effectiveOrder: LibraryOrder = showControls ? order : 'active'
 
