@@ -941,3 +941,11 @@ GitHub shows issue forms only from a repository's default branch, which is `main
 Private vulnerability reporting is turned on for `syntax`, so the pinned report guide (#154) can send security problems somewhere private. The organisation page lists no email.
 
 Rejected: editing `main` to add the forms (forbidden until `next` replaces it); a public email address (none exists, and an inbox nobody watches is worse than none).
+
+## N44. Agentation keeps feedback per page; SP2 is not merged (2026-12-08)
+
+Returning to Home from Profile on desktop stalled about 200 ms at 4x CPU slowdown on the Dev channel. SP2 (PR #163) found that the Dev and Beta feedback overlay, Agentation, rebuilds its whole toolbar on every hash change when `useHashLocation` is on, and removed the option. That option "separates feedback and sessions by pathname + hash". Syntax routes by hash, so without it every page's notes share one list and attach to the wrong page. Functionality ranks above speed, so the option stays. Agentation never runs on Stable.
+
+With the option kept, SP2's other changes (a cache of tab pill positions, a memoized Profile hero, a hoisted constant) measured no gain on Dev or Stable, six runs each: Stable `next` 85 to 104 ms, Stable SP2 89 to 119 ms. They are not merged (about 400 changed lines with no measured gain). The remaining Stable cost is Sema resuming and drawing on Home; SP3 takes that on.
+
+Rejected: dropping per-page feedback for a Dev-only speed gain; merging changes whose gain is not measurable.
