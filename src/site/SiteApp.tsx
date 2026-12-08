@@ -677,7 +677,7 @@ function SiteAppInner({
 
         {isDevBuild && (
           <Route path="/dev/sema">
-            <DevSemaPage />
+            <DevSemaPage colorMode={colorMode} onChangeColorMode={setColorMode} />
           </Route>
         )}
         {isDevBuild && (
