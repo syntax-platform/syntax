@@ -36,6 +36,35 @@ function sliceColorVars(color: { light: string; dark: string }): CSSProperties {
   } as CSSProperties
 }
 
+/**
+ * Which slice the pointer is over, found by angle rather than by the slice's
+ * own shape, so the highlight holds across the gaps between slices and a
+ * little past the ring's edges. Returns undefined inside the hole (keep the
+ * current slice) and null well outside the ring (clear it).
+ */
+function sliceAtPoint(
+  svg: SVGSVGElement,
+  clientX: number,
+  clientY: number,
+  segments: ReadonlyArray<{ id: string; startAngle: number; endAngle: number }>,
+): string | null | undefined {
+  const rect = svg.getBoundingClientRect()
+  if (rect.width === 0 || segments.length === 0) return null
+  const scale = DONUT_VIEWBOX_SIZE / rect.width
+  const dx = (clientX - rect.left) * scale - DONUT_CENTER
+  const dy = (clientY - rect.top) * scale - DONUT_CENTER
+  const r = Math.hypot(dx, dy)
+  if (r < DONUT_INNER_RADIUS - 6) return undefined
+  if (r > DONUT_OUTER_RADIUS + 16) return null
+  const start = segments[0].startAngle
+  const turn = Math.PI * 2
+  const angle = start + ((((Math.atan2(dy, dx) - start) % turn) + turn) % turn)
+  for (const seg of segments) {
+    if (angle >= seg.startAngle && angle < seg.endAngle) return seg.id
+  }
+  return segments[segments.length - 1].id
+}
+
 export function ProgressDonut({ donut, state, onRetry }: ProgressDonutProps) {
   const maskId = useId().replace(/:/g, '')
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -218,6 +247,14 @@ export function ProgressDonut({ donut, state, onRetry }: ProgressDonutProps) {
           role="img"
           aria-label={chartAriaLabel}
           data-testid="donut-svg"
+          onPointerMove={event => {
+            if (event.pointerType !== 'mouse') return
+            const next = sliceAtPoint(event.currentTarget, event.clientX, event.clientY, segments)
+            if (next !== undefined) setHoveredId(prev => (prev === next ? prev : next))
+          }}
+          onPointerLeave={event => {
+            if (event.pointerType === 'mouse') setHoveredId(null)
+          }}
         >
           <defs>
             <mask id={`sx-donut-mask-${maskId}`}>
@@ -257,14 +294,6 @@ export function ProgressDonut({ donut, state, onRetry }: ProgressDonutProps) {
                   data-slice-id={seg.id}
                   data-slice-count={slice.count}
                   data-slice-percentage={slice.percentage}
-                  onPointerEnter={event => {
-                    if (event.pointerType === 'mouse') setHoveredId(seg.id)
-                  }}
-                  onPointerLeave={event => {
-                    if (event.pointerType === 'mouse') {
-                      setHoveredId(prev => (prev === seg.id ? null : prev))
-                    }
-                  }}
                   onClick={() => togglePin(seg.id)}
                 />
               )

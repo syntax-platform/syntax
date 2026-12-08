@@ -15,6 +15,7 @@ import {
   computeLearningStats,
   consumeRecentFinishTransition,
   getDefaultSampleActivityRecords,
+  parseLocalDayKey,
   readHomeRecency,
   readLocalLessonActivityRecords,
   recordCourseProgressOpened,
@@ -39,7 +40,7 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { GreetingSquiggle, LessonPath, StreakTile, WelcomeFlourish } from './HomeDecor'
+import { LessonSteps, RoughUnderline, StreakTile } from './HomeDecor'
 import { computeStreakStats, lastSevenDays } from '../courses/streak'
 import './home.css'
 
@@ -218,6 +219,7 @@ export function HomePage({
     return {
       ...computeStreakStats(activityRecordsForStats, today),
       week: lastSevenDays(activityRecordsForStats, today),
+      todayUtcMs: parseLocalDayKey(today)?.utcMs ?? null,
     }
   }, [activityRecordsForStats, fixture?.todayKey])
 
@@ -524,9 +526,8 @@ export function HomePage({
           )}
           <div className="sx-home-welcome-titles">
             <h1 className="sx-home-welcome-title" title={greetingText}>
-              {greetingText}
+              <RoughUnderline>{greetingText}</RoughUnderline>
             </h1>
-            <GreetingSquiggle />
             <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
               {welcomeSummaryLine}
             </p>
@@ -547,14 +548,18 @@ export function HomePage({
                 </span>
               </>
             )}
-            <WelcomeFlourish />
           </div>
         )}
         </section>
       </Part>
 
       {!isFixtureLoading && liveCourses.length > 0 && (
-        <StreakTile current={streak.currentStreak} week={streak.week} />
+        <StreakTile
+          current={streak.currentStreak}
+          best={streak.bestStreak}
+          week={streak.week}
+          todayUtcMs={streak.todayUtcMs}
+        />
       )}
 
       {/* Extension slot for added Home islands */}
@@ -706,7 +711,7 @@ export function HomePage({
                     )}
 
                     {!loadError && !unavailableOffline && (
-                      <LessonPath
+                      <LessonSteps
                         total={course.totalLessons}
                         done={course.completedLessons}
                         hue={course.hue}

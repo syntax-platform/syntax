@@ -970,145 +970,6 @@
 }
 
 
-.sx-home-welcome-flourish {
-  display: none;
-  width: 52px;
-  height: 16px;
-  margin-inline-start: auto;
-  color: var(--sx-cov-amber-ln);
-  opacity: 0.65;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-@media (min-width: 1024px) {
-  .sx-home-welcome-flourish {
-    display: block;
-  }
-}
-
-/* A hand-drawn underline under the greeting, drawn in once. */
-.sx-greeting-squiggle {
-  display: block;
-  width: 132px;
-  height: 10px;
-  margin: -1px 0 3px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--sx-accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.85;
-  stroke-dasharray: 220;
-  stroke-dashoffset: 0;
-  animation: sx-squiggle-draw 700ms cubic-bezier(0.3, 0.7, 0.2, 1) 120ms both;
-}
-
-@keyframes sx-squiggle-draw {
-  from { stroke-dashoffset: 220; }
-  to { stroke-dashoffset: 0; }
-}
-
-/* The lessons of the lead course as stones on a path. */
-.sx-lesson-path {
-  display: block;
-  width: min(100%, 300px);
-  height: auto;
-  margin: 2px 0 4px;
-  overflow: visible;
-}
-
-.sx-lesson-path-line {
-  fill: none;
-  stroke: color-mix(in srgb, var(--path-ink) 28%, transparent);
-  stroke-width: 2.5;
-  stroke-dasharray: 2 6;
-  stroke-linecap: round;
-}
-
-.sx-lesson-stone {
-  fill: var(--sx-bg);
-  stroke: color-mix(in srgb, var(--path-ink) 45%, transparent);
-  stroke-width: 2;
-}
-
-.sx-lesson-stone.is-done {
-  fill: var(--path-ink);
-  stroke: var(--path-ink);
-}
-
-.sx-lesson-stone.is-next {
-  fill: var(--sx-bg);
-  stroke: var(--path-ink);
-  stroke-width: 3;
-}
-
-/* The streak tile: one big number, a spark, and the week as dots. */
-.sx-home-streak {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: var(--sx-space-4) 20px;
-  overflow: hidden;
-}
-
-.sx-home-streak-count {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sx-home-streak-spark {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  fill: var(--sx-cov-amber-ln);
-  opacity: 0.9;
-  transform: rotate(8deg);
-}
-
-.sx-home-streak-num {
-  margin: 0;
-  font-size: 40px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--sx-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-home-streak-label {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-streak-week {
-  display: flex;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-home-streak-week li {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--sx-ink-muted) 18%, transparent);
-}
-
-.sx-home-streak-week li.is-active {
-  background: var(--sx-cov-amber-ln);
-}
-
-.sx-home-streak-week li[data-today] {
-  box-shadow: 0 0 0 2px var(--sx-bg), 0 0 0 3.5px color-mix(in srgb, var(--sx-cov-amber-ln) 60%, transparent);
-}
-
 /* Up next covers sit a little crooked, like stickers on a desk. */
 @media (min-width: 1024px) {
   .sx-home[data-layout='full'] [data-testid='home-not-started'] .sx-course-card > :first-child,
@@ -1128,30 +989,231 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sx-greeting-squiggle {
-    animation: none;
+/* --------------------------------------------------------------------------
+   Greeting: larger, with a hand-drawn underline (rough-notation).
+   -------------------------------------------------------------------------- */
+.sx-home-welcome-title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  overflow: visible;
+  white-space: normal;
+  padding-bottom: 6px;
+}
+
+.sx-rough-mark {
+  position: relative;
+  color: inherit;
+}
+
+/* rough-notation draws its svg beside the text; color it from tokens. */
+.sx-home-welcome-titles .rough-annotation path {
+  stroke: var(--sx-accent);
+  opacity: 0.9;
+}
+
+@media (max-width: 639px) {
+  .sx-home-welcome-title {
+    font-size: 26px;
   }
 }
 
-/* Phones and tablets: the streak is a slim strip so Continue stays in view. */
+/* --------------------------------------------------------------------------
+   Lesson steps under the lead title.
+   -------------------------------------------------------------------------- */
+.sx-lesson-steps {
+  display: flex;
+  gap: 4px;
+  width: min(100%, 320px);
+  height: 8px;
+  margin: 4px 0 6px;
+}
+
+.sx-lesson-step {
+  flex: 1 1 0;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
+  transform-origin: left center;
+}
+
+.sx-lesson-step.is-done {
+  background-color: var(--step-ink);
+  animation: sx-step-in 420ms var(--sx-ease-out) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+
+.sx-lesson-step.is-next {
+  background-image: linear-gradient(
+    90deg,
+    var(--step-ink) 0 50%,
+    color-mix(in srgb, var(--step-ink) 16%, transparent) 50% 100%
+  );
+}
+
+.sx-lesson-steps.is-bar {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
+}
+
+.sx-lesson-step-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--step-ink);
+  transform-origin: left center;
+}
+
+@keyframes sx-step-in {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Streak tile.
+   -------------------------------------------------------------------------- */
+.sx-home-streak {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.sx-home-streak-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-home-streak-flame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--sx-ink-subtle);
+  background-color: var(--sx-tint-2);
+}
+
+.sx-home-streak[data-lit] .sx-home-streak-flame {
+  color: var(--sx-cov-orange-ln);
+  background-color: color-mix(in srgb, var(--sx-cov-orange-ln) 14%, transparent);
+}
+
+.sx-home-streak-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 2px 0 0;
+}
+
+.sx-home-streak-num {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--sx-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-home-streak-unit {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-home-streak-week li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.sx-home-streak-day-mark {
+  width: 100%;
+  max-width: 18px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background-color: var(--sx-tint-2);
+}
+
+.sx-home-streak-week li.is-active .sx-home-streak-day-mark {
+  background-color: var(--sx-cov-orange-ln);
+}
+
+.sx-home-streak-week li[data-today] .sx-home-streak-day-mark {
+  outline: 1.5px solid color-mix(in srgb, var(--sx-ink) 55%, transparent);
+  outline-offset: 1.5px;
+}
+
+.sx-home-streak-day-letter {
+  font-size: 10px;
+  line-height: 1;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-home-streak-week li[data-today] .sx-home-streak-day-letter {
+  color: var(--sx-ink);
+  font-weight: 700;
+}
+
+.sx-home-streak-best {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sx-ink-subtle);
+}
+
+/* Phones and tablets: one slim row so Continue stays in view. */
 @media (max-width: 1023px) {
   .sx-home-streak {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
     align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
+    column-gap: 10px;
+    padding: 10px 14px;
   }
 
-  .sx-home-streak-num {
-    font-size: 24px;
+  .sx-home-streak-head .sx-home-streak-title,
+  .sx-home-streak-best {
+    display: none;
   }
 
-  .sx-home-streak-label {
+  .sx-home-streak-value {
     margin: 0;
   }
 
+  .sx-home-streak-num {
+    font-size: 22px;
+  }
+
   .sx-home-streak-week {
-    margin-left: auto;
+    justify-self: end;
+    width: min(100%, 168px);
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lesson-step.is-done {
+    animation: none;
   }
 }

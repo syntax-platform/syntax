@@ -19,6 +19,7 @@
     "lucide-react": "^1.80.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "rough-notation": "^0.5.1",
     "wouter": "^3.13.0"
   },
   "devDependencies": {
