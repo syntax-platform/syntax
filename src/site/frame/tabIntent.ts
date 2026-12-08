@@ -1,34 +1,57 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { PhoneTab } from './routeState'
+
+interface PendingIntent {
+  target: string
+  from: string
+}
+
+export function pathToPhoneTab(path: string | null): PhoneTab | null {
+  if (path === '/' || path === '/welcome') return 'home'
+  if (path === '/library') return 'library'
+  if (path === '/profile') return 'profile'
+  return null
+}
 
 /**
- * Makes a tab answer the press at once. The pressed tab becomes active right
- * away, so its pill starts sliding on the compositor, and the page swap (the
- * costly render) runs a frame later. Without this the pill waited for the new
- * page to mount before it moved, which read as lag.
+ * Single source of truth for tab navigation intent.
  *
- * Tests run the swap immediately, so they keep their synchronous navigation.
+ * Pressing a tab marks it active immediately and invokes `onNavigate` in the
+ * same turn (no frame deferral). The pressed tab remains active until the
+ * router's `currentPath` agrees with the target (or an external non-tab route
+ * takes over), so the active tab never flips back for a frame while an async
+ * hashchange settles or during rapid taps.
  */
-const DEFER_SWAP = import.meta.env.MODE !== 'test'
-
 export function useTabIntent(currentPath: string, onNavigate: (path: string) => void) {
-  const [pendingPath, setPendingPath] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingIntent | null>(null)
 
   useEffect(() => {
-    setPendingPath(null)
-  }, [currentPath])
+    if (!pending) return
+    if (currentPath === pending.target) {
+      setPending(null)
+      return
+    }
+    // If an external navigation moved to a non-tab route (e.g. /settings or /course/...),
+    // release the pending tab intent so the route owns the active state again.
+    if (currentPath !== pending.from && pathToPhoneTab(currentPath) === null) {
+      setPending(null)
+    }
+  }, [currentPath, pending])
 
   const go = useCallback(
     (path: string) => {
-      if (!DEFER_SWAP || typeof requestAnimationFrame !== 'function') {
+      if (path === currentPath) {
+        setPending(null)
         onNavigate(path)
         return
       }
-      setPendingPath(path)
-      // Two frames: the first paints the tab change, the second starts the swap.
-      requestAnimationFrame(() => requestAnimationFrame(() => onNavigate(path)))
+      setPending({ target: path, from: currentPath })
+      onNavigate(path)
     },
-    [onNavigate],
+    [currentPath, onNavigate],
   )
+
+  const pendingPath = pending && pending.target !== currentPath ? pending.target : null
 
   return { pendingPath, go }
 }

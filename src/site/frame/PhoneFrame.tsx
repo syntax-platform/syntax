@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { m } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
@@ -8,7 +8,7 @@ import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { useTabIntent } from './tabIntent'
+import { pathToPhoneTab, useTabIntent } from './tabIntent'
 
 export interface PhoneTopBarProps {
   route: RouteState
@@ -34,6 +34,8 @@ export interface PhoneBottomBarProps {
   hidden: boolean
   onNavigate: (path: string) => void
   onTabScrollTop: () => void
+  pendingPath?: string | null
+  onTabGo?: (path: string) => void
 }
 
 const PILL_SPRING = {
@@ -222,32 +224,51 @@ export function PhoneTopBar({
   )
 }
 
+const PHONE_TABS: ReadonlyArray<{
+  id: PhoneTab
+  label: string
+  path: string
+  Icon: typeof HomeTabIcon
+}> = [
+  { id: 'home', label: 'Home', path: '/', Icon: HomeTabIcon },
+  { id: 'library', label: 'Library', path: '/library', Icon: LibraryTabIcon },
+  { id: 'profile', label: 'Profile', path: '/profile', Icon: ProfileTabIcon },
+]
+
 export function PhoneBottomBar({
   route,
   settingsOrigin,
   hidden,
   onNavigate,
   onTabScrollTop,
+  pendingPath: controlledPendingPath,
+  onTabGo,
 }: PhoneBottomBarProps) {
-  const { pendingPath, go } = useTabIntent(route.cleanPath, onNavigate)
+  const localIntent = useTabIntent(route.cleanPath, onNavigate)
+  const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
+  const go = onTabGo ?? localIntent.go
+
+  // Enable the pill's CSS transform transition only after the first paint so
+  // landing directly on /library or /profile never slides in from index 0.
+  const [pillReady, setPillReady] = useState(false)
+  useEffect(() => {
+    if (typeof requestAnimationFrame !== 'function') {
+      setPillReady(true)
+      return
+    }
+    const frame = requestAnimationFrame(() => setPillReady(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   if (hidden) return null
 
-  const pendingTab: PhoneTab | null =
-    pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : pendingPath === '/profile' ? 'profile' : null
+  const pendingTab = pathToPhoneTab(pendingPath)
   const activePhoneTab: PhoneTab | null =
     pendingTab ??
     (route.isNotHere ? null : route.area === 'settings' ? settingsOrigin.phoneTab : route.phoneTab)
-
-  const tabs: Array<{
-    id: PhoneTab
-    label: string
-    path: string
-    Icon: typeof HomeTabIcon
-  }> = [
-    { id: 'home', label: 'Home', path: '/', Icon: HomeTabIcon },
-    { id: 'library', label: 'Library', path: '/library', Icon: LibraryTabIcon },
-    { id: 'profile', label: 'Profile', path: '/profile', Icon: ProfileTabIcon },
-  ]
+  const activeIndex = activePhoneTab
+    ? PHONE_TABS.findIndex(tab => tab.id === activePhoneTab)
+    : -1
 
   return (
     <div className="sx-phone-bottom-dock" data-testid="phone-bottom-bar">
@@ -262,41 +283,45 @@ export function PhoneBottomBar({
           aria-label="Main"
           onKeyDown={handleTabArrowKeys}
         >
-        {tabs.map(({ id, label, path, Icon }) => {
-          const active = activePhoneTab === id
-          return (
-            <a
-              key={id}
-              href={`#${path}`}
-              data-nav-tab={id}
-              data-active={active || undefined}
-              aria-current={active ? 'page' : undefined}
-              className="sx-phone-tab sx-pressable"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                if (active && route.cleanPath === path) {
-                  onTabScrollTop()
-                  return
-                }
-                go(path)
-              }}
-            >
-              {active && (
-                <m.span
-                  layoutId="phone-bottom-pill"
-                  className="sx-phone-tab-pill"
-                  data-testid="phone-active-pill"
-                  transition={PILL_SPRING}
-                />
-              )}
-              <span className="sx-phone-tab-content">
-                <Icon filled={active} />
-                <span className="sx-phone-tab-label">{label}</span>
-              </span>
-            </a>
-          )
-        })}
+          {activeIndex >= 0 && (
+            <span
+              className="sx-phone-tab-pill"
+              data-testid="phone-active-pill"
+              data-ready={pillReady ? 'true' : undefined}
+              data-pill-index={activeIndex}
+              aria-hidden="true"
+              style={{ '--sx-pill-index': activeIndex } as CSSProperties}
+            />
+          )}
+          {PHONE_TABS.map(({ id, label, path, Icon }) => {
+            const active = activePhoneTab === id
+            return (
+              <a
+                key={id}
+                href={`#${path}`}
+                data-nav-tab={id}
+                data-active={active || undefined}
+                aria-current={active ? 'page' : undefined}
+                className="sx-phone-tab"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  if (active && route.cleanPath === path) {
+                    onTabScrollTop()
+                    return
+                  }
+                  go(path)
+                }}
+              >
+                <span className="sx-phone-tab-content">
+                  <span className="sx-phone-tab-icon" aria-hidden="true">
+                    <Icon filled={active} />
+                  </span>
+                  <span className="sx-phone-tab-label">{label}</span>
+                </span>
+              </a>
+            )
+          })}
         </nav>
       </Part>
     </div>
