@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import type { ReactNode } from 'react'
+import type { ClerkProviderProps } from '@clerk/react'
 
 // Hoisted mock state for @clerk/react so tests can toggle signed-out / signed-in / sync failures.
 const clerkMock = vi.hoisted(() => ({
@@ -18,13 +18,17 @@ const clerkMock = vi.hoisted(() => ({
   } | null,
   isLoaded: true,
   isSignedIn: false,
+  providerProps: vi.fn(),
   openSignIn: vi.fn(),
   openUserProfile: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@clerk/react', () => ({
-  ClerkProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+  ClerkProvider: ({ children, ...props }: ClerkProviderProps) => {
+    clerkMock.providerProps(props)
+    return <>{children}</>
+  },
   useUser: () => ({ user: clerkMock.user, isLoaded: clerkMock.isLoaded }),
   useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn }),
   useClerk: () => ({
@@ -78,6 +82,7 @@ beforeEach(() => {
   clerkMock.user = null
   clerkMock.isLoaded = true
   clerkMock.isSignedIn = false
+  clerkMock.providerProps.mockClear()
   clerkMock.openSignIn.mockClear()
   clerkMock.openUserProfile.mockClear()
   clerkMock.signOut.mockClear()
@@ -121,6 +126,57 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const deskBar = screen.getByTestId('desktop-bar')
     fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
     expect(within(deskBar).getByTestId('site-menu-sign-in').textContent).toContain('Sign in')
+  })
+
+  it('passes shared theme tokens and recovery copy into Clerk while keeping the sign-in action', () => {
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+
+    expect(clerkMock.providerProps).toHaveBeenLastCalledWith(expect.objectContaining({
+      appearance: expect.objectContaining({
+        variables: expect.objectContaining({
+          colorPrimary: 'var(--sx-accent)',
+          colorBackground: 'var(--sx-bg)',
+          colorRing: 'var(--sx-accent)',
+        }),
+        elements: expect.objectContaining({
+          modalBackdrop: 'sx-clerk-backdrop',
+          modalContent: 'sx-clerk-modal',
+          modalCloseButton: 'sx-icon-btn sx-clerk-close',
+          cardBox: 'sx-clerk-card-box',
+          header: 'sx-clerk-heading',
+          formFieldInput: 'sx-input sx-clerk-input',
+          otpCodeFieldInput: 'sx-clerk-code',
+          formButtonPrimary: 'sx-action-btn is-primary sx-clerk-primary',
+          navbar: 'sx-clerk-navbar',
+          profilePage: 'sx-clerk-profile',
+          userButtonPopoverCard: 'sx-clerk-popover',
+        }),
+        options: expect.objectContaining({ animations: false, shimmer: false }),
+      }),
+      localization: expect.objectContaining({
+        signIn: expect.objectContaining({
+          start: expect.objectContaining({ title: 'Sign in to Syntax' }),
+          forgotPassword: expect.objectContaining({ title: 'Reset your password' }),
+        }),
+        signUp: expect.objectContaining({
+          start: expect.objectContaining({ title: 'Create a Syntax account' }),
+        }),
+        userProfile: expect.objectContaining({
+          navbar: expect.objectContaining({ title: 'Your account' }),
+        }),
+      }),
+    }))
+    fireEvent.click(screen.getByTestId('profile-sign-in'))
+    expect(clerkMock.openSignIn).toHaveBeenCalledOnce()
+    expect(clerkMock.openSignIn).toHaveBeenCalledWith(expect.objectContaining({
+      fallbackRedirectUrl: expect.any(String),
+      signUpFallbackRedirectUrl: expect.any(String),
+    }))
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
@@ -172,6 +228,9 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       expect(events).toContain('sync.done')
     })
     expect(updateMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByTestId('profile-manage-account'))
+    expect(clerkMock.openUserProfile).toHaveBeenCalledOnce()
 
     // Clicking Sign out logs auth.sign_out.
     fireEvent.click(screen.getByTestId('profile-sign-out'))
