@@ -436,6 +436,69 @@ function renderArtwork(art: CourseArtKind, firstLetter: string) {
         </>
       )
 
+    case 'pen':
+      return (
+        <>
+          <path
+            d="M36 118c22-34 44-34 60-12s34 22 52-6 34-30 52-8"
+            fill="none"
+            stroke="var(--sx-cov-md)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M36 118c22-34 44-34 60-12s34 22 52-6"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <g transform="rotate(38 158 74)">
+            <rect x="148" y="20" width="20" height="58" rx="6" fill="var(--sx-cov-ln)" />
+            <path d="M148 78h20l-10 22z" fill="var(--sx-cov-md)" />
+            <circle cx="158" cy="94" r="3" fill="var(--sx-cov-ln)" />
+          </g>
+        </>
+      )
+
+    case 'formula':
+      return (
+        <>
+          <rect x="40" y="30" width="72" height="48" rx="10" fill="var(--sx-cov-md)" />
+          <rect x="128" y="102" width="72" height="48" rx="10" fill="var(--sx-cov-md)" opacity="0.7" />
+          <path
+            d="M58 54h36M76 40v28"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M146 120h36M146 132h36"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M128 54h36a20 20 0 0 1 20 20v12"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeDasharray="6 7"
+          />
+          <path
+            d="M176 80l8 9 8-9"
+            fill="none"
+            stroke="var(--sx-cov-ln)"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="60" cy="122" r="16" fill="none" stroke="var(--sx-cov-ln)" strokeWidth="5" />
+          <path d="M82 104l-44 38" stroke="var(--sx-cov-ln)" strokeWidth="4" strokeLinecap="round" opacity="0.6" />
+        </>
+      )
+
     case 'letter':
     default:
       return (

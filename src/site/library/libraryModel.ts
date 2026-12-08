@@ -35,6 +35,8 @@ export type CourseArtKind =
   | 'angle'
   | 'arc'
   | 'sort'
+  | 'pen'
+  | 'formula'
   | 'letter'
 
 export interface LibraryCourse {
