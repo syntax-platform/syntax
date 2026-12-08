@@ -80,6 +80,18 @@
     min-height: 40px;
     align-items: center;
   }
+
+  /* In the settings area the phone top bar already names the screen (map 5),
+     so the page's own heading stays for screen readers only. */
+  .sx-site-root .sx-set-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 380px) {

@@ -153,7 +153,10 @@ export function StreakTile({
           >
             {current}
           </span>
-          <span className="sx-home-streak-unit">{unit}</span>
+          <span className="sx-home-streak-unit">
+            {unit}
+            <span className="sx-home-streak-unit-tail"> in a row</span>
+          </span>
         </p>
         <span className="sx-home-streak-best" data-testid="home-streak-best">
           Best {best}

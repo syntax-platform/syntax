@@ -229,6 +229,10 @@
   }
 }
 
+.sx-home-streak-unit-tail {
+  display: none;
+}
+
 .sx-home-streak-unit {
   font-size: var(--sx-text-body);
   line-height: var(--sx-leading-snug);
@@ -1288,6 +1292,11 @@
 
   .sx-home-streak-title {
     display: none;
+  }
+
+  /* With the label hidden, the count itself reads "2 days in a row" (map 7). */
+  .sx-home-streak-unit-tail {
+    display: inline;
   }
 
   .sx-home-streak-value {
