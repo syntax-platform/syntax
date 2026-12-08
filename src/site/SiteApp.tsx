@@ -41,6 +41,7 @@ import {
   writeSoundPreference,
   type SitePrefs,
 } from './settings/settingsModel'
+import { installDevDemoMods } from './slots/demoMods'
 import { useColorMode } from './theme/colorMode'
 import { WelcomePage } from './welcome/WelcomePage'
 import {
@@ -108,9 +109,21 @@ function SiteAppInner({
     return () => setLogChannel(null)
   }, [channel])
 
+  const initialDemoUrlRef = useRef<{ search: string; hash: string } | null>(null)
+  if (initialDemoUrlRef.current === null && typeof window !== 'undefined') {
+    initialDemoUrlRef.current = {
+      search: window.location.search,
+      hash: window.location.hash,
+    }
+  }
+
   useEffect(() => {
     logChannelStartup()
   }, [])
+
+  useEffect(() => {
+    return installDevDemoMods(channel, initialDemoUrlRef.current ?? undefined)
+  }, [channel])
 
   useEffect(() => {
     const onOffline = () => setBrowserOffline(true)

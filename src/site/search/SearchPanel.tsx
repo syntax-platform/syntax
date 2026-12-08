@@ -522,8 +522,8 @@ export function SearchPanel({
 
         {/* Fenced extension slot at the end of results */}
         <Slot
-          name="search.results.end"
-          props={{ query: trimmed }}
+          id="search.results.end@1"
+          model={{ query: trimmed }}
           className="sx-search-end-slot"
         />
       </div>

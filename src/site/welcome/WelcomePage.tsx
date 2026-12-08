@@ -328,7 +328,7 @@ export function WelcomePage({
         )}
       </footer>
 
-      <Slot name="welcome.end" className="sx-welcome-end-slot" />
+      <Slot id="welcome.end@1" model={{}} className="sx-welcome-end-slot" />
     </div>
   )
 }

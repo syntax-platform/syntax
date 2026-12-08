@@ -453,7 +453,7 @@ export function AddPage({
         </ul>
       )}
 
-      <Slot name="add.end" className="sx-add-end-slot" />
+      <Slot id="add.end@1" model={{}} className="sx-add-end-slot" />
 
       <AddImportPanel
         mode={importMode}

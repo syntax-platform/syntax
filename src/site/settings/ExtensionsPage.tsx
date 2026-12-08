@@ -176,8 +176,8 @@ export function ExtensionsPage({
 
         <div className="sx-item-actions">
           <Slot
-            name="extensions.row.actions"
-            props={{ record: item.record, isBroken }}
+            id="extensions.row.actions@1"
+            model={{ record: item.record, isBroken }}
             className="sx-ext-row-slot"
           />
 

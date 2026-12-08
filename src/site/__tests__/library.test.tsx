@@ -3,7 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Router } from 'wouter'
 import { memoryLocation } from 'wouter/memory-location'
 import { SiteApp } from '../SiteApp'
-import { clearSlots, registerSlot } from '../slots/registry'
+import {
+  add,
+  defineMod,
+  getModSystemSnapshot,
+  registerMod,
+  resetPartsRegistry,
+} from '../slots/registry'
 import { buildLibraryCoursesFromSamples } from '../library/libraryData'
 import {
   LIBRARY_ORDER_STORAGE_KEY,
@@ -85,12 +91,12 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   window.scrollTo = vi.fn()
-  clearSlots()
+  resetPartsRegistry()
 })
 
 afterEach(() => {
   cleanup()
-  clearSlots()
+  resetPartsRegistry()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -548,44 +554,47 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
       throw new Error('broken card badge')
     }
 
-    registerSlot({
-      id: 'broken-banner',
-      slot: 'library.before-grid',
-      label: 'Broken banner',
-      order: 1,
-      Component: BrokenBanner,
-    })
-    registerSlot({
-      id: 'healthy-banner',
-      slot: 'library.before-grid',
-      label: 'Study banner',
-      order: 2,
-      Component: HealthyBanner,
-    })
-    registerSlot({
-      id: 'broken-badge',
-      slot: 'library.card.badge',
-      label: 'Broken badge',
-      order: 1,
-      Component: BrokenBadge,
-    })
+    registerMod(
+      defineMod({
+        id: 'broken-banner',
+        name: 'Broken banner',
+        contributions: [add('library.before-grid@1', BrokenBanner, { order: 1 })],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'healthy-banner',
+        name: 'Study banner',
+        contributions: [add('library.before-grid@1', HealthyBanner, { order: 2 })],
+      }),
+    )
+    registerMod(
+      defineMod({
+        id: 'broken-badge',
+        name: 'Broken badge',
+        contributions: [add('library.card.badge@1', BrokenBadge, { order: 1 })],
+      }),
+    )
 
     const courses = buildLibraryCoursesFromSamples(6)
     renderLibrary({ coursesOverride: courses })
 
-    // Library grid and controls keep working
+    // Library grid and controls keep working while broken mods are auto-disabled
     expect(screen.getByTestId('page-library')).toBeTruthy()
     expect(screen.getAllByTestId('library-course-card').length).toBe(6)
     expect(screen.getByTestId('library-strip')).toBeTruthy()
     expect(screen.getByTestId('healthy-before-grid')).toBeTruthy()
-    expect(screen.getByText("Broken banner couldn't load.")).toBeTruthy()
-    expect(screen.getAllByText("Broken badge couldn't load.").length).toBe(6)
+    const snapshot = getModSystemSnapshot()
+    expect(snapshot.disabledModIds).toContain('broken-banner')
+    expect(snapshot.disabledModIds).toContain('broken-badge')
+    expect(snapshot.faults.some(f => f.modId === 'broken-banner')).toBe(true)
+    expect(snapshot.faults.some(f => f.modId === 'broken-badge')).toBe(true)
 
-    // Structured JSON slot error log emitted
+    // Structured JSON mod crash log emitted
     const slotErrorLog = errSpy.mock.calls.find(call => {
       try {
         const parsed = JSON.parse(String(call[0]))
-        return parsed.scope === 'slots' && parsed.event === 'slots.entry_error'
+        return parsed.scope === 'mods' && parsed.event === 'mod.render_crash'
       } catch {
         return false
       }

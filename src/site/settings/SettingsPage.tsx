@@ -317,7 +317,7 @@ export function SettingsPage({
         </div>
       </section>
 
-      <Slot name="settings.end" className="sx-settings-end-slot" />
+      <Slot id="settings.end@1" model={{}} className="sx-settings-end-slot" />
 
       <ConfirmDialog
         open={confirmResetOpen}

@@ -527,8 +527,8 @@ export function CourseCover({
       {showBadgeSlot && (
         <div className="sx-lib-card-badge-anchor">
           <Slot
-            name="library.card.badge"
-            props={{ course }}
+            id="library.card.badge@1"
+            model={{ course }}
             className="sx-lib-card-badge-slot"
           />
         </div>
