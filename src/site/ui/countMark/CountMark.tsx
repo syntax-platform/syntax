@@ -3,21 +3,42 @@ import { Part } from '../../slots/Part'
 import './countMark.css'
 
 export interface CountMarkProps extends HTMLAttributes<HTMLSpanElement> {
-  /** Number or short count label shown inside the mark. */
-  children: ReactNode
+  /** Preferred numeric count value shown inside the mark (C37). */
+  value?: number
+  /** Accessible full label paired with a numeric value, e.g. "37 courses". */
+  label?: string
+  /** Optional fallback content when passing a short string or number directly. */
+  children?: ReactNode
 }
 
-export function CountMark({ className, children, ...rest }: CountMarkProps) {
-  const value =
-    typeof children === 'string' || typeof children === 'number' ? children : ''
+export function CountMark({
+  value,
+  label,
+  className,
+  children,
+  'aria-label': ariaLabel,
+  ...rest
+}: CountMarkProps) {
+  const display = value !== undefined ? value : children
+  const modelValue =
+    value !== undefined
+      ? value
+      : typeof children === 'string' || typeof children === 'number'
+        ? children
+        : ''
+  const resolvedAriaLabel = ariaLabel ?? label
 
   return (
-    <Part id="ui.count-mark@1" model={{ value }} asSpan={true}>
+    <Part id="ui.count-mark@1" model={{ value: modelValue }} asSpan={true}>
       <span
         className={className ? `sx-count-mark ${className}` : 'sx-count-mark'}
+        aria-label={resolvedAriaLabel}
         {...rest}
       >
-        {children}
+        <svg className="sx-count-mark-outline" aria-hidden="true" focusable="false">
+          <rect className="sx-count-mark-outline-rect" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {display}
       </span>
     </Part>
   )

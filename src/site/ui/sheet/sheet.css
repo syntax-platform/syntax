@@ -9,12 +9,8 @@
   position: fixed;
   inset: 0;
   z-index: 300;
-  background-color: rgba(17, 19, 24, 0.38);
+  background-color: var(--sx-backdrop);
   -webkit-tap-highlight-color: transparent;
-}
-
-:root[data-theme='dark'] .sx-sheet-overlay {
-  background-color: rgba(0, 0, 0, 0.58);
 }
 
 /* Phone bottom sheet (vaul) */
@@ -133,22 +129,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  margin: -4px -4px -4px 0;
   border: 0;
-  border-radius: var(--sx-radius-pill);
+  border-radius: var(--sx-radius-md);
   background: transparent;
   color: var(--sx-ink-muted);
   cursor: pointer;
   flex-shrink: 0;
-}
-
-@media (max-width: 639px) {
-  .sx-sheet-close {
-    width: 44px;
-    height: 44px;
-    margin: -4px -4px -4px 0;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {

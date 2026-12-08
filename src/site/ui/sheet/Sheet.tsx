@@ -106,6 +106,7 @@ export function Sheet({
             className="sx-sheet-content"
             data-testid={testId}
             data-sheet-mode="phone"
+            data-sx-portal="true"
           >
             <div className="sx-sheet-handle-row">
               <Drawer.Handle className="sx-sheet-handle" data-testid="sheet-handle" />
@@ -152,6 +153,7 @@ export function Sheet({
             className="sx-sheet-dialog"
             data-testid={testId}
             data-sheet-mode="desk"
+            data-sx-portal="true"
           >
             <Part
               id="ui.sheet@1"
