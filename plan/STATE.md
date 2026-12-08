@@ -28,18 +28,20 @@ What landed, in short:
 - Motion and speed: scroll lag (#130), page entrance (#159), every tab switch fades and slides (#167), rainbow Dev mark flows (#167). Rule N45: speed never removes visible motion.
 - Profile: the notch wraps the whole set of rings (#169); planet highlight clears on leave, rings turn on their own (#170, #172).
 - Lag after load (#173): deferred work waits until the person stops scrolling (`src/site/whenCalm.ts`), Sema's eye table is built lazily. At 4x CPU, pauses over 50 ms while scrolling fell from 17 to 6. Still open: Home's first render (about 0.7 s at 4x) and Clerk's script. No loading page needed.
-- Onboarding with Sema (#162). Sema back to #103 (#174), keeping the lazy eye table, the 24px minimum, the face avatar and the off-screen pause.
+- Onboarding with Sema (#162). Sema back to #103 (#174), keeping the lazy eye table, the 24px minimum, the face avatar and the off-screen pause. #176 made pixels finer; the owner preferred the #103 pixel size, so #178 restored it, keeping the centred Profile face and eyes that no longer shear when stretched.
 
 ## Running now
 
-Builders run on Iris on the owner's second Gemini account (the laptop's Antigravity is out until about 2026-12-14, Codex until 2026-12-10). At most three at once.
+Nothing. Every builder route is out of usage on 2026-12-08 night: the laptop's Antigravity (until about 2026-12-14), Codex (until 2026-12-10), Iris's Antigravity (both Google accounts, every model), and the Iris gateway (Gemini refused by its zero-spend setting, gpt-6-astra refused upstream). The gateway setting is not changed.
 
-- **SM7**: Sema's eyes stay crisp when stretched, the Profile avatar face centred, small-Sema bugs fixed. Brief `scratch/orchestrator/briefs-1208/SM7-sema-eyes-small.md`.
-- **U2b**: Profile with spinning 3D pixel planets and tilted rings that turn (planets pass behind and in front of the avatar), two thick tabs whose tops curve around the orbit, and separate thick tabs for Learning activity, Lessons over time and Sessions a day. Brief `.../U2b-profile-3d.md`.
+Waiting to resume, each with its brief in `scratch/orchestrator/briefs-1208/` and its thread kept:
+- **U2c**: fixes to PR #177 (Profile with 3D planets and split thick tabs): the cutout follows the orbit's ellipse, a bigger orbit, no phone overflow, pixel rings.
+- **SM8**: Sema's face stays inside the body while stretched, on top of #178.
+- **LG2**: Home's first render and Clerk's start, without losing any motion (N45).
 
 ## Next
 
-1. Review and merge SM7 and U2b with screenshots; redeploy `web-next`.
+1. When usage returns: U2c, SM8, LG2; review with screenshots, merge, redeploy `web-next`.
 2. The rest of the lag after load: Home's first render and Clerk.
 3. The owner's walk of `web-next` closes milestone 4.
 4. The reorganisation of the repositories once the owner has read R2.
