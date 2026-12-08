@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   installSiteExtension,
@@ -7,6 +7,8 @@ import {
   setSiteExtensionEnabled,
 } from '../courses'
 import { SiteApp } from '../SiteApp'
+import { registerCategory, resetModCategories } from '../ui/planet'
+import { getActivePlanetClockCount } from '../ui/planet/scheduler'
 
 function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reducedMotion?: boolean }) {
   const isPhone = Boolean(overrides?.phone)
@@ -41,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  resetModCategories()
   vi.restoreAllMocks()
 })
 
@@ -137,6 +140,87 @@ describe('U2 Profile v2 overhaul', () => {
     fireEvent.pointerEnter(physicsLegendRow, { pointerType: 'mouse' })
     expect(physicsPlanet.getAttribute('data-highlighted')).toBe('true')
     expect(mathPlanet.classList.contains('is-dimmed')).toBe(true)
+
+    fireEvent.pointerLeave(physicsLegendRow, { pointerType: 'mouse' })
+    fireEvent.focus(mathPlanet)
+    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(mathPlanet)
+    fireEvent.blur(mathPlanet)
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
+    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+    expect(donut.getAttribute('data-active-slice')).toBe('')
+
+    fireEvent.pointerEnter(physicsPlanet, { pointerType: 'touch' })
+    expect(physicsPlanet.getAttribute('data-highlighted')).toBe('false')
+    fireEvent.click(physicsPlanet)
+    expect(physicsPlanet.getAttribute('aria-pressed')).toBe('true')
+    expect(donut.getAttribute('data-active-slice')).toBe('bio-physics')
+    expect(getActivePlanetClockCount()).toBe(0)
+  })
+
+  it('renders every studied category and updates Planet labels when a mod registers', () => {
+    mockMatchMedia({ phone: true })
+    const subjects = [
+      'Math', 'Computing', 'Logic', 'Data', 'Physics', 'Science',
+      'Design', 'Systems', 'General', 'Astronomy', 'Biology', 'Geology',
+    ]
+    for (const [index, subject] of subjects.entries()) {
+      const id = `course-${index}`
+      installSiteExtension({
+        id,
+        kind: 'course',
+        name: `${subject} basics`,
+        subject,
+        author: 'Syntax',
+        quietLine: '',
+        cover: { hue: 'blue', art: 'slope', description: 'Blue grid' },
+        lessons: [{ id: 'intro', name: 'Intro' }],
+        source: 'device',
+        isSample: false,
+      })
+      markCourseLessonFinished(id, 'intro', 1, '2026-12-06')
+    }
+
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+
+    const orbit = screen.getByTestId('profile-orbit')
+    expect(within(orbit).getAllByRole('button')).toHaveLength(subjects.length)
+    const geology = within(orbit).getByRole('button', { name: 'Geology: 1 lesson' })
+    expect(within(geology).getByRole('img').getAttribute('aria-label')).toBe('Geology, 1 lesson')
+
+    act(() => {
+      registerCategory({ id: 'geology', name: 'Earth science', initials: 'ES', hue: 'teal' })
+    })
+    expect(within(orbit).getByRole('button', { name: 'Earth science: 1 lesson' })).toBe(geology)
+    expect(geology.querySelector('[data-planet-id="geology"]')?.getAttribute('data-planet-hue')).toBe('teal')
+
+    fireEvent.focus(geology)
+    expect(screen.getByTestId('progress-donut').getAttribute('data-active-slice')).toBe('subject:other')
+    fireEvent.blur(geology)
+    fireEvent.focus(screen.getByTestId('donut-legend-row-subject:other'))
+    expect(geology.getAttribute('data-highlighted')).toBe('true')
+    expect(screen.getByTestId('profile-planet-systems').getAttribute('data-highlighted')).toBe('true')
+    expect(screen.getByTestId('profile-planet-astronomy').getAttribute('data-highlighted')).toBe('false')
+  })
+
+  it('keeps the destructive confirmation inside the account flow and supports cancelling', () => {
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+
+    const account = screen.getByTestId('profile-storage-section')
+    const danger = within(account).getByTestId('profile-danger-zone')
+    expect(within(danger).queryByTestId('profile-open-extensions')).toBeNull()
+    const remove = within(danger).getByRole('button', { name: 'Delete account data' })
+    remove.focus()
+    fireEvent.click(remove)
+    const confirmation = screen.getByRole('dialog', { name: 'Delete account data?' })
+    fireEvent.click(within(confirmation).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(remove)
   })
 
   it('renders turned-off courses/tools greyed with Off label and empty state when no courses installed', () => {
