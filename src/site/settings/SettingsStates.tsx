@@ -1,5 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
-import { X } from 'lucide-react'
+export { ConfirmDialog, type ConfirmDialogProps } from '../ui/dialog'
 
 export type SettingsStateArtKind = 'empty' | 'search' | 'offline' | 'failed'
 
@@ -140,109 +139,6 @@ export function SettingsStateBlock({
             {secondaryLabel}
           </button>
         )}
-      </div>
-    </div>
-  )
-}
-
-export interface ConfirmDialogProps {
-  open: boolean
-  title: string
-  body: string
-  confirmLabel: string
-  onConfirm: () => void
-  onCancel: () => void
-  testId?: string
-}
-
-export function ConfirmDialog({
-  open,
-  title,
-  body,
-  confirmLabel,
-  onConfirm,
-  onCancel,
-  testId = 'settings-confirm-dialog',
-}: ConfirmDialogProps) {
-  const titleId = useId()
-  const descId = useId()
-  const cancelBtnRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    cancelBtnRef.current?.focus()
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        onCancel()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      if (prevFocus && prevFocus.isConnected) {
-        prevFocus.focus()
-      }
-    }
-  }, [open, onCancel])
-
-  if (!open) return null
-
-  return (
-    <div
-      className="sx-set-dialog-backdrop"
-      data-testid={`${testId}-backdrop`}
-      onMouseDown={event => {
-        if (event.target === event.currentTarget) {
-          onCancel()
-        }
-      }}
-    >
-      <div
-        className="sx-set-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descId}
-        data-testid={testId}
-      >
-        <div className="sx-set-dialog-head">
-          <h2 id={titleId} className="sx-set-dialog-title">
-            {title}
-          </h2>
-          <button
-            type="button"
-            className="sx-set-dialog-close sx-pressable"
-            aria-label="Close"
-            onClick={onCancel}
-          >
-            <X size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </div>
-        <p id={descId} className="sx-set-dialog-body">
-          {body}
-        </p>
-        <div className="sx-set-dialog-actions">
-          <button
-            ref={cancelBtnRef}
-            type="button"
-            className="sx-btn-quiet sx-pressable"
-            data-testid={`${testId}-cancel`}
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="sx-btn-outline sx-pressable"
-            data-testid={`${testId}-confirm`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
       </div>
     </div>
   )

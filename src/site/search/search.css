@@ -374,6 +374,18 @@
     padding: var(--sx-space-2) var(--sx-space-2);
   }
 
+  .sx-search-back-btn {
+    width: 44px;
+    height: 44px;
+    margin: -5px 0 -5px -5px;
+  }
+
+  .sx-notice-close {
+    width: 44px;
+    height: 44px;
+    margin: -8px -8px -8px 0;
+  }
+
   .sx-search-group-heading,
   .sx-search-prompt,
   .sx-search-nothing-title,

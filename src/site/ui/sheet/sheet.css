@@ -129,6 +129,7 @@
 }
 
 .sx-sheet-close {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -140,6 +141,14 @@
   color: var(--sx-ink-muted);
   cursor: pointer;
   flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .sx-sheet-close {
+    width: 44px;
+    height: 44px;
+    margin: -4px -4px -4px 0;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

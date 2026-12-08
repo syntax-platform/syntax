@@ -46,13 +46,14 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     setHasRight(nextRight)
 
     const sr = scroller.getBoundingClientRect()
-    const glassAllowance = 42
-    const safeLeft = sr.left + (nextLeft ? glassAllowance : 0)
-    const safeRight = sr.right - (nextRight ? glassAllowance : 0)
+    const edgeAllowance = 28
+    const safeLeft = sr.left + (nextLeft ? edgeAllowance : 0)
+    const safeRight = sr.right - (nextRight ? edgeAllowance : 0)
 
     const nextDimmed = new Set<LibraryStripState>()
     if (sr.width > 0) {
       for (const state of states) {
+        if (state === activeState) continue
         const btn = itemFor(state)
         if (!btn) continue
         const br = btn.getBoundingClientRect()
@@ -71,7 +72,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       }
       return nextDimmed
     })
-  }, [states, itemFor])
+  }, [states, activeState, itemFor])
 
   const pageVisible = usePageVisible()
 
@@ -149,6 +150,11 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     },
     [scrollStripTo, itemFor],
   )
+
+  useEffect(() => {
+    if (!pageVisible) return
+    bringWordIntoView(activeState)
+  }, [pageVisible, activeState, bringWordIntoView])
 
   const handlePageStep = useCallback(
     (direction: -1 | 1) => {

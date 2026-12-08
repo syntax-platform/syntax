@@ -20,11 +20,25 @@ function rewritePublicCssUrls(base: string): Plugin {
   }
 }
 
+function deferEntryStylesheet(): Plugin {
+  return {
+    name: 'syntax-defer-entry-stylesheet',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        /<link rel="stylesheet"([^>]*href="[^"]+"[^>]*)>/g,
+        (_match, attrs: string) =>
+          `<link rel="preload" as="style"${attrs} onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet"${attrs}></noscript>`,
+      )
+    },
+  }
+}
+
 export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   return {
     base,
-    plugins: [react(), rewritePublicCssUrls(base)],
+    plugins: [react(), rewritePublicCssUrls(base), deferEntryStylesheet()],
     server: {
       host: '0.0.0.0',
       port: 5189,
