@@ -1,7 +1,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
-import type { SiteAccount } from './account'
+import { useAccount } from './account'
+import { useAuthActions } from './clerkAuth'
+import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import { AgentationHost } from './dev/AgentationHost'
 import { logError, logInfo, setLogChannel, setLogRoute } from './log'
@@ -40,7 +42,7 @@ import {
   writeSoundPreference,
   type SitePrefs,
 } from './settings/settingsModel'
-import { useColorMode } from './theme/colorMode'
+import { readColorModePreference, useColorMode } from './theme/colorMode'
 import { WelcomePage } from './welcome/WelcomePage'
 import {
   decideRootScreen,
@@ -84,9 +86,17 @@ function SiteAppInner({
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const account: SiteAccount | null = null
-  const { preference: colorMode, resolved: resolvedTheme, setPreference: setColorMode } =
+  const account = useAccount()
+  const auth = useAuthActions()
+  const { preference: colorMode, resolved: resolvedTheme, setPreference: setColorModeRaw } =
     useColorMode()
+  const setColorMode = useCallback(
+    (next: Parameters<typeof setColorModeRaw>[0]) => {
+      setColorModeRaw(next)
+      markCloudSyncDirty()
+    },
+    [setColorModeRaw],
+  )
   const { courses: siteCourses, allKnown: allKnownCourses, refresh: refreshCourses } =
     useSiteCourses({ samples: samplesOverride })
 
@@ -187,6 +197,16 @@ function SiteAppInner({
       window.removeEventListener('online', onOnline)
     }
   }, [])
+
+  useEffect(() => {
+    const onCloudApplied = () => {
+      setPrefs(loadSitePrefs())
+      setSoundOn(readSoundPreference())
+      setColorModeRaw(readColorModePreference())
+    }
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
+    return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
+  }, [setColorModeRaw])
 
   useEffect(() => {
     saveSitePrefs(prefs)
@@ -348,11 +368,21 @@ function SiteAppInner({
   const updateSound = useCallback((next: boolean) => {
     writeSoundPreference(next)
     setSoundOn(next)
+    markCloudSyncDirty()
   }, [])
 
   const handleOpenSignIn = useCallback(() => {
+    if (auth.isClerkActive) {
+      auth.openSignIn()
+      return
+    }
     navigate('/profile')
-  }, [navigate])
+  }, [auth, navigate])
+
+  const handleSignOut = useCallback(() => {
+    void auth.signOut()
+    pushNotice('Signed out')
+  }, [auth, pushNotice])
 
   const handleCourseBack = useCallback(() => {
     if (courseOrigin.fromHistory && typeof window !== 'undefined' && window.history.length > 1) {
@@ -422,7 +452,7 @@ function SiteAppInner({
         return
       }
       if (action === 'sign-out') {
-        pushNotice('Signed out')
+        handleSignOut()
         return
       }
       if (action === 'download-backup') {
@@ -431,7 +461,7 @@ function SiteAppInner({
         }
       }
     },
-    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleOpenSignIn],
+    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleOpenSignIn, handleSignOut],
   )
 
   const searchContext = useMemo<SiteSearchContext>(
@@ -455,6 +485,7 @@ function SiteAppInner({
 
   const patchPrefs = useCallback((patch: Partial<SitePrefs>) => {
     setPrefs(prev => ({ ...prev, ...patch }))
+    markCloudSyncDirty()
   }, [])
 
   const siteMenu = useMemo(
@@ -465,17 +496,23 @@ function SiteAppInner({
       onSound: updateSound,
       showSema: prefs.showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
+      account,
+      onSignIn: handleOpenSignIn,
+      onSignOut: handleSignOut,
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, handleOpenSignIn, handleSignOut],
   )
 
   const resetAllSettings = useCallback(() => {
     setColorMode(DEFAULT_COLOR_MODE)
     updateSound(DEFAULT_SOUND_ON)
     setPrefs({ ...DEFAULT_SITE_PREFS })
+    markCloudSyncDirty()
   }, [setColorMode, updateSound])
 
-  const firstName = null
+  const firstName = account
+    ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
+    : null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
   const resolvedHomeFixture = useMemo(() => {
     if (homeFixture) return homeFixture

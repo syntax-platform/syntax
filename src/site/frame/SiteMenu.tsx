@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, Monitor, Moon, Plus, Settings, Sun } from 'lucide-react'
+import { Blocks, LogIn, LogOut, Monitor, Moon, Plus, Settings, Sun } from 'lucide-react'
+import type { SiteAccount } from '../account'
 import type { ColorModePreference } from '../theme/colorMode'
 
 /**
@@ -16,6 +17,9 @@ export interface SiteMenuModel {
   onSound: (on: boolean) => void
   showSema: boolean
   onShowSema: (on: boolean) => void
+  account?: SiteAccount | null
+  onSignIn?: () => void
+  onSignOut?: () => void
 }
 
 export interface SiteMenuProps extends SiteMenuModel {
@@ -45,6 +49,9 @@ export function SiteMenu({
   onSound,
   showSema,
   onShowSema,
+  account,
+  onSignIn,
+  onSignOut,
   onNavigate,
   path,
   channelLabel,
@@ -230,6 +237,82 @@ export function SiteMenu({
 
           <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
           <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
+
+          {(account || onSignIn) && (
+            <>
+              <div className="sx-site-menu-sep" role="separator" />
+              {account ? (
+                <>
+                  <a
+                    href="#/profile"
+                    role="menuitem"
+                    tabIndex={-1}
+                    data-menu-item=""
+                    data-testid="site-menu-account"
+                    className="sx-site-menu-item sx-site-menu-account"
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      go('/profile')
+                    }}
+                  >
+                    <span className="sx-site-menu-avatar" aria-hidden="true">
+                      {account.avatarUrl ? (
+                        <img src={account.avatarUrl} alt="" className="sx-site-menu-avatar-img" />
+                      ) : (
+                        <span>{account.displayName.trim().charAt(0).toUpperCase() || 'U'}</span>
+                      )}
+                    </span>
+                    <span className="sx-site-menu-account-copy">
+                      <span className="sx-site-menu-account-name">{account.displayName}</span>
+                      {account.email && (
+                        <span className="sx-site-menu-account-email">{account.email}</span>
+                      )}
+                    </span>
+                  </a>
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      data-menu-item=""
+                      data-testid="site-menu-sign-out"
+                      className="sx-site-menu-item"
+                      onClick={() => {
+                        close(false)
+                        onSignOut()
+                      }}
+                    >
+                      <span className="sx-site-menu-icon">
+                        <LogOut size={16} strokeWidth={2} aria-hidden="true" />
+                      </span>
+                      <span>Sign out</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                onSignIn && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    data-menu-item=""
+                    data-testid="site-menu-sign-in"
+                    className="sx-site-menu-item"
+                    onClick={() => {
+                      close(false)
+                      onSignIn()
+                    }}
+                  >
+                    <span className="sx-site-menu-icon">
+                      <LogIn size={16} strokeWidth={2} aria-hidden="true" />
+                    </span>
+                    <span>Sign in</span>
+                  </button>
+                )
+              )}
+            </>
+          )}
 
           {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
         </div>

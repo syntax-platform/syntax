@@ -1091,3 +1091,54 @@
   margin: 4px;
   background-color: var(--sx-border);
 }
+
+.sx-site-menu-account {
+  grid-template-columns: 26px 1fr;
+  height: auto;
+  min-height: 44px;
+  padding: 6px 10px;
+}
+
+.sx-site-menu-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-2);
+  color: var(--sx-ink);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sx-site-menu-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-site-menu-account-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sx-site-menu-account-name {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  color: var(--sx-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-site-menu-account-email {
+  font-size: 12px;
+  color: var(--sx-ink-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,25 +1,27 @@
 import { useMemo, useState } from 'react'
-import { Download, ExternalLink, Flame, HardDrive, Trash2, Wrench } from 'lucide-react'
+import { Download, ExternalLink, Flame, HardDrive, LogIn, LogOut, RefreshCw, Trash2, UserCog, Wrench } from 'lucide-react'
+import { useAccount } from '../account'
+import { useAuthActions } from '../clerkAuth'
+import { useCloudSync } from '../clerkSync'
 import { CourseCover } from '../components/CourseCover'
 import { LearningStatsIsland } from '../components/ProgressDonut'
 import {
   computeLearningStats,
   deleteCourseProgress,
-  filterActivityRecordsUpToToday,
   getDefaultSampleActivityRecords,
-  parseLocalDayKey,
   readAllCourseProgress,
   readLocalLessonActivityRecords,
   siteCoursesToStatInputs,
   toLocalDayKey,
   useSiteCourses,
-  type LessonFinishRecord,
 } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { Sema } from '../sema/Sema'
+import { ConfirmDialog } from '../settings/SettingsStates'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
+import '../settings/settings.css'
 import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
 import { computeStreakStats } from '../courses/streak'
 import { ProfileOrbit, formatBytes, measureLocalStorageBytes } from './ProfileOrbit'
@@ -44,7 +46,12 @@ export function ProfilePage({
   const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
+  const account = useAccount()
+  const auth = useAuthActions()
+  const cloudSync = useCloudSync()
   const [confirmClearCourseId, setConfirmClearCourseId] = useState<string | null>(null)
+  const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
+  const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
 
   const todayKey = useMemo(() => toLocalDayKey(), [])
@@ -145,12 +152,55 @@ export function ProfilePage({
     return measureLocalStorageBytes()
   }, [progressRev])
 
+  const displayName = account?.displayName ?? 'Guest learner'
+  const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'G'
+
+  const syncSubtitle = useMemo(() => {
+    if (!account) {
+      return 'Your courses, progress, and settings are saved on this device. Sign in to sync them across devices.'
+    }
+    if (cloudSync.status === 'syncing') {
+      return account.email ? `${account.email} · Syncing to your account...` : 'Syncing to your account...'
+    }
+    if (cloudSync.status === 'error') {
+      return account.email
+        ? `${account.email} · Saved on this device (sync paused)`
+        : 'Saved on this device (sync paused)'
+    }
+    return account.email
+      ? `${account.email} · Synced to your account`
+      : 'Synced to your account'
+  }, [account, cloudSync.status])
+
+  const handleConfirmDeleteAccountData = async () => {
+    setDeletingAccountData(true)
+    try {
+      await auth.deleteAccountData()
+      setConfirmDeleteAccountOpen(false)
+      setProgressRev(r => r + 1)
+      onNotice?.(account ? 'Account and device data deleted' : 'Saved data deleted')
+    } catch {
+      onNotice?.('Could not clear cloud data right now. Try again when online.')
+    } finally {
+      setDeletingAccountData(false)
+    }
+  }
+
   return (
     <section className="sx-profile-page" aria-label="Profile" data-testid="page-profile">
       {/* Hero identity island */}
       <header className="sx-island sx-profile-hero" data-testid="profile-hero">
         <ProfileOrbit planets={orbitPlanets}>
-          <div className="sx-profile-avatar-fallback">G</div>
+          {account?.avatarUrl ? (
+            <img
+              src={account.avatarUrl}
+              alt={displayName}
+              className="sx-profile-avatar-img"
+              data-testid="profile-avatar-image"
+            />
+          ) : (
+            <div className="sx-profile-avatar-fallback">{avatarInitial}</div>
+          )}
           <div className="sx-profile-sema-chip" title="Your Sema companion">
             <Sema
               state="idle"
@@ -165,10 +215,66 @@ export function ProfilePage({
         </ProfileOrbit>
 
         <div className="sx-profile-titles">
-          <h1>Guest learner</h1>
-          <p className="sx-profile-subtitle">
-            Your courses, progress, and settings are saved on this device.
-          </p>
+          <h1 data-testid="profile-display-name">{displayName}</h1>
+          <p className="sx-profile-subtitle">{syncSubtitle}</p>
+        </div>
+
+        <div className="sx-profile-hero-actions">
+          {account ? (
+            <>
+              {auth.isClerkActive && (
+                <button
+                  type="button"
+                  className="sx-btn-outline sx-profile-row-btn sx-pressable"
+                  data-testid="profile-manage-account"
+                  onClick={() => auth.openAccount()}
+                >
+                  <UserCog size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Manage account</span>
+                </button>
+              )}
+              {auth.isClerkActive && (
+                <button
+                  type="button"
+                  className="sx-btn-quiet sx-profile-row-btn sx-pressable"
+                  data-testid="profile-sync-now"
+                  disabled={cloudSync.status === 'syncing'}
+                  onClick={() => void auth.syncNow()}
+                >
+                  <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="sx-btn-quiet sx-profile-row-btn sx-pressable"
+                data-testid="profile-sign-out"
+                onClick={() => {
+                  void auth.signOut()
+                  onNotice?.('Signed out')
+                }}
+              >
+                <LogOut size={14} strokeWidth={2} aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="sx-site-btn-primary sx-profile-sign-in-btn sx-pressable"
+              data-testid="profile-sign-in"
+              onClick={() => {
+                if (!auth.isClerkActive) {
+                  onNotice?.('Sign-in is not configured in this build')
+                  return
+                }
+                auth.openSignIn()
+              }}
+            >
+              <LogIn size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Sign in</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -261,7 +367,7 @@ export function ProfilePage({
                 onNavigate('/settings/extensions')
               }}
             >
-              Manage all
+              Manage or remove
             </a>
           </div>
 
@@ -392,7 +498,7 @@ export function ProfilePage({
                       }}
                     >
                       <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-                      <span>Confirm delete</span>
+                      <span>Confirm clear</span>
                     </button>
                     <button
                       type="button"
@@ -406,12 +512,12 @@ export function ProfilePage({
                   <button
                     type="button"
                     className="sx-btn-quiet sx-profile-row-btn sx-pressable"
-                    aria-label={`Delete saved progress for ${row.name}`}
+                    aria-label={`Clear saved progress for ${row.name}`}
                     data-testid={`profile-clear-${row.courseId}`}
                     onClick={() => setConfirmClearCourseId(row.courseId)}
                   >
                     <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
-                    <span>Delete data</span>
+                    <span>Clear progress</span>
                   </button>
                 )}
               </div>
@@ -419,6 +525,57 @@ export function ProfilePage({
           })}
         </div>
       </section>
+
+      {/* Danger zone: separate from uninstalling a course or extension */}
+      <section
+        className="sx-island sx-profile-section sx-profile-danger-zone"
+        aria-labelledby="profile-danger-heading"
+        data-testid="profile-danger-zone"
+      >
+        <div className="sx-profile-section-head">
+          <h2 id="profile-danger-heading">Danger zone</h2>
+        </div>
+
+        <div className="sx-profile-rows">
+          <div className="sx-profile-row">
+            <div className="sx-profile-row-copy">
+              <p className="sx-profile-row-title">Delete account data</p>
+              <span className="sx-profile-row-meta">
+                {account
+                  ? 'Clears your saved courses, progress, activity, and settings from your account and this device. To uninstall a course or extension without losing progress, remove it in Extensions.'
+                  : 'Clears your saved courses, progress, activity, and settings from this device. To uninstall a course or extension without losing progress, remove it in Extensions.'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="sx-profile-danger-btn sx-pressable"
+              data-testid="profile-delete-account-data"
+              disabled={deletingAccountData}
+              onClick={() => setConfirmDeleteAccountOpen(true)}
+            >
+              <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Delete account data</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={confirmDeleteAccountOpen}
+        title="Delete account data?"
+        body={
+          account
+            ? 'This clears your saved courses, progress, activity, and settings from your account and this device. This cannot be undone.'
+            : 'This clears your saved courses, progress, activity, and settings from this device. This cannot be undone.'
+        }
+        confirmLabel={deletingAccountData ? 'Deleting...' : 'Delete account data'}
+        onConfirm={() => void handleConfirmDeleteAccountData()}
+        onCancel={() => {
+          if (!deletingAccountData) setConfirmDeleteAccountOpen(false)
+        }}
+        testId="delete-account-data-dialog"
+      />
     </section>
   )
 }
