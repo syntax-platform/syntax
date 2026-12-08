@@ -4,6 +4,11 @@ import {
   orbitLayout,
   profileRingsSize,
   projectOrbitPoint,
+  BASE_POSE,
+  ringExtentsAt,
+  ringPose,
+  RING_WOBBLE,
+  RING_RATIO,
   ringExtents,
   splitContentTop,
   cornerNotchReach,
@@ -280,7 +285,7 @@ describe('elliptical orbit notch', () => {
   }
 
   it('measures the rolled ellipse, not the unrolled one', () => {
-    const { halfW, halfH } = ringExtents(230)
+    const { halfW, halfH } = ringExtentsAt(230, BASE_POSE)
     let maxX = 0
     let maxY = 0
     for (let i = 0; i < 3600; i += 1) {
@@ -290,5 +295,32 @@ describe('elliptical orbit notch', () => {
     }
     expect(halfW).toBeCloseTo(maxX, 1)
     expect(halfH).toBeCloseTo(maxY, 1)
+  })
+
+  it('holds every ring inside the outer envelope while the rings turn in 3D', () => {
+    const { halfW, halfH } = ringExtents(230)
+    let maxX = 0
+    let maxY = 0
+    for (let ring = 0; ring < 3; ring += 1) {
+      const radius = 230 * RING_RATIO[ring]!
+      for (let t = 0; t < 120; t += 0.37) {
+        const pose = ringPose(ring, t)
+        for (let i = 0; i < 360; i += 1) {
+          const p = projectOrbitPoint(radius, (i / 360) * TAU, pose)
+          maxX = Math.max(maxX, Math.abs(p.x))
+          maxY = Math.max(maxY, Math.abs(p.y))
+        }
+      }
+    }
+    expect(maxX).toBeLessThanOrEqual(halfW + 0.5)
+    expect(maxY).toBeLessThanOrEqual(halfH + 0.5)
+  })
+
+  it('the rings really move: each ring changes pose over time', () => {
+    for (let ring = 0; ring < 3; ring += 1) {
+      const a = ringPose(ring, 0)
+      const b = ringPose(ring, RING_WOBBLE[ring]!.period / 4)
+      expect(Math.abs(a.tiltRad - b.tiltRad) + Math.abs(a.rollRad - b.rollRad)).toBeGreaterThan(0.1)
+    }
   })
 })

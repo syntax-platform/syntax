@@ -14,6 +14,7 @@ import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
 import { Sema } from '../sema/Sema'
+import { useGlance } from '../sema/useGlance'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -36,11 +37,13 @@ export interface DesktopBarProps {
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
 
-/** Sema's face inside the round profile button, paused when off screen or hidden. */
+/** Sema's face inside the round profile button, glancing around, paused when off screen or hidden. */
 function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
   const hostRef = useRef<HTMLSpanElement>(null)
   const pageVisible = usePageVisible()
   const inView = useInView(hostRef)
+  const paused = reducedMotion || !pageVisible || !inView
+  const lookAt = useGlance(paused)
   return (
     <span ref={hostRef} className="sx-profile-sema" aria-hidden="true" data-testid="profile-button-sema">
       <Sema
@@ -49,7 +52,8 @@ function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
         size={38}
         interactive={false}
         followCursor={false}
-        animationPaused={reducedMotion || !pageVisible || !inView}
+        lookAt={lookAt}
+        animationPaused={paused}
         decorative={true}
       />
     </span>
