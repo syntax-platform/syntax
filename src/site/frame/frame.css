@@ -482,6 +482,32 @@
 
   .sx-phone-search-slot .sx-search-input {
     font-size: max(16px, 1rem);
+    height: 100%;
+    min-height: 44px;
+  }
+
+  /* 44x44 tap target for Clear search without enlarging the 24px visual disc */
+  .sx-phone-search-slot .sx-site-search-clear {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    background: transparent;
+  }
+
+  .sx-phone-search-slot .sx-site-search-clear::before {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--sx-radius-pill);
+    background: var(--sx-tint-2);
+    z-index: 0;
+  }
+
+  .sx-phone-search-slot .sx-site-search-clear > svg {
+    position: relative;
+    z-index: 1;
   }
 
   .sx-phone-top-action {
@@ -1104,9 +1130,33 @@
 
 /* On phones the menu opens as a sheet from the top bar, full width. */
 @media (max-width: 639px) {
+  /* 44x44 tap target with 36x36 visual circle preserved */
   .sx-site-menu-trigger {
-    width: 36px;
-    height: 36px;
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin-right: -4px;
+    border: 0;
+    background: transparent;
+  }
+
+  .sx-site-menu-trigger::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: var(--sx-radius-pill);
+    border: 1px solid var(--sx-border);
+    background-color: var(--sx-tint-1);
+    z-index: 0;
+  }
+
+  .sx-site-menu-trigger[data-open]::before {
+    background-color: var(--sx-tint-2);
+  }
+
+  .sx-site-menu-trigger > .sx-pancake {
+    position: relative;
+    z-index: 1;
   }
 
   .sx-site-dropdown {
@@ -1118,6 +1168,10 @@
   }
 
   .sx-site-menu-item {
+    height: 44px;
+  }
+
+  .sx-site-mode {
     height: 44px;
   }
 }

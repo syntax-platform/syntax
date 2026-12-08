@@ -321,6 +321,49 @@
   flex: 1 1 auto;
 }
 
+.sx-item-title-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  min-width: 0;
+}
+
+.sx-ext-off-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1.5px solid var(--sx-tab-line);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Turned-off extension: greyscale + 55% opacity on icon and text; hover lifts to 80% */
+.sx-item-row[data-extension-enabled='false'] .sx-item-main {
+  opacity: 0.55;
+  filter: grayscale(1);
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    filter var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-item-row[data-extension-enabled='false'] .sx-lib-cover-art.is-muted,
+.sx-item-row[data-extension-enabled='false'] .sx-tool-icon-tile.is-muted {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-item-row[data-extension-enabled='false']:hover .sx-item-main {
+    opacity: 0.8;
+  }
+}
+
 .sx-item-title-link,
 .sx-item-title {
   margin: 0;
@@ -526,88 +569,6 @@
   gap: var(--sx-space-2);
 }
 
-/* --------------------------------------------------------------------------
-   Dialogs & Small Import Panels (floating overlays in closed list, rule 2)
-   -------------------------------------------------------------------------- */
-.sx-set-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background-color: rgba(17, 19, 24, 0.36);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sx-gutter);
-}
-
-:root[data-theme='dark'] .sx-set-dialog-backdrop {
-  background-color: rgba(0, 0, 0, 0.56);
-}
-
-.sx-set-dialog {
-  width: 100%;
-  max-width: 440px;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  box-shadow: var(--sx-shadow-overlay);
-  padding: var(--sx-space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-4);
-}
-
-.sx-set-dialog-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-}
-
-.sx-set-dialog-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-}
-
-.sx-set-dialog-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-set-dialog-close:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-}
-
-.sx-set-dialog-body {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink-muted);
-}
-
-.sx-set-dialog-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sx-space-2);
-  margin-top: var(--sx-space-1);
-}
-
 /* Import panels: file drop / link field / look-before-adding */
 .sx-import-file-input {
   position: absolute;
@@ -780,17 +741,6 @@
 
   .sx-import-input {
     font-size: max(16px, 1rem);
-  }
-
-  .sx-set-dialog-backdrop {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .sx-set-dialog {
-    max-width: none;
-    border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
-    padding-bottom: calc(var(--sx-space-6) + env(safe-area-inset-bottom, 0px));
   }
 }
 

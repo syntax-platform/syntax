@@ -139,6 +139,13 @@
   display: none;
 }
 
+@media (max-width: 639px) {
+  .sx-capsule-item {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sx-capsule-item,
   .sx-capsule[data-ready='true'] .sx-capsule-pill[data-place='measured'] {

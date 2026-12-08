@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { generateServiceWorkerSource } from './src/site/offline/swGenerator'
 
 function rewritePublicCssUrls(base: string): Plugin {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
@@ -20,11 +22,60 @@ function rewritePublicCssUrls(base: string): Plugin {
   }
 }
 
+function deferEntryStylesheet(): Plugin {
+  return {
+    name: 'syntax-defer-entry-stylesheet',
+    apply: 'build',
+    transformIndexHtml(html) {
+      return html.replace(
+        /<link rel="stylesheet"([^>]*href="[^"]+"[^>]*)>/g,
+        (_match, attrs: string) =>
+          `<link rel="preload" as="style"${attrs} onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet"${attrs}></noscript>`,
+      )
+    },
+  }
+}
+
+function generateOfflineServiceWorker(): Plugin {
+  return {
+    name: 'syntax-offline-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const precacheUrls: string[] = ['./', './index.html', './favicon.svg']
+      const hash = createHash('sha256')
+
+      for (const item of Object.values(bundle)) {
+        hash.update(item.fileName)
+        if (item.type === 'chunk' && item.isEntry) {
+          precacheUrls.push(`./${item.fileName}`)
+          const importedCss = (item as { viteMetadata?: { importedCss?: Set<string> } })
+            .viteMetadata?.importedCss
+          if (importedCss) {
+            for (const cssFile of importedCss) {
+              precacheUrls.push(`./${cssFile}`)
+            }
+          }
+        } else if (item.type === 'asset' && item.fileName.endsWith('.css')) {
+          precacheUrls.push(`./${item.fileName}`)
+        }
+      }
+
+      const version = hash.digest('hex').slice(0, 12)
+      const source = generateServiceWorkerSource({ version, precacheUrls })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source,
+      })
+    },
+  }
+}
+
 export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   return {
     base,
-    plugins: [react(), rewritePublicCssUrls(base)],
+    plugins: [react(), rewritePublicCssUrls(base), deferEntryStylesheet(), generateOfflineServiceWorker()],
     server: {
       host: '0.0.0.0',
       port: 5189,

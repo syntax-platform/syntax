@@ -176,7 +176,11 @@ export function AddPage({
 
       if (draft.kind === 'course') {
         if (startAfter) {
-          onNavigate(`/course/${encodeURIComponent(result.record.id)}`)
+          const firstLessonId =
+            result.record.lessons?.[0]?.id ?? draft.lessons?.[0]?.id ?? 'lesson-1'
+          onNavigate(
+            `/course/${encodeURIComponent(result.record.id)}/lesson/${encodeURIComponent(firstLessonId)}`,
+          )
         } else {
           onNavigate(`/library?added=${encodeURIComponent(result.record.id)}`)
         }

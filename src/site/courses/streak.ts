@@ -56,12 +56,22 @@ export function computeStreakStats(
 
 /** Whether a lesson was finished on each of the last seven days, oldest first, today last. */
 export function lastSevenDays(records: readonly LessonFinishRecord[], todayKey: string): boolean[] {
+  return lastSevenDayCounts(records, todayKey).map(count => count > 0)
+}
+
+/** Number of lessons finished on each of the last seven days, oldest first, today last. */
+export function lastSevenDayCounts(
+  records: readonly LessonFinishRecord[],
+  todayKey: string,
+): number[] {
   const todayUtc = parseLocalDayKey(todayKey)?.utcMs
-  if (todayUtc === undefined) return Array.from({ length: 7 }, () => false)
-  const days = new Set(
-    filterActivityRecordsUpToToday(records, todayKey)
-      .map(rec => parseLocalDayKey(rec.localDay)?.utcMs)
-      .filter((ms): ms is number => typeof ms === 'number'),
-  )
-  return Array.from({ length: 7 }, (_, i) => days.has(todayUtc - (6 - i) * DAY_MS))
+  if (todayUtc === undefined) return Array.from({ length: 7 }, () => 0)
+  const counts = new Map<number, number>()
+  for (const rec of filterActivityRecordsUpToToday(records, todayKey)) {
+    const ms = parseLocalDayKey(rec.localDay)?.utcMs
+    if (typeof ms === 'number') {
+      counts.set(ms, (counts.get(ms) ?? 0) + 1)
+    }
+  }
+  return Array.from({ length: 7 }, (_, i) => counts.get(todayUtc - (6 - i) * DAY_MS) ?? 0)
 }

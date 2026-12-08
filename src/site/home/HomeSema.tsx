@@ -13,10 +13,43 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function HomeSema({ lookingAtStateButton = false, size = 120 }: HomeSemaProps) {
-  const pageVisible = usePageVisible()
+function isPhoneViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return window.matchMedia('(max-width: 639px)').matches
+}
+
+function useReducedMotion(): boolean {
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setReducedMotion(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return reducedMotion
+}
+
+function useIsPhone(): boolean {
+  const [phone, setPhone] = useState<boolean>(isPhoneViewport)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(max-width: 639px)')
+    const onChange = () => setPhone(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return phone
+}
+
+export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) {
+  const pageVisible = usePageVisible()
+  const reducedMotion = useReducedMotion()
+  const isPhone = useIsPhone()
+  const [hovered, setHovered] = useState(false)
   const [pausedForReduced, setPausedForReduced] = useState(false)
+
+  const resolvedSize = size ?? (isPhone ? 72 : 88)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }
@@ -25,14 +58,6 @@ export function HomeSema({ lookingAtStateButton = false, size = 120 }: HomeSemaP
   const [lookAt, setLookAt] = useState<SemaLookPoint>(() =>
     reducedMotion ? restingLook : { x: 0.04, y: 0.06 },
   )
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReducedMotion(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
 
   useEffect(() => {
     if (reducedMotion) {
@@ -58,19 +83,55 @@ export function HomeSema({ lookingAtStateButton = false, size = 120 }: HomeSemaP
       data-testid="home-sema"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-animation-paused={pausedForReduced ? 'true' : 'false'}
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse' && !reducedMotion) setHovered(true)
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse') setHovered(false)
+      }}
     >
       <Sema
-        size={size}
+        size={resolvedSize}
+        state="idle"
+        expression={hovered ? 'curious' : 'attentive'}
+        shape="classic"
+        tail="original"
+        skin="blueberry"
+        interactive={!reducedMotion}
+        followCursor={hovered && !reducedMotion}
+        lookAt={hovered ? null : lookAt}
+        showTail={true}
+        animationPaused={pausedForReduced || !pageVisible}
+        decorative={true}
+      />
+    </div>
+  )
+}
+
+export function LeadSema() {
+  const pageVisible = usePageVisible()
+  const reducedMotion = useReducedMotion()
+  const isPhone = useIsPhone()
+  const resolvedSize = isPhone ? 44 : 52
+
+  return (
+    <div
+      className="sx-home-lead-sema"
+      aria-hidden="true"
+      data-testid="home-lead-sema"
+    >
+      <Sema
+        size={resolvedSize}
         state="idle"
         expression="attentive"
         shape="classic"
         tail="original"
         skin="blueberry"
-        interactive={!reducedMotion}
+        interactive={false}
         followCursor={false}
-        lookAt={lookAt}
+        lookAt={{ x: -0.22, y: -0.08 }}
         showTail={true}
-        animationPaused={pausedForReduced || !pageVisible}
+        animationPaused={reducedMotion || !pageVisible}
         decorative={true}
       />
     </div>

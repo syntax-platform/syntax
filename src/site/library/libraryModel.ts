@@ -229,11 +229,34 @@ export function parseAddedCourseFromSearch(search: string): string | null {
   return added ? added : null
 }
 
-export function buildLibraryUrlForState(state: LibraryStripState): string {
-  if (state === 'all') {
-    return '/library?'
+export function parseSubjectFromSearch(
+  search: string,
+  availableSubjects: readonly string[],
+): string | null {
+  const clean = search.startsWith('?') ? search.slice(1) : search
+  const params = new URLSearchParams(clean)
+  const raw = params.get('subject')?.trim()
+  if (!raw) return null
+  return availableSubjects.includes(raw) ? raw : null
+}
+
+export function buildLibraryUrl(opts: {
+  state: LibraryStripState
+  subject: string | null
+}): string {
+  const params = new URLSearchParams()
+  if (opts.state !== 'all') {
+    params.set('show', opts.state)
   }
-  return `/library?show=${encodeURIComponent(state)}`
+  if (opts.subject) {
+    params.set('subject', opts.subject)
+  }
+  const qs = params.toString()
+  return qs ? `/library?${qs}` : '/library?'
+}
+
+export function buildLibraryUrlForState(state: LibraryStripState): string {
+  return buildLibraryUrl({ state, subject: null })
 }
 
 export function readSavedOrder(): LibraryOrder {
