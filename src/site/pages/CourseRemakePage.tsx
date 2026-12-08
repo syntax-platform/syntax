@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
-import type { SiteCourse } from '../courses'
+import { setSiteExtensionEnabled, type SiteCourse } from '../courses'
 import {
   DEFAULT_COURSE_ORIGIN,
   defaultResolveCourseName,
@@ -20,6 +20,7 @@ export interface CourseRemakePageProps {
   openedLessonFromCourse?: boolean
   onGoBack?: () => void
   onNavigate: (path: string) => void
+  onNotice?: (message: string) => void
   showSema?: boolean
 }
 
@@ -31,6 +32,7 @@ export function CourseRemakePage({
   openedLessonFromCourse = false,
   onGoBack,
   onNavigate,
+  onNotice,
   showSema = true,
 }: CourseRemakePageProps) {
   const courseName = course?.name ?? defaultResolveCourseName(courseId)
@@ -95,6 +97,84 @@ export function CourseRemakePage({
       return
     }
     onNavigate(origin.path)
+  }
+
+  const isTurnedOff = Boolean(course && !course.enabled)
+
+  const handleTurnOn = () => {
+    if (!course) return
+    setSiteExtensionEnabled(course.id, true)
+    logInfo(
+      'extensions',
+      'extensions.turned_on',
+      `${course.name} turned on.`,
+      { kind: 'course', source: 'course-page' },
+      { id: course.id },
+    )
+    onNotice?.(`${course.name} is on`)
+  }
+
+  if (isTurnedOff && course) {
+    return (
+      <section className="sx-remake-page" data-testid="course-turned-off">
+        <div className="sx-remake-stage">
+          <div className="sx-remake-visual">
+            <div className="sx-remake-cover" aria-hidden="true">
+              <CourseCover
+                course={coverCourse}
+                size="lead"
+                showBadgeSlot={false}
+                showProgressLine={false}
+              />
+            </div>
+          </div>
+
+          <div className="sx-remake-copy">
+            <p className="sx-remake-kicker">Turned off</p>
+            <h1 className="sx-remake-title">{courseName}</h1>
+            <p className="sx-remake-notice">
+              This course is turned off. Turn it back on to open its lessons. Your progress is still saved.
+            </p>
+
+            <div className="sx-remake-actions">
+              <button
+                type="button"
+                className="sx-site-btn-primary sx-pressable"
+                data-testid="course-turn-on"
+                onClick={handleTurnOn}
+              >
+                Turn on
+              </button>
+
+              <a
+                href="#/settings/extensions"
+                className="sx-btn-outline sx-pressable"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onNavigate('/settings/extensions')
+                }}
+              >
+                Extensions
+              </a>
+
+              <a
+                href={`#${origin.path}`}
+                className="sx-btn-quiet sx-pressable"
+                data-testid={isOriginLibrary ? 'remake-back-library' : 'remake-back-origin'}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  handleBackToOrigin()
+                }}
+              >
+                {backLabel}
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
   }
 
   return (

@@ -236,8 +236,14 @@ export function useSearchIndex({
 
   const recent = useMemo(() => {
     if (previewMode === 'empty-recent') return []
-    return readRecentSearches()
-  }, [previewMode, revision])
+    const validCourseIds = new Set(siteCourses.map(c => c.id))
+    const validLessonPaths = new Set(lessons.map(l => l.path))
+    return readRecentSearches().filter(entry => {
+      if (entry.kind === 'course') return validCourseIds.has(entry.id)
+      if (entry.kind === 'lesson') return validLessonPaths.has(entry.path)
+      return true
+    })
+  }, [previewMode, revision, siteCourses, lessons])
 
   const effectiveStatus: SearchCatalogStatus =
     previewMode === 'loading'
