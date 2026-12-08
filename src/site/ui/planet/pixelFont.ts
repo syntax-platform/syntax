@@ -1,4 +1,4 @@
-import type { Art } from '../../sema/pixel/art'
+import type { Art } from './pixelShade'
 
 /** Crisp 3x5 uppercase bitmap font for small and medium planets. */
 const FONT_3X5: Record<string, readonly string[]> = {

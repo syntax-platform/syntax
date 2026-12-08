@@ -1,6 +1,4 @@
-import { Art, cleanup } from '../../sema/pixel/art'
-import { clamp, type V3 } from '../../sema/pixel/math'
-import { RIMTONE, addOutline, rimBand, tone, toneColor } from '../../sema/pixel/shade'
+import { Art, RIMTONE, addOutline, clamp, cleanup, rimBand, tone, toneColor, type V3 } from './pixelShade'
 import type { PlanetShadePalette } from './palette'
 import { stampInitials } from './pixelFont'
 

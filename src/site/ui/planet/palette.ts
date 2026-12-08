@@ -1,5 +1,5 @@
 import type { CourseCoverHue } from '../../library/libraryModel'
-import type { ShadePalette } from '../../sema/pixel/shade'
+import type { ShadePalette } from './pixelShade'
 import type { PlanetColorRoles } from './categories'
 
 type RGB = [number, number, number]
