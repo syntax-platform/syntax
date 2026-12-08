@@ -2,7 +2,7 @@
 
 Syntax is an open learning platform. A lesson is something you do, not something you read: you see an idea, touch it, get it wrong, and the lesson tells you exactly why. Courses are made from excellent ready-made pieces, so a teacher, a student or a small AI can make one that looks and works like the best.
 
-This branch, `next`, is a rebuild from scratch. The original app is still in the tree as the example of what the owner wants.
+This branch, `next`, is a rebuild from scratch. The original app, the example of what the owner wants, is kept at the tag `baseline-original` and on `main` (DECISIONS N39).
 
 Read these in this order before you do anything else: [plan/VISION.md](plan/VISION.md) for what we are building, [plan/STATE.md](plan/STATE.md) for what is happening now, and [plan/PROCESS.md](plan/PROCESS.md) for how work is done.
 
@@ -51,7 +51,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **Extension**: a course, a tool, or a change to Syntax, written as real code. The word is never "plugin".
 - **Component**: one thing a learner does in a lesson, such as choosing an answer, typing a number or dragging a point. Older files say "block" or "piece" for the same thing. The buttons, menus and dialogs of the website's own screens are **controls**.
 - **The player**: what a question sits in during a lesson: the check, the tries, the feedback, moving on. **The lesson's header and end screen** are around it, and are the website's own. **The site frame**: what is on every screen of the website, the header and the tabs at the bottom on a phone.
-- **The original**: the app at the tag `baseline-original`, still in this tree. **The rebuild**: what this branch is for.
+- **The original**: the app at the tag `baseline-original` and on `main`, no longer on this branch (N39). **The rebuild**: what this branch is for.
 - **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
 - **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
 - **The reference build**: the original, unchanged, running at a private address, for side-by-side comparison.
@@ -60,7 +60,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 
 ## The four ways to hurt the project
 
-1. **Editing the original.** These are the reference that every comparison is made against: `src/`, `public/`, `shared/`, `server/`, `scripts/`, `tools/` and `manim-pipeline/`, the root files it is built from (`index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`), and its own `.github/`, `.gitignore`, `.env.example`, `.coderabbit.yaml`, `README.md`, `ARCHITECTURE.md` and `COURSE_PLAN.md`. Change one file and the comparison proves nothing. Read them. Never edit them, and never build kept code on top of them. A trial may import from them unchanged. New files go in new folders at the root, each named in its blueprint. The one exception is a new workflow, which GitHub only reads from `.github/workflows/`: it may be added there with its blueprint, and the files already there are never changed.
+1. **Touching the original.** Since decision N39 the original app is no longer on `next`. It lives at the tag `baseline-original` and on `main`, and those are the reference every comparison is made against. Never move or delete the tag and never push to `main`. To compare, open the reference build (its address is in `LINKS.md` in the planning folder) or read a file with `git show baseline-original:<path>`. Never copy the original's code into kept code without a blueprint that says why.
 2. **Triggering a release.** `.github/workflows/release.yml` belongs to the original and publishes to the live sites. Never push a tag that looks like `v1.2.3`, never run that workflow by hand, and never touch `main`. The original's skill that explained how to release was removed from this branch for that reason.
 3. **Bringing in someone else's material.** The original contains fonts, a course catalogue with its images, the Thinking in Code lesson text, and some sounds and animations that appear to come from another product. None of it carries forward. The owner's private captures guide layout, hierarchy, spacing and states, and never enter this repository. From the private product study you may use the design, the measured values and the way the code is organised, under Syntax's own names, once its written standards have been checked. A piece of the study's own code is read, and comes in, only after it has passed its origin check, and the blueprint that takes it gives the study's commit, the path of its entry in the study's code origin list and the thread of the agent that checked it (DECISIONS N32). The studied product's own files never come in, whatever was done to them: reformatted, renamed or translated.
 4. **Keeping code that has no blueprint.** This covers all code: product code, scripts, services and workflows. A part that others build on has its blueprint merged before its code. A leaf part, one that nothing else depends on, has its blueprint in the same pull request. A throwaway trial may come before either, on a `trial/` branch that is never merged. Code with no blueprint has no reason anyone can check. It will be sent back.
@@ -97,11 +97,10 @@ The most common failure on this project is a change that is right where its auth
 
 ## Checking your work
 
-There is no test suite and no linter yet. They arrive with milestone 4 of [plan/ROADMAP.md](plan/ROADMAP.md), and this section will name the commands then.
-
-- `npm ci`, then `npm run build`, builds the original. It must keep passing, because nothing in the original should change.
-- `npm run dev` serves the original on port 5189, for looking at how something behaves.
-- `npm run verify:graphs` checks the original's graph scenes.
+- `npm ci`, then `npx tsc -b` (no errors) and `npm test` (Vitest, all pass). `npm run build` must pass before a pull request.
+- `npm run dev` serves the rebuild on port 5189. Builds and the dev server show six invented sample courses only with `VITE_SYNTAX_SAMPLES=1`; add `?homePreview=forty-samples` to the address for Home and Profile full of sample progress.
+- Every slice ends with a private preview and screenshots at 1440x900 and 390x844, light and dark (PROCESS.md).
+- Smoothness (DECISIONS N41): animate only `transform` and `opacity`; nothing loops unless it is on screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops. A change to a page shows a scroll trace at 4x CPU slowdown with Paint near 0 while scrolling.
 - For a change under `plan/`: every link resolves, nothing contradicts [plan/VISION.md](plan/VISION.md), and there is not one em dash.
 - A picture you open as a file may reach you as nothing, with no error. Judge how something looks only as [plan/PROCESS.md](plan/PROCESS.md) section 7 says, under "A look must be able to see".
 - Say what you checked and what you did not. "Not run" is an acceptable answer. A guess presented as a result is not.
@@ -132,11 +131,9 @@ There is no test suite and no linter yet. They arrive with milestone 4 of [plan/
 | `REVIEW.md` | What a reviewer checks on every pull request. |
 | `.review-service/` | The service that reviews each ready pull request into `next` from this repository, on the review machine. Whatever is on `next` in this folder runs on the owner's machine from its next run: read `HOW-IT-RUNS.md` there before changing it. |
 | `CLAUDE.md` | One line that makes Claude Code load this file. |
-| `src/mpm2d/` | The original math course: the lesson player, the page types, the grader, the graphs (`graph/`), the drawing space (`pen/`), Sema (`mascot/`), the video walkthroughs (`walkthrough/`) and the lessons themselves (`data/`). Most of what the owner tuned is here. |
-| `src/lessons/`, `src/interactives/` | The original's second lesson player and its grid puzzles. The content is on the drop list. The way the puzzle reports its result to the player is worth understanding. |
-| `src/app/`, `src/shell/`, `src/ui/`, `src/core/`, `src/courses/`, `src/stages/`, `src/services/`, `src/settings/`, `src/you/`, `src/reports/` | The original's app shell, screens and stores. Remade, not kept. Some files in `src/core/` and `src/ui/` belong to the next row. |
-| `src/contracts/`, `src/packages/`, and in `src/core/` and `src/ui/` the package, registry, sandbox, community, theme-pack, plugin and hub files | An earlier plugin layer that the owner rejected. Dropped. The full keep, remake, drop list is decision N14's and will be in `plan/design/`. |
-| `README.md`, `ARCHITECTURE.md`, `COURSE_PLAN.md`, `.agents/skills/` | Written for the original. They describe the example, not the rebuild. Do not follow them for work on the rebuild. The original's own version of this file is at `git show baseline-original:AGENTS.md`. |
+| `src/site/` | The rebuild: the website's screens (`home/`, `library/`, `profile/`, `search/`, `settings/`, `welcome/`, `pages/`), the frame (`frame/`), shared parts (`ui/`, every one shown at `#/dev/ui`), Sema (`sema/`, every size at `#/dev/sema`), accounts (`clerkAuth.tsx`, `clerkSync.ts`), courses (`courses/`) and the places extensions plug into (`slots/`). |
+| `src/site/ui/README.md` | The list of shared parts and how to use them. Use a shared part before writing a new one. |
+| `ARCHITECTURE.md`, `COURSE_PLAN.md`, `.agents/skills/` | Written for the original. They describe the example, not the rebuild. Do not follow them for work on the rebuild. The original's own version of this file is at `git show baseline-original:AGENTS.md`. |
 
 ### What to read before working in an area
 

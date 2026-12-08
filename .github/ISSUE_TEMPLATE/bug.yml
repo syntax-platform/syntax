@@ -1,0 +1,50 @@
+name: Something is wrong
+description: A screen looks wrong, something does not work, or Syntax lost your place.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The screen you were on and what you tapped or typed, in order.
+      placeholder: |
+        1. Open Library
+        2. Tap Order
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Phone
+        - Tablet
+        - Laptop or desktop
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Safari on iPhone, Chrome on Windows, ...
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Light or dark
+      options:
+        - Light
+        - Dark
+        - Not sure
+  - type: textarea
+    id: picture
+    attributes:
+      label: Screenshot or recording
+      description: Drag a picture or a short video here if you can. If your screen has a Logs button, it can copy a log to paste here too.
