@@ -120,7 +120,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(fill?.style.transform).toBe('scaleX(0.5)')
   })
 
-  it('HomeSema and LeadSema observe visibility via IntersectionObserver and disconnect on unmount', () => {
+  it('HomeSema observes visibility via IntersectionObserver and disconnect on unmount', () => {
     const observe = vi.fn()
     const disconnect = vi.fn()
     class MockIntersectionObserver {
@@ -145,7 +145,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
       />,
     )
 
-    expect(observe.mock.calls.length).toBeGreaterThanOrEqual(2)
+    expect(observe.mock.calls.length).toBeGreaterThanOrEqual(1)
     unmount()
     expect(disconnect.mock.calls.length).toBe(observe.mock.calls.length)
   })

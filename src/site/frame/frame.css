@@ -204,6 +204,21 @@
   }
 }
 
+.sx-profile-sema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-profile-sema > * {
+  pointer-events: none;
+}
+
 .sx-profile-avatar {
   width: 100%;
   height: 100%;

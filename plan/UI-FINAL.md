@@ -39,7 +39,7 @@ Rules:
 | Id | Slice | Depends on | Who |
 |---|---|---|---|
 | CK1 | Clerk sign-in and sync; uninstall separate from delete account data | none | Iris Antigravity medium (running) |
-| SM1 | Sema at every size; face variant for the avatar; Sema beside the course icon | none | Iris Antigravity medium (running) |
+| SM1 | Sema at every size; face variant for the avatar; Sema beside the course icon (superseded 2026-12-08 by SB1: Sema's face sits in the top bar profile button instead) | none | Iris Antigravity medium (running) |
 | BH1 | Bug hunt, phone first, report only (scratch/UIF/BUGS.md) | none | laptop Codex (running) |
 | U1 | UI kit: Island and NotchedIsland, Count mark, tokens; restyle every Thick tab on every page to section 2 | none | laptop Antigravity medium |
 | T1 | Phone tab switching: instant and smooth (section 4) | none | laptop Antigravity medium |
@@ -75,7 +75,7 @@ Owner: "a complete master overhaul", "highlight the user, just the big icon with
 
 ## 6. Home (U3)
 
-Owner: Home "still just needs improvement", the "Not started" lane, "things rotate when you hover", "the middle one doesn't look that good", the streak tile "looks terrible", "so much interactivity missing", the resume item lacks "the text underlining or the outline thing", Lanes should snap on phones and covers clip at the edge (and their hover outline), Sema beside the course icon. "Take from Atsumaru."
+Owner: Home "still just needs improvement", the "Not started" lane, "things rotate when you hover", "the middle one doesn't look that good", the streak tile "looks terrible", "so much interactivity missing", the resume item lacks "the text underlining or the outline thing", Lanes should snap on phones and covers clip at the edge (and their hover outline), Sema beside the course icon (superseded 2026-12-08: the owner moved it to the top bar profile button). "Take from Atsumaru."
 
 - No rotation on hover anywhere. Hover: outline (2px `--sx-tab-line` to ink-subtle) and the title underline as on the old site (origin/main's cover hover underline and mark, restored exactly).
 - Lanes: `scroll-snap-type: x mandatory`, each cover `scroll-snap-align: start`, `scroll-padding-inline` equal to the page gutter, and enough inner padding (block and inline) that a hover outline is never clipped.

@@ -527,7 +527,7 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
     expect(day0.getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('renders Sema beside the Lead course cover and CountMark on Lanes', () => {
+  it('renders no Sema on the Lead tile (it lives in the profile button) and CountMark on Lanes', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -546,7 +546,7 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
     )
 
     const lead = screen.getByTestId('home-lead')
-    expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeTruthy()
+    expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeNull()
     expect(screen.getByTestId('home-also-in-progress').querySelector('.sx-count-mark')).toBeTruthy()
     expect(screen.getByTestId('home-try-next').querySelector('.sx-count-mark')).toBeTruthy()
   })

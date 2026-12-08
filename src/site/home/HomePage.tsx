@@ -41,7 +41,7 @@ import {
   readInstalledHomeCourses,
   type HomeCourseItem,
 } from './homeData'
-import { HomeSema, LeadSema } from './HomeSema'
+import { HomeSema } from './HomeSema'
 import { LessonSteps, StreakTile, StreakTileSkeleton } from './HomeDecor'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import './home.css'
@@ -712,7 +712,6 @@ export function HomePage({
                       showProgressLine={showProgressLine}
                       animateFromPercent={animateFromPercent}
                     />
-                    {showSema && !loadError && <LeadSema />}
                   </div>
 
                   <div className="sx-home-lead-body">

@@ -419,14 +419,6 @@
     transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
-.sx-home-lead-sema {
-  position: static;
-  flex-shrink: 0;
-  pointer-events: none;
-  line-height: 0;
-  user-select: none;
-}
-
 @media (hover: hover) {
   .sx-home-lead:not([aria-disabled='true']):hover .sx-lib-cover {
     outline-color: var(--sx-ink-subtle);
