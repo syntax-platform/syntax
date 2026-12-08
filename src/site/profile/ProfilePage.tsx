@@ -163,13 +163,7 @@ export function ProfilePage({
         byCat.set(resolved.id, { name: resolved.name, lessons: done })
       }
     }
-    return Array.from(byCat.entries())
-      .map(([categoryId, data]) => ({
-        categoryId,
-        name: data.name,
-        lessons: data.lessons,
-      }))
-      .sort((a, b) => b.lessons - a.lessons || a.name.localeCompare(b.name))
+    return Array.from(byCat, ([categoryId, { name, lessons }]) => ({ categoryId, name, lessons }))
   }, [courses])
 
   // Bidirectional mapping between Planet categoryId and ProgressDonut sliceId
@@ -181,19 +175,29 @@ export function ProfilePage({
     return map
   }, [courses])
 
-  const donutActiveCategoryId = useMemo(() => {
+  const donutActiveCategoryIds = useMemo(() => {
     if (!activeDonutSliceId) return null
     if (stats.donut.mode === 'subject') {
       const key = normalizeCategoryKey(activeDonutSliceId)
-      return key && key !== 'other' ? key : null
+      if (key === 'other') {
+        const namedCategories = new Set(stats.donut.slices
+          .filter(slice => slice.id !== activeDonutSliceId)
+          .map(slice => normalizeCategoryKey(slice.id)))
+        return new Set(studiedCategories
+          .map(category => category.categoryId)
+          .filter(categoryId => !namedCategories.has(categoryId)))
+      }
+      return new Set([key])
     }
-    return courseCategoryById.get(activeDonutSliceId) ?? null
-  }, [activeDonutSliceId, stats.donut.mode, courseCategoryById])
+    const categoryId = courseCategoryById.get(activeDonutSliceId)
+    return categoryId ? new Set([categoryId]) : null
+  }, [activeDonutSliceId, stats.donut, studiedCategories, courseCategoryById])
 
   const planetSelectedCategory =
     hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory
 
-  const highlightedCategoryId = planetSelectedCategory ?? donutActiveCategoryId
+  const highlightedCategoryIds =
+    donutActiveCategoryIds ?? (planetSelectedCategory ? new Set([planetSelectedCategory]) : null)
 
   const highlightedDonutSliceId = useMemo(() => {
     if (!planetSelectedCategory) return null
@@ -229,7 +233,7 @@ export function ProfilePage({
   }, [])
 
   const isOrbitPaused =
-    Boolean(planetSelectedCategory || donutActiveCategoryId) || !heroInView || !pageVisible
+    highlightedCategoryIds !== null || !heroInView || !pageVisible
 
   const handlePlanetToggle = useCallback((categoryId: string) => {
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
@@ -528,7 +532,8 @@ export function ProfilePage({
       <ProfileOrbitPlanets
         categories={studiedCategories}
         isPhone={isPhone}
-        highlightedCategoryId={highlightedCategoryId}
+        highlightedCategoryIds={highlightedCategoryIds}
+        pinnedCategoryId={pinnedPlanetCategory}
         activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
         paused={isOrbitPaused}
         onPlanetHover={setHoveredPlanetCategory}
@@ -807,8 +812,7 @@ export function ProfilePage({
 
       <hr className="sx-profile-divider" />
 
-      {/* Section B: Uninstall vs Delete Account Data (no nested red box) */}
-      <div className="sx-profile-account-actions" data-testid="profile-danger-zone">
+      <div className="sx-profile-account-actions">
         <div className="sx-profile-action-row">
           <div className="sx-profile-row-copy">
             <p className="sx-profile-row-title">Remove courses or tools</p>
@@ -826,7 +830,7 @@ export function ProfilePage({
           </Button>
         </div>
 
-        <div className="sx-profile-action-row">
+        <div className="sx-profile-action-row sx-profile-danger-row" data-testid="profile-danger-zone">
           <div className="sx-profile-row-copy">
             <p className="sx-profile-row-title is-danger">Delete account data</p>
             <span className="sx-profile-row-meta">

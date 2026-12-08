@@ -1,10 +1,6 @@
 /* ==========================================================================
    Profile Page v2 (U2 / PROFILE-SPEC.md)
-   4 top-level Thick tabs total:
-     1. Hero (NotchedIsland + Avatar + Orbits + Planets + Progress Donut)
-     2. Activity (Summary + Finishes by day + Lessons over time)
-     3. Your courses and tools (Zero nested boxes)
-     4. Account and this device (Storage + Uninstall vs Delete account data)
+   Hero, progress, activity, courses and tools, and account and device.
    ========================================================================== */
 
 .sx-profile-page {
@@ -443,7 +439,6 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 0;
   min-width: 0;
 }
 
@@ -540,8 +535,8 @@
 
 .sx-profile-progress-island .sx-donut-label,
 .sx-profile-progress-island .sx-donut-pct {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
 }
 
 .sx-profile-progress-island .sx-donut-segment {
@@ -776,6 +771,11 @@
   flex-wrap: wrap;
 }
 
+.sx-profile-danger-row {
+  border-top: 1px solid var(--sx-border);
+  padding-top: 16px;
+}
+
 /* Storage meter */
 .sx-profile-meter {
   display: flex;
@@ -832,11 +832,6 @@
     -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
   }
 
-  .sx-profile-hero-identity h1 {
-    font-size: var(--sx-text-title);
-    line-height: var(--sx-leading-snug);
-  }
-
   .sx-profile-progress-island .sx-donut-wrap {
     gap: 14px;
   }
@@ -888,7 +883,7 @@
   .sx-orbit-ring,
   .sx-orbit-track,
   .sx-orbit-planet-upright,
-  .sx-orbit-planet-btn .sx-planet,
+  .sx-orbit-planet-btn,
   .sx-profile-enter-tab {
     animation: none !important;
   }

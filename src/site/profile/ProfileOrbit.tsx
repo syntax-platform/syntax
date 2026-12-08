@@ -1,5 +1,11 @@
-import { useMemo, type CSSProperties } from 'react'
-import { Planet, planetSizeFor, resolveCategory } from '../ui/planet'
+import { useMemo, useSyncExternalStore, type CSSProperties } from 'react'
+import {
+  getCategoriesVersion,
+  Planet,
+  planetSizeFor,
+  resolveCategory,
+  subscribeCategories,
+} from '../ui/planet'
 
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
@@ -19,10 +25,7 @@ interface PlacedPlanet extends StudiedCategoryPlanet {
 }
 
 /**
- * Evenly spread orbital angles across the left and right wings of each ring.
- * Keeps every planet cleanly below the top bar, clear of the centered identity
- * text, and well separated radially and angularly so planets never overlap
- * each other or the avatar.
+ * The original placements leave space above the identity and below the top bar.
  */
 const RING_SLOTS: readonly (readonly number[])[] = [
   [-136, -48, 164],
@@ -36,25 +39,30 @@ function placePlanets(
 ): PlacedPlanet[] {
   if (categories.length === 0) return []
   const sorted = [...categories].sort((a, b) => b.lessons - a.lessons || a.name.localeCompare(b.name))
-  const capped = sorted.slice(0, 9)
-  const maxLessons = Math.max(1, capped[0]?.lessons ?? 1)
+  const maxLessons = sorted[0]!.lessons
   const minPx = isPhone ? 20 : 24
   const maxPx = isPhone ? 30 : 40
 
-  const ringCounters: [number, number, number] = [0, 0, 0]
-  return capped.map((cat, idx) => {
+  return sorted.map((cat, idx) => {
     const ringIndex = (idx % 3) as 0 | 1 | 2
-    const slotIdx = ringCounters[ringIndex]
-    ringCounters[ringIndex] = slotIdx + 1
+    const slotIndex = Math.floor(idx / 3)
     const slots = RING_SLOTS[ringIndex]!
-    const angleDeg = slots[slotIdx % slots.length] ?? -30 - idx * 35
+    const ringCount = Math.ceil((sorted.length - ringIndex) / 3)
+    // A larger ring population gets an even spread along its two side arcs.
+    const side = slotIndex % 2
+    const sideCount = Math.ceil((ringCount - side) / 2)
+    const sideIndex = Math.floor(slotIndex / 2)
+    const sideStep = 72 / sideCount
+    const sideAngle = (sideIndex - (sideCount - 1) / 2) * sideStep
+    const stagger = (ringIndex - 1) * Math.min(12, sideStep / 2)
+    const angleDeg = sorted.length <= 9 ? slots[slotIndex]! : side * 180 + sideAngle + stagger
     const size = planetSizeFor(cat.lessons, maxLessons, minPx, maxPx)
     return {
       ...cat,
       ringIndex,
       angleDeg,
       size,
-      isLargest: idx === 0 && capped.length > 1,
+      isLargest: idx === 0 && sorted.length > 1,
       staggerIndex: idx,
     }
   })
@@ -87,7 +95,8 @@ export function ProfileOrbitRings({ paused }: ProfileOrbitRingsProps) {
 export interface ProfileOrbitPlanetsProps {
   categories: readonly StudiedCategoryPlanet[]
   isPhone: boolean
-  highlightedCategoryId: string | null
+  highlightedCategoryIds: ReadonlySet<string> | null
+  pinnedCategoryId: string | null
   activeTooltipCategoryId: string | null
   paused: boolean
   onPlanetHover: (categoryId: string | null) => void
@@ -104,7 +113,8 @@ export interface ProfileOrbitPlanetsProps {
 export function ProfileOrbitPlanets({
   categories,
   isPhone,
-  highlightedCategoryId,
+  highlightedCategoryIds,
+  pinnedCategoryId,
   activeTooltipCategoryId,
   paused,
   onPlanetHover,
@@ -112,6 +122,7 @@ export function ProfileOrbitPlanets({
   onPlanetToggle,
 }: ProfileOrbitPlanetsProps) {
   const placed = useMemo(() => placePlanets(categories, isPhone), [categories, isPhone])
+  useSyncExternalStore(subscribeCategories, getCategoriesVersion, getCategoriesVersion)
 
   if (placed.length === 0) return null
 
@@ -125,7 +136,7 @@ export function ProfileOrbitPlanets({
       className="sx-orbit-planets-layer"
       data-testid="profile-orbit"
       data-paused={paused ? 'true' : undefined}
-      data-dimming={highlightedCategoryId ? 'true' : undefined}
+      data-dimming={highlightedCategoryIds ? 'true' : undefined}
     >
       {byRing.map((ringPlanets, ringIdx) => (
         <div
@@ -134,8 +145,8 @@ export function ProfileOrbitPlanets({
         >
           {ringPlanets.map(planet => {
             const resolved = resolveCategory(planet.categoryId)
-            const isHighlighted = highlightedCategoryId === planet.categoryId
-            const isDimmed = highlightedCategoryId !== null && !isHighlighted
+            const isHighlighted = highlightedCategoryIds?.has(planet.categoryId) ?? false
+            const isDimmed = highlightedCategoryIds !== null && !isHighlighted
             const showTooltip = activeTooltipCategoryId === planet.categoryId
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
             const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
@@ -156,7 +167,7 @@ export function ProfileOrbitPlanets({
                     type="button"
                     className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}${isDimmed ? ' is-dimmed' : ''}`}
                     aria-label={tooltipText}
-                    aria-pressed={isHighlighted}
+                    aria-pressed={pinnedCategoryId === planet.categoryId}
                     data-testid={`profile-planet-${planet.categoryId}`}
                     data-category-id={planet.categoryId}
                     data-lessons={planet.lessons}
@@ -177,7 +188,7 @@ export function ProfileOrbitPlanets({
                       lessons={planet.lessons}
                       highlighted={isHighlighted}
                       ring={planet.isLargest}
-                      paused={paused}
+                      paused
                     />
                     {showTooltip && (
                       <span
