@@ -662,7 +662,7 @@ export class LitRenderer {
 
       if (r.dragging || this.dragSquint) {
         if (r.stretch >= 1.16 || r.pokeY <= 0.74) this.dragSquint = true
-        else if (r.stretch < 1.11 && r.pokeY > 0.78) this.dragSquint = false
+        else if (r.stretch < 1.12 && r.pokeY > 0.78) this.dragSquint = false
       } else {
         this.dragSquint = false
       }

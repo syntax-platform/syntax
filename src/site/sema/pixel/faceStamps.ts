@@ -755,6 +755,38 @@ function layoutFitsMask(layout: ResolvedStampLayout, mask: Uint8Array, W: number
   )
 }
 
+function deformStampRows(
+  rows: readonly string[],
+  scaleX: number,
+  scaleY: number,
+): readonly string[] {
+  if (rows.length === 0) return rows
+  const extraY = scaleY >= 1.23 ? 2 : scaleY >= 1.12 ? 1 : scaleY <= 0.86 ? -1 : 0
+  const extraX = scaleX >= 1.23 ? 2 : scaleX >= 1.12 ? 1 : scaleX <= 0.86 ? -1 : 0
+  if (extraX === 0 && extraY === 0) return rows
+
+  let out: string[] = [...rows]
+  if (extraY > 0 && out.length >= 3) {
+    const mid = Math.floor(out.length / 2)
+    const add = Math.min(extraY, Math.max(0, 8 - out.length))
+    for (let k = 0; k < add; k++) out.splice(mid, 0, out[mid]!)
+  } else if (extraY < 0 && out.length >= 4) {
+    const mid = Math.floor(out.length / 2)
+    out.splice(mid, 1)
+  }
+
+  const w = out[0]?.length ?? 0
+  if (extraX > 0 && w >= 3) {
+    const mid = Math.floor(w / 2)
+    const add = Math.min(extraX, Math.max(0, 9 - w))
+    out = out.map(r => r.slice(0, mid) + r[mid]!.repeat(add) + r.slice(mid))
+  } else if (extraX < 0 && w >= 5) {
+    const mid = Math.floor(w / 2)
+    out = out.map(r => r.slice(0, mid) + r.slice(mid + 1))
+  }
+  return out
+}
+
 function findClosestFittingPosition(
   stamp: MoodFaceStamp,
   desiredX: number,
@@ -961,15 +993,18 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
             ? ['MMM']
             : ['.MM.', 'M..M'])
           : sq.mouth
+    const defLeft = deformStampRows(sq.leftEye, sx, sy)
+    const defRight = deformStampRows(sq.rightEye, sx, sy)
+    const defMouth = deformStampRows(extremeMouth, sx, sy)
     chosen = findClosestFittingPosition(
       sq,
       desiredX,
       desiredY,
       bodyCx,
       bodyCy,
-      sq.leftEye,
-      sq.rightEye,
-      extremeMouth,
+      defLeft,
+      defRight,
+      defMouth,
       false,
       safeBody,
       W,
@@ -978,7 +1013,7 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
       eyeYDelta,
       mouthYDelta,
     )
-    if (!chosen && (gapDelta !== 0 || eyeYDelta !== 0 || mouthYDelta !== 0)) {
+    if (!chosen && (defLeft !== sq.leftEye || defMouth !== extremeMouth || gapDelta !== 0 || eyeYDelta !== 0 || mouthYDelta !== 0)) {
       chosen = findClosestFittingPosition(
         sq,
         desiredX,
@@ -1004,15 +1039,18 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
     const openNow = talking || (opts.mouthOpen ?? 0) >= 0.16
     const mouthRows = openNow && normal.openMouth ? normal.openMouth : normal.mouth
     const showBrows = leftBlink !== 'closed' || rightBlink !== 'closed'
+    const defLe = deformStampRows(le, sx, sy)
+    const defRe = deformStampRows(re, sx, sy)
+    const defMouth = deformStampRows(mouthRows, sx, sy)
     chosen = findClosestFittingPosition(
       normal,
       desiredX,
       desiredY,
       bodyCx,
       bodyCy,
-      le,
-      re,
-      mouthRows,
+      defLe,
+      defRe,
+      defMouth,
       showBrows,
       safeBody,
       W,
@@ -1021,7 +1059,7 @@ export function placeAndStampFace(opts: StampFaceOptions): FacePlacementResult {
       eyeYDelta,
       mouthYDelta,
     )
-    if (!chosen && (gapDelta !== 0 || eyeYDelta !== 0 || mouthYDelta !== 0)) {
+    if (!chosen && (defLe !== le || defMouth !== mouthRows || gapDelta !== 0 || eyeYDelta !== 0 || mouthYDelta !== 0)) {
       chosen = findClosestFittingPosition(
         normal,
         desiredX,
