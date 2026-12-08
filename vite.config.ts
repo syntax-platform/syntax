@@ -36,6 +36,33 @@ function deferEntryStylesheet(): Plugin {
   }
 }
 
+/**
+ * Starts the Latin Plus Jakarta Sans file downloading with the page itself.
+ * Without this the browser only asks for it once Home is first laid out, so
+ * Home appears in the fallback font, swaps a second later, and every line of
+ * text is laid out twice (a long task in the middle of the first scroll).
+ */
+function preloadPrimaryFont(base: string): Plugin {
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`
+  return {
+    name: 'syntax-preload-primary-font',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle
+        if (!bundle) return html
+        const font = Object.values(bundle).find(
+          item => item.type === 'asset' && /plus-jakarta-sans-latin-wght-normal[^/]*\.woff2$/.test(item.fileName),
+        )
+        if (!font) return html
+        const link = `<link rel="preload" as="font" type="font/woff2" href="${normalizedBase}${font.fileName}" crossorigin>`
+        return html.replace('</title>', `</title>\n    ${link}`)
+      },
+    },
+  }
+}
+
 function generateOfflineServiceWorker(): Plugin {
   return {
     name: 'syntax-offline-service-worker',
@@ -75,7 +102,13 @@ export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   return {
     base,
-    plugins: [react(), rewritePublicCssUrls(base), deferEntryStylesheet(), generateOfflineServiceWorker()],
+    plugins: [
+      react(),
+      rewritePublicCssUrls(base),
+      deferEntryStylesheet(),
+      preloadPrimaryFont(base),
+      generateOfflineServiceWorker(),
+    ],
     server: {
       host: '0.0.0.0',
       port: 5189,

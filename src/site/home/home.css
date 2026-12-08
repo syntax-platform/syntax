@@ -1453,3 +1453,32 @@
     transform: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Offscreen work on first load. The browser skips style, layout and paint
+   for these while they are far outside the viewport (content-visibility) and
+   renders them as they approach it, well before they can be scrolled into
+   view. Nothing on screen changes: they are only skipped while unseen.
+   `auto` in contain-intrinsic-size keeps the real size once rendered.
+   -------------------------------------------------------------------------- */
+.sx-home .sx-home-row-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+.sx-home .sx-stats-island {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+@media (max-width: 639px) {
+  /* Cards past the right edge of a phone lane. The width comes from the
+     card's fixed flex basis and the height from the lane row, so a skipped
+     card holds exactly its place. The clip margin keeps the focus ring and
+     its offset visible (paint containment would otherwise clip it). */
+  .sx-home-card-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 148px auto 0px;
+    overflow-clip-margin: 8px;
+  }
+}

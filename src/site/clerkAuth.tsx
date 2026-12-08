@@ -28,6 +28,7 @@ import {
   setCloudSyncState,
 } from './clerkSync'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from './courses'
+import { lazyClerkUi } from './clerkLazyUi'
 import { logInfo, logWarn } from './log'
 import './clerkAppearance.css'
 
@@ -465,6 +466,12 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
   const clerkEnabled = isClerkConfigured(publishableKeyOverride)
   const redirectUrl = useMemo(() => resolveBaseRedirectUrl(), [])
   const allowedRedirectOrigins = useMemo(() => resolveAllowedRedirectOrigins(), [])
+  // Clerk's UI bundle (sign-in and account modals) loads after the first
+  // screen settles instead of during it. See clerkLazyUi.ts.
+  const ui = useMemo(
+    () => (clerkEnabled ? lazyClerkUi(publishableKey) : undefined),
+    [clerkEnabled, publishableKey],
+  )
 
   useEffect(() => {
     if (!clerkEnabled) {
@@ -489,6 +496,7 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
       allowedRedirectOrigins={allowedRedirectOrigins}
       appearance={clerkAppearance}
       localization={clerkLocalization}
+      ui={ui}
     >
       <ClerkAccountBridge>{children}</ClerkAccountBridge>
     </ClerkProvider>

@@ -285,6 +285,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
             data-place="measured"
             aria-hidden="true"
             data-testid="library-strip-pill"
+            ref={pill.pillRef}
             style={pill.pillStyle}
           />
           {states.map(state => {

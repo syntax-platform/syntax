@@ -136,6 +136,7 @@ function DesktopSettingsNav({
               data-place="measured"
               data-testid="active-tab-pill"
               aria-hidden="true"
+              ref={pill.pillRef}
               style={pill.pillStyle}
             />
           )}
@@ -237,6 +238,7 @@ function DesktopMainNav({
             data-place="measured"
             data-testid="active-tab-pill"
             aria-hidden="true"
+            ref={pill.pillRef}
             style={pill.pillStyle}
           />
         )}
