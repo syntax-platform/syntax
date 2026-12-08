@@ -22,12 +22,20 @@ class Layer {
   /** The art keeps one stable pixel pattern; the whole sprite then glides on device pixels. */
   show(art: Art, ax: number, ay: number, x: number, y: number, v: View) {
     if (!this.ctx) return
-    if (this.canvas.width !== art.w || this.canvas.height !== art.h) { this.canvas.width = art.w; this.canvas.height = art.h }
-    art.put(this.ctx)
-    this.canvas.style.width = art.w * v.px + 'px'
-    this.canvas.style.height = art.h * v.px + 'px'
-    const snap = (n: number, origin: number) => Math.round((n + origin) * v.dpr) / v.dpr - origin
-    this.canvas.style.transform = `translate(${snap(x - ax * v.px, v.left)}px, ${snap(y - ay * v.px, v.top)}px)`
+    const dpr = Math.max(1, v.dpr || 1)
+    const cellDevicePx = Math.max(1, Math.round(v.px * dpr))
+    const backingW = art.w * cellDevicePx
+    const backingH = art.h * cellDevicePx
+    if (this.canvas.width !== backingW || this.canvas.height !== backingH) {
+      this.canvas.width = backingW
+      this.canvas.height = backingH
+    }
+    art.put(this.ctx, cellDevicePx)
+    const cssPx = cellDevicePx / dpr
+    this.canvas.style.width = art.w * cssPx + 'px'
+    this.canvas.style.height = art.h * cssPx + 'px'
+    const snap = (n: number, origin: number) => Math.round((n + origin) * dpr) / dpr - origin
+    this.canvas.style.transform = `translate(${snap(x - ax * cssPx, v.left)}px, ${snap(y - ay * cssPx, v.top)}px)`
   }
 }
 
@@ -151,7 +159,8 @@ export class LitRenderer {
     const art = new Art(W, H)
     tones.forEach((t, i) => { if (t >= 0 && dissolve(i % W, Math.floor(i / W), r.tail.alpha)) art.cells[i] = toneColor(skin, t) })
     this.addOutline(art, tones, W, H, skin, r.tail.alpha, e.dark)
-    const at = this.toScreen(r, M, v, root.x, root.y)
+    const tailGapShift = unit > 11 ? Math.max(0, 2 * unit - 26) : 0
+    const at = this.toScreen(r, M, v, root.x, root.y + tailGapShift)
     this.hook.show(art, ax, ay, at.x, at.y, v)
   }
 
@@ -276,7 +285,7 @@ export class LitRenderer {
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     if (hasFace) {
-      const eyeLow = this.drawEyes(art, f, M, unit, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
+      const eyeLow = this.drawEyes(art, r, f, unit, ax, ay, toArt, onBody, skin, Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x)))
       this.drawMouth(art, basis, { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }, radius, unit, toArt, onBody, skin, eyeLow)
     }
     if (f.checkDraw > .01) this.drawCheck(art, f.checkDraw, unit, toArt, onBody)
@@ -299,29 +308,39 @@ export class LitRenderer {
     }
   }
 
-  private drawEyes(art: Art, f: BotFrame, M: Deform, unit: number, toArt: (x: number, y: number) => Pt,
+  private drawEyes(art: Art, r: RigFrame, f: BotFrame, unit: number, ax: number, ay: number, toArt: (x: number, y: number) => Pt,
     onBody: (x: number, y: number) => boolean, skin: Skin, lid: number): number {
     const happy = this.face.arch.x > .4
+    const headArtDiameter = 200 / unit
+    const protectEdge = headArtDiameter >= 18
+    // Keep eyes crisp and un-sheared during elastic stretch: position follows the stretched body via toArt(),
+    // while eye shape takes only gentle axis-aligned poke and damped stretch scaling.
+    const stretchExcess = Math.max(0, r.stretch - 1)
+    const pullCos = Math.abs(Math.cos(r.angle))
+    const pullSin = Math.abs(Math.sin(r.angle))
+    const eyeScaleX = clamp(r.pokeX * (1 + stretchExcess * (0.28 * pullCos - 0.12 * pullSin)), 0.85, 1.18)
+    const eyeScaleY = clamp(r.pokeY * (1 + stretchExcess * (0.28 * pullSin - 0.12 * pullCos)), 0.85, 1.18)
+    const seat = (n: number, dim: number) => (dim % 2 ? Math.floor(n) + .5 : Math.round(n))
     let maxEyeLow = -Infinity
     for (const eye of f.eyes) {
       if (eye.alpha < .4) continue
-      const { hw, hh } = eyeSize(numbers(eye.d))
+      const { hw: baseHw, hh: baseHh } = eyeSize(numbers(eye.d))
       const [a, b, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
-      // Full eye to art transform. Only the center snaps, so eyes stay symmetric and never shimmer.
       const open = Math.max(.02, 1 - lid)
-      let A = M.a * a + M.c * b, B = M.b * a + M.d * b, C = M.a * c + M.c * g, D = M.b * c + M.d * g
+      let A = eyeScaleX * a, B = eyeScaleY * b, C = eyeScaleX * c, D = eyeScaleY * g
       // A few degrees of lean only makes a ragged edge, so small leans stand upright and real ones keep their angle.
       const lean = Math.atan2(-C, D), fix = -lean * (1 - smooth(.27, .5, Math.abs(lean)))
       const fc = Math.cos(fix), fs = Math.sin(fix)
       ;[A, B, C, D] = [A * fc - B * fs, A * fs + B * fc, C * fc - D * fs, C * fs + D * fc]
       const det = A * D - B * C || 1e-6
       const raw = toArt(ex, ey)
-      const x0 = Math.round(raw.x * 2) / 2, y0 = Math.round(raw.y * 2) / 2
-      const half = Math.hypot(hw * B, hh * D) / unit * open
-      const halfWide = Math.hypot(hw * A, hh * C) / unit
-      if (half < 1.45) {
+      const rawHalf = Math.hypot(baseHw * B, baseHh * D) / unit * open
+      const rawHalfWide = Math.hypot(baseHw * A, baseHh * C) / unit
+      const closing = lid > .55 || open < .45
+      if (closing && rawHalf < 1.45 || (!closing && rawHalf < .85 && baseHh < 12)) {
         // Closed: one drawn lash, bowed up when happy and down when resting.
-        const w = Math.max(2.4, halfWide * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(B / (A || 1e-6), -.6, .6)
+        const x0 = Math.round(raw.x), y0 = Math.round(raw.y)
+        const w = Math.max(2.4, rawHalfWide * 1.15), bow = happy ? -2.6 : 1.6, slope = clamp(B / (A || 1e-6), -.6, .6)
         const line = Array.from({ length: 17 }, (_, i) => { const t = i / 8 - 1; return { x: x0 + t * w, y: y0 + t * w * slope + bow * (.5 - t * t) } })
         for (const [x, y] of pixelLine(line)) for (const row of happy ? [0, 1] : [0]) if (onBody(x, y + row)) {
           art.set(x, y + row, skin.eye)
@@ -329,23 +348,63 @@ export class LitRenderer {
         }
         continue
       }
-      const cells: [number, number][] = [], taken = new Set<number>()
+      // Keep open squinting/angry/small eyes solid on the pixel grid instead of collapsing into 1px speckles.
+      const minHalfPx = closing ? 0 : 1.15
+      const hhScale = rawHalf > 0 && rawHalf < minHalfPx ? minHalfPx / rawHalf : 1
+      const hwScale = rawHalfWide > 0 && rawHalfWide < .95 ? .95 / rawHalfWide : 1
+      const hw = baseHw * hwScale
+      const hh = baseHh * hhScale
+      const half = rawHalf * hhScale
+      const halfWide = rawHalfWide * hwScale
+      const targetW = Math.max(2, Math.round(halfWide * 2))
+      const targetH = Math.max(2, Math.round(half * 2))
+      let x0 = seat(raw.x, targetW), y0 = seat(raw.y, targetH)
       const key = (x: number, y: number) => y * art.w + x
       const spanX = Math.ceil(hw * Math.abs(A) / unit + hh * Math.abs(C) / unit) + 1
       const spanY = Math.ceil((hw * Math.abs(B) + hh * Math.abs(D)) / unit) + 1
       const rr = Math.min(hw, hh)
-      for (let y = Math.floor(y0) - spanY; y <= y0 + spanY; y++) for (let x = Math.floor(x0) - spanX; x <= x0 + spanX; x++) {
-        const dx = (x + .5 - x0) * unit, dy = (y + .5 - y0) * unit / open
-        const lx = (D * dx - C * dy) / det, ly = (-B * dx + A * dy) / det
-        const qx = Math.max(0, Math.abs(lx) - (hw - rr)), qy = Math.max(0, Math.abs(ly) - (hh - rr))
-        if (qx * qx + qy * qy <= rr * rr && onBody(x, y)) { cells.push([x, y]); taken.add(key(x, y)) }
+      const rasterize = (cx0: number, cy0: number) => {
+        const out: [number, number][] = []
+        const set = new Set<number>()
+        let touchesEdge = false
+        for (let y = Math.floor(cy0) - spanY; y <= cy0 + spanY; y++) for (let x = Math.floor(cx0) - spanX; x <= cx0 + spanX; x++) {
+          const dx = (x + .5 - cx0) * unit, dy = (y + .5 - cy0) * unit / open
+          const lx = (D * dx - C * dy) / det, ly = (-B * dx + A * dy) / det
+          const qx = Math.max(0, Math.abs(lx) - (hw - rr)), qy = Math.max(0, Math.abs(ly) - (hh - rr))
+          if (qx * qx + qy * qy <= rr * rr && onBody(x, y)) {
+            out.push([x, y])
+            set.add(key(x, y))
+            if (protectEdge && (!onBody(x - 1, y) || !onBody(x + 1, y) || !onBody(x, y - 1) || !onBody(x, y + 1))) {
+              touchesEdge = true
+            }
+          }
+        }
+        return { out, set, touchesEdge }
+      }
+      let { out: cells, set: taken, touchesEdge } = rasterize(x0, y0)
+      if (protectEdge && touchesEdge && cells.length > 0) {
+        const stepX = x0 > ax + 1 ? -1 : x0 < ax - 1 ? 1 : 0
+        const stepY = y0 > ay + 1 ? -1 : y0 < ay - 1 ? 1 : 0
+        for (let tries = 0; tries < 2 && touchesEdge && (stepX || stepY); tries++) {
+          const cand = rasterize(x0 + stepX, y0 + stepY)
+          if (cand.out.length >= cells.length) {
+            x0 += stepX
+            y0 += stepY
+            cells = cand.out
+            taken = cand.set
+            touchesEdge = cand.touchesEdge
+          } else {
+            break
+          }
+        }
       }
       if (!cells.length) continue
       let top = Math.min(...cells.map(p => p[1])), low = Math.max(...cells.map(p => p[1]))
       let left = Math.min(...cells.map(p => p[0])), right = Math.max(...cells.map(p => p[0]))
       let tall = low - top + 1, wide = right - left + 1
       // Trim the four bounding corners if rasterization produced a harsh solid rectangle on a pill eye.
-      if (wide >= 3 && tall >= 4 && cells.length === wide * tall) {
+      // Skip 3x4 so compact eyes stay pill-shaped instead of collapsing into a '+' cross.
+      if (((wide >= 4 && tall >= 4) || (wide === 3 && tall >= 5)) && cells.length === wide * tall) {
         const corners = new Set([key(left, top), key(right, top), key(left, low), key(right, low)])
         for (let i = cells.length - 1; i >= 0; i--) {
           const k = key(cells[i]![0], cells[i]![1])
@@ -374,6 +433,7 @@ export class LitRenderer {
       const glintY = tall >= 4 ? top + 1 : top
       const row = cells.filter(p => p[1] === glintY).map(p => p[0])
       let gx = (row.length ? Math.min(...row) : left) + (wide >= 4 && row.length >= 4 ? 1 : 0)
+      if (wide === 3 && tall <= 4 && inside(left + 1, glintY)) gx = left + 1
       if (!inside(gx, glintY) && row.length) gx = Math.min(...row)
       for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
         if (inside(gx + i, glintY + j)) art.set(gx + i, glintY + j, skin.glint)
@@ -419,7 +479,10 @@ export class LitRenderer {
       mid.push(wrap(w * t, line))
     }
     if (mid[N / 2]!.z < .12) return
-    const minMouthY = Number.isFinite(eyeLow) ? eyeLow + 2 : -Infinity
+    const headArtDiameter = 200 / unit
+    const eyeGap = headArtDiameter >= 22 ? 2 : 1
+    const minMouthY = Number.isFinite(eyeLow) ? eyeLow + eyeGap : -Infinity
+    const safeMouthCell = (x: number, y: number) => onBody(x, y) && (headArtDiameter < 14 || onBody(x, y + 1))
     const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
     if (gap < 2.2) {
       const pts = mid.filter(p => p.z > .08)
@@ -439,13 +502,13 @@ export class LitRenderer {
         for (let i = 0; i < baseW; i++) {
           const x = xStart + i
           const y = i === 0 || i === baseW - 1 ? rowEnd : rowMid
-          if (onBody(x, y)) art.set(x, y, skin.mouth)
+          if (safeMouthCell(x, y)) art.set(x, y, skin.mouth)
         }
         return
       }
       const lineCells = pixelLine(pts)
       const shiftY = lineCells.length ? Math.max(0, minMouthY - Math.min(...lineCells.map(p => p[1]))) : 0
-      for (const [x, y] of lineCells) if (onBody(x, y + shiftY)) art.set(x, y + shiftY, skin.mouth)
+      for (const [x, y] of lineCells) if (safeMouthCell(x, y + shiftY)) art.set(x, y + shiftY, skin.mouth)
       return
     }
     const ring = [...upper, ...lower.reverse()]
@@ -460,7 +523,7 @@ export class LitRenderer {
     const xs = ring.map(p => p.x), ys = ring.map(p => p.y)
     const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs)), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys))
     const cells = new Map<number, [number, number]>()
-    const add = (x: number, y: number) => { if (y >= minMouthY && onBody(x, y)) cells.set(y * art.w + x, [x, y]) }
+    const add = (x: number, y: number) => { if (y >= minMouthY && safeMouthCell(x, y)) cells.set(y * art.w + x, [x, y]) }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (hit(x + .5, y + .5)) add(x, y)
     const has = (x: number, y: number) => cells.has(y * art.w + x)
     const tx = (x0 + x1) / 2, deepest = Math.max(...ys)
@@ -507,8 +570,9 @@ export class LitRenderer {
     const lowY = hasTail ? Math.max(hb.bottomY, tailBottomY) : hb.bottomY
     const restGroundY = hasTail ? 300 : 120
     const ryEstimate = clamp(12.8 * vis / unit, 1.38, 1.58)
-    // Account for the 1-art-px outline below lowY plus 1.5 art px above shadow center.
-    const contactGap = Math.max(18, (Math.floor(ryEstimate) + 2.0) * unit)
+    // Account for the 1-art-px outline below lowY plus 1.5 art px above shadow center,
+    // capped so small Semas never push the shadow outside the stage.
+    const contactGap = clamp((Math.floor(ryEstimate) + 1.5) * unit, 14, 28)
     const baseShadowY = lowY + contactGap
     let shadowY = baseShadowY
     let lift = 0
