@@ -397,11 +397,22 @@ export function ProfilePage({
     return measureLocalStorageBytes()
   }, [progressRev])
 
-  const displayName = account?.displayName ?? 'Guest learner'
+  // Signed out, the hero leads with the person's progress, in the map's one
+  // way to say it ("4 of 16 lessons"); Sign in is a quiet control beside it
+  // (rule 3: never a sign-in prompt first; map 7: never "Guest learner").
+  // With no course yet there is no progress to show, so the title is the
+  // place's own name.
+  const progressTitle =
+    stats.totalLessons > 0
+      ? `${stats.lessonsFinished} of ${stats.totalLessons} ${
+          stats.totalLessons === 1 ? 'lesson' : 'lessons'
+        }`
+      : 'Profile'
+  const displayName = account?.displayName ?? progressTitle
 
   const syncSubtitle = useMemo(() => {
     if (!account) {
-      return 'Saved on this device. Sign in to sync across devices.'
+      return 'Saved on this device. Sign in to keep it on every device.'
     }
     if (cloudSync.status === 'syncing') {
       return account.email ? `${account.email} · Syncing to your account...` : 'Syncing to your account...'
@@ -536,6 +547,8 @@ export function ProfilePage({
     padding: tabPad,
     clear: 16,
     enabled: isDesktopTwoCol,
+    // J2 row 14: one left edge for the header and every block, clear of the cutout.
+    uniform: true,
   })
 
   const heroStageStyle = {
@@ -653,7 +666,8 @@ export function ProfilePage({
           </>
         ) : (
           <Button
-            variant="primary"
+            variant="quiet"
+            size="compact"
             data-testid="profile-sign-in"
             onClick={() => {
               if (!auth.isClerkActive) {
@@ -1044,7 +1058,7 @@ export function ProfilePage({
           <div className="sx-profile-row-copy">
             <p className="sx-profile-row-title">Remove courses or tools</p>
             <span className="sx-profile-row-meta">
-              Uninstall a course or extension without losing your progress.
+              Remove a course or tool without losing your progress.
             </span>
           </div>
           <Button
