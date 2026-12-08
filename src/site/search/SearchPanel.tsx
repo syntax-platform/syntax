@@ -35,6 +35,8 @@ export interface SearchPanelProps {
   panelId: string
   query: string
   recent: readonly SearchRecentEntry[]
+  /** Heading over the rows shown before typing: "Recent", or "Your courses" for a first search. */
+  recentLabel?: string
   groups: readonly SearchResultGroup[]
   totalMatches: number
   expandedGroupId: SearchGroupId | null
@@ -190,6 +192,7 @@ export function SearchPanel({
   panelId,
   query,
   recent,
+  recentLabel = 'Recent',
   groups,
   totalMatches,
   expandedGroupId,
@@ -384,8 +387,8 @@ export function SearchPanel({
         {/* Before typing: Recent history or first-time quiet prompt */}
         {!trimmed && (
           recent.length > 0 ? (
-            <div className="sx-search-group" role="group" aria-label="Recent" data-testid="search-group-recent">
-              <div className="sx-search-group-heading">Recent</div>
+            <div className="sx-search-group" role="group" aria-label={recentLabel} data-testid="search-group-recent">
+              <div className="sx-search-group-heading">{recentLabel}</div>
               {recent.map(entry => {
                 const idx = runningIndex
                 runningIndex += 1
@@ -419,6 +422,9 @@ export function SearchPanel({
                   </button>
                 )
               })}
+              <p className="sx-search-hint" data-testid="search-empty-hint">
+                Type to find a course, a lesson or a setting such as dark mode.
+              </p>
             </div>
           ) : (
             <p className="sx-search-prompt" data-testid="search-empty-prompt">

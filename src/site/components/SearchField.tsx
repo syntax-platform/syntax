@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react'
 import { logInfo } from '../log'
 import {
   buildSearchGroups,
+  suggestCourses,
   type SearchGroupId,
   type SearchRecentEntry,
   type SearchSettingAction,
@@ -159,17 +160,25 @@ export function SearchField({
 
   const isLoadingCatalog = !index.isOffline && index.catalogStatus === 'loading'
 
+  // Before typing, the panel offers the last things opened from search. A person who has not
+  // searched yet sees their own courses instead of an empty prompt, most recently opened first.
+  const hasRecent = index.recent.length > 0
+  const suggestions = useMemo(
+    () => (hasRecent ? index.recent.slice(0, 5) : suggestCourses(index.installedCourses)),
+    [hasRecent, index.recent, index.installedCourses],
+  )
+
   const navigableItems = useMemo(
     () =>
       buildNavigableItems(
         value,
-        index.recent,
+        suggestions,
         groups,
         expandedGroupId,
         totalMatches,
         isLoadingCatalog,
       ),
-    [value, index.recent, groups, expandedGroupId, totalMatches, isLoadingCatalog],
+    [value, suggestions, groups, expandedGroupId, totalMatches, isLoadingCatalog],
   )
 
   // Reset expanded group and highlight first row whenever query changes
@@ -452,7 +461,8 @@ export function SearchField({
           <SearchPanel
             panelId={panelId}
             query={value}
-            recent={index.recent}
+            recent={suggestions}
+            recentLabel={hasRecent ? 'Recent' : 'Your courses'}
             groups={groups}
             totalMatches={totalMatches}
             expandedGroupId={expandedGroupId}
