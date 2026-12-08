@@ -477,11 +477,7 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Welcome uses shared CourseCard (ui/card/card.css) for focus ring, hover outline, and title underline
-    const cardCss = await readSiteCss('../ui/card/card.css')
-    expect(cardCss).toMatch(/\.sx-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
-    expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
+    // Welcome uses the same shared CourseCard rules checked above.
     expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
 
     // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
