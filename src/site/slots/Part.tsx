@@ -354,8 +354,13 @@ export function ModStatusBar({ hideSafeModeNotice = false }: ModStatusBarProps) 
           role="alert"
           data-testid={`mod-fault-${fault.modId}`}
         >
-          <span>{fault.message}</span>
-          {fault.kind === 'invalid-contribution' ? (
+          <span>
+            {fault.message}
+            {fault.nextStep ? ` ${fault.nextStep}` : ''}
+          </span>
+          {fault.kind === 'invalid-contribution' ||
+          fault.kind === 'dependency-error' ||
+          fault.kind === 'load-error' ? (
             <button
               type="button"
               className="sx-mod-notice-btn sx-pressable"
