@@ -117,6 +117,20 @@ export function OnboardingFlow({
   const [ackNonce, setAckNonce] = useState(0)
   const [ackOutcome, setAckOutcome] = useState<'neutral' | 'correct' | 'retry'>('neutral')
 
+  // On every step change after the first render, start the new step at the
+  // top of the page and move focus to its heading, so a long step (subject and
+  // goal) never leaves the next one scrolled down and focus is never lost when
+  // the pressed button unmounts.
+  const pageRef = useRef<HTMLDivElement>(null)
+  const shownStepRef = useRef(step)
+  useEffect(() => {
+    if (shownStepRef.current === step) return
+    shownStepRef.current = step
+    window.scrollTo({ top: 0 })
+    const heading = pageRef.current?.querySelector<HTMLElement>('.sx-onb-title')
+    heading?.focus({ preventScroll: true })
+  }, [step])
+
   const loggedResumeRef = useRef(false)
   const loggedStorageRef = useRef(false)
   const loggedNoCourseKeyRef = useRef<string | null>(null)
@@ -409,6 +423,7 @@ export function OnboardingFlow({
 
   return (
     <div
+      ref={pageRef}
       className="sx-onb-page"
       aria-label="Welcome to Syntax"
       data-testid="page-welcome"
@@ -559,7 +574,7 @@ export function OnboardingFlow({
             {step === 1 && (
               <div className="sx-onb-step-body">
                 <p className="sx-onb-kicker">Meet Sema</p>
-                <h1 className="sx-onb-title">Learn by working things out.</h1>
+                <h1 className="sx-onb-title" tabIndex={-1}>Learn by working things out.</h1>
                 <p className="sx-onb-copy">
                   I am Sema, your companion on Syntax. Every lesson is something you try yourself,
                   at your own pace. Free, and no account needed.
@@ -580,7 +595,7 @@ export function OnboardingFlow({
             {step === 2 && (
               <div className="sx-onb-step-body">
                 <p className="sx-onb-kicker">Pick a starting point</p>
-                <h1 className="sx-onb-title">What would you like to explore first?</h1>
+                <h1 className="sx-onb-title" tabIndex={-1}>What would you like to explore first?</h1>
                 <p className="sx-onb-copy">
                   Choose a subject and an optional goal. You can change both anytime.
                 </p>
@@ -662,7 +677,7 @@ export function OnboardingFlow({
                 <p className="sx-onb-kicker">
                   Try one thing{selectedCategory ? ` · ${selectedCategory.name}` : ''}
                 </p>
-                <h1 className="sx-onb-title">{prompt.question}</h1>
+                <h1 className="sx-onb-title" tabIndex={-1}>{prompt.question}</h1>
 
                 <div
                   className="sx-onb-prompt-choices"
@@ -735,7 +750,7 @@ export function OnboardingFlow({
             {step === 4 && (
               <div className="sx-onb-step-body">
                 <p className="sx-onb-kicker">Your route</p>
-                <h1 className="sx-onb-title">
+                <h1 className="sx-onb-title" tabIndex={-1}>
                   {matchingCourse
                     ? `Ready for ${selectedCategory?.name ?? 'your first course'}.`
                     : 'Your workspace is ready.'}

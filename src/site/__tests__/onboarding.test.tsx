@@ -73,6 +73,8 @@ describe('First-run onboarding with Sema (SM3b)', () => {
 
     // Step 2: Pick a starting point (all builtin planet categories appear)
     expect(screen.getByTestId('onboarding-step-2')).toBeTruthy()
+    // Focus moves to the new step's heading so it is never lost
+    expect(document.activeElement?.textContent).toBe('What would you like to explore first?')
     for (const cat of BUILTIN_CATEGORIES) {
       expect(screen.getByTestId(`onboarding-subject-${cat.id}`)).toBeTruthy()
     }

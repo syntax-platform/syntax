@@ -323,6 +323,11 @@
   color: var(--sx-ink-muted);
 }
 
+/* Focus lands here on each step change; the heading is not a control. */
+.sx-onb-title:focus {
+  outline: none;
+}
+
 .sx-onb-title {
   margin: 0;
   font-size: var(--sx-text-display);
