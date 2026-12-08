@@ -20,8 +20,9 @@ export interface HoleIndentOptions {
   clear: number
   enabled: boolean
   /**
-   * Give every block the same indent (the largest any block needs), so the
-   * content keeps one edge instead of stepping down the curve (rule 4).
+   * Give every block beside the hole the same indent (the largest any block
+   * needs), so the content keeps one edge instead of stepping down the curve
+   * (rule 4). Blocks wholly below the hole still take the full width.
    */
   uniform?: boolean
 }
@@ -78,7 +79,9 @@ export function useHoleIndent({
         const shared = Math.max(0, ...indents)
         for (let i = 0; i < list.length; i += 1) {
           const el = list[i]!
-          const indent = uniform ? shared : indents[i]!
+          // Uniform: every block beside the hole shares one edge; a block
+          // wholly below the hole keeps the tab's full width.
+          const indent = uniform && indents[i]! > 0 ? shared : indents[i]!
           const next = indent > 0 ? `${indent}px` : ''
           if (el.style[prop] !== next) {
             el.style[prop] = next

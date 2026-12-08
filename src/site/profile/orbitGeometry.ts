@@ -206,11 +206,35 @@ export interface ProfileRingsInput {
   clearance: number
   /** Half the gap between the tab above and the tabs below (the hole's centre sits in it). */
   seamHalf: number
+  /** Window height in px (0 when unknown). Split desk only: a short window gets a smaller orbit. */
+  viewportHeight?: number
+}
+
+/** Smallest outer ring on a split desk (short windows). The inner rings move out around the avatar. */
+export const SPLIT_RINGS_MIN = 340
+export const SPLIT_RINGS_MAX = 470
+/**
+ * Room a split desk keeps outside the orbit, top to bottom: the bar and the
+ * page's top space (about 104px), the strip of the top tab above the hole
+ * (32px), the two half seams, the gap between the outer ring and the hole on
+ * both sides, and at least 64px of the tabs below still in view.
+ */
+export const SPLIT_HEIGHT_RESERVE = 266
+
+/**
+ * Outer ring diameter for the split desk: 470px when the window is tall
+ * enough, smaller on a short window so the hero and the hole fit with the top
+ * of the tabs below still in view (1440x640, 1280x600, 1024x600), and smaller
+ * near 1024px wide so the split tabs keep room beside the hole.
+ */
+export function splitRingsSize(heroWidth: number, viewportHeight = 0): number {
+  const byWidth = heroWidth > 0 ? Math.max(420, Math.round(heroWidth * 0.4)) : SPLIT_RINGS_MAX
+  const byHeight = viewportHeight > 0 ? viewportHeight - SPLIT_HEIGHT_RESERVE : SPLIT_RINGS_MAX
+  return Math.max(SPLIT_RINGS_MIN, Math.min(SPLIT_RINGS_MAX, byWidth, byHeight))
 }
 
 /**
- * Outer ring diameter. Split desk: 420px on a wide desk, a little smaller
- * near 1024px so the tabs keep room beside the hole. Stacked: as large as
+ * Outer ring diameter. Split desk: see splitRingsSize. Stacked: as large as
  * the centred hole allows within the tab width, so the rings and planets
  * stay inside the hole and the page gutter.
  */
@@ -222,12 +246,13 @@ export function profileRingsSize({
   planetMax,
   clearance,
   seamHalf,
+  viewportHeight = 0,
 }: ProfileRingsInput): number {
   // The inner ring (radius RING_RATIO[0] of the outer) must stay clear of the avatar
   // even on its far side, where perspective pulls it in.
   const min = Math.ceil((avatarSize + 24) / RING_RATIO[0] / 0.85)
   if (twoCol) {
-    return heroWidth > 0 ? Math.max(420, Math.min(470, Math.round(heroWidth * 0.4))) : 470
+    return splitRingsSize(heroWidth, viewportHeight)
   }
   const max = isPhone ? 320 : 440
   if (heroWidth <= 0) return max

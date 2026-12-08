@@ -22,6 +22,7 @@ import {
   type LessonFinishRecord,
 } from '../../courses/activityStore'
 import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
 import type { ActivityCourseInput } from './ActivityTimeline'
 import {
   buildActivityIndex,
@@ -37,11 +38,9 @@ import {
   getLocale,
   type ActivityCalendarDay,
   type ActivityCalendarModel,
-  type ActivityChartBucket,
   type ActivityChartModel,
   type ActivityCourseBreakdown,
   type ActivityIndex,
-  type ActivitySessionsBucket,
   type ActivitySessionsModel,
   type ActivitySummaryModel,
   type CalendarYearChoice,
@@ -65,8 +64,16 @@ interface SharedActivityContextValue {
   setSelectedCourseId: (next: string | null) => void
   setPeriod: (next: ChartPeriod) => void
   yearChoices: CapsuleChoice<string>[]
-  courseChoices: CapsuleChoice<string>[]
+  courseOptions: FilterMenuOption<string>[]
   periodChoices: CapsuleChoice<ChartPeriod>[]
+}
+
+const ALL_COURSES = 'all'
+
+const PERIOD_SUBLINE: Record<ChartPeriod, string> = {
+  week: 'Last 7 days',
+  month: 'Last 30 days',
+  year: 'Last 12 months',
 }
 
 const SharedActivityContext = createContext<SharedActivityContextValue | null>(null)
@@ -183,14 +190,12 @@ export function ActivityProvider({
     [index.availableYears],
   )
 
-  const courseChoices = useMemo<CapsuleChoice<string>[]>(
+  // The course filter lists "All courses", then each course with a finish,
+  // like the Library's subject list (one menu, never a row of every name).
+  const courseOptions = useMemo<FilterMenuOption<string>[]>(
     () => [
-      { value: 'all', label: 'Every course' },
-      ...index.courses.map(course => ({
-        value: course.id,
-        label: course.name,
-        ariaLabel: course.name,
-      })),
+      { value: ALL_COURSES, label: 'All courses' },
+      ...index.courses.map(course => ({ value: course.id, label: course.name })),
     ],
     [index.courses],
   )
@@ -220,7 +225,7 @@ export function ActivityProvider({
       setSelectedCourseId: setSelectedCourseRaw,
       setPeriod,
       yearChoices,
-      courseChoices,
+      courseOptions,
       periodChoices,
     }),
     [
@@ -235,7 +240,7 @@ export function ActivityProvider({
       selectedCourseId,
       period,
       yearChoices,
-      courseChoices,
+      courseOptions,
       periodChoices,
     ],
   )
@@ -470,9 +475,12 @@ export function ActivityDailyPart() {
     setSelectedYear,
     setSelectedCourseId,
     yearChoices,
-    courseChoices,
+    courseOptions,
   } = useSharedActivity()
 
+  const selectedCourseName = selectedCourseId
+    ? (index.courseById.get(selectedCourseId)?.name ?? null)
+    : null
   const rootRef = useRef<HTMLDivElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const gridRef = useRef<HTMLDivElement | null>(null)
@@ -484,11 +492,32 @@ export function ActivityDailyPart() {
     setFocusedDayIndex(calendar.defaultFocusIndex)
   }, [calendar.defaultFocusIndex])
 
+  // Fade an edge only where more weeks lie beyond it, so a cut-off month
+  // reads as "more this way", never as a hard cut.
+  const updateFades = useCallback(() => {
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const room = scroller.scrollWidth - scroller.clientWidth
+    const left = room > 0 ? Math.min(28, scroller.scrollLeft) : 0
+    const right = room > 0 ? Math.min(28, room - scroller.scrollLeft) : 0
+    scroller.style.setProperty('--fade-old', `${Math.max(0, left)}px`)
+    scroller.style.setProperty('--fade-new', `${Math.max(0, right)}px`)
+  }, [])
+
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
     scroller.scrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
-  }, [calendar.yearChoice, calendar.weeks])
+    updateFades()
+  }, [calendar.yearChoice, calendar.weeks, updateFades])
+
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!scroller || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => updateFades())
+    ro.observe(scroller)
+    return () => ro.disconnect()
+  }, [updateFades])
 
   const weekdayLabels = useMemo(
     () =>
@@ -617,25 +646,39 @@ export function ActivityDailyPart() {
               ariaLabel="Calendar date range"
               testId="activity-year-capsule"
             />
+            {courseOptions.length > 1 && (
+              <FilterMenu
+                className="sx-activity-course-menu"
+                triggerLabel={selectedCourseName ?? 'All courses'}
+                filtered={selectedCourseId !== null}
+                ariaLabel="Course"
+                align="end"
+                groups={[
+                  {
+                    label: 'Course',
+                    options: courseOptions,
+                    value: selectedCourseId ?? ALL_COURSES,
+                    onSelect: (next: string) => {
+                      hide()
+                      setSelectedCourseId(next === ALL_COURSES ? null : next)
+                    },
+                    itemTestIdPrefix: 'activity-course-option',
+                  },
+                ]}
+                testId="activity-course-menu"
+                triggerTestId="activity-course-trigger"
+                panelTestId="activity-course-dropdown"
+              />
+            )}
           </div>
           <p className="sx-activity-headline sx-activity-number" data-testid="activity-day-headline">
             <span>{formatCountUnit(calendar.activeDayCount, 'day', locale)}</span>
             <span className="sx-sr-only"> with a lesson finish</span>
+            {selectedCourseName && (
+              <span className="sx-activity-headline-note">in {selectedCourseName}</span>
+            )}
           </p>
         </div>
-
-        <CapsuleControl
-          size="small"
-          choices={courseChoices}
-          value={selectedCourseId ?? 'all'}
-          onChange={next => {
-            hide()
-            setSelectedCourseId(next === 'all' ? null : next)
-          }}
-          ariaLabel="Calendar courses"
-          className="sx-activity-course-filter"
-          testId="activity-course-capsule"
-        />
 
         <div
           className="sx-activity-calendar-layout"
@@ -654,6 +697,7 @@ export function ActivityDailyPart() {
             data-testid="activity-scroll-window"
             onScroll={() => {
               if (popup && !popup.keyboard) hide()
+              updateFades()
             }}
           >
             <div className="sx-activity-calendar-content">
@@ -718,37 +762,233 @@ export function ActivityDailyPart() {
   )
 }
 
+interface BarBucket {
+  key: string
+  index: number
+  tick: string
+  fullLabel: string
+  total: number
+  segments: readonly ActivityCourseBreakdown[]
+}
+
+/** Counts up (or down) to `target` over 240 ms when it changes; instant under reduced motion. */
+function useCountUp(target: number): number {
+  const [shown, setShown] = useState(target)
+  const shownRef = useRef(target)
+  useEffect(() => {
+    const origin = shownRef.current
+    if (origin === target) return
+    const reduce =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce || typeof requestAnimationFrame !== 'function') {
+      shownRef.current = target
+      setShown(target)
+      return
+    }
+    const start = performance.now()
+    let raf = 0
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 240)
+      const eased = 1 - (1 - t) ** 3
+      const next = Math.round(origin + (target - origin) * eased)
+      shownRef.current = next
+      setShown(next)
+      if (t < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target])
+  return shown
+}
+
 /**
- * Part 3: "Lessons over time" Thick tab with Week / Month / Year stacked bar chart.
+ * One calm bar chart, shared by "Lessons over time" and "Sessions a day":
+ * one colour per chart, a course's own colour only on the bar under the
+ * pointer and on the course chosen in Learning activity, gaps between bars,
+ * values over the bars only while they have room, and the axis labels thinned
+ * when crowded. Bars grow in on mount and when the range changes (N45).
  */
-export function ActivityLessonsOverTimePart() {
-  const { locale, index, chart, period, setPeriod, periodChoices } = useSharedActivity()
+function ActivityBars({
+  buckets,
+  maxTotal,
+  ariaLabel,
+  testId,
+  popupTitle,
+}: {
+  buckets: readonly BarBucket[]
+  maxTotal: number
+  ariaLabel: string
+  testId: string
+  popupTitle: (bucket: BarBucket) => string
+}) {
+  const { locale, selectedCourseId } = useSharedActivity()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const columnsRef = useRef<HTMLDivElement | null>(null)
-  const barButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
-  const [focusedBarIndex, setFocusedBarIndex] = useState(0)
+  const [focusedBarIndex, setFocusedBarIndex] = useState(Math.max(0, buckets.length - 1))
   const { popupRef, popup, setPopup, coords, hide } = useAnchoredPopup(rootRef)
 
-  const openBarPopup = useCallback(
-    (bucket: ActivityChartBucket, element: HTMLElement, keyboard: boolean) => {
+  useEffect(() => {
+    setFocusedBarIndex(Math.max(0, buckets.length - 1))
+  }, [buckets.length])
+
+  const openPopup = useCallback(
+    (bucket: BarBucket, element: HTMLElement, keyboard: boolean) => {
       if (bucket.total <= 0 && !keyboard) {
         hide()
         return
       }
       setPopup({
         key: bucket.key,
-        title: bucket.fullLabel,
+        title: popupTitle(bucket),
         total: bucket.total,
         breakdown: bucket.segments,
         keyboard,
         element,
       })
     },
-    [hide, setPopup],
+    [hide, setPopup, popupTitle],
   )
 
+  const bucketFromEvent = (event: PointerEvent<HTMLDivElement>) => {
+    const target =
+      event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-bucket') : null
+    if (!target) return null
+    const bucket = buckets[Number(target.dataset.bucket)]
+    return bucket ? { bucket, target } : null
+  }
+
+  // Thin the axis: at most about seven labels, always keeping the newest.
+  const tickEvery = buckets.length > 14 ? 1 : buckets.length > 8 ? 2 : 1
+  const safeMax = Math.max(1, maxTotal)
+
   return (
-    <div ref={rootRef} className="sx-activity sx-activity-part">
+    <div ref={rootRef} className="sx-activity-bars-wrap">
+      <div
+        ref={columnsRef}
+        className="sx-activity-columns"
+        role="group"
+        aria-label={ariaLabel}
+        data-count={buckets.length}
+        data-dense={buckets.length > 14 ? 'true' : undefined}
+        data-tick-every={tickEvery}
+        data-dimming={popup ? 'true' : undefined}
+        data-selected-course={selectedCourseId ?? undefined}
+        data-testid={testId}
+        onPointerOver={event => {
+          if (event.pointerType && event.pointerType !== 'mouse') return
+          const hit = bucketFromEvent(event)
+          if (hit) openPopup(hit.bucket, hit.target, false)
+          else hide()
+        }}
+        onPointerDown={event => {
+          const hit = bucketFromEvent(event)
+          if (hit) openPopup(hit.bucket, hit.target, false)
+          else hide()
+        }}
+        onPointerLeave={event => {
+          if ((!event.pointerType || event.pointerType === 'mouse') && !popup?.keyboard) hide()
+        }}
+        onBlur={event => {
+          if (!columnsRef.current?.contains(event.relatedTarget as Node | null)) hide()
+        }}
+        onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+          const target = event.target instanceof HTMLElement ? event.target : null
+          if (!target || !target.matches('.sx-activity-bucket')) return
+          const current = Number(target.dataset.bucket)
+          let next: number | undefined
+          if (event.key === 'ArrowLeft') next = current - 1
+          else if (event.key === 'ArrowRight') next = current + 1
+          else if (event.key === 'Home') next = 0
+          else if (event.key === 'End') next = buckets.length - 1
+          else return
+          event.preventDefault()
+          if (next < 0 || next >= buckets.length) return
+          const button = columnsRef.current?.querySelector<HTMLButtonElement>(`[data-bucket="${next}"]`)
+          button?.focus()
+        }}
+      >
+        {buckets.map(bucket => {
+          const isHot = popup?.key === bucket.key
+          const showTick =
+            bucket.tick !== '' &&
+            (tickEvery === 1 || (buckets.length - 1 - bucket.index) % tickEvery === 0)
+          return (
+            <button
+              key={bucket.key}
+              type="button"
+              className="sx-activity-bucket"
+              tabIndex={bucket.index === focusedBarIndex ? 0 : -1}
+              aria-label={formatSpokenBreakdown(bucket.fullLabel, bucket.total, bucket.segments, locale)}
+              data-bucket={bucket.index}
+              data-total={bucket.total}
+              data-hot={isHot ? 'true' : undefined}
+              onFocus={event => {
+                setFocusedBarIndex(bucket.index)
+                openPopup(bucket, event.currentTarget, true)
+              }}
+            >
+              <span className="sx-activity-bar-space">
+                {bucket.total > 0 && (
+                  <span
+                    className="sx-activity-stack"
+                    style={
+                      {
+                        '--amount': `${(bucket.total / safeMax) * 100}%`,
+                        '--bar-index': bucket.index,
+                      } as CSSProperties
+                    }
+                  >
+                    <span className="sx-activity-bar-fill">
+                      {bucket.segments.map(seg => (
+                        <span
+                          key={seg.courseId}
+                          className="sx-activity-segment"
+                          data-course-id={seg.courseId}
+                          data-segment-count={seg.count}
+                          data-selected={seg.courseId === selectedCourseId ? 'true' : undefined}
+                          style={
+                            {
+                              ...colorVars(seg.color),
+                              '--segment-count': seg.count,
+                            } as CSSProperties
+                          }
+                        />
+                      ))}
+                    </span>
+                    <span className="sx-activity-annotation sx-activity-minor sx-activity-number">
+                      {formatCount(bucket.total, locale)}
+                    </span>
+                  </span>
+                )}
+              </span>
+              <span
+                className="sx-activity-tick sx-activity-minor"
+                aria-hidden="true"
+                data-shown={showTick ? 'true' : 'false'}
+              >
+                {bucket.tick}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <ActivityPopup popupRef={popupRef} popup={popup} coords={coords} locale={locale} kind="bar" />
+    </div>
+  )
+}
+
+/**
+ * Part 3: "Lessons over time" Thick tab with the Week / Month / Year bar chart.
+ */
+export function ActivityLessonsOverTimePart() {
+  const { locale, index, chart, period, setPeriod, periodChoices } = useSharedActivity()
+  const shownTotal = useCountUp(chart.periodTotal)
+  const popupTitle = useCallback((bucket: BarBucket) => bucket.fullLabel, [])
+
+  return (
+    <div className="sx-activity sx-activity-part">
       <section
         className="sx-activity-trend sx-activity-standalone"
         aria-labelledby="sx-activity-trend-title"
@@ -763,172 +1003,51 @@ export function ActivityLessonsOverTimePart() {
               size="small"
               choices={periodChoices}
               value={period}
-              onChange={next => {
-                hide()
-                setPeriod(next)
-              }}
+              onChange={next => setPeriod(next)}
               ariaLabel="Chart date range"
               testId="activity-period-capsule"
             />
           </div>
           <p className="sx-activity-headline sx-activity-number" data-testid="activity-chart-headline">
-            <span>{formatCountUnit(chart.periodTotal, 'lesson', locale)}</span>
+            <span>{formatCountUnit(shownTotal, 'lesson', locale)}</span>
             <span className="sx-sr-only"> across all courses</span>
           </p>
+          <p className="sx-activity-subline">{PERIOD_SUBLINE[period]}</p>
         </div>
 
         {index.totalRecords > 0 ? (
-          <div
-            ref={columnsRef}
-            className="sx-activity-columns"
-            role="group"
-            aria-label="Lesson totals by period"
-            data-dense={chart.dense ? 'true' : undefined}
-            data-monthly={chart.monthly ? 'true' : undefined}
-            data-staggered={chart.staggered ? 'true' : undefined}
-            data-dimming={popup ? 'true' : undefined}
-            data-testid="activity-chart-bars"
-            onPointerOver={event => {
-              if (event.pointerType && event.pointerType !== 'mouse') return
-              const target =
-                event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-bucket') : null
-              if (!target) {
-                hide()
-                return
-              }
-              const bucket = chart.buckets[Number(target.dataset.bucket)]
-              if (bucket) openBarPopup(bucket, target, false)
-            }}
-            onPointerDown={event => {
-              const target =
-                event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-bucket') : null
-              if (!target) {
-                hide()
-                return
-              }
-              const bucket = chart.buckets[Number(target.dataset.bucket)]
-              if (bucket) openBarPopup(bucket, target, false)
-            }}
-            onPointerLeave={event => {
-              if ((!event.pointerType || event.pointerType === 'mouse') && !popup?.keyboard) hide()
-            }}
-            onBlur={event => {
-              if (!columnsRef.current?.contains(event.relatedTarget as Node | null)) hide()
-            }}
-          >
-            {chart.buckets.map(bucket => {
-              const isHot = popup?.key === bucket.key
-              const heightPercent = `${(bucket.total / chart.maxTotal) * 100}%`
-              const segmentCount = bucket.segments.length
-              const minStackPx =
-                segmentCount > 0
-                  ? segmentCount * (chart.dense ? 3 : 10) + (segmentCount - 1) * (chart.dense ? 1 : 2)
-                  : 0
-              const ariaLabel = formatSpokenBreakdown(bucket.fullLabel, bucket.total, bucket.segments, locale)
-
-              return (
-                <button
-                  key={bucket.key}
-                  ref={el => {
-                    barButtonRefs.current[bucket.index] = el
-                  }}
-                  type="button"
-                  className="sx-activity-bucket"
-                  tabIndex={bucket.index === focusedBarIndex ? 0 : -1}
-                  aria-label={ariaLabel}
-                  data-bucket={bucket.index}
-                  data-total={bucket.total}
-                  data-hot={isHot ? 'true' : undefined}
-                  onFocus={event => {
-                    setFocusedBarIndex(bucket.index)
-                    openBarPopup(bucket, event.currentTarget, true)
-                  }}
-                >
-                  <span className="sx-activity-bar-space">
-                    {bucket.total > 0 && (
-                      <span
-                        className="sx-activity-stack"
-                        style={
-                          {
-                            '--amount': heightPercent,
-                            '--bar-index': bucket.index,
-                            minBlockSize: `${minStackPx}px`,
-                          } as CSSProperties
-                        }
-                      >
-                        {bucket.segments.map(seg => (
-                          <span
-                            key={seg.courseId}
-                            className="sx-activity-segment"
-                            data-course-id={seg.courseId}
-                            data-segment-count={seg.count}
-                            style={
-                              {
-                                ...colorVars(seg.color),
-                                '--segment-count': seg.count,
-                              } as CSSProperties
-                            }
-                          />
-                        ))}
-                        <span className="sx-activity-annotation sx-activity-minor sx-activity-number">
-                          {formatCount(bucket.total, locale)}
-                        </span>
-                      </span>
-                    )}
-                  </span>
-                  <span className="sx-activity-tick sx-activity-minor">{bucket.tick}</span>
-                </button>
-              )
-            })}
-          </div>
+          <ActivityBars
+            buckets={chart.buckets}
+            maxTotal={chart.maxTotal}
+            ariaLabel="Lesson totals by period"
+            testId="activity-chart-bars"
+            popupTitle={popupTitle}
+          />
         ) : (
           <div className="sx-activity-notice" role="status">
             Finish a lesson to start your lessons over time chart.
           </div>
         )}
       </section>
-
-      <ActivityPopup popupRef={popupRef} popup={popup} coords={coords} locale={locale} kind="bar" />
     </div>
   )
 }
 
 /**
- * Part 4: "Sessions a day" Thick tab showing finishes grouped by weekday
- * and average lessons per active day.
+ * Part 4: "Sessions a day" Thick tab: finishes by weekday and the average
+ * finishes per active day.
  */
 export function ActivitySessionsPart() {
-  const { locale, sessions } = useSharedActivity()
-  const rootRef = useRef<HTMLDivElement | null>(null)
-  const columnsRef = useRef<HTMLDivElement | null>(null)
-  const [focusedBarIndex, setFocusedBarIndex] = useState(0)
-  const { popupRef, popup, setPopup, coords, hide } = useAnchoredPopup(rootRef)
-
-  const openBucketPopup = useCallback(
-    (bucket: ActivitySessionsBucket, element: HTMLElement, keyboard: boolean) => {
-      if (bucket.total <= 0 && !keyboard) {
-        hide()
-        return
-      }
-      setPopup({
-        key: bucket.key,
-        title: `${bucket.fullLabel}s`,
-        total: bucket.total,
-        breakdown: bucket.segments,
-        keyboard,
-        element,
-      })
-    },
-    [hide, setPopup],
+  const { sessions } = useSharedActivity()
+  const popupTitle = useCallback((bucket: BarBucket) => bucket.fullLabel, [])
+  const buckets = useMemo(
+    () => sessions.buckets.map(bucket => ({ ...bucket, fullLabel: `${bucket.fullLabel}s` })),
+    [sessions.buckets],
   )
-
-  const avgText =
-    sessions.activeDays > 0
-      ? `${sessions.avgPerActiveDay.toFixed(1)} lessons per active day`
-      : '0 lessons per active day'
+  const avg = sessions.activeDays > 0 ? sessions.avgPerActiveDay.toFixed(1) : '0'
 
   return (
-    <div ref={rootRef} className="sx-activity sx-activity-part">
+    <div className="sx-activity sx-activity-part">
       <section
         className="sx-activity-trend sx-activity-standalone"
         aria-labelledby="sx-activity-sessions-title"
@@ -939,123 +1058,29 @@ export function ActivitySessionsPart() {
             <h2 id="sx-activity-sessions-title" className="sx-activity-title">
               Sessions a day
             </h2>
-            {sessions.busiestDayLabel && (
-              <span className="sx-activity-minor">Most active on {sessions.busiestDayLabel}s</span>
-            )}
           </div>
           <p className="sx-activity-headline sx-activity-number" data-testid="activity-sessions-headline">
-            {avgText}
+            {`${avg} lessons per active day`}
           </p>
+          {sessions.busiestDayLabel && (
+            <p className="sx-activity-subline">Most active on {sessions.busiestDayLabel}s</p>
+          )}
         </div>
 
         {sessions.totalFinishes > 0 ? (
-          <div
-            ref={columnsRef}
-            className="sx-activity-columns"
-            role="group"
-            aria-label="Lesson finishes by day of the week"
-            data-dimming={popup ? 'true' : undefined}
-            data-testid="activity-sessions-bars"
-            onPointerOver={event => {
-              if (event.pointerType && event.pointerType !== 'mouse') return
-              const target =
-                event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-bucket') : null
-              if (!target) {
-                hide()
-                return
-              }
-              const bucket = sessions.buckets[Number(target.dataset.bucket)]
-              if (bucket) openBucketPopup(bucket, target, false)
-            }}
-            onPointerDown={event => {
-              const target =
-                event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-bucket') : null
-              if (!target) {
-                hide()
-                return
-              }
-              const bucket = sessions.buckets[Number(target.dataset.bucket)]
-              if (bucket) openBucketPopup(bucket, target, false)
-            }}
-            onPointerLeave={event => {
-              if ((!event.pointerType || event.pointerType === 'mouse') && !popup?.keyboard) hide()
-            }}
-            onBlur={event => {
-              if (!columnsRef.current?.contains(event.relatedTarget as Node | null)) hide()
-            }}
-          >
-            {sessions.buckets.map(bucket => {
-              const isHot = popup?.key === bucket.key
-              const heightPercent = `${(bucket.total / sessions.maxTotal) * 100}%`
-              const segmentCount = bucket.segments.length
-              const minStackPx = segmentCount > 0 ? segmentCount * 10 + (segmentCount - 1) * 2 : 0
-              const ariaLabel = formatSpokenBreakdown(
-                `${bucket.fullLabel}s`,
-                bucket.total,
-                bucket.segments,
-                locale,
-              )
-
-              return (
-                <button
-                  key={bucket.key}
-                  type="button"
-                  className="sx-activity-bucket"
-                  tabIndex={bucket.index === focusedBarIndex ? 0 : -1}
-                  aria-label={ariaLabel}
-                  data-bucket={bucket.index}
-                  data-total={bucket.total}
-                  data-hot={isHot ? 'true' : undefined}
-                  onFocus={event => {
-                    setFocusedBarIndex(bucket.index)
-                    openBucketPopup(bucket, event.currentTarget, true)
-                  }}
-                >
-                  <span className="sx-activity-bar-space">
-                    {bucket.total > 0 && (
-                      <span
-                        className="sx-activity-stack"
-                        style={
-                          {
-                            '--amount': heightPercent,
-                            '--bar-index': bucket.index,
-                            minBlockSize: `${minStackPx}px`,
-                          } as CSSProperties
-                        }
-                      >
-                        {bucket.segments.map(seg => (
-                          <span
-                            key={seg.courseId}
-                            className="sx-activity-segment"
-                            data-course-id={seg.courseId}
-                            data-segment-count={seg.count}
-                            style={
-                              {
-                                ...colorVars(seg.color),
-                                '--segment-count': seg.count,
-                              } as CSSProperties
-                            }
-                          />
-                        ))}
-                        <span className="sx-activity-annotation sx-activity-minor sx-activity-number">
-                          {formatCount(bucket.total, locale)}
-                        </span>
-                      </span>
-                    )}
-                  </span>
-                  <span className="sx-activity-tick sx-activity-minor">{bucket.tick}</span>
-                </button>
-              )
-            })}
-          </div>
+          <ActivityBars
+            buckets={buckets}
+            maxTotal={sessions.maxTotal}
+            ariaLabel="Lesson finishes by day of the week"
+            testId="activity-sessions-bars"
+            popupTitle={popupTitle}
+          />
         ) : (
           <div className="sx-activity-notice" role="status">
             Finish a lesson to see your daily study rhythm.
           </div>
         )}
       </section>
-
-      <ActivityPopup popupRef={popupRef} popup={popup} coords={coords} locale={locale} kind="bar" />
     </div>
   )
 }

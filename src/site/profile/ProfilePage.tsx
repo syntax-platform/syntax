@@ -91,6 +91,21 @@ function useMediaQuery(query: string): boolean {
   return matches
 }
 
+/** The window's height, kept current on resize (0 where there is no window). */
+function useViewportHeight(): number {
+  const [height, setHeight] = useState<number>(() =>
+    typeof window === 'undefined' ? 0 : window.innerHeight,
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const update = () => setHeight(prev => (prev === window.innerHeight ? prev : window.innerHeight))
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return height
+}
+
 export interface ProfilePageProps {
   prefs?: SitePrefs
   onNavigate: (path: string) => void
@@ -106,6 +121,7 @@ export function ProfilePage({
 }: ProfilePageProps) {
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
   const isDesktopTwoCol = useMediaQuery(DESKTOP_TWO_COL_QUERY)
+  const viewportHeight = useViewportHeight()
   const pageVisible = usePageVisible()
   const heroStageRef = useRef<HTMLDivElement | null>(null)
   const [heroInView, setHeroInView] = useState(true)
@@ -449,15 +465,20 @@ export function ProfilePage({
         : 'Lessons finished by course'
       : 'Lessons finished'
 
-  const heroMetrics = [
+  const courseMetrics = [
     { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons finished' },
     { key: 'totalLessons', value: stats.totalLessons, label: 'Total lessons' },
     { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
     { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In progress' },
+  ] as const
+  // The two rhythm numbers. On a split desk they sit in the hero beside the
+  // orbit, balancing the progress line on the left; stacked, they join the
+  // other numbers under the donut.
+  const rhythmMetrics = [
     {
       key: 'currentStreak',
       value: streaks.currentStreak,
-      label: 'Current streak',
+      label: streaks.currentStreak === 1 ? 'Day in a row' : 'Days in a row',
       testId: 'profile-streak-value',
     },
     {
@@ -467,6 +488,7 @@ export function ProfilePage({
       testId: 'profile-days-active',
     },
   ] as const
+  const heroMetrics = isDesktopTwoCol ? courseMetrics : [...courseMetrics, ...rhythmMetrics]
 
   // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
   // On a phone the rings cannot grow past the tab, so the inner rings move
@@ -491,6 +513,7 @@ export function ProfilePage({
     planetMax,
     clearance: ringsClearance,
     seamHalf,
+    viewportHeight,
   })
   // Phone: the inner ring's far side just clears the avatar's edge, so the
   // three rings keep as much room between them as the tab allows.
@@ -513,7 +536,8 @@ export function ProfilePage({
   const heroTabMin = holeDepth + heroStrip
   // Desk: the name and the actions sit centred in the band beside the hole's
   // upper half (not pinned to the top with an empty band below them).
-  const heroContentBottom = Math.round(heroTabMin / 2 + 56)
+  // The identity block (title, line, Sign in) is about 140px tall.
+  const heroContentBottom = Math.round(heroTabMin / 2 + 72)
   const heroColMax = Math.max(
     160,
     Math.floor(
@@ -623,66 +647,84 @@ export function ProfilePage({
     >
       <div className="sx-profile-hero-identity">
         <h1 data-testid="profile-display-name">{displayName}</h1>
-        <p className="sx-profile-subtitle">{syncSubtitle}</p>
-      </div>
+        <p className="sx-profile-subtitle" data-testid="profile-sync-line">
+          {syncSubtitle}
+        </p>
 
-      <div className="sx-profile-hero-actions">
-        {account ? (
-          <>
-            {auth.isClerkActive && (
-              <Button
-                variant="outline"
-                size="compact"
-                data-testid="profile-manage-account"
-                onClick={() => auth.openAccount()}
-              >
-                <UserCog size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Manage account</span>
-              </Button>
-            )}
-            {auth.isClerkActive && (
+        {/* The message and its action read together: Sign in sits right under
+            "Saved on this device" (rule 3: progress first, then the action).
+            Signed in, the same place holds the account's own actions. */}
+        <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
+          {account ? (
+            <>
+              {auth.isClerkActive && (
+                <Button
+                  variant="outline"
+                  size="compact"
+                  data-testid="profile-manage-account"
+                  onClick={() => auth.openAccount()}
+                >
+                  <UserCog size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Manage account</span>
+                </Button>
+              )}
+              {auth.isClerkActive && (
+                <Button
+                  variant="quiet"
+                  size="compact"
+                  data-testid="profile-sync-now"
+                  disabled={cloudSync.status === 'syncing'}
+                  onClick={() => void auth.syncNow()}
+                >
+                  <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
+                </Button>
+              )}
               <Button
                 variant="quiet"
                 size="compact"
-                data-testid="profile-sync-now"
-                disabled={cloudSync.status === 'syncing'}
-                onClick={() => void auth.syncNow()}
+                data-testid="profile-sign-out"
+                onClick={() => {
+                  void auth.signOut()
+                  onNotice?.('Signed out')
+                }}
               >
-                <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
+                <LogOut size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Sign out</span>
               </Button>
-            )}
+            </>
+          ) : (
             <Button
-              variant="quiet"
-              size="compact"
-              data-testid="profile-sign-out"
+              variant="primary"
+              data-testid="profile-sign-in"
+              className="sx-profile-sign-in"
               onClick={() => {
-                void auth.signOut()
-                onNotice?.('Signed out')
+                if (!auth.isClerkActive) {
+                  onNotice?.('Sign-in is not configured in this build')
+                  return
+                }
+                auth.openSignIn()
               }}
             >
-              <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Sign out</span>
+              <LogIn size={16} strokeWidth={2} aria-hidden="true" />
+              <span>Sign in</span>
             </Button>
-          </>
-        ) : (
-          <Button
-            variant="quiet"
-            size="compact"
-            data-testid="profile-sign-in"
-            onClick={() => {
-              if (!auth.isClerkActive) {
-                onNotice?.('Sign-in is not configured in this build')
-                return
-              }
-              auth.openSignIn()
-            }}
-          >
-            <LogIn size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Sign in</span>
-          </Button>
-        )}
+          )}
+        </div>
       </div>
+
+      {isDesktopTwoCol && (
+        <dl className="sx-profile-hero-rhythm" aria-label="Study rhythm" data-testid="profile-hero-rhythm">
+          {rhythmMetrics.map(item => (
+            <div key={item.key} className="sx-profile-metric-cell">
+              <dd className="sx-profile-metric-value" data-testid={item.testId}>
+                {item.value}
+              </dd>
+              <dt className="sx-profile-metric-label">{item.label}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
     </NotchedIsland>
   )
 
@@ -736,6 +778,7 @@ export function ProfilePage({
           className="sx-profile-metrics-grid"
           aria-label="Learning statistics"
           data-testid="profile-summary-stats"
+          data-count={heroMetrics.length}
         >
           {heroMetrics.map(item => (
             <div key={item.key} className="sx-profile-metric-cell">

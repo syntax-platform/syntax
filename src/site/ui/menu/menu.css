@@ -132,3 +132,85 @@
     transition: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Filter menu trigger (FilterMenu): the Library's Subject and Order control,
+   shared with Profile's Learning activity course filter.
+   -------------------------------------------------------------------------- */
+.sx-filter-menu {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.sx-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  max-width: 100%;
+  height: 40px;
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sx-filter-trigger > svg {
+  flex: none;
+}
+
+.sx-filter-trigger-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-filter-trigger.is-filtered {
+  border-color: var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-filter-trigger:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sx-filter-trigger:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-filter-chev {
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-filter-chev.is-open {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-filter-trigger:not(:disabled):hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-filter-trigger {
+    height: 44px;
+    padding: 0 var(--sx-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-filter-chev {
+    transition: none !important;
+  }
+}

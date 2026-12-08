@@ -13,6 +13,10 @@
   --sx-act-day-3: var(--sx-activity-day-3);
   --sx-act-day-4: var(--sx-activity-day-4);
   --sx-act-popup-shadow: var(--sx-shadow-float);
+  /* One calm colour per bar chart; a course's own colour shows only on the
+     bar under the pointer and on the course chosen in Learning activity. */
+  --sx-act-bar: var(--sx-activity-day-3);
+  --sx-act-bar-quiet: var(--sx-activity-day-1);
 }
 
 .sx-activity {
@@ -35,9 +39,9 @@
 
 .sx-activity-section-heading {
   margin: 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 700;
+  font-size: var(--sx-text-title);
+  line-height: 28px;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--sx-ink);
 }
@@ -53,12 +57,28 @@
 }
 
 .sx-activity-headline {
-  margin: 6px 0 0;
-  font-size: 26px;
-  line-height: 32px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  margin: 4px 0 0;
+  font-size: var(--sx-text-title);
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   color: var(--sx-ink);
+}
+
+.sx-activity-headline-note {
+  margin-inline-start: 8px;
+  font-size: var(--sx-text-meta);
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-activity-subline {
+  margin: 2px 0 0;
+  font-size: var(--sx-text-meta);
+  line-height: 18px;
+  color: var(--sx-ink-muted);
 }
 
 /* --------------------------------------------------------------------------
@@ -81,9 +101,9 @@
 
 .sx-activity-stat h3 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--sx-text-meta);
   line-height: 18px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink-muted);
 }
 
@@ -107,9 +127,9 @@
 }
 
 .sx-activity-stat dd {
-  font-size: 22px;
+  font-size: var(--sx-text-title);
   line-height: 26px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -182,6 +202,7 @@
 
 .sx-activity-section-row {
   display: flex;
+  min-height: 40px;
   justify-content: flex-start;
   align-items: center;
   flex-wrap: wrap;
@@ -227,6 +248,21 @@
   margin-block: 12px 14px;
 }
 
+/* The course filter (shared FilterMenu, as on the Library) sits at the end of
+   the title row and drops under it when the row is full. */
+.sx-activity-section-row .sx-activity-course-menu {
+  margin-inline-start: auto;
+  max-inline-size: 100%;
+}
+
+.sx-activity-course-menu .sx-filter-trigger {
+  max-inline-size: min(260px, 100%);
+}
+
+.sx-activity-daily .sx-activity-section-top {
+  margin-block-end: 16px;
+}
+
 /* --------------------------------------------------------------------------
    Calendar Grid (7 rows Sunday-first, fixed weekday rail, fading scroll)
    -------------------------------------------------------------------------- */
@@ -251,8 +287,8 @@
     calc((100cqw - 32px - (var(--weeks) - 1) * 2px) / var(--weeks)),
     18px
   );
-  font-size: 11px;
-  line-height: 11px;
+  font-size: 12px;
+  line-height: 12px;
 }
 
 @container sx-activity-plot (width >= 700px) {
@@ -301,10 +337,10 @@
 
 .sx-activity-month-ruler {
   position: relative;
-  block-size: 11px;
+  block-size: 12px;
   margin-block-end: 6px;
-  font-size: 11px;
-  line-height: 11px;
+  font-size: 12px;
+  line-height: 12px;
 }
 
 .sx-activity-month-ruler span {
@@ -369,32 +405,50 @@
 }
 
 /* --------------------------------------------------------------------------
-   Lessons Over Time (Stacked Course Bar Chart)
+   Bar charts (Lessons over time, Sessions a day): one colour, calm, compact.
+   About 180px of plot on desk, 156px on phone; values over the bars only
+   while each bar has room; axis labels thinned by the component when crowded.
    -------------------------------------------------------------------------- */
 .sx-activity-trend {
   margin-block-start: 28px;
-  min-block-size: 250px;
 }
 
-.sx-activity-columns {
-  display: flex;
-  gap: 6px;
-  justify-content: space-around;
-  height: 190px;
-  padding-block-start: 18px;
+.sx-activity-bars-wrap {
   position: relative;
   margin-block-start: 16px;
 }
 
-.sx-activity-columns[data-dense='true'] {
-  gap: 2px;
+.sx-activity-columns {
+  --plot: 180px;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: calc(var(--plot) + 20px + 26px);
+  padding-block-start: 20px;
 }
 
+.sx-activity-columns[data-dense='true'] {
+  gap: 3px;
+}
+
+@container sx-activity (width < 520px) {
+  .sx-activity-columns {
+    --plot: 156px;
+    gap: 6px;
+  }
+
+  .sx-activity-columns[data-dense='true'] {
+    gap: 2px;
+  }
+}
+
+/* Baseline under the bars. */
 .sx-activity-columns::before {
   position: absolute;
   content: '';
   inset-inline: 0;
-  inset-block-end: 19px;
+  inset-block-end: 25px;
   border-block-end: 1px solid var(--sx-border);
 }
 
@@ -405,9 +459,8 @@
   padding: 0;
   display: grid;
   justify-items: center;
-  grid-template-rows: minmax(0, 1fr) 11px;
-  gap: 8px;
-  align-content: end;
+  grid-template-rows: minmax(0, 1fr) 26px;
+  border-radius: 6px;
 }
 
 .sx-activity-bar-space {
@@ -421,17 +474,27 @@
 .sx-activity-stack {
   position: relative;
   inline-size: 100%;
-  max-inline-size: 32px;
+  max-inline-size: 28px;
   block-size: var(--amount);
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
+  min-block-size: 3px;
   transform-origin: bottom center;
   animation: sx-activity-bar-grow var(--sx-dur-base) var(--sx-ease-out) both;
   animation-delay: calc(var(--bar-index, 0) * var(--sx-stagger) * 0.6);
   transition:
     block-size var(--sx-dur-base) var(--sx-ease-out),
     opacity var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-activity-bar-fill {
+  display: flex;
+  flex-direction: column-reverse;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: 6px 6px 2px 2px;
+}
+
+.sx-activity-columns[data-dense='true'] .sx-activity-bar-fill {
+  border-radius: 3px 3px 1px 1px;
 }
 
 @keyframes sx-activity-bar-grow {
@@ -447,54 +510,67 @@
   opacity: 0.4;
 }
 
-.sx-activity-columns[data-dense='true'] .sx-activity-stack {
-  gap: 1px;
+.sx-activity-segment {
+  flex: var(--segment-count) 1 0;
+  min-block-size: 0;
+  background: var(--sx-act-bar);
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.sx-activity-segment {
-  min-block-size: 10px;
-  flex: var(--segment-count) 1 0;
-  border-radius: 5px;
+/* A course chosen in Learning activity keeps its own colour on every bar;
+   the rest of each bar goes quiet. */
+.sx-activity-columns[data-selected-course] .sx-activity-segment {
+  background: var(--sx-act-bar-quiet);
+}
+
+.sx-activity-columns[data-selected-course] .sx-activity-segment[data-selected='true'],
+.sx-activity-bucket[data-hot='true'] .sx-activity-segment {
   background: var(--course-color-light);
 }
 
-:root[data-theme='dark'] .sx-activity-segment {
+:root[data-theme='dark'] .sx-activity-columns[data-selected-course] .sx-activity-segment[data-selected='true'],
+:root[data-theme='dark'] .sx-activity-bucket[data-hot='true'] .sx-activity-segment {
   background: var(--course-color-dark);
-}
-
-.sx-activity-columns[data-dense='true'] .sx-activity-segment {
-  min-block-size: 3px;
-  border-radius: 3px;
 }
 
 .sx-activity-annotation {
   position: absolute;
-  inset-block-end: calc(100% + 5px);
+  inset-block-end: calc(100% + 4px);
   inset-inline-start: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 11px;
-  line-height: 11px;
+  font-size: 12px;
+  line-height: 12px;
 }
 
+/* Values over the bars only while each bar has room for its number. */
 .sx-activity-columns[data-dense='true'] .sx-activity-annotation {
-  font-size: 10px;
+  display: none;
 }
 
-@container sx-activity (width < 420px) {
-  .sx-activity-columns[data-staggered='true'] .sx-activity-bucket:nth-child(even) .sx-activity-annotation {
-    inset-block-end: calc(100% + 13px);
+@container sx-activity (width < 360px) {
+  .sx-activity-columns[data-count='12'] .sx-activity-annotation,
+  .sx-activity-columns[data-count='11'] .sx-activity-annotation,
+  .sx-activity-columns[data-count='10'] .sx-activity-annotation {
+    display: none;
   }
 }
 
 .sx-activity-tick {
+  align-self: end;
   white-space: nowrap;
-  font-size: 11px;
-  line-height: 11px;
+  font-size: 12px;
+  line-height: 16px;
+  padding-block-end: 2px;
 }
 
-@container sx-activity (width < 352px) {
-  .sx-activity-columns[data-monthly='true'] .sx-activity-bucket:nth-child(odd):not(:last-child) .sx-activity-tick {
+.sx-activity-tick[data-shown='false'] {
+  visibility: hidden;
+}
+
+/* Twelve months on a narrow tab: every other month, newest kept. */
+@container sx-activity (width < 420px) {
+  .sx-activity-columns[data-tick-every='1'][data-count='12'] .sx-activity-bucket:nth-last-child(even) .sx-activity-tick {
     visibility: hidden;
   }
 }
@@ -529,9 +605,9 @@
 .sx-activity-popup strong {
   display: block;
   margin-block-start: 4px;
-  font-size: 14px;
+  font-size: var(--sx-text-body);
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
@@ -604,7 +680,7 @@
   gap: 8px;
   min-block-size: 38px;
   margin-block-start: 12px;
-  font-size: 13px;
+  font-size: var(--sx-text-meta);
   line-height: 20px;
   color: var(--sx-ink-muted);
 }
@@ -614,8 +690,8 @@
   padding-inline: 8px;
   border-radius: var(--sx-radius-sm);
   color: var(--sx-ink);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -654,6 +730,20 @@
   border-top: 1px solid var(--sx-border);
 }
 
+.sx-activity-summary-stack .sx-activity-stat {
+  container-type: inline-size;
+}
+
+/* With the full tab width (below the hole, or stacked), the course list runs
+   in two even columns instead of one long thin one. */
+@container (min-width: 420px) {
+  .sx-activity-summary-stack .sx-activity-stat dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+  }
+}
+
 .sx-activity-summary-stack .sx-activity-stat:first-child {
   padding-top: 0;
   border-top: 0;
@@ -670,7 +760,8 @@
   }
 
   .sx-activity-square,
-  .sx-activity-stack {
+  .sx-activity-stack,
+  .sx-activity-segment {
     transition: none !important;
   }
 }

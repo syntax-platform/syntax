@@ -12,6 +12,9 @@ import {
   ringRatioForAvatar,
   ringScreenReach,
   TAU,
+  SPLIT_HEIGHT_RESERVE,
+  SPLIT_RINGS_MAX,
+  SPLIT_RINGS_MIN,
 } from '../profile/orbitGeometry'
 import { PLANET_PX } from '../profile/ProfileOrbit'
 
@@ -136,11 +139,18 @@ interface Case {
   heroWidth: number
   isPhone: boolean
   twoCol: boolean
+  /** Window height for short desk windows; absent means tall enough. */
+  height?: number
 }
 
 const CASES: Case[] = [
   { viewport: 1440, heroWidth: 1100, isPhone: false, twoCol: true },
   { viewport: 1024, heroWidth: 976, isPhone: false, twoCol: true },
+  // Short desk windows (P2): the orbit shrinks within limits so the hero and
+  // the hole fit with the tabs below still in view.
+  { viewport: 1440, heroWidth: 1100, isPhone: false, twoCol: true, height: 640 },
+  { viewport: 1280, heroWidth: 1100, isPhone: false, twoCol: true, height: 600 },
+  { viewport: 1024, heroWidth: 976, isPhone: false, twoCol: true, height: 600 },
   { viewport: 768, heroWidth: 720, isPhone: false, twoCol: false },
   { viewport: 390, heroWidth: 358, isPhone: true, twoCol: false },
   { viewport: 360, heroWidth: 328, isPhone: true, twoCol: false },
@@ -160,6 +170,7 @@ function layoutFor(c: Case) {
     planetMax,
     clearance,
     seamHalf,
+    viewportHeight: c.height ?? 0,
   })
   const ringRatio = ringRatioForAvatar(ringsSize, avatarSize, c.isPhone ? 2 : 14)
   const orbit = orbitLayout({ ringsSize, planetMax, clearance })
@@ -292,14 +303,18 @@ describe('round orbit hole', () => {
   })
 
   for (const c of CASES) {
-    describe(`at ${c.viewport}px`, () => {
+    describe(`at ${c.viewport}px${c.height ? ` x ${c.height}` : ""}`, () => {
       const { ringsSize, avatarSize, ringRatio, orbit, planetMax, clearance } = layoutFor(c)
       const tabs = tabsFor(c)
 
       it('sizes the orbit as the hero and keeps the stage inside the page', () => {
         if (c.twoCol) {
-          expect(ringsSize).toBeGreaterThanOrEqual(420)
-          expect(ringsSize).toBeLessThanOrEqual(470)
+          expect(ringsSize).toBeGreaterThanOrEqual(c.height ? SPLIT_RINGS_MIN : 420)
+          expect(ringsSize).toBeLessThanOrEqual(SPLIT_RINGS_MAX)
+          if (c.height) {
+            // The hero and the whole hole fit the window with the tabs below in view.
+            expect(ringsSize).toBeLessThanOrEqual(Math.max(SPLIT_RINGS_MIN, c.height - SPLIT_HEIGHT_RESERVE))
+          }
         }
         expect(orbit.stageSize).toBeLessThanOrEqual(c.heroWidth)
         // A planet riding the outer ring, at its largest on screen, stays clear of the hole.
@@ -312,9 +327,10 @@ describe('round orbit hole', () => {
         // perspective pulls it in (14px on desk, its edge on a phone).
         const inner = (ringsSize * ringRatio[0]) / 2
         const farInner = inner * perspectiveScale(-inner, (CAMERA_DISTANCE * ringsSize) / 2)
-        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual(c.isPhone ? 2 - 1e-9 : 14)
-        // Desk keeps the 1 : 1.45 : 1.95 spacing; rings stay in order everywhere.
-        if (!c.isPhone) expect(ringRatio).toEqual(RING_RATIO)
+        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual((c.isPhone ? 2 : 14) - 1e-9)
+        // A tall desk keeps the 1 : 1.45 : 1.95 spacing (a short one moves the
+        // inner rings out around the avatar); rings stay in order everywhere.
+        if (!c.isPhone && !c.height) expect(ringRatio).toEqual(RING_RATIO)
         expect(ringRatio[0]).toBeLessThan(ringRatio[1])
         expect(ringRatio[1]).toBeLessThan(ringRatio[2])
       })
