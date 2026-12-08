@@ -4,7 +4,9 @@
    ========================================================================== */
 
 .sx-profile-page {
-  --sx-hero-top: 112px;
+  /* Room above the hero for the top half of the outer ring and its planets:
+     ring radius 180 + notch gap 24 + 16 clear. */
+  --sx-hero-top: 220px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -64,6 +66,10 @@
 /* --------------------------------------------------------------------------
    Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
    -------------------------------------------------------------------------- */
+.sx-profile-avatar-slot {
+  flex: none;
+}
+
 .sx-profile-avatar-shell {
   width: 100%;
   height: 100%;
@@ -114,66 +120,12 @@
    Concentric Orbits (z=0 behind NotchedIsland) & 3D Pixel Planets (z=3)
    All motion is compositor-only (transform / opacity) and pauses off-screen.
    -------------------------------------------------------------------------- */
-@keyframes sx-orbit-spin-ccw {
+@keyframes sx-orbit-turn {
   from {
     transform: rotate(0deg);
   }
   to {
-    transform: rotate(-360deg);
-  }
-}
-
-@keyframes sx-orbit-drift-1 {
-  from {
-    transform: rotate(-5deg);
-  }
-  to {
-    transform: rotate(5deg);
-  }
-}
-
-@keyframes sx-orbit-counter-drift-1 {
-  from {
-    transform: rotate(5deg);
-  }
-  to {
-    transform: rotate(-5deg);
-  }
-}
-
-@keyframes sx-orbit-drift-2 {
-  from {
-    transform: rotate(4deg);
-  }
-  to {
-    transform: rotate(-4deg);
-  }
-}
-
-@keyframes sx-orbit-counter-drift-2 {
-  from {
-    transform: rotate(-4deg);
-  }
-  to {
-    transform: rotate(4deg);
-  }
-}
-
-@keyframes sx-orbit-drift-3 {
-  from {
-    transform: rotate(-3deg);
-  }
-  to {
-    transform: rotate(3deg);
-  }
-}
-
-@keyframes sx-orbit-counter-drift-3 {
-  from {
-    transform: rotate(3deg);
-  }
-  to {
-    transform: rotate(-3deg);
+    transform: rotate(360deg);
   }
 }
 
@@ -186,10 +138,6 @@
   transform: translate(-50%, -50%);
   z-index: 0;
   pointer-events: none;
-  /* Keep the big outer 2px circle crisp around the avatar and sides, softening
-     only near the top edge so it never crowds the top bar. */
-  mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
 }
 
 .sx-orbit-ring {
@@ -214,7 +162,8 @@
   border-style: dashed;
   opacity: 0.75;
   will-change: transform;
-  animation: sx-orbit-spin-ccw 72s linear infinite;
+  /* The dashed ring turns with its planets. */
+  animation: sx-orbit-turn 54s linear infinite reverse;
 }
 
 /* Big circular outlined outer ring matching the Thick tab's 2px tab-line */
@@ -253,19 +202,21 @@
   will-change: transform;
 }
 
+/* Each ring turns on its own, full circles at its own speed, as in the first
+   orbit hero (#112): 36 s, 54 s the other way, 80 s. */
 .sx-orbit-track-1 {
   --d: var(--sx-orbit-d1);
-  animation: sx-orbit-drift-1 18s ease-in-out infinite alternate;
+  animation: sx-orbit-turn 36s linear infinite;
 }
 
 .sx-orbit-track-2 {
   --d: var(--sx-orbit-d2);
-  animation: sx-orbit-drift-2 24s ease-in-out infinite alternate;
+  animation: sx-orbit-turn 54s linear infinite reverse;
 }
 
 .sx-orbit-track-3 {
   --d: var(--sx-orbit-d3);
-  animation: sx-orbit-drift-3 30s ease-in-out infinite alternate;
+  animation: sx-orbit-turn 80s linear infinite;
 }
 
 .sx-orbit-planet-anchor {
@@ -288,16 +239,17 @@
   will-change: transform;
 }
 
+/* Planets turn back at their ring's speed so their initials stay upright. */
 .sx-orbit-upright-1 {
-  animation: sx-orbit-counter-drift-1 18s ease-in-out infinite alternate;
+  animation: sx-orbit-turn 36s linear infinite reverse;
 }
 
 .sx-orbit-upright-2 {
-  animation: sx-orbit-counter-drift-2 24s ease-in-out infinite alternate;
+  animation: sx-orbit-turn 54s linear infinite;
 }
 
 .sx-orbit-upright-3 {
-  animation: sx-orbit-counter-drift-3 30s ease-in-out infinite alternate;
+  animation: sx-orbit-turn 80s linear infinite reverse;
 }
 
 .sx-orbit-planet-btn {
@@ -740,7 +692,8 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 767px) {
   .sx-profile-page {
-    --sx-hero-top: 96px;
+    /* ring radius 144 + notch gap 18 + 12 clear */
+    --sx-hero-top: 174px;
   }
 
   .sx-profile-hero-stage {
@@ -753,8 +706,6 @@
   .sx-orbit-rings-layer {
     width: 320px;
     height: 320px;
-    mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 10%, black 34%, black 100%);
   }
 
   .sx-profile-progress-island .sx-donut-wrap {

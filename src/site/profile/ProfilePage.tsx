@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Download,
   HardDrive,
@@ -35,7 +35,7 @@ import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { ConfirmDialog } from '../ui/dialog'
-import { Island, IslandHeader, NotchedIsland } from '../ui/island'
+import { Island, IslandHeader, NotchedIsland, maxNotchSizeForWidth } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
@@ -93,6 +93,7 @@ export function ProfilePage({
   const pageVisible = usePageVisible()
   const heroStageRef = useRef<HTMLDivElement | null>(null)
   const [heroInView, setHeroInView] = useState(true)
+  const [heroWidth, setHeroWidth] = useState(0)
   const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
@@ -232,6 +233,22 @@ export function ProfilePage({
     return () => observer.disconnect()
   }, [])
 
+  // Track the hero's width so the rings can shrink to keep their notch on
+  // narrow phones (the notch falls back to a plain outline when it cannot fit).
+  useEffect(() => {
+    const el = heroStageRef.current
+    if (!el) return
+    const measure = () => {
+      const w = Math.round(el.getBoundingClientRect().width)
+      setHeroWidth(prev => (prev === w ? prev : w))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   const isOrbitPaused =
     highlightedCategoryIds !== null || !heroInView || !pageVisible
 
@@ -239,7 +256,8 @@ export function ProfilePage({
     setPinnedPlanetCategory(prev => (prev === categoryId ? null : categoryId))
   }, [])
 
-  // Dismiss pinned planet highlight on Escape
+  // Dismiss a pinned planet highlight on Escape, or on a press anywhere that
+  // is not a planet.
   useEffect(() => {
     if (!pinnedPlanetCategory) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -247,8 +265,17 @@ export function ProfilePage({
         setPinnedPlanetCategory(null)
       }
     }
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest('.sx-orbit-planet-btn')) return
+      setPinnedPlanetCategory(null)
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
   }, [pinnedPlanetCategory])
 
   const toolRecords = useMemo(
@@ -407,6 +434,23 @@ export function ProfilePage({
   ] as const
 
   const avatarSize = isPhone ? 120 : 144
+  // The hero's notch wraps the whole set of orbit rings (owner, 2026-12-08),
+  // not only the avatar: its diameter is the outer ring, and its gap leaves
+  // room for half of the largest planet riding that ring.
+  const ringsGap = isPhone ? 18 : 24
+  const ringsMax = isPhone ? 288 : 360
+  const ringsFit = heroWidth > 0 ? maxNotchSizeForWidth(heroWidth, ringsGap) : ringsMax
+  const ringsSize = Math.max(avatarSize + 40, Math.min(ringsMax, ringsFit))
+  // Ring 1 and 2 keep their proportions to ring 3 (184 / 236 / 288 on phone).
+  const heroStageStyle =
+    ringsSize < ringsMax
+      ? ({
+          '--sx-orbit-d1': `${Math.round((ringsSize * 184) / 288)}px`,
+          '--sx-orbit-d2': `${Math.round((ringsSize * 236) / 288)}px`,
+          '--sx-orbit-d3': `${ringsSize}px`,
+          '--sx-hero-top': `${Math.ceil(ringsSize / 2 + ringsGap + 12)}px`,
+        } as CSSProperties)
+      : undefined
 
   const avatarNode = (
     <div
@@ -451,6 +495,7 @@ export function ProfilePage({
   const heroSection = (
     <div
       ref={heroStageRef}
+      style={heroStageStyle}
       className="sx-profile-hero-stage"
       data-phone={isPhone ? 'true' : undefined}
       data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
@@ -460,10 +505,17 @@ export function ProfilePage({
       <NotchedIsland
         as="header"
         className="sx-profile-hero"
-        notchSize={avatarSize}
-        notchGap={10}
+        notchSize={ringsSize}
+        notchGap={ringsGap}
         notchAlign="center"
-        notch={avatarNode}
+        notch={
+          <div
+            className="sx-profile-avatar-slot"
+            style={{ width: avatarSize, height: avatarSize }}
+          >
+            {avatarNode}
+          </div>
+        }
         data-testid="profile-hero"
       >
         <div className="sx-profile-hero-identity">

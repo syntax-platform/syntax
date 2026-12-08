@@ -147,3 +147,29 @@ export function buildNotchedIslandPath({
     hasNotch: true,
   }
 }
+
+/**
+ * The largest round item (diameter in px) whose notch still fits a tab of the
+ * given width, using the same fit rule as buildNotchedIslandPath. Callers that
+ * must keep a notch on narrow screens shrink what sits in it to this size.
+ */
+export function maxNotchSizeForWidth(
+  width: number,
+  notchGap = 10,
+  cornerRadius = 22,
+  filletRadius = 10,
+  strokeWidth = 2,
+): number {
+  if (!Number.isFinite(width) || width <= 0) return 0
+  const inset = strokeWidth / 2
+  const innerW = width - 2 * inset
+  const rc = Math.max(0, Math.min(cornerRadius - inset, innerW / 2))
+  const minEdgeMargin = 4
+  const dx = (innerW - 2 * rc - 2 * minEdgeMargin) / 2
+  if (dx <= 0) return 0
+  const rf = Math.max(0, filletRadius)
+  // dx^2 = R^2 + 2 R rf, solved for the notch radius R.
+  const radius = -rf + Math.sqrt(rf * rf + dx * dx)
+  // Half a pixel of slack so rounding never tips it out of the fit.
+  return Math.max(0, Math.floor(2 * (radius - Math.max(0, notchGap)) - 1))
+}
