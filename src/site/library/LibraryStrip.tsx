@@ -18,6 +18,13 @@ export interface LibraryStripProps {
   onSelect: (next: LibraryStripState) => void
 }
 
+interface ItemMetric {
+  left: number
+  right: number
+}
+
+const EDGE_ALLOWANCE_PX = 44
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -29,37 +36,58 @@ function prefersReducedMotion(): boolean {
 export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  const itemMetricsRef = useRef<Map<LibraryStripState, ItemMetric>>(new Map())
   const pill = useSlidingPill<LibraryStripState>(activeState, [scrollRef, trackRef])
   const { itemFor, measure: syncPill, ready } = pill
 
   const [hasLeft, setHasLeft] = useState(false)
   const [hasRight, setHasRight] = useState(false)
   const [dimmedSet, setDimmedSet] = useState<Set<LibraryStripState>>(() => new Set())
+
+  // Measure button geometry outside the scroll path so scrolling avoids forced layout reads.
+  const measureItemMetrics = useCallback(() => {
+    const next = new Map<LibraryStripState, ItemMetric>()
+    for (const state of states) {
+      const btn = itemFor(state)
+      if (!btn) continue
+      const left = btn.offsetLeft
+      const width = btn.offsetWidth
+      if (width > 0) {
+        next.set(state, { left, right: left + width })
+      }
+    }
+    itemMetricsRef.current = next
+  }, [states, itemFor])
+
   const syncEdges = useCallback(() => {
     const scroller = scrollRef.current
     if (!scroller) return
 
-    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
-    const nextLeft = scroller.scrollLeft > 2
-    const nextRight = scroller.scrollLeft < maxScroll - 2
+    const clientWidth = scroller.clientWidth
+    const scrollWidth = scroller.scrollWidth
+    const scrollLeft = scroller.scrollLeft
+    const maxScroll = Math.max(0, scrollWidth - clientWidth)
+    const nextLeft = scrollLeft > 2
+    const nextRight = scrollLeft < maxScroll - 2
     setHasLeft(nextLeft)
     setHasRight(nextRight)
 
-    const sr = scroller.getBoundingClientRect()
-    const edgeAllowance = 28
-    const safeLeft = sr.left + (nextLeft ? edgeAllowance : 0)
-    const safeRight = sr.right - (nextRight ? edgeAllowance : 0)
+    // Populate metrics lazily if a test/browser injected geometry after mount.
+    if (itemMetricsRef.current.size === 0 && clientWidth > 0) {
+      measureItemMetrics()
+    }
+
+    const safeLeft = scrollLeft + (nextLeft ? EDGE_ALLOWANCE_PX : 0)
+    const safeRight = scrollLeft + clientWidth - (nextRight ? EDGE_ALLOWANCE_PX : 0)
 
     const nextDimmed = new Set<LibraryStripState>()
-    if (sr.width > 0) {
+    if (clientWidth > 0) {
       for (const state of states) {
         if (state === activeState) continue
-        const btn = itemFor(state)
-        if (!btn) continue
-        const br = btn.getBoundingClientRect()
-        if (br.width === 0) continue
-        const coveredLeft = nextLeft && br.left < safeLeft - 0.5
-        const coveredRight = nextRight && br.right > safeRight + 0.5
+        const metric = itemMetricsRef.current.get(state)
+        if (!metric) continue
+        const coveredLeft = nextLeft && metric.left < safeLeft - 0.5
+        const coveredRight = nextRight && metric.right > safeRight + 0.5
         if (coveredLeft || coveredRight) {
           nextDimmed.add(state)
         }
@@ -72,15 +100,16 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       }
       return nextDimmed
     })
-  }, [states, activeState, itemFor])
+  }, [states, activeState, measureItemMetrics])
 
   const pageVisible = usePageVisible()
 
   useLayoutEffect(() => {
     if (!pageVisible) return
     syncPill()
+    measureItemMetrics()
     syncEdges()
-  }, [pageVisible, syncPill, syncEdges, states, activeState])
+  }, [pageVisible, syncPill, measureItemMetrics, syncEdges, states, activeState])
 
   useEffect(() => {
     if (!pageVisible) return
@@ -93,13 +122,17 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
 
     let ro: ResizeObserver | null = null
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => syncEdges())
+      ro = new ResizeObserver(() => {
+        measureItemMetrics()
+        syncEdges()
+      })
       ro.observe(scroller)
       ro.observe(track)
     }
 
     const onResize = () => {
       syncPill()
+      measureItemMetrics()
       syncEdges()
     }
     window.addEventListener('resize', onResize)
@@ -109,24 +142,26 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       window.removeEventListener('resize', onResize)
       ro?.disconnect()
     }
-  }, [pageVisible, syncPill, syncEdges])
+  }, [pageVisible, syncPill, measureItemMetrics, syncEdges])
 
-  const scrollStripTo = useCallback((targetLeft: number) => {
-    const scroller = scrollRef.current
-    if (!scroller) return
-    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
-    const clamped = Math.max(0, Math.min(maxScroll, targetLeft))
-    const instant = prefersReducedMotion()
-    if (typeof scroller.scrollTo === 'function') {
-      scroller.scrollTo({ left: clamped, behavior: instant ? 'auto' : 'smooth' })
-    } else {
-      scroller.scrollLeft = clamped
-    }
-    // Sync edges immediately when instant (or in jsdom where scroll event may be sync)
-    if (instant) {
-      syncEdges()
-    }
-  }, [syncEdges])
+  const scrollStripTo = useCallback(
+    (targetLeft: number) => {
+      const scroller = scrollRef.current
+      if (!scroller) return
+      const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+      const clamped = Math.max(0, Math.min(maxScroll, targetLeft))
+      const instant = prefersReducedMotion()
+      if (typeof scroller.scrollTo === 'function') {
+        scroller.scrollTo({ left: clamped, behavior: instant ? 'auto' : 'smooth' })
+      } else {
+        scroller.scrollLeft = clamped
+      }
+      if (instant) {
+        syncEdges()
+      }
+    },
+    [syncEdges],
+  )
 
   const bringWordIntoView = useCallback(
     (state: LibraryStripState) => {
@@ -136,7 +171,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
       if (maxScroll <= 2) return
 
-      const pad = 44
+      const pad = EDGE_ALLOWANCE_PX
       const btnLeft = btn.offsetLeft
       const btnRight = btnLeft + btn.offsetWidth
       const viewLeft = scroller.scrollLeft
@@ -163,41 +198,39 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
       if (maxScroll <= 2) return
 
-      const glassPad = 44
+      const pad = EDGE_ALLOWANCE_PX
       const viewLeft = scroller.scrollLeft
       const viewRight = viewLeft + scroller.clientWidth
 
       if (direction === 1) {
-        // First button that is not wholly clear of the right glass becomes the first whole word at left
         const nextWord = states
           .map(s => itemFor(s))
-          .find(btn => btn && btn.offsetLeft + btn.offsetWidth > viewRight - glassPad)
+          .find(btn => btn && btn.offsetLeft + btn.offsetWidth > viewRight - pad)
         if (nextWord) {
-          const target = Math.min(maxScroll, Math.max(0, nextWord.offsetLeft - glassPad))
+          const target = Math.min(maxScroll, Math.max(0, nextWord.offsetLeft - pad))
           if (target > viewLeft + 4) {
             scrollStripTo(target)
             return
           }
         }
-        const fallback = Math.max(120, scroller.clientWidth - glassPad * 2)
+        const fallback = Math.max(120, scroller.clientWidth - pad * 2)
         scrollStripTo(viewLeft + fallback)
       } else {
-        // Step one page left so the last hidden word on the left lands cleanly clear of the right glass
         const hiddenLeft = [...states]
           .reverse()
           .map(s => itemFor(s))
-          .find(btn => btn && btn.offsetLeft < viewLeft + glassPad)
+          .find(btn => btn && btn.offsetLeft < viewLeft + pad)
         if (hiddenLeft) {
           const target = Math.max(
             0,
-            hiddenLeft.offsetLeft + hiddenLeft.offsetWidth - scroller.clientWidth + glassPad,
+            hiddenLeft.offsetLeft + hiddenLeft.offsetWidth - scroller.clientWidth + pad,
           )
           if (target < viewLeft - 4) {
             scrollStripTo(target)
             return
           }
         }
-        const fallback = Math.max(120, scroller.clientWidth - glassPad * 2)
+        const fallback = Math.max(120, scroller.clientWidth - pad * 2)
         scrollStripTo(viewLeft - fallback)
       }
     },
@@ -285,25 +318,31 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
       <button
         type="button"
         className="sx-lib-strip-arrow is-prev"
-        tabIndex={-1}
-        aria-hidden="true"
+        aria-label="Show previous filters"
+        tabIndex={hasLeft ? 0 : -1}
+        aria-hidden={hasLeft ? undefined : 'true'}
         data-testid="library-strip-prev"
         data-visible={hasLeft ? 'true' : 'false'}
         onClick={() => handlePageStep(-1)}
       >
-        <ChevronLeft size={14} strokeWidth={2.4} aria-hidden="true" />
+        <span className="sx-lib-strip-arrow-disc" aria-hidden="true">
+          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+        </span>
       </button>
 
       <button
         type="button"
         className="sx-lib-strip-arrow is-next"
-        tabIndex={-1}
-        aria-hidden="true"
+        aria-label="Show more filters"
+        tabIndex={hasRight ? 0 : -1}
+        aria-hidden={hasRight ? undefined : 'true'}
         data-testid="library-strip-next"
         data-visible={hasRight ? 'true' : 'false'}
         onClick={() => handlePageStep(1)}
       >
-        <ChevronRight size={14} strokeWidth={2.4} aria-hidden="true" />
+        <span className="sx-lib-strip-arrow-disc" aria-hidden="true">
+          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+        </span>
       </button>
     </div>
   )

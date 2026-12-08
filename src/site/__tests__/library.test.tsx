@@ -129,7 +129,9 @@ describe('Library even card grid from 1 to 400 courses', () => {
       }
 
       const expectedCount = count === 1 ? '1 course' : `${count} courses`
-      expect(screen.getByTestId('library-count').textContent).toBe(expectedCount)
+      const countEl = screen.getByTestId('library-count')
+      expect(countEl.textContent).toBe(String(count))
+      expect(countEl.getAttribute('aria-label')).toBe(expectedCount)
     }
   })
 })
@@ -244,7 +246,8 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(5)
     })
-    expect(screen.getByTestId('library-count').textContent).toBe('5 courses')
+    expect(screen.getByTestId('library-count').textContent).toBe('5')
+    expect(screen.getByTestId('library-count').getAttribute('aria-label')).toBe('5 courses')
     expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Order: Active first')
   })
 })
@@ -603,5 +606,111 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
       }
     })
     expect(slotErrorLog).toBeTruthy()
+  })
+})
+
+describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
+  it('C25 + C49: Order menu uses shared ui/menu panel bounded to viewport height with 16px/2-stroke icons', () => {
+    const courses = buildLibraryCoursesFromSamples(8)
+    renderLibrary({ coursesOverride: courses })
+
+    const trigger = screen.getByTestId('library-menu-trigger')
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue({
+      top: 192,
+      bottom: 236,
+      left: 160,
+      right: 344,
+      width: 184,
+      height: 44,
+      x: 160,
+      y: 192,
+      toJSON: () => {},
+    })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 740 })
+
+    // Trigger chevron is 16px, strokeWidth 2 (C49)
+    const triggerSvgs = trigger.querySelectorAll('svg')
+    const chevronSvg = triggerSvgs[triggerSvgs.length - 1]
+    expect(chevronSvg?.getAttribute('width')).toBe('16')
+    expect(chevronSvg?.getAttribute('stroke-width')).toBe('2')
+
+    fireEvent.click(trigger)
+    const dropdown = screen.getByTestId('library-menu-dropdown')
+    expect(dropdown.className).toContain('sx-menu-panel')
+    // Viewport height 740 - rect.bottom 236 - 22 = 482, capped at 440px -> ends well above 740 - 16
+    expect(dropdown.style.maxHeight).toBe('440px')
+
+    // Selected radio item renders shared 16px/2-stroke Check icon (C49)
+    const activeItem = screen.getByRole('menuitemradio', { name: 'Active first' })
+    const checkSvg = activeItem.querySelector('svg')
+    expect(checkSvg?.getAttribute('width')).toBe('16')
+    expect(checkSvg?.getAttribute('stroke-width')).toBe('2')
+  })
+
+  it('C44 + C49: LibraryStrip arrows have accessible names, keyboard focus when visible, and 16px/2-stroke icons', () => {
+    render(
+      <LibraryStrip
+        states={['all', 'in-progress', 'not-started', 'finished']}
+        activeState="all"
+        onSelect={vi.fn()}
+      />,
+    )
+
+    const scroller = screen.getByTestId('library-strip-scroll')
+    const prevArrow = screen.getByTestId('library-strip-prev')
+    const nextArrow = screen.getByTestId('library-strip-next')
+
+    expect(prevArrow.getAttribute('aria-label')).toBe('Show previous filters')
+    expect(nextArrow.getAttribute('aria-label')).toBe('Show more filters')
+    expect(prevArrow.querySelector('svg')?.getAttribute('width')).toBe('16')
+    expect(prevArrow.querySelector('svg')?.getAttribute('stroke-width')).toBe('2')
+    expect(nextArrow.querySelector('svg')?.getAttribute('width')).toBe('16')
+    expect(nextArrow.querySelector('svg')?.getAttribute('stroke-width')).toBe('2')
+
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 200 })
+    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 420 })
+    Object.defineProperty(scroller, 'scrollLeft', { configurable: true, value: 0 })
+    fireEvent.scroll(scroller)
+
+    expect(prevArrow.getAttribute('tabindex')).toBe('-1')
+    expect(prevArrow.getAttribute('aria-hidden')).toBe('true')
+    expect(nextArrow.getAttribute('tabindex')).toBe('0')
+    expect(nextArrow.getAttribute('aria-hidden')).toBeNull()
+  })
+
+  it('C53: LibraryLoadingSkeleton reserves control band for unknown/full library and keeps compact layout for under-five', () => {
+    // Unknown count (no localStorage) reserves the full control band + 2-line caption skeleton
+    renderLibrary({ coursesOverride: [], statusOverride: 'loading' })
+    expect(screen.getByTestId('library-loading-controls')).toBeTruthy()
+    const firstSkel = screen.getAllByTestId('library-skeleton-card')[0]!
+    expect(firstSkel.querySelector('.sx-lib-skel-cover.sx-loading-block')).toBeTruthy()
+    expect(firstSkel.querySelector('.sx-lib-skel-title.sx-loading-block')).toBeTruthy()
+    expect(firstSkel.querySelector('.sx-lib-skel-meta.sx-loading-block')).toBeTruthy()
+
+    // Known under-five library keeps the compact layout without control skeleton
+    cleanup()
+    localStorage.setItem('syntax.library.last-count.v1', '3')
+    renderLibrary({ coursesOverride: [], statusOverride: 'loading' })
+    expect(screen.queryByTestId('library-loading-controls')).toBeNull()
+  })
+
+  it('C65 + C71: Grid uses stationary opacity settle on filter change and shared StateBlock for states', () => {
+    const courses = buildLibraryCoursesFromSamples(12)
+    renderLibrary({ coursesOverride: courses })
+
+    const initialGrid = screen.getByTestId('library-grid')
+    expect(initialGrid.className).toBe('sx-lib-grid')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'In progress' }))
+    const updatedGrid = screen.getByTestId('library-grid')
+    expect(updatedGrid.className).toContain('is-updating')
+
+    // Shared StateBlock renders on empty state (C71)
+    cleanup()
+    renderLibrary({ coursesOverride: [] })
+    const emptyEl = screen.getByTestId('library-state-empty')
+    expect(emptyEl.className).toContain('sx-state')
+    expect(emptyEl.querySelector('.sx-state-art')).toBeTruthy()
+    expect(emptyEl.querySelector('.sx-state-title')).toBeTruthy()
   })
 })
