@@ -1,15 +1,24 @@
+/* ==========================================================================
+   Course and lesson remake pages (UA7: C5, C13, C22, C23, C42, C51, C64)
+   Intentional 720px readable column exception (C22) matching Welcome:
+   inner content is 720px wide (max-width accounts for horizontal gutter)
+   with hero, title, copy, actions, and lesson list aligned to the same edge.
+   ========================================================================== */
+
 .sx-remake-page {
-  max-width: 720px;
+  width: 100%;
+  max-width: calc(720px + var(--sx-gutter) * 2);
   margin-inline: auto;
   padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
   display: flex;
   flex-direction: column;
-  gap: var(--sx-space-8);
+  gap: var(--sx-space-6);
 }
 
+/* C23: Keep the fullscreen lesson back row anchored at 32px desk / 24px phone,
+   never vertically centered across the viewport height. */
 .sx-remake-fullscreen {
   min-height: 100dvh;
-  justify-content: center;
 }
 
 .sx-remake-back-row {
@@ -18,39 +27,23 @@
 }
 
 .sx-remake-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  height: 40px;
-  padding: 0 var(--sx-space-4) 0 var(--sx-space-3);
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
+  margin-left: calc(var(--sx-space-3) * -1);
+  padding-inline: var(--sx-space-3);
 }
 
-.sx-remake-back-link:hover {
-  background: var(--sx-tint-1);
-}
-
+/* Thick tab (Island) owns border, radius, background, and 24/18px padding (C5) */
 .sx-remake-stage {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+  text-align: left;
   gap: var(--sx-space-6);
-  padding: var(--sx-space-8) var(--sx-space-6);
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-bg);
 }
 
 .sx-remake-visual {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--sx-space-4);
 }
 
@@ -70,9 +63,9 @@
 .sx-remake-copy {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sx-space-3);
-  max-width: 46ch;
+  max-width: 52ch;
 }
 
 .sx-remake-kicker {
@@ -98,7 +91,8 @@
 .sx-remake-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
+  justify-content: flex-start;
   gap: var(--sx-space-3);
   margin-top: var(--sx-space-2);
 }
@@ -109,9 +103,11 @@
   gap: var(--sx-space-3);
 }
 
+/* C13: 22/400 section heading matching Home and Settings */
 .sx-remake-lessons-heading {
-  font-size: var(--sx-text-item);
-  font-weight: 600;
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
 }
 
@@ -124,39 +120,66 @@
   gap: var(--sx-space-2);
 }
 
+/* C64: Unified row pattern with hover tint, 2px focus ring, 90ms press token */
 .sx-remake-lesson-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sx-space-3);
+  min-height: 44px;
   padding: var(--sx-space-3) var(--sx-space-4);
   border-radius: var(--sx-radius-md);
   border: 1px solid var(--sx-border);
   background: var(--sx-bg);
   color: var(--sx-ink);
   font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  transition:
+    transform var(--sx-dur-press) var(--sx-ease-out),
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    border-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.sx-remake-lesson-link:hover {
-  background: var(--sx-tint-1);
+@media (hover: hover) {
+  .sx-remake-lesson-link:hover {
+    background: var(--sx-tint-1);
+    border-color: var(--sx-border-strong);
+  }
+}
+
+.sx-remake-lesson-link:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-remake-lesson-link:active {
+  transform: scale(0.99);
+}
+
+.sx-remake-lesson-name {
+  min-width: 0;
 }
 
 .sx-remake-lesson-num {
   font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
   flex-shrink: 0;
 }
 
-@media (max-width: 480px) {
-  .sx-remake-stage {
-    padding: var(--sx-space-6) var(--sx-space-4);
+@media (max-width: 639px) {
+  .sx-remake-page {
+    padding-top: var(--sx-space-6);
+    gap: var(--sx-space-4);
   }
+}
 
+@media (max-width: 480px) {
   .sx-remake-visual {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: flex-end;
-    justify-content: center;
+    justify-content: flex-start;
     gap: var(--sx-space-3);
   }
 
@@ -164,5 +187,15 @@
     width: 164px;
     max-width: 52vw;
     flex-shrink: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-remake-lesson-link {
+    transition: none;
+  }
+
+  .sx-remake-lesson-link:active {
+    transform: none;
   }
 }

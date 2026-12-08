@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
-import { setSiteExtensionEnabled, type SiteCourse } from '../courses'
 import {
-  DEFAULT_COURSE_ORIGIN,
-  defaultResolveCourseName,
-  type CourseOrigin,
-} from '../frame/routeState'
+  getNextLessonForCourse,
+  recordCourseProgressOpened,
+  setSiteExtensionEnabled,
+  type SiteCourse,
+} from '../courses'
+import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo } from '../log'
+import { logInfo, logWarn } from '../log'
 import { Sema } from '../sema/Sema'
+import { Button } from '../ui/action'
+import { Island } from '../ui/island'
+import { StateBlock } from '../ui/state'
+import { NotHerePage } from './Placeholders'
 import './courseRemake.css'
 
 export interface CourseRemakePageProps {
@@ -35,12 +40,13 @@ export function CourseRemakePage({
   onNotice,
   showSema = true,
 }: CourseRemakePageProps) {
-  const courseName = course?.name ?? defaultResolveCourseName(courseId)
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
     : null
-  const lessonName = matchedLesson?.name ?? (lessonId ? defaultResolveCourseName(lessonId) : null)
   const isLessonView = Boolean(lessonId)
+  const isUnknownLesson = Boolean(course && lessonId && !matchedLesson)
+  const coursePath = `/course/${encodeURIComponent(courseId)}`
+
   const [compactCourseSema, setCompactCourseSema] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(max-width: 480px)').matches
@@ -55,34 +61,75 @@ export function CourseRemakePage({
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  const coverCourse: CourseCoverCourse = course
-    ? siteCourseToLibraryCourse(course)
-    : {
-        id: courseId,
-        name: courseName,
-        completedLessons: 0,
-        totalLessons: 0,
-        hasOpenedLesson: false,
-        hue: 'blue',
-        art: 'letter',
-      }
+  useEffect(() => {
+    if (!isUnknownLesson || !course || !lessonId) return
+    logWarn(
+      'navigation',
+      'navigation.lesson_not_found',
+      `Lesson "${lessonId}" was not found in course "${course.name}".`,
+      { courseId: course.id, lessonId },
+    )
+  }, [isUnknownLesson, course, lessonId])
 
-  const coursePath = `/course/${encodeURIComponent(courseId)}`
-  const doneCount = course
-    ? course.lessons.filter(item => course.progress.completedLessonIds.includes(item.id)).length
-    : 0
-  const totalCount = course?.lessons.length ?? 0
+  // C51: unknown course URL renders the shared not-found state rather than a fabricated course title.
+  if (!course) {
+    return (
+      <NotHerePage
+        path={lessonId ? `${coursePath}/lesson/${encodeURIComponent(lessonId)}` : coursePath}
+        onNavigate={onNavigate}
+      />
+    )
+  }
+
+  // C51: unknown lesson inside a known course offers a single Back to course recovery.
+  if (isUnknownLesson) {
+    return (
+      <section className="sx-remake-page" data-testid="page-lesson-not-found">
+        <StateBlock
+          art="not-found"
+          title="That lesson isn't in this course."
+          description="It may have moved, or the link may be wrong."
+          primaryAction={{
+            label: 'Back to course',
+            onClick: () => onNavigate(coursePath),
+            variant: 'primary',
+            testId: 'lesson-not-found-back',
+          }}
+          role="status"
+        />
+      </section>
+    )
+  }
+
+  const courseName = course.name
+  const lessonName = matchedLesson?.name ?? null
+  const coverCourse: CourseCoverCourse = siteCourseToLibraryCourse(course)
+
+  const doneCount = course.lessons.filter(item =>
+    course.progress.completedLessonIds.includes(item.id),
+  ).length
+  const totalCount = course.lessons.length
+  const nextLesson = totalCount > 0 ? getNextLessonForCourse(course) : null
+  const nextLessonPath = nextLesson
+    ? `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(nextLesson.lessonId)}`
+    : null
+  const primaryLessonVerb =
+    doneCount >= totalCount && totalCount > 0
+      ? 'Review'
+      : doneCount > 0 || course.progress.lastOpenedLessonId !== null
+        ? 'Continue'
+        : 'Start'
+
   const courseProgressLine =
     totalCount === 0
-      ? course?.quietLine ?? ''
+      ? course.quietLine ?? ''
       : doneCount === 0
-        ? `${totalCount} ${totalCount === 1 ? 'lesson' : 'lessons'}. ${course?.quietLine ?? ''}`.trim()
+        ? `${totalCount} ${totalCount === 1 ? 'lesson' : 'lessons'}. ${course.quietLine ?? ''}`.trim()
         : doneCount >= totalCount
           ? `All ${totalCount} lessons finished.`
           : `${doneCount} of ${totalCount} lessons finished.`
   const backLabel = `Back to ${origin.label}`
   const isOriginLibrary = origin.path === '/library' || origin.path.startsWith('/library?')
-  const isOriginHome = origin.path === '/' || origin.path.startsWith('/?')
 
   const handleBackToOrigin = () => {
     logInfo('navigation', 'navigation.back_pressed', `Returned to ${origin.label}.`, {
@@ -99,10 +146,21 @@ export function CourseRemakePage({
     onNavigate(origin.path)
   }
 
-  const isTurnedOff = Boolean(course && !course.enabled)
+  const handleOpenNextLesson = () => {
+    if (!nextLesson || !nextLessonPath) return
+    recordCourseProgressOpened(course.id, nextLesson.lessonId)
+    logInfo('course', 'course.lesson_opened', `Opened lesson "${nextLesson.lessonTitle}".`, {
+      courseId: course.id,
+      lessonId: nextLesson.lessonId,
+      lessonName: nextLesson.lessonTitle,
+      source: 'course-primary',
+    })
+    onNavigate(nextLessonPath)
+  }
+
+  const isTurnedOff = !course.enabled
 
   const handleTurnOn = () => {
-    if (!course) return
     setSiteExtensionEnabled(course.id, true)
     logInfo(
       'extensions',
@@ -114,10 +172,10 @@ export function CourseRemakePage({
     onNotice?.(`${course.name} is on`)
   }
 
-  if (isTurnedOff && course) {
+  if (isTurnedOff) {
     return (
       <section className="sx-remake-page" data-testid="course-turned-off">
-        <div className="sx-remake-stage">
+        <Island as="div" className="sx-remake-stage">
           <div className="sx-remake-visual">
             <div className="sx-remake-cover" aria-hidden="true">
               <CourseCover
@@ -137,18 +195,13 @@ export function CourseRemakePage({
             </p>
 
             <div className="sx-remake-actions">
-              <button
-                type="button"
-                className="sx-site-btn-primary sx-pressable"
-                data-testid="course-turn-on"
-                onClick={handleTurnOn}
-              >
+              <Button variant="primary" data-testid="course-turn-on" onClick={handleTurnOn}>
                 Turn on
-              </button>
+              </Button>
 
               <a
                 href="#/settings/extensions"
-                className="sx-btn-outline sx-pressable"
+                className="sx-action-btn is-outline sx-pressable"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                   event.preventDefault()
@@ -160,7 +213,7 @@ export function CourseRemakePage({
 
               <a
                 href={`#${origin.path}`}
-                className="sx-btn-quiet sx-pressable"
+                className="sx-action-btn is-quiet sx-pressable"
                 data-testid={isOriginLibrary ? 'remake-back-library' : 'remake-back-origin'}
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -172,7 +225,7 @@ export function CourseRemakePage({
               </a>
             </div>
           </div>
-        </div>
+        </Island>
       </section>
     )
   }
@@ -186,7 +239,7 @@ export function CourseRemakePage({
         <div className="sx-remake-back-row">
           <a
             href={`#${openedLessonFromCourse ? coursePath : origin.path}`}
-            className="sx-remake-back-link sx-pressable"
+            className="sx-action-btn is-quiet sx-remake-back-link sx-pressable"
             data-testid="remake-back-course"
             onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -198,13 +251,13 @@ export function CourseRemakePage({
               }
             }}
           >
-            <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
             <span>{openedLessonFromCourse ? `Back to ${courseName}` : backLabel}</span>
           </a>
         </div>
       )}
 
-      <div className="sx-remake-stage">
+      <Island as="div" className="sx-remake-stage">
         <div className="sx-remake-visual">
           <div className="sx-remake-cover" aria-hidden="true">
             <CourseCover
@@ -240,29 +293,34 @@ export function CourseRemakePage({
             <p className="sx-remake-notice">
               The lesson player is being remade. Your place in this course is saved.
             </p>
-          ) : course ? (
+          ) : (
             <p className="sx-remake-notice" data-testid="course-progress-line">
               {courseProgressLine}
             </p>
-          ) : null}
+          )}
 
-          <div className="sx-remake-actions">
-            {isLessonView && openedLessonFromCourse ? (
-              <a
-                href={`#${coursePath}`}
-                className="sx-site-btn-primary sx-pressable"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate(coursePath)
-                }}
-              >
-                Back to course
-              </a>
-            ) : (
+          {/* C42: Course primary action opens the next available lesson; lesson stub keeps only the single top quiet back link. */}
+          {!isLessonView && (
+            <div className="sx-remake-actions">
+              {nextLesson && nextLessonPath && (
+                <a
+                  href={`#${nextLessonPath}`}
+                  className="sx-action-btn is-primary sx-pressable"
+                  aria-label={`${primaryLessonVerb}, ${nextLesson.lessonTitle}`}
+                  data-testid="course-primary-action"
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                    event.preventDefault()
+                    handleOpenNextLesson()
+                  }}
+                >
+                  {primaryLessonVerb}
+                </a>
+              )}
+
               <a
                 href={`#${origin.path}`}
-                className="sx-site-btn-primary sx-pressable"
+                className="sx-action-btn is-quiet sx-pressable"
                 data-testid={isOriginLibrary ? 'remake-back-library' : 'remake-back-origin'}
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -272,42 +330,12 @@ export function CourseRemakePage({
               >
                 {backLabel}
               </a>
-            )}
-
-            {(isLessonView && openedLessonFromCourse || !isOriginLibrary) && (
-              <a
-                href="#/library"
-                className="sx-btn-outline sx-pressable"
-                data-testid="remake-back-library"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate('/library')
-                }}
-              >
-                Back to Library
-              </a>
-            )}
-
-            {!isOriginHome && (
-              <a
-                href="#/"
-                className="sx-btn-quiet sx-pressable"
-                data-testid="remake-go-home"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate('/')
-                }}
-              >
-                Go Home
-              </a>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-      </div>
+      </Island>
 
-      {!isLessonView && course && course.lessons.length > 0 && (
+      {!isLessonView && course.lessons.length > 0 && (
         <div className="sx-remake-lessons">
           <h2 className="sx-remake-lessons-heading">Lessons in this course</h2>
           <ol className="sx-remake-lessons-list">
@@ -317,10 +345,11 @@ export function CourseRemakePage({
                 <li key={lesson.id}>
                   <a
                     href={`#${lessonPath}`}
-                    className="sx-remake-lesson-link sx-pressable"
+                    className="sx-remake-lesson-link"
                     onClick={event => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       event.preventDefault()
+                      recordCourseProgressOpened(course.id, lesson.id)
                       logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, {
                         courseId: course.id,
                         lessonId: lesson.id,
@@ -330,7 +359,7 @@ export function CourseRemakePage({
                       onNavigate(lessonPath)
                     }}
                   >
-                    <span>{lesson.name}</span>
+                    <span className="sx-remake-lesson-name">{lesson.name}</span>
                     <span className="sx-remake-lesson-num">Lesson {idx + 1}</span>
                   </a>
                 </li>

@@ -1,7 +1,9 @@
 /* ==========================================================================
-   Syntax Welcome Screen (Slice 5)
-   One centred reading column narrower than Library. Single filled accent
-   label on the whole-lead control. Real blue Sema. Calm neutral surface.
+   Syntax Welcome Screen (UA7: C4, C8, C22, C64)
+   Intentional 720px readable column exception (C22) centered on desktop,
+   with headline, interactive Island lead, "Or start with", and footer all
+   aligned to the same left edge. Single filled accent label (14px radius)
+   on the whole-lead control. Real blue Sema. Calm neutral surface.
    ========================================================================== */
 
 .sx-welcome-page {
@@ -28,9 +30,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sx-space-2);
-  min-height: 36px;
-  padding: 0 var(--sx-space-2);
-  border-radius: var(--sx-radius-sm);
+  min-height: 44px;
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
   font-size: var(--sx-text-meta);
   font-weight: 500;
   color: var(--sx-ink);
@@ -42,10 +44,11 @@
   color: var(--sx-ink-muted);
 }
 
-/* Hello block */
+/* Hello block: text on left (shared column edge), Sema on right (desktop) */
 .sx-welcome-hello {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--sx-space-6);
 }
 
@@ -80,9 +83,21 @@
   max-width: 46ch;
 }
 
-/* Lead: whole block is one control with one filled accent label */
+/* Lead: interactive Thick tab (Island) as single inset/outline owner (C4, C64) */
 .sx-welcome-lead-section {
   width: 100%;
+}
+
+.sx-welcome-lead-island {
+  position: relative;
+  overflow: visible;
+  transition:
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-welcome-lead-island:has(.sx-welcome-lead:active) {
+  transform: scale(0.99);
 }
 
 .sx-welcome-lead {
@@ -91,21 +106,51 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--sx-space-6);
-  padding: var(--sx-space-4);
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
   text-align: left;
   color: inherit;
   cursor: pointer;
-  box-shadow: none;
+  outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .sx-welcome-lead:hover {
-    background-color: var(--sx-tint-2);
-    border-color: var(--sx-border-strong);
+.sx-welcome-lead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sx-radius-tab);
+}
+
+.sx-welcome-lead .sx-lib-cover {
+  border-radius: var(--sx-radius-md);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-welcome-lead:focus-visible {
+  outline: none;
+}
+
+.sx-welcome-lead:focus-visible .sx-lib-cover {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .sx-welcome-lead:not(:focus-visible):hover .sx-lib-cover {
+    outline-color: var(--sx-ink-subtle);
+  }
+
+  .sx-welcome-lead:hover .sx-welcome-lead-lesson {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--sx-ink);
   }
 
   .sx-welcome-lead:hover .sx-welcome-lead-cta {
@@ -157,7 +202,7 @@
   justify-content: center;
   height: 44px;
   padding: 0 var(--sx-space-6);
-  border-radius: var(--sx-radius-pill);
+  border-radius: var(--sx-radius-md);
   background-color: var(--sx-accent);
   color: var(--sx-accent-ink);
   font-size: var(--sx-text-body);
@@ -165,23 +210,17 @@
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-/* Loading skeleton in lead's exact footprint */
+/* Loading skeleton in the exact Island footprint (C8) */
 .sx-welcome-lead-skel {
-  width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: var(--sx-space-6);
-  padding: var(--sx-space-4);
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
 }
 
 .sx-welcome-skel-cover {
   aspect-ratio: 4 / 3;
   border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-2);
 }
 
 .sx-welcome-skel-body {
@@ -191,44 +230,16 @@
 }
 
 .sx-welcome-skel-course {
-  width: 48%;
-  height: 14px;
   border-radius: 6px;
-  background-color: var(--sx-tint-2);
 }
 
 .sx-welcome-skel-lesson {
-  width: 78%;
-  height: 24px;
   border-radius: 8px;
-  background-color: var(--sx-tint-2);
 }
 
 .sx-welcome-skel-btn {
   margin-top: var(--sx-space-2);
-  width: 112px;
-  height: 44px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-tint-2);
-}
-
-/* Failed & offline message block */
-.sx-welcome-state-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-4);
-  padding: var(--sx-space-6);
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-}
-
-.sx-welcome-state-line {
-  margin: 0;
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-body);
-  color: var(--sx-ink);
+  border-radius: var(--sx-radius-md);
 }
 
 /* Or start with */
@@ -247,19 +258,19 @@
 
 .sx-welcome-alt-title {
   margin: 0;
-  font-size: var(--sx-text-item);
+  font-size: var(--sx-text-title);
   line-height: var(--sx-leading-snug);
   font-weight: 400;
-  color: var(--sx-ink-muted);
+  color: var(--sx-ink);
 }
 
 .sx-welcome-see-all {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 var(--sx-space-2);
-  margin-right: calc(var(--sx-space-2) * -1);
-  border-radius: var(--sx-radius-sm);
+  min-height: 44px;
+  padding: 0 var(--sx-space-3);
+  margin-right: calc(var(--sx-space-3) * -1);
+  border-radius: var(--sx-radius-md);
   font-size: var(--sx-text-meta);
   font-weight: 500;
   color: var(--sx-ink-muted);
@@ -286,51 +297,6 @@
 
 .sx-welcome-alt-item {
   min-width: 0;
-}
-
-.sx-welcome-alt-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-2);
-  text-decoration: none;
-  color: inherit;
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-welcome-alt-card:focus-visible {
-  outline: none;
-}
-
-.sx-welcome-alt-card:focus-visible .sx-lib-cover {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-welcome-alt-card:not(:focus-visible):hover .sx-lib-cover {
-    outline-color: var(--sx-border-strong);
-  }
-
-  .sx-welcome-alt-card:hover .sx-welcome-alt-name {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1.5px;
-  }
-}
-
-.sx-welcome-alt-card:active .sx-lib-cover {
-  transform: scale(0.97);
-}
-
-.sx-welcome-alt-name {
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
-  font-weight: 600;
-  color: var(--sx-ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 /* Quiet last lines */
@@ -386,6 +352,10 @@
     gap: var(--sx-space-3);
   }
 
+  .sx-welcome-sema-wrap {
+    order: -1;
+  }
+
   .sx-welcome-hello-text {
     align-items: center;
   }
@@ -394,7 +364,6 @@
   .sx-welcome-lead-skel {
     grid-template-columns: 1fr;
     gap: var(--sx-space-3);
-    padding: var(--sx-space-3);
   }
 
   .sx-welcome-lead-cover .sx-lib-cover,
@@ -432,7 +401,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sx-welcome-lead-island,
+  .sx-welcome-lead .sx-lib-cover,
   .sx-welcome-lead-cta {
     transition: none;
+  }
+
+  .sx-welcome-lead-island:has(.sx-welcome-lead:active) {
+    transform: none;
   }
 }
