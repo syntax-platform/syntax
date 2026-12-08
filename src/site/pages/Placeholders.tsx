@@ -9,6 +9,7 @@ import {
   useSiteCourses,
 } from '../courses'
 import { logWarn } from '../log'
+import { StateBlock } from '../ui/state'
 
 interface NavigateProps {
   onNavigate: (path: string) => void
@@ -76,33 +77,24 @@ export function NotHerePage({
   }, [path])
 
   return (
-    <section className="sx-state-block" data-testid="page-not-here">
-      <h1 className="sx-state-heading">There&apos;s nothing at this address.</h1>
-      <p className="sx-state-copy">It may have moved, or the link may be wrong.</p>
-      <div className="sx-state-actions">
-        <a
-          href="#/"
-          className="sx-site-btn-primary sx-pressable"
-          onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            onNavigate('/')
-          }}
-        >
-          Go Home
-        </a>
-        <a
-          href="#/library"
-          className="sx-btn-outline sx-pressable"
-          onClick={event => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            onNavigate('/library')
-          }}
-        >
-          Open your Library
-        </a>
-      </div>
+    <section className="sx-not-here-page">
+      <StateBlock
+        art="not-found"
+        title="There's nothing at this address."
+        description="It may have moved, or the link may be wrong."
+        primaryAction={{
+          label: 'Go Home',
+          onClick: () => onNavigate('/'),
+          variant: 'primary',
+        }}
+        secondaryAction={{
+          label: 'Open your Library',
+          onClick: () => onNavigate('/library'),
+          variant: 'outline',
+        }}
+        role="status"
+        testId="page-not-here"
+      />
     </section>
   )
 }
