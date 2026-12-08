@@ -202,11 +202,11 @@ class HeadSurface {
         Object.is(parameters[10], prev[10]) && // notch.x
         Object.is(parameters[11], prev[11]) && // notch.y
         Object.is(parameters[12], prev[12]) && // notch.r
-        Math.abs(parameters[2]! - prev[2]!) < 0.003 &&
-        Math.abs(parameters[3]! - prev[3]!) < 0.003 &&
-        Math.abs(parameters[4]! - prev[4]!) < 0.003 &&
-        Math.abs(parameters[5]! - prev[5]!) < 0.003 &&
-        Math.abs(parameters[6]! - prev[6]!) < 0.003 &&
+        Math.abs(parameters[2]! - prev[2]!) < 0.008 &&
+        Math.abs(parameters[3]! - prev[3]!) < 0.008 &&
+        Math.abs(parameters[4]! - prev[4]!) < 0.008 &&
+        Math.abs(parameters[5]! - prev[5]!) < 0.008 &&
+        Math.abs(parameters[6]! - prev[6]!) < 0.008 &&
         Math.abs(parameters[8]! - prev[8]!) < 0.01
       if (sameStruct) {
         const tol = unit * 0.35
@@ -638,11 +638,12 @@ export class LitRenderer {
         if (lid >= 0.28 || hh < 9.5) return 'half'
         return 'open'
       }
-      // Moods with intentionally narrow/curved eyes (and active drag stretch) must
+      // Moods with intentionally narrow/curved eyes (and active drag stretch/snap-back) must
       // never trigger asymmetric auto-blink from 3D perspective eye height differences.
       const mKey = this.face.mood
       const skipAutoBlink =
         r.dragging ||
+        r.stretch > 1.06 ||
         mKey === 'happy' ||
         mKey === 'sleepy' ||
         mKey === 'unimpressed' ||
@@ -659,14 +660,23 @@ export class LitRenderer {
         ? (lid >= 0.65 ? 'closed' : lid >= 0.28 ? 'half' : 'open')
         : resolveBlink(eyeH1)
 
-      if (r.dragging) {
+      if (r.dragging || this.dragSquint) {
         if (r.stretch >= 1.16 || r.pokeY <= 0.74) this.dragSquint = true
-        else if (r.stretch < 1.12 && r.pokeY > 0.78) this.dragSquint = false
+        else if (r.stretch < 1.11 && r.pokeY > 0.78) this.dragSquint = false
       } else {
         this.dragSquint = false
       }
-      const squashMode: false | 'tight' | 'extreme' | undefined = r.dragging
-        ? (this.dragSquint ? 'extreme' : false)
+      const squashMode: false | 'tight' | 'extreme' | undefined =
+        r.dragging || this.dragSquint
+          ? (this.dragSquint ? 'extreme' : false)
+          : undefined
+
+      const scaleX = Math.hypot(M.a, M.c)
+      const scaleY = Math.hypot(M.b, M.d)
+      const faceDragX = r.dragging || r.stretch > 1.04 ? this.face.dragX.x * 16 : 0
+      const faceDragY = r.dragging || r.stretch > 1.04 ? this.face.dragY.x * 16 : 0
+      const stretchMouth: 'tight' | 'open' | undefined = this.dragSquint
+        ? (r.stretch >= 1.22 || this.face.open.x >= 0.19 ? 'open' : 'tight')
         : undefined
 
       if (this.lastHeadGridW !== W) {
@@ -702,6 +712,12 @@ export class LitRenderer {
         talking: r.speak > 0.25 && Math.sin(r.clock * 15) > 0,
         stretch: r.stretch,
         pokeY: r.pokeY,
+        scaleX,
+        scaleY,
+        faceDragX,
+        faceDragY,
+        mouthOpen: this.face.open.x,
+        stretchMouth,
         prevBodyCx: this.lastBodyCx,
         prevBodyCy: this.lastBodyCy,
         squashMode,

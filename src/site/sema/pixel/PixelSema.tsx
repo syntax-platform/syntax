@@ -358,6 +358,7 @@ export function PixelSema({
     cursorX: 0,
     cursorY: 0,
     hasCursor: false,
+    lastCursorMoveClock: -10,
     overrideReaction: null as PokeReaction | null,
     overrideUntil: 0,
     pokeIndex: 0,
@@ -547,6 +548,7 @@ export function PixelSema({
         physRef.current.cursorX = pendingX
         physRef.current.cursorY = pendingY
         physRef.current.hasCursor = true
+        physRef.current.lastCursorMoveClock = physRef.current.clock
       } else {
         physRef.current.hasCursor = false
       }
@@ -778,14 +780,14 @@ export function PixelSema({
       if (p.tailGrabbing && tailPullMag > 8) {
         activeState = 'idle'
         activeExpr = 'shy'
-      } else if (p.dragging && livePullMag > 10) {
+      } else if (p.dragging && livePullMag > 6) {
         p.dragHoldSec += dt
         if (livePullMag > p.peakPullMag) p.peakPullMag = livePullMag
         activeState = 'idle'
-        if (livePullMag >= 40 || (livePullMag >= 28 && p.dragHoldSec > 0.65)) {
+        if (livePullMag >= 36 || (livePullMag >= 26 && p.dragHoldSec > 0.75)) {
           activeExpr = 'angry'
-        } else if (livePullMag >= 22) {
-          activeExpr = p.stretchMoodIdx % 2 === 0 ? 'scared' : 'sad'
+        } else if (livePullMag >= 18) {
+          activeExpr = 'scared'
         } else {
           activeExpr = 'surprised'
         }
@@ -818,22 +820,53 @@ export function PixelSema({
         lastTailKey = nextTailKey
       }
 
+      // Gentle, refined idle eye glances so Sema feels alive and curious at rest
+      // without jittering (LookController spring + hysteresis keeps steps crisp).
+      const idleGlanceCycle = clock * 0.42
+      const idleGlanceX = reducedMotionRef.current
+        ? 0
+        : (Math.sin(idleGlanceCycle) * 0.55 + Math.sin(idleGlanceCycle * 0.47 + 1.4) * 0.35) * tierRef.current.motionScale
+      const idleGlanceY = reducedMotionRef.current
+        ? 0
+        : (Math.sin(idleGlanceCycle * 0.63 + 0.9) * 0.32) * tierRef.current.motionScale
+
+      // Smoothly relax cursor tracking back to idle gaze if the cursor sits still for >2.8s.
+      const cursorIdleSec = clock - p.lastCursorMoveClock
+      const cursorActive =
+        (followRef.current || attentionRef.current) &&
+        p.hasCursor &&
+        centerCacheRef.current.valid &&
+        (attentionRef.current || cursorIdleSec < 3.6)
+      const cursorBlend = cursorActive
+        ? (attentionRef.current ? 1 : clamp(1 - (cursorIdleSec - 2.8) / 0.8, 0, 1))
+        : 0
+
       let normLookX = 0
       let normLookY = 0
       if (p.tailGrabbing) {
         normLookX = clamp(p.pullX / 30, -1, 1) * 0.5
         normLookY = clamp(0.2 + (p.pullY / 28) * 0.3, -0.4, 0.5)
       } else if (p.dragging) {
-        normLookX = clamp(p.dx / 32, -1, 1)
-        normLookY = clamp(p.dy / 32, -1, 1)
-      } else if ((followRef.current || attentionRef.current) && p.hasCursor && centerCacheRef.current.valid) {
-        const { cx, cy } = centerCacheRef.current
-        const span = Math.max(120, Math.min(300, 2 * R * geomRef.current.scale * 3))
-        normLookX = clamp((p.cursorX - cx) / span, -1, 1)
-        normLookY = clamp((p.cursorY - cy) / span, -1, 1)
-      } else if (lookAtRef.current) {
-        normLookX = clamp(lookAtRef.current.x, -1, 1)
-        normLookY = clamp(lookAtRef.current.y, -1, 1)
+        normLookX = clamp(p.dx / 28, -1, 1)
+        normLookY = clamp(p.dy / 28, -1, 1)
+      } else {
+        const baseX = lookAtRef.current
+          ? clamp(lookAtRef.current.x + idleGlanceX * 0.32, -1, 1)
+          : clamp(idleGlanceX, -0.85, 0.85)
+        const baseY = lookAtRef.current
+          ? clamp(lookAtRef.current.y + idleGlanceY * 0.32, -1, 1)
+          : clamp(idleGlanceY, -0.55, 0.55)
+        if (cursorBlend > 0.01) {
+          const { cx, cy } = centerCacheRef.current
+          const span = Math.max(120, Math.min(300, 2 * R * geomRef.current.scale * 3))
+          const curX = clamp((p.cursorX - cx) / span, -1, 1)
+          const curY = clamp((p.cursorY - cy) / span, -1, 1)
+          normLookX = baseX + (curX - baseX) * cursorBlend
+          normLookY = baseY + (curY - baseY) * cursorBlend
+        } else {
+          normLookX = baseX
+          normLookY = baseY
+        }
       }
 
       lookUpdateTimer += dt
@@ -852,10 +885,10 @@ export function PixelSema({
           lookYaw = clamp((p.dx / 44) * 32 * mScale, -34, 34)
           lookPitch = clamp((-p.dy / 44) * 26 * mScale, -28, 28)
           lookMix = 0.95
-        } else if ((followRef.current || attentionRef.current) && p.hasCursor && centerCacheRef.current.valid) {
+        } else if (cursorBlend > 0.01) {
           lookYaw = normLookX * 30 * mScale
           lookPitch = -normLookY * 24 * mScale
-          lookMix = 0.88
+          lookMix = 0.88 * cursorBlend + 0.45 * (1 - cursorBlend)
         } else if (lookAtRef.current) {
           lookYaw = clamp(normLookX * 34 * mScale, -36, 36)
           lookPitch = clamp(-normLookY * 28 * mScale, -30, 30)
@@ -864,6 +897,10 @@ export function PixelSema({
           lookYaw = 4
           lookPitch = 6 + Math.sin(clock * Math.PI * 2 * 1.45) * beh.nodPitchAmp
           lookMix = 0.85
+        } else if (!reducedMotionRef.current) {
+          lookYaw = normLookX * 16 * mScale
+          lookPitch = -normLookY * 12 * mScale
+          lookMix = 0.45
         }
 
         if (lookMix > 0.01) {
@@ -902,12 +939,16 @@ export function PixelSema({
       const isFaceMode = variantRef.current === 'face'
       const usePreset = !p.dragging && !p.tailGrabbing && stretchPresetRef.current !== 'rest'
       const presetCfg = SEMA_STRETCH_PRESETS[stretchPresetRef.current] ?? SEMA_STRETCH_PRESETS.rest
+      const idleBreathX =
+        !reducedMotionRef.current && !isFaceMode && !p.dragging && !p.tailGrabbing
+          ? Math.sin(clock * ((Math.PI * 2) / 6.8) + 0.7) * 0.85 * tierRef.current.motionScale
+          : 0
       const idleBreathY =
         !reducedMotionRef.current && !isFaceMode && !p.dragging && !p.tailGrabbing
-          ? Math.sin(clock * ((Math.PI * 2) / 3.4)) * 1.8 * tierRef.current.motionScale
+          ? Math.sin(clock * ((Math.PI * 2) / 4.2)) * 2.1 * tierRef.current.motionScale
           : 0
 
-      const headX = usePreset ? presetCfg.headX : p.dx
+      const headX = usePreset ? presetCfg.headX : p.dx + idleBreathX
       const headY = usePreset ? presetCfg.headY : p.dy + (reducedMotionRef.current ? 0 : extraY + idleBreathY)
       const pullMag = Math.hypot(p.dx, p.dy)
       const pullAngleRad = usePreset ? presetCfg.angle : Math.atan2(p.dy, p.dx)
