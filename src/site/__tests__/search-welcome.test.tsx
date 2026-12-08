@@ -172,9 +172,11 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     expect(document.activeElement).toBe(searchInput)
 
     const panel = within(deskBar).getByTestId('search-results-panel')
-    expect(within(panel).getByTestId('search-empty-prompt').textContent).toBe(
-      'Search for a course, a lesson or a setting.',
+    // With samples installed and no search history, the panel offers the person's own courses.
+    expect(within(panel).getByTestId('search-group-recent').getAttribute('aria-label')).toBe(
+      'Your courses',
     )
+    expect(within(panel).getAllByTestId('search-recent-row').length).toBeGreaterThan(0)
     expect(screen.getByTestId('page-home')).toBeTruthy()
 
     fireEvent.change(searchInput, { target: { value: 'turning' } })

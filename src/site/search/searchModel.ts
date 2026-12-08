@@ -465,3 +465,31 @@ export function buildSearchGroups(input: SearchQueryInput): {
 
   return { groups, totalMatches }
 }
+
+/**
+ * Courses offered before a first search, most recently opened first, then most progress.
+ * They use the recent-row shape so the keyboard and click handling stay the same.
+ */
+export function suggestCourses(
+  courses: readonly LibraryCourse[],
+  limit = 4,
+): SearchRecentEntry[] {
+  return [...courses]
+    .sort(
+      (a, b) =>
+        (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0) ||
+        b.completedLessons - a.completedLessons ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, limit)
+    .map(course => ({
+      id: course.id,
+      kind: 'course' as const,
+      title: course.name,
+      meta: formatLessonProgressLine(course.completedLessons, course.totalLessons),
+      path: `/course/${encodeURIComponent(course.id)}`,
+      hue: course.hue,
+      art: course.art,
+      openedAt: course.lastOpenedAt ?? 0,
+    }))
+}

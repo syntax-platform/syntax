@@ -472,3 +472,25 @@
     animation: none !important;
   }
 }
+
+.sx-search-hint {
+  margin: var(--sx-space-2) 0 0;
+  padding: var(--sx-space-2) var(--sx-space-3) var(--sx-space-1);
+  border-top: 1px solid var(--sx-border);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-subtle);
+}
+
+/* Phone: while search is open the logo and the menu step aside, so the field has the whole bar
+   (it shrank to about 22px beside the Cancel button). */
+@media (max-width: 639px) {
+  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-mark,
+  .sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-site-menu {
+    display: none;
+  }
+
+  .sx-search-field-shell > .sx-search-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+}
