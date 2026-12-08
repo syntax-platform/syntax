@@ -568,9 +568,9 @@ describe('Home tiles: streak and lesson path', () => {
 
     const streak = screen.getByTestId('home-streak')
     expect(streak.textContent).toContain('0')
-    expect(streak.textContent).toContain('days in a row')
+    expect(streak.textContent).toContain('Streak')
     expect(streak.querySelectorAll('li')).toHaveLength(7)
-    expect(screen.getByTestId('home-lesson-path')).toBeTruthy()
+    expect(screen.getByTestId('home-lesson-steps')).toBeTruthy()
     expect(screen.queryByTestId('activity-timeline')).toBeNull()
     expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')
   })
