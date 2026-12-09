@@ -376,7 +376,22 @@ function DesktopMainNav({
   )
 }
 
-export const DesktopBar = memo(function DesktopBar({
+/**
+ * The top bar on desk and tablet widths; on a phone the bottom tab bar takes
+ * over and this renders nothing. The phone check lives here, in front of
+ * every other hook: the bar's own hooks run in DesktopBarBody, which is only
+ * mounted at desk widths, so crossing the 640px breakpoint mounts or
+ * unmounts it and never changes how many hooks one component calls (a hook
+ * after an early `return null` crashed the page on every resize across the
+ * breakpoint, React error 300, P4).
+ */
+export const DesktopBar = memo(function DesktopBar(props: DesktopBarProps) {
+  const isPhone = useIsPhoneViewport()
+  if (isPhone) return null
+  return <DesktopBarBody {...props} />
+})
+
+function DesktopBarBody({
   route,
   settingsOrigin,
   searchRef,
@@ -395,7 +410,6 @@ export const DesktopBar = memo(function DesktopBar({
   pendingPath: controlledPendingPath,
   onTabGo,
 }: DesktopBarProps) {
-  const isPhone = useIsPhoneViewport()
   const isSettingsArea = route.area === 'settings'
   const reducedMotion = Boolean(useReducedMotion())
   const innerRef = useRef<HTMLDivElement>(null)
@@ -404,10 +418,8 @@ export const DesktopBar = memo(function DesktopBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-  const barRoom = useBarRoom(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
+  const barRoom = useBarRoom(innerRef, leftRef, rightRef, [route.area, route.cleanPath, route.courseName])
   const isDemo = useAccountMode() === 'demo'
-
-  if (isPhone) return null
 
   const isProfile = pendingPath ? pendingPath === '/profile' : route.cleanPath === '/profile'
   const searchMode =
@@ -569,4 +581,4 @@ export const DesktopBar = memo(function DesktopBar({
       </div>
     </header>
   )
-})
+}
