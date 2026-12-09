@@ -206,6 +206,11 @@ export interface OrbitPlanetFrame {
   /** Seconds, for the planet's own ring to rock. */
   ringPhaseSec: number
   initials: string
+  /**
+   * Dark pages: the night side keeps one step of ambient light, so a planet
+   * turned away from the centre never sinks into a near-black background.
+   */
+  ambient?: boolean
 }
 
 /** Width and height in art pixels of a planet's grid. */
@@ -227,7 +232,8 @@ export function renderOrbitPlanet(frame: OrbitPlanetFrame): Art {
     const c = cells[i]!
     const u = c.baseU + spin
     const tx = Math.floor((u - Math.floor(u)) * TEX_W) & (TEX_W - 1)
-    tones[c.idx] = orbitSurfaceTone(c.n, light, surface[c.row + tx]!)
+    const tone = orbitSurfaceTone(c.n, light, surface[c.row + tx]!)
+    tones[c.idx] = frame.ambient && tone >= 0 && tone < 2 ? tone + 1 : tone
   }
   cleanup(tones, W, H, 3)
 

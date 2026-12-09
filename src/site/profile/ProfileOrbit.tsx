@@ -545,7 +545,7 @@ export const SPIN_FRICTION_SEC = 1.1
 /** Fastest extra spin a flick can give, radians a second. */
 export const SPIN_MAX_EXTRA = 9
 /** Extra spin one arrow key press gives a focused ring. */
-export const SPIN_KEY_IMPULSE = 2.4
+export const SPIN_KEY_IMPULSE = 1.2
 /** A press on a planet that moves less than this (px) is a click, not a drag. */
 const DRAG_SLOP_PX = 5
 /** How close (px) a press must be to a ring's line to grab it (mouse, touch). */
@@ -767,7 +767,9 @@ export function ProfileOrbitStage({
         const light = planetLight(pos)
         const spin = planet.spinShift + (orbitElapsedRef.current * planet.spinRate) / TAU
         const spinQ = Math.floor(spin * TEX_W)
-        const haze = isHighlighted ? 0 : Math.min(0.85, depthHaze(pt.depth) + (isDimmed ? 0.42 : 0) + (grey ? 0.18 : 0))
+        const haze = isHighlighted ? 0 : ink.dark
+            ? Math.min(0.6, depthHaze(pt.depth, 0.34) + (isDimmed ? 0.34 : 0) + (grey ? 0.12 : 0))
+            : Math.min(0.85, depthHaze(pt.depth) + (isDimmed ? 0.42 : 0) + (grey ? 0.18 : 0))
         const ringQ = planet.ringed ? Math.floor(orbitElapsedRef.current * 8) : 0
         const lq = `${Math.round(light[0] * 24)},${Math.round(light[1] * 24)},${Math.round(light[2] * 24)}`
         const key = `${sphereGrid}|${spinQ}|${lq}|${haze}|${ringQ}|${isHighlighted ? 1 : 0}|${ink.dark ? 1 : 0}|${ink.bg.join(',')}`
@@ -783,6 +785,7 @@ export function ProfileOrbitStage({
             light,
             ringPhaseSec: ringQ / 8,
             initials: isHighlighted ? planet.initials : '',
+            ambient: ink.dark,
           })
           hazeArt(drawnArt, ink.bg, haze, grey ? 1 : 0)
           drawPlanetToCanvas(canvas, drawnArt)

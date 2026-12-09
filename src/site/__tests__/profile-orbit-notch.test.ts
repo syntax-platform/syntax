@@ -283,8 +283,13 @@ describe('round orbit hole', () => {
   }
 
   it('gives a short window a smaller ring than a tall one, never a larger', () => {
-    const tall = heroFor({ name: 'tall', width: 716, height: 900, isPhone: false }).ringsSize
-    const short = heroFor({ name: 'short', width: 716, height: 700, isPhone: false }).ringsSize
+    // A narrow column is bound by its width (the orbit is a wide band), so
+    // height changes nothing there; a wide one is bound by the height.
+    const narrowTall = heroFor({ name: 'tall', width: 716, height: 900, isPhone: false }).ringsSize
+    const narrowShort = heroFor({ name: 'short', width: 716, height: 700, isPhone: false }).ringsSize
+    expect(narrowShort).toBeLessThanOrEqual(narrowTall)
+    const tall = heroFor({ name: 'tall', width: 1400, height: 900, isPhone: false }).ringsSize
+    const short = heroFor({ name: 'short', width: 1400, height: 560, isPhone: false }).ringsSize
     expect(short).toBeLessThan(tall)
     expect(heroRingsSize({ width: 0, viewportHeight: 0, heightReserve: 0, planetMax: 72, clearance: 8, min: 360, max: 520 })).toBe(520)
   })
