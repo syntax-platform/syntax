@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { BotEngine, RAYON_BOULE, SEMA_EXPRESSIONS, resolveExpression, resolveShapeRadii, resolveTailProfile, type SemaExpressionName } from '../sema/bloub'
 import type { Extras, RigFrame } from '../sema/pixel/renderer'
-import { ALL_SHAPES, probeRenderer, viewFor, type Cell } from './sema-face-check'
+import { ALL_SHAPES, keep, probeRenderer, viewFor, type Cell } from './sema-face-check'
 
 const STILL = .72 / 60, SETTLE = 30
 const nums = (s: string) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number)
@@ -76,23 +76,28 @@ function pullAndRelease(size: number, variant: 'full' | 'face', shape: string, m
   }
 }
 
-const SITES = [{ size: 168, variant: 'full' }, { size: 88, variant: 'full' }, { size: 42, variant: 'face' }] as const
+export const SITES = [{ size: 168, variant: 'full' }, { size: 88, variant: 'full' }, { size: 42, variant: 'face' }] as const
 const PULLS: [number, number][] = [[90, 0], [-90, 0], [0, -90], [0, 90]]
 const MOODS = SEMA_EXPRESSIONS.map(e => e.id)
 
-describe('Sema in the last frames of the motion audit', () => {
-  for (const site of SITES) it(`${site.size} px ${site.variant}: eyes stay put at rest and stay drawn while stretched`, () => {
-    const faults: string[] = []
-    for (const shape of ALL_SHAPES) for (const mood of MOODS) for (const pull of PULLS) {
-      let prev = ''
-      pullAndRelease(site.size, site.variant, shape, mood, pull, ({ i, eyes, stretched, quiet }) => {
-        const tag = `${shape}/${mood}/${pull} frame ${i}`
-        const key = eyes.map(e => e.map(c => c.join(',')).sort().join(' ')).join(' | ')
-        if (quiet > SETTLE && !stretched && prev && key !== prev) faults.push(`${tag}: an eye changed at rest`)
-        if (stretched && (eyes.length < 2 || eyes.some(e => e.length < 2 || biggestPiece(e) < e.length))) faults.push(`${tag}: an eye is missing while stretched`)
-        prev = key
-      })
-    }
-    expect(faults.slice(0, 10)).toEqual([])
-  }, 600000)
-})
+/** One site of the audit; each site has its own test file so the three run in parallel. */
+export function lastFramesSuite(s: 0 | 1 | 2) {
+  const site = SITES[s]
+  describe('Sema in the last frames of the motion audit', () => {
+    it(`${site.size} px ${site.variant}: eyes stay put at rest and stay drawn while stretched`, () => {
+      const faults: string[] = []
+      ALL_SHAPES.forEach((shape, a) => MOODS.forEach((mood, b) => PULLS.forEach((pull, c) => {
+        if (!keep(PULLS.length, a, b, c, s)) return
+        let prev = ''
+        pullAndRelease(site.size, site.variant, shape, mood, pull, ({ i, eyes, stretched, quiet }) => {
+          const tag = `${shape}/${mood}/${pull} frame ${i}`
+          const key = eyes.map(e => e.map(c => c.join(',')).sort().join(' ')).join(' | ')
+          if (quiet > SETTLE && !stretched && prev && key !== prev) faults.push(`${tag}: an eye changed at rest`)
+          if (stretched && (eyes.length < 2 || eyes.some(e => e.length < 2 || biggestPiece(e) < e.length))) faults.push(`${tag}: an eye is missing while stretched`)
+          prev = key
+        })
+      })))
+      expect(faults.slice(0, 10)).toEqual([])
+    }, 600000)
+  })
+}
