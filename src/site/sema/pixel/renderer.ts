@@ -1,4 +1,4 @@
-import type { BotFrame, RenderedEye } from '../bloub'
+import { toPoints, type BotFrame, type RenderedEye } from '../bloub'
 import { Art, cleanup, dissolve, pixelLine } from './art'
 import { FaceRig } from './face'
 import { FaceQuantizer, RETURN_SEC, faceKey, sameApartFromGaze, type FaceState, type RigName } from './faceState'
@@ -254,16 +254,50 @@ export function mouthBlock(upper: { x: number; y: number }[], lower: { x: number
  * it keeps its longest run of whole columns that fit, so a mouth is shortened at its ends but never broken in the middle.
  */
 function fitFeature(cells: [number, number][], safe: (x: number, y: number) => boolean): [number, number][] {
-  if (!cells.length) return cells
-  for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, 1], [-1, 1], [1, 1], [-3, 0], [3, 0]] as const) {
-    if (cells.every(([x, y]) => safe(x + dx, y + dy))) return dx || dy ? cells.map(([x, y]) => [x + dx, y + dy] as [number, number]) : cells
-  }
+  const whole = fitWhole(cells, safe)
+  if (whole) return whole
   const cols = [...new Set(cells.map(c => c[0]))].sort((a, b) => a - b)
   const ok = new Set(cols.filter(x => cells.every(([cx, cy]) => cx !== x || safe(cx, cy))))
   let best: number[] = [], run: number[] = []
   for (const x of cols) { if (ok.has(x) && (!run.length || x === run.at(-1)! + 1)) run.push(x); else run = ok.has(x) ? [x] : []; if (run.length > best.length) best = run.slice() }
   const keep = new Set(best)
   return cells.filter(([x]) => keep.has(x))
+}
+
+/** The feature slid (up to three pixels sideways or one down) to where all of it fits, or null when no slide fits it whole. */
+function fitWhole(cells: [number, number][], safe: (x: number, y: number) => boolean): [number, number][] | null {
+  if (!cells.length) return cells
+  for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, 1], [-1, 1], [1, 1], [-3, 0], [3, 0]] as const) {
+    if (cells.every(([x, y]) => safe(x + dx, y + dy))) return dx || dy ? cells.map(([x, y]) => [x + dx, y + dy] as [number, number]) : cells
+  }
+  return null
+}
+
+/** The feature stepped whole toward the head's centre (up to six pixels) to where all of it fits, or null. */
+function stepToward(cells: [number, number][], safe: (x: number, y: number) => boolean, ax: number, ay: number): [number, number][] | null {
+  if (!cells.length) return cells
+  const mx = cells.reduce((t, c) => t + c[0] + .5, 0) / cells.length, my = cells.reduce((t, c) => t + c[1] + .5, 0) / cells.length
+  const toward = (d: number, c: number) => (d > c + .5 ? -1 : d < c - .5 ? 1 : 0)
+  const sx = toward(mx, ax), sy = toward(my, ay)
+  for (let k = 1; k <= 6; k++) for (const [dx, dy] of [[sx * k, sy * k], [sx * k, 0], [0, sy * k], [sx * k, sy * (k - 1)], [sx * (k - 1), sy * k]] as const) {
+    if (cells.every(([x, y]) => safe(x + dx, y + dy))) return cells.map(([x, y]) => [x + dx, y + dy] as [number, number])
+  }
+  return null
+}
+
+/** True when the pixel square at x, y lies inside the closed polygon with at least `pad` cells between it and the edge. */
+function squareInside(poly: Pt[], x: number, y: number, pad: number) {
+  for (const [px, py] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]] as const) {
+    let inside = false, near = Infinity
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i]!, b = poly[j]!
+      if ((a.y > py) !== (b.y > py) && px < (b.x - a.x) * (py - a.y) / (b.y - a.y) + a.x) inside = !inside
+      const ex = b.x - a.x, ey = b.y - a.y, t = clamp(((px - a.x) * ex + (py - a.y) * ey) / (ex * ex + ey * ey || 1))
+      near = Math.min(near, Math.hypot(px - a.x - ex * t, py - a.y - ey * t))
+    }
+    if (!inside || near < pad) return false
+  }
+  return true
 }
 
 /** The anchor points of bloub's closed curve. */
@@ -273,12 +307,62 @@ function anchors(path: string) {
   return out
 }
 
+/** Samples around a head's outline (the body and the rest outline are both read with this many). */
+const STEPS = 128
+
+/**
+ * A closed outline as radii around its centroid, on STEPS even angles from -pi: how both the live body and the rest
+ * outline the face is fitted in are measured, so the two agree to the pixel.
+ */
+function polarRadii(pts: Pt[]) {
+  let cx = 0, cy = 0
+  for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
+  const radii = new Float32Array(STEPS)
+  let mean = 0, least = Infinity, most = 0
+  if (pts.length > 2) {
+    const polar = pts.map(p => ({ a: Math.atan2(p.y - cy, p.x - cx), r: Math.hypot(p.x - cx, p.y - cy) })).sort((p, q) => p.a - q.a)
+    const first = polar[0]!, last = polar.at(-1)!, turn = Math.PI * 2
+    const ring = [{ a: last.a - turn, r: last.r }, ...polar, { a: first.a + turn, r: first.r }]
+    for (let i = 0, j = 0; i < STEPS; i++) {
+      const a = -Math.PI + i / STEPS * turn
+      while (j < ring.length - 2 && ring[j + 1]!.a < a) j++
+      const p = ring[j]!, q = ring[j + 1]!
+      const value = p.r + (q.r - p.r) * clamp((a - p.a) / (q.a - p.a || 1))
+      radii[i] = value
+      mean += value / STEPS
+      least = Math.min(least, value)
+      most = Math.max(most, value)
+    }
+  }
+  const radius = (x: number, y: number) => {
+    const t = (Math.atan2(y, x) / (Math.PI * 2) + .5) * STEPS, i = Math.floor(t)
+    const a = radii[i % STEPS]!, b = radii[(i + 1) % STEPS]!
+    return a + (b - a) * (t - i)
+  }
+  return { cx, cy, radii, mean, least, most, radius }
+}
+
+/**
+ * How far inside the rest outline the face is fitted, in bloub units: more than breathing (half a percent of the radius)
+ * and the idle drift (under a unit) together ever move the live outline, so a face that fits the rest outline with a
+ * pixel to spare keeps that pixel on every breath.
+ */
+const REST_INSET = 1.5
+
+/** The rest outline as the face sees it: a mask of the cells it may use, and its radius in any direction. */
+interface RestHead { key: string; safe: Uint8Array; radius: (x: number, y: number) => number; cx: number; cy: number }
+
 /**
  * Body pixels kept between the stretched face and the outline. A head under 18 art pixels across on its narrow side
  * (a Sema under about 40px, or one pulled thin) cannot hold two 2px eyes and a mouth inside 2, so it keeps 1, and under 12
  * the face only has to stay on the body.
  */
 export const faceMargin = (headArtDiameter: number) => headArtDiameter >= 18 ? 2 : headArtDiameter >= 12 ? 1 : 0
+/**
+ * The smallest head, in art pixels across, whose unstretched face keeps a whole pixel of head all round every eye, mouth
+ * and cheek pixel. Every size Sema is drawn at on the site is above it; only the 24 px minimum (dev bench) is below.
+ */
+export const FACE_MARGIN_DIAMETER = 12
 type Cell = [number, number, string]
 /** Cells at least `margin` body pixels away from any non-body pixel. */
 function innerMask(body: Uint8Array, W: number, H: number, margin: number) {
@@ -344,7 +428,7 @@ function seatFace(art: Art, eyes: Cell[], mouth: Cell[], body: Uint8Array, W: nu
 }
 
 /** One face as drawn for one face state: its cells, its parts for tests, and the seat when stretched. */
-interface FaceDrawn { cells: [number, number, string][]; sig: string; parts: { eyes: [number, number][][]; mouth: [number, number][] }; seat: FaceSeat | null }
+interface FaceDrawn { cells: [number, number, string][]; cheeks: [number, number][]; mouthCut: boolean; sig: string; parts: { eyes: [number, number][][]; mouth: [number, number][] }; seat: FaceSeat | null }
 
 /** The last stretched face as drawn, for tests: art grid cells only. */
 export interface FaceSeat { W: number; H: number; margin: number; body: Uint8Array; dx: number; dy: number; dropped: number; face: [number, number][]; eyes: [number, number][][] }
@@ -364,6 +448,14 @@ export class LitRenderer {
   private shownFace: { key: string; drawn: FaceDrawn } | null = null
   /** The pixels of each face shown lately, and when it was left. */
   private leftFaces = new Map<string, number>()
+  /** The rest outline the face is fitted in, kept while the head shape, pose and squash cells stay the same. */
+  private rest: RestHead | null = null
+  /** The cheek cells drawn last frame, in art cells of the head layer. For tests and the dev page. */
+  cheekCells: [number, number][] = []
+  /** True when last frame's mouth had to be cut short at its ends to fit (it never should: see drawMouth). For tests. */
+  mouthCut = false
+  /** The smooth silhouette drawn last frame (edge="smooth"), in art cells, or null for the pixel outline. For tests. */
+  lastOutline: Pt[] | null = null
   /** The face as drawn last frame, in art cells of the head layer: each eye's cells and the mouth's. For tests and the dev page. */
   faceParts: { eyes: [number, number][][]; mouth: [number, number][] } = { eyes: [], mouth: [] }
   /** The head's body cells last frame (the outline and the face excluded), for tests. */
@@ -508,8 +600,6 @@ export class LitRenderer {
     const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
     const art = new Art(W, H)
     const pts = f.bodyPoints ?? anchors(f.bodyPath)
-    let cx = 0, cy = 0
-    for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
     if (pts.length > 0) {
       let minX = Infinity, maxX = -Infinity, bottomY = -Infinity
       for (const p of pts) {
@@ -526,11 +616,15 @@ export class LitRenderer {
       const ry = 100 * Math.hypot(M.b, M.d)
       this.headBounds = { minX: r.headX - rx, maxX: r.headX + rx, bottomY: r.headY + ry }
     }
+    // The art grid is anchored on the head's rest centre, not on the live body (faceState.ts rule 6): breathing and the
+    // idle drift move the body's pixels around a fixed grid, and the face, drawn from that same point, always lands on
+    // the same sub-pixel phase. The whole sprite still glides on device pixels with the head.
+    const anchor = { x: f.face.rest.x * 100, y: f.face.rest.y * 100 }
     const local = (x: number, y: number) => {
       const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
-      return { x: cx + inv.a * dx + inv.c * dy, y: cy + inv.b * dx + inv.d * dy }
+      return { x: anchor.x + inv.a * dx + inv.c * dy, y: anchor.y + inv.b * dx + inv.d * dy }
     }
-    const toArt = (x: number, y: number) => { const p = apply(M, x - cx, y - cy); return { x: ax + p.x / unit, y: ay + p.y / unit } }
+    const toArt = (x: number, y: number) => { const p = apply(M, x - anchor.x, y - anchor.y); return { x: ax + p.x / unit, y: ay + p.y / unit } }
 
     const arcs = (side: 'front' | 'back') => {
       for (const a of f.arcs) for (const part of a[side].split('M').slice(1)) {
@@ -571,41 +665,17 @@ export class LitRenderer {
     if (f.dotsBehind) dots()
 
     // Body: bloub's live outline, inflated into a volume so every pixel has a surface direction.
-    const basis = headBasis(f.pose3d.yaw, f.pose3d.pitch, f.pose3d.roll)
-    const STEPS = 128, radii = new Float32Array(STEPS)
-    let mean = 0, least = Infinity
-    if (pts.length > 2) {
-      const polar = pts.map(p => ({ a: Math.atan2(p.y - cy, p.x - cx), r: Math.hypot(p.x - cx, p.y - cy) })).sort((p, q) => p.a - q.a)
-      const first = polar[0]!, last = polar.at(-1)!, turn = Math.PI * 2
-      const ring = [{ a: last.a - turn, r: last.r }, ...polar, { a: first.a + turn, r: first.r }]
-      for (let i = 0, j = 0; i < STEPS; i++) {
-        const a = -Math.PI + i / STEPS * turn
-        while (j < ring.length - 2 && ring[j + 1]!.a < a) j++
-        const p = ring[j]!, q = ring[j + 1]!
-        const value = p.r + (q.r - p.r) * clamp((a - p.a) / (q.a - p.a || 1))
-        radii[i] = value
-        mean += value / STEPS
-        least = Math.min(least, value)
-      }
-    }
-    const radius = (x: number, y: number) => {
-      const t = (Math.atan2(y, x) / (Math.PI * 2) + .5) * STEPS, i = Math.floor(t)
-      const a = radii[i % STEPS]!, b = radii[(i + 1) % STEPS]!
-      return a + (b - a) * (t - i)
-    }
+    const { cx, cy, radii, mean, least, most: maxR, radius } = polarRadii(pts)
     const rho = (x: number, y: number) => (x * x + y * y) / (radius(x, y) ** 2 || 1)
     const depth = Math.min(mean, least * 1.25)
-    const tones = new Int16Array(W * H).fill(-1), cheeks = new Uint8Array(W * H)
+    const tones = new Int16Array(W * H).fill(-1)
     const hasFace = f.eyes.some(eye => eye.alpha > .4)
     // A point at least the head's largest radius from its centre is off the body whatever its direction (rho >= 1), so
     // it is skipped before the direction is worked out; inside, the radius in its direction is worked out once.
-    let maxR = 0
-    for (let i = 0; i < STEPS; i++) if (radii[i]! > maxR) maxR = radii[i]!
     const maxR2 = maxR ** 2 * 1.000001 + 1e-9
-    const blushOn = this.face.blush.x > .4, blushEdge = this.face.blush.x - .04
     if (f.bodyAlpha > .02 && mean > 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ldx = (x + .5 - ax) * unit, ldy = (y + .5 - ay) * unit
-      const lpx = cx + inv.a * ldx + inv.c * ldy, lpy = cy + inv.b * ldx + inv.d * ldy
+      const lpx = anchor.x + inv.a * ldx + inv.c * ldy, lpy = anchor.y + inv.b * ldx + inv.d * ldy
       const X = lpx - cx, Y = lpy - cy, d2 = X * X + Y * Y
       if (d2 >= maxR2) continue
       const rAt = radius(X, Y), q = d2 / (rAt ** 2 || 1)
@@ -613,21 +683,14 @@ export class LitRenderer {
       const z = Math.sqrt(1 - q), h = 1.5
       const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h), slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
       const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
-      const i = y * W + x
-      tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40)
-      if (!hasFace || !blushOn) continue
-      // Cheeks live on the head's sphere, so they turn, foreshorten and stretch with it.
-      const R = rAt, d: V3 = [X / R, Y / R, z]
-      if (dot(d, basis.f) <= 0) continue
-      const a = dot(d, basis.right), b = dot(d, basis.down)
-      for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < blushEdge) cheeks[i] = 1
+      tones[y * W + x] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40)
     }
     cleanup(tones, W, H)
     const body = new Uint8Array(W * H)
     tones.forEach((t, i) => {
       if (t < 0 || !dissolve(i % W, Math.floor(i / W), f.bodyAlpha)) return
       body[i] = 1
-      art.cells[i] = cheeks[i] && t <= 5 ? skin.blush[t]! : toneColor(skin, t)
+      art.cells[i] = toneColor(skin, t)
     })
     const edge = e.edge ?? 'pixel'
     // A smooth edge needs a whole, solid body; while the body fades or has a notch the pixel outline stays.
@@ -635,23 +698,26 @@ export class LitRenderer {
     if (smoothEdge) growBody(art, body, W, H, 2)
     else this.addOutline(art, tones, W, H, skin, f.bodyAlpha, e.dark)
     const outline = smoothEdge ? smoothContour(radii, STEPS, cx, cy, toArt) : null
+    this.lastOutline = outline
     const onBody = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
 
     this.faceParts = { eyes: [], mouth: [] }
+    this.cheekCells = []
+    this.mouthCut = false
     this.lastBody = { W, H, body }
     this.faceKey = ''
     if (hasFace && this.faceState) {
       // The face comes only from the discrete face state (faceState.ts): drawn once per state, then stamped as is.
       const s = this.faceState, rig = this.quant.rig(this.face), shape = this.quant.shape(mean, least)
-      const rest = { x: f.face.rest.x * 100, y: f.face.rest.y * 100 }
-      const centre = this.quant.centre((cx - rest.x) / unit, (cy - rest.y) / unit)
-      const k = faceKey(s, rig, [shape.mean, shape.least, centre.x, centre.y, W, unit.toFixed(4), skin.eye, skin.iris, e.lid].join(','))
+      const Mq = deform(s.angle, s.stretch, s.pokeX, s.pokeY)
+      const restHead = this.restHead(f.face.sil, Mq, unit, W, H, ax, ay, anchor, outline ? smoothContour : null)
+      const k = faceKey(s, rig, [shape.mean, shape.least, restHead.key, skin.eye, skin.iris, e.lid].join(','))
       let drawn = this.faceCache.get(k)
       if (drawn) {
         this.faceCache.delete(k)
       } else {
-        drawn = this.drawFace({ s, rig, shape, rest, centre, unit, W, H, ax, ay, body, onBody, skin, lid: e.lid, radius })
-        if (this.faceCache.size >= 64) this.faceCache.delete(this.faceCache.keys().next().value!)
+        drawn = this.drawFace({ s, rig, shape, rest: anchor, restHead, Mq, unit, W, H, ax, ay, body, skin, lid: e.lid, eyesAt: g => f.face.eyesAt(g, 1) })
+        if (this.faceCache.size >= 128) this.faceCache.delete(this.faceCache.keys().next().value!)
       }
       this.faceCache.set(k, drawn)
       // On a small grid two gaze cells can draw the same pixels, so a glide that turns a corner could show a face it
@@ -671,8 +737,15 @@ export class LitRenderer {
         this.shownFace = { key: k, drawn }
       }
       this.faceKey = this.shownFace?.key ?? k
+      // Cheeks take the light of the skin under them; where they sit is part of the face.
+      for (const [x, y] of drawn.cheeks) {
+        const i = y * W + x, t = tones[i]!
+        if (body[i] && t >= 0 && t <= 5) art.cells[i] = skin.blush[t]!
+      }
       for (const [x, y, c] of drawn.cells) art.set(x, y, c)
       this.faceParts = drawn.parts
+      this.cheekCells = drawn.cheeks
+      this.mouthCut = drawn.mouthCut
       this.lastSeat = drawn.seat
     } else {
       this.lastSeat = null
@@ -681,7 +754,7 @@ export class LitRenderer {
     if (f.notif) sphere(f.notif.x, f.notif.y, f.notif.r, 1, { ...skin, ramp: ['#7c1f52', '#a72a5b', '#d93d63', '#f75f70', '#ff8d88', '#ffc0ad'], bounce: '#a72a5b', rim: '#ff8d88' })
     if (!f.dotsBehind) dots()
     arcs('front')
-    this.headAt = this.toScreen(r, M, v, cx, cy)
+    this.headAt = this.toScreen(r, M, v, anchor.x, anchor.y)
     const finish: Finish | undefined = outline
       ? { key: outline.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' '), draw: (ctx, s) => smoothEdgeFinish(ctx, s, outline, skin) }
       : undefined
@@ -689,27 +762,79 @@ export class LitRenderer {
   }
 
   /**
-   * Draws one face from its discrete state alone: cell-centre gaze, blink, sizes, pull, poke and mouth springs. The live
-   * body is read only to keep the face inside the outline, and that choice is kept with the face in the cache.
+   * The rest outline in the face's own frame (the grid anchored on the rest centre, through the face's own squash and
+   * stretch cells): the cells the face may use, at least REST_INSET inside it and, on a smooth edge, inside the smooth
+   * silhouette too. It depends only on discrete things, so it is worked out again only when the head shape, the state's
+   * pose or a squash cell changes.
    */
-  private drawFace(o: { s: FaceState; rig: Record<RigName, number>; shape: { mean: number; least: number }; rest: Pt; centre: Pt
-    unit: number; W: number; H: number; ax: number; ay: number; body: Uint8Array; onBody: (x: number, y: number) => boolean; skin: Skin; lid: number; radius: (x: number, y: number) => number }): FaceDrawn {
-    const { s, rig, shape, rest, centre, unit, W, H, ax, ay, body, onBody, skin, radius } = o
-    const Mq = deform(s.angle, s.stretch, s.pokeX, s.pokeY)
-    const toArt = (x: number, y: number) => { const p = apply(Mq, x - rest.x, y - rest.y); return { x: ax + p.x / unit - centre.x, y: ay + p.y / unit - centre.y } }
-    const basis = headBasis(s.gaze.yaw, s.gaze.pitch, s.gaze.roll)
+  private restHead(sil: BotFrame['face']['sil'], Mq: Deform, unit: number, W: number, H: number, ax: number, ay: number, anchor: Pt,
+    smooth: typeof smoothContour | null): RestHead {
+    let h = 0
+    for (let i = 0; i < sil.radii.length; i++) h = (h * 31 + Math.round(sil.radii[i]! * 1e4)) % 1000000007
+    const key = [h, sil.rot, sil.sx, sil.sy, sil.cx, sil.cy, Mq.a, Mq.b, Mq.c, Mq.d, unit, W, anchor.x, anchor.y, smooth ? 's' : 'p']
+      .map(n => typeof n === 'number' ? Math.round(n * 1e4) : n).join(',')
+    if (this.rest?.key === key) return this.rest
+    const { cx, cy, radii, radius } = polarRadii(toPoints(sil, 100))
+    const iq = invert(Mq)
+    const safe = new Uint8Array(W * H)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
+      const X = anchor.x + iq.a * dx + iq.c * dy - cx, Y = anchor.y + iq.b * dx + iq.d * dy - cy
+      const rr = radius(X, Y) - REST_INSET
+      if (rr > 0 && X * X + Y * Y < rr * rr) safe[y * W + x] = 1
+    }
+    if (smooth) {
+      // A smooth edge clips the art to a softened outline and strokes a rim over its inside: the face keeps clear of both.
+      const toArtQ = (x: number, y: number) => { const p = apply(Mq, x - anchor.x, y - anchor.y); return { x: ax + p.x / unit, y: ay + p.y / unit } }
+      const poly = smooth(radii, STEPS, cx, cy, toArtQ), rim = SMOOTH_RIM_CELLS / 2
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x
+        if (safe[i] && !squareInside(poly, x, y, rim)) safe[i] = 0
+      }
+    }
+    this.rest = { key, safe, radius, cx, cy }
+    return this.rest
+  }
+
+  /**
+   * Draws one face from its discrete state alone: the eye gaze and face turn cells, blink, sizes, pull, poke, and the mouth
+   * and cheek springs, in the face's own frame (the grid anchored on the rest centre). Unstretched, it fits inside the
+   * rest outline (RestHead) with a pixel to spare, so it is a pure function of the state; stretched, it is seated in the
+   * live stretched body, and that seat is kept with the face in the cache.
+   */
+  private drawFace(o: { s: FaceState; rig: Record<RigName, number>; shape: { mean: number; least: number }; rest: Pt; restHead: RestHead; Mq: Deform
+    unit: number; W: number; H: number; ax: number; ay: number; body: Uint8Array; skin: Skin; lid: number; /** The eyes, open, at a gaze. */ eyesAt: (gaze: FaceState['turn']) => RenderedEye[] }): FaceDrawn {
+    const { s, rig, shape, rest, restHead, Mq, unit, W, H, ax, ay, body, skin } = o
+    const toArt = (x: number, y: number) => { const p = apply(Mq, x - rest.x, y - rest.y); return { x: ax + p.x / unit, y: ay + p.y / unit } }
+    const turn = headBasis(s.turn.yaw, s.turn.pitch, s.turn.roll)
     const lid = Math.max(o.lid, clamp(rig.lids), smooth(.25, .85, rig.arch))
+    const radius = restHead.radius
     // On a head with deep notches (the Jenson Star, the triangle, the cloud) a face turned to one side would fall into a
     // notch: it draws closer to the centre by how much narrower the head is at its narrowest. A round head is unchanged.
     const hug = shape.mean > 1 ? clamp(shape.least / shape.mean, .72, 1) : 1
     const faceArt = hug < 1 ? (x: number, y: number) => toArt(rest.x + (x - rest.x) * hug, rest.y + (y - rest.y) * hug) : toArt
     const eyes = this.faceEyes
+    const inGrid = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H
+    // Unstretched, every face pixel keeps a pixel of the rest outline all round it (its eight neighbours) on any head big
+    // enough to hold a face that way; only the smallest heads let the face reach the edge of the rest outline.
+    const margin = 200 / unit >= FACE_MARGIN_DIAMETER ? 1 : 0
+    const safe = restHead.safe
+    const inSafe = (x: number, y: number) => inGrid(x, y) && safe[y * W + x] === 1
+    const clear = margin
+      ? (x: number, y: number) => {
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!inSafe(x + i, y + j)) return false
+        return true
+      }
+      : inSafe
     const sheet = new Art(W, H)
     let parts: FaceDrawn['parts']
     let seatOut: FaceSeat | null = null
+    let shift: [number, number] = [0, 0]
+    let cheekOk = clear
+    let mouthWhole = true
     if (s.stretch > 1) {
       // Stretched: draw the face unclipped on its own sheet, then seat it inside the body as one piece.
-      const inGrid = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H
+      const basis = headBasis(s.gaze.yaw, s.gaze.pitch, s.gaze.roll)
       // A face too big for the stretched body shrinks a step at a time until it fits.
       // Full margin first; a head pulled thin drops to what its narrow side can hold only when nothing else fits.
       let bx0 = W, bx1 = -1, by0 = H, by1 = -1
@@ -735,17 +860,52 @@ export class LitRenderer {
       parts = { eyes: seatedEyes.filter(c => c.length), mouth: seat.placed.filter(([x, y]) => !eyeSet.has(y * W + x)) }
       seatOut = { W, H, margin, body, dx: seat.dx, dy: seat.dy, dropped: seat.dropped, face: seat.placed,
         eyes: this.eyeCells.map(cells => cells.map(([x, y]) => [x + seat.dx, y + seat.dy] as [number, number])) }
+      // The cheeks move with the seated face and stay on the stretched body.
+      shift = [seat.dx, seat.dy]
+      const inner = innerMask(body, W, H, 1)
+      cheekOk = (x: number, y: number) => inGrid(x + shift[0], y + shift[1]) && inner[(y + shift[1]) * W + x + shift[0]] === 1
     } else {
-      const eyeLow = this.drawEyes(sheet, s, rig, eyes, unit, ax, ay, faceArt, onBody, skin, lid)
-      const mouthSheet = new Art(W, H)
-      this.drawMouth(mouthSheet, rig, basis, rest, radius, unit, faceArt, onBody, skin, eyeLow)
+      // The mouth faces where the head turns (the coarse turn cell) and sits below the eyes as they are at that turn; the
+      // eyes then look on their fine cells but never come down to the mouth: a small look moves the eyes alone.
+      // The mouth's floor is read off the eyes open, so a blink never moves the mouth. A turn so far that even a narrow
+      // mouth would leave the head brings the mouth back toward the front a quarter of the turn at a time, until it fits
+      // whole.
+      let mouthSheet = new Art(W, H)
+      for (const k of [1, .75, .5, .25, 0]) {
+        const g = { yaw: s.turn.yaw * k, pitch: s.turn.pitch * k, roll: s.turn.roll }
+        const eyeLowAtTurn = this.drawEyes(new Art(W, H), s, rig, o.eyesAt(g), unit, ax, ay, faceArt, clear, skin, lid)
+        mouthSheet = new Art(W, H)
+        mouthWhole = this.drawMouth(mouthSheet, rig, k === 1 ? turn : headBasis(g.yaw, g.pitch, g.roll), rest, radius, unit, faceArt, clear, skin, eyeLowAtTurn)
+        if (mouthWhole) break
+      }
       const mouth: [number, number][] = []
-      mouthSheet.cells.forEach((c, i) => { if (c) { sheet.cells[i] = c; mouth.push([i % W, Math.floor(i / W)]) } })
+      mouthSheet.cells.forEach((c, i) => { if (c) mouth.push([i % W, Math.floor(i / W)]) })
+      const mouthTop = mouth.length ? Math.min(...mouth.map(c => c[1])) : Infinity
+      this.drawEyes(sheet, s, rig, eyes, unit, ax, ay, faceArt, clear, skin, lid, false, 1, mouthTop - 2)
+      mouthSheet.cells.forEach((c, i) => { if (c) sheet.cells[i] = c })
       parts = { eyes: this.eyeCells.filter(c => c.length), mouth }
+    }
+    // Cheeks live on the head's sphere, facing where the face turns, so they foreshorten and squash with it; they are
+    // worked out in the face's frame, so they move only when the face state does.
+    const cheeks: [number, number][] = []
+    if (rig.blush > .4) {
+      const edge = rig.blush - .04, iq = invert(Mq)
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (!inSafe(x, y)) continue
+        const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
+        const X = rest.x + iq.a * dx + iq.c * dy - restHead.cx, Y = rest.y + iq.b * dx + iq.d * dy - restHead.cy
+        const R = radius(X, Y), q = (X * X + Y * Y) / (R * R || 1)
+        if (q >= 1) continue
+        const d: V3 = [X / R, Y / R, Math.sqrt(1 - q)]
+        if (dot(d, turn.f) <= 0) continue
+        const a = dot(d, turn.right), b = dot(d, turn.down)
+        if (![-1, 1].some(side => ((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < edge)) continue
+        if (cheekOk(x, y)) cheeks.push([x + shift[0], y + shift[1]])
+      }
     }
     const cells: [number, number, string][] = []
     sheet.cells.forEach((c, i) => { if (c) cells.push([i % W, Math.floor(i / W), c]) })
-    return { cells, parts, seat: seatOut, sig: cells.map(c => c.join(',')).join(';') }
+    return { cells, parts, cheeks, mouthCut: !mouthWhole, seat: seatOut, sig: cells.map(c => c.join(',')).join(';') + '|' + cheeks.map(c => c.join(',')).join(';') }
   }
 
   private drawCheck(art: Art, amount: number, unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean) {
@@ -760,11 +920,13 @@ export class LitRenderer {
     }
   }
 
+  /**
+   * Draws both eyes. `fit` says which cells an eye may use (the face's margin is already in it); an eye steps toward the
+   * head's centre to fit, and draws a size smaller only when no step fits. No eye cell goes below `maxLow`.
+   */
   private drawEyes(art: Art, s: FaceState, rig: Record<RigName, number>, eyes: RenderedEye[], unit: number, ax: number, ay: number,
-    toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin, lid: number, matchEyes = false, shrink = 1): number {
+    toArt: (x: number, y: number) => Pt, fit: (x: number, y: number) => boolean, skin: Skin, lid: number, matchEyes = false, shrink = 1, maxLow = Infinity): number {
     const happy = rig.arch > .4
-    const headArtDiameter = 200 / unit
-    const protectEdge = headArtDiameter >= 18
     // Keep eyes crisp and un-sheared during elastic stretch: position follows the stretched body via toArt(),
     // while eye shape takes only gentle axis-aligned poke and damped stretch scaling.
     const stretchExcess = Math.max(0, s.stretch - 1)
@@ -781,7 +943,7 @@ export class LitRenderer {
       // Each eye paints its own sheet so a stretched face can give both eyes one shape.
       art = new Art(target.w, target.h)
       drawn.push(art)
-      const fit = { hw: cell.hw, hh: cell.hh }, baseHh = fit.hh * shrink
+      const eyeSize = { hw: cell.hw, hh: cell.hh }, baseHh = eyeSize.hh * shrink
       const [a, b, c, g, ex, ey] = numbers(eye.matrix) as [number, number, number, number, number, number]
       const open = Math.max(.02, 1 - lid)
       let A = eyeScaleX * a, B = eyeScaleY * b, C = eyeScaleX * c, D = eyeScaleY * g
@@ -791,14 +953,17 @@ export class LitRenderer {
       const sx = Math.hypot(A, B), sy = Math.hypot(C, D)
       // Every input here is a cell centre from the face state, so no rounding below can flip on a creeping value.
       const raw = toArt(ex, ey)
-      const rawHalf = fit.hh * sy / unit * open * shrink
-      const rawHalfWide = fit.hw * sx / unit * shrink
+      const rawHalf = eyeSize.hh * sy / unit * open * shrink
+      const rawHalfWide = eyeSize.hw * sx / unit * shrink
       const closing = lid > .55 || open < .45
       // Shrinking to fit never shuts an open eye: the open or closed choice is made at full size.
       if (closing && rawHalf / shrink < 1.45 || (!closing && rawHalf / shrink < .85 && baseHh / shrink < 12)) {
         // Closed: one drawn lash, bowed up when happy and down when resting, symmetric on the grid.
-        const cells = lashCells(raw.x, raw.y, Math.max(2.4, rawHalfWide * 1.15), happy)
-        for (const [x, y] of fitFeature(cells, onBody)) {
+        let cells = lashCells(raw.x, raw.y, Math.max(2.4, rawHalfWide * 1.15), happy)
+        const over = Math.max(...cells.map(c => c[1])) - maxLow
+        if (over > 0) cells = cells.map(([x, y]) => [x, y - over] as [number, number])
+        const lashFit = (x: number, y: number) => y <= maxLow && fit(x, y)
+        for (const [x, y] of fitWhole(cells, lashFit) ?? stepToward(cells, lashFit, ax, ay) ?? fitFeature(cells, lashFit)) {
           art.set(x, y, skin.eye)
           if (y > maxEyeLow) maxEyeLow = y
         }
@@ -808,21 +973,20 @@ export class LitRenderer {
       const targetW = Math.max(2, Math.round(Math.max(.95, rawHalfWide) * 2))
       const targetH = Math.max(2, Math.round(Math.max(closing ? 0 : 1.15, rawHalf) * 2))
       const seatAt = (n: number, dim: number) => (dim % 2 ? Math.floor(n) - (dim - 1) / 2 : Math.round(n) - dim / 2)
-      // The whole eye stays a body pixel away from the outline: it steps toward the head's centre rather than being cut,
-      // and only when no step fits does it draw a size smaller. It is never clipped into a broken shape.
-      const clear = (x: number, y: number) => onBody(x, y) && (!protectEdge || (onBody(x - 1, y) && onBody(x + 1, y) && onBody(x, y - 1) && onBody(x, y + 1)))
+      // The whole eye stays inside its margin: it steps toward the head's centre rather than being cut, and only when no
+      // step fits does it draw a size smaller. It is never clipped into a broken shape.
       let cells: [number, number][] = []
       for (let w = targetW, h = targetH; !cells.length; w = Math.max(2, w - 1), h = Math.max(2, h - 1)) {
         const sprite = eyeSprite(w, h, tilt)
-        const x0 = seatAt(raw.x, w), y0 = seatAt(raw.y, h)
-        const fitsAt = (dx: number, dy: number) => sprite.cells.every(([x, y]) => clear(x0 + dx + x, y0 + dy + y))
+        const x0 = seatAt(raw.x, w), y0 = Math.min(seatAt(raw.y, h), maxLow - h + 1)
+        const fitsAt = (dx: number, dy: number) => y0 + dy + h - 1 <= maxLow && sprite.cells.every(([x, y]) => fit(x0 + dx + x, y0 + dy + y))
         const toward = (d: number, c: number) => (d > c + .5 ? -1 : d < c - .5 ? 1 : 0)
         const stepX = toward(x0 + w / 2, ax), stepY = toward(y0 + h / 2, ay)
         const tries: [number, number][] = [[0, 0]]
         for (let k = 1; k <= 4; k++) tries.push([stepX * k, stepY * k], [stepX * k, 0], [0, stepY * k], [stepX * k, stepY * (k - 1)], [stepX * (k - 1), stepY * k])
         const move = tries.find(([mx, my]) => fitsAt(mx, my))
         if (move) cells = sprite.cells.map(([x, y]) => [x0 + move[0] + x, y0 + move[1] + y] as [number, number])
-        else if (w === 2 && h === 2) { cells = sprite.cells.map(([x, y]) => [x0 + x, y0 + y] as [number, number]).filter(([x, y]) => onBody(x, y)); break }
+        else if (w === 2 && h === 2) { cells = sprite.cells.map(([x, y]) => [x0 + x, y0 + y] as [number, number]).filter(([x, y]) => fit(x, y)); break }
       }
       if (!cells.length) continue
       const key = (x: number, y: number) => y * art.w + x
@@ -913,7 +1077,18 @@ export class LitRenderer {
           const set = new Set(model.map(([x, y]) => (y + offsets[l]![1]) * art.w + x + offsets[l]![0]))
           return model.some(([x, y]) => { const X = x + offsets[r]![0], Y = y + offsets[r]![1]; return [[0, 0], [-1, 0], [0, -1], [0, 1]].some(([i, j]) => set.has((Y + j!) * art.w + X + i!)) })
         }
-        for (let k = 0; k < 4 && near(); k++) offsets[k % 2 ? l : r]![0] += k % 2 ? -1 : 1
+        // Each step moves one eye outward, the one that still fits there; when neither fits, the pair stays as it is.
+        const fitsAt = (o: [number, number]) => model.every(([x, y]) => fit(x + o[0], y + o[1]))
+        for (let k = 0; k < 4 && near(); k++) {
+          const first = k % 2 ? l : r, second = k % 2 ? r : l
+          const tryMove = (e: number) => {
+            const o = offsets[e]!, moved: [number, number] = [o[0] + (e === r ? 1 : -1), o[1]]
+            if (!fitsAt(moved)) return false
+            offsets[e] = moved
+            return true
+          }
+          if (!tryMove(first) && !tryMove(second)) break
+        }
       }
       for (const [dx, dy] of offsets) {
         this.eyeCells.push(model.map(([x, y]) => [x + dx, y + dy]))
@@ -929,8 +1104,32 @@ export class LitRenderer {
     return maxEyeLow
   }
 
+  /**
+   * Draws the mouth. `fit` says which cells it may use (the face's margin is already in it). A mouth that does not fit
+   * whole first slides a little, then draws narrower, a step at a time; it is cut short at its ends only when even the
+   * narrowest does not fit, so a mouth is never cut off by the head's edge while a smaller whole one would fit.
+   */
   private drawMouth(art: Art, rig: Record<RigName, number>, b: ReturnType<typeof headBasis>, off: Pt, radius: (x: number, y: number) => number,
-    unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean, skin: Skin, eyeLow: number, shrink = 1) {
+    unit: number, toArt: (x: number, y: number) => Pt, fit: (x: number, y: number) => boolean, skin: Skin, eyeLow: number, shrink = 1): boolean {
+    const steps = [1, .85, .7, .55, .4]
+    for (const [n, k] of steps.entries()) {
+      const out = this.mouthCells(rig, b, off, radius, unit, toArt, fit, skin, eyeLow, shrink * k)
+      if (out.whole || n === steps.length - 1) {
+        for (const [x, y, c] of out.cells) art.set(x, y, c)
+        return out.whole
+      }
+    }
+    return true
+  }
+
+  /** The mouth's cells at one width, and whether they all fit without cutting any off. */
+  private mouthCells(rig: Record<RigName, number>, b: ReturnType<typeof headBasis>, off: Pt, radius: (x: number, y: number) => number,
+    unit: number, toArt: (x: number, y: number) => Pt, fit: (x: number, y: number) => boolean, skin: Skin, eyeLow: number, shrink: number): { cells: Cell[]; whole: boolean } {
+    const none = { cells: [] as Cell[], whole: true }
+    const seat = (cells: [number, number][]) => {
+      const whole = fitWhole(cells, fit)
+      return { cells: whole ?? fitFeature(cells, fit), whole: !!whole }
+    }
     const m = Object.fromEntries(Object.entries(rig).map(([k, v]) => [k, { x: v }])) as Record<RigName, { x: number }>
     const w = clamp(m.width.x * shrink, .04, .5), open = Math.max(0, m.open.x)
     // One size for the whole mouth, so an uneven silhouette never warps the smile.
@@ -941,7 +1140,7 @@ export class LitRenderer {
       const minRad = (unit * 1.25) / R
       if (Math.abs(effCurve) < minRad) effCurve = Math.sign(effCurve) * minRad
     }
-    /** Wraps a mouth point around the head, then through the live squash and stretch. */
+    /** Wraps a mouth point around the head, then through the face's squash and stretch. */
     const wrap = (u: number, t: number) => {
       const x = u + m.dragX.x, y = m.drop.x + t + m.dragY.x
       const cu = Math.cos(x) * Math.cos(y), su = Math.sin(x) * Math.cos(y), st = Math.sin(y)
@@ -959,16 +1158,16 @@ export class LitRenderer {
       lower.push(wrap(w * t, line + fat * (1 - lift)))
       mid.push(wrap(w * t, line))
     }
-    if (mid[N / 2]!.z < .12) return
-    const headArtDiameter = 200 / unit
+    if (mid[N / 2]!.z < .12) return none
     // A full empty row between the eyes and the mouth at every size, so they never touch.
     const eyeGap = 2
     const minMouthY = Number.isFinite(eyeLow) ? eyeLow + eyeGap : -Infinity
-    const safeMouthCell = (x: number, y: number) => onBody(x, y) && (headArtDiameter < 14 || onBody(x, y + 1))
     const gap = Math.hypot(lower[N / 2]!.x - upper[N / 2]!.x, lower[N / 2]!.y - upper[N / 2]!.y)
+    const paint = (out: { cells: [number, number][]; whole: boolean }, color: (x: number, y: number) => string) =>
+      ({ cells: out.cells.map(([x, y]) => [x, y, color(x, y)] as Cell), whole: out.whole })
     if (gap < 2.2) {
       const pts = mid.filter(p => p.z > .08)
-      if (!pts.length) return
+      if (!pts.length) return none
       // For gentle closed smiles/frowns on chunky grids, draw a clean symmetric pixel arc so it never stair-steps into a lopsided notch.
       const spanPx = Math.hypot(pts.at(-1)!.x - pts[0]!.x, pts.at(-1)!.y - pts[0]!.y)
       if (Math.abs(effCurve) >= .035 && Math.abs(m.skew.x) < .018 && spanPx <= 6.5) {
@@ -983,30 +1182,29 @@ export class LitRenderer {
         const rowEnd = cornerY + safeShift
         const arc: [number, number][] = []
         for (let i = 0; i < baseW; i++) arc.push([xStart + i, i === 0 || i === baseW - 1 ? rowEnd : rowMid])
-        for (const [x, y] of fitFeature(arc, safeMouthCell)) art.set(x, y, skin.mouth)
-        return
+        return paint(seat(arc), () => skin.mouth)
       }
       const lineCells = mouthLine(pts)
       const shiftY = lineCells.length ? Math.max(0, minMouthY - Math.min(...lineCells.map(p => p[1]))) : 0
-      for (const [x, y] of fitFeature(lineCells.map(([x, y]) => [x, y + shiftY] as [number, number]), safeMouthCell)) art.set(x, y, skin.mouth)
-      return
+      return paint(seat(lineCells.map(([x, y]) => [x, y + shiftY] as [number, number])), () => skin.mouth)
     }
     const block = mouthBlock(upper, lower)
     const blockTop = Math.min(...block.map(p => p[1]))
     // Below the eyes by a whole shift, never cut by them, so the lips keep their shape.
     const drop = Math.max(0, minMouthY - blockTop)
+    const placed = seat(block.map(([x, y]) => [x, y + drop] as [number, number]))
     const cells = new Map<number, [number, number]>()
-    for (const [x, y] of fitFeature(block.map(([x, y]) => [x, y + drop] as [number, number]), safeMouthCell)) cells.set(y * art.w + x, [x, y])
-    const has = (x: number, y: number) => cells.has(y * art.w + x)
+    for (const [x, y] of placed.cells) cells.set(y * 4096 + x, [x, y])
+    const has = (x: number, y: number) => cells.has(y * 4096 + x)
     const xs = [...cells.values()].map(p => p[0]), ys = [...cells.values()].map(p => p[1])
-    if (!xs.length) return
+    if (!xs.length) return { cells: [], whole: placed.whole }
     const x0 = Math.min(...xs), x1 = Math.max(...xs)
     const tx = (x0 + x1 + 1) / 2, deepest = Math.max(...ys) + 1
-    for (const [x, y] of cells.values()) {
+    return paint(placed, (x, y) => {
       const edge = !has(x - 1, y) || !has(x + 1, y) || !has(x, y - 1) || !has(x, y + 1)
       const tongue = !edge && gap > 3.6 && ((x + .5 - tx) / ((x1 - x0 + 1) * .36)) ** 2 + ((y + .5 - deepest) / (gap * .6)) ** 2 < 1
-      art.set(x, y, edge ? skin.mouth : tongue ? skin.tongue : skin.inside)
-    }
+      return edge ? skin.mouth : tongue ? skin.tongue : skin.inside
+    })
   }
 
   private drawGround(r: RigFrame, v: View, M: Deform, dark: boolean) {
