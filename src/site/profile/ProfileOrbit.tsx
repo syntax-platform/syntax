@@ -1113,9 +1113,10 @@ export function ProfileOrbitStage({
                       event.stopPropagation()
                     }}
                     onFocus={() => {
-                      // A mouse press focuses the button too; only keyboard
-                      // (and touch) focus shows the highlight.
-                      if (lastPointerTypeRef.current === 'mouse') return
+                      // A press focuses the button too; only keyboard focus
+                      // shows the highlight. Mouse hover and a touch tap's
+                      // pin already show it, and a second tap must clear it.
+                      if (lastPointerTypeRef.current) return
                       onPlanetFocus(planet.categoryId)
                     }}
                     onBlur={() => onPlanetFocus(null)}
