@@ -18,10 +18,17 @@
    right. The side column starts level with the top of the orbit. */
 .sx-profile-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   column-gap: 24px;
   align-items: start;
   width: 100%;
+}
+
+/* The widths of #132 (04f696d): 360px, 320px below 1180px. */
+@media (max-width: 1180px) {
+  .sx-profile-columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
 }
 
 .sx-profile-main-col,
@@ -555,13 +562,16 @@
   line-height: var(--sx-leading-snug);
 }
 
-/* No label is ever cut short (owner, 2026-12-09): a long name wraps instead. */
+/* No label is ever cut short (owner, 2026-12-09): a long name wraps between
+   words, never inside one. */
 .sx-profile-progress-island .sx-donut-label,
 .sx-profile-progress-island .sx-donut-center-label {
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 /* In the right-hand column the donut is a little smaller, so the legend's
@@ -574,6 +584,20 @@
   width: 136px;
   height: 136px;
   flex: 0 0 136px;
+}
+
+/* The narrower column below 1180px: the donut keeps its size (its centre
+   label must fit the hole), and the legend rows give up a little padding so
+   every name still fits whole on one line. */
+@media (max-width: 1180px) {
+  .sx-profile-side-col .sx-profile-progress-island .sx-donut-wrap {
+    gap: 8px;
+  }
+
+  .sx-profile-side-col .sx-profile-progress-island .sx-donut-legend-row {
+    padding: 3px 4px;
+    gap: 6px;
+  }
 }
 
 .sx-profile-progress-island .sx-donut-segment {
