@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-08, night. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-08, late night. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -34,12 +34,9 @@ What landed, in short:
 
 ## Running now
 
-All three stopped at 18:49 on the Claude five-hour limit (resets 19:50 Toronto); each resumes from its own worktree.
-- W3, milestone 6 in the private study: commit run 2's loose ends, settle one label's origin, then the third kind, "Type an answer on a keypad", with the workbench showing all three.
-- S9, milestone 9: measure every line of Sema's check, then fix what the owner reported at about 18:30: broken in-between eyes and mouths when expressions change, faces on all ten head shapes, and the tail setting that does not show.
-- O1: Sign in in the centre of the top bar (the Profile top tab holds data instead; this moves N46's placement), Home's days tile made good and interactive, and the Welcome loading without glitches.
+Nothing. Merged on the night of 2026-12-08: #196 (O1: Sign in in the centre of the top bar from 360 px up, below that on Profile; Profile's top tab holds days in a row, days active and lessons this week; Home's days tile with week marks, joined runs, per-day lessons and a "today counted" animation; Welcome without the blank blink) and #197 (S9: clean outlined eye and mouth frames in every expression change, faces placed on all ten heads, the chosen tail shown everywhere; `#/dev/sema` has a Heads and tails tab). W3 finished the third kind, "Type an answer on a keypad", in the private study (commits 4f8e3a8, f7c5e9f; report `research/W2/keypad.md`); milestone 6's remaining lines (second-agent comparison and origin check, five seats, council, re-opened sources, one-call AI use) are listed there.
 
-Merged late on 2026-12-08: #192 (the whole pixel Sema in the top bar profile button with a smooth outline) and #193 (Profile overhaul). Rulings in N46.
+Open from S9: Circle is on the dev page but not in Settings; the motion audit still flags one rest frame (Chromium) and one stretch frame (Firefox). Snapshot of everything: the private preview `snapshot` (with `snapshot/workbench/`).
 
 ## Next
 
