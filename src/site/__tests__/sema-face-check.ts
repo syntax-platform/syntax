@@ -205,3 +205,15 @@ export function faceOffBody(art: Grid, renderer: LitRenderer) {
   }
   return out
 }
+
+/**
+ * How much of a Sema sweep runs. `npm test` runs the quick sweep: every head, expression and site is still drawn, but the
+ * crossings rotate (each combination is kept by `keep`), so the suite stays fast. `npm run test:full` (SEMA_SWEEP=full)
+ * draws every combination; run it before merging any change under src/site/sema.
+ */
+export const SEMA_SWEEP_FULL = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SEMA_SWEEP === 'full'
+
+/** Keeps one in `every` of a sweep's combinations, chosen by the indices so the kept set rotates evenly. */
+export function keep(every: number, ...indices: number[]) {
+  return SEMA_SWEEP_FULL || indices.reduce((a, b) => a + b, 0) % every === 0
+}

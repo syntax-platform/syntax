@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run",
+    "test:full": "vitest run --mode full",
     "verify:frame": "node scripts/verify-site-frame.mjs",
     "verify:home": "node scripts/verify-site-home.mjs",
     "verify:activity": "node scripts/verify-site-activity.mjs",
