@@ -36,7 +36,7 @@ export interface BotPose3D {
 export interface BotFrame {
   bodyPath: string
   /** The anchor points of `bodyPath`, exactly as the string spells them (see `sample`). */
-  bodyPoints?: { x: number; y: number }[]
+  bodyPoints: { x: number; y: number }[]
   bodyAlpha: number
   eyes: RenderedEye[]
   dots: DotRender[]
