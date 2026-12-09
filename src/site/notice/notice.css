@@ -1,27 +1,59 @@
 /* ==========================================================================
    Notices (Sonner host, our look). Sonner owns the placement, the stacking
    and the motion (and turns its motion off under reduced motion); this file
-   only paints the card with the site's tokens, light and dark alike.
+   paints the notice: a dark capsule under the bar, in light and dark mode
+   alike, with a small tone mark, the line, one action and a close button.
    ========================================================================== */
+
+:root {
+  --sx-toast-bg: #17191e;
+  --sx-toast-edge: rgba(255, 255, 255, 0.06);
+  --sx-toast-ink: #f6f7f9;
+  --sx-toast-muted: rgba(246, 247, 249, 0.62);
+  --sx-toast-tint: rgba(255, 255, 255, 0.1);
+  --sx-toast-tint-hover: rgba(255, 255, 255, 0.18);
+  --sx-toast-shadow:
+    0 12px 32px -8px rgba(17, 19, 24, 0.35),
+    0 2px 6px rgba(17, 19, 24, 0.18);
+  --sx-toast-info: #5c8bff;
+  --sx-toast-success: #34c27a;
+  --sx-toast-error: #f26b6b;
+}
+
+:root[data-theme='dark'] {
+  --sx-toast-bg: #2a2e36;
+  --sx-toast-edge: rgba(255, 255, 255, 0.1);
+  --sx-toast-shadow:
+    0 14px 36px -8px rgba(0, 0, 0, 0.6),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
 
 [data-sonner-toaster].sx-toaster {
   z-index: calc(var(--sx-z-popover) + 10);
   font-family: inherit;
-  --width: 340px;
+  /* Sonner sets its own --width inline; ours wins so a line fits on one row. */
+  --width: 480px !important;
 }
 
+/* The list item spans the toaster's width; the capsule inside it fits its words and stays centred. */
 .sx-toast {
   display: flex;
   align-items: center;
-  gap: var(--sx-space-3);
-  width: var(--width);
-  min-height: 48px;
-  padding: var(--sx-space-2) var(--sx-space-2) var(--sx-space-2) var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-float-border);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: var(--sx-shadow-float);
+  gap: 10px;
+  width: fit-content;
+  min-width: 220px;
+  max-width: var(--width);
+  min-height: 46px;
+  margin-inline: auto;
+  left: 0;
+  right: 0;
+  padding: 6px 6px 6px 8px;
+  border-radius: 23px;
+  background-color: var(--sx-toast-bg);
+  color: var(--sx-toast-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--sx-toast-edge),
+    var(--sx-toast-shadow);
   font-size: var(--sx-text-body);
 }
 
@@ -30,29 +62,52 @@
   outline-offset: 2px;
 }
 
+.sx-toast-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--sx-toast-tone, var(--sx-toast-info)) 22%, transparent);
+  color: var(--sx-toast-tone, var(--sx-toast-info));
+}
+
+.sx-toast.sx-toast-success {
+  --sx-toast-tone: var(--sx-toast-success);
+}
+
+.sx-toast.sx-toast-error {
+  --sx-toast-tone: var(--sx-toast-error);
+}
+
 .sx-toast-content {
   flex: 1 1 auto;
   min-width: 0;
+  padding-right: 4px;
 }
 
 .sx-toast-text {
-  font-weight: 500;
+  font-weight: 550;
+  letter-spacing: -0.005em;
   line-height: var(--sx-leading-snug);
 }
 
 .sx-toast-action {
   order: 2;
   flex-shrink: 0;
-  height: 30px;
-  padding: 0 var(--sx-space-3);
+  height: 34px;
+  padding: 0 14px;
   border: 0;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-toast-ink);
+  color: var(--sx-toast-bg);
   font-family: inherit;
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 /* Sonner puts the close button first in the markup; it sits last. */
@@ -62,45 +117,48 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
+  border-radius: 50%;
+  background-color: var(--sx-toast-tint);
+  color: var(--sx-toast-muted);
   cursor: pointer;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-toast-action:focus-visible,
 .sx-toast-close:focus-visible {
-  outline: 2px solid var(--sx-accent);
+  outline: 2px solid var(--sx-toast-info);
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sx-toast-action:hover {
-    background-color: var(--sx-tint-2);
+    opacity: 0.88;
   }
 
   .sx-toast-close:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
+    background-color: var(--sx-toast-tint-hover);
+    color: var(--sx-toast-ink);
   }
 }
 
 @media (max-width: 600px) {
   .sx-toast {
     width: 100%;
+    max-width: none;
   }
 
   .sx-toast-close {
-    width: 44px;
-    height: 44px;
-    margin: -8px -4px -8px 0;
+    width: 40px;
+    height: 40px;
   }
 
   .sx-toast-action {
-    height: 36px;
+    height: 40px;
   }
 }

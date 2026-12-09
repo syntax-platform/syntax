@@ -322,6 +322,7 @@ export function HomePage({
             id: LESSON_FAILED_NOTICE_ID,
             source: 'home-lead',
             testId: 'home-lesson-notice',
+            tone: 'error',
             action: {
               label: 'Try Again',
               onPress: () => void openLessonRef.current?.(course),
