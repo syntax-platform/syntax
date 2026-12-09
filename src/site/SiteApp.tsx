@@ -20,7 +20,7 @@ import { AgentationHost } from './dev/AgentationHost'
 import { shouldShowLogViewer } from './dev/LogViewer'
 import { logError, logInfo, setLogChannel, setLogRoute } from './log'
 import type { SiteSearchContext } from './components/SearchField'
-import { recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
+import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
 import {
   DEFAULT_COURSE_ORIGIN,
   DEFAULT_SETTINGS_ORIGIN,
@@ -36,6 +36,7 @@ import {
 import { KeepAlivePane } from './frame/KeepAlivePane'
 import { whenCalm } from './whenCalm'
 import { SiteFrame } from './frame/SiteFrame'
+import { profileSummary, type ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
@@ -778,6 +779,19 @@ function SiteAppInner({
     [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, accountState.mode, handleOpenSignIn, handleSignOut, channel],
   )
 
+  // The profile dropdown (D1): its summary counts what Profile counts, finished lessons of the courses that are on.
+  const profileMenu = useMemo<ProfileMenuModel>(() => {
+    const onCourses = siteCourses.filter(course => course.enabled !== false)
+    const lessons = onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0)
+    return {
+      summary: profileSummary(lessons, onCourses.length),
+      semaShape: prefs.semaShape,
+      semaTail: prefs.semaTail,
+      semaExpression: prefs.semaExpression,
+      onSignOut: handleSignOut,
+    }
+  }, [siteCourses, prefs.semaShape, prefs.semaTail, prefs.semaExpression, handleSignOut])
+
   const resetAllSettings = useCallback(() => {
     setColorMode(DEFAULT_COLOR_MODE)
     updateSound(DEFAULT_SOUND_ON)
@@ -960,6 +974,7 @@ function SiteAppInner({
       searchContext={searchContext}
       notice={notice}
       menu={siteMenu}
+      profileMenu={profileMenu}
       onDismissNotice={handleDismissNotice}
       onRetryError={handleRetryError}
     >

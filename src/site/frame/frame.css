@@ -333,6 +333,154 @@
   display: none;
 }
 
+/* The profile dropdown (D1). Same surface family as the bar: the frosted float
+   tint, the 1px border, the float shadow. It grows from the button's top right
+   corner (framer-motion sets the transform; transform-origin is inline). */
+.sx-profile-menu {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.sx-profile-btn[data-open] {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--sx-z-popover);
+  width: 296px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-float-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  color: var(--sx-ink);
+  box-shadow: var(--sx-shadow-float);
+  outline: none;
+}
+
+.sx-profile-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 12px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.sx-profile-panel-sema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 64px;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-profile-panel-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-profile-panel-name {
+  font-size: var(--sx-text-body);
+  font-weight: 650;
+  line-height: var(--sx-leading-snug);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-profile-panel-sub,
+.sx-profile-panel-summary {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-profile-panel-summary {
+  margin-top: 4px;
+  color: var(--sx-ink-subtle);
+  /* The summary may take two lines rather than lose its end. */
+  white-space: normal;
+}
+
+/* The panel itself takes focus when opened by pointer; the rows show the ring. */
+.sx-site-root .sx-profile-panel:focus-visible {
+  outline: none;
+}
+
+.sx-profile-panel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-profile-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: var(--sx-ink);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-panel-row:focus-visible {
+  background-color: var(--sx-tint-1);
+}
+
+@media (hover: hover) {
+  .sx-profile-panel-row:hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.sx-profile-panel-row:active {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-panel-row.is-farewell {
+  margin-top: 4px;
+}
+
+.sx-profile-panel-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-profile-panel-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .sx-profile-avatar {
   width: 100%;
   height: 100%;
