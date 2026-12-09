@@ -108,7 +108,10 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
     expect(screen.getByTestId('profile-display-name').textContent).toBe('Profile')
-    expect(screen.getByTestId('profile-sign-in').textContent).toContain('Sign in')
+    // Without a Clerk key sign-in cannot open, so no Sign in is offered:
+    // not in the top bar's centre, not on Profile.
+    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
+    expect(screen.queryByTestId('profile-sign-in')).toBeNull()
 
     // Re-rendering without key should not spam the warning.
     rerender(
@@ -171,7 +174,10 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         }),
       }),
     }))
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
+    // Signed out, Sign in sits in the centre of the top bar (owner,
+    // 2026-12-08 night), and Profile's hero shows data instead of it.
+    expect(screen.queryByTestId('profile-sign-in')).toBeNull()
+    fireEvent.click(screen.getByTestId('bar-sign-in'))
     expect(clerkMock.openSignIn).toHaveBeenCalledOnce()
     expect(clerkMock.openSignIn).toHaveBeenCalledWith(expect.objectContaining({
       fallbackRedirectUrl: expect.any(String),
@@ -213,6 +219,9 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const barProfileBtn = screen.getByTestId('profile-button')
     const barImg = within(barProfileBtn).getByRole('presentation') as HTMLImageElement
     expect(barImg.src).toBe('https://img.clerk.com/ada.png')
+    // Signed in, the centre of the top bar stays empty (no Sign in there).
+    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
+    expect(screen.queryByTestId('phone-bar-sign-in')).toBeNull()
 
     // Site menu shows the user's name and Sign out.
     const deskBar = screen.getByTestId('desktop-bar')

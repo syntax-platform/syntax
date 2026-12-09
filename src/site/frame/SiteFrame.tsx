@@ -1,3 +1,4 @@
+import type { BarSignInModel } from './BarSignIn'
 import {
   Component,
   useCallback,
@@ -127,6 +128,8 @@ export interface SiteFrameProps {
   searchContext?: SiteSearchContext
   notice?: SiteNoticeData | null
   menu?: SiteMenuModel
+  /** Sign in in the centre of the top bar, signed out only. */
+  signIn?: BarSignInModel
   onDismissNotice?: () => void
   onTabScrollTop?: () => void
   onRetryError?: () => void
@@ -165,6 +168,7 @@ export function SiteFrame({
   searchContext,
   notice = null,
   menu,
+  signIn,
   onDismissNotice,
   onTabScrollTop,
   onRetryError,
@@ -339,6 +343,7 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
+        signIn={signIn}
         pendingPath={pendingPath}
         onTabGo={goTab}
       />
@@ -359,6 +364,7 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
+        signIn={signIn}
       />
 
       {isOffline && (

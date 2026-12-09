@@ -146,13 +146,16 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     // Signed out, the hero leads with progress, never "Guest learner" (rule 3, map 7).
     expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toMatch(/^1 of \d+ lessons?$/)
-    // Signing in is the page's one primary action (P2): a filled accent
-    // button right under the progress line it answers, never above it.
-    const signIn = screen.getByTestId('profile-sign-in')
-    expect(signIn.className).toContain('is-primary')
+    // The hero's top tab carries data, not Sign in (owner, 2026-12-08 night:
+    // Sign in moved to the centre of the top bar): days in a row, days
+    // active and lessons this week, under the progress line.
+    expect(screen.queryByTestId('profile-sign-in')).toBeNull()
+    const rhythm = screen.getByTestId('profile-hero-rhythm')
+    expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(true)
+    expect(rhythm.textContent).toContain('Days active')
+    expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
     const syncLine = screen.getByTestId('profile-sync-line')
-    expect(syncLine.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByTestId('profile-display-name').compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(syncLine.compareDocumentPosition(rhythm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
     expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
     expect(screen.getByTestId('progress-donut')).toBeTruthy()

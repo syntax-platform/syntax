@@ -240,12 +240,19 @@
   color: var(--sx-ink-muted);
 }
 
+/* The week: seven round marks; finished days in a row join into one run. */
+.sx-home-streak-week-wrap {
+  position: relative;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
 .sx-home-streak-week {
-  order: 2;
+  --week-gap: 6px;
+  --mark: 26px;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 18px;
+  gap: var(--week-gap);
 }
 
 .sx-home-streak-day-btn {
@@ -253,73 +260,108 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  min-height: 42px;
+  min-height: 44px;
   margin: 0;
-  padding: 2px 0;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
+  color: inherit;
   cursor: pointer;
   touch-action: manipulation;
   outline: none;
 }
 
+.sx-home-streak-day-slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: var(--mark);
+}
+
+/* The run: a band behind the marks from one finished day to the next. */
+.sx-home-streak-day-join {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  right: 50%;
+  background-color: var(--sx-ink);
+  transform-origin: left center;
+}
+
+.sx-home-streak-day-btn[data-join-left] .sx-home-streak-day-join {
+  left: calc(var(--week-gap) / -2);
+}
+
+.sx-home-streak-day-btn[data-join-right] .sx-home-streak-day-join {
+  right: calc(var(--week-gap) / -2);
+}
+
+.sx-home-streak-day-btn:not([data-join-left]):not([data-join-right]) .sx-home-streak-day-join {
+  display: none;
+}
+
 .sx-home-streak-day-mark {
-  display: block;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: 50%;
   background-color: var(--sx-tint-2);
-  border: 1px solid var(--sx-border);
-  outline: 2px solid transparent;
-  outline-offset: 2px;
+  color: var(--sx-bg);
+  box-shadow: 0 0 0 2px transparent;
   transition:
     transform var(--sx-dur-enter) var(--sx-ease-out),
-    outline-color var(--sx-dur-enter) var(--sx-ease-out);
+    box-shadow var(--sx-dur-enter) var(--sx-ease-out);
 }
 
 .sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
   background-color: var(--sx-ink);
-  border-color: transparent;
 }
 
-.sx-home-streak-day-btn[data-today] .sx-home-streak-day-mark {
-  outline-color: var(--sx-border-strong);
+/* Today, not yet counted: an open dashed ring waiting to be filled. */
+.sx-home-streak-day-btn[data-today]:not([data-active]) .sx-home-streak-day-mark {
+  background-color: transparent;
+  border: 1.5px dashed var(--sx-ink-subtle);
 }
 
 .sx-home-streak-day-btn[data-selected] .sx-home-streak-day-mark {
-  outline-color: var(--sx-ink);
+  box-shadow: 0 0 0 2px var(--sx-bg), 0 0 0 4px var(--sx-ink);
 }
 
 @media (hover: hover) {
   .sx-home-streak-day-btn:hover .sx-home-streak-day-mark {
-    transform: scale(1.08);
-    outline-color: var(--sx-ink-subtle);
+    transform: scale(1.1);
   }
 
-  .sx-home-streak-day-btn[data-selected]:hover .sx-home-streak-day-mark {
-    outline-color: var(--sx-ink);
+  .sx-home-streak-day-btn:hover .sx-home-streak-day-letter {
+    color: var(--sx-ink);
   }
 }
 
 .sx-home-streak-day-btn:active .sx-home-streak-day-mark {
-  transform: scale(0.94);
+  transform: scale(0.92);
   transition-duration: var(--sx-dur-press);
   transition-timing-function: var(--sx-ease-out);
 }
 
 .sx-home-streak-day-btn:focus-visible .sx-home-streak-day-mark {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--sx-bg), 0 0 0 4px var(--sx-accent);
 }
 
 .sx-home-streak-day-letter {
   font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  font-weight: 500;
+  line-height: 1;
+  font-weight: 400;
   color: var(--sx-ink-muted);
+  transition: color var(--sx-dur-enter) var(--sx-ease-out);
 }
 
 .sx-home-streak-day-btn[data-today] .sx-home-streak-day-letter {
@@ -327,9 +369,111 @@
   color: var(--sx-ink);
 }
 
+/* The flame is the tile's mark: the accent while a run is going. */
+.sx-home-streak[data-lit] .sx-home-streak-spark {
+  color: var(--sx-accent);
+}
+
+/* What was finished on a day: a small card over the tile, its arrow on the day. */
+.sx-home-streak-pop {
+  position: absolute;
+  z-index: 4;
+  left: -4px;
+  right: -4px;
+  bottom: calc(100% - 8px);
+  padding: 10px 12px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border-strong);
+  background-color: var(--sx-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+  animation: sx-streak-pop-in 140ms var(--sx-ease-out) both;
+}
+
+.sx-home-streak-pop::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(4px + (var(--pop-i) + 0.5) * (100% - 8px) / 7);
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  margin-left: -5px;
+  border-right: 1px solid var(--sx-border-strong);
+  border-bottom: 1px solid var(--sx-border-strong);
+  background-color: var(--sx-bg);
+  transform: rotate(45deg);
+}
+
+@keyframes sx-streak-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sx-home-streak-pop-day {
+  margin: 0 0 4px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-home-streak-pop-none,
+.sx-home-streak-pop-more {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-pop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-home-streak-pop-item {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  white-space: nowrap;
+}
+
+.sx-home-streak-pop-lesson {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sx-ink);
+}
+
+.sx-home-streak-pop-course {
+  flex-shrink: 4;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-streak-pop-course::before {
+  content: '\00b7';
+  margin-right: 6px;
+}
+
 .sx-home-streak-detail {
-  order: 3;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   min-height: 18px;
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
@@ -341,8 +485,183 @@
 }
 
 .sx-home-streak-detail[data-active] {
-  font-weight: 500;
   color: var(--sx-ink);
+}
+
+/* Nothing counted ever: "Start today" and the next lesson in place of the count. */
+.sx-home-streak-start {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-home-streak-start-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  line-height: var(--sx-leading-tight);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+}
+
+.sx-home-streak-start-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 32px;
+  margin: 0 0 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  cursor: pointer;
+}
+
+.sx-home-streak-start-lesson {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-home-streak-start-link:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .sx-home-streak-start-link:hover {
+    color: var(--sx-ink);
+    background-color: var(--sx-tint-1);
+  }
+}
+
+/* Today already counted: the run fills in day by day, then today pops and
+   the flame flickers. Played once, when the tile is first seen. */
+.sx-home-streak[data-celebrate='pending'] .sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
+  opacity: 0.2;
+  transform: scale(0.55);
+}
+
+.sx-home-streak[data-celebrate='pending'] .sx-home-streak-day-join {
+  transform: scaleX(0);
+}
+
+.sx-home-streak[data-celebrate='run'] .sx-home-streak-day-btn[data-active] .sx-home-streak-day-mark {
+  animation: sx-streak-fill 320ms var(--sx-ease-out) both;
+  animation-delay: calc(var(--day-i) * 50ms);
+}
+
+/* Each band grows once its marks are full, so its flat end never shows. */
+.sx-home-streak[data-celebrate='run'] .sx-home-streak-day-join {
+  animation: sx-streak-join 260ms var(--sx-ease-out) both;
+  animation-delay: calc(var(--day-i) * 50ms + 220ms);
+}
+
+.sx-home-streak[data-celebrate='run'] .sx-home-streak-day-btn[data-today][data-active] .sx-home-streak-day-mark {
+  animation: sx-streak-today 620ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: 520ms;
+}
+
+/* The ring stays hidden until it pulses (no fill outside its run). */
+.sx-home-streak[data-celebrate='run'] .sx-home-streak-day-btn[data-today][data-active] .sx-home-streak-day-slot::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--mark);
+  height: var(--mark);
+  margin-left: calc(var(--mark) / -2);
+  border-radius: 50%;
+  border: 2px solid var(--sx-ink);
+  opacity: 0;
+  animation: sx-streak-ring 700ms var(--sx-ease-out) none;
+  animation-delay: 640ms;
+  pointer-events: none;
+}
+
+.sx-home-streak[data-celebrate='run'] .sx-home-streak-spark {
+  animation: sx-streak-flicker 700ms var(--sx-ease-out) both;
+  animation-delay: 600ms;
+}
+
+@keyframes sx-streak-fill {
+  from {
+    opacity: 0.2;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sx-streak-join {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sx-streak-today {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.55);
+  }
+  20% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  75% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sx-streak-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes sx-streak-flicker {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.3) rotate(-8deg);
+  }
+  55% {
+    transform: scale(0.95) rotate(6deg);
+  }
+  80% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -913,9 +1232,9 @@
 
 .sx-home-streak-skel-sq {
   display: block;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
 }
 
 .sx-home-skeleton-lead {
@@ -1193,8 +1512,14 @@
     gap: 12px;
   }
 
-  .sx-home-streak-value {
+  .sx-home-streak-value,
+  .sx-home-streak-start {
+    order: 2;
     margin-right: auto;
+  }
+
+  .sx-home-streak-best {
+    order: 3;
   }
 
   .sx-home-streak-num {
@@ -1202,17 +1527,8 @@
     line-height: 32px;
   }
 
-  .sx-home-streak-detail {
-    order: 2;
-    margin-top: 4px;
-    min-height: 16px;
-    line-height: 16px;
-  }
-
   .sx-home-streak-week {
-    order: 3;
-    margin-top: 12px;
-    gap: 12px;
+    --week-gap: 12px;
   }
 }
 
@@ -1299,27 +1615,40 @@
     display: inline;
   }
 
-  .sx-home-streak-value {
+  .sx-home-streak-value,
+  .sx-home-streak-start {
+    order: 2;
     gap: 6px;
-    margin-right: auto;
+    flex: 1;
+    min-width: 0;
   }
 
-  .sx-home-streak-detail {
-    order: 2;
-    margin-top: 4px;
-    min-height: 18px;
+  .sx-home-streak-best {
+    order: 3;
+  }
+
+  .sx-home-streak-start-title {
+    font-size: var(--sx-text-item);
+    line-height: var(--sx-leading-snug);
+  }
+
+  .sx-home-streak-start-link {
+    min-height: 28px;
+    font-size: var(--sx-text-meta);
+  }
+
+  .sx-home-streak-week-wrap {
+    padding-top: 14px;
   }
 
   .sx-home-streak-week {
-    order: 3;
-    margin-top: 12px;
-    gap: 12px;
+    --week-gap: 10px;
+    --mark: 30px;
   }
 
-  .sx-home-streak-day-mark,
   .sx-home-streak-skel-sq {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
   }
 
   /* Lead course on phone */
@@ -1432,7 +1761,8 @@
 /* Narrow phone (360px): keep 7-day streak strip comfortable with zero overflow */
 @media (max-width: 379px) {
   .sx-home-streak-week {
-    gap: 6px;
+    --week-gap: 6px;
+    --mark: 28px;
   }
 }
 
@@ -1443,7 +1773,8 @@
   .sx-lead-lesson-title.is-rolling-in,
   .sx-lead-lesson-title-prev,
   .sx-lesson-step.is-done.is-animating,
-  .sx-home-streak-num.is-rolling {
+  .sx-home-streak-num.is-rolling,
+  .sx-home-streak-pop {
     animation: none;
   }
 

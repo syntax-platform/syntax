@@ -180,6 +180,56 @@
         color: var(--boot-ink);
         font-weight: 600;
       }
+      .sx-boot-welcome-only {
+        display: none;
+      }
+      html[data-boot-route='welcome'] .sx-boot-home-only {
+        display: none;
+      }
+      /* Welcome (onboarding) in its final layout, so the first real frame
+         lands exactly where this one was drawn. */
+      html[data-boot-route='welcome'] .sx-boot-welcome-only {
+        width: 100%;
+        max-width: 780px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      html[data-boot-route='welcome'] .sx-boot-main {
+        padding-top: 24px;
+      }
+      .sx-boot-onb-top {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .sx-boot-onb-seg {
+        width: 24px;
+        height: 5px;
+        border-radius: 9999px;
+        background: var(--boot-tint);
+      }
+      .sx-boot-onb-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .sx-boot-onb-rail {
+        height: 136px;
+      }
+      .sx-boot-onb-card {
+        height: 253px;
+        box-sizing: border-box;
+        border-radius: 22px;
+        border: 2px solid var(--boot-border);
+        background: var(--boot-bg);
+      }
+      .sx-boot-search {
+        display: none;
+      }
       @media (min-width: 640px) {
         .sx-boot-bar {
           height: 64px;
@@ -192,7 +242,11 @@
         .sx-boot-mark {
           font-size: 27px;
         }
+        .sx-boot-bar {
+          gap: 24px;
+        }
         .sx-boot-desk-nav {
+          margin-right: auto;
           display: inline-flex;
           gap: 6px;
           padding: 3px;
@@ -216,6 +270,29 @@
           grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 24px 16px;
         }
+        .sx-boot-search {
+          display: block;
+          width: 248px;
+          height: 40px;
+          border-radius: 9999px;
+          background: var(--boot-tint);
+        }
+        html[data-boot-route='welcome'] .sx-boot-main {
+          padding-top: 32px;
+        }
+        .sx-boot-onb-seg {
+          width: 36px;
+        }
+        .sx-boot-onb-layout {
+          grid-template-columns: 156px minmax(0, 1fr);
+          gap: 24px;
+        }
+        .sx-boot-onb-rail {
+          height: 180px;
+        }
+        .sx-boot-onb-card {
+          height: 250px;
+        }
         .sx-boot-dock {
           display: none;
         }
@@ -237,6 +314,19 @@
           if (meta) meta.setAttribute('content', theme === 'dark' ? '#111215' : '#ffffff')
           var h = (window.location.hash || '').replace(/^#/, '')
           var bootRoute = h.indexOf('/library') === 0 ? 'library' : h.indexOf('/profile') === 0 ? 'profile' : 'home'
+          // A newcomer at Home's address sees the Welcome (welcomeRule.ts):
+          // no course ever on this device and onboarding not finished.
+          var path = h.split('?')[0]
+          if (path.indexOf('/welcome') === 0) {
+            bootRoute = 'welcome'
+          } else if ((path === '' || path === '/') && window.location.search.indexOf('homePreview') < 0) {
+            var hadCourse = localStorage.getItem('syntax.site.had-course.v1') === '1'
+            var onb = ''
+            try {
+              onb = (JSON.parse(localStorage.getItem('syntax.site.prefs.v1') || '{}').onboarding || {}).status || ''
+            } catch (e2) {}
+            if (!hadCourse && onb !== 'done' && onb !== 'skipped') bootRoute = 'welcome'
+          }
           document.documentElement.dataset.bootRoute = bootRoute
         } catch (e) {}
       })()
@@ -250,9 +340,9 @@
           <div class="sx-boot-desk-nav" aria-hidden="true">
             <span class="sx-boot-desk-pill">Home</span>
             <span class="sx-boot-desk-pill">Library</span>
-            <span class="sx-boot-desk-pill">Profile</span>
           </div>
           <div class="sx-boot-actions" aria-hidden="true">
+            <span class="sx-boot-search"></span>
             <span class="sx-boot-circle"></span>
             <span class="sx-boot-circle"></span>
           </div>
@@ -268,6 +358,18 @@
             <div class="sx-boot-grid">
               <div class="sx-boot-card"><div class="sx-boot-cover"></div><div class="sx-boot-line" style="width: 74%"></div></div>
               <div class="sx-boot-card"><div class="sx-boot-cover"></div><div class="sx-boot-line" style="width: 68%"></div></div>
+            </div>
+          </div>
+          <div class="sx-boot-welcome-only">
+            <div class="sx-boot-onb-top">
+              <span class="sx-boot-onb-seg"></span>
+              <span class="sx-boot-onb-seg"></span>
+              <span class="sx-boot-onb-seg"></span>
+              <span class="sx-boot-onb-seg"></span>
+            </div>
+            <div class="sx-boot-onb-layout">
+              <div class="sx-boot-onb-rail"></div>
+              <div class="sx-boot-onb-card"></div>
             </div>
           </div>
           <div class="sx-boot-lib-only">

@@ -8,6 +8,7 @@ import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { BarSignIn, type BarSignInModel } from './BarSignIn'
 import { pathToPhoneTab, useTabIntent } from './tabIntent'
 
 export interface PhoneTopBarProps {
@@ -26,6 +27,8 @@ export interface PhoneTopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
+  /** Sign in centred in the bar on Home, Library and Profile, signed out only. */
+  signIn?: BarSignInModel
 }
 
 export interface PhoneBottomBarProps {
@@ -74,6 +77,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
   onLibrarySearchKey,
   searchContext,
   menu,
+  signIn,
 }: PhoneTopBarProps) {
   const isPrimaryTop =
     !route.isNotHere &&
@@ -153,6 +157,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
             )}
             <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+            <BarSignIn model={signIn} placement="phone" />
           </>
         ) : (
           <>

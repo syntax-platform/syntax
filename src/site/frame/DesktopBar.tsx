@@ -8,6 +8,7 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
+import { BarSignIn, type BarSignInModel } from './BarSignIn'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { useTabIntent } from './tabIntent'
@@ -33,6 +34,8 @@ export interface DesktopBarProps {
   menu?: SiteMenuModel
   pendingPath?: string | null
   onTabGo?: (path: string) => void
+  /** Sign in in the centre of the bar, signed out only. */
+  signIn?: BarSignInModel
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
@@ -320,6 +323,7 @@ export const DesktopBar = memo(function DesktopBar({
   menu,
   pendingPath: controlledPendingPath,
   onTabGo,
+  signIn,
 }: DesktopBarProps) {
   const isPhone = useIsPhoneViewport()
   const isSettingsArea = route.area === 'settings'
@@ -387,6 +391,10 @@ export const DesktopBar = memo(function DesktopBar({
             </AnimatePresence>
             </div>
           </Part>
+        </div>
+
+        <div className="sx-desk-bar-center">
+          <BarSignIn model={signIn} placement="desk" />
         </div>
 
         <div className="sx-desk-bar-right">

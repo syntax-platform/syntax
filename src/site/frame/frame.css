@@ -126,10 +126,19 @@
   max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
   margin-inline: auto;
   padding-inline: var(--sx-gutter);
-  display: flex;
+  /* Three columns: the two sides share the room equally, so the middle
+     column (Sign in, signed out) sits in the exact centre and the sides can
+     never run under it; a long course tab shortens instead. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: var(--sx-space-6);
+}
+
+.sx-desk-bar-center {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
 }
 
 .sx-desk-bar-left {
@@ -155,8 +164,59 @@
 .sx-desk-bar-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
   gap: var(--sx-space-3);
   flex-shrink: 0;
+}
+
+/* Sign in in the top bar: fades and settles in once when it appears. */
+.sx-bar-sign-in {
+  display: flex;
+  align-items: center;
+  animation: sx-bar-sign-in-in var(--sx-dur-base, 200ms) var(--sx-ease-sheet, ease-out) both;
+}
+
+.sx-bar-sign-in-btn {
+  white-space: nowrap;
+}
+
+@keyframes sx-bar-sign-in-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sx-bar-sign-in.is-phone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+
+/* The phone bar is narrow: text only, a tighter pill, still 40 px tall. */
+.sx-bar-sign-in.is-phone .sx-bar-sign-in-btn {
+  min-height: 40px;
+  padding-inline: 12px;
+}
+
+/* Under 360 px the centre would touch the mark and search, so Sign in shows
+   on Profile instead (sx-profile-sign-in-narrow). */
+@media (max-width: 359px) {
+  .sx-bar-sign-in.is-phone {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-bar-sign-in {
+    animation-duration: 1ms;
+  }
 }
 
 /* The tabs use the shared capsule (components/capsule/capsule.css); the frame
@@ -429,11 +489,17 @@
   }
 
   .sx-phone-top-bar {
+    position: relative;
     height: var(--sx-phone-bar-height);
     padding-inline: var(--sx-gutter);
     display: flex;
     align-items: center;
     gap: var(--sx-space-3);
+  }
+
+  /* While the phone search is open it takes the bar; Sign in steps aside. */
+  .sx-phone-top-bar:has(.sx-search-field-shell:not(.is-phone-collapsed)) .sx-bar-sign-in {
+    display: none;
   }
 
   .sx-phone-search-slot {
