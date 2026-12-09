@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { topBreakdown } from '../ui/activity/ActivityParts'
 import { FilterMenu } from '../ui/menu/FilterMenu'
-import { SPLIT_RINGS_MAX, SPLIT_RINGS_MIN, splitRingsSize } from '../profile/orbitGeometry'
 
 afterEach(() => cleanup())
 
@@ -22,17 +21,6 @@ describe('P2 Profile overhaul', () => {
     // Six or fewer are all listed (no "1 more course" line).
     const six = many.slice(0, 6)
     expect(topBreakdown(six)).toEqual({ shown: six, more: 0 })
-  })
-
-  it('shrinks the split desk orbit on short windows, within limits', () => {
-    expect(splitRingsSize(1200, 900)).toBe(SPLIT_RINGS_MAX)
-    expect(splitRingsSize(0, 0)).toBe(SPLIT_RINGS_MAX)
-    expect(splitRingsSize(1100, 900)).toBe(440)
-    expect(splitRingsSize(1100, 640)).toBeLessThan(SPLIT_RINGS_MAX)
-    expect(splitRingsSize(976, 600)).toBe(SPLIT_RINGS_MIN)
-    expect(splitRingsSize(976, 400)).toBe(SPLIT_RINGS_MIN)
-    // Taller windows never get a smaller orbit.
-    expect(splitRingsSize(1100, 700)).toBeGreaterThanOrEqual(splitRingsSize(1100, 640))
   })
 
   it('FilterMenu opens a radio list, marks the choice, and tints the trigger when narrowing', () => {

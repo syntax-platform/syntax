@@ -1451,9 +1451,10 @@ export function ActivityTimeline({
 }
 
 export {
+  ActivityByCoursePart,
   ActivityDailyPart,
   ActivityLessonsOverTimePart,
   ActivityProvider,
+  ActivityRhythmPart,
   ActivitySessionsPart,
-  ActivitySummaryPart,
 } from './ActivityParts'

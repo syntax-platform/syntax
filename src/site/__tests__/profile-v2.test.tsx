@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { orbitLayout } from '../profile/orbitGeometry'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
@@ -20,7 +19,7 @@ function mockMatchMedia(overrides?: { phone?: boolean; desktop?: boolean; reduce
     value: vi.fn().mockImplementation((query: string) => ({
       matches: query.includes('max-width: 767px') || query.includes('max-width: 639px')
         ? isPhone
-        : query.includes('min-width: 1024px')
+        : query.includes('min-width: 1024px') || query.includes('min-width: 1120px')
           ? isDesktop
           : query.includes('prefers-reduced-motion: reduce')
             ? Boolean(overrides?.reducedMotion)
@@ -53,68 +52,73 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
-  it('renders top hero with 3D orbit, two split notched top tabs, and separate chart Thick tabs on desktop', () => {
+describe('Profile: open hero, right-hand data column, 3D planets and tilted rings', () => {
+  it('on a wide desk: one open hero with the orbit, the data in a right-hand column, the activity on the left', () => {
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const page = screen.getByTestId('page-profile')
-    expect(page.getAttribute('data-layout')).toBe('split-top')
+    expect(page.getAttribute('data-layout')).toBe('columns')
 
+    // The hero has no cutouts (owner, 2026-12-09): a plain header holding the
+    // orbit, then the name and the account's own actions.
     const hero = screen.getByTestId('profile-hero')
-    // Outer ring 470px on desk (jsdom has no width, so the wide-desk size). The top tab cuts half the round hole up
-    // from its bottom edge; the two tabs below cut the other half.
-    expect(hero.classList.contains('sx-notched-island')).toBe(true)
-    expect(hero.getAttribute('data-notch-edge')).toBe('bottom')
-    expect(hero.getAttribute('data-notch-size')).toBe('470')
-    // Signed in (beforeEach): the account's own actions, not Sign in.
+    expect(hero.classList.contains('sx-notched-island')).toBe(false)
+    expect(page.querySelector('.sx-notched-island')).toBeNull()
     expect(hero.textContent).toContain('Sign Out')
-    const deskOrbit = orbitLayout({ ringsSize: 470, planetMax: 40, clearance: 12 })
-    expect(hero.getAttribute('data-notch-gap')).toBe(String(deskOrbit.gap))
+    expect(hero.contains(screen.getByTestId('profile-orbit-stage'))).toBe(true)
+    // jsdom has no layout width; its 768px window height sets the ring
+    // (a short window gets a smaller ring, 360 to 660px).
+    const rings = Number(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings'))
+    expect(rings).toBeGreaterThanOrEqual(360)
+    expect(rings).toBeLessThanOrEqual(660)
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // Two split corner-notched Thick tabs on desktop: Your progress (top-right) and Learning summary (top-left)
-    const statsIsland = screen.getByTestId('profile-stats-island')
-    const summaryIsland = screen.getByTestId('profile-summary-island')
-    expect(statsIsland.classList.contains('sx-notched-island')).toBe(true)
-    expect(statsIsland.getAttribute('data-notch-align')).toBe('top-right')
-    expect(statsIsland.getAttribute('data-notch-size')).toBe('470')
-    expect(summaryIsland.classList.contains('sx-notched-island')).toBe(true)
-    expect(summaryIsland.getAttribute('data-notch-align')).toBe('top-left')
-    expect(summaryIsland.getAttribute('data-notch-size')).toBe('470')
+    // The right-hand column: Your Progress, Study Rhythm, Finishes by Course.
+    const side = screen.getByTestId('profile-side-col')
+    const sideCards = Array.from(side.children).map(el => el.getAttribute('data-testid'))
+    expect(sideCards).toEqual(['profile-stats-island', 'profile-rhythm-island', 'profile-summary-island'])
 
-    // 5 plain Thick tabs below: Learning activity, Lessons over time, Sessions a day, Courses and tools, Account
-    const plainIslands = page.querySelectorAll('.sx-island')
-    expect(plainIslands.length).toBe(5)
-    expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
-    expect(screen.getByTestId('profile-lessons-over-time-island')).toBeTruthy()
-    expect(screen.getByTestId('profile-sessions-island')).toBeTruthy()
-    expect(screen.getByTestId('profile-installed-section')).toBeTruthy()
-    expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
+    // The main column: the hero, Learning Activity, the two charts, courses and account.
+    const main = page.querySelector('.sx-profile-main-col')!
+    expect(main.contains(hero)).toBe(true)
+    for (const id of [
+      'profile-activity-island',
+      'profile-lessons-over-time-island',
+      'profile-sessions-island',
+      'profile-installed-section',
+      'profile-storage-section',
+    ]) {
+      expect(main.contains(screen.getByTestId(id))).toBe(true)
+    }
     expect(screen.getByTestId('profile-danger-zone')).toBeTruthy()
     expect(screen.getByTestId('profile-open-extensions')).toBeTruthy()
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
-  })
+  }, 15000)
 
-  it('stacks the top tabs on phone with only the first carrying the lower half of the round hole', () => {
+  it('below 1120px it is one normal column: the hero, then the numbers, then the activity', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     const page = screen.getByTestId('page-profile')
     expect(page.getAttribute('data-layout')).toBe('stack')
-    const statsIsland = screen.getByTestId('profile-stats-island')
-    const summaryIsland = screen.getByTestId('profile-summary-island')
-    expect(statsIsland.classList.contains('sx-notched-island')).toBe(true)
-    // jsdom has no layout width, so the phone rings take their 320px cap.
-    expect(statsIsland.getAttribute('data-notch-size')).toBe('320')
-    expect(screen.getByTestId('profile-hero').getAttribute('data-notch-edge')).toBe('bottom')
-    expect(statsIsland.getAttribute('data-notch-align')).toBe('center')
-    expect(summaryIsland.classList.contains('sx-island')).toBe(true)
-    expect(summaryIsland.classList.contains('sx-notched-island')).toBe(false)
-  })
+    expect(screen.queryByTestId('profile-side-col')).toBeNull()
+    // jsdom has no layout width, so the phone ring takes its 360px cap.
+    expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('360')
+    const order = Array.from(page.querySelectorAll(':scope > [data-testid]'))
+      .map(el => el.getAttribute('data-testid'))
+      .filter(id => id !== 'delete-account-data-dialog')
+    expect(order.slice(0, 4)).toEqual([
+      'profile-hero',
+      'profile-stats-island',
+      'profile-rhythm-island',
+      'profile-activity-island',
+    ])
+    expect(page.querySelector('.sx-notched-island')).toBeNull()
+  }, 15000)
 
   // A long walk through hover, focus, pin and clear: under a full parallel run
   // it takes 6 to 8 s, past the 5 s default.
@@ -195,7 +199,8 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     const stage = screen.getByTestId('profile-orbit-stage')
     expect(stage.getAttribute('data-paused')).toBeNull()
     expect(stage.getAttribute('data-slowed')).toBe('true')
-    expect(getActivePlanetClockCount()).toBeGreaterThan(1)
+    // One clock drives the whole orbit (rings and planets draw in the same frame).
+    expect(getActivePlanetClockCount()).toBeGreaterThanOrEqual(1)
 
     // A press anywhere else clears a pinned planet.
     fireEvent.pointerDown(document.body)

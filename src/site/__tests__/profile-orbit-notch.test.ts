@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { buildNotchedIslandPath, type NotchAlign } from '../ui/island'
+import { buildNotchedIslandPath } from '../ui/island'
 import {
   CAMERA_DISTANCE,
-  cornerNotchReach,
+  heroRingsSize,
   orbitLayout,
   perspectiveScale,
-  profileRingsSize,
   projectRingPoint,
   RING_RATIO,
   ringBasis,
   ringRatioForAvatar,
   ringScreenReach,
   TAU,
-  SPLIT_HEIGHT_RESERVE,
-  SPLIT_RINGS_MAX,
-  SPLIT_RINGS_MIN,
 } from '../profile/orbitGeometry'
-import { PLANET_PX } from '../profile/ProfileOrbit'
+import { PLANET_PX, profilePlanetSize } from '../profile/ProfileOrbit'
+import { AVATAR_PX } from '../profile/ProfileHero'
 
 /* A tiny SVG path reader for the commands the notch builder emits (M, L, A, Z). */
 
@@ -132,88 +129,43 @@ function maxJoinAngleDeg(segs: Seg[]): number {
   return worst
 }
 
-/* Page layout at each viewport, matching ProfilePage (page widths measured in the browser). */
+/* The open hero at each window, matching ProfileHero (widths measured in the browser). */
 
 interface Case {
-  viewport: number
-  heroWidth: number
+  name: string
+  /** Width the hero gets: the main column beside the data, or the page. */
+  width: number
+  height: number
   isPhone: boolean
-  twoCol: boolean
-  /** Window height for short desk windows; absent means tall enough. */
-  height?: number
 }
 
 const CASES: Case[] = [
-  { viewport: 1440, heroWidth: 1100, isPhone: false, twoCol: true },
-  { viewport: 1024, heroWidth: 976, isPhone: false, twoCol: true },
-  // Short desk windows (P2): the orbit shrinks within limits so the hero and
-  // the hole fit with the tabs below still in view.
-  { viewport: 1440, heroWidth: 1100, isPhone: false, twoCol: true, height: 640 },
-  { viewport: 1280, heroWidth: 1100, isPhone: false, twoCol: true, height: 600 },
-  { viewport: 1024, heroWidth: 976, isPhone: false, twoCol: true, height: 600 },
-  { viewport: 768, heroWidth: 720, isPhone: false, twoCol: false },
-  { viewport: 390, heroWidth: 358, isPhone: true, twoCol: false },
-  { viewport: 360, heroWidth: 328, isPhone: true, twoCol: false },
+  { name: '1440 x 900, main column', width: 716, height: 900, isPhone: false },
+  { name: '1440 x 700, main column (short)', width: 716, height: 700, isPhone: false },
+  { name: '1024 x 768, one column', width: 976, height: 768, isPhone: false },
+  { name: '390 x 844, phone', width: 358, height: 844, isPhone: true },
+  { name: '360 x 780, phone', width: 328, height: 780, isPhone: true },
 ]
 
-function layoutFor(c: Case) {
-  // UI-FINAL section 5: the avatar is 144px on desk and 120px on a phone, always.
-  const avatarSize = c.isPhone ? 120 : 144
+function heroFor(c: Case) {
+  const avatarSize = c.isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
   const planetMax = c.isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
-  const clearance = c.isPhone ? 8 : 12
-  const seamHalf = c.isPhone ? 8 : 12
-  const ringsSize = profileRingsSize({
-    heroWidth: c.heroWidth,
-    isPhone: c.isPhone,
-    twoCol: c.twoCol,
-    avatarSize,
+  const clearance = c.isPhone ? 4 : 8
+  const heightReserve = c.isPhone ? 300 : 290
+  const min = c.isPhone ? 240 : 360
+  const max = c.isPhone ? 360 : 660
+  const ringsSize = heroRingsSize({
+    width: c.width,
+    viewportHeight: c.height,
+    heightReserve,
     planetMax,
     clearance,
-    seamHalf,
-    viewportHeight: c.height ?? 0,
+    min,
+    max,
   })
-  const ringRatio = ringRatioForAvatar(ringsSize, avatarSize, c.isPhone ? 2 : 14)
-  const orbit = orbitLayout({ ringsSize, planetMax, clearance })
-  return { ringsSize, avatarSize, ringRatio, planetMax, clearance, seamHalf, orbit }
-}
-
-/**
- * Every tab that carries part of the round hole, with the orbit centre in
- * that tab's own (unflipped) coordinates. The top tab's outline is drawn
- * flipped, which mirrors it and keeps every distance.
- */
-function tabsFor(c: Case) {
-  const { ringsSize, orbit, seamHalf } = layoutFor(c)
-  const holeDepth = orbit.notchRadius - seamHalf
-  const common = { notchSize: ringsSize, notchGap: orbit.gap, notchOffsetY: seamHalf }
-  const tabs = [
-    {
-      name: 'top',
-      geo: buildNotchedIslandPath({
-        width: c.heroWidth,
-        height: c.twoCol ? holeDepth + 32 : holeDepth + 200,
-        notchAlign: 'center',
-        ...common,
-      }),
-      centre: [c.heroWidth / 2, -seamHalf] as [number, number],
-    },
-  ]
-  if (c.twoCol) {
-    const tabW = (c.heroWidth - 24) / 2
-    const make = (align: NotchAlign) =>
-      buildNotchedIslandPath({ width: tabW, height: 520, notchAlign: align, notchOffset: 12, ...common })
-    tabs.push(
-      { name: 'lower left', geo: make('top-right'), centre: [tabW + 12, -seamHalf] },
-      { name: 'lower right', geo: make('top-left'), centre: [-12, -seamHalf] },
-    )
-  } else {
-    tabs.push({
-      name: 'lower',
-      geo: buildNotchedIslandPath({ width: c.heroWidth, height: 520, notchAlign: 'center', ...common }),
-      centre: [c.heroWidth / 2, -seamHalf],
-    })
-  }
-  return tabs
+  const ringRatio = ringRatioForAvatar(ringsSize, avatarSize, c.isPhone ? 6 : 14)
+  const orbit = orbitLayout({ ringsSize, planetMax, clearance, ringRatio })
+  return { ringsSize, ringRatio, orbit, avatarSize, heightReserve, min, max }
 }
 
 describe('round orbit hole', () => {
@@ -303,72 +255,52 @@ describe('round orbit hole', () => {
   })
 
   for (const c of CASES) {
-    describe(`at ${c.viewport}px${c.height ? ` x ${c.height}` : ""}`, () => {
-      const { ringsSize, avatarSize, ringRatio, orbit, planetMax, clearance } = layoutFor(c)
-      const tabs = tabsFor(c)
+    describe(`open hero at ${c.name}`, () => {
+      const { ringsSize, ringRatio, orbit, avatarSize, heightReserve, min, max } = heroFor(c)
 
-      it('sizes the orbit as the hero and keeps the stage inside the page', () => {
-        if (c.twoCol) {
-          expect(ringsSize).toBeGreaterThanOrEqual(c.height ? SPLIT_RINGS_MIN : 420)
-          expect(ringsSize).toBeLessThanOrEqual(SPLIT_RINGS_MAX)
-          if (c.height) {
-            // The hero and the whole hole fit the window with the tabs below in view.
-            expect(ringsSize).toBeLessThanOrEqual(Math.max(SPLIT_RINGS_MIN, c.height - SPLIT_HEIGHT_RESERVE))
-          }
+      it('is as large as the window allows and keeps the stage inside the hero', () => {
+        expect(ringsSize).toBeGreaterThanOrEqual(min)
+        expect(ringsSize).toBeLessThanOrEqual(max)
+        if (ringsSize > min) {
+          // Sized with the usual ring spacing; the avatar's spacing moves the
+          // inner rings out by a few px at most.
+          expect(orbit.stageW).toBeLessThanOrEqual(c.width + 8)
+          // The name under the orbit stays in the first screen.
+          expect(orbit.stageH).toBeLessThanOrEqual(c.height - heightReserve + 8)
         }
-        expect(orbit.stageSize).toBeLessThanOrEqual(c.heroWidth)
-        // A planet riding the outer ring, at its largest on screen, stays clear of the hole.
-        expect(ringScreenReach(ringsSize / 2, ringsSize / 2, planetMax / 2).reach + clearance).toBeLessThanOrEqual(
-          orbit.notchRadius + 1e-9,
-        )
-        // The avatar never shrinks: 144 desk, 120 phone.
-        expect(avatarSize).toBe(c.isPhone ? 120 : 144)
-        // The innermost ring clears the avatar even on its far side, where
-        // perspective pulls it in (14px on desk, its edge on a phone).
+        // The orbit is a wide band, not a ball: much wider than it is tall.
+        expect(orbit.stageW).toBeGreaterThan(orbit.stageH * 1.25)
+      })
+
+      it('keeps the inner ring clear of the avatar and the rings in order', () => {
         const inner = (ringsSize * ringRatio[0]) / 2
         const farInner = inner * perspectiveScale(-inner, (CAMERA_DISTANCE * ringsSize) / 2)
-        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual((c.isPhone ? 2 : 14) - 1e-9)
-        // A tall desk keeps the 1 : 1.45 : 1.95 spacing (a short one moves the
-        // inner rings out around the avatar); rings stay in order everywhere.
-        if (!c.isPhone && !c.height) expect(ringRatio).toEqual(RING_RATIO)
+        expect(farInner - avatarSize / 2).toBeGreaterThanOrEqual((c.isPhone ? 6 : 14) - 1e-9)
         expect(ringRatio[0]).toBeLessThan(ringRatio[1])
         expect(ringRatio[1]).toBeLessThan(ringRatio[2])
       })
-
-      for (const tab of tabs) {
-        it(`${tab.name} tab: draws its part of the hole and is tangent-continuous at every join`, () => {
-          expect(tab.geo.hasNotch).toBe(true)
-          const segs = parsePath(tab.geo.path)
-          for (let i = 1; i < segs.length; i += 1) {
-            const prev = segs[i - 1]!.end
-            const next = segs[i]!.start
-            expect(Math.hypot(prev[0] - next[0], prev[1] - next[1])).toBeLessThan(0.02)
-          }
-          // Rounding to 2 decimals in the path allows a small angle error.
-          expect(maxJoinAngleDeg(segs)).toBeLessThan(1)
-        })
-
-        it(`${tab.name} tab: stays at least the gap away from the outer ring in every orientation`, () => {
-          const outline = parsePath(tab.geo.path).flatMap(s => s.points)
-          let worst = Infinity
-          for (const q of outline) {
-            const d = Math.hypot(q[0] - tab.centre[0], q[1] - tab.centre[1])
-            if (d < worst) worst = d
-          }
-          // Allow the 1px stroke inset of the outline.
-          expect(worst - ringsSize / 2).toBeGreaterThanOrEqual(orbit.gap - 1)
-        })
-      }
-
-      if (c.twoCol) {
-        it('lets the header of each lower tab sit beside the hole', () => {
-          const tabW = (c.heroWidth - 24) / 2
-          const reach = cornerNotchReach(orbit.notchRadius, 12, 12, 24)
-          // The hole is larger now the rings are spread; the header keeps at
-          // least 160px beside it (it wraps its subtitle at 1024px).
-          expect(tabW - 48 - reach - 16).toBeGreaterThanOrEqual(160)
-        })
-      }
     })
   }
+
+  it('gives a short window a smaller ring than a tall one, never a larger', () => {
+    // A narrow column is bound by its width (the orbit is a wide band), so
+    // height changes nothing there; a wide one is bound by the height.
+    const narrowTall = heroFor({ name: 'tall', width: 716, height: 900, isPhone: false }).ringsSize
+    const narrowShort = heroFor({ name: 'short', width: 716, height: 700, isPhone: false }).ringsSize
+    expect(narrowShort).toBeLessThanOrEqual(narrowTall)
+    const tall = heroFor({ name: 'tall', width: 1400, height: 900, isPhone: false }).ringsSize
+    const short = heroFor({ name: 'short', width: 1400, height: 560, isPhone: false }).ringsSize
+    expect(short).toBeLessThan(tall)
+    expect(heroRingsSize({ width: 0, viewportHeight: 0, heightReserve: 0, planetMax: 72, clearance: 8, min: 360, max: 520 })).toBe(520)
+  })
+
+  it('makes planets differ a lot in size: the largest several times the smallest', () => {
+    const { min, max } = PLANET_PX.desk
+    expect(profilePlanetSize(25, 25, min, max)).toBe(max)
+    expect(profilePlanetSize(0, 25, min, max)).toBe(min)
+    // Half the lessons is about a third of the way up the range.
+    const half = profilePlanetSize(12.5, 25, min, max)
+    expect(half).toBeLessThan(min + (max - min) * 0.4)
+    expect(max / min).toBeGreaterThanOrEqual(4)
+  })
 })

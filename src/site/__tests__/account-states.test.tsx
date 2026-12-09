@@ -272,7 +272,7 @@ describe('Pages in each state', () => {
     expect(page.getAttribute('data-account')).toBe('signed-out')
     expect(screen.getByTestId('profile-sign-in')).toBeTruthy()
     expect(screen.getByTestId('profile-sign-in-line').textContent).toBeTruthy()
-    expect(page.querySelector('.sx-so-orbit-wrap[data-grey]')).toBeTruthy()
+    expect(page.querySelector('.sx-profile-hero-orbit[data-grey]')).toBeTruthy()
     expect(screen.getByTestId('profile-device-summary').textContent).toContain('1 course, 2 lessons finished')
     expect(screen.queryByTestId('profile-activity-island')).toBeNull()
     expect(screen.queryByTestId('profile-stats-island')).toBeNull()
