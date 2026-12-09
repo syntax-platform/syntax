@@ -31,6 +31,7 @@ import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
 import { LibraryPage } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
+import { SemaLookProvider } from './sema/semaLook'
 import { NotHerePage } from './pages/Placeholders'
 import {
   downloadSyntaxBackup,
@@ -863,6 +864,7 @@ function SiteAppInner({
   }, [])
 
   return (
+    <SemaLookProvider shape={prefs.semaShape} tail={prefs.semaTail}>
     <SiteFrame
       route={route}
       settingsOrigin={settingsOrigin}
@@ -1052,6 +1054,7 @@ function SiteAppInner({
       )}
       <AgentationHost channel={channel} />
     </SiteFrame>
+    </SemaLookProvider>
   )
 }
 

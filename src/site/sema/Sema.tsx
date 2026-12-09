@@ -18,6 +18,7 @@ import {
   type PixelSemaState,
   type PixelSemaVariant,
 } from './pixel/PixelSema'
+import { useSemaLook } from './semaLook'
 
 export type { SemaExpressionName, SemaShapeName, SemaTailName, StateId }
 export type SemaState = PixelSemaState
@@ -41,5 +42,6 @@ export const SEMA_JENSON_HEAD_PATH = closedPath(
  * The legacy smooth SVG Sema renderer is deprecated.
  */
 export function Sema(props: SemaProps) {
-  return <PixelSema {...props} />
+  const look = useSemaLook()
+  return <PixelSema {...props} shape={props.shape ?? look.shape} tail={props.tail ?? look.tail} />
 }

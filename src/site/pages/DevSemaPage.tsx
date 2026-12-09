@@ -8,7 +8,7 @@ import {
   type SemaSkin,
   type SemaVariant,
 } from '../sema/Sema'
-import { SEMA_EXPRESSIONS } from '../sema/bloub'
+import { SEMA_EXPRESSIONS, SEMA_TAILS, type SemaShapeName } from '../sema/bloub'
 import type { ColorModePreference } from '../theme/colorMode'
 import { Button } from '../ui/action'
 import { Island, IslandHeader } from '../ui/island'
@@ -19,13 +19,29 @@ export interface DevSemaPageProps {
   onChangeColorMode?: (next: ColorModePreference) => void
 }
 
-type BenchView = 'stage' | 'grid'
+type BenchView = 'stage' | 'grid' | 'heads'
 type LookMode = 'cursor' | 'pad'
 
 const VIEW_CHOICES: readonly CapsuleChoice<BenchView>[] = [
   { value: 'stage', label: 'Stage' },
   { value: 'grid', label: 'Grid' },
+  { value: 'heads', label: 'Heads and tails' },
 ]
+
+/** All ten head shapes, as the renderer knows them (Circle draws like Classic and is not offered in Settings). */
+const ALL_HEAD_SHAPES: readonly { id: SemaShapeName; label: string }[] = [
+  { id: 'classic', label: 'Classic' },
+  { id: 'circle', label: 'Circle' },
+  { id: 'jenson', label: 'Jenson Star' },
+  { id: 'squircle', label: 'Squircle' },
+  { id: 'pebble', label: 'Pebble' },
+  { id: 'capsule', label: 'Capsule' },
+  { id: 'triangle', label: 'Triangle' },
+  { id: 'hexagon', label: 'Hexagon' },
+  { id: 'cloud', label: 'Cloud' },
+  { id: 'droplet', label: 'Droplet' },
+]
+const HEADS_SIZES = [64, 88, 128] as const
 
 const THEME_CHOICES: readonly CapsuleChoice<'light' | 'dark'>[] = [
   { value: 'light', label: 'Light' },
@@ -72,6 +88,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
   const [lookMode, setLookMode] = useState<LookMode>('cursor')
   const [padPoint, setPadPoint] = useState<SemaLookPoint>({ x: 0, y: 0 })
   const [paused, setPaused] = useState<boolean>(false)
+  const [headsSize, setHeadsSize] = useState<number>(88)
 
   const padRef = useRef<HTMLDivElement | null>(null)
   const padDraggingRef = useRef(false)
@@ -295,6 +312,72 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
             </div>
           </Island>
         </>
+      ) : view === 'heads' ? (
+        <Island className="sx-dev-sema-grid-island" data-testid="bench-heads-island">
+          <IslandHeader title="Every head shape with every tail" />
+          <div className="sx-dev-sema-heads-controls">
+            <CapsuleControl
+              choices={SEMA_EXPRESSIONS.slice(0, 8).map(item => ({ value: item.id, label: item.label }))}
+              value={SEMA_EXPRESSIONS.slice(0, 8).some(item => item.id === expression) ? expression : 'neutral'}
+              onChange={setExpression}
+              ariaLabel="Expression"
+              size="small"
+              testId="dev-sema-heads-expression"
+            />
+            <CapsuleControl
+              choices={HEADS_SIZES.map(n => ({ value: String(n), label: `${n} px` }))}
+              value={String(headsSize)}
+              onChange={next => setHeadsSize(Number(next))}
+              ariaLabel="Size"
+              size="small"
+              testId="dev-sema-heads-size"
+            />
+            <CapsuleControl
+              choices={PLAYBACK_CHOICES}
+              value={paused ? 'paused' : 'live'}
+              onChange={next => setPaused(next === 'paused')}
+              ariaLabel="Playback"
+              size="small"
+              testId="dev-sema-heads-playback"
+            />
+          </div>
+          <div className="sx-dev-sema-grid-scroll">
+            <table className="sx-dev-sema-grid-table" data-testid="dev-sema-heads-table">
+              <thead>
+                <tr>
+                  <th>Head</th>
+                  {SEMA_TAILS.map(t => (
+                    <th key={t.id}>{t.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ALL_HEAD_SHAPES.map(head => (
+                  <tr key={head.id}>
+                    <th>{head.label}</th>
+                    {SEMA_TAILS.map(t => (
+                      <td key={t.id}>
+                        <div className="sx-dev-sema-grid-cell" data-testid={`dev-sema-head-${head.id}-${t.id}`}>
+                          <Sema
+                            size={headsSize}
+                            skin={skin}
+                            shape={head.id}
+                            tail={t.id}
+                            expression={expression}
+                            interactive={true}
+                            followCursor={!paused}
+                            animationPaused={paused}
+                            ariaLabel={`${head.label} head with the ${t.label} tail`}
+                          />
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Island>
       ) : (
         <Island className="sx-dev-sema-grid-island" data-testid="bench-grid-island">
           <IslandHeader title="Sizes and expressions" />

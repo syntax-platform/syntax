@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import {
   BotEngine,
+  DEFAULT_TAIL,
   DEMI_VIEWBOX,
   RAYON_BOULE,
   resolveExpression,
@@ -146,7 +147,7 @@ export function PixelSema({
   state = 'idle',
   expression = 'neutral',
   shape = 'classic',
-  tail = 'original',
+  tail = DEFAULT_TAIL,
   size = 120,
   skin = 'blueberry',
   interactive = false,
