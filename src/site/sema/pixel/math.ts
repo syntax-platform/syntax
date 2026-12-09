@@ -10,10 +10,13 @@ export const RAD = Math.PI / 180
 export class Spring {
   v = 0
   x: number
+  /** The target of the last step: the face quantizer puts its cells on it (faceState.ts). */
+  goal: number
   k: number
   d: number
-  constructor(x: number, k = 170, d = 18) { this.x = x; this.k = k; this.d = d }
+  constructor(x: number, k = 170, d = 18) { this.x = x; this.goal = x; this.k = k; this.d = d }
   step(target: number, dt: number) {
+    this.goal = target
     // Two half steps stay stable at the engine's largest frame gap.
     for (let i = 0; i < 2; i++) {
       this.v += ((target - this.x) * this.k - this.v * this.d) * dt / 2

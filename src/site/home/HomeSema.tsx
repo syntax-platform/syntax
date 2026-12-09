@@ -60,6 +60,10 @@ export function useInView(ref: RefObject<HTMLElement | null>): boolean {
   return inView
 }
 
+/** How long the pointer rests on Sema before Sema turns curious and follows it, and how long after it leaves Sema lets go. */
+export const HOVER_IN_MS = 220
+export const HOVER_OUT_MS = 450
+
 export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const pageVisible = usePageVisible()
@@ -67,6 +71,10 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   const reducedMotion = useReducedMotion()
   const isPhone = useIsPhone()
   const [hovered, setHovered] = useState(false)
+  // Hover is an event with hold times: it starts once the pointer rests on Sema and ends a beat after it leaves, so a
+  // pointer passing over Sema does not flip the face between two moods and two looks (E1, faceState.ts).
+  const hoverTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
   const resolvedSize = size ?? (isPhone ? 64 : 88)
@@ -105,10 +113,14 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-animation-paused={pausedForReduced ? 'true' : 'false'}
       onPointerEnter={event => {
-        if (event.pointerType === 'mouse' && !reducedMotion) setHovered(true)
+        if (event.pointerType !== 'mouse' || reducedMotion) return
+        window.clearTimeout(hoverTimer.current)
+        hoverTimer.current = window.setTimeout(() => setHovered(true), HOVER_IN_MS)
       }}
       onPointerLeave={event => {
-        if (event.pointerType === 'mouse') setHovered(false)
+        if (event.pointerType !== 'mouse') return
+        window.clearTimeout(hoverTimer.current)
+        hoverTimer.current = window.setTimeout(() => setHovered(false), HOVER_OUT_MS)
       }}
     >
       <Sema

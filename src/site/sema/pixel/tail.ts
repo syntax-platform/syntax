@@ -138,16 +138,19 @@ export class Tail {
 }
 
 /** Smooth tube surface: blends the balls near the top so the surface never facets. */
+const tubeQ: number[] = []
 export function tubeAt(balls: Ball[], x: number, y: number): { n: V3; z: number; s: number } | null {
   let top = -Infinity
-  for (const b of balls) {
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i]!
     const q = b.r * b.r - (x - b.x) ** 2 - (y - b.y) ** 2
+    tubeQ[i] = q
     if (q > 0) top = Math.max(top, b.z + Math.sqrt(q))
   }
   if (top === -Infinity) return null
   let nx = 0, ny = 0, nz = 0, s = 0, w = 0
-  for (const b of balls) {
-    const q = b.r * b.r - (x - b.x) ** 2 - (y - b.y) ** 2
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i]!, q = tubeQ[i]!
     if (q <= 0) continue
     const z = Math.sqrt(q), k = Math.exp((b.z + z - top) / 1.6)
     nx += (x - b.x) / b.r * k; ny += (y - b.y) / b.r * k; nz += z / b.r * k

@@ -34,16 +34,18 @@ What landed, in short:
 
 ## Running now
 
-Nothing. Merged on the night of 2026-12-08: #196 (O1: Sign in in the centre of the top bar from 360 px up, below that on Profile; Profile's top tab holds days in a row, days active and lessons this week; Home's days tile with week marks, joined runs, per-day lessons and a "today counted" animation; Welcome without the blank blink) and #197 (S9: clean outlined eye and mouth frames in every expression change, faces placed on all ten heads, the chosen tail shown everywhere; `#/dev/sema` has a Heads and tails tab). W3 finished the third kind, "Type an answer on a keypad", in the private study (commits 4f8e3a8, f7c5e9f; report `research/W2/keypad.md`); milestone 6's remaining lines (second-agent comparison and origin check, five seats, council, re-opened sources, one-call AI use) are listed there.
+- P3: Profile with the data in a right-hand column on large screens, a large ring and planet hero that shrinks on scroll, planets of clearly different sizes, a learning activity grid like GitHub's, signed-out Profile.
+- L1: Library arrows in acrylic glass covering their side, the subject strip inside the filter button, notifications on Sonner.
+- D1: the profile button opens an animated dropdown; a profile Sema engine makes Sema react and wear the head and tail chosen in Settings.
 
-Open from S9: Circle is on the dev page but not in Settings; the motion audit still flags one rest frame (Chromium) and one stretch frame (Firefox). Snapshot of everything: the private preview `snapshot` (with `snapshot/workbench/`).
+Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak off Home, bigger Welcome, Title Case, flat back arrow, signed-out profile icon), #203 (tests 5.4 times faster), #204 (tabs keep their width, Dev opens in the demo), #205 (E1: the eye glitch class ended; drawing 1.6 to 2.2 times faster).
 
 ## Next
 
-1. Merge W3, S9 and O1 when they report; then the owner's verdict on Profile, the top bar and Sema.
-2. The rest of the lag after load: first-frame text layout (170 to 190 ms), Clerk's core script (up to 220 ms, one task), Sema's pixel drawing (about 23% of the main thread on Home).
-3. The owner's walk of `web-next` closes milestone 4.
-4. The reorganisation of the repositories once the owner has read R2.
+1. Merge P3, L1 and D1 when they report, checking real screenshots; rebuild the snapshot preview.
+2. Leftovers of the top bar: the "Syntax Dev" mark animating its two words separately on click, an acrylic rim, scrolling under the bar.
+3. Course then Home navigation: not reproduced on desk or phone; watch for it in every walk.
+4. A remade streak tile, if the owner wants one back.
 5. Milestone 6 in the product study; then 7 and 8.
 
 ## Waiting on the owner
