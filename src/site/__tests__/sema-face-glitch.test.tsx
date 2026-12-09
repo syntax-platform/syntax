@@ -3,12 +3,13 @@
 // the face back from the head canvas's pixels, at every size Sema appears and on every head:
 // - not following, a wandering pointer gives no face pixel change at all outside the scheduled blinks;
 // - following, the face never goes back to a face it just left (no back and forth).
+// `npm test` runs a rotating quarter of the site and head pairs (keep() in sema-face-check.ts); `npm run test:full` runs all.
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveliness } from '../sema/bloub/face'
 import { PixelSema } from '../sema/pixel/PixelSema'
 import { SKINS } from '../sema/pixel/shade'
-import { ALL_SHAPES, SITE_SIZES } from './sema-face-check'
+import { ALL_SHAPES, SITE_SIZES, keep } from './sema-face-check'
 
 const FRAME_MS = 1000 / 60
 const skin = SKINS.blueberry!
@@ -130,10 +131,11 @@ function backAndForth(faces: string[], windowFrames = 18) {
 }
 
 describe('Sema face never glitches with the pointer (E1)', () => {
-  for (const site of SITE_SIZES) {
+  for (const [siteIndex, site] of SITE_SIZES.entries()) {
     it(`not following, a wandering pointer changes no face pixel outside blinks: ${site.name}, every head`, () => {
       const bad: string[] = []
-      for (const shape of ALL_SHAPES) {
+      for (const [shapeIndex, shape] of ALL_SHAPES.entries()) {
+        if (!keep(4, siteIndex, shapeIndex)) continue
         // As on Home: following is on, but a look target steers the eyes, so Sema is not following.
         const faces = run({ size: site.size, variant: site.variant, shape, followCursor: true, lookAt: { x: 0.22, y: 0.28 } }, FRAMES, wanderAway)
         expect(faces[FRAMES - 1]).not.toBe('')
@@ -151,10 +153,11 @@ describe('Sema face never glitches with the pointer (E1)', () => {
     }
   }, 120_000)
 
-  for (const site of SITE_SIZES) {
+  for (const [siteIndex, site] of SITE_SIZES.entries()) {
     it(`following, the face never goes back to a face it just left: ${site.name}, every head`, () => {
       const bad: string[] = []
-      for (const shape of ALL_SHAPES) {
+      for (const [shapeIndex, shape] of ALL_SHAPES.entries()) {
+        if (!keep(4, siteIndex, shapeIndex + 2)) continue
         const faces = run({ size: site.size, variant: site.variant, shape, followCursor: true }, FRAMES, wanderNear)
         const flips = backAndForth(faces)
         if (flips.length) bad.push(`${shape}: frames ${flips.join(' ')}`)
