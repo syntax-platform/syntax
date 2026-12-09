@@ -35,6 +35,8 @@ export interface BotPose3D {
 
 export interface BotFrame {
   bodyPath: string
+  /** The anchor points of `bodyPath`, exactly as the string spells them (see `sample`). */
+  bodyPoints?: { x: number; y: number }[]
   bodyAlpha: number
   eyes: RenderedEye[]
   dots: DotRender[]
@@ -565,7 +567,15 @@ export class BotEngine {
       cy: pose.sil.cy + offY,
       sy: pose.sil.sy * life.breath
     }
-    const bodyPath = closedPath(toPoints(sil, R, this.pts))
+    const bodyPts = toPoints(sil, R, this.pts)
+    const bodyPath = closedPath(bodyPts)
+    // The path's anchor points as the path string spells them (rounded to hundredths, in the path's order), so a renderer
+    // can read them without parsing the string back.
+    const nPts = bodyPts.length
+    const bodyPoints = nPts < 3 ? [] : Array.from({ length: nPts }, (_, i) => {
+      const p = bodyPts[(i + 1) % nPts]!, x = r2(p.x), y = r2(p.y)
+      return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y }
+    })
 
     // --- yeux -------------------------------------------------------------
     // Les yeux vivent sur une sphere de rayon 1 ; des que la silhouette n'est
@@ -633,6 +643,7 @@ export class BotEngine {
 
     return {
       bodyPath,
+      bodyPoints,
       bodyAlpha: pose.bodyAlpha,
       eyes,
       dots,

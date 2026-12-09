@@ -143,6 +143,18 @@ function smoothEdgeFinish(ctx: CanvasRenderingContext2D, s: number, outline: Pt[
 export const SMOOTH_RIM_CELLS = .75
 
 /** Bloub's eye, a little fuller. Eyes that are already huge keep their size so they never crowd the mouth. */
+/** Eye capsule sizes by their path string: an expression has a few, so each is parsed once. */
+const eyeSizes = new Map<string, { hw: number; hh: number }>()
+function eyeSizeOf(d: string) {
+  let size = eyeSizes.get(d)
+  if (!size) {
+    size = eyeSize(numbers(d))
+    if (eyeSizes.size > 256) eyeSizes.clear()
+    eyeSizes.set(d, size)
+  }
+  return size
+}
+
 function eyeSize(shape: number[]) {
   const hw = -shape[0]!, hh = -shape[8]!
   return { hw: hw * (1.34 - .42 * smooth(10, 18, hw)), hh: hh * (1.12 - .36 * smooth(21, 30, hh)) }
@@ -382,7 +394,7 @@ export class LitRenderer {
       key: '', stateId: r.f.pose3d.stateId, morph: src.morph, gaze: src.gaze, lid: src.lid,
       eyes: (gaze, lid) => {
         this.faceEyes = src.eyesAt(gaze, lid)
-        return this.faceEyes.map(eye => ({ ...eyeSize(numbers(eye.d)), shown: eye.alpha >= .4 }))
+        return this.faceEyes.map(eye => ({ ...eyeSizeOf(eye.d), shown: eye.alpha >= .4 }))
       },
       pokeY: r.pokeY, stretch: r.stretch, angle: r.angle, dragging: r.dragging,
     }, r.clock)
@@ -457,16 +469,27 @@ export class LitRenderer {
     const H = Math.max(18, ay + Math.ceil(maxAy) + pad)
     const tones = new Int16Array(W * H).fill(-1)
     const C = { x: r.f.pose3d.offX * 100, y: r.f.pose3d.offY * 100 }
+    // Only the balls whose box holds a point can touch it; tubeAt gets them in their own order, so its sums are the same.
+    const balls = this.balls
+    let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity
+    // (Boxes a hair wider than the balls, so rounding can never leave out a ball that touches.)
+    const reach = (b: Ball) => b.r * 1.000001 + 1e-6
+    for (const b of balls) { const k = reach(b); bx0 = Math.min(bx0, b.x - k); bx1 = Math.max(bx1, b.x + k); by0 = Math.min(by0, b.y - k); by1 = Math.max(by1, b.y + k) }
+    const near: Ball[] = []
     if (r.tail.alpha > .02) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
       const px = root.x + inv.a * dx + inv.c * dy, py = root.y + inv.b * dx + inv.d * dy
-      const hit = tubeAt(this.balls, px, py)
+      if (px <= bx0 || px >= bx1 || py <= by0 || py >= by1) continue
+      near.length = 0
+      for (const b of balls) { const k = reach(b); if (px > b.x - k && px < b.x + k && py > b.y - k && py < b.y + k) near.push(b) }
+      if (!near.length) continue
+      const hit = tubeAt(near, px, py)
       if (!hit) continue
       const n = bendNormal(inv, hit.n)
       // The head hangs above the dot and blocks its sky light: real contact, not a painted stripe.
-      const to: V3 = [C.x - px, C.y - py, -hit.z]
-      const far = Math.hypot(...to)
-      const facing = dot(n, [to[0] / far, to[1] / far, to[2] / far])
+      const tx = C.x - px, ty = C.y - py, tz = -hit.z
+      const far = Math.hypot(tx, ty, tz)
+      const facing = n[0] * (tx / far) + n[1] * (ty / far) + n[2] * (tz / far)
       const ao = r.f.bodyAlpha * clamp(facing * 1.15 + .15) * Math.min(1, (112 / far) ** 2)
       tones[y * W + x] = tone(n, ao, hit.s < .45)
     }
@@ -484,7 +507,7 @@ export class LitRenderer {
     const halfSpan = Math.max(20, Math.min(68, Math.ceil(185 / unit)))
     const W = halfSpan * 2, H = halfSpan * 2, ax = halfSpan, ay = halfSpan
     const art = new Art(W, H)
-    const pts = anchors(f.bodyPath)
+    const pts = f.bodyPoints ?? anchors(f.bodyPath)
     let cx = 0, cy = 0
     for (const p of pts) { cx += p.x / pts.length; cy += p.y / pts.length }
     if (pts.length > 0) {
@@ -574,20 +597,30 @@ export class LitRenderer {
     const depth = Math.min(mean, least * 1.25)
     const tones = new Int16Array(W * H).fill(-1), cheeks = new Uint8Array(W * H)
     const hasFace = f.eyes.some(eye => eye.alpha > .4)
+    // A point at least the head's largest radius from its centre is off the body whatever its direction (rho >= 1), so
+    // it is skipped before the direction is worked out; inside, the radius in its direction is worked out once.
+    let maxR = 0
+    for (let i = 0; i < STEPS; i++) if (radii[i]! > maxR) maxR = radii[i]!
+    const maxR2 = maxR ** 2 * 1.000001 + 1e-9
+    const blushOn = this.face.blush.x > .4, blushEdge = this.face.blush.x - .04
     if (f.bodyAlpha > .02 && mean > 1) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const p = local(x, y), X = p.x - cx, Y = p.y - cy, q = rho(X, Y)
-      if (q >= 1 || (f.notch && Math.hypot(p.x - f.notch.x, p.y - f.notch.y) < f.notch.r)) continue
+      const ldx = (x + .5 - ax) * unit, ldy = (y + .5 - ay) * unit
+      const lpx = cx + inv.a * ldx + inv.c * ldy, lpy = cy + inv.b * ldx + inv.d * ldy
+      const X = lpx - cx, Y = lpy - cy, d2 = X * X + Y * Y
+      if (d2 >= maxR2) continue
+      const rAt = radius(X, Y), q = d2 / (rAt ** 2 || 1)
+      if (q >= 1 || (f.notch && Math.hypot(lpx - f.notch.x, lpy - f.notch.y) < f.notch.r)) continue
       const z = Math.sqrt(1 - q), h = 1.5
       const slopeX = (rho(X + h, Y) - rho(X - h, Y)) / (2 * h), slopeY = (rho(X, Y + h) - rho(X, Y - h)) / (2 * h)
       const n = bendNormal(inv, [slopeX * depth / 2, slopeY * depth / 2, z])
       const i = y * W + x
       tones[i] = tone(n, smooth(.72, 1, n[1]) * .25 * r.tail.alpha, mean > 40)
-      if (!hasFace) continue
+      if (!hasFace || !blushOn) continue
       // Cheeks live on the head's sphere, so they turn, foreshorten and stretch with it.
-      const R = radius(X, Y), d: V3 = [X / R, Y / R, z]
+      const R = rAt, d: V3 = [X / R, Y / R, z]
       if (dot(d, basis.f) <= 0) continue
       const a = dot(d, basis.right), b = dot(d, basis.down)
-      for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < this.face.blush.x - .04 && this.face.blush.x > .4) cheeks[i] = 1
+      for (const side of [-1, 1]) if (((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < blushEdge) cheeks[i] = 1
     }
     cleanup(tones, W, H)
     const body = new Uint8Array(W * H)
