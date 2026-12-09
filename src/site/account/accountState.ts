@@ -99,6 +99,8 @@ export type SignInAvailability = 'ready' | 'loading' | 'not-configured' | 'unava
 
 /** The demo flag and the copy of the device's own saved progress. */
 export const DEMO_FLAG_KEY = 'syntax.demo.active.v1'
+/** Set when the person leaves the demo themselves, so Dev stops opening in it. */
+export const DEMO_LEFT_KEY = 'syntax.demo.left.v1'
 export const DEMO_BACKUP_KEY = 'syntax.demo.device-backup.v1'
 export const DEMO_CHANGED_EVENT = 'syntax:demo-changed'
 
@@ -183,7 +185,16 @@ export function isDemoActive(): boolean {
   return demoActive
 }
 
-export function startDemo(source: 'sign-in-dialog' | 'link' | 'test' = 'sign-in-dialog'): DemoResult {
+/** Whether the person left the demo themselves on this device. */
+export function demoWasLeft(): boolean {
+  try {
+    return localStorage.getItem(DEMO_LEFT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function startDemo(source: 'sign-in-dialog' | 'link' | 'dev-default' | 'test' = 'sign-in-dialog'): DemoResult {
   if (demoActive) return { ok: true }
   if (!isDemoAvailable()) {
     logWarn('account', 'account.demo_refused', 'The demo account is only on the Dev site.', {
@@ -205,6 +216,7 @@ export function startDemo(source: 'sign-in-dialog' | 'link' | 'test' = 'sign-in-
     localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify({ version: 1, savedAt: Date.now(), keys: copy }))
     for (const key of DEMO_DEVICE_KEYS) localStorage.removeItem(key)
     localStorage.setItem(DEMO_FLAG_KEY, '1')
+    localStorage.removeItem(DEMO_LEFT_KEY)
     const keptKeys = DEMO_DEVICE_KEYS.filter(key => copy[key] !== null).length
     demoActive = true
     logInfo('account', 'account.demo_started', 'Started the demo account. This device keeps its own progress aside.', {
@@ -248,6 +260,7 @@ export function leaveDemo(reason: 'menu' | 'sign-in' | 'clerk-user' | 'not-dev' 
     restored = Boolean(keys)
     localStorage.removeItem(DEMO_BACKUP_KEY)
     localStorage.removeItem(DEMO_FLAG_KEY)
+    if (reason === 'menu') localStorage.setItem(DEMO_LEFT_KEY, '1')
   } catch (err) {
     logWarn('account', 'account.demo_restore_failed', 'Left the demo, but the copy of this device\'s progress could not be read.', {
       reason,

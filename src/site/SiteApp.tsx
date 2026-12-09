@@ -5,6 +5,7 @@ import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
 import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './clerkAuth'
 import {
   isDemoActive,
+  demoWasLeft,
   isDemoAvailable,
   leaveDemo,
   setAccountChannel,
@@ -156,7 +157,13 @@ function SiteAppInner({
     setAccountChannel(channelForDemo)
     if (typeof window === 'undefined' || !isDemoAvailable(channelForDemo)) return null
     const params = new URLSearchParams(window.location.search)
-    if (params.get('homePreview') !== 'forty-samples') return null
+    if (params.get('homePreview') !== 'forty-samples') {
+      // Owner, 2026-12-09: the Dev site opens in the demo so there is data to
+      // see and test, until the person leaves the demo themselves. Tests start
+      // clean, so this is off under the test runner.
+      if (import.meta.env.MODE !== 'test' && !isDemoActive() && !demoWasLeft()) startDemo('dev-default')
+      return null
+    }
     if (!isDemoActive()) startDemo('link')
     params.delete('homePreview')
     const rest = params.toString()
