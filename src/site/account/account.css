@@ -1,0 +1,369 @@
+/* ==========================================================================
+   Account: Sign in button, Sign in dialog, the demo capsule.
+   The Thick tab language: 2px --sx-tab-line outlines on the page background,
+   no fills, no shadows; the ink well is the one solid shape.
+   Text sizes used here: item, body, meta (rule 5).
+   ========================================================================== */
+
+/* --- Sign in button ------------------------------------------------------ */
+
+.sx-sign-in-btn {
+  --well: 30px;
+  --pad: 4px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: calc(var(--well) + var(--pad) * 2 + 4px);
+  padding: var(--pad) 16px var(--pad) var(--pad);
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-sign-in-btn.is-phone {
+  --well: 26px;
+  --pad: 3px;
+  gap: 8px;
+  padding-right: 12px;
+}
+
+.sx-sign-in-btn.is-hero {
+  --well: 48px;
+  --pad: 6px;
+  gap: 16px;
+  padding-right: 32px;
+  font-size: var(--sx-text-item);
+}
+
+.sx-sign-in-well {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--well);
+  height: var(--well);
+  flex: 0 0 var(--well);
+  border-radius: 50%;
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+  overflow: hidden;
+}
+
+.sx-sign-in-icon {
+  transition:
+    transform var(--sx-dur-base) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-sign-in-spinner {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0;
+  animation: sx-sign-in-spin 0.8s linear infinite;
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .sx-sign-in-btn:not([data-busy]):hover {
+    border-color: var(--sx-ink-subtle);
+  }
+
+  .sx-sign-in-btn:not([data-busy]):hover .sx-sign-in-icon {
+    transform: translateX(2px);
+  }
+}
+
+.sx-sign-in-btn:not([data-busy]):active {
+  transform: scale(0.97);
+}
+
+.sx-sign-in-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-sign-in-btn[data-busy] {
+  cursor: progress;
+}
+
+.sx-sign-in-btn[data-busy] .sx-sign-in-icon {
+  opacity: 0;
+}
+
+.sx-sign-in-btn[data-busy] .sx-sign-in-spinner {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+@keyframes sx-sign-in-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- The bar's centre ---------------------------------------------------- */
+
+/* The demo capsule: says which account this is, with the way out beside it. */
+.sx-demo-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 3px 3px 3px 14px;
+  border: 2px dashed var(--sx-tab-line);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  white-space: nowrap;
+}
+
+.sx-demo-capsule-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sx-demo-capsule-label strong {
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-demo-capsule-leave {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-2);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-demo-capsule-leave:hover {
+    background-color: var(--sx-tint-3);
+  }
+}
+
+.sx-demo-capsule-leave:active {
+  transform: scale(0.96);
+}
+
+.sx-demo-capsule-leave:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* The profile button in the demo: the same dashed edge as the demo capsule. */
+.sx-profile-btn[data-demo] {
+  border: 1.5px dashed var(--sx-ink-muted);
+}
+
+/* --- Sign in dialog ------------------------------------------------------ */
+
+.sx-sign-in-dialog-lead {
+  margin: -6px 0 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-sign-in-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-sign-in-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px 10px 10px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 18px;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-sign-in-option-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-sign-in-option[data-tone='demo'] {
+  border-style: dashed;
+}
+
+.sx-sign-in-option[data-tone='demo'] .sx-sign-in-option-icon {
+  background-color: var(--sx-tint-2);
+  color: var(--sx-ink);
+}
+
+.sx-sign-in-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sx-sign-in-option-title {
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-sign-in-option-detail {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-sign-in-option-arrow {
+  flex: 0 0 auto;
+  color: var(--sx-ink-subtle);
+  transition:
+    transform var(--sx-dur-base) var(--sx-ease-out),
+    color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-sign-in-option:not(:disabled):hover {
+    border-color: var(--sx-ink-subtle);
+  }
+
+  .sx-sign-in-option:not(:disabled):hover .sx-sign-in-option-arrow {
+    transform: translateX(3px);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-sign-in-option:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.sx-sign-in-option:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-sign-in-option:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.sx-sign-in-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-subtle);
+}
+
+.sx-sign-in-or::before,
+.sx-sign-in-or::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background-color: var(--sx-border);
+}
+
+.sx-sign-in-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 18px;
+}
+
+.sx-sign-in-problem-title {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-sign-in-problem-body {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-sign-in-problem-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sx-sign-in-demo-error {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-danger-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-sign-in-btn,
+  .sx-sign-in-option,
+  .sx-demo-capsule-leave {
+    transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+  }
+
+  .sx-sign-in-btn:not([data-busy]):active,
+  .sx-sign-in-option:not(:disabled):active,
+  .sx-demo-capsule-leave:active {
+    transform: none;
+  }
+}

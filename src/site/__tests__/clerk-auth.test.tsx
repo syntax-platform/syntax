@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import type { ClerkProviderProps } from '@clerk/react'
 
@@ -40,8 +40,19 @@ vi.mock('@clerk/react', () => ({
   }),
 }))
 
-import { resetAccountStoreForTest } from '../account'
-import { resetMissingClerkKeyWarningForTest, SyntaxAuthProvider } from '../clerkAuth'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
+import {
+  isDemoActive,
+  leaveDemo,
+  resetAccountStateForTest,
+  setAccountChannel,
+  startDemo,
+} from '../account/accountState'
+import {
+  CLERK_LOAD_TIMEOUT_MS,
+  resetMissingClerkKeyWarningForTest,
+  SyntaxAuthProvider,
+} from '../clerkAuth'
 import { resetCloudSyncStoreForTest } from '../clerkSync'
 import {
   installSiteExtension,
@@ -107,7 +118,9 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     )
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
-    expect(screen.getByTestId('profile-display-name').textContent).toBe('Profile')
+    // Signed out, Profile is its own page; without a Clerk key (and no demo
+    // on Stable) there is nothing to press, so it says where progress lives.
+    expect(screen.getByTestId('profile-local-only').textContent).toContain('saved on this device')
     // Without a Clerk key sign-in cannot open, so no Sign in is offered:
     // not in the top bar's centre, not on Profile.
     expect(screen.queryByTestId('bar-sign-in')).toBeNull()
@@ -174,10 +187,14 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         }),
       }),
     }))
-    // Signed out, Sign in sits in the centre of the top bar (owner,
-    // 2026-12-08 night), and Profile's hero shows data instead of it.
-    expect(screen.queryByTestId('profile-sign-in')).toBeNull()
+    // Signed out, Sign in sits in the centre of the top bar and at the top
+    // middle of Profile (owner, 2026-12-08). On Dev it opens the Sign in
+    // dialog with three ways in; "Sign in" goes on to the account service.
+    expect(screen.getByTestId('profile-sign-in')).toBeTruthy()
     fireEvent.click(screen.getByTestId('bar-sign-in'))
+    expect(screen.getByTestId('sign-in-option-demo')).toBeTruthy()
+    expect(screen.getByTestId('sign-in-option-create')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('sign-in-option-account'))
     expect(clerkMock.openSignIn).toHaveBeenCalledOnce()
     expect(clerkMock.openSignIn).toHaveBeenCalledWith(expect.objectContaining({
       fallbackRedirectUrl: expect.any(String),
@@ -377,5 +394,143 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     })
     expect(readInstalledExtensions()).toEqual([])
     expect(readCourseProgress('wipe-test-course').completedLessonIds).toEqual([])
+  })
+})
+
+describe('Account states with Clerk: edge cases', () => {
+  function adaUser(update = vi.fn().mockResolvedValue(undefined)) {
+    return {
+      id: 'user_edge_1',
+      fullName: 'Ada Lovelace',
+      firstName: 'Ada',
+      username: 'ada',
+      imageUrl: '',
+      unsafeMetadata: {},
+      update,
+    }
+  }
+
+  function addLocalCourse() {
+    installSiteExtension({
+      id: 'local-edge',
+      kind: 'course',
+      name: 'Edge Course',
+      subject: 'Math',
+      author: 'You',
+      quietLine: '',
+      cover: { hue: 'blue', art: 'slope', description: 'Edge' },
+      lessons: [
+        { id: 'e1', name: 'One' },
+        { id: 'e2', name: 'Two' },
+      ],
+      source: 'device',
+      isSample: false,
+    })
+    markCourseLessonFinished('local-edge', 'e1', 2, '2026-12-06')
+  }
+
+  afterEach(() => {
+    if (isDemoActive()) leaveDemo('test')
+    resetAccountStateForTest()
+    vi.useRealTimers()
+  })
+
+  it('Clerk script blocked: after the timeout Sign in shows and explains, with Try again', () => {
+    vi.useFakeTimers()
+    clerkMock.isLoaded = false
+    const loc = memoryLocation({ path: '/', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    // Loading: nothing in the centre yet, so nothing flashes.
+    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(CLERK_LOAD_TIMEOUT_MS + 50)
+    })
+    expect(getLogEntries().some(e => e.event === 'auth.clerk_load_failed')).toBe(true)
+    fireEvent.click(screen.getByTestId('bar-sign-in'))
+    expect(screen.getByTestId('sign-in-problem').textContent).toContain("Sign in isn't loading")
+    expect(screen.getByTestId('sign-in-retry')).toBeTruthy()
+    expect(clerkMock.openSignIn).not.toHaveBeenCalled()
+  })
+
+  it('signing in with progress on this device: it is kept, joins the account, and the site says so', async () => {
+    addLocalCourse()
+    const update = vi.fn().mockResolvedValue(undefined)
+    clerkMock.user = adaUser(update)
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => {
+      expect(document.body.textContent).toContain('Your progress on this device is now in your account.')
+    })
+    expect(getLogEntries().some(e => e.event === 'sync.local_joined')).toBe(true)
+    expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
+    await waitFor(() => expect(update).toHaveBeenCalled())
+  })
+
+  it('a reload while signed in does not repeat the notice', async () => {
+    addLocalCourse()
+    localStorage.setItem(
+      'syntax.account.v3',
+      JSON.stringify({ uid: 'user_edge_1', displayName: 'Ada Lovelace', provider: 'clerk' }),
+    )
+    resetAccountStoreForTest()
+    syncClerkUser({ uid: 'user_edge_1', displayName: 'Ada Lovelace', provider: 'clerk' })
+    clerkMock.user = adaUser()
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => expect(getLogEntries().some(e => e.event === 'sync.done')).toBe(true))
+    expect(getLogEntries().some(e => e.event === 'sync.local_joined')).toBe(false)
+    expect(document.body.textContent).not.toContain('is now in your account')
+  })
+
+  it('signing out with progress on this device keeps it, and says so', async () => {
+    addLocalCourse()
+    clerkMock.user = adaUser()
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('profile-sign-out')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('profile-sign-out'))
+    await waitFor(() => expect(getLogEntries().some(e => e.event === 'auth.sign_out')).toBe(true))
+    expect(document.body.textContent).toContain('Signed out. Your progress stays on this device.')
+    expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
+  })
+
+  it('demo, then a real sign-in: the demo is left first and its samples never reach the account', async () => {
+    addLocalCourse()
+    setAccountChannel('dev')
+    expect(startDemo('test')).toEqual({ ok: true })
+    const update = vi.fn().mockResolvedValue(undefined)
+    clerkMock.user = adaUser(update)
+    clerkMock.isSignedIn = true
+    const loc = memoryLocation({ path: '/', record: true })
+    render(
+      <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
+        <SiteApp channelOverride="dev" routerHook={loc.hook} />
+      </SyntaxAuthProvider>,
+    )
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(isDemoActive()).toBe(false)
+    expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
+    const pushed = JSON.stringify(update.mock.calls)
+    expect(pushed).not.toContain('sample-')
+    expect(getLogEntries().some(e => e.event === 'account.demo_left')).toBe(true)
   })
 })

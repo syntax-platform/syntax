@@ -177,10 +177,6 @@
   animation: sx-bar-sign-in-in var(--sx-dur-base, 200ms) var(--sx-ease-sheet, ease-out) both;
 }
 
-.sx-bar-sign-in-btn {
-  white-space: nowrap;
-}
-
 @keyframes sx-bar-sign-in-in {
   from {
     opacity: 0;
@@ -197,12 +193,6 @@
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-}
-
-/* The phone bar is narrow: text only, a tighter pill, still 40 px tall. */
-.sx-bar-sign-in.is-phone .sx-bar-sign-in-btn {
-  min-height: 40px;
-  padding-inline: 12px;
 }
 
 /* Under 360 px the centre would touch the mark and search, so Sign in shows

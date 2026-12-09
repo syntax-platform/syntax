@@ -360,7 +360,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByTestId('home-loading')).toBeTruthy()
     expect(screen.getByText('Loading your next lesson')).toBeTruthy()
-    expect(screen.queryByTestId('home-streak')).toBeNull()
+    expect(screen.queryByTestId('home-days')).toBeNull()
 
     act(() => {
       vi.advanceTimersByTime(8050)
@@ -548,8 +548,8 @@ describe('Home Section 7 states render exact required words', () => {
   })
 })
 
-describe('Home tiles: streak and lesson path', () => {
-  it('shows the streak tile and the lead lesson path; the activity calendar lives on Profile', () => {
+describe('Home tiles: days in a row and lesson path', () => {
+  it('shows the days tile and the lead lesson path; the activity calendar lives on Profile', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -566,19 +566,13 @@ describe('Home tiles: streak and lesson path', () => {
       />,
     )
 
-    const streak = screen.getByTestId('home-streak')
-    expect(streak.textContent).toContain('Days in a row')
-    expect(streak.textContent).not.toMatch(/streak/i)
-    // Nothing counted yet: "Start today" with the next lesson, no "Best 0".
-    expect(screen.getByTestId('home-streak-start').textContent).toContain('Start today')
-    expect(screen.getByTestId('home-streak-start-lesson').textContent).toContain(
-      SAMPLE_COURSES_THREE_IN_PROGRESS[0]!.nextLessonTitle,
-    )
-    expect(screen.queryByTestId('home-streak-best')).toBeNull()
-    expect(streak.querySelectorAll('[data-testid^="home-streak-day-"]')).toHaveLength(7)
-    expect(screen.getByTestId('home-streak-detail').textContent).toBe(
-      'Finish 1 lesson to start counting',
-    )
+    const days = screen.getByTestId('home-days')
+    expect(days.textContent).toContain('days in a row')
+    expect(days.textContent).not.toMatch(/streak/i)
+    // Nothing counted yet: no "Best 0", seven beads, one short caption.
+    expect(screen.queryByTestId('home-days-best')).toBeNull()
+    expect(days.querySelectorAll('[data-testid^="home-days-bead-"]')).toHaveLength(7)
+    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to start one')
     expect(screen.getByTestId('home-lesson-steps')).toBeTruthy()
     expect(screen.queryByTestId('activity-timeline')).toBeNull()
     expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')
@@ -661,7 +655,7 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.getByTestId('home-streak')).toBeTruthy()
+    expect(screen.getByTestId('home-days')).toBeTruthy()
     expect(screen.getByTestId('mod-fault-broken-home-widget').textContent).toContain('Study note')
     expect(screen.getByTestId('healthy-home-end')).toBeTruthy()
 

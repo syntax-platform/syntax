@@ -92,7 +92,7 @@ describe('Clean slate isolation: no import in src/site/ reaches outside it', () 
 })
 
 describe('Real build without samples shows each screen empty state', () => {
-  it('keeps samples off by default when VITE_SYNTAX_SAMPLES is not set', () => {
+  it('keeps samples off by default: only the demo account turns them on', () => {
     expect(areSamplesEnabled()).toBe(false)
     const snapshot = getSiteCourses()
     expect(snapshot.samplesEnabled).toBe(false)
@@ -108,9 +108,12 @@ describe('Real build without samples shows each screen empty state', () => {
     expect(screen.getByTestId('page-welcome')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    expect(screen.getByTestId('home-state-empty-library')).toBeTruthy()
-    expect(screen.getByText('No courses yet')).toBeTruthy()
-    expect(screen.queryByTestId('home-streak')).toBeNull()
+    // Signed out with nothing saved: the calm first-course block, no days
+    // tile and no Your progress (owner, 2026-12-08).
+    expect(screen.getByTestId('home-state-first-course')).toBeTruthy()
+    expect(screen.getByText('Your first course starts here')).toBeTruthy()
+    expect(screen.queryByTestId('home-days')).toBeNull()
+    expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
     expect(document.body.textContent).not.toContain('Thinking in Code')
     cleanup()

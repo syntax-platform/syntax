@@ -2,8 +2,17 @@ import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
-import { useAccount } from './account'
-import { useAuthActions } from './clerkAuth'
+import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './clerkAuth'
+import {
+  isDemoActive,
+  isDemoAvailable,
+  leaveDemo,
+  setAccountChannel,
+  startDemo,
+  useAccountState,
+  type AccountMode,
+} from './account/accountState'
+import { SignInDialog } from './account/SignInDialog'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import { AgentationHost } from './dev/AgentationHost'
@@ -140,7 +149,36 @@ function SiteAppInner({
 }: Omit<SiteAppProps, 'routerHook'>) {
   const [location, setLocation] = useLocation()
   const searchString = useSearch()
-  const account = useAccount()
+  const channelForDemo = channelOverride ?? getChannel()
+  // The old preview link ?homePreview=forty-samples now signs in to the demo
+  // account (Dev only), before the first paint, then leaves the URL.
+  useState(() => {
+    setAccountChannel(channelForDemo)
+    if (typeof window === 'undefined' || !isDemoAvailable(channelForDemo)) return null
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('homePreview') !== 'forty-samples') return null
+    if (!isDemoActive()) startDemo('link')
+    params.delete('homePreview')
+    const rest = params.toString()
+    try {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`,
+      )
+    } catch {
+      // Some embeds refuse history changes; the demo still runs.
+    }
+    return null
+  })
+  useEffect(() => {
+    setAccountChannel(channelForDemo)
+  }, [channelForDemo])
+  const accountState = useAccountState()
+  const account = accountState.account
+  // A test's samplesOverride={true} stands in for the demo account.
+  const accountMode: AccountMode =
+    samplesOverride === true && accountState.mode === 'signed-out' ? 'demo' : accountState.mode
   const auth = useAuthActions()
   const { preference: colorMode, resolved: resolvedTheme, setPreference: setColorModeRaw } =
     useColorMode()
@@ -568,28 +606,57 @@ function SiteAppInner({
     markCloudSyncDirty()
   }, [])
 
+  const [signInDialogOpen, setSignInDialogOpen] = useState(false)
+
+  // Sign in: straight to the account service when it is ready and there is no
+  // demo to offer; otherwise the Sign in dialog, which holds the demo (Dev)
+  // or says why signing in cannot start and what to do.
   const handleOpenSignIn = useCallback(() => {
-    if (auth.isClerkActive) {
+    if (accountState.signIn === 'ready' && !accountState.demoAvailable) {
       auth.openSignIn()
       return
     }
-    navigate('/profile')
-  }, [auth, navigate])
+    logInfo('auth', 'auth.sign_in_dialog_opened', 'Opened the Sign in dialog.', {
+      signIn: accountState.signIn,
+      demoAvailable: accountState.demoAvailable,
+    })
+    setSignInDialogOpen(true)
+  }, [accountState.signIn, accountState.demoAvailable, auth])
 
-  // Sign in sits in the centre of the top bar while signed out (owner,
-  // 2026-12-08 night). It waits for sign-in to be ready so it never flashes.
+  const handleLeaveDemo = useCallback(() => {
+    leaveDemo('menu')
+    pushNotice('Left the demo. Your own progress is back.')
+  }, [pushNotice])
+
+  // The top bar's centre (owner, 2026-12-08 night). Sign in waits until the
+  // account has an answer, so it never flashes for a signed-in person.
   const barSignIn = useMemo(
     () => ({
-      show: auth.isClerkActive && auth.isLoaded && !account,
+      mode: accountState.mode,
+      show:
+        accountState.settled &&
+        (accountState.signIn !== 'not-configured' || accountState.demoAvailable),
       onOpen: handleOpenSignIn,
+      onLeaveDemo: handleLeaveDemo,
     }),
-    [auth.isClerkActive, auth.isLoaded, account, handleOpenSignIn],
+    [accountState, handleOpenSignIn, handleLeaveDemo],
   )
 
   const handleSignOut = useCallback(() => {
+    if (accountState.mode === 'demo') {
+      handleLeaveDemo()
+      return
+    }
     void auth.signOut()
-    pushNotice('Signed out')
-  }, [auth, pushNotice])
+    pushNotice('Signed out. Your progress stays on this device.')
+  }, [accountState.mode, auth, pushNotice, handleLeaveDemo])
+
+  // Signing in while this device had progress of its own: say where it went.
+  useEffect(() => {
+    const onJoined = () => pushNotice('Your progress on this device is now in your account.')
+    window.addEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
+    return () => window.removeEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
+  }, [pushNotice])
 
   const handleCourseBack = useCallback(() => {
     navigate(courseOrigin.path)
@@ -709,11 +776,13 @@ function SiteAppInner({
       showSema: prefs.showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
       account,
+      accountNote: accountState.mode === 'demo' ? 'Demo account. Nothing is kept.' : undefined,
+      signOutLabel: accountState.mode === 'demo' ? 'Leave the demo' : undefined,
       onSignIn: handleOpenSignIn,
       onSignOut: handleSignOut,
       showLogs: shouldShowLogViewer(channel),
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, handleOpenSignIn, handleSignOut, channel],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, accountState.mode, handleOpenSignIn, handleSignOut, channel],
   )
 
   const resetAllSettings = useCallback(() => {
@@ -912,6 +981,7 @@ function SiteAppInner({
           <MemoHomePage
             firstName={firstName}
             signedIn={Boolean(account)}
+            accountMode={accountMode}
             onNavigate={navigate}
             fixture={resolvedHomeFixture}
             samplesOverride={samplesOverride}
@@ -946,6 +1016,7 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <MemoProfilePage
               prefs={prefs}
+              onRequestSignIn={handleOpenSignIn}
               onNavigate={navigate}
               onNotice={handleProfileNotice}
               samplesOverride={samplesOverride}
@@ -1078,6 +1149,15 @@ function SiteAppInner({
         </div>
       )}
       <AgentationHost channel={channel} />
+      <SignInDialog
+        open={signInDialogOpen}
+        onClose={() => setSignInDialogOpen(false)}
+        signIn={accountState.signIn}
+        demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
+        onSignIn={() => auth.openSignIn()}
+        onCreateAccount={() => auth.openSignUp()}
+        onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
+      />
     </SiteFrame>
     </SemaLookProvider>
   )

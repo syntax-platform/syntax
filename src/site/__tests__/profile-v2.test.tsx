@@ -8,6 +8,7 @@ import {
   setSiteExtensionEnabled,
 } from '../courses'
 import { SiteApp } from '../SiteApp'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { registerCategory, resetModCategories } from '../ui/planet'
 import { getActivePlanetClockCount } from '../ui/planet/scheduler'
 
@@ -40,10 +41,14 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   window.scrollTo = vi.fn()
+  // The full Profile is the signed-in (and demo) Profile; signed out has its
+  // own page (account-states.test.tsx).
+  syncClerkUser({ uid: 'u-profile', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
 })
 
 afterEach(() => {
   cleanup()
+  resetAccountStoreForTest()
   resetModCategories()
   vi.restoreAllMocks()
 })
@@ -62,7 +67,8 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     expect(hero.classList.contains('sx-notched-island')).toBe(true)
     expect(hero.getAttribute('data-notch-edge')).toBe('bottom')
     expect(hero.getAttribute('data-notch-size')).toBe('470')
-    expect(hero.textContent).toContain('Sign in')
+    // Signed in (beforeEach): the account's own actions, not Sign in.
+    expect(hero.textContent).toContain('Sign out')
     const deskOrbit = orbitLayout({ ringsSize: 470, planetMax: 40, clearance: 12 })
     expect(hero.getAttribute('data-notch-gap')).toBe(String(deskOrbit.gap))
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()

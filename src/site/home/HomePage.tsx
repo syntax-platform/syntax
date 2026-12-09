@@ -15,7 +15,6 @@ import {
   computeLearningStats,
   consumeRecentFinishTransition,
   finishedLessonRecords,
-  getSampleLibraryCourses,
   getDefaultSampleActivityRecords,
   parseLocalDayKey,
   readHomeRecency,
@@ -44,8 +43,10 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { LessonSteps, StreakTile, StreakTileSkeleton } from './HomeDecor'
-import { computeStreakStats, lastSevenDayLessons } from '../courses/streak'
+import { LessonSteps } from './HomeDecor'
+import { DaysTile, DaysTileSkeleton } from './DaysTile'
+import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
+import type { AccountMode } from '../account/accountState'
 import './home.css'
 
 export interface HomeStateFixture {
@@ -71,6 +72,11 @@ export interface HomeStateFixture {
 export interface HomePageProps {
   firstName: string | null
   signedIn: boolean
+  /**
+   * signed-out hides the account tiles (days in a row, Your progress) and
+   * shows the device-only empty state. Defaults from `signedIn`.
+   */
+  accountMode?: AccountMode
   onNavigate: (path: string) => void
   onOpenLesson?: (courseId: string, lessonId: string) => Promise<void> | void
   fixture?: HomeStateFixture
@@ -98,6 +104,7 @@ function handleSpaceActivate(
 export function HomePage({
   firstName,
   signedIn,
+  accountMode,
   onNavigate,
   onOpenLesson,
   fixture,
@@ -113,6 +120,15 @@ export function HomePage({
   const resolvedFirstName =
     fixture && 'firstName' in fixture ? (fixture.firstName ?? null) : initialFirstNameRef.current
   const resolvedSignedIn = fixture?.signedIn ?? signedIn
+  // Owner, 2026-12-08 ~21:40: the days tile and Your progress belong to an
+  // account (signed in, or the demo). Signed out, Home shows neither.
+  const resolvedMode: AccountMode =
+    fixture && 'signedIn' in fixture
+      ? fixture.signedIn
+        ? 'signed-in'
+        : 'signed-out'
+      : (accountMode ?? (signedIn ? 'signed-in' : 'signed-out'))
+  const showAccountTiles = resolvedMode !== 'signed-out'
 
   const [liveOffline, setLiveOffline] = useState<boolean>(getInitialOffline)
   const offline = fixture?.offline ?? liveOffline
@@ -203,21 +219,6 @@ export function HomePage({
     return finishedLessonRecords({ courses: siteCourses, records: log, todayKey })
   }, [fixture, samplesEnabled, progressRev, siteCourses])
 
-  // Lesson and course names for the days tile's day list.
-  const lessonNames = useMemo(() => {
-    const names = new Map<string, { lesson: string; course: string }>()
-    const add = (courses: readonly { id: string; name: string; lessons: readonly { id: string; name: string }[] }[]) => {
-      for (const course of courses) {
-        for (const lesson of course.lessons) {
-          names.set(`${course.id}::${lesson.id}`, { lesson: lesson.name, course: course.name })
-        }
-      }
-    }
-    if (fixture) add(getSampleLibraryCourses())
-    add(siteCourses)
-    return names
-  }, [fixture, siteCourses])
-
   const learningStats = useMemo(
     () =>
       computeLearningStats({
@@ -239,23 +240,17 @@ export function HomePage({
 
   const streak = useMemo(() => {
     const today = fixture?.todayKey ?? toLocalDayKey()
-    const week = lastSevenDayLessons(activityRecordsForStats, today).map(day => ({
-      utcMs: day.utcMs,
-      lessons: day.records.map(rec => {
-        const name = lessonNames.get(`${rec.courseId}::${rec.lessonId}`)
-        return {
-          id: `${rec.courseId}::${rec.lessonId}`,
-          title: name?.lesson ?? 'A lesson',
-          course: name?.course ?? null,
-        }
-      }),
+    const todayUtcMs = parseLocalDayKey(today)?.utcMs ?? null
+    const week = lastSevenDayCounts(activityRecordsForStats, today).map((count, i) => ({
+      utcMs: todayUtcMs === null ? NaN : todayUtcMs - (6 - i) * 86_400_000,
+      count,
     }))
     return {
       ...computeStreakStats(activityRecordsForStats, today),
       week,
-      todayUtcMs: parseLocalDayKey(today)?.utcMs ?? null,
+      todayUtcMs,
     }
-  }, [activityRecordsForStats, fixture?.todayKey, lessonNames])
+  }, [activityRecordsForStats, fixture?.todayKey])
 
   const resolvedStatsState: ProgressStatsState = isFixtureLoading
     ? 'loading'
@@ -373,7 +368,7 @@ export function HomePage({
   const welcomeSummaryLine = useMemo(() => {
     if (quietGreetingLine) return quietGreetingLine
     if (liveCourses.length === 0) {
-      return 'Add a course to begin.'
+      return resolvedMode === 'signed-out' ? 'Good to have you here.' : 'Add a course to begin.'
     }
     if (
       viewModel.lead.kind === 'state' &&
@@ -386,12 +381,14 @@ export function HomePage({
       return 'Pick up where you left off.'
     }
     return 'Pick a course to start.'
-  }, [quietGreetingLine, liveCourses.length, viewModel.lead, inProgressCount])
+  }, [quietGreetingLine, liveCourses.length, viewModel.lead, inProgressCount, resolvedMode])
 
   const greetingText =
     resolvedSignedIn && resolvedFirstName
       ? `Welcome back, ${resolvedFirstName}`
-      : 'Welcome back'
+      : resolvedMode === 'signed-out' && liveCourses.length === 0 && !isFixtureLoading
+        ? 'Welcome to Syntax'
+        : 'Welcome back'
 
   // Which dashboard arrangement the tiles take (see home.css, "Dashboard grid").
   const homeLayout = isFixtureLoading
@@ -555,6 +552,7 @@ export function HomePage({
       className="sx-home"
       data-testid="page-home"
       data-layout={homeLayout}
+      data-account={resolvedMode}
     >
       {/* Welcome back island */}
       <Part id="home.welcome@1" model={homeIslandModel}>
@@ -610,31 +608,19 @@ export function HomePage({
         </Island>
       </Part>
 
-      {isFixtureLoading ? (
-        <StreakTileSkeleton />
-      ) : (
-        liveCourses.length > 0 && (
-          <StreakTile
-            current={streak.currentStreak}
-            best={streak.bestStreak}
-            week={streak.week}
-            todayUtcMs={streak.todayUtcMs}
-            nextLesson={
-              viewModel.lead.kind === 'lesson' &&
-              !viewModel.lead.unavailableOffline &&
-              !viewModel.lead.loadError
-                ? {
-                    title: viewModel.lead.course.nextLessonTitle,
-                    onOpen: (() => {
-                      const course = viewModel.lead.course
-                      return () => void openLesson(course)
-                    })(),
-                  }
-                : null
-            }
-          />
-        )
-      )}
+      {showAccountTiles &&
+        (isFixtureLoading ? (
+          <DaysTileSkeleton />
+        ) : (
+          liveCourses.length > 0 && (
+            <DaysTile
+              current={streak.currentStreak}
+              best={streak.bestStreak}
+              week={streak.week}
+              todayUtcMs={streak.todayUtcMs}
+            />
+          )
+        ))}
 
       {/* Extension slot for added Home islands */}
       <Slot id="home.islands@1" model={homeIslandModel} className="sx-home-islands" />
@@ -658,11 +644,13 @@ export function HomePage({
             </div>
           </Island>
 
-          <LearningStatsIsland
-            stats={learningStats}
-            state="loading"
-            onOpenProfile={() => onNavigate('/profile')}
-          />
+          {showAccountTiles && (
+            <LearningStatsIsland
+              stats={learningStats}
+              state="loading"
+              onOpenProfile={() => onNavigate('/profile')}
+            />
+          )}
 
           <Island className="sx-home-row-section sx-home-skeleton-lane-primary" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
@@ -884,6 +872,48 @@ export function HomePage({
                 </Island>
               )
             }
+            if (variant === 'empty-library' && resolvedMode === 'signed-out') {
+              // Signed out with nothing saved: a calm way in, to a course and
+              // its first lesson (owner, 2026-12-08). No sign-in prompt here.
+              return (
+                <Island
+                  className="sx-home-state-block sx-home-first-steps"
+                  data-testid="home-state-first-course"
+                >
+                  <p className="sx-home-state-heading">Your first course starts here</p>
+                  <p className="sx-home-state-copy">
+                    Add a course, then open its first lesson. Your progress is saved on this device.
+                  </p>
+                  <div className="sx-home-state-actions">
+                    <a
+                      href="#/add"
+                      className="sx-site-btn-primary sx-pressable"
+                      data-skip-target="true"
+                      data-testid="home-first-course-add"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        onNavigate('/add')
+                      }}
+                    >
+                      Find a course
+                    </a>
+                    <a
+                      href="#/library"
+                      className="sx-home-quiet-btn sx-pressable"
+                      data-testid="home-first-course-library"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        onNavigate('/library')
+                      }}
+                    >
+                      Open your Library
+                    </a>
+                  </div>
+                </Island>
+              )
+            }
             if (variant === 'empty-library') {
               return (
                 <Island
@@ -967,7 +997,7 @@ export function HomePage({
           })}
 
           {/* Island 4: Your progress stats island with the big circle */}
-          {(!effectiveLoadError || fixture?.statsState) && (
+          {showAccountTiles && (!effectiveLoadError || fixture?.statsState) && (
             <LearningStatsIsland
               stats={learningStats}
               state={resolvedStatsState}

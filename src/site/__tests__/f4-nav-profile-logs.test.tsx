@@ -22,6 +22,7 @@ import {
   setLogSender,
 } from '../log'
 import { SiteApp } from '../SiteApp'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -139,16 +140,16 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     })
     markCourseLessonFinished('profile-test-course', 'la-1', 2)
 
+    // The full Profile is the signed-in (and demo) Profile (owner, 2026-12-08).
+    syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
 
     expect(screen.getByTestId('page-profile')).toBeTruthy()
-    // Signed out, the hero leads with progress, never "Guest learner" (rule 3, map 7).
     expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
-    expect(screen.getByTestId('profile-display-name').textContent).toMatch(/^1 of \d+ lessons?$/)
-    // The hero's top tab carries data, not Sign in (owner, 2026-12-08 night:
-    // Sign in moved to the centre of the top bar): days in a row, days
-    // active and lessons this week, under the progress line.
+    expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
+    // The hero's top tab carries data: days in a row, days active and
+    // lessons this week, under the account line.
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
     const rhythm = screen.getByTestId('profile-hero-rhythm')
     expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(true)
@@ -169,6 +170,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     fireEvent.click(screen.getByTestId('profile-clear-profile-test-course'))
     fireEvent.click(screen.getByTestId('profile-confirm-clear-profile-test-course'))
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual([])
+    resetAccountStoreForTest()
   })
 })
 

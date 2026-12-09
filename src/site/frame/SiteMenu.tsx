@@ -24,6 +24,10 @@ export interface SiteMenuModel {
   /** Kept for callers; the Menu shows no Sign in (it lives on Profile, map 5). */
   onSignIn?: () => void
   onSignOut?: () => void
+  /** A line under the account's name instead of its email (the demo says so here). */
+  accountNote?: string
+  /** The sign-out row's words ("Leave the demo" in the demo). */
+  signOutLabel?: string
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
 }
@@ -116,6 +120,8 @@ export function SiteMenu({
   onShowSema,
   account,
   onSignOut,
+  accountNote,
+  signOutLabel,
   showLogs = false,
   onNavigate,
   path,
@@ -286,8 +292,10 @@ export function SiteMenu({
                   </span>
                   <span className="sx-site-menu-account-copy">
                     <span className="sx-site-menu-account-name">{account.displayName}</span>
-                    {account.email && (
-                      <span className="sx-site-menu-account-email">{account.email}</span>
+                    {(accountNote ?? account.email) && (
+                      <span className="sx-site-menu-account-email" data-testid="site-menu-account-note">
+                        {accountNote ?? account.email}
+                      </span>
                     )}
                   </span>
                 </button>
@@ -300,7 +308,7 @@ export function SiteMenu({
                       onSignOut()
                     }}
                   >
-                    Sign out
+                    {signOutLabel ?? 'Sign out'}
                   </MenuItem>
                 )}
               </>
