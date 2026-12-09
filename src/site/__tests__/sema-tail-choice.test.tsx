@@ -54,19 +54,20 @@ describe('the tail choice', () => {
     expect(changed).toBeGreaterThan(3)
   })
 
-  it('reaches every Sema that is not given its own shape and tail', async () => {
+  it('reaches every Sema that is not given its own tail', async () => {
     const { Sema } = await import('../sema/Sema')
     const { SemaLookProvider } = await import('../sema/semaLook')
     const { HomeSema } = await import('../home/HomeSema')
     render(
-      <SemaLookProvider shape="jenson" tail="didot">
+      <SemaLookProvider tail="didot">
         <Sema variant="face" size={42} />
         <HomeSema />
         <Sema shape="cloud" tail="bembo" size={88} />
       </SemaLookProvider>,
     )
-    expect(seen[0]).toMatchObject({ shape: 'jenson', tail: 'didot', variant: 'face' })
-    expect(seen.some(s => s.variant !== 'face' && s.shape === 'jenson' && s.tail === 'didot')).toBe(true)
+    expect(seen[0]).toMatchObject({ tail: 'didot', variant: 'face' })
+    // Home keeps its own head shape and takes the chosen tail.
+    expect(seen.some(s => s.variant !== 'face' && s.shape === 'classic' && s.tail === 'didot')).toBe(true)
     expect(seen.some(s => s.shape === 'cloud' && s.tail === 'bembo')).toBe(true)
   })
 })

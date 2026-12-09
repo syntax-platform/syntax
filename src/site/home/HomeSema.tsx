@@ -115,6 +115,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
         size={resolvedSize}
         state="idle"
         expression={hovered ? 'curious' : 'attentive'}
+        shape="classic"
         skin="blueberry"
         interactive={!reducedMotion}
         followCursor={!reducedMotion}

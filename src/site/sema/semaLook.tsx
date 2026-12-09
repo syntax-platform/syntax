@@ -1,13 +1,16 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
-import { DEFAULT_TAIL, type SemaShapeName, type SemaTailName } from './bloub'
+import { DEFAULT_TAIL, type SemaTailName } from './bloub'
 
-/** The head shape and tail chosen in Settings. Every Sema that is not given its own reads them, so a choice shows everywhere. */
-export interface SemaLook { shape: SemaShapeName; tail: SemaTailName }
+/**
+ * The tail chosen in Settings. Every Sema that is not given its own tail reads it, so the choice shows everywhere Sema is
+ * drawn. The head shape is not carried: each place keeps the shape it was designed with (Settings and Profile pass it).
+ */
+export interface SemaLook { tail: SemaTailName }
 
-const SemaLookContext = createContext<SemaLook>({ shape: 'classic', tail: DEFAULT_TAIL })
+const SemaLookContext = createContext<SemaLook>({ tail: DEFAULT_TAIL })
 
-export function SemaLookProvider({ shape, tail, children }: SemaLook & { children: ReactNode }) {
-  const value = useMemo(() => ({ shape, tail }), [shape, tail])
+export function SemaLookProvider({ tail, children }: SemaLook & { children: ReactNode }) {
+  const value = useMemo(() => ({ tail }), [tail])
   return <SemaLookContext.Provider value={value}>{children}</SemaLookContext.Provider>
 }
 

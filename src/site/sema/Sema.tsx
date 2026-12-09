@@ -43,5 +43,5 @@ export const SEMA_JENSON_HEAD_PATH = closedPath(
  */
 export function Sema(props: SemaProps) {
   const look = useSemaLook()
-  return <PixelSema {...props} shape={props.shape ?? look.shape} tail={props.tail ?? look.tail} />
+  return <PixelSema {...props} tail={props.tail ?? look.tail} />
 }

@@ -581,6 +581,10 @@ export class LitRenderer {
     if (hasFace) {
       const lid = Math.max(e.lid, clamp(this.face.lids.x), smooth(.25, .85, this.face.arch.x))
       const mouthOff = { x: f.pose3d.offX * 100, y: f.pose3d.offY * 100 }
+      // On a head with deep notches (the Jenson Star, the triangle, the cloud) a face turned to one side would fall into a
+      // notch: it draws closer to the centre by how much narrower the head is at its narrowest. A round head is unchanged.
+      const hug = mean > 1 && Number.isFinite(least) ? clamp(least / mean, .72, 1) : 1
+      const faceArt = hug < 1 ? (x: number, y: number) => toArt(cx + (x - cx) * hug, cy + (y - cy) * hug) : toArt
       if (r.stretch > 1) {
         // Stretched: draw the face unclipped on its own sheet, then seat it inside the body as one piece.
         const inGrid = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H
@@ -593,9 +597,9 @@ export class LitRenderer {
         let eyes: Cell[] = [], mouth: Cell[] = []
         found: for (margin = widest; margin >= narrowest; margin--) for (const shrink of [1, .85, .7, .55, .4, .3]) {
           const sheet = new Art(W, H)
-          const eyeLow = this.drawEyes(sheet, r, f, unit, ax, ay, toArt, inGrid, skin, lid, true, shrink)
+          const eyeLow = this.drawEyes(sheet, r, f, unit, ax, ay, faceArt, inGrid, skin, lid, true, shrink)
           const isEye = new Set(this.eyeCells.flat().map(([x, y]) => y * W + x))
-          this.drawMouth(sheet, basis, mouthOff, radius, unit, toArt, inGrid, skin, eyeLow, shrink)
+          this.drawMouth(sheet, basis, mouthOff, radius, unit, faceArt, inGrid, skin, eyeLow, shrink)
           eyes = []; mouth = []
           sheet.cells.forEach((c, i) => { if (c) (isEye.has(i) ? eyes : mouth).push([i % W, Math.floor(i / W), c]) })
           const inner = innerMask(body, W, H, margin), together = movesToward([...eyes, ...mouth], ax, ay, W, H)
@@ -611,9 +615,9 @@ export class LitRenderer {
           eyes: this.eyeCells.map(cells => cells.map(([x, y]) => [x + seat.dx, y + seat.dy] as [number, number])) }
       } else {
         this.lastSeat = null
-        const eyeLow = this.drawEyes(art, r, f, unit, ax, ay, toArt, onBody, skin, lid)
+        const eyeLow = this.drawEyes(art, r, f, unit, ax, ay, faceArt, onBody, skin, lid)
         const mouthSheet = new Art(W, H)
-        this.drawMouth(mouthSheet, basis, mouthOff, radius, unit, toArt, onBody, skin, eyeLow)
+        this.drawMouth(mouthSheet, basis, mouthOff, radius, unit, faceArt, onBody, skin, eyeLow)
         const mouth: [number, number][] = []
         mouthSheet.cells.forEach((c, i) => { if (c) { art.cells[i] = c; mouth.push([i % W, Math.floor(i / W)]) } })
         this.faceParts = { eyes: this.eyeCells.filter(c => c.length), mouth }
