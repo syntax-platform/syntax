@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { AnimatePresence, m, type Variants } from 'framer-motion'
-import { DoorOpen, LogOut, Settings, User } from 'lucide-react'
+import { ChevronRight, DoorOpen, LogOut, Settings, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
@@ -25,6 +25,8 @@ import { logInfo } from '../log'
 export interface ProfileMenuModel {
   /** A one-line summary from the account's own data ("12 lessons finished in 3 courses"). */
   summary?: string | null
+  /** The two numbers shown as chips in the header: finished lessons and courses on. */
+  stats?: { lessons: number; courses: number } | null
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
@@ -46,7 +48,7 @@ export interface ProfileMenuProps extends ProfileMenuModel {
   renderButtonContent: (buttonCue: SemaCue, buttonBlink: number) => ReactNode
 }
 
-export const PROFILE_HEADER_SEMA_SIZE = 64
+export const PROFILE_HEADER_SEMA_SIZE = 72
 
 const ITEM_SELECTOR = '[role="menuitem"]'
 
@@ -96,6 +98,7 @@ export function ProfileMenu({
   reducedMotion,
   ariaLabel,
   summary,
+  stats,
   semaShape,
   semaTail,
   semaExpression,
@@ -331,12 +334,23 @@ export function ProfileMenu({
                     {subline}
                   </span>
                 )}
-                {summary && (
-                  <span className="sx-profile-panel-summary" data-testid="profile-panel-summary">
-                    {summary}
-                  </span>
-                )}
               </span>
+              {(stats || summary) && (
+                <span className="sx-profile-panel-stats" data-testid="profile-panel-summary" aria-label={summary ?? undefined}>
+                  {stats ? (
+                    <>
+                      <span className="sx-profile-panel-stat" aria-hidden="true">
+                        <strong>{stats.lessons}</strong> {stats.lessons === 1 ? 'Lesson' : 'Lessons'}
+                      </span>
+                      <span className="sx-profile-panel-stat" aria-hidden="true">
+                        <strong>{stats.courses}</strong> {stats.courses === 1 ? 'Course' : 'Courses'}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="sx-profile-panel-stat">{summary}</span>
+                  )}
+                </span>
+              )}
             </m.div>
 
             <div
@@ -344,7 +358,8 @@ export function ProfileMenu({
               role="none"
               onPointerLeave={() => react('attend')}
             >
-              {rows.map((row, index) => (
+              {rows.map((row, index) => [
+                row.farewell ? <div key="divider" className="sx-profile-panel-divider" role="separator" /> : null,
                 <m.button
                   key={row.id}
                   type="button"
@@ -362,8 +377,13 @@ export function ProfileMenu({
                 >
                   <span className="sx-profile-panel-row-icon">{row.icon}</span>
                   <span className="sx-profile-panel-row-label">{row.label}</span>
-                </m.button>
-              ))}
+                  {!row.farewell && (
+                    <span className="sx-profile-panel-row-chevron" aria-hidden="true">
+                      <ChevronRight size={16} strokeWidth={2} />
+                    </span>
+                  )}
+                </m.button>,
+              ])}
             </div>
           </m.div>
         )}

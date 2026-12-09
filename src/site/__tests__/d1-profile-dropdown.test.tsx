@@ -437,7 +437,9 @@ describe('D1 profile dropdown in the app (demo)', () => {
     })
     const p = within(bar).getByTestId('profile-panel')
     expect(within(p).getByTestId('profile-panel-sub').textContent).toBe('Demo Account')
-    expect(within(p).getByTestId('profile-panel-summary').textContent).toMatch(/lessons? finished in \d+ courses?|No courses yet/)
+    const summary = within(p).getByTestId('profile-panel-summary')
+    expect(summary.getAttribute('aria-label')).toMatch(/lessons? finished in \d+ courses?|No courses yet/)
+    expect(summary.textContent).toMatch(/^\d+ Lessons?\d+ Courses?$/)
     const header = within(p).getByTestId('profile-header-sema').querySelector('[data-sema-renderer]')!
     expect(header.getAttribute('data-sema-shape')).toBe('squircle')
     expect(header.getAttribute('data-sema-tail')).toBe('bembo')

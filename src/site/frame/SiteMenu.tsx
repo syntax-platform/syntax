@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Blocks, LogOut, Plus, Settings, Terminal } from 'lucide-react'
 import { openLogViewer } from '../dev/logViewerControl'
-import type { SiteAccount } from '../account'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../theme/colorMode'
 import { IconButton } from '../ui/action'
@@ -20,14 +19,7 @@ export interface SiteMenuModel {
   onSound: (on: boolean) => void
   showSema: boolean
   onShowSema: (on: boolean) => void
-  account?: SiteAccount | null
-  /** Kept for callers; the Menu shows no Sign in (it lives on Profile, map 5). */
-  onSignIn?: () => void
-  onSignOut?: () => void
-  /** A line under the account's name instead of its email (the demo says so here). */
-  accountNote?: string
-  /** The sign-out row's words ("Leave the Demo" in the demo). */
-  signOutLabel?: string
+  /** The Menu holds no account rows (owner, 2026-12-09): Sign In lives on Profile, the account in the profile dropdown. */
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
 }
@@ -118,10 +110,6 @@ export function SiteMenu({
   onSound,
   showSema,
   onShowSema,
-  account,
-  onSignOut,
-  accountNote,
-  signOutLabel,
   showLogs = false,
   onNavigate,
   path,
@@ -271,49 +259,6 @@ export function SiteMenu({
 
         <MenuSwitch label="Sounds" checked={soundOn} onChange={onSound} testId="site-menu-sound" />
         <MenuSwitch label="Show Sema" checked={showSema} onChange={onShowSema} testId="site-menu-sema" />
-
-        {account && (
-          <>
-            <MenuSeparator />
-              <>
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="site-menu-account"
-                  className="sx-menu-item sx-site-menu-account"
-                  onClick={() => go('/profile')}
-                >
-                  <span className="sx-site-menu-avatar" aria-hidden="true">
-                    {account.avatarUrl ? (
-                      <img src={account.avatarUrl} alt="" className="sx-site-menu-avatar-img" />
-                    ) : (
-                      <span>{account.displayName.trim().charAt(0).toUpperCase() || 'U'}</span>
-                    )}
-                  </span>
-                  <span className="sx-site-menu-account-copy">
-                    <span className="sx-site-menu-account-name">{account.displayName}</span>
-                    {(accountNote ?? account.email) && (
-                      <span className="sx-site-menu-account-email" data-testid="site-menu-account-note">
-                        {accountNote ?? account.email}
-                      </span>
-                    )}
-                  </span>
-                </button>
-                {onSignOut && (
-                  <MenuItem
-                    icon={<LogOut size={16} strokeWidth={2} aria-hidden="true" />}
-                    testId="site-menu-sign-out"
-                    onSelect={() => {
-                      close(false)
-                      onSignOut()
-                    }}
-                  >
-                    {signOutLabel ?? 'Sign Out'}
-                  </MenuItem>
-                )}
-              </>
-          </>
-        )}
 
         {channelLabel && <p className="sx-site-menu-foot">{channelLabel}</p>}
       </MenuPanel>

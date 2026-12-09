@@ -769,14 +769,9 @@ function SiteAppInner({
       onSound: updateSound,
       showSema: prefs.showSema,
       onShowSema: (on: boolean) => patchPrefs({ showSema: on }),
-      account,
-      accountNote: accountState.mode === 'demo' ? 'Demo account. Nothing is kept.' : undefined,
-      signOutLabel: accountState.mode === 'demo' ? 'Leave the demo' : undefined,
-      onSignIn: handleOpenSignIn,
-      onSignOut: handleSignOut,
       showLogs: shouldShowLogViewer(channel),
     }),
-    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, account, accountState.mode, handleOpenSignIn, handleSignOut, channel],
+    [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel],
   )
 
   // The profile dropdown (D1): its summary counts what Profile counts, finished lessons of the courses that are on.
@@ -785,6 +780,7 @@ function SiteAppInner({
     const lessons = onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0)
     return {
       summary: profileSummary(lessons, onCourses.length),
+      stats: { lessons, courses: onCourses.length },
       semaShape: prefs.semaShape,
       semaTail: prefs.semaTail,
       semaExpression: prefs.semaExpression,
