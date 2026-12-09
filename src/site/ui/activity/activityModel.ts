@@ -77,6 +77,8 @@ export interface ActivityCalendarModel {
   weeks: number
   days: ActivityCalendarDay[]
   activeDayCount: number
+  /** Lessons finished over the whole range (the count over the calendar). */
+  totalCount: number
   monthLabels: ActivityMonthLabel[]
   defaultFocusIndex: number
 }
@@ -159,6 +161,8 @@ export interface ActivityFormatters {
   fullMonth: Intl.DateTimeFormat
   shortWeekday: Intl.DateTimeFormat
   dayTick: Intl.DateTimeFormat
+  /** "December 7": the day in the Learning activity readout, as on GitHub. */
+  monthDay: Intl.DateTimeFormat
 }
 
 const activityFormattersCache = new Map<string, ActivityFormatters>()
@@ -176,6 +180,7 @@ export function createActivityFormatters(locale?: string): ActivityFormatters {
     fullMonth: makeDate({ month: 'long', year: 'numeric' }),
     shortWeekday: makeDate({ weekday: 'short' }),
     dayTick: makeDate({ month: 'short', day: 'numeric' }),
+    monthDay: makeDate({ month: 'long', day: 'numeric' }),
   }
   activityFormattersCache.set(key, created)
   return created
@@ -402,6 +407,49 @@ export function buildSummaryModel(
   }
 }
 
+/** Fewest weeks a month label needs before the next one (or the edge). */
+export const MONTH_LABEL_MIN_WEEKS = 3
+
+/**
+ * Month labels as GitHub and react-activity-calendar place them: each month
+ * is named over the first week column whose first day falls in it. The first
+ * label is dropped when the next one is fewer than three weeks away, and the
+ * last when fewer than three weeks of the calendar are left, so labels never
+ * crowd or run off the right edge.
+ */
+export function calendarMonthLabels(
+  days: readonly { column: number; utcMs: number; dayKey: string }[],
+  weeks: number,
+  shortMonth: Intl.DateTimeFormat,
+): ActivityMonthLabel[] {
+  const labels: Array<ActivityMonthLabel & { month: number }> = []
+  let column = -1
+  for (const day of days) {
+    if (day.column === column) continue
+    column = day.column
+    const month = new Date(day.utcMs).getUTCMonth()
+    const prev = labels[labels.length - 1]
+    if (!prev || prev.month !== month) {
+      labels.push({
+        key: `${day.dayKey}-${day.column}`,
+        label: shortMonth.format(day.utcMs),
+        column: day.column,
+        month,
+      })
+    }
+  }
+  return labels
+    .filter((label, idx) => {
+      if (idx === 0) {
+        const next = labels[1]
+        return next !== undefined && next.column - label.column >= MONTH_LABEL_MIN_WEEKS
+      }
+      if (idx === labels.length - 1) return weeks - label.column >= MONTH_LABEL_MIN_WEEKS
+      return true
+    })
+    .map(({ key, label, column: col }) => ({ key, label, column: col }))
+}
+
 export function buildCalendarModel(options: {
   index: ActivityIndex
   yearChoice: CalendarYearChoice
@@ -464,21 +512,8 @@ export function buildCalendarModel(options: {
 
   const activeDayCount = days.reduce((sum, day) => sum + (day.total > 0 ? 1 : 0), 0)
 
-  const firstOfMonths = days.filter(day => new Date(day.utcMs).getUTCDate() === 1)
-  if (
-    firstOfMonths.length > 0 &&
-    days[0] &&
-    firstOfMonths[0]!.utcMs !== days[0].utcMs &&
-    Math.floor(firstOfMonths[0]!.slot / 7) >= 3
-  ) {
-    firstOfMonths.unshift(days[0])
-  }
-
-  const monthLabels: ActivityMonthLabel[] = firstOfMonths.map(day => ({
-    key: `${day.dayKey}-${day.column}`,
-    label: formatters.shortMonth.format(day.utcMs),
-    column: day.column,
-  }))
+  const totalCount = days.reduce((sum, day) => sum + day.total, 0)
+  const monthLabels = calendarMonthLabels(days, weeks, formatters.shortMonth)
 
   const todayOffset = Math.round((index.todayUtc - firstUtc) / DAY_MS)
   const defaultFocusIndex = Math.min(length - 1, Math.max(0, todayOffset))
@@ -492,6 +527,7 @@ export function buildCalendarModel(options: {
     weeks,
     days,
     activeDayCount,
+    totalCount,
     monthLabels,
     defaultFocusIndex,
   }

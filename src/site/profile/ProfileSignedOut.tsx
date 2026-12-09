@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, Settings2 } from 'lucide-react'
 import { SignInButton } from '../account/SignInButton'
 import { signInProblem, useAccountState } from '../account/accountState'
@@ -6,7 +6,6 @@ import {
   finishedLessonCount,
   useSiteCourses,
 } from '../courses'
-import { usePageVisible } from '../frame/pageVisibility'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
@@ -14,21 +13,23 @@ import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
 import { CourseCard } from '../ui/card'
-import { NotchedIsland } from '../ui/island'
+import { Island } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
-import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
-import { orbitLayout, ringRatioForAvatar } from './orbitGeometry'
+import { ProfileHero } from './ProfileHero'
+import { type StudiedCategoryPlanet } from './ProfileOrbit'
 import './profileSignedOut.css'
 
 /**
- * Profile, signed out (owner, 2026-12-08 ~21:40, items 4 and 5): a different
- * page, not the signed-in Profile with parts missing.
- *   - Sign in at the top middle, large: the page's main action, with one
- *     short line on what an account gives.
- *   - A smaller orbit with more room around it, planets in grey: nothing
- *     fills it yet. It keeps turning (N45: never stop visible motion).
+ * Profile, signed out (owner, 2026-12-08 ~21:40 and 2026-12-09 ~00:30): a
+ * different page, not the signed-in Profile with parts missing. Clean and
+ * calm.
+ *   - Sign in at the top middle, large: the only place Sign in lives, with
+ *     one short line on what an account gives.
+ *   - The same clean, huge orbit as signed in, no cutouts, planets in grey:
+ *     nothing fills it yet. It keeps turning (N45) and gets smaller as the
+ *     page scrolls.
  *   - What is saved on this device, below the orbit.
  * No Learning activity, no Your progress, no days in a row.
  */
@@ -75,37 +76,14 @@ export function ProfileSignedOut({
   const accountState = useAccountState()
   const { courses } = useSiteCourses()
   const isPhone = usePhone()
-  const pageVisible = usePageVisible()
-  const stageRef = useRef<HTMLDivElement | null>(null)
-  const [inView, setInView] = useState(true)
-  const [width, setWidth] = useState(0)
-
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window === 'undefined' ? 0 : window.innerHeight,
+  )
   useEffect(() => {
-    const el = stageRef.current
-    if (!el) return
-    const measure = () => {
-      const w = Math.round(el.getBoundingClientRect().width)
-      setWidth(prev => (prev === w ? prev : w))
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  useEffect(() => {
-    const el = stageRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry) setInView(entry.isIntersecting)
-      },
-      { rootMargin: '240px 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
+    if (typeof window === 'undefined') return
+    const update = () => setViewportHeight(window.innerHeight)
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
   }, [])
 
   const studied = useMemo<StudiedCategoryPlanet[]>(() => {
@@ -127,31 +105,9 @@ export function ProfileSignedOut({
     [courses],
   )
 
-  // Smaller than the signed-in orbit, with more room between the outer ring
-  // and the cutout's edge (owner: "a smaller cutout circle with more gap").
-  const avatarSize = isPhone ? 88 : 104
-  const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
-  const clearance = isPhone ? 22 : 34
-  const seamHalf = isPhone ? 8 : 12
-  const maxRings = isPhone ? 220 : 280
-  const orbitForMax = orbitLayout({ ringsSize: maxRings, planetMax, clearance })
-  // Keep the whole hole inside the tab with 20px to spare on a narrow phone.
-  const fitRings =
-    width > 0 ? Math.floor(width - 2 * (orbitForMax.gap + 20)) : maxRings
-  const ringsSize = Math.max(180, Math.min(maxRings, fitRings))
-  const orbit = useMemo(
-    () => orbitLayout({ ringsSize, planetMax, clearance }),
-    [ringsSize, planetMax, clearance],
-  )
-  const ringRatio = useMemo(
-    () => ringRatioForAvatar(ringsSize, avatarSize, isPhone ? 8 : 14),
-    [ringsSize, avatarSize, isPhone],
-  )
-  const holeDepth = orbit.notchRadius - seamHalf
-  const style = {
-    '--sx-so-seam': `${seamHalf * 2}px`,
-    '--sx-so-hole-room': `${holeDepth + (isPhone ? 14 : 20)}px`,
-  } as CSSProperties
+  // The avatar matches the signed-in hero, so the page keeps its shape after
+  // signing in.
+  const avatarSize = isPhone ? 120 : 144
 
   const problem = signInProblem(accountState.signIn)
   const busy = accountState.signIn === 'loading'
@@ -167,7 +123,7 @@ export function ProfileSignedOut({
           shape={prefs.semaShape}
           tail={prefs.semaTail}
           expression={prefs.semaExpression}
-          size={avatarSize - 8}
+          size={isPhone ? 114 : 136}
           interactive={true}
           followCursor={true}
           ariaLabel="Your Sema companion"
@@ -176,85 +132,60 @@ export function ProfileSignedOut({
     </div>
   )
 
+  const signInBlock =
+    accountState.signIn === 'not-configured' && !accountState.demoAvailable ? (
+      // No account service in this copy and no demo to offer: nothing to
+      // press, so the top says plainly where progress lives.
+      <div className="sx-so-sign-in" data-testid="profile-local-only">
+        <h1 className="sx-so-title">Profile</h1>
+        <p className="sx-so-line">Your progress is saved on this device.</p>
+      </div>
+    ) : (
+      <div className="sx-so-sign-in" data-testid="profile-sign-in-block">
+        <SignInButton
+          size="hero"
+          busy={busy}
+          testId="profile-sign-in"
+          onPress={() => {
+            logInfo('auth', 'auth.sign_in_pressed', 'Sign in pressed on Profile.', {
+              signIn: accountState.signIn,
+            })
+            onRequestSignIn?.()
+          }}
+        />
+        <p className="sx-so-line" data-testid="profile-sign-in-line">
+          {problem ? problem.title : 'Keep your progress on every device.'}
+        </p>
+      </div>
+    )
+
   return (
     <section
       className="sx-profile-page sx-profile-signed-out"
       aria-label="Profile"
       data-testid="page-profile"
       data-account="signed-out"
-      style={style}
     >
-      <NotchedIsland
-        as="header"
-        className="sx-so-hero"
-        notchEdge="bottom"
-        notchAlign="center"
-        notchSize={ringsSize}
-        notchGap={orbit.gap}
-        notchOffsetY={seamHalf}
-        data-testid="profile-hero"
-      >
-        {accountState.signIn === 'not-configured' && !accountState.demoAvailable ? (
-          // No account service in this copy and no demo to offer: nothing to
-          // press, so the top says plainly where progress lives.
-          <div className="sx-so-sign-in" data-testid="profile-local-only">
-            <h1 className="sx-so-title">Profile</h1>
-            <p className="sx-so-line">Your progress is saved on this device.</p>
-          </div>
-        ) : (
-          <div className="sx-so-sign-in" data-testid="profile-sign-in-block">
-            <SignInButton
-              size="hero"
-              busy={busy}
-              testId="profile-sign-in"
-              onPress={() => {
-                logInfo('auth', 'auth.sign_in_pressed', 'Sign in pressed on Profile.', {
-                  signIn: accountState.signIn,
-                })
-                onRequestSignIn?.()
-              }}
-            />
-            <p className="sx-so-line" data-testid="profile-sign-in-line">
-              {problem ? problem.title : 'Keep your progress on every device.'}
-            </p>
-          </div>
-        )}
-      </NotchedIsland>
+      <ProfileHero
+        avatar={avatar}
+        avatarSize={avatarSize}
+        categories={studied.length > 0 ? studied : PLACEHOLDER_PLANETS}
+        isPhone={isPhone}
+        viewportHeight={viewportHeight}
+        heightReserve={isPhone ? 280 : 260}
+        grey={true}
+        above={signInBlock}
+      />
 
-      <div ref={stageRef} className="sx-so-seam" data-testid="profile-orbit-seam">
-        <div className="sx-so-orbit-wrap" data-grey="true">
-          <ProfileOrbitStage
-            ringsSize={ringsSize}
-            stageSize={orbit.stageSize}
-            avatarSize={avatarSize}
-            ringRatio={ringRatio}
-            avatar={avatar}
-            categories={studied.length > 0 ? studied : PLACEHOLDER_PLANETS}
-            isPhone={isPhone}
-            highlightedCategoryIds={null}
-            pinnedCategoryId={null}
-            activeTooltipCategoryId={null}
-            paused={!inView || !pageVisible}
-            onPlanetHover={() => {}}
-            onPlanetFocus={() => {}}
-            onPlanetToggle={() => {}}
-          />
-        </div>
-      </div>
-
-      <NotchedIsland
+      <Island
         as="section"
         className="sx-so-device"
-        notchAlign="center"
-        notchSize={ringsSize}
-        notchGap={orbit.gap}
-        notchOffsetY={seamHalf}
         aria-labelledby="profile-device-heading"
         data-testid="profile-device-section"
       >
         <div className="sx-so-device-head">
           <h2 id="profile-device-heading" className="sx-so-device-title">
-            On this device
+            On This Device
           </h2>
           <p className="sx-so-device-sub" data-testid="profile-device-summary">
             {courses.length === 0
@@ -320,7 +251,7 @@ export function ProfileSignedOut({
             <span>Settings</span>
           </Button>
         </div>
-      </NotchedIsland>
+      </Island>
     </section>
   )
 }

@@ -1,40 +1,28 @@
 /* ==========================================================================
-   Profile, signed out (ProfileSignedOut.tsx).
-   The hero tab cuts a half circle up from its bottom edge, the device tab
-   cuts the other half down from its top edge, and the smaller orbit sits in
-   the round hole between them. Text sizes: item, body, meta.
+   Profile, signed out (ProfileSignedOut.tsx): Sign in at the top middle,
+   the clean, huge orbit in grey under it (ProfileHero, profile.css), and
+   what is saved on this device below. Text sizes: title, item, body, meta.
    ========================================================================== */
 
 .sx-profile-signed-out {
   display: flex;
   flex-direction: column;
+  gap: 16px;
   width: 100%;
   max-width: 880px;
   margin-inline: auto;
 }
 
-.sx-profile-signed-out .sx-notched-island {
-  margin-top: 0;
-}
-
-/* --- Hero: Sign in at the top middle ------------------------------------- */
-
-.sx-so-hero {
-  position: relative;
-  z-index: 1;
-}
-
-.sx-so-hero .sx-notched-island-body {
-  display: flex;
-  justify-content: center;
-  padding: 20px 0 var(--sx-so-hole-room, 200px);
-}
+/* --- Sign in: the top middle --------------------------------------------- */
 
 .sx-so-sign-in {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  padding-top: 12px;
   text-align: center;
 }
 
@@ -54,45 +42,12 @@
   color: var(--sx-ink-muted);
 }
 
-/* --- The orbit, centred in the seam -------------------------------------- */
+/* --- On this device -------------------------------------------------------- */
 
-.sx-so-seam {
-  position: relative;
-  z-index: 3;
-  height: var(--sx-so-seam, 24px);
-  pointer-events: none;
-}
-
-.sx-so-orbit-wrap {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-/* Grey planets: nothing fills the orbit yet (owner, 2026-12-08). They keep
-   turning; only their colour goes. */
-.sx-so-orbit-wrap[data-grey] .sx-orbit-planet-btn {
-  filter: grayscale(1);
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.sx-so-orbit-wrap[data-grey] .sx-orbit-rings-canvas {
-  opacity: 0.7;
-}
-
-/* --- On this device --------------------------------------------------------- */
-
-.sx-so-device .sx-notched-island-body {
+.sx-so-device {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding-top: var(--sx-so-hole-room, 200px);
 }
 
 .sx-so-device-head {
@@ -129,10 +84,4 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-}
-
-@media (max-width: 767px) {
-  .sx-so-hero .sx-notched-island-body {
-    padding-top: 8px;
-  }
 }

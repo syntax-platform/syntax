@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Download,
   HardDrive,
@@ -24,7 +24,6 @@ import {
   useSiteCourses,
 } from '../courses'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
-import { usePageVisible } from '../frame/pageVisibility'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
@@ -33,33 +32,26 @@ import { useGlance, usePointerIdle } from '../sema/useGlance'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
 import {
+  ActivityByCoursePart,
   ActivityDailyPart,
   ActivityLessonsOverTimePart,
   ActivityProvider,
+  ActivityRhythmPart,
   ActivitySessionsPart,
-  ActivitySummaryPart,
 } from '../ui/activity/ActivityTimeline'
 import { CourseCard } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import { ConfirmDialog } from '../ui/dialog'
-import { Island, IslandHeader, NotchedIsland } from '../ui/island'
+import { Island, IslandHeader } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
 import {
-  PLANET_PX,
-  ProfileOrbitStage,
   formatBytes,
   measureLocalStorageBytes,
   type StudiedCategoryPlanet,
 } from './ProfileOrbit'
-import {
-  holeHalfWidth,
-  ringRatioForAvatar,
-  orbitLayout,
-  profileRingsSize,
-} from './orbitGeometry'
-import { useHoleIndent } from './useHoleIndent'
+import { ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
 import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
@@ -67,7 +59,12 @@ import './profile.css'
 /** Browsers give a site about 5 MB of localStorage. */
 const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024
 const PHONE_MEDIA_QUERY = '(max-width: 767px)'
-const DESKTOP_TWO_COL_QUERY = '(min-width: 1024px)'
+/**
+ * The data moves into a right-hand column from 1120 px (owner, 2026-12-09,
+ * the layout of #132 to #170). Below that the main column would be too narrow
+ * for a full year of Learning activity, so the page is one column.
+ */
+const DESKTOP_TWO_COL_QUERY = '(min-width: 1120px)'
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState<boolean>(() => {
@@ -144,10 +141,7 @@ function ProfileAccountPage({
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
   const isDesktopTwoCol = useMediaQuery(DESKTOP_TWO_COL_QUERY)
   const viewportHeight = useViewportHeight()
-  const pageVisible = usePageVisible()
-  const heroStageRef = useRef<HTMLDivElement | null>(null)
-  const [heroInView, setHeroInView] = useState(true)
-  const [heroWidth, setHeroWidth] = useState(0)
+  const [heroVisible, setHeroVisible] = useState(true)
   const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
@@ -283,42 +277,7 @@ function ProfileAccountPage({
     return matchingSlice ? matchingSlice.id : null
   }, [planetSelectedCategory, stats.donut.mode, stats.donut.slices, courseCategoryById])
 
-  // Pause orbits and planets whenever the hero scrolls off screen.
-  useEffect(() => {
-    const el = heroStageRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry) {
-          setHeroInView(entry.isIntersecting)
-        }
-      },
-      // The orbit reaches well past the thin seam it is centred in.
-      { rootMargin: '320px 0px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  // Track the hero's width so the rings can shrink to keep their notch on
-  // narrow phones (the notch falls back to a plain outline when it cannot fit).
-  useEffect(() => {
-    const el = heroStageRef.current
-    if (!el) return
-    const measure = () => {
-      const w = Math.round(el.getBoundingClientRect().width)
-      setHeroWidth(prev => (prev === w ? prev : w))
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
   // A highlighted planet slows the orbit down; it never stops it (owner, 2026-12-08).
-  const isOrbitPaused = !heroInView || !pageVisible
   const isOrbitSlowed = highlightedCategoryIds !== null
 
   const handlePlanetToggle = useCallback((categoryId: string) => {
@@ -445,11 +404,8 @@ function ProfileAccountPage({
     return measureLocalStorageBytes()
   }, [progressRev])
 
-  // Signed out, the hero leads with the person's progress, in the map's one
-  // way to say it ("4 of 16 lessons"); Sign in is a quiet control beside it
-  // (rule 3: never a sign-in prompt first; map 7: never "Guest learner").
-  // With no course yet there is no progress to show, so the title is the
-  // place's own name.
+  // An account without a name shows its progress as the title, in the map's
+  // one way to say it ("4 of 16 lessons"; map 7: never "Guest learner").
   const progressTitle =
     stats.totalLessons > 0
       ? `${stats.lessonsFinished} of ${stats.totalLessons} ${
@@ -505,130 +461,13 @@ function ProfileAccountPage({
     { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
     { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
   ] as const
-  // The rhythm numbers live in the top tab on every layout (owner,
-  // 2026-12-08 night: the top tab carries data, Sign in moved to the centre
-  // of the top bar). On a split desk they sit beside the orbit, balancing
-  // the progress line on the left; stacked, they sit under the line.
-  const rhythmMetrics = [
-    {
-      key: 'currentStreak',
-      value: streaks.currentStreak,
-      label: streaks.currentStreak === 1 ? 'Day in a row' : 'Days in a Row',
-      testId: 'profile-streak-value',
-    },
-    {
-      key: 'daysActive',
-      value: stats.daysActive,
-      label: 'Days Active',
-      testId: 'profile-days-active',
-    },
-    {
-      key: 'lessonsThisWeek',
-      value: lessonsThisWeek,
-      label: lessonsThisWeek === 1 ? 'Lesson this week' : 'Lessons This Week',
-      testId: 'profile-lessons-this-week',
-    },
-  ] as const
-  const heroMetrics = courseMetrics
-
   // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
-  // On a phone the rings cannot grow past the tab, so the inner rings move
-  // out around the avatar instead (ringRatioForAvatar).
   const avatarSize = isPhone ? 120 : 144
-  // The orbit is the hero (owner, 2026-12-08). Its rings tumble in every
-  // direction, so it needs a round space: the tab above (name and Sign in)
-  // cuts a half circle up from its bottom edge, the tabs below cut the other
-  // half down from their top edge, and the orbit sits in the hole, centred
-  // in the gap between them. The hole leaves room for half of the largest
-  // planet riding the outer ring.
-  const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
-  const ringsClearance = isPhone ? 8 : 12
-  const seamHalf = isPhone ? 8 : 12
-  const splitNotchOffset = 12
-  const tabPad = isPhone ? 18 : 24
-  const ringsSize = profileRingsSize({
-    heroWidth,
-    isPhone,
-    twoCol: isDesktopTwoCol,
-    avatarSize,
-    planetMax,
-    clearance: ringsClearance,
-    seamHalf,
-    viewportHeight,
-  })
-  // Phone: the inner ring's far side just clears the avatar's edge, so the
-  // three rings keep as much room between them as the tab allows.
-  const ringRatio = useMemo(
-    () => ringRatioForAvatar(ringsSize, avatarSize, isPhone ? 2 : 14),
-    [ringsSize, avatarSize, isPhone],
-  )
-  const orbit = useMemo(
-    () => orbitLayout({ ringsSize, planetMax, clearance: ringsClearance }),
-    [ringsSize, planetMax, ringsClearance],
-  )
-  const holeRadius = orbit.notchRadius
-  const notchSize = ringsSize
-  const holeDepth = holeRadius - seamHalf
-
-  // Top tab. Desk: name on the left and the account actions on the right,
-  // beside the hole, with a strip of tab above it. Stacked: everything
-  // centred above the hole.
-  const heroStrip = 32
-  const heroTabMin = holeDepth + heroStrip
-  // Desk: the name and the actions sit centred in the band beside the hole's
-  // upper half (not pinned to the top with an empty band below them).
-  // The identity block (title, line, Sign in) is about 140px tall.
-  const heroContentBottom = Math.round(heroTabMin / 2 + 72)
-  const heroColMax = Math.max(
-    160,
-    Math.floor(
-      (heroWidth > 0 ? heroWidth : 1100) / 2 -
-        holeHalfWidth(holeRadius, heroTabMin + seamHalf - heroContentBottom) -
-        tabPad -
-        16,
-    ),
-  )
-  const heroNotchRoom = holeDepth + 16
-
-  // Split tabs below on desk: each block steps in beside the hole just
-  // enough to clear it, so headers and rows sit beside the curve.
-  useHoleIndent({
-    tabTestId: 'profile-stats-island',
-    selector: '.sx-island-header, .sx-donut-stage, .sx-donut-legend, .sx-profile-metrics-grid',
-    side: 'right',
-    radius: holeRadius,
-    offX: splitNotchOffset,
-    offY: seamHalf,
-    padding: tabPad,
-    clear: 16,
-    enabled: isDesktopTwoCol,
-  })
-  useHoleIndent({
-    tabTestId: 'profile-summary-island',
-    selector: '.sx-island-header, .sx-activity-stat',
-    side: 'left',
-    radius: holeRadius,
-    offX: splitNotchOffset,
-    offY: seamHalf,
-    padding: tabPad,
-    clear: 16,
-    enabled: isDesktopTwoCol,
-    // J2 row 14: one left edge for the header and every block, clear of the cutout.
-    uniform: true,
-  })
-
-  const heroStageStyle = {
-    '--sx-rings-size': `${ringsSize}px`,
-    '--sx-seam': `${seamHalf * 2}px`,
-    '--sx-hero-tab-min': `${heroTabMin}px`,
-    '--sx-hero-col-max': `${heroColMax}px`,
-    '--sx-hero-notch-room': `${heroNotchRoom}px`,
-  } as CSSProperties
 
   // Sema follows the cursor while it moves and looks around the room while it
   // rests (owner, 2026-12-08: "more like looking around").
   const pointerIdle = usePointerIdle()
-  const semaGlancing = pointerIdle && !semaHovered && heroInView && pageVisible
+  const semaGlancing = pointerIdle && !semaHovered && heroVisible
   const semaGlance = useGlance(!semaGlancing)
 
   const avatarNode = (
@@ -672,19 +511,25 @@ function ProfileAccountPage({
     </div>
   )
 
+  // The hero: one huge orbit, the name and the account's actions under it.
+  // The first screen keeps room for the bar (about 96px), the name block
+  // (about 120px) and a little of what follows.
   const heroSection = (
-    <NotchedIsland
-      as="header"
-      className="sx-profile-hero-tab"
-      notchEdge="bottom"
-      notchAlign="center"
-      notchSize={notchSize}
-      notchGap={orbit.gap}
-      notchOffsetY={seamHalf}
-      data-testid="profile-hero"
-      data-phone={isPhone ? 'true' : undefined}
-      data-layout={isDesktopTwoCol ? 'split' : 'stack'}
-      data-hero-visible={heroInView && pageVisible ? 'true' : 'false'}
+    <ProfileHero
+      avatar={avatarNode}
+      avatarSize={avatarSize}
+      categories={studiedCategories}
+      isPhone={isPhone}
+      viewportHeight={viewportHeight}
+      heightReserve={isPhone ? 300 : 290}
+      highlightedCategoryIds={highlightedCategoryIds}
+      pinnedCategoryId={pinnedPlanetCategory}
+      activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
+      slowed={isOrbitSlowed}
+      onPlanetHover={setHoveredPlanetCategory}
+      onPlanetFocus={setFocusedPlanetCategory}
+      onPlanetToggle={handlePlanetToggle}
+      onVisibleChange={setHeroVisible}
     >
       <div className="sx-profile-hero-identity">
         <h1 data-testid="profile-display-name">{displayName}</h1>
@@ -692,8 +537,6 @@ function ProfileAccountPage({
           {syncSubtitle}
         </p>
 
-        {/* Signed in, the account's own actions sit under the line. Signed
-            out there is none here: Sign in lives in the centre of the top bar. */}
         {isDemo && (
           <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
             <Button
@@ -732,7 +575,7 @@ function ProfileAccountPage({
                 onClick={() => void auth.syncNow()}
               >
                 <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
+                <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync Now'}</span>
               </Button>
             )}
             <Button
@@ -749,71 +592,25 @@ function ProfileAccountPage({
             </Button>
           </div>
         )}
-        {/* Under 360 px the top bar has no room for Sign in, so only there
-            it shows here (CSS hides it on wider screens). */}
-        {!account && auth.isClerkActive && (
-          <Button
-            variant="primary"
-            size="compact"
-            className="sx-profile-sign-in-narrow"
-            data-testid="profile-sign-in-narrow"
-            onClick={() => auth.openSignIn()}
-          >
-            <span>Sign In</span>
-          </Button>
-        )}
       </div>
-
-      <dl className="sx-profile-hero-rhythm" aria-label="Study Rhythm" data-testid="profile-hero-rhythm">
-        {rhythmMetrics.map(item => (
-          <div key={item.key} className="sx-profile-metric-cell">
-            <dd className="sx-profile-metric-value" data-testid={item.testId}>
-              {item.value}
-            </dd>
-            <dt className="sx-profile-metric-label">{item.label}</dt>
-          </div>
-        ))}
-      </dl>
-    </NotchedIsland>
+    </ProfileHero>
   )
 
-  const orbitSeam = (
-    <div
-      ref={heroStageRef}
-      className="sx-profile-orbit-seam"
-      data-testid="profile-orbit-seam"
-      data-notch-size={ringsSize}
+  // The data cards. On a wide desk they fill the right-hand column; stacked,
+  // they follow the hero. Each card says one thing: what is finished, how
+  // steady the rhythm is, and where the finishes went.
+  const progressIsland = (
+    <Island
+      as="section"
+      className="sx-profile-progress-island"
+      aria-labelledby="profile-progress-heading"
+      data-testid="profile-stats-island"
     >
-      <div className="sx-profile-hero-orbit-wrap">
-        <ProfileOrbitStage
-          ringsSize={ringsSize}
-          stageSize={orbit.stageSize}
-          avatarSize={avatarSize}
-          ringRatio={ringRatio}
-          avatar={avatarNode}
-          categories={studiedCategories}
-          isPhone={isPhone}
-          highlightedCategoryIds={highlightedCategoryIds}
-          pinnedCategoryId={pinnedPlanetCategory}
-          activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
-          paused={isOrbitPaused}
-          slowed={isOrbitSlowed}
-          onPlanetHover={setHoveredPlanetCategory}
-          onPlanetFocus={setFocusedPlanetCategory}
-          onPlanetToggle={handlePlanetToggle}
-        />
-      </div>
-    </div>
-  )
-
-  const progressBody = (
-    <>
       <IslandHeader
         title="Your Progress"
         titleId="profile-progress-heading"
         subtitle={donutSubtitle}
       />
-
       <div className="sx-profile-progress-body">
         <div className="sx-profile-donut-col">
           <ProgressDonut
@@ -822,19 +619,15 @@ function ProfileAccountPage({
             onActiveSliceChange={setActiveDonutSliceId}
           />
         </div>
-
         <dl
           className="sx-profile-metrics-grid"
-          aria-label="Learning statistics"
+          aria-label="Learning Statistics"
           data-testid="profile-summary-stats"
-          data-count={heroMetrics.length}
+          data-count={courseMetrics.length}
         >
-          {heroMetrics.map(item => (
+          {courseMetrics.map(item => (
             <div key={item.key} className="sx-profile-metric-cell">
-              <dd
-                className="sx-profile-metric-value"
-                data-testid={'testId' in item ? item.testId : `stat-value-${item.key}`}
-              >
+              <dd className="sx-profile-metric-value" data-testid={`stat-value-${item.key}`}>
                 {item.value}
               </dd>
               <dt className="sx-profile-metric-label">{item.label}</dt>
@@ -842,64 +635,29 @@ function ProfileAccountPage({
           ))}
         </dl>
       </div>
-    </>
+    </Island>
   )
 
-  const summaryBody = (
-    <>
-      <IslandHeader
-        title="Learning Summary"
-        titleId="profile-summary-heading"
-        subtitle="Progress, rhythm, and finishes by course"
-      />
-      <ActivitySummaryPart />
-    </>
-  )
-
-  const topTabsSection = (
-    <div
-      className="sx-profile-top-tabs"
-      data-testid="profile-top-tabs"
+  const rhythmIsland = (
+    <Island
+      as="section"
+      className="sx-profile-rhythm-island"
+      aria-labelledby="sx-activity-rhythm-title"
+      data-testid="profile-rhythm-island"
     >
-      <NotchedIsland
-        as="section"
-        className="sx-profile-progress-island sx-profile-split-left"
-        notchSize={notchSize}
-        notchGap={orbit.gap}
-        notchOffsetY={seamHalf}
-        notchAlign={isDesktopTwoCol ? 'top-right' : 'center'}
-        notchOffset={isDesktopTwoCol ? splitNotchOffset : 0}
-        aria-labelledby="profile-progress-heading"
-        data-testid="profile-stats-island"
-      >
-        {progressBody}
-      </NotchedIsland>
+      <ActivityRhythmPart currentStreak={streaks.currentStreak} lessonsThisWeek={lessonsThisWeek} />
+    </Island>
+  )
 
-      {isDesktopTwoCol ? (
-        <NotchedIsland
-          as="section"
-          className="sx-profile-summary-island sx-profile-split-right"
-          notchSize={notchSize}
-          notchGap={orbit.gap}
-          notchOffsetY={seamHalf}
-          notchAlign="top-left"
-          notchOffset={splitNotchOffset}
-          aria-labelledby="profile-summary-heading"
-          data-testid="profile-summary-island"
-        >
-          {summaryBody}
-        </NotchedIsland>
-      ) : (
-        <Island
-          as="section"
-          className="sx-profile-summary-island"
-          aria-labelledby="profile-summary-heading"
-          data-testid="profile-summary-island"
-        >
-          {summaryBody}
-        </Island>
-      )}
-    </div>
+  const byCourseIsland = (
+    <Island
+      as="section"
+      className="sx-profile-by-course-island"
+      aria-labelledby="sx-activity-by-course-title"
+      data-testid="profile-summary-island"
+    >
+      <ActivityByCoursePart />
+    </Island>
   )
 
   const activityIsland = (
@@ -1189,30 +947,55 @@ function ProfileAccountPage({
     </Island>
   )
 
+  const chartPair = (
+    <div className="sx-profile-chart-pair" data-testid="profile-chart-pair">
+      {lessonsOverTimeIsland}
+      {sessionsIsland}
+    </div>
+  )
+
   return (
     <section
       className="sx-profile-page"
       aria-label="Profile"
       data-testid="page-profile"
-      data-layout={isDesktopTwoCol ? 'split-top' : 'stack'}
+      data-layout={isDesktopTwoCol ? 'columns' : 'stack'}
     >
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
         fixtureRecords={activityRecords}
       >
-        <div className="sx-profile-hero-and-top" style={heroStageStyle}>
-          {heroSection}
-          {orbitSeam}
-          {topTabsSection}
-        </div>
-        {activityIsland}
-        <div className="sx-profile-chart-pair" data-testid="profile-chart-pair">
-          {lessonsOverTimeIsland}
-          {sessionsIsland}
-        </div>
-        {installedIsland}
-        {accountIsland}
+        {isDesktopTwoCol ? (
+          // The layout of #132 to #170 (owner, 2026-12-09: "the layout where
+          // I have the data all on the right-hand side"): the person and
+          // their activity on the left, every number on the right.
+          <div className="sx-profile-columns" data-testid="profile-columns">
+            <div className="sx-profile-main-col">
+              {heroSection}
+              {activityIsland}
+              {chartPair}
+              {installedIsland}
+              {accountIsland}
+            </div>
+            <aside className="sx-profile-side-col" aria-label="Your Numbers" data-testid="profile-side-col">
+              {progressIsland}
+              {rhythmIsland}
+              {byCourseIsland}
+            </aside>
+          </div>
+        ) : (
+          <>
+            {heroSection}
+            {progressIsland}
+            {rhythmIsland}
+            {activityIsland}
+            {chartPair}
+            {byCourseIsland}
+            {installedIsland}
+            {accountIsland}
+          </>
+        )}
       </ActivityProvider>
 
       <ConfirmDialog

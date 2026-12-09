@@ -260,7 +260,15 @@
 }
 
 .sx-activity-daily .sx-activity-section-top {
-  margin-block-end: 16px;
+  margin-block-end: 12px;
+}
+
+/* "96 lessons in the last year", in body text over the calendar (GitHub). */
+.sx-activity-daily .sx-activity-headline {
+  font-size: var(--sx-text-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: var(--sx-leading-snug);
 }
 
 /* --------------------------------------------------------------------------
@@ -391,18 +399,84 @@
   box-shadow: none;
 }
 
-.sx-activity-square[data-hot='true'] {
+.sx-activity-square {
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform 90ms var(--sx-ease-out),
+    box-shadow 90ms var(--sx-ease-out);
+}
+
+/* A press, on any day, is only a pressed indent: the square sinks a little
+   and its inside darkens at the top. No outline (owner, 2026-12-09). */
+.sx-activity-square:active {
+  transform: scale(0.86);
+  box-shadow: inset 0 1.5px 2px rgb(0 0 0 / 0.28);
+}
+
+.sx-activity .sx-activity-square:focus {
+  outline: none;
+}
+
+/* Keyboard focus only, as on GitHub: a ring round the day. */
+.sx-activity .sx-activity-square:focus-visible {
   position: relative;
   z-index: 2;
-  outline: 2px solid var(--sx-ink);
+  outline: 2px solid var(--sx-accent);
   outline-offset: 1px;
 }
 
-.sx-activity-square:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 0;
-  box-shadow: inset 0 0 0 1px var(--sx-pill-bg);
+/* GitHub's readout: one dark line over the day, with a small point. */
+.sx-activity-day-tooltip {
+  position: absolute;
+  z-index: 4;
+  inset: 0 auto auto 0;
+  inline-size: max-content;
+  max-inline-size: min(260px, 100%);
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-bg);
+  background: var(--sx-ink);
+  box-shadow: var(--sx-act-popup-shadow);
 }
+
+.sx-activity-day-tooltip[hidden] {
+  display: none;
+}
+
+/* Less, five squares, More: under the calendar on the right, as on GitHub. */
+.sx-activity-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-block-start: 10px;
+  font-size: 12px;
+  line-height: 12px;
+}
+
+.sx-activity-legend > span:first-child {
+  margin-inline-end: 4px;
+}
+
+.sx-activity-legend > span:last-child {
+  margin-inline-start: 4px;
+}
+
+.sx-activity-legend-cell {
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 2px;
+  background: var(--fill, var(--sx-act-day-0));
+  box-shadow: inset 0 0 0 1px var(--sx-control-border);
+}
+
+.sx-activity-legend-cell[data-level='1'] { --fill: var(--sx-act-day-1); box-shadow: none; }
+.sx-activity-legend-cell[data-level='2'] { --fill: var(--sx-act-day-2); box-shadow: none; }
+.sx-activity-legend-cell[data-level='3'] { --fill: var(--sx-act-day-3); box-shadow: none; }
+.sx-activity-legend-cell[data-level='4'] { --fill: var(--sx-act-day-4); box-shadow: none; }
 
 /* --------------------------------------------------------------------------
    Bar charts (Lessons over time, Sessions a day): one colour, calm, compact.
@@ -725,35 +799,98 @@
   border-block-start: 0;
 }
 
-.sx-activity-summary-stack {
+/* --------------------------------------------------------------------------
+   Study Rhythm: four numbers, two by two, the number over its label.
+   -------------------------------------------------------------------------- */
+.sx-activity-figures {
+  margin: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+.sx-activity-figure {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 2px;
   min-width: 0;
 }
 
-.sx-activity-summary-stack .sx-activity-stat {
-  padding-top: 16px;
-  border-top: 1px solid var(--sx-border);
+.sx-activity-figure-value {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  line-height: var(--sx-leading-snug);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
 }
 
-.sx-activity-summary-stack .sx-activity-stat {
-  container-type: inline-size;
+.sx-activity-figure-label {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
 }
 
-/* With the full tab width (below the hole, or stacked), the course list runs
-   in two even columns instead of one long thin one. */
-@container (min-width: 420px) {
-  .sx-activity-summary-stack .sx-activity-stat dl {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 24px;
-  }
+/* --------------------------------------------------------------------------
+   Finishes by Course: name and count on one line, a thin bar under them.
+   -------------------------------------------------------------------------- */
+.sx-activity-course-rows {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.sx-activity-summary-stack .sx-activity-stat:first-child {
-  padding-top: 0;
-  border-top: 0;
+.sx-activity-course-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 6px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-activity-course-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sx-ink);
+}
+
+.sx-activity-course-count {
+  color: var(--sx-ink-muted);
+}
+
+.sx-activity-course-bar {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  background: var(--sx-tint-1, var(--sx-border));
+  overflow: hidden;
+}
+
+.sx-activity-course-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--course-color-light);
+  transform-origin: left center;
+  transition: transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+:root[data-theme='dark'] .sx-activity-course-bar > span {
+  background: var(--course-color-dark);
+}
+
+.sx-activity-course-empty {
+  margin: 12px 0 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
 }
 
 /* --------------------------------------------------------------------------

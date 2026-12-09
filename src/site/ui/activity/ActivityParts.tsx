@@ -373,61 +373,96 @@ function ActivityPopup({
   )
 }
 
+export interface ActivityRhythmPartProps {
+  /** Days in a row up to today (Profile counts it from the same records). */
+  currentStreak: number
+  /** Lessons finished in the last seven days, today included. */
+  lessonsThisWeek: number
+}
+
 /**
- * Part 1: Short summary items ("Lesson Progress", "Study Rhythm", "Finishes by Course")
- * placed inside the second top split notched Thick tab on Profile.
+ * "Study Rhythm": four numbers on how steady the learning is, in a two by two
+ * grid (owner, 2026-12-09: the data reads clean and simple).
  */
-export function ActivitySummaryPart() {
+export function ActivityRhythmPart({ currentStreak, lessonsThisWeek }: ActivityRhythmPartProps) {
   const { summary, locale } = useSharedActivity()
-
+  const figures = [
+    {
+      key: 'streak',
+      value: currentStreak,
+      label: currentStreak === 1 ? 'Day in a Row' : 'Days in a Row',
+      testId: 'profile-streak-value',
+    },
+    {
+      key: 'longest',
+      value: summary.longestRunDays,
+      label: 'Longest Run',
+      testId: 'profile-longest-run',
+    },
+    {
+      key: 'active',
+      value: summary.daysWithFinish,
+      label: 'Days Active',
+      testId: 'profile-days-active',
+    },
+    {
+      key: 'week',
+      value: lessonsThisWeek,
+      label: lessonsThisWeek === 1 ? 'Lesson This Week' : 'Lessons This Week',
+      testId: 'profile-lessons-this-week',
+    },
+  ]
   return (
-    <div className="sx-activity-summary-stack" data-testid="activity-summary">
-      <section className="sx-activity-stat">
-        <h3>Lesson Progress</h3>
-        <dl>
-          <div>
-            <dt>Lessons Finished</dt>
-            <dd className="sx-activity-number">{formatCount(summary.lessonsFinished, locale)}</dd>
+    <div className="sx-activity sx-activity-part" data-testid="activity-rhythm">
+      <h2 id="sx-activity-rhythm-title" className="sx-activity-title">
+        Study Rhythm
+      </h2>
+      <dl className="sx-activity-figures" data-testid="profile-hero-rhythm">
+        {figures.map(item => (
+          <div key={item.key} className="sx-activity-figure">
+            <dd className="sx-activity-figure-value sx-activity-number" data-testid={item.testId}>
+              {formatCount(item.value, locale)}
+            </dd>
+            <dt className="sx-activity-figure-label">{item.label}</dt>
           </div>
-          <div>
-            <dt>Courses Studied</dt>
-            <dd className="sx-activity-number">{formatCount(summary.coursesStudied, locale)}</dd>
-          </div>
-        </dl>
-      </section>
+        ))}
+      </dl>
+    </div>
+  )
+}
 
-      <section className="sx-activity-stat">
-        <h3>Study Rhythm</h3>
-        <dl>
-          <div>
-            <dt>Days With a Finish</dt>
-            <dd className="sx-activity-number">{formatCount(summary.daysWithFinish, locale)}</dd>
-          </div>
-          <div>
-            <dt>Longest Run, Days</dt>
-            <dd className="sx-activity-number">{formatCount(summary.longestRunDays, locale)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="sx-activity-stat">
-        <h3>Finishes by Course</h3>
-        <dl>
-          {summary.byCourse.length > 0 ? (
-            summary.byCourse.map(item => (
-              <div key={item.courseId}>
-                <dt title={item.name}>{item.name}</dt>
-                <dd className="sx-activity-number">{formatCount(item.count, locale)}</dd>
-              </div>
-            ))
-          ) : (
-            <div>
-              <dt>No finishes yet</dt>
-              <dd className="sx-activity-number">{formatCount(0, locale)}</dd>
-            </div>
-          )}
-        </dl>
-      </section>
+/**
+ * "Finishes by Course": the busiest courses, each with its share of the
+ * busiest one as a thin bar in the course's colour.
+ */
+export function ActivityByCoursePart() {
+  const { summary, locale } = useSharedActivity()
+  const rows = summary.byCourse.filter(item => item.count > 0)
+  const top = rows[0]?.count ?? 0
+  return (
+    <div className="sx-activity sx-activity-part" data-testid="activity-summary">
+      <h2 id="sx-activity-by-course-title" className="sx-activity-title">
+        Finishes by Course
+      </h2>
+      {rows.length > 0 ? (
+        <ol className="sx-activity-course-rows">
+          {rows.map(item => (
+            <li key={item.courseId} className="sx-activity-course-row" style={colorVars(item.color)}>
+              <span className="sx-activity-course-name" title={item.name}>
+                {item.name}
+              </span>
+              <span className="sx-activity-course-count sx-activity-number">
+                {formatCount(item.count, locale)}
+              </span>
+              <span className="sx-activity-course-bar" aria-hidden="true">
+                <span style={{ transform: `scaleX(${top > 0 ? item.count / top : 0})` }} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="sx-activity-course-empty">Finish a lesson to see it here.</p>
+      )}
     </div>
   )
 }
@@ -436,13 +471,11 @@ const SplitCalendarCells = memo(function SplitCalendarCells({
   weekdayRows,
   dayAriaLabels,
   focusedDayIndex,
-  hotDayKey,
   dayButtonRefs,
 }: {
   weekdayRows: readonly (readonly (ActivityCalendarDay | null)[])[]
   dayAriaLabels: readonly string[]
   focusedDayIndex: number
-  hotDayKey: string | null
   dayButtonRefs: MutableRefObject<Array<HTMLButtonElement | null>>
 }) {
   return (
@@ -451,7 +484,6 @@ const SplitCalendarCells = memo(function SplitCalendarCells({
         <div key={rowIdx} className="sx-activity-weekday-row" role="row">
           {rowDays.map((day, colIdx) => {
             if (!day) return <span key={`blank-${rowIdx}-${colIdx}`} aria-hidden="true" />
-            const isHot = hotDayKey === day.dayKey
             return (
               <button
                 key={day.dayKey}
@@ -469,7 +501,6 @@ const SplitCalendarCells = memo(function SplitCalendarCells({
                 data-date={day.dayKey}
                 data-count={day.total}
                 data-level={day.level}
-                data-hot={isHot ? 'true' : undefined}
               />
             )
           })}
@@ -571,45 +602,72 @@ export function ActivityDailyPart() {
     return labels
   }, [calendar.days, formatters.fullDayLabel, locale])
 
-  const openDayPopup = useCallback(
+  // GitHub's one-line readout: "3 lessons on December 7" or "No lessons on
+  // December 5", for every day, filled or empty.
+  const tooltipText = useCallback(
+    (day: ActivityCalendarDay) => {
+      const date = formatters.monthDay.format(day.utcMs)
+      return day.total > 0
+        ? `${formatCountUnit(day.total, 'lesson', locale)} on ${date}`
+        : `No lessons on ${date}`
+    },
+    [formatters.monthDay, locale],
+  )
+
+  const showTooltip = useCallback(
     (day: ActivityCalendarDay, element: HTMLElement, keyboard: boolean) => {
-      if (day.total <= 0 && !keyboard) {
-        hide()
-        return
-      }
       setPopup({
         key: day.dayKey,
-        title: formatFullDayLabelCached(day.dayKey, day.utcMs, formatters.fullDayLabel, locale),
+        title: tooltipText(day),
         total: day.total,
-        breakdown: day.breakdown,
+        breakdown: [],
         keyboard,
         element,
       })
     },
-    [formatters.fullDayLabel, locale, hide, setPopup],
+    [tooltipText, setPopup],
   )
+
+  // A press on an empty day shows only the pressed indent (owner,
+  // 2026-12-09): its readout goes away and stays away until the pointer
+  // moves to another day. A press also focuses the day, which must not bring
+  // the readout back, so focus that follows a press is skipped.
+  const quietDayRef = useRef<string | null>(null)
+  const pressFocusRef = useRef(false)
+
+  const dayFromEvent = (event: { target: EventTarget | null }) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-square') : null
+    const day = target ? calendar.days[Number(target.dataset.day)] : undefined
+    return target && day ? { target, day } : null
+  }
 
   const handlePointerHover = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType && event.pointerType !== 'mouse') return
-    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-square') : null
-    if (!target) {
-      hide()
+    const hit = dayFromEvent(event)
+    if (!hit) {
+      quietDayRef.current = null
+      if (!popup?.keyboard) hide()
       return
     }
-    const day = calendar.days[Number(target.dataset.day)]
-    if (day) openDayPopup(day, target, false)
-    else hide()
+    if (quietDayRef.current === hit.day.dayKey) return
+    quietDayRef.current = null
+    if (popup?.key !== hit.day.dayKey || popup.keyboard) showTooltip(hit.day, hit.target, false)
   }
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-square') : null
-    if (!target) {
+    const hit = dayFromEvent(event)
+    if (!hit) {
       hide()
       return
     }
-    const day = calendar.days[Number(target.dataset.day)]
-    if (day) openDayPopup(day, target, event.pointerType === 'touch' || event.pointerType === 'pen')
-    else hide()
+    pressFocusRef.current = true
+    setFocusedDayIndex(hit.day.index)
+    if (hit.day.total <= 0) {
+      quietDayRef.current = hit.day.dayKey
+      hide()
+      return
+    }
+    showTooltip(hit.day, hit.target, false)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -618,16 +676,15 @@ export function ActivityDailyPart() {
     const currentIndex = Number(target.dataset.day)
     const current = calendar.days[currentIndex]
     if (!current) return
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      openDayPopup(current, target, true)
-      return
-    }
     let nextIndex: number | undefined
+    // Columns are weeks and rows are weekdays, as on GitHub: left and right
+    // move a week, up and down a day.
     if (event.key === 'ArrowLeft') nextIndex = currentIndex - 7
     else if (event.key === 'ArrowRight') nextIndex = currentIndex + 7
     else if (event.key === 'ArrowUp') nextIndex = current.row > 0 ? currentIndex - 1 : currentIndex
     else if (event.key === 'ArrowDown') nextIndex = current.row < 6 ? currentIndex + 1 : currentIndex
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = calendar.days.length - 1
     else return
     event.preventDefault()
     if (nextIndex < 0 || nextIndex >= calendar.days.length) return
@@ -635,10 +692,12 @@ export function ActivityDailyPart() {
     const nextButton = dayButtonRefs.current[nextIndex]
     const nextDay = calendar.days[nextIndex]
     if (nextButton && nextDay) {
-      nextButton.focus({ preventScroll: true })
-      openDayPopup(nextDay, nextButton, true)
+      nextButton.focus({ preventScroll: false })
+      showTooltip(nextDay, nextButton, true)
     }
   }
+
+  const rangeLabel = calendar.yearChoice === 'rolling' ? 'in the last year' : `in ${calendar.yearChoice}`
 
   return (
     <div
@@ -690,8 +749,7 @@ export function ActivityDailyPart() {
             )}
           </div>
           <p className="sx-activity-headline sx-activity-number" data-testid="activity-day-headline">
-            <span>{formatCountUnit(calendar.activeDayCount, 'day', locale)}</span>
-            <span className="sx-sr-only"> with a lesson finish</span>
+            <span>{`${formatCountUnit(calendar.totalCount, 'lesson', locale)} ${rangeLabel}`}</span>
             {selectedCourseName && (
               <span className="sx-activity-headline-note">in {selectedCourseName}</span>
             )}
@@ -740,18 +798,22 @@ export function ActivityDailyPart() {
                 onPointerDown={handlePointerDown}
                 onPointerCancel={hide}
                 onPointerLeave={event => {
+                  quietDayRef.current = null
                   if ((!event.pointerType || event.pointerType === 'mouse') && !popup?.keyboard) hide()
                 }}
                 onFocus={(event: FocusEvent<HTMLDivElement>) => {
-                  const target =
-                    event.target instanceof HTMLElement && event.target.matches('.sx-activity-square')
-                      ? event.target
-                      : null
-                  if (!target) return
-                  const day = calendar.days[Number(target.dataset.day)]
-                  if (day) openDayPopup(day, target, true)
+                  if (pressFocusRef.current) {
+                    pressFocusRef.current = false
+                    return
+                  }
+                  const hit = dayFromEvent(event)
+                  if (hit) {
+                    setFocusedDayIndex(hit.day.index)
+                    showTooltip(hit.day, hit.target, true)
+                  }
                 }}
                 onBlur={(event: FocusEvent<HTMLDivElement>) => {
+                  pressFocusRef.current = false
                   if (!gridRef.current?.contains(event.relatedTarget as Node | null)) hide()
                 }}
                 onKeyDown={handleKeyDown}
@@ -760,12 +822,19 @@ export function ActivityDailyPart() {
                   weekdayRows={weekdayRows}
                   dayAriaLabels={dayAriaLabels}
                   focusedDayIndex={focusedDayIndex}
-                  hotDayKey={popup?.key ?? null}
                   dayButtonRefs={dayButtonRefs}
                 />
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="sx-activity-legend sx-activity-minor" data-testid="activity-legend" aria-hidden="true">
+          <span>Less</span>
+          {([0, 1, 2, 3, 4] as const).map(level => (
+            <span key={level} className="sx-activity-legend-cell" data-level={level} />
+          ))}
+          <span>More</span>
         </div>
 
         {index.totalRecords === 0 && (
@@ -775,7 +844,17 @@ export function ActivityDailyPart() {
         )}
       </section>
 
-      <ActivityPopup popupRef={popupRef} popup={popup} coords={coords} locale={locale} kind="day" />
+      <aside
+        ref={popupRef}
+        className="sx-activity-day-tooltip"
+        role="tooltip"
+        aria-hidden="true"
+        hidden={!popup}
+        data-testid="activity-day-tooltip"
+        style={coords ? { transform: `translate(${coords.x}px, ${coords.y}px)` } : undefined}
+      >
+        {popup?.title}
+      </aside>
     </div>
   )
 }

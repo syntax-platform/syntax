@@ -11,7 +11,6 @@ import { usePageVisible } from '../frame/pageVisibility'
 import {
   getCategoriesVersion,
   Planet,
-  planetSizeFor,
   resolveCategory,
   subscribeCategories,
 } from '../ui/planet'
@@ -45,6 +44,8 @@ interface PlacedPlanet extends StudiedCategoryPlanet {
   angleRad: number
   size: number
   isLargest: boolean
+  /** Wears a tilted ring: the largest planet and any close to its size. */
+  ringed: boolean
   staggerIndex: number
 }
 
@@ -59,11 +60,33 @@ const RING_SLOTS_DEG: readonly (readonly number[])[] = [
   [124, -34, 58],
 ]
 
-/** Planet diameter range in px (phone, desk). The notch leaves room for the largest. */
+/**
+ * Planet diameter range in px (phone, desk). The owner, 2026-12-09: "the
+ * largest size differences between them; larger ones are more interesting".
+ * The largest planet is several times the smallest, and sizes follow
+ * profilePlanetSize (steeper than the square root the Library uses).
+ */
 export const PLANET_PX = {
-  phone: { min: 20, max: 30 },
-  desk: { min: 24, max: 40 },
+  phone: { min: 16, max: 52 },
+  desk: { min: 16, max: 72 },
 } as const
+
+/** Planets at least this share of the largest one also wear a ring. */
+export const PLANET_RING_SHARE = 0.7
+
+/**
+ * Diameter for a planet with `lessons` when the most studied category has
+ * `maxLessons`. The share is raised to the power 1.6, so a category with half
+ * the lessons is about a third of the way up the range: big differences in
+ * study read as big differences in size.
+ */
+export function profilePlanetSize(lessons: number, maxLessons: number, minPx: number, maxPx: number): number {
+  if (!Number.isFinite(lessons) || !Number.isFinite(maxLessons) || lessons <= 0 || maxLessons <= 0) {
+    return minPx
+  }
+  const share = Math.min(1, lessons / maxLessons)
+  return Math.round(minPx + (maxPx - minPx) * Math.pow(share, 1.6))
+}
 
 function placePlanets(
   categories: readonly StudiedCategoryPlanet[],
@@ -83,13 +106,14 @@ function placePlanets(
       sorted.length <= 9
         ? slots[slotIndex]!
         : (slotIndex / Math.max(1, ringCount)) * 360 + ringIndex * 38
-    const size = planetSizeFor(cat.lessons, maxLessons, minPx, maxPx)
+    const size = profilePlanetSize(cat.lessons, maxLessons, minPx, maxPx)
     return {
       ...cat,
       ringIndex,
       angleRad: (angleDeg * Math.PI) / 180,
       size,
       isLargest: idx === 0 && sorted.length > 1,
+      ringed: sorted.length > 1 && (idx === 0 || size >= minPx + (maxPx - minPx) * PLANET_RING_SHARE),
       staggerIndex: idx,
     }
   })
@@ -592,7 +616,7 @@ export function ProfileOrbitStage({
                     size={planet.size}
                     lessons={planet.lessons}
                     highlighted={isHighlighted}
-                    ring={planet.isLargest}
+                    ring={planet.ringed}
                     paused={paused}
                     initials="highlight"
                   />
