@@ -394,7 +394,7 @@ export class LitRenderer {
       key: '', stateId: r.f.pose3d.stateId, morph: src.morph, gaze: src.gaze, lid: src.lid,
       eyes: (gaze, lid) => {
         this.faceEyes = src.eyesAt(gaze, lid)
-        return this.faceEyes.map(eye => ({ ...eyeSizeOf(eye.d), shown: eye.alpha >= .4 }))
+        return this.faceEyes.map(eye => ({ ...eyeSizeOf(eye.d), shown: eye.alpha >= .4, shape: eye.d }))
       },
       pokeY: r.pokeY, stretch: r.stretch, angle: r.angle, dragging: r.dragging,
     }, r.clock)

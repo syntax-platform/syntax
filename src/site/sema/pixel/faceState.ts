@@ -92,9 +92,9 @@ export interface FaceInputs {
   lid: number
   /**
    * The eyes for a gaze cell and blink phase: capsule half sizes in bloub units (they change only while an expression
-   * morphs) and whether each eye is shown.
+   * morphs), whether each eye is shown, and the capsule's outline (a settled expression always draws the same one).
    */
-  eyes: (gaze: HeadGaze, lid: number) => { hw: number; hh: number; shown: boolean }[]
+  eyes: (gaze: HeadGaze, lid: number) => { hw: number; hh: number; shown: boolean; shape: string }[]
   pokeY: number
   stretch: number
   angle: number
@@ -135,6 +135,7 @@ export class FaceQuantizer {
   private talkCell = new GridCell(0.05)
   private morph = 0
   private eyeCells = [0, 1].map(() => ({ hw: new GridCell(1), hh: new GridCell(1) }))
+  private eyeShapes: string[] = []
   private meanCell = new GridCell(4)
   private leastCell = new GridCell(4)
   private centreX = new GridCell(0.25)
@@ -167,11 +168,14 @@ export class FaceQuantizer {
       gaze,
       blink,
       lid: BLINK_LIDS[blink],
-      eyes: inp.eyes(gaze, BLINK_LIDS[blink]).map((e, i) => ({
-        hw: this.eyeCells[i]!.hw.next(e.hw),
-        hh: this.eyeCells[i]!.hh.next(e.hh),
-        shown: e.shown,
-      })),
+      // A settled expression draws one fixed capsule, so its exact size is already discrete; only while the expression
+      // morphs (the capsule changes frame to frame) does the size go through cells.
+      eyes: inp.eyes(gaze, BLINK_LIDS[blink]).map((e, i) => {
+        const cells = this.eyeCells[i]!, settled = this.eyeShapes[i] === e.shape
+        this.eyeShapes[i] = e.shape
+        if (settled) { cells.hw.reset(); cells.hh.reset() }
+        return { hw: settled ? e.hw : cells.hw.next(e.hw), hh: settled ? e.hh : cells.hh.next(e.hh), shown: e.shown }
+      }),
       pokeX: 1 / Math.sqrt(pokeY),
       pokeY,
       stretch,

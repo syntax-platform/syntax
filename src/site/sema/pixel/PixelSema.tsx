@@ -360,11 +360,13 @@ export function PixelSema({
     }
   }, [])
 
-  // Pointer input reaches the eyes only while Sema is following: following the cursor is on and nothing else
-  // (a look target, a drag) is steering the look. Off, the listener is gone, so moving the pointer cannot reach the face.
+  // Pointer input reaches the eyes only while Sema is following: following the cursor is on and nothing else (a look
+  // target, a drag) is steering the look. The listener below only records where the pointer is, so Sema knows it the
+  // moment following starts; the one place that reads it is the follow branch of the look, which runs only when
+  // `following` holds (faceState.ts).
   const following = followCursor && lookAt == null
   useEffect(() => {
-    if (!following) {
+    if (!followCursor) {
       physRef.current.hasCursor = false
       return
     }
@@ -399,7 +401,7 @@ export function PixelSema({
       document.removeEventListener('pointerleave', onLeave)
       physRef.current.hasCursor = false
     }
-  }, [following])
+  }, [followCursor])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
