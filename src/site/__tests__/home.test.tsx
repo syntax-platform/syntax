@@ -367,7 +367,7 @@ describe('Home Section 7 states render exact required words', () => {
       vi.advanceTimersByTime(8050)
     })
 
-    expect(screen.getByText("Your courses didn't load")).toBeTruthy()
+    expect(screen.getByText("Your Courses didn't load")).toBeTruthy()
     expect(
       screen.getByText('Nothing is lost. They are still saved on this device.'),
     ).toBeTruthy()

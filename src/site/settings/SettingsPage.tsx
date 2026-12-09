@@ -518,7 +518,7 @@ export function SettingsPage({
       <ConfirmDialog
         open={confirmResetOpen}
         title="Reset all settings?"
-        body="This returns color mode, sounds, Sema, and what the mark opens to how Syntax came. Your courses and progress are kept."
+        body="This returns color mode, sounds, Sema, and what the mark opens to how Syntax came. Your Courses and progress are kept."
         confirmLabel="Reset All Settings"
         onConfirm={handleConfirmResetAll}
         onCancel={() => setConfirmResetOpen(false)}

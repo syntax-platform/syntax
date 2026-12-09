@@ -639,7 +639,7 @@ function SiteAppInner({
 
   // Signing in while this device had progress of its own: say where it went.
   useEffect(() => {
-    const onJoined = () => pushNotice('Your progress on this device is now in your account.')
+    const onJoined = () => notify('Your progress on this device is now in your account.', { tone: 'success' })
     window.addEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
     return () => window.removeEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
   }, [pushNotice])
@@ -713,7 +713,7 @@ function SiteAppInner({
       }
       if (action === 'download-backup') {
         if (downloadSyntaxBackup()) {
-          pushNotice('Backup downloaded')
+          notify('Backup downloaded', { tone: 'success' })
         }
       }
     },

@@ -134,9 +134,9 @@ export interface SettingsEntriesInput {
 export const GROUP_ROW_LIMIT = 4
 
 export const GROUP_LABELS: Record<SearchGroupId, string> = {
-  'your-courses': 'Your courses',
+  'your-courses': 'Your Courses',
   lessons: 'Lessons',
-  'more-to-add': 'More to add',
+  'more-to-add': 'More to Add',
   settings: 'Settings',
 }
 
@@ -177,7 +177,7 @@ export function buildSettingsEntries({
   const entries: SearchSettingItem[] = [
     {
       id: 'setting-sound',
-      label: soundOn ? 'Turn sounds off' : 'Turn sounds on',
+      label: soundOn ? 'Turn Sounds Off' : 'Turn Sounds On',
       keywords: 'sound sounds audio mute quiet volume effects',
       icon: 'sound',
       action: 'toggle-sound',
@@ -187,7 +187,7 @@ export function buildSettingsEntries({
   if (resolvedTheme !== 'dark') {
     entries.push({
       id: 'setting-dark',
-      label: 'Use dark mode',
+      label: 'Use Dark Mode',
       keywords: 'dark mode night color colour appearance theme',
       icon: 'theme',
       action: 'set-dark',
@@ -197,7 +197,7 @@ export function buildSettingsEntries({
   if (resolvedTheme !== 'light') {
     entries.push({
       id: 'setting-light',
-      label: 'Use light mode',
+      label: 'Use Light Mode',
       keywords: 'light mode day bright color colour appearance theme',
       icon: 'theme',
       action: 'set-light',
@@ -207,7 +207,7 @@ export function buildSettingsEntries({
   if (colorMode !== 'system') {
     entries.push({
       id: 'setting-system-theme',
-      label: "Match the device's color mode",
+      label: "Match the Device's Color Mode",
       keywords: 'match device system auto color colour mode appearance dark light',
       icon: 'theme',
       action: 'set-system',
@@ -253,7 +253,7 @@ export function buildSettingsEntries({
         },
     {
       id: 'setting-backup',
-      label: 'Download a backup',
+      label: 'Download a Backup',
       keywords: 'backup download save data progress file export',
       icon: 'backup',
       action: 'download-backup',
@@ -275,7 +275,7 @@ export function buildSearchGroups(input: SearchQueryInput): {
   const groups: SearchResultGroup[] = []
   let totalMatches = 0
 
-  // 1. Your courses
+  // 1. Your Courses
   const installedMatches: SearchResultRow[] = input.installedCourses
     .filter(
       course =>
@@ -361,7 +361,7 @@ export function buildSearchGroups(input: SearchQueryInput): {
     })
   }
 
-  // 3. More to add (omitted when offline or failed; skeleton rows while loading)
+  // 3. More to Add (omitted when offline or failed; skeleton rows while loading)
   if (!input.isOffline) {
     if (input.catalogStatus === 'loading') {
       groups.push({

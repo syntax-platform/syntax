@@ -363,7 +363,7 @@ export function AddPage({
         <SettingsStateBlock
           art="failed"
           title="Can't reach the list right now"
-          subtitle="Your courses and tools still work. You can still add one from a file."
+          subtitle="Your Courses and tools still work. You can still add one from a file."
           primaryLabel="Try Again"
           onPrimary={onRetryCatalog}
           secondaryLabel="From a File"

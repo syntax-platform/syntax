@@ -441,7 +441,7 @@ export function LibraryPage({
 
   const lastKnownCount = useMemo(() => readLastKnownCourseCount(), [])
 
-  const gridAriaLabel = `Your courses, ${filteredCourses.length} ${
+  const gridAriaLabel = `Your Courses, ${filteredCourses.length} ${
     filteredCourses.length === 1 ? 'item' : 'items'
   }`
 

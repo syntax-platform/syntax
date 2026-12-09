@@ -43,7 +43,7 @@ export interface SearchPanelProps {
   courseLessons?: readonly SearchLessonItem[]
   courseLessonsLabel?: string
   recent: readonly SearchRecentEntry[]
-  /** Heading over the rows shown before typing: "Recent", or "Your courses" for a first search. */
+  /** Heading over the rows shown before typing: "Recent", or "Your Courses" for a first search. */
   recentLabel?: string
   groups: readonly SearchResultGroup[]
   totalMatches: number
@@ -408,7 +408,7 @@ export function SearchPanel({
           {announcement}
         </div>
 
-        {/* Before typing: current course lessons (when inside a course), then Recent / Your courses */}
+        {/* Before typing: current course lessons (when inside a course), then Recent / Your Courses */}
         {!trimmed && (
           courseLessons.length > 0 || recent.length > 0 ? (
             <div className="sx-search-groups">

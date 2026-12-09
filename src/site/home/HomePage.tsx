@@ -163,7 +163,7 @@ export function HomePage({
     }
   }, [])
 
-  // 8-second loading timeout -> "Your courses didn't load" (home.md section 7.4)
+  // 8-second loading timeout -> "Your Courses didn't load" (home.md section 7.4)
   const isFixtureLoading = Boolean(fixture?.loading) && !loadingTimedOut
   useEffect(() => {
     if (!fixture?.loading) {
@@ -322,6 +322,7 @@ export function HomePage({
             id: LESSON_FAILED_NOTICE_ID,
             source: 'home-lead',
             testId: 'home-lesson-notice',
+            tone: 'error',
             action: {
               label: 'Try Again',
               onPress: () => void openLessonRef.current?.(course),
@@ -923,7 +924,7 @@ export function HomePage({
                 role="alert"
                 data-testid="home-state-load-error"
               >
-                <p className="sx-home-state-heading">Your courses didn&apos;t load</p>
+                <p className="sx-home-state-heading">Your Courses didn&apos;t load</p>
                 <p className="sx-home-state-copy">
                   Nothing is lost. They are still saved on this device.
                 </p>

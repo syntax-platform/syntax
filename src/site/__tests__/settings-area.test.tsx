@@ -361,7 +361,7 @@ describe('Add screen (/add)', () => {
     expect(within(failedState).getByText("Can't reach the list right now")).toBeTruthy()
     expect(
       within(failedState).getByText(
-        'Your courses and tools still work. You can still add one from a file.',
+        'Your Courses and tools still work. You can still add one from a file.',
       ),
     ).toBeTruthy()
     expect(within(failedState).getByText('Try Again')).toBeTruthy()
