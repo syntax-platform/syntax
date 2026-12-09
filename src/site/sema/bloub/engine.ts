@@ -78,6 +78,11 @@ export interface BotFaceSource {
   rest: { x: number; y: number }
   /** The eyes for this gaze and lid, at this frame's pose, without the idle drift. */
   eyesAt: (gaze: HeadGaze, lid: number) => RenderedEye[]
+  /**
+   * The head's outline at rest, in ball radii: this frame's silhouette without breathing and without the idle drift. The
+   * face is fitted inside it, so where the face sits never depends on a breath.
+   */
+  sil: Silhouette
 }
 
 /**
@@ -631,7 +636,8 @@ export class BotEngine {
       lid,
       morph: clamp(since / (def.morph || 1)),
       rest: { x: restX, y: restY },
-      eyesAt: (g, l) => buildEyes(g, l, restX, restY)
+      eyesAt: (g, l) => buildEyes(g, l, restX, restY),
+      sil: { ...pose.sil, cx: pose.sil.cx + restX, cy: pose.sil.cy + restY }
     }
 
     // --- decor ------------------------------------------------------------

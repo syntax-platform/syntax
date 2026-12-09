@@ -34,6 +34,14 @@ export class FaceRig {
   dragX = new Spring(0, 150, 12)
   dragY = new Spring(0, 150, 12)
 
+  /** Puts every spring on its target at once: a paused Sema shows its expression as it settles, not on its way there. */
+  settle() {
+    for (const s of [this.width, this.curve, this.open, this.skew, this.blush, this.arch, this.lids, this.drop, this.dragX, this.dragY]) {
+      s.x = s.goal
+      s.v = 0
+    }
+  }
+
   step(key: string, dt: number, pull: { x: number; y: number; amount: number }, squash: number, talk: number, eyeHeight: number) {
     const t = MOUTHS[key] ?? MOUTHS.neutral!
     const p = pull.amount, across = Math.abs(pull.x)
