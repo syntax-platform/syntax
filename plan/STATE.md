@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-08, late night. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-09, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -12,7 +12,7 @@ Last updated 2026-12-08, late night. This file says where things stand now. The 
 | 3. Every main screen | In progress. Home, Library and Profile are built on `next`. |
 | 4. The website, in code we keep | Built on `next`. Waits only on the owner's walk of `web-next`. |
 | 5. Every kind of component, counted | Done 2026-12-07 (PR #98) |
-| 6. The lesson player and the first three components | In progress in the product study. No origin check yet. |
+| 6. The lesson player and the first three components | In progress in the product study. All three kinds are built (choose one, build from tiles, a keypad), and a second agent has run the origin check and the side by side. Owed: the five seats, the council on the shared shape, the owner's look at the workbench. |
 | 7, 8. One real lesson; every kind of component rebuilt | Not started |
 | 9. Sema | In progress. Back to the PR #103 version the owner liked (PR #174); fixes go in small steps from there. |
 | 10 to 14. Extensions, author's kit, skills, MCP | Wait (N36). The MCP waits until the owner says the website is right. |
@@ -20,7 +20,7 @@ Last updated 2026-12-08, late night. This file says where things stand now. The 
 
 ## The website on `next`
 
-Preview: http://100.94.229.17:5312/web-next/?homePreview=forty-samples (rebuilt after #190; the Dev mark's tooltip and `<meta name="syntax-build">` now name the commit).
+Preview: `web-next` on the private preview server, with `?homePreview=forty-samples` (the address is in `LINKS.md` in the planning folder; rebuilt after #190; the Dev mark's tooltip and `<meta name="syntax-build">` now name the commit).
 
 What landed, in short:
 - Frame, Library, Home, Search, Welcome, Settings (#84 to #93); old app removed (#95); old-site look restored (#99); Home dashboard (#101).
@@ -34,19 +34,19 @@ What landed, in short:
 
 ## Running now
 
-- P3: Profile with the data in a right-hand column on large screens, a large ring and planet hero that shrinks on scroll, planets of clearly different sizes, a learning activity grid like GitHub's, signed-out Profile.
-- L1: Library arrows in acrylic glass covering their side, the subject strip inside the filter button, notifications on Sonner.
-- D1: the profile button opens an animated dropdown; a profile Sema engine makes Sema react and wear the head and tail chosen in Settings.
+- S11: Sema follows the machine's frame rate again, no mouth or cheek flicker on hover, no mouth cut off on any head or size, and Sema as a proper library with its gallery at `#/dev/sema`.
+- C1: the sign-in window reworked: clearer choices, Clerk styled much further, the live Sema instead of an old picture, and an old-screen entrance that flashes in and spreads open.
+- B1: the top bar: the "Syntax Dev" mark moves as one, tab switching bugs, an acrylic bar with a glassy rim, clean scrolling under it, the profile button highlighted only while its menu is open. The top bar Sema's finer ball waits for S11.
 
-Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak off Home, bigger Welcome, Title Case, flat back arrow, signed-out profile icon), #203 (tests 5.4 times faster), #204 (tabs keep their width, Dev opens in the demo), #205 (E1: the eye glitch class ended; drawing 1.6 to 2.2 times faster).
+Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak off Home, bigger Welcome, Title Case, flat back arrow, signed-out profile icon), #203 (tests 5.4 times faster), #204 (tabs keep their width, Dev opens in the demo), #205 (E1: the eye glitch class ended; drawing 1.6 to 2.2 times faster), #207 (D1: the profile button opens a designed dropdown; the account rows left the Menu), #208 (P3: Profile with a right-hand column, a centred orbit with real depth that shrinks on scroll, planets you can drag and rings you can spin), #209 (L1: round glass arrows on the Library strip), #210 (notices on Sonner, top right, swipe to dismiss).
 
 ## Next
 
-1. Merge P3, L1 and D1 when they report, checking real screenshots; rebuild the snapshot preview.
-2. Leftovers of the top bar: the "Syntax Dev" mark animating its two words separately on click, an acrylic rim, scrolling under the bar.
-3. Course then Home navigation: not reproduced on desk or phone; watch for it in every walk.
-4. A remade streak tile, if the owner wants one back.
-5. Milestone 6 in the product study; then 7 and 8.
+1. Merge S11, C1 and B1 when they report, checking real screenshots; rebuild the snapshot preview.
+2. The top bar Sema: a finer ball with the face unchanged, once S11 is merged.
+3. Milestone 6: the five seats and the council on the shared shape, then the owner's look at the workbench; then 7 and 8.
+4. Course then Home navigation: not reproduced on desk or phone; watch for it in every walk.
+5. A remade streak tile, if the owner wants one back.
 
 ## Waiting on the owner
 
@@ -65,5 +65,5 @@ Nothing blocks work.
 ## Where things live
 
 - Planning folder beside the repository: `../syntax-next-planning/` (briefs in `scratch/orchestrator/briefs-1208/`, research in `research/`, private material in `private/`).
-- Previews: `http://100.94.229.17:5312/<name>/`, milestone previews `ms1` to `ms6`.
+- Previews: one folder per name on the private preview server (address in `LINKS.md` in the planning folder), milestone previews `ms1` to `ms6`.
 - The product study is private and stays out of this repository (N11, N32).
