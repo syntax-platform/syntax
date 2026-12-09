@@ -115,3 +115,16 @@ describe('Show Sema setting', () => {
     expect(document.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
   })
 })
+
+describe('Sema head choices', () => {
+  it('offers all ten heads, Circle included, and saves Circle when chosen', () => {
+    const loc = memoryLocation({ path: '/settings' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
+    const row = screen.getByTestId('settings-sema-shape-overflow')
+    const labels = within(row).getAllByRole('button').map(b => b.textContent?.trim()).filter(t => t && t.length > 1)
+    expect(labels).toEqual(['Classic', 'Circle', 'Jenson Star', 'Squircle', 'Pebble', 'Capsule', 'Triangle', 'Hexagon', 'Cloud', 'Droplet'])
+    fireEvent.click(within(row).getByText('Circle'))
+    expect(loadSitePrefs().semaShape).toBe('circle')
+    expect(within(row).getByText('Circle').getAttribute('aria-pressed')).toBe('true')
+  })
+})

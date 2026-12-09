@@ -28,7 +28,7 @@ const VIEW_CHOICES: readonly CapsuleChoice<BenchView>[] = [
   { value: 'heads', label: 'Heads and tails' },
 ]
 
-/** All ten head shapes, as the renderer knows them (Circle draws like Classic and is not offered in Settings). */
+/** All ten head shapes, as the renderer knows them (the same ten Settings offers). */
 const ALL_HEAD_SHAPES: readonly { id: SemaShapeName; label: string }[] = [
   { id: 'classic', label: 'Classic' },
   { id: 'circle', label: 'Circle' },
