@@ -13,12 +13,16 @@
   min-height: 100dvh;
 }
 
+.sx-error-actions {
+  justify-content: center;
+}
+
 .sx-error-trace-wrap {
   width: 100%;
   max-width: 720px;
-  margin-top: var(--sx-space-3);
+  margin-top: var(--sx-space-6);
   text-align: left;
-  border-radius: var(--sx-radius-md);
+  border-radius: var(--sx-radius-lg);
   border: 1px solid var(--sx-border);
   background-color: var(--sx-tint-1);
   overflow: hidden;
@@ -28,22 +32,76 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sx-space-2);
-  padding: var(--sx-space-2) var(--sx-space-3);
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-2) var(--sx-space-2) var(--sx-space-2) var(--sx-space-4);
   border-bottom: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+}
+
+.sx-error-trace-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-error-trace-name {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-error-trace-meta {
+  font-family: var(--sx-font-mono);
   font-size: var(--sx-text-meta);
   color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-error-copy {
+  flex: none;
+  min-width: 136px;
+  background-color: var(--sx-bg);
+}
+
+.sx-error-copy[data-state='copied'] {
+  color: var(--sx-accent);
+  border-color: var(--sx-accent);
+}
+
+.sx-error-copy[data-state='failed'] {
+  border-color: var(--sx-control-border-hover);
 }
 
 .sx-error-trace-pre {
   margin: 0;
   padding: var(--sx-space-3) var(--sx-space-4);
-  max-height: 240px;
+  max-height: 280px;
   overflow: auto;
   font-family: var(--sx-font-mono);
   font-size: 12.5px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--sx-ink);
   white-space: pre;
   tab-size: 2;
+  user-select: text;
+}
+
+.sx-error-trace-pre:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -2px;
+}
+
+.sx-error-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

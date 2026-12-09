@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { getChannel, type SyntaxChannel } from '../channel'
+import { copyText } from '../copyText'
+import { Button } from '../ui/action'
 import {
   formatLogEntriesForReport,
   getLogSessionId,
@@ -79,9 +81,18 @@ export function ErrorScreen({
   testId = 'page-error-state',
   fullPage = false,
 }: ErrorScreenProps) {
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<CopyState>('idle')
+  const resetTimer = useRef<number | null>(null)
+  const traceRef = useRef<HTMLPreElement | null>(null)
   const resolvedChannel = channel ?? getChannel()
   const showTrace = shouldShowErrorDiagnostics(resolvedChannel)
+
+  useEffect(
+    () => () => {
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current)
+    },
+    [],
+  )
 
   const route =
     typeof window !== 'undefined'
@@ -103,16 +114,24 @@ export function ErrorScreen({
       channel: resolvedChannel,
       build,
     })
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(report)
-      }
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      // Clipboard may be unavailable in restricted contexts.
-    }
+    const result = await copyText(report, 'error-screen')
+    if (result === 'failed') selectTrace(traceRef.current)
+    setCopyState(result)
+    if (resetTimer.current !== null) window.clearTimeout(resetTimer.current)
+    resetTimer.current = window.setTimeout(
+      () => setCopyState('idle'),
+      result === 'copied' ? 1800 : 6000,
+    )
   }
+
+  const copyLabel =
+    copyState === 'copied' ? 'Copied' : copyState === 'failed' ? `Press ${copyShortcut()}` : 'Copy Error'
+  const copyAnnouncement =
+    copyState === 'copied'
+      ? 'The error details are on your clipboard.'
+      : copyState === 'failed'
+        ? `Copying was blocked, so the details are selected. Press ${copyShortcut()} to copy them.`
+        : ''
 
   return (
     <section
@@ -124,49 +143,68 @@ export function ErrorScreen({
       <h1 className="sx-state-heading">{heading}</h1>
       {copy && <p className="sx-state-copy">{copy}</p>}
 
-      <div className="sx-state-actions">
-        <button
-          type="button"
-          className="sx-site-btn-primary sx-pressable"
-          onClick={onPrimary}
-        >
+      <div className="sx-state-actions sx-error-actions">
+        <Button variant="primary" onClick={onPrimary}>
           {primaryLabel}
-        </button>
-
+        </Button>
         {secondaryLabel && onSecondary && (
-          <button
-            type="button"
-            className="sx-btn-quiet sx-pressable"
-            onClick={onSecondary}
-          >
+          <Button variant="outline" onClick={onSecondary}>
             {secondaryLabel}
-          </button>
-        )}
-
-        {showTrace && (
-          <button
-            type="button"
-            className="sx-btn-outline sx-pressable"
-            data-testid="copy-error-button"
-            onClick={() => void handleCopyError()}
-          >
-            {copied ? <Check size={15} strokeWidth={2.2} aria-hidden="true" /> : <Copy size={15} strokeWidth={2} aria-hidden="true" />}
-            <span style={{ marginLeft: 6 }}>{copied ? 'Copied' : 'Copy Error'}</span>
-          </button>
+          </Button>
         )}
       </div>
 
       {showTrace && (
         <div className="sx-error-trace-wrap" data-testid="error-stack-trace">
           <div className="sx-error-trace-head">
-            <span>Stack trace</span>
-            <span>
-              {resolvedChannel} · {route} · {build}
-            </span>
+            <div className="sx-error-trace-title">
+              <span className="sx-error-trace-name">Error Details</span>
+              <span className="sx-error-trace-meta">
+                {resolvedChannel} · {route} · {build}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="compact"
+              className="sx-error-copy"
+              data-testid="copy-error-button"
+              data-state={copyState}
+              onClick={() => void handleCopyError()}
+            >
+              {copyState === 'copied' ? (
+                <Check size={16} strokeWidth={2.4} aria-hidden="true" />
+              ) : (
+                <Copy size={16} strokeWidth={2} aria-hidden="true" />
+              )}
+              <span>{copyLabel}</span>
+            </Button>
           </div>
-          <pre className="sx-error-trace-pre">{traceText}</pre>
+          <pre className="sx-error-trace-pre" ref={traceRef} tabIndex={0} aria-label="Error details">
+            {traceText}
+          </pre>
+          <span className="sx-error-live" aria-live="polite">
+            {copyAnnouncement}
+          </span>
         </div>
       )}
     </section>
   )
+}
+
+type CopyState = 'idle' | 'copied' | 'failed'
+
+function copyShortcut(): string {
+  return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘C' : 'Ctrl+C'
+}
+
+/** When copying is blocked, select the details so the person can copy them by hand. */
+function selectTrace(node: HTMLPreElement | null): void {
+  if (!node) return
+  const selection = window.getSelection()
+  if (!selection) return
+  const range = document.createRange()
+  range.selectNodeContents(node)
+  selection.removeAllRanges()
+  selection.addRange(range)
+  node.focus({ preventScroll: false })
 }
