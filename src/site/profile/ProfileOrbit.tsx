@@ -334,6 +334,7 @@ export function rasterRings(
   spins: readonly [number, number, number] | null = null,
   occluders: readonly RingOccluder[] = [],
   gridHeight: number = gridSize,
+  centerRow: number = gridHeight / 2,
 ): void {
   const { alpha, front, touched, z: cellZ, ring: cellRing } = cells
   for (let i = 0; i < cells.count; i += 1) {
@@ -345,7 +346,7 @@ export function rasterRings(
   }
   cells.count = 0
   const cx = gridSize / 2
-  const cy = gridHeight / 2
+  const cy = centerRow
   const cam = CAMERA_DISTANCE * outerArt
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
@@ -441,7 +442,7 @@ export const RING_ART_PX = 2
 function drawPixelRings(
   backCanvas: HTMLCanvasElement | null,
   frontCanvas: HTMLCanvasElement | null,
-  grid: { w: number; h: number },
+  grid: { w: number; h: number; cy: number },
   ringsSize: number,
   bases: readonly RingBasis[],
   ink: RingInk,
@@ -470,6 +471,7 @@ function drawPixelRings(
     spins,
     occluders,
     grid.h,
+    grid.cy,
   )
   const [r, g, b] = ink.rgb
   const [ar, ag, ab] = ink.accent
@@ -488,12 +490,17 @@ function drawPixelRings(
   frontCtx.putImageData(front.image, 0, 0)
 }
 
-/** The rings' canvas in art pixels: the furthest the rings reach, plus room for the thick near line. */
-function ringGrid(ringsSize: number, ringRatio: readonly [number, number, number]): { w: number; h: number } {
+/**
+ * The rings' canvas in art pixels: the furthest the rings reach, plus room
+ * for the thick near line. `cy` is the orbit centre's row (the near side
+ * reaches lower than the far side rises).
+ */
+function ringGrid(ringsSize: number, ringRatio: readonly [number, number, number]): { w: number; h: number; cy: number } {
   const reach = sceneReach(ringsSize / 2, 0, ringRatio)
   const w = Math.ceil((reach.ringX * 2 + 16) / RING_ART_PX / 2) * 2
-  const h = Math.ceil((reach.ringY * 2 + 16) / RING_ART_PX / 2) * 2
-  return { w, h }
+  const up = Math.ceil((reach.ringUp + 8) / RING_ART_PX)
+  const down = Math.ceil((reach.ringDown + 8) / RING_ART_PX)
+  return { w, h: up + down, cy: up }
 }
 
 export interface ProfileOrbitStageProps {
@@ -502,6 +509,8 @@ export interface ProfileOrbitStageProps {
   /** Stage box (rings plus planets riding them), from orbitLayout. */
   stageW: number
   stageH: number
+  /** Distance from the stage's top to the orbit centre. */
+  centerY: number
   avatarSize: number
   /** Ring radii as fractions of the outer ring (ringRatioForAvatar). */
   ringRatio?: readonly [number, number, number]
@@ -602,6 +611,7 @@ export function ProfileOrbitStage({
   ringsSize,
   stageW,
   stageH,
+  centerY,
   avatarSize,
   ringRatio = RING_RATIO,
   avatar,
@@ -724,7 +734,7 @@ export function ProfileOrbitStage({
     const occluders: RingOccluder[] = []
     const order: { id: string; z: number; highlighted: boolean; behind: boolean }[] = []
     const gridCx = grid.w / 2
-    const gridCy = grid.h / 2
+    const gridCy = grid.cy
     for (let i = 0; i < placed.length; i += 1) {
       const planet = placed[i]!
       const theta = planet.angleRad + spins[planet.ringIndex]!
@@ -864,7 +874,7 @@ export function ProfileOrbitStage({
     const scale = rect.width / stageW
     return {
       x: (event.clientX - rect.left) / scale - stageW / 2,
-      y: (event.clientY - rect.top) / scale - stageH / 2,
+      y: (event.clientY - rect.top) / scale - centerY,
     }
   }
 
@@ -949,7 +959,7 @@ export function ProfileOrbitStage({
       data-slowed={slowed ? 'true' : undefined}
       data-ring-hover={hoverRing >= 0 ? 'true' : undefined}
       data-ring-drag={activeRing >= 0 ? 'true' : undefined}
-      style={{ width: stageW, height: stageH }}
+      style={{ width: stageW, height: stageH, '--orbit-cy': `${centerY}px` } as CSSProperties}
       onPointerDown={event => {
         const target = event.target as Element | null
         if (target?.closest('.sx-profile-avatar-slot, .sx-orbit-planet-btn')) return
@@ -1001,12 +1011,12 @@ export function ProfileOrbitStage({
         <canvas
           ref={backCanvasRef}
           className="sx-orbit-rings-canvas is-back"
-          style={{ width: grid.w * RING_ART_PX, height: grid.h * RING_ART_PX }}
+          style={{ width: grid.w * RING_ART_PX, height: grid.h * RING_ART_PX, marginTop: -grid.cy * RING_ART_PX }}
         />
         <canvas
           ref={frontCanvasRef}
           className="sx-orbit-rings-canvas is-front"
-          style={{ width: grid.w * RING_ART_PX, height: grid.h * RING_ART_PX }}
+          style={{ width: grid.w * RING_ART_PX, height: grid.h * RING_ART_PX, marginTop: -grid.cy * RING_ART_PX }}
         />
       </div>
 

@@ -148,6 +148,7 @@ export function ProfileHero({
             ringsSize={ringsSize}
             stageW={orbit.stageW}
             stageH={orbit.stageH}
+            centerY={orbit.centerY}
             grey={grey}
             avatarSize={avatarSize}
             ringRatio={ringRatio}

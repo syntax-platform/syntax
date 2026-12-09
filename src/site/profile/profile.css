@@ -262,9 +262,9 @@
 
 .sx-orbit-rings-canvas {
   position: absolute;
-  top: 50%;
+  top: var(--orbit-cy, 50%);
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   pointer-events: none;
@@ -286,7 +286,7 @@
    the stage's centre in whole pixels, so the drawing stays crisp. */
 .sx-orbit-planet-anchor {
   position: absolute;
-  top: 50%;
+  top: var(--orbit-cy, 50%);
   left: 50%;
   z-index: 50;
   pointer-events: none;
@@ -375,7 +375,10 @@
    Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
    -------------------------------------------------------------------------- */
 .sx-profile-avatar-slot {
-  position: relative;
+  position: absolute;
+  top: var(--orbit-cy, 50%);
+  left: 50%;
+  transform: translate(-50%, -50%);
   z-index: 40;
   flex: none;
   pointer-events: auto;

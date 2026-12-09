@@ -75,9 +75,9 @@ export const CAMERA_DISTANCE = 3
  * tipped and leans a little left and right, each ring at its own pace.
  */
 const RING_PLANES: readonly [RingPlane, RingPlane, RingPlane] = [
-  { tiltDeg: 26, coneDeg: 13, rollDeg: -15, precessSec: 23, phaseDeg: 0 },
-  { tiltDeg: 19, coneDeg: 11, rollDeg: 11, precessSec: -31, phaseDeg: 130 },
-  { tiltDeg: 21, coneDeg: 9, rollDeg: -5, precessSec: 43, phaseDeg: 250 },
+  { tiltDeg: 25, coneDeg: 10, rollDeg: -14, precessSec: 23, phaseDeg: 0 },
+  { tiltDeg: 19, coneDeg: 8, rollDeg: 10, precessSec: -31, phaseDeg: 130 },
+  { tiltDeg: 20, coneDeg: 7, rollDeg: -5, precessSec: 43, phaseDeg: 250 },
 ]
 
 const DEG = Math.PI / 180
@@ -197,35 +197,47 @@ export interface OrbitLayoutInput {
 export interface OrbitLayout {
   /** Stage width: every ring plus a planet riding it, at every moment, plus clearance. */
   stageW: number
-  /** Stage height, the same over the vertical. */
+  /** Stage height, from the highest point anything reaches to the lowest. */
   stageH: number
-  /** The larger of the two (the old square stage). */
+  /** Distance from the stage's top to the orbit's centre (the near side reaches lower than the far side rises). */
+  centerY: number
+  /** The larger of width and height. */
   stageSize: number
-  /** Furthest any ring point lands from the centre, horizontally and vertically (no planets). */
+  /** Furthest any ring point lands from the centre: sideways, upward and downward (no planets). */
   ringReachX: number
-  ringReachY: number
+  ringReachUp: number
+  ringReachDown: number
 }
 
-const reachCache = new Map<string, { x: number; y: number; ringX: number; ringY: number }>()
+export interface SceneReach {
+  /** With planets: sideways, upward, downward. */
+  x: number
+  up: number
+  down: number
+  /** Rings alone. */
+  ringX: number
+  ringUp: number
+  ringDown: number
+}
+
+const reachCache = new Map<string, SceneReach>()
 
 /**
  * Furthest the scene reaches on screen from the centre, over the whole
  * motion of every ring: rings alone, and with a planet of half-width
- * `planetHalf` riding each (scaled by perspective). Sampled, then rounded
- * up by a pixel. Pure; cached by its inputs.
+ * `planetHalf` riding each (scaled by perspective), separately upward and
+ * downward because the near side (below) is drawn larger than the far side
+ * (above). Sampled, then rounded up by a pixel. Pure; cached by its inputs.
  */
 export function sceneReach(
   outerRadius: number,
   planetHalf: number,
   ringRatio: readonly [number, number, number] = RING_RATIO,
-): { x: number; y: number; ringX: number; ringY: number } {
+): SceneReach {
   const key = `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}|${ringRatio.map(n => n.toFixed(4)).join(',')}`
   const hit = reachCache.get(key)
   if (hit) return hit
-  let x = 0
-  let y = 0
-  let ringX = 0
-  let ringY = 0
+  const out: SceneReach = { x: 0, up: 0, down: 0, ringX: 0, ringUp: 0, ringDown: 0 }
   for (const ring of [0, 1, 2] as const) {
     const r = outerRadius * ringRatio[ring]
     const period = ringPrecessSec(ring)
@@ -234,14 +246,16 @@ export function sceneReach(
       for (let i = 0; i < 96; i += 1) {
         const p = projectRingPoint(basis, r, (i / 96) * TAU, outerRadius)
         const half = planetHalf * p.depthScale
-        if (Math.abs(p.x) > ringX) ringX = Math.abs(p.x)
-        if (Math.abs(p.y) > ringY) ringY = Math.abs(p.y)
-        if (Math.abs(p.x) + half > x) x = Math.abs(p.x) + half
-        if (Math.abs(p.y) + half > y) y = Math.abs(p.y) + half
+        out.ringX = Math.max(out.ringX, Math.abs(p.x))
+        out.ringUp = Math.max(out.ringUp, -p.y)
+        out.ringDown = Math.max(out.ringDown, p.y)
+        out.x = Math.max(out.x, Math.abs(p.x) + half)
+        out.up = Math.max(out.up, -p.y + half)
+        out.down = Math.max(out.down, p.y + half)
       }
     }
   }
-  const out = { x: x + 1, y: y + 1, ringX: ringX + 1, ringY: ringY + 1 }
+  for (const k of Object.keys(out) as (keyof SceneReach)[]) out[k] += 1
   if (reachCache.size > 64) reachCache.clear()
   reachCache.set(key, out)
   return out
@@ -251,17 +265,21 @@ export function orbitLayout({ ringsSize, planetMax, clearance, ringRatio = RING_
   const reach = sceneReach(ringsSize / 2, planetMax / 2, ringRatio)
   // Even sizes, so the centre lands on a whole pixel and the art stays crisp.
   const stageW = 2 * Math.ceil(reach.x + clearance)
-  // Vertically the stage holds the rings and the middle of a planet riding
-  // their top or bottom edge; the rest of a planet there may pass over the
-  // space round the stage (it is drawn, never clipped). This keeps the hero
-  // tight: no empty band above the orbit or between it and the name.
-  const stageH = 2 * Math.ceil(Math.max(reach.ringY + planetMax * 0.3, reach.y - planetMax * 0.35) + clearance)
+  // Vertically the stage holds the rings and most of a planet riding their
+  // top or bottom edge; the rest of a planet there may pass over the space
+  // round the stage (it is drawn, never clipped). This keeps the hero tight:
+  // no empty band above the orbit or between it and the name.
+  const up = Math.ceil(Math.max(reach.ringUp + planetMax * 0.3, reach.up - planetMax * 0.35) + clearance)
+  const down = Math.ceil(Math.max(reach.ringDown + planetMax * 0.3, reach.down - planetMax * 0.35) + clearance)
+  const stageH = up + down
   return {
     stageW,
     stageH,
+    centerY: up,
     stageSize: Math.max(stageW, stageH),
     ringReachX: reach.ringX,
-    ringReachY: reach.ringY,
+    ringReachUp: reach.ringUp,
+    ringReachDown: reach.ringDown,
   }
 }
 
