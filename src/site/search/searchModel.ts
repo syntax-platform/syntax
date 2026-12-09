@@ -231,7 +231,7 @@ export function buildSettingsEntries({
     },
     {
       id: 'setting-add-course',
-      label: 'Add a course',
+      label: 'Add a Course',
       keywords: 'add course file link new install',
       icon: 'add',
       action: 'open-add',
@@ -239,14 +239,14 @@ export function buildSettingsEntries({
     isSignedIn
       ? {
           id: 'setting-sign-out',
-          label: 'Sign out',
+          label: 'Sign Out',
           keywords: 'sign out log out logout account profile',
           icon: 'account',
           action: 'sign-out',
         }
       : {
           id: 'setting-sign-in',
-          label: 'Sign in',
+          label: 'Sign In',
           keywords: 'sign in log in login account profile',
           icon: 'account',
           action: 'sign-in',

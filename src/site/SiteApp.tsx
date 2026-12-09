@@ -628,20 +628,6 @@ function SiteAppInner({
     pushNotice('Left the demo. Your own progress is back.')
   }, [pushNotice])
 
-  // The top bar's centre (owner, 2026-12-08 night). Sign in waits until the
-  // account has an answer, so it never flashes for a signed-in person.
-  const barSignIn = useMemo(
-    () => ({
-      mode: accountState.mode,
-      show:
-        accountState.settled &&
-        (accountState.signIn !== 'not-configured' || accountState.demoAvailable),
-      onOpen: handleOpenSignIn,
-      onLeaveDemo: handleLeaveDemo,
-    }),
-    [accountState, handleOpenSignIn, handleLeaveDemo],
-  )
-
   const handleSignOut = useCallback(() => {
     if (accountState.mode === 'demo') {
       handleLeaveDemo()
@@ -967,7 +953,6 @@ function SiteAppInner({
       searchContext={searchContext}
       notice={notice}
       menu={siteMenu}
-      signIn={barSignIn}
       onDismissNotice={handleDismissNotice}
       onRetryError={handleRetryError}
     >

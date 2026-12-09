@@ -455,7 +455,7 @@ export function OnboardingFlow({
     } else {
       items.push({
         id: 'add-courses',
-        title: 'Add a course',
+        title: 'Add a Course',
         detail: 'Install a course from a file or link to start learning.',
         badge: 'First step',
         highlighted: true,
@@ -895,7 +895,7 @@ export function OnboardingFlow({
               data-testid="welcome-signin-link"
               onClick={onOpenSignIn}
             >
-              Sign in
+              Sign In
             </button>
           </p>
         )}

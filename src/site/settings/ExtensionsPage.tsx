@@ -256,9 +256,9 @@ export function ExtensionsPage({
       {items.length === 0 ? (
         <SettingsStateBlock
           art="empty"
-          title="Nothing added yet"
+          title="Nothing Added Yet"
           subtitle="Courses and tools you add on this device show up here."
-          primaryLabel="Add a course"
+          primaryLabel="Add a Course"
           onPrimary={() => onNavigate('/add')}
           testId="extensions-state-empty"
         />

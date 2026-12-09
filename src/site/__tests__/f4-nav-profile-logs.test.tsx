@@ -153,7 +153,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
     const rhythm = screen.getByTestId('profile-hero-rhythm')
     expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(true)
-    expect(rhythm.textContent).toContain('Days active')
+    expect(rhythm.textContent).toContain('Days Active')
     expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
     const syncLine = screen.getByTestId('profile-sync-line')
     expect(syncLine.compareDocumentPosition(rhythm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

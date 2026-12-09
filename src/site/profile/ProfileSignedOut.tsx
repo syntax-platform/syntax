@@ -290,8 +290,8 @@ export function ProfileSignedOut({
           <StateBlock
             compact={true}
             art="empty"
-            title="No courses yet"
-            primaryAction={{ label: 'Find a course', variant: 'outline', onClick: () => onNavigate('/add') }}
+            title="No Courses Yet"
+            primaryAction={{ label: 'Find a Course', variant: 'outline', onClick: () => onNavigate('/add') }}
             testId="profile-device-empty"
           />
         )}
@@ -307,7 +307,7 @@ export function ProfileSignedOut({
               }}
             >
               <Download size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Download backup</span>
+              <span>Download Backup</span>
             </Button>
           )}
           <Button

@@ -44,9 +44,9 @@ export type LessonMarkState = 'finished' | 'in-progress' | 'next' | 'not-started
 
 const LESSON_MARK_SPOKEN: Record<LessonMarkState, string> = {
   finished: 'Finished',
-  'in-progress': 'In progress',
+  'in-progress': 'In Progress',
   next: 'Next',
-  'not-started': 'Not started',
+  'not-started': 'Not Started',
 }
 
 /**

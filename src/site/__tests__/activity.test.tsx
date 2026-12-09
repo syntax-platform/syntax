@@ -290,7 +290,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     // The course filter is the Library's filter menu (P2): one trigger, a list of courses.
     const courseTrigger = screen.getByTestId('activity-course-trigger')
-    expect(courseTrigger.textContent).toContain('All courses')
+    expect(courseTrigger.textContent).toContain('All Courses')
     fireEvent.click(courseTrigger)
     fireEvent.click(screen.getByTestId('activity-course-option-sample-curves-and-motion'))
     expect(screen.getByTestId('activity-course-trigger').textContent).toContain('Curves in Motion')

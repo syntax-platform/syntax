@@ -158,10 +158,10 @@ describe('Extensions screen (/settings/extensions)', () => {
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
 
     const emptyBlock = screen.getByTestId('extensions-state-empty')
-    expect(within(emptyBlock).getByText('Nothing added yet')).toBeTruthy()
+    expect(within(emptyBlock).getByText('Nothing Added Yet')).toBeTruthy()
     expect(screen.queryByTestId('extensions-count')).toBeNull()
 
-    fireEvent.click(within(emptyBlock).getByText('Add a course'))
+    fireEvent.click(within(emptyBlock).getByText('Add a Course'))
     expect(screen.getByTestId('page-add')).toBeTruthy()
   })
 
@@ -363,7 +363,7 @@ describe('Add screen (/add)', () => {
         'Your courses and tools still work. You can still add one from a file.',
       ),
     ).toBeTruthy()
-    expect(within(failedState).getByText('Try again')).toBeTruthy()
+    expect(within(failedState).getByText('Try Again')).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()
   })
 })

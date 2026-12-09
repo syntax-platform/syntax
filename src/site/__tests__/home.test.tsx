@@ -158,7 +158,7 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome back')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome Back')
     expect(screen.getByText('Your progress is saved on this device.')).toBeTruthy()
     expect(screen.getByTestId('home-lead-title').textContent).toBe('Distance over time')
     expect(screen.getByTestId('home-lead-meta').textContent).toBe(
@@ -211,7 +211,7 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome back, Ada')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome Back, Ada')
     expect(
       screen.getByText('Progress is kept on each device, so this one starts fresh.'),
     ).toBeTruthy()
@@ -290,7 +290,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByText("You've finished every course in your Library")).toBeTruthy()
     expect(screen.getByText('Pick another below, or add one.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Add a course' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Add a Course' })).toBeTruthy()
     expect(screen.getByTestId('home-try-next')).toBeTruthy()
   })
 
@@ -313,7 +313,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByText("You've finished every course in your Library")).toBeTruthy()
     expect(screen.getByText('Any of them can be done again from your Library.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open your Library' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open Your Library' })).toBeTruthy()
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
@@ -333,9 +333,9 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByText('No courses yet')).toBeTruthy()
+    expect(screen.getByText('No Courses Yet')).toBeTruthy()
     expect(screen.getByText('Add one to start. It is kept in your Library.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Add a course' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Add a Course' })).toBeTruthy()
     expect(screen.getByTestId('home-try-next')).toBeTruthy()
   })
 
@@ -370,8 +370,8 @@ describe('Home Section 7 states render exact required words', () => {
     expect(
       screen.getByText('Nothing is lost. They are still saved on this device.'),
     ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open your Library' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open Your Library' })).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()
   })
 
@@ -405,7 +405,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByText("This course didn't load")).toBeTruthy()
     expect(screen.getByText('Your progress in it is safe.')).toBeTruthy()
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Try again')
+    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Try Again')
     expect(screen.getByTestId('plain-letter-cover').textContent).toBe('B')
     expect(screen.getByTestId('course-card-healthy-second')).toBeTruthy()
   })
@@ -439,7 +439,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     const notice = screen.getByTestId('home-lesson-notice')
     expect(notice.textContent).toContain("Turning points didn't open")
-    expect(notice.textContent).toContain('Try again')
+    expect(notice.textContent).toContain('Try Again')
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(errSpy).toHaveBeenCalled()
   })
@@ -566,13 +566,8 @@ describe('Home tiles: days in a row and lesson path', () => {
       />,
     )
 
-    const days = screen.getByTestId('home-days')
-    expect(days.textContent).toContain('days in a row')
-    expect(days.textContent).not.toMatch(/streak/i)
-    // Nothing counted yet: no "Best 0", seven beads, one short caption.
-    expect(screen.queryByTestId('home-days-best')).toBeNull()
-    expect(days.querySelectorAll('[data-testid^="home-days-bead-"]')).toHaveLength(7)
-    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to start one')
+    // The streak is off Home for now (owner, 2026-12-09).
+    expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.getByTestId('home-lesson-steps')).toBeTruthy()
     expect(screen.queryByTestId('activity-timeline')).toBeNull()
     expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')
@@ -655,7 +650,6 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
 
     expect(screen.getByTestId('page-home')).toBeTruthy()
     expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.getByTestId('home-days')).toBeTruthy()
     expect(screen.getByTestId('mod-fault-broken-home-widget').textContent).toContain('Study note')
     expect(screen.getByTestId('healthy-home-end')).toBeTruthy()
 
@@ -690,8 +684,8 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
 
     expect(screen.getByTestId('page-error-state')).toBeTruthy()
     expect(screen.getByText("Home didn't load")).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Open your Library' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open Your Library' })).toBeTruthy()
     expect(errSpy).toHaveBeenCalled()
   })
 

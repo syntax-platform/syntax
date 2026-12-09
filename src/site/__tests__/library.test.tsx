@@ -142,7 +142,7 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     const { loc } = renderLibrary({ coursesOverride: courses }, '/library')
 
     const strip = screen.getByTestId('library-strip')
-    const inProgressTab = within(strip).getByRole('tab', { name: 'In progress' })
+    const inProgressTab = within(strip).getByRole('tab', { name: 'In Progress' })
     fireEvent.click(inProgressTab)
 
     expect(loc.history?.at(-1)).toBe('/library?show=in-progress')
@@ -198,11 +198,11 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     renderLibrary({ coursesOverride: noFinished })
     const strip = screen.getByTestId('library-strip')
     expect(within(strip).queryByRole('tab', { name: 'All' })).toBeTruthy()
-    expect(within(strip).queryByRole('tab', { name: 'In progress' })).toBeTruthy()
-    expect(within(strip).queryByRole('tab', { name: 'Not started' })).toBeTruthy()
+    expect(within(strip).queryByRole('tab', { name: 'In Progress' })).toBeTruthy()
+    expect(within(strip).queryByRole('tab', { name: 'Not Started' })).toBeTruthy()
     expect(within(strip).queryByRole('tab', { name: 'Finished' })).toBeNull()
 
-    // 5 courses: ALL not started -> "Not started" would show all, so only "All" remains -> no strip, menu stays
+    // 5 courses: ALL not started -> "Not Started" would show all, so only "All" remains -> no strip, menu stays
     cleanup()
     const allNotStarted: LibraryCourse[] = [
       makeCourse({ id: 'n1', name: 'One', subject: 'Math' }),
@@ -214,7 +214,7 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     renderLibrary({ coursesOverride: allNotStarted })
     // No progress word narrows anything, but the subjects still do (map 8).
     const subjectStrip = screen.getByTestId('library-strip')
-    expect(within(subjectStrip).queryByRole('tab', { name: 'Not started' })).toBeNull()
+    expect(within(subjectStrip).queryByRole('tab', { name: 'Not Started' })).toBeNull()
     expect(within(subjectStrip).getAllByRole('tab').map(t => t.textContent)).toEqual(['All', 'Math', 'Science'])
     expect(screen.getByTestId('library-view-menu')).toBeTruthy()
 
@@ -240,8 +240,8 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     const strip = screen.getByTestId('library-strip')
     expect(within(strip).getAllByRole('tab').map(t => t.textContent)).toEqual([
       'All',
-      'In progress',
-      'Not started',
+      'In Progress',
+      'Not Started',
       'Finished',
       'Computer science',
       'Math',
@@ -475,10 +475,10 @@ describe('Library section 7 states render exact words', () => {
     expect(screen.queryByTestId('library-count')).toBeNull()
     expect(screen.queryByTestId('library-add-course')).toBeNull()
     expect(screen.queryByTestId('library-strip')).toBeNull()
-    expect(screen.getByText('No courses yet')).toBeTruthy()
+    expect(screen.getByText('No Courses Yet')).toBeTruthy()
     expect(screen.getByText('Every course you add is kept here.')).toBeTruthy()
 
-    const addButtons = screen.getAllByRole('button', { name: 'Add a course' })
+    const addButtons = screen.getAllByRole('button', { name: 'Add a Course' })
     expect(addButtons.length).toBe(1)
     fireEvent.click(addButtons[0]!)
     expect(onNavigate).toHaveBeenCalledWith('/add')
@@ -499,7 +499,7 @@ describe('Library section 7 states render exact words', () => {
     expect(screen.getByTestId('library-state-failed')).toBeTruthy()
     expect(screen.getByText("Your courses didn't load")).toBeTruthy()
     expect(screen.getByText('Nothing is lost. They are still saved on this device.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Go Home' })).toBeTruthy()
   })
 
@@ -509,8 +509,8 @@ describe('Library section 7 states render exact words', () => {
     expect(
       screen.getByText('Finding a course needs a connection. A course in a file can still be added.'),
     ).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Add a course' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add a Course' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
 
     cleanup()
     const onNavigate = vi.fn()
@@ -566,7 +566,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     const courses = buildLibraryCoursesFromSamples(12)
     renderLibrary({ coursesOverride: courses })
 
-    fireEvent.click(screen.getByRole('tab', { name: 'In progress' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'In Progress' }))
     const shown = screen.getAllByTestId('library-course-card')
     expect(shown.length).toBeGreaterThan(0)
     expect(shown.length).toBeLessThan(12)
@@ -726,7 +726,7 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     const initialGrid = screen.getByTestId('library-grid')
     expect(initialGrid.className).toBe('sx-lib-grid')
 
-    fireEvent.click(screen.getByRole('tab', { name: 'In progress' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'In Progress' }))
     const updatedGrid = screen.getByTestId('library-grid')
     expect(updatedGrid.className).toContain('is-updating')
 

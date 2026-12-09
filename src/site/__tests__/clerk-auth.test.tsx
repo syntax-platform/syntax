@@ -176,7 +176,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
       }),
       localization: expect.objectContaining({
         signIn: expect.objectContaining({
-          start: expect.objectContaining({ title: 'Sign in to Syntax' }),
+          start: expect.objectContaining({ title: 'Sign In to Syntax' }),
           forgotPassword: expect.objectContaining({ title: 'Reset your password' }),
         }),
         signUp: expect.objectContaining({
@@ -187,11 +187,11 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         }),
       }),
     }))
-    // Signed out, Sign in sits in the centre of the top bar and at the top
-    // middle of Profile (owner, 2026-12-08). On Dev it opens the Sign in
-    // dialog with three ways in; "Sign in" goes on to the account service.
-    expect(screen.getByTestId('profile-sign-in')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('bar-sign-in'))
+    // Signed out, Sign in sits at the top middle of Profile and not in the
+    // top bar (owner, 2026-12-09). On Dev it opens the Sign in dialog with
+    // three ways in; "Sign In" goes on to the account service.
+    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
+    fireEvent.click(screen.getByTestId('profile-sign-in'))
     expect(screen.getByTestId('sign-in-option-demo')).toBeTruthy()
     expect(screen.getByTestId('sign-in-option-create')).toBeTruthy()
     fireEvent.click(screen.getByTestId('sign-in-option-account'))
@@ -244,7 +244,7 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     const deskBar = screen.getByTestId('desktop-bar')
     fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
     expect(within(deskBar).getByTestId('site-menu-account').textContent).toContain('Ada Lovelace')
-    expect(within(deskBar).getByTestId('site-menu-sign-out').textContent).toContain('Sign out')
+    expect(within(deskBar).getByTestId('site-menu-sign-out').textContent).toContain('Sign Out')
 
     // Structured logs recorded sign-in and initial cloud sync.
     await waitFor(() => {
@@ -438,19 +438,17 @@ describe('Account states with Clerk: edge cases', () => {
   it('Clerk script blocked: after the timeout Sign in shows and explains, with Try again', () => {
     vi.useFakeTimers()
     clerkMock.isLoaded = false
-    const loc = memoryLocation({ path: '/', record: true })
+    const loc = memoryLocation({ path: '/profile', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
         <SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />
       </SyntaxAuthProvider>,
     )
-    // Loading: nothing in the centre yet, so nothing flashes.
-    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
     act(() => {
       vi.advanceTimersByTime(CLERK_LOAD_TIMEOUT_MS + 50)
     })
     expect(getLogEntries().some(e => e.event === 'auth.clerk_load_failed')).toBe(true)
-    fireEvent.click(screen.getByTestId('bar-sign-in'))
+    fireEvent.click(screen.getByTestId('profile-sign-in'))
     expect(screen.getByTestId('sign-in-problem').textContent).toContain("Sign in isn't loading")
     expect(screen.getByTestId('sign-in-retry')).toBeTruthy()
     expect(clerkMock.openSignIn).not.toHaveBeenCalled()

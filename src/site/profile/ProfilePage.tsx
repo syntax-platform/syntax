@@ -497,13 +497,13 @@ function ProfileAccountPage({
       ? stats.donut.mode === 'subject'
         ? 'Lessons finished by subject'
         : 'Lessons finished by course'
-      : 'Lessons finished'
+      : 'Lessons Finished'
 
   const courseMetrics = [
-    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons finished' },
-    { key: 'totalLessons', value: stats.totalLessons, label: 'Total lessons' },
+    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons Finished' },
+    { key: 'totalLessons', value: stats.totalLessons, label: 'Total Lessons' },
     { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
-    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In progress' },
+    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
   ] as const
   // The rhythm numbers live in the top tab on every layout (owner,
   // 2026-12-08 night: the top tab carries data, Sign in moved to the centre
@@ -513,19 +513,19 @@ function ProfileAccountPage({
     {
       key: 'currentStreak',
       value: streaks.currentStreak,
-      label: streaks.currentStreak === 1 ? 'Day in a row' : 'Days in a row',
+      label: streaks.currentStreak === 1 ? 'Day in a row' : 'Days in a Row',
       testId: 'profile-streak-value',
     },
     {
       key: 'daysActive',
       value: stats.daysActive,
-      label: 'Days active',
+      label: 'Days Active',
       testId: 'profile-days-active',
     },
     {
       key: 'lessonsThisWeek',
       value: lessonsThisWeek,
-      label: lessonsThisWeek === 1 ? 'Lesson this week' : 'Lessons this week',
+      label: lessonsThisWeek === 1 ? 'Lesson this week' : 'Lessons This Week',
       testId: 'profile-lessons-this-week',
     },
   ] as const
@@ -706,7 +706,7 @@ function ProfileAccountPage({
               }}
             >
               <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Leave the demo</span>
+              <span>Leave the Demo</span>
             </Button>
           </div>
         )}
@@ -720,7 +720,7 @@ function ProfileAccountPage({
                 onClick={() => auth.openAccount()}
               >
                 <UserCog size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Manage account</span>
+                <span>Manage Account</span>
               </Button>
             )}
             {auth.isClerkActive && (
@@ -745,7 +745,7 @@ function ProfileAccountPage({
               }}
             >
               <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Sign out</span>
+              <span>Sign Out</span>
             </Button>
           </div>
         )}
@@ -759,12 +759,12 @@ function ProfileAccountPage({
             data-testid="profile-sign-in-narrow"
             onClick={() => auth.openSignIn()}
           >
-            <span>Sign in</span>
+            <span>Sign In</span>
           </Button>
         )}
       </div>
 
-      <dl className="sx-profile-hero-rhythm" aria-label="Study rhythm" data-testid="profile-hero-rhythm">
+      <dl className="sx-profile-hero-rhythm" aria-label="Study Rhythm" data-testid="profile-hero-rhythm">
         {rhythmMetrics.map(item => (
           <div key={item.key} className="sx-profile-metric-cell">
             <dd className="sx-profile-metric-value" data-testid={item.testId}>
@@ -809,7 +809,7 @@ function ProfileAccountPage({
   const progressBody = (
     <>
       <IslandHeader
-        title="Your progress"
+        title="Your Progress"
         titleId="profile-progress-heading"
         subtitle={donutSubtitle}
       />
@@ -848,7 +848,7 @@ function ProfileAccountPage({
   const summaryBody = (
     <>
       <IslandHeader
-        title="Learning summary"
+        title="Learning Summary"
         titleId="profile-summary-heading"
         subtitle="Progress, rhythm, and finishes by course"
       />
@@ -942,7 +942,7 @@ function ProfileAccountPage({
       data-testid="profile-installed-section"
     >
       <IslandHeader
-        title="Your courses and tools"
+        title="Your Courses and Tools"
         titleId="profile-installed-heading"
         count={
           <CountMark
@@ -960,14 +960,14 @@ function ProfileAccountPage({
               onNavigate('/settings/extensions')
             }}
           >
-            Manage or remove
+            Manage or Remove
           </a>
         }
       />
 
       {installedItems.length > 0 ? (
         <Lane
-          ariaLabel="Your courses and tools"
+          ariaLabel="Your Courses and Tools"
           size="compact"
           testId="profile-installed-lane"
         >
@@ -1025,7 +1025,7 @@ function ProfileAccountPage({
           art="empty"
           title="No courses or tools added yet."
           primaryAction={{
-            label: 'Add a course',
+            label: 'Add a Course',
             variant: 'outline',
             onClick: () => onNavigate('/add'),
           }}
@@ -1041,7 +1041,7 @@ function ProfileAccountPage({
       aria-labelledby="profile-storage-heading"
       data-testid="profile-storage-section"
     >
-      <IslandHeader title="Account and this device" titleId="profile-storage-heading" />
+      <IslandHeader title="Account and This Device" titleId="profile-storage-heading" />
 
       {/* Section A: Storage and Backup */}
       <div className="sx-profile-rows">
@@ -1049,7 +1049,7 @@ function ProfileAccountPage({
           <div className="sx-profile-row-copy">
             <p className="sx-profile-row-title">
               <HardDrive size={15} strokeWidth={1.9} aria-hidden="true" />
-              <span>Saved on this device</span>
+              <span>Saved on This Device</span>
             </p>
             <span className="sx-profile-row-meta">
               Progress, preferences, and added courses stay in this browser.
@@ -1081,7 +1081,7 @@ function ProfileAccountPage({
             }}
           >
             <Download size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Download backup</span>
+            <span>Download Backup</span>
           </Button>
         </div>
 
@@ -1118,7 +1118,7 @@ function ProfileAccountPage({
                     }}
                   >
                     <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Confirm clear</span>
+                    <span>Confirm Clear</span>
                   </Button>
                   <Button
                     variant="quiet"
@@ -1137,7 +1137,7 @@ function ProfileAccountPage({
                   onClick={() => setConfirmClearCourseId(row.courseId)}
                 >
                   <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Clear progress</span>
+                  <span>Clear Progress</span>
                 </Button>
               )}
             </div>
@@ -1150,7 +1150,7 @@ function ProfileAccountPage({
       <div className="sx-profile-account-actions">
         <div className="sx-profile-action-row">
           <div className="sx-profile-row-copy">
-            <p className="sx-profile-row-title">Remove courses or tools</p>
+            <p className="sx-profile-row-title">Remove Courses or Tools</p>
             <span className="sx-profile-row-meta">
               Remove a course or tool without losing your progress.
             </span>
@@ -1167,7 +1167,7 @@ function ProfileAccountPage({
 
         <div className="sx-profile-action-row sx-profile-danger-row" data-testid="profile-danger-zone">
           <div className="sx-profile-row-copy">
-            <p className="sx-profile-row-title is-danger">Delete account data</p>
+            <p className="sx-profile-row-title is-danger">Delete Account Data</p>
             <span className="sx-profile-row-meta">
               {account
                 ? 'Permanently clears saved courses, progress, activity, and settings from your account and this device.'
@@ -1182,7 +1182,7 @@ function ProfileAccountPage({
             onClick={() => setConfirmDeleteAccountOpen(true)}
           >
             <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Delete account data</span>
+            <span>Delete Account Data</span>
           </Button>
         </div>
       </div>
@@ -1223,7 +1223,7 @@ function ProfileAccountPage({
             ? 'This clears your saved courses, progress, activity, and settings from your account and this device. This cannot be undone.'
             : 'This clears your saved courses, progress, activity, and settings from this device. This cannot be undone.'
         }
-        confirmLabel={deletingAccountData ? 'Deleting...' : 'Delete account data'}
+        confirmLabel={deletingAccountData ? 'Deleting...' : 'Delete Account Data'}
         onConfirm={() => void handleConfirmDeleteAccountData()}
         onCancel={() => {
           if (!deletingAccountData) setConfirmDeleteAccountOpen(false)

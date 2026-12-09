@@ -44,8 +44,6 @@ import {
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { LessonSteps } from './HomeDecor'
-import { DaysTile, DaysTileSkeleton } from './DaysTile'
-import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import type { AccountMode } from '../account/accountState'
 import './home.css'
 
@@ -238,19 +236,6 @@ export function HomePage({
     [liveCourses, activityRecordsForStats, fixture?.todayKey],
   )
 
-  const streak = useMemo(() => {
-    const today = fixture?.todayKey ?? toLocalDayKey()
-    const todayUtcMs = parseLocalDayKey(today)?.utcMs ?? null
-    const week = lastSevenDayCounts(activityRecordsForStats, today).map((count, i) => ({
-      utcMs: todayUtcMs === null ? NaN : todayUtcMs - (6 - i) * 86_400_000,
-      count,
-    }))
-    return {
-      ...computeStreakStats(activityRecordsForStats, today),
-      week,
-      todayUtcMs,
-    }
-  }, [activityRecordsForStats, fixture?.todayKey])
 
   const resolvedStatsState: ProgressStatsState = isFixtureLoading
     ? 'loading'
@@ -385,10 +370,10 @@ export function HomePage({
 
   const greetingText =
     resolvedSignedIn && resolvedFirstName
-      ? `Welcome back, ${resolvedFirstName}`
+      ? `Welcome Back, ${resolvedFirstName}`
       : resolvedMode === 'signed-out' && liveCourses.length === 0 && !isFixtureLoading
         ? 'Welcome to Syntax'
-        : 'Welcome back'
+        : 'Welcome Back'
 
   // Which dashboard arrangement the tiles take (see home.css, "Dashboard grid").
   const homeLayout = isFixtureLoading
@@ -441,7 +426,7 @@ export function HomePage({
                 onNavigate(options.seeAllPath)
               }}
             >
-              See all
+              See All
             </a>
           )}
         </div>
@@ -608,19 +593,7 @@ export function HomePage({
         </Island>
       </Part>
 
-      {showAccountTiles &&
-        (isFixtureLoading ? (
-          <DaysTileSkeleton />
-        ) : (
-          liveCourses.length > 0 && (
-            <DaysTile
-              current={streak.currentStreak}
-              best={streak.bestStreak}
-              week={streak.week}
-              todayUtcMs={streak.todayUtcMs}
-            />
-          )
-        ))}
+      {/* Owner, 2026-12-09: the streak is off Home for now; Welcome takes its room. */}
 
       {/* Extension slot for added Home islands */}
       <Slot id="home.islands@1" model={homeIslandModel} className="sx-home-islands" />
@@ -719,7 +692,7 @@ export function HomePage({
                   aria-disabled={unavailableOffline || undefined}
                   data-skip-target="true"
                   data-testid="home-lead"
-                  data-verb={loadError ? 'Try again' : verb}
+                  data-verb={loadError ? 'Try Again' : verb}
                   onClick={event => {
                     if (unavailableOffline) {
                       event.preventDefault()
@@ -805,7 +778,7 @@ export function HomePage({
                       {openingLead ? (
                         <span className="sx-lead-spinner" data-testid="home-lead-spinner" />
                       ) : loadError ? (
-                        'Try again'
+                        'Try Again'
                       ) : (
                         verb
                       )}
@@ -837,7 +810,7 @@ export function HomePage({
                         onNavigate('/add')
                       }}
                     >
-                      Add a course
+                      Add a Course
                     </a>
                   </div>
                 </Island>
@@ -866,7 +839,7 @@ export function HomePage({
                         onNavigate('/library')
                       }}
                     >
-                      Open your Library
+                      Open Your Library
                     </a>
                   </div>
                 </Island>
@@ -880,7 +853,7 @@ export function HomePage({
                   className="sx-home-state-block sx-home-first-steps"
                   data-testid="home-state-first-course"
                 >
-                  <p className="sx-home-state-heading">Your first course starts here</p>
+                  <p className="sx-home-state-heading">Your First Course Starts Here</p>
                   <p className="sx-home-state-copy">
                     Add a course, then open its first lesson. Your progress is saved on this device.
                   </p>
@@ -896,7 +869,7 @@ export function HomePage({
                         onNavigate('/add')
                       }}
                     >
-                      Find a course
+                      Find a Course
                     </a>
                     <a
                       href="#/library"
@@ -908,7 +881,7 @@ export function HomePage({
                         onNavigate('/library')
                       }}
                     >
-                      Open your Library
+                      Open Your Library
                     </a>
                   </div>
                 </Island>
@@ -920,7 +893,7 @@ export function HomePage({
                   className="sx-home-state-block"
                   data-testid="home-state-empty-library"
                 >
-                  <p className="sx-home-state-heading">No courses yet</p>
+                  <p className="sx-home-state-heading">No Courses Yet</p>
                   <p className="sx-home-state-copy">
                     Add one to start. It is kept in your Library.
                   </p>
@@ -935,7 +908,7 @@ export function HomePage({
                         onNavigate('/add')
                       }}
                     >
-                      Add a course
+                      Add a Course
                     </a>
                   </div>
                 </Island>
@@ -962,7 +935,7 @@ export function HomePage({
                       setProgressRev(n => n + 1)
                     }}
                   >
-                    Try again
+                    Try Again
                   </button>
                   <a
                     href="#/library"
@@ -973,7 +946,7 @@ export function HomePage({
                       onNavigate('/library')
                     }}
                   >
-                    Open your Library
+                    Open Your Library
                   </a>
                 </div>
               </Island>
@@ -987,7 +960,7 @@ export function HomePage({
           {renderCourseRow({
             testId: 'home-also-in-progress',
             headingId: 'sx-home-also-heading',
-            heading: 'Also in progress',
+            heading: 'Also in Progress',
             courses: viewModel.alsoInProgress,
             totalCount: viewModel.alsoInProgressTotal,
             kind: 'in-progress',
@@ -1014,7 +987,7 @@ export function HomePage({
             renderCourseRow({
               testId: 'home-not-started',
               headingId: 'sx-home-not-started-heading',
-              heading: 'Not started',
+              heading: 'Not Started',
               courses: viewModel.lastRowCourses,
               totalCount: viewModel.lastRowTotal,
               kind: 'not-started',
@@ -1055,7 +1028,7 @@ export function HomePage({
               }
             }}
           >
-            Try again
+            Try Again
           </button>
           <button
             type="button"

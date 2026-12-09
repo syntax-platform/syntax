@@ -308,7 +308,7 @@ export function AddPage({
             onClick={() => setImportMode('file')}
           >
             <FileUp size={15} strokeWidth={2} aria-hidden="true" />
-            <span>From a file</span>
+            <span>From a File</span>
           </button>
           <button
             type="button"
@@ -317,7 +317,7 @@ export function AddPage({
             onClick={() => setImportMode('link')}
           >
             <Link2 size={15} strokeWidth={2} aria-hidden="true" />
-            <span>From a link</span>
+            <span>From a Link</span>
           </button>
         </div>
       </header>
@@ -339,9 +339,9 @@ export function AddPage({
           art="offline"
           title="You're offline"
           subtitle="Finding courses and tools needs a connection. You can still add one from a file."
-          primaryLabel="From a file"
+          primaryLabel="From a File"
           onPrimary={() => setImportMode('file')}
-          secondaryLabel="Try again"
+          secondaryLabel="Try Again"
           onSecondary={onRetryCatalog}
           testId="add-state-offline"
           role="status"
@@ -364,9 +364,9 @@ export function AddPage({
           art="failed"
           title="Can't reach the list right now"
           subtitle="Your courses and tools still work. You can still add one from a file."
-          primaryLabel="Try again"
+          primaryLabel="Try Again"
           onPrimary={onRetryCatalog}
-          secondaryLabel="From a file"
+          secondaryLabel="From a File"
           onSecondary={() => setImportMode('file')}
           testId="add-state-failed"
           role="alert"
@@ -377,18 +377,18 @@ export function AddPage({
             art="empty"
             title="You already have everything in the list"
             subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="Open your Library"
+            primaryLabel="Open Your Library"
             onPrimary={() => onNavigate('/library')}
             testId="add-state-all-added"
           />
         ) : (
           <SettingsStateBlock
             art="empty"
-            title="Nothing in the list yet"
+            title="Nothing in the List Yet"
             subtitle="You can still add a course or tool from a file or a link."
-            primaryLabel="From a file"
+            primaryLabel="From a File"
             onPrimary={() => setImportMode('file')}
-            secondaryLabel="From a link"
+            secondaryLabel="From a Link"
             onSecondary={() => setImportMode('link')}
             testId="add-state-empty"
           />

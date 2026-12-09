@@ -61,8 +61,8 @@ export const LIBRARY_ORDER_STORAGE_KEY = 'syntax.library.order.v1'
 
 export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
   all: 'All',
-  'in-progress': 'In progress',
-  'not-started': 'Not started',
+  'in-progress': 'In Progress',
+  'not-started': 'Not Started',
   finished: 'Finished',
 }
 

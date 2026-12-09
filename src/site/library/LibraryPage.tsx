@@ -500,7 +500,7 @@ export function LibraryPage({
               }}
             >
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Add a course</span>
+              <span>Add a Course</span>
             </a>
           </Part>
         )}

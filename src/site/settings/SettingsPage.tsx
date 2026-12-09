@@ -303,7 +303,7 @@ export function SettingsPage({
         <div className="sx-set-list">
           <div className="sx-set-row">
             <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Color mode</div>
+              <div className="sx-set-row-label">Color Mode</div>
               <p className="sx-set-row-help">Follows your device until you pick light or dark</p>
             </div>
             <div className="sx-set-row-control">
@@ -311,7 +311,7 @@ export function SettingsPage({
                 choices={COLOR_MODE_CHOICES}
                 value={colorMode}
                 onChange={handleColorMode}
-                ariaLabel="Color mode"
+                ariaLabel="Color Mode"
                 testId="settings-color-mode"
               />
             </div>
@@ -483,7 +483,7 @@ export function SettingsPage({
 
           <div className="sx-set-row">
             <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Reset all settings</div>
+              <div className="sx-set-row-label">Reset All Settings</div>
               <p className="sx-set-row-help">
                 Returns color mode, sounds, Sema, and the mark to how Syntax came
               </p>
@@ -506,7 +506,7 @@ export function SettingsPage({
                 data-testid="settings-reset-all"
                 onClick={() => setConfirmResetOpen(true)}
               >
-                Reset all settings
+                Reset All Settings
               </button>
             </div>
           </div>
@@ -519,7 +519,7 @@ export function SettingsPage({
         open={confirmResetOpen}
         title="Reset all settings?"
         body="This returns color mode, sounds, Sema, and what the mark opens to how Syntax came. Your courses and progress are kept."
-        confirmLabel="Reset all settings"
+        confirmLabel="Reset All Settings"
         onConfirm={handleConfirmResetAll}
         onCancel={() => setConfirmResetOpen(false)}
         testId="settings-reset-dialog"

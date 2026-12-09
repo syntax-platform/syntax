@@ -236,10 +236,29 @@
 }
 
 
-/* Settings back button (extends ui/action Button) */
-.sx-back-bubble {
+/* Settings back button. Owner, 2026-12-09: the thick squircle looked worse;
+   it wears the same flat look as the bar's capsule. */
+.sx-back-bubble.sx-back-bubble {
   max-width: 18ch;
+  height: 40px;
   padding-inline: var(--sx-space-3) var(--sx-space-4);
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+  box-shadow: none;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .sx-back-bubble.sx-back-bubble:hover {
+    background-color: var(--sx-tint-2, var(--sx-tint-1));
+    border-color: var(--sx-control-border-hover, var(--sx-border));
+  }
+}
+
+.sx-back-bubble.sx-back-bubble::before,
+.sx-back-bubble.sx-back-bubble::after {
+  display: none;
 }
 
 .sx-back-bubble-label {
@@ -263,9 +282,23 @@
   flex-shrink: 0;
 }
 
-.sx-profile-btn[data-active='true'] {
-  border-color: var(--sx-ink);
-  box-shadow: 0 0 0 2px var(--sx-bg), 0 0 0 3.5px var(--sx-ink);
+/* Owner, 2026-12-09: no lasting white ring while on Profile. */
+
+.sx-profile-btn:has(.sx-profile-sign-in-dot) {
+  position: relative;
+  overflow: visible;
+  color: var(--sx-ink-muted);
+}
+
+.sx-profile-sign-in-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-accent);
+  box-shadow: 0 0 0 2px var(--sx-bg);
 }
 
 @media (hover: hover) {

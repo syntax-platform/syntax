@@ -39,13 +39,13 @@ describe('P2 Profile overhaul', () => {
     const onSelect = vi.fn()
     const { rerender } = render(
       <FilterMenu
-        triggerLabel="All courses"
+        triggerLabel="All Courses"
         ariaLabel="Course"
         groups={[
           {
             label: 'Course',
             options: [
-              { value: 'all', label: 'All courses' },
+              { value: 'all', label: 'All Courses' },
               { value: 'a', label: 'Curves in Motion' },
             ],
             value: 'all',

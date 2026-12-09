@@ -19,7 +19,7 @@ import {
 } from './libraryModel'
 
 export interface LibraryStripProps {
-  /** Progress choices first ("All", "In progress", ...). */
+  /** Progress choices first ("All", "In Progress", ...). */
   states: readonly LibraryStripState[]
   /** Then the subjects (map 8). Choosing one shows all of that subject. */
   subjects?: readonly string[]

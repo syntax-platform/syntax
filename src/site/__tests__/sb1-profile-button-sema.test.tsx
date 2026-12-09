@@ -39,10 +39,14 @@ function renderBar(account: SiteAccount | null, showSema: boolean) {
 afterEach(cleanup)
 
 describe('SB1 profile button Sema', () => {
-  it('signed out, the profile button holds Sema face and stays one link', () => {
+  it('signed out, the profile button is the grey person outline with a sign-in dot, and stays one link', () => {
+    // Owner, 2026-12-09: signed out shows the old grey outline, not Sema.
     const btn = renderBar(null, true)
     expect(btn.tagName).toBe('A')
-    expect(within(btn).getByTestId('profile-button-sema')).toBeTruthy()
+    expect(within(btn).queryByTestId('profile-button-sema')).toBeNull()
+    expect(btn.querySelector('.sx-profile-signed-out-icon')).toBeTruthy()
+    expect(btn.querySelector('.sx-profile-sign-in-dot')).toBeTruthy()
+    expect(btn.getAttribute('aria-label')).toBe('Profile, sign in')
     expect(btn.querySelector('img')).toBeNull()
     expect(btn.querySelectorAll('a, button').length).toBe(0)
   })

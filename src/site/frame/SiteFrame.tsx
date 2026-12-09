@@ -1,4 +1,3 @@
-import type { BarSignInModel } from './BarSignIn'
 import {
   Component,
   useCallback,
@@ -80,9 +79,9 @@ class SitePageErrorBoundary extends Component<
             error={this.state.error}
             componentStack={this.state.componentStack}
             channel={this.props.channel}
-            primaryLabel="Try again"
+            primaryLabel="Try Again"
             onPrimary={this.handleRetry}
-            secondaryLabel="Open your Library"
+            secondaryLabel="Open Your Library"
             onSecondary={this.props.onOpenLibrary}
             testId="page-error-state"
           />
@@ -95,7 +94,7 @@ class SitePageErrorBoundary extends Component<
           error={this.state.error}
           componentStack={this.state.componentStack}
           channel={this.props.channel}
-          primaryLabel="Try again"
+          primaryLabel="Try Again"
           onPrimary={this.handleRetry}
           secondaryLabel="Go Home"
           onSecondary={this.props.onGoHome}
@@ -128,8 +127,6 @@ export interface SiteFrameProps {
   searchContext?: SiteSearchContext
   notice?: SiteNoticeData | null
   menu?: SiteMenuModel
-  /** Sign in in the centre of the top bar, signed out only. */
-  signIn?: BarSignInModel
   onDismissNotice?: () => void
   onTabScrollTop?: () => void
   onRetryError?: () => void
@@ -168,7 +165,6 @@ export function SiteFrame({
   searchContext,
   notice = null,
   menu,
-  signIn,
   onDismissNotice,
   onTabScrollTop,
   onRetryError,
@@ -343,7 +339,6 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
-        signIn={signIn}
         pendingPath={pendingPath}
         onTabGo={goTab}
       />
@@ -364,7 +359,6 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
-        signIn={signIn}
       />
 
       {isOffline && (
