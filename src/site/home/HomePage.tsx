@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type CSSProperties,
   type MouseEvent,
 } from 'react'
 import { X } from 'lucide-react'
@@ -48,6 +49,9 @@ import { DaysTile, DaysTileSkeleton } from './DaysTile'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import type { AccountMode } from '../account/accountState'
 import './home.css'
+
+/** Signed out with nothing saved: the way in, in three short steps. */
+const FIRST_STEPS = ['Find a course', 'Open its first lesson', 'Kept on this device'] as const
 
 export interface HomeStateFixture {
   firstName?: string | null
@@ -390,6 +394,14 @@ export function HomePage({
         ? 'Welcome to Syntax'
         : 'Welcome back'
 
+  // Signed out with nothing saved and nothing loading: Home is one calm,
+  // centred way in (owner, 2026-12-08), not tiles waiting to be filled.
+  const firstVisit =
+    resolvedMode === 'signed-out' &&
+    !isFixtureLoading &&
+    viewModel.lead.kind === 'state' &&
+    viewModel.lead.variant === 'empty-library'
+
   // Which dashboard arrangement the tiles take (see home.css, "Dashboard grid").
   const homeLayout = isFixtureLoading
     ? 'loading'
@@ -553,6 +565,7 @@ export function HomePage({
       data-testid="page-home"
       data-layout={homeLayout}
       data-account={resolvedMode}
+      data-first-visit={firstVisit || undefined}
     >
       {/* Welcome back island */}
       <Part id="home.welcome@1" model={homeIslandModel}>
@@ -881,9 +894,22 @@ export function HomePage({
                   data-testid="home-state-first-course"
                 >
                   <p className="sx-home-state-heading">Your first course starts here</p>
-                  <p className="sx-home-state-copy">
-                    Add a course, then open its first lesson. Your progress is saved on this device.
-                  </p>
+                  {/* Three short steps; the first is where to begin. */}
+                  <ol className="sx-home-steps" aria-label="How to start" data-testid="home-first-steps">
+                    {FIRST_STEPS.map((step, i) => (
+                      <li
+                        key={step}
+                        className="sx-home-step"
+                        data-current={i === 0 || undefined}
+                        style={{ ['--i' as string]: i } as CSSProperties}
+                      >
+                        <span className="sx-home-step-num" aria-hidden="true">
+                          {i + 1}
+                        </span>
+                        <span className="sx-home-step-text">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
                   <div className="sx-home-state-actions">
                     <a
                       href="#/add"

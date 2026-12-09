@@ -64,9 +64,9 @@ describe('O1: Sign in in the centre of the top bar', () => {
     const center = inner.querySelector('.sx-desk-bar-center')!
     const button = within(center as HTMLElement).getByTestId('bar-sign-in')
     expect(button.textContent).toBe('Sign in')
-    // The Thick tab capsule with its ink well, not a default button.
+    // A solid accent key held in the capsule's ring, not a default button.
     expect(button.className).toContain('sx-sign-in-btn')
-    expect(button.querySelector('.sx-sign-in-well')).toBeTruthy()
+    expect(button.querySelector('.sx-sign-in-key')).toBeTruthy()
     fireEvent.click(button)
     expect(onOpen).toHaveBeenCalledOnce()
   })
@@ -117,21 +117,20 @@ describe('O1: Sign in in the centre of the top bar', () => {
 })
 
 describe('Days in a row tile (remade 2026-12-08)', () => {
-  it('today counted: today is threaded to yesterday, filled, and the caption says so', () => {
+  it('today counted: today is threaded to yesterday, filled, and the line rests on the best run', () => {
     render(<DaysTile current={2} best={4} week={week([0, 0, 1, 0, 0, 2, 3])} todayUtcMs={todayUtc} />)
     const tile = screen.getByTestId('home-days')
     expect(tile.getAttribute('data-today-done')).toBe('true')
     // The thread and the fill play once the tile is seen (here at once: no observer).
     expect(tile.getAttribute('data-arrive')).toBe('run')
-    expect(screen.getByTestId('home-days-caption').textContent).toBe('Today is counted')
-    expect(screen.getByTestId('home-days-best').textContent).toBe('Best 4')
+    expect(screen.getByTestId('home-days-caption').textContent).toBe('Best 4')
     expect(screen.getByTestId('home-days-bead-6').getAttribute('data-link-left')).toBe('true')
     expect(screen.getByTestId('home-days-bead-6').getAttribute('data-done')).toBe('true')
     // A lone finished day is not threaded to anything.
     expect(screen.getByTestId('home-days-bead-2').getAttribute('data-link-left')).toBeNull()
     expect(screen.getByTestId('home-days-bead-3').getAttribute('data-link-left')).toBeNull()
-    // Little text: the count, its label, Best, one caption, seven letters.
-    expect(tile.textContent!.length).toBeLessThan(60)
+    // Very little text: the count, its label and one short line. No letters.
+    expect(tile.textContent).toBe('2days in a rowBest 4')
   })
 
   it('today not yet: today is an open bead, and the caption nudges', () => {
@@ -139,14 +138,14 @@ describe('Days in a row tile (remade 2026-12-08)', () => {
     const tile = screen.getByTestId('home-days')
     expect(tile.getAttribute('data-today-done')).toBeNull()
     expect(tile.getAttribute('data-arrive')).toBeNull()
-    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to keep it going')
+    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson today')
     expect(screen.getByTestId('home-days-bead-6').getAttribute('data-done')).toBeNull()
   })
 
   it('never started: no "Best 0", and the caption says how to start', () => {
     render(<DaysTile current={0} best={0} week={week([0, 0, 0, 0, 0, 0, 0])} todayUtcMs={todayUtc} />)
-    expect(screen.queryByTestId('home-days-best')).toBeNull()
-    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to start one')
+    expect(screen.getByTestId('home-days').textContent).not.toMatch(/Best/)
+    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to start')
     expect(screen.getByTestId('home-days-count').textContent).toBe('0days in a row')
   })
 
@@ -159,7 +158,7 @@ describe('Days in a row tile (remade 2026-12-08)', () => {
     expect(caption.textContent).toBe('Yesterday, 2 lessons')
     expect(yesterday.getAttribute('data-active')).toBe('true')
     fireEvent.pointerLeave(yesterday, { pointerType: 'mouse' })
-    expect(caption.textContent).toBe('Today is counted')
+    expect(caption.textContent).toBe('Best 4')
 
     fireEvent.click(screen.getByTestId('home-days-bead-3'))
     expect(screen.getByTestId('home-days-bead-3').getAttribute('aria-pressed')).toBe('true')

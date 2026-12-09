@@ -570,9 +570,9 @@ describe('Home tiles: days in a row and lesson path', () => {
     expect(days.textContent).toContain('days in a row')
     expect(days.textContent).not.toMatch(/streak/i)
     // Nothing counted yet: no "Best 0", seven beads, one short caption.
-    expect(screen.queryByTestId('home-days-best')).toBeNull()
+    expect(days.textContent).not.toMatch(/Best/)
     expect(days.querySelectorAll('[data-testid^="home-days-bead-"]')).toHaveLength(7)
-    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to start one')
+    expect(screen.getByTestId('home-days-caption').textContent).toBe('Finish a lesson to start')
     expect(screen.getByTestId('home-lesson-steps')).toBeTruthy()
     expect(screen.queryByTestId('activity-timeline')).toBeNull()
     expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')

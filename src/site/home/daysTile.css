@@ -2,12 +2,15 @@
    Days in a row (DaysTile.tsx), remade 2026-12-08.
    A Thick tab with a string of seven beads. Neutral look (rule 1): finished
    days in ink, the thread in ink, today's bead the one accent.
-   Text sizes: display (the count), meta (label, letters, caption).
+   Text sizes: display (the count), meta (label, caption).
+   The beads size themselves to the tile (a container query) and always keep
+   a gap between them, so the thread shows where days join.
    ========================================================================== */
 
 .sx-home-days {
   --bead: 30px;
-  --thread: 6px;
+  --bead-gap: 8px;
+  --thread: 4px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -71,34 +74,38 @@
 }
 
 .sx-home-days-label,
-.sx-home-days-best,
-.sx-home-days-caption,
-.sx-home-days-letter {
+.sx-home-days-caption {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
 }
 
-.sx-home-days-best {
-  padding-top: 4px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .sx-home-days-caption {
   margin: 0;
   min-height: 1.4em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-home-days-caption[data-touched] {
+  color: var(--sx-ink);
 }
 
 /* --- The string of beads --------------------------------------------------- */
 
 .sx-home-days-string {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: start;
+}
+
+/* The bead fits its column with the gap kept clear on both sides. */
+.sx-home-days-bead {
+  --dot: min(var(--bead), calc((100cqw - 6 * var(--bead-gap)) / 7));
 }
 
 .sx-home-days-bead {
@@ -106,9 +113,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
   min-width: 0;
-  padding: 4px 0 0;
+  padding: 6px 0;
   border: 0;
   background: none;
   font: inherit;
@@ -121,8 +127,8 @@
   position: relative;
   z-index: 1;
   display: block;
-  width: var(--bead);
-  height: var(--bead);
+  width: var(--dot);
+  height: var(--dot);
   border-radius: 50%;
   border: 2px solid var(--sx-tab-line);
   background-color: var(--sx-bg);
@@ -163,7 +169,7 @@
 /* The thread from the day before, behind the beads. */
 .sx-home-days-link {
   position: absolute;
-  top: calc(4px + var(--bead) / 2 - var(--thread) / 2);
+  top: calc(6px + var(--dot) / 2 - var(--thread) / 2);
   right: 50%;
   width: 100%;
   height: var(--thread);
@@ -177,26 +183,13 @@
   transform: scaleX(1);
 }
 
-.sx-home-days-letter {
-  color: var(--sx-ink-subtle);
-  transition: color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-home-days-bead[data-today] .sx-home-days-letter {
-  color: var(--sx-ink);
-}
-
-/* Touched, hovered or focused: the bead lifts; its letter darkens. */
+/* Touched, hovered or focused: the bead lifts. */
 .sx-home-days-bead[data-active] .sx-home-days-dot {
   transform: translateY(-4px) scale(1.12);
 }
 
 .sx-home-days-bead:not([data-done])[data-active] .sx-home-days-dot {
   border-color: var(--sx-ink-muted);
-}
-
-.sx-home-days-bead[data-active] .sx-home-days-letter {
-  color: var(--sx-ink);
 }
 
 .sx-home-days-bead:active .sx-home-days-dot {

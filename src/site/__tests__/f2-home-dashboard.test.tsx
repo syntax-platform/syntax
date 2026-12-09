@@ -516,9 +516,8 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
       />,
     )
 
-    expect(screen.getByTestId('home-days-best').textContent).toMatch(/^Best \d+$/)
     const caption = screen.getByTestId('home-days-caption')
-    expect(caption.textContent).toBeTruthy()
+    expect(caption.textContent).toMatch(/^(Best \d+|Finish a lesson today)$/)
 
     const bead0 = screen.getByTestId('home-days-bead-0')
     expect(bead0.tagName).toBe('BUTTON')

@@ -1,16 +1,21 @@
 import { forwardRef } from 'react'
-import { LogIn } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import './account.css'
 
 /**
- * Sign in, drawn as a Thick tab capsule (owner, 2026-12-08: "it looks
- * terrible now: make it pretty"). A 2px outline pill on the page background
- * with a round ink well holding the door arrow; the arrow steps in on hover,
- * the pill presses in, and while sign-in opens the well turns into a spinner.
- * Its size never changes between states, so nothing around it moves.
+ * Sign in (owner, 2026-12-08: "it looks terrible now: make it pretty").
+ * One shape in three sizes: a solid accent key held in a ring.
+ *   - The ring is the site's own outline: in the bars it is the tab
+ *     capsule's shell (1px edge on tint, 3px inset, 44px tall, so it lines
+ *     up with Home | Library); on Profile it is a Thick tab line (2px).
+ *   - The key is the one solid shape: accent fill, "Sign in", an arrow.
+ * Hover: the key deepens, the ring takes a tint of the accent and the arrow
+ * steps forward. Press: the key sinks inside the ring. Focus: an accent ring
+ * outside. Busy: the arrow becomes a spinner in the same box, so the button
+ * never changes size and nothing around it moves.
  *
  *   bar    the top bar's centre (desk)
- *   phone  the phone bar's centre: shorter, no well text change
+ *   phone  the phone bar's centre
  *   hero   Profile's top middle: the page's main action, larger
  */
 export interface SignInButtonProps {
@@ -40,11 +45,13 @@ export const SignInButton = forwardRef<HTMLButtonElement, SignInButtonProps>(fun
         onPress()
       }}
     >
-      <span className="sx-sign-in-well" aria-hidden="true">
-        <LogIn className="sx-sign-in-icon" size={size === 'hero' ? 20 : 15} strokeWidth={2.2} />
-        <span className="sx-sign-in-spinner" />
+      <span className="sx-sign-in-key">
+        <span className="sx-sign-in-label">{label}</span>
+        <span className="sx-sign-in-mark" aria-hidden="true">
+          <ArrowRight className="sx-sign-in-icon" size={size === 'hero' ? 20 : 16} strokeWidth={2.2} />
+          <span className="sx-sign-in-spinner" />
+        </span>
       </span>
-      <span className="sx-sign-in-label">{label}</span>
     </button>
   )
 })

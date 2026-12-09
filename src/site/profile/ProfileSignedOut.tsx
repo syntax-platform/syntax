@@ -17,9 +17,9 @@ import { CourseCard } from '../ui/card'
 import { NotchedIsland } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { resolveCategory } from '../ui/planet'
-import { StateBlock } from '../ui/state'
 import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
 import { orbitLayout, ringRatioForAvatar } from './orbitGeometry'
+import { maxNotchRadiusForWidth } from '../ui/island/notchPath'
 import './profileSignedOut.css'
 
 /**
@@ -127,30 +127,38 @@ export function ProfileSignedOut({
     [courses],
   )
 
-  // Smaller than the signed-in orbit, with more room between the outer ring
-  // and the cutout's edge (owner: "a smaller cutout circle with more gap").
-  const avatarSize = isPhone ? 88 : 104
-  const planetMax = isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
-  const clearance = isPhone ? 22 : 34
+  // A small, calm orbit (owner, 2026-12-08: "the orbit hero smaller ... a
+  // smaller cutout circle with more gap"). Everything here is well under the
+  // signed-in hero: the avatar, the planets (always the small planet range),
+  // the rings and so the round hole, which leaves wide shoulders of tab on
+  // both sides of it.
+  const avatarSize = isPhone ? 56 : 64
+  const planetMax = PLANET_PX.phone.max
+  const clearance = isPhone ? 14 : 16
   const seamHalf = isPhone ? 8 : 12
-  const maxRings = isPhone ? 220 : 280
-  const orbitForMax = orbitLayout({ ringsSize: maxRings, planetMax, clearance })
-  // Keep the whole hole inside the tab with 20px to spare on a narrow phone.
+  const maxRings = isPhone ? 150 : 176
+  const gapForMax = orbitLayout({ ringsSize: maxRings, planetMax, clearance }).gap
+  // The hole has to fit the tab (or the tab drops its cutout), and keep at
+  // least a third of the tab's width as shoulders on a narrow phone.
   const fitRings =
-    width > 0 ? Math.floor(width - 2 * (orbitForMax.gap + 20)) : maxRings
-  const ringsSize = Math.max(180, Math.min(maxRings, fitRings))
+    width > 0
+      ? Math.floor(
+          Math.min(2 * (maxNotchRadiusForWidth(width, seamHalf) - gapForMax), width * 0.66 - 2 * gapForMax),
+        )
+      : maxRings
+  const ringsSize = Math.max(120, Math.min(maxRings, fitRings))
   const orbit = useMemo(
     () => orbitLayout({ ringsSize, planetMax, clearance }),
     [ringsSize, planetMax, clearance],
   )
   const ringRatio = useMemo(
-    () => ringRatioForAvatar(ringsSize, avatarSize, isPhone ? 8 : 14),
+    () => ringRatioForAvatar(ringsSize, avatarSize, isPhone ? 8 : 10),
     [ringsSize, avatarSize, isPhone],
   )
   const holeDepth = orbit.notchRadius - seamHalf
   const style = {
     '--sx-so-seam': `${seamHalf * 2}px`,
-    '--sx-so-hole-room': `${holeDepth + (isPhone ? 14 : 20)}px`,
+    '--sx-so-hole-room': `${holeDepth + (isPhone ? 18 : 24)}px`,
   } as CSSProperties
 
   const problem = signInProblem(accountState.signIn)
@@ -230,7 +238,7 @@ export function ProfileSignedOut({
             ringRatio={ringRatio}
             avatar={avatar}
             categories={studied.length > 0 ? studied : PLACEHOLDER_PLANETS}
-            isPhone={isPhone}
+            isPhone={true}
             highlightedCategoryIds={null}
             pinnedCategoryId={null}
             activeTooltipCategoryId={null}
@@ -286,17 +294,21 @@ export function ProfileSignedOut({
               </div>
             ))}
           </Lane>
-        ) : (
-          <StateBlock
-            compact={true}
-            art="empty"
-            title="No courses yet"
-            primaryAction={{ label: 'Find a course', variant: 'outline', onClick: () => onNavigate('/add') }}
-            testId="profile-device-empty"
-          />
-        )}
+        ) : null}
 
+        {/* Nothing saved: the line above says so, so no empty-state art here,
+            just the way to start (keeps the signed-out page small). */}
         <div className="sx-so-device-actions">
+          {courses.length === 0 && (
+            <Button
+              variant="outline"
+              size="compact"
+              data-testid="profile-device-empty"
+              onClick={() => onNavigate('/add')}
+            >
+              <span>Find a course</span>
+            </Button>
+          )}
           {courses.length > 0 && (
             <Button
               variant="outline"

@@ -8,8 +8,9 @@ import './daysTile.css'
  * demo only; signed out there is no days tile.
  *
  * The week is a string of seven beads on the Thick tab. Finished days are
- * filled and days in a row are threaded together. Little text: the count, a
- * short label, and one caption line that answers whatever is touched.
+ * filled and days in a row are threaded together. Very little text (A2,
+ * 2026-12-08): the count with "days in a row", and one quiet line under the
+ * beads that is the best run at rest and answers whatever is touched.
  *   - Touch, hover or focus a bead: it lifts and the caption names the day
  *     and how many lessons were finished on it.
  *   - Press the count: the beads hop one after another, left to right.
@@ -20,7 +21,6 @@ import './daysTile.css'
  * Arrow keys move between the beads; Escape lets go of a held bead.
  */
 
-const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DAY_MS = 86_400_000
 
@@ -116,9 +116,9 @@ export function DaysTile({ current, best, week, todayUtcMs }: DaysTileProps) {
       const n = days[active]?.count ?? 0
       return n > 0 ? `${dayName(active)}, ${n} ${lessonsWord(n)}` : `${dayName(active)}, none yet`
     }
-    if (todayDone) return 'Today is counted'
-    if (current > 0) return 'Finish a lesson to keep it going'
-    return 'Finish a lesson to start one'
+    if (!todayDone && current > 0) return 'Finish a lesson today'
+    if (best > 0) return `Best ${best}`
+    return 'Finish a lesson to start'
   })()
 
   const onBeadKey = (event: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -155,11 +155,6 @@ export function DaysTile({ current, best, week, todayUtcMs }: DaysTileProps) {
           </span>
           <span className="sx-home-days-label">{current === 1 ? 'day in a row' : 'days in a row'}</span>
         </button>
-        {best > 0 && (
-          <span className="sx-home-days-best" data-testid="home-days-best">
-            Best {best}
-          </span>
-        )}
       </div>
 
       <div className="sx-home-days-string" ref={tileRef} role="group" aria-label="Last 7 days">
@@ -167,7 +162,6 @@ export function DaysTile({ current, best, week, todayUtcMs }: DaysTileProps) {
           const done = day.count > 0
           const isToday = i === 6
           const linkLeft = done && i > 0 && (days[i - 1]?.count ?? 0) > 0
-          const idx = weekday(i)
           return (
             <button
               key={i}
@@ -199,15 +193,17 @@ export function DaysTile({ current, best, week, todayUtcMs }: DaysTileProps) {
               <span className="sx-home-days-dot" aria-hidden="true">
                 <span className="sx-home-days-ripple" />
               </span>
-              <span className="sx-home-days-letter" aria-hidden="true">
-                {idx === null ? '' : DAY_LETTERS[idx]}
-              </span>
             </button>
           )
         })}
       </div>
 
-      <p className="sx-home-days-caption" data-testid="home-days-caption" aria-live="polite">
+      <p
+        className="sx-home-days-caption"
+        data-testid="home-days-caption"
+        data-touched={active !== null || undefined}
+        aria-live="polite"
+      >
         {caption}
       </p>
     </Island>

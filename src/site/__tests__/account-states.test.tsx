@@ -240,6 +240,23 @@ describe('Pages in each state', () => {
     expect(loc.history.at(-1)).toContain('/library')
   })
 
+  it('signed out with nothing saved: Home is one centred first visit with three steps, the first marked', () => {
+    skipWelcome()
+    const loc = memoryLocation({ path: '/', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
+    expect(screen.getByTestId('page-home').getAttribute('data-first-visit')).toBe('true')
+    const steps = within(screen.getByTestId('home-first-steps')).getAllByRole('listitem')
+    expect(steps.map(step => step.textContent)).toEqual([
+      '1Find a course',
+      '2Open its first lesson',
+      '3Kept on this device',
+    ])
+    expect(steps[0]!.getAttribute('data-current')).toBe('true')
+    expect(steps[1]!.getAttribute('data-current')).toBeNull()
+    fireEvent.click(screen.getByTestId('home-first-course-add'))
+    expect(loc.history.at(-1)).toContain('/add')
+  })
+
   it('signed out with one lesson finished: the lead shows, still no account tiles', () => {
     skipWelcome()
     addLocalCourse(1)
@@ -249,6 +266,8 @@ describe('Pages in each state', () => {
     expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome back')
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('home-stats-island')).toBeNull()
+    // Something saved: the usual board, not the first visit.
+    expect(screen.getByTestId('page-home').getAttribute('data-first-visit')).toBeNull()
   })
 
   it('signed in: Home has the days tile and Your progress', () => {

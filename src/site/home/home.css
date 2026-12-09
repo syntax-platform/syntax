@@ -1193,3 +1193,186 @@
     overflow-clip-margin: 8px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   First visit (signed out, nothing saved). Owner, 2026-12-08: the empty Home
+   must feel intentional, not two tiles waiting to be filled. One centred
+   column, sat a little above the middle of the space under the bar, with
+   the welcome on top and the way in below it: three short steps, the first
+   one marked, then the action. Text sizes: title, body, meta.
+   -------------------------------------------------------------------------- */
+.sx-home[data-first-visit] {
+  --sx-home-first-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  /* The bar, the page's top space and its bottom room: what is left is the
+     space Home has to sit in. */
+  min-height: calc(100dvh - var(--sx-bar-height) - 32px - 88px);
+  padding-bottom: 4vh;
+}
+
+.sx-home[data-first-visit] > *,
+.sx-home[data-first-visit] .sx-home-loading-reveal > * {
+  width: min(100%, var(--sx-home-first-width));
+}
+
+.sx-home[data-first-visit] .sx-home-loading-reveal {
+  display: contents;
+}
+
+.sx-home[data-first-visit] .sx-slot:empty {
+  display: none;
+}
+
+.sx-home[data-first-visit] .sx-home-welcome-tab {
+  min-height: 0;
+}
+
+.sx-home[data-first-visit] .sx-home-welcome-identity {
+  justify-content: center;
+}
+
+.sx-home[data-first-visit] .sx-home-welcome-titles {
+  flex: 0 1 auto;
+}
+
+.sx-home[data-first-visit] .sx-home-first-steps {
+  min-height: 0;
+  gap: 18px;
+  padding-block: 32px 28px;
+}
+
+.sx-home[data-first-visit] .sx-home-state-actions {
+  margin-top: 4px;
+}
+
+/* The three steps: numbered rings joined by a thread, the first in accent. */
+.sx-home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  max-width: 440px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-home-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: center;
+  animation: sx-home-step-in 420ms var(--sx-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 60ms);
+}
+
+.sx-home-step + .sx-home-step::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(-50% + 24px);
+  right: calc(50% + 24px);
+  height: 2px;
+  border-radius: 2px;
+  background-color: var(--sx-tab-line);
+}
+
+.sx-home-step-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: 50%;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sx-home-step-text {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-step[data-current] .sx-home-step-num {
+  border-color: var(--sx-accent);
+  color: var(--sx-accent);
+}
+
+.sx-home-step[data-current] .sx-home-step-text {
+  color: var(--sx-ink);
+}
+
+/* The first step breathes a soft ring outward: start here. */
+.sx-home-step[data-current] .sx-home-step-num::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--sx-accent);
+  opacity: 0;
+  animation: sx-home-step-ping 2.6s var(--sx-ease-out) 900ms infinite;
+  pointer-events: none;
+}
+
+@keyframes sx-home-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sx-home-step-ping {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@media (min-width: 1024px) {
+  .sx-home[data-first-visit][data-layout] {
+    display: flex;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-home[data-first-visit] {
+    min-height: calc(100dvh - var(--sx-phone-bar-height) - 24px - 108px - env(safe-area-inset-bottom, 0px));
+    padding-bottom: 2vh;
+  }
+
+  .sx-home[data-first-visit] .sx-home-first-steps {
+    padding-block: 24px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-step {
+    animation: none;
+  }
+
+  .sx-home-step[data-current] .sx-home-step-num::after {
+    animation-duration: 4s;
+  }
+}
