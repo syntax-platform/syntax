@@ -439,3 +439,10 @@
     min-height: 200px;
   }
 }
+
+.sx-dev-sema-heads-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}

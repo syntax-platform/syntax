@@ -147,7 +147,6 @@ export function OnboardingSema({
           state="idle"
           expression={expression}
           shape="classic"
-          tail="original"
           skin="blueberry"
           interactive={!reducedMotion && step !== 4}
           followCursor={false}
