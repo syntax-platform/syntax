@@ -36,14 +36,16 @@ function rotate(w: Vec3, a: Vec3, angle: number): Vec3 {
 }
 
 interface RingPlane {
-  /** Screen angle of the ring's long axis at rest, degrees. */
-  angleDeg: number
-  /** Flattening b/a at rest (cos of the tilt from face-on). */
-  k: number
-  /** Axis the ring's plane turns about (screen x right, y down, z toward the viewer). */
-  axis: Vec3
-  /** Seconds for the plane to turn once; negative turns the other way. */
-  turnSec: number
+  /** How far the ring is tipped toward the viewer on average, degrees (we see it from a little above). */
+  tiltDeg: number
+  /** How far the ring rocks around that average as it precesses, degrees. */
+  coneDeg: number
+  /** Screen angle of the ring's long axis, degrees. */
+  rollDeg: number
+  /** Seconds for the rocking to come round once; negative turns the other way. */
+  precessSec: number
+  /** Where in its rocking the ring starts, degrees. */
+  phaseDeg: number
 }
 
 /**
@@ -64,30 +66,51 @@ export const RING_PERIODS_SEC: readonly [number, number, number] = [36, -54, 80]
 export const CAMERA_DISTANCE = 3
 
 /**
- * Three planes spread over the screen angles like an atom, each turning
- * about a different axis: the inner ring spins round the view axis, the
- * middle one rolls over sideways, the outer one wobbles on a slant.
+ * The three ring planes (owner, 2026-12-09: "real depth", "more centred").
+ * Each ring is seen from a little above, like an orrery, so its near half
+ * passes in front of the centre and its far half behind it, and the whole
+ * orbit stays a wide band instead of a ball: the hero needs about half the
+ * height the old tumbling rings did. Every ring keeps moving all the time
+ * (N45): its tilt precesses round a cone, so it rocks between more and less
+ * tipped and leans a little left and right, each ring at its own pace.
  */
 const RING_PLANES: readonly [RingPlane, RingPlane, RingPlane] = [
-  { angleDeg: -24, k: 0.36, axis: norm([0.15, 0.2, 1]), turnSec: 30 },
-  { angleDeg: 38, k: 0.28, axis: norm([0.25, 1, 0.1]), turnSec: -42 },
-  { angleDeg: -8, k: 0.42, axis: norm([1, 0.35, 0.45]), turnSec: 64 },
+  { tiltDeg: 26, coneDeg: 13, rollDeg: -15, precessSec: 23, phaseDeg: 0 },
+  { tiltDeg: 19, coneDeg: 11, rollDeg: 11, precessSec: -31, phaseDeg: 130 },
+  { tiltDeg: 21, coneDeg: 9, rollDeg: -5, precessSec: 43, phaseDeg: 250 },
 ]
+
+const DEG = Math.PI / 180
+const X_AXIS: Vec3 = [1, 0, 0]
+const Z_AXIS: Vec3 = [0, 0, 1]
 
 export interface RingBasis {
   u: Vec3
   v: Vec3
 }
 
-/** The ring's two in-plane unit vectors at time t (seconds). */
+/**
+ * The ring's two in-plane unit vectors at time t (seconds): a flat ring
+ * (u across the screen, v toward the viewer), rocked round its precession
+ * cone, tipped toward the viewer, then leaned on screen.
+ */
 export function ringBasis(ringIndex: 0 | 1 | 2, t: number): RingBasis {
   const plane = RING_PLANES[ringIndex]
-  const phi = (plane.angleDeg * Math.PI) / 180
-  const kz = Math.sqrt(Math.max(0, 1 - plane.k * plane.k))
-  const u0: Vec3 = [Math.cos(phi), Math.sin(phi), 0]
-  const v0: Vec3 = [-Math.sin(phi) * plane.k, Math.cos(phi) * plane.k, kz]
-  const angle = (t / plane.turnSec) * TAU
-  return { u: rotate(u0, plane.axis, angle), v: rotate(v0, plane.axis, angle) }
+  const psi = plane.phaseDeg * DEG + (t / plane.precessSec) * TAU
+  const h: Vec3 = [Math.cos(psi), 0, Math.sin(psi)]
+  const cone = plane.coneDeg * DEG
+  const tilt = -plane.tiltDeg * DEG
+  const roll = plane.rollDeg * DEG
+  let u: Vec3 = rotate(X_AXIS, h, cone)
+  let v: Vec3 = rotate(Z_AXIS, h, cone)
+  u = rotate(u, X_AXIS, tilt)
+  v = rotate(v, X_AXIS, tilt)
+  return { u: rotate(u, Z_AXIS, roll), v: rotate(v, Z_AXIS, roll) }
+}
+
+/** Seconds for ring `ringIndex` to rock once round its cone (for sampling its whole motion). */
+export function ringPrecessSec(ringIndex: 0 | 1 | 2): number {
+  return Math.abs(RING_PLANES[ringIndex].precessSec)
 }
 
 export interface OrbitPoint {
@@ -165,30 +188,80 @@ export interface OrbitLayoutInput {
   ringsSize: number
   /** Largest planet diameter in px (before depth scaling). */
   planetMax: number
-  /** Clear space between the edge of a planet riding the outer ring and the hole's outline. */
+  /** Clear space kept round the furthest a planet reaches. */
   clearance: number
+  /** Ring radii as fractions of the outer ring (default RING_RATIO). */
+  ringRatio?: readonly [number, number, number]
 }
 
 export interface OrbitLayout {
-  /** Radius of the round hole (outer ring radius plus gap). */
-  notchRadius: number
-  /** Gap from the outer ring to the outline: half the largest planet at the front plus the clearance. */
-  gap: number
-  /** Square stage box: the outer ring plus planets riding it. */
+  /** Stage width: every ring plus a planet riding it, at every moment, plus clearance. */
+  stageW: number
+  /** Stage height, the same over the vertical. */
+  stageH: number
+  /** The larger of the two (the old square stage). */
   stageSize: number
+  /** Furthest any ring point lands from the centre, horizontally and vertically (no planets). */
+  ringReachX: number
+  ringReachY: number
 }
 
-export function orbitLayout({ ringsSize, planetMax, clearance }: OrbitLayoutInput): OrbitLayout {
-  const radius = ringsSize / 2
-  const planetHalf = planetMax / 2
-  // Where the outer ring plus a planet riding it reaches on screen, over
-  // every orientation (perspective pushes the near side a little out).
-  const { reach } = ringScreenReach(radius, radius, planetHalf)
-  const gap = Math.ceil(reach - radius + clearance)
+const reachCache = new Map<string, { x: number; y: number; ringX: number; ringY: number }>()
+
+/**
+ * Furthest the scene reaches on screen from the centre, over the whole
+ * motion of every ring: rings alone, and with a planet of half-width
+ * `planetHalf` riding each (scaled by perspective). Sampled, then rounded
+ * up by a pixel. Pure; cached by its inputs.
+ */
+export function sceneReach(
+  outerRadius: number,
+  planetHalf: number,
+  ringRatio: readonly [number, number, number] = RING_RATIO,
+): { x: number; y: number; ringX: number; ringY: number } {
+  const key = `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}|${ringRatio.map(n => n.toFixed(4)).join(',')}`
+  const hit = reachCache.get(key)
+  if (hit) return hit
+  let x = 0
+  let y = 0
+  let ringX = 0
+  let ringY = 0
+  for (const ring of [0, 1, 2] as const) {
+    const r = outerRadius * ringRatio[ring]
+    const period = ringPrecessSec(ring)
+    for (let k = 0; k < 48; k += 1) {
+      const basis = ringBasis(ring, (k / 48) * period)
+      for (let i = 0; i < 96; i += 1) {
+        const p = projectRingPoint(basis, r, (i / 96) * TAU, outerRadius)
+        const half = planetHalf * p.depthScale
+        if (Math.abs(p.x) > ringX) ringX = Math.abs(p.x)
+        if (Math.abs(p.y) > ringY) ringY = Math.abs(p.y)
+        if (Math.abs(p.x) + half > x) x = Math.abs(p.x) + half
+        if (Math.abs(p.y) + half > y) y = Math.abs(p.y) + half
+      }
+    }
+  }
+  const out = { x: x + 1, y: y + 1, ringX: ringX + 1, ringY: ringY + 1 }
+  if (reachCache.size > 64) reachCache.clear()
+  reachCache.set(key, out)
+  return out
+}
+
+export function orbitLayout({ ringsSize, planetMax, clearance, ringRatio = RING_RATIO }: OrbitLayoutInput): OrbitLayout {
+  const reach = sceneReach(ringsSize / 2, planetMax / 2, ringRatio)
+  // Even sizes, so the centre lands on a whole pixel and the art stays crisp.
+  const stageW = 2 * Math.ceil(reach.x + clearance)
+  // Vertically the stage holds the rings and the middle of a planet riding
+  // their top or bottom edge; the rest of a planet there may pass over the
+  // space round the stage (it is drawn, never clipped). This keeps the hero
+  // tight: no empty band above the orbit or between it and the name.
+  const stageH = 2 * Math.ceil(Math.max(reach.ringY + planetMax * 0.3, reach.y - planetMax * 0.35) + clearance)
   return {
-    notchRadius: radius + gap,
-    gap,
-    stageSize: 2 * Math.ceil(reach + 2),
+    stageW,
+    stageH,
+    stageSize: Math.max(stageW, stageH),
+    ringReachX: reach.ringX,
+    ringReachY: reach.ringY,
   }
 }
 
@@ -251,12 +324,19 @@ export function heroRingsSize({
 }: HeroRingsInput): number {
   const roomW = width > 0 ? width : Number.POSITIVE_INFINITY
   const roomH = viewportHeight > 0 ? viewportHeight - heightReserve : Number.POSITIVE_INFINITY
-  const room = Math.min(roomW, roomH)
-  if (!Number.isFinite(room)) return max
-  // The stage grows a little faster than the ring (perspective, planets), so
-  // step down until it fits; at most (max - min) / 4 steps.
-  for (let size = max; size > min; size -= 4) {
-    if (orbitLayout({ ringsSize: size, planetMax, clearance }).stageSize <= room) return size
+  if (!Number.isFinite(roomW) && !Number.isFinite(roomH)) return max
+  const fits = (size: number) => {
+    const layout = orbitLayout({ ringsSize: size, planetMax, clearance })
+    return layout.stageW <= roomW && layout.stageH <= roomH
   }
-  return min
+  if (fits(max)) return max
+  // The stage grows with the ring, so the largest ring that fits is found by halving.
+  let lo = min
+  let hi = max
+  while (hi - lo > 2) {
+    const mid = Math.round((lo + hi) / 4) * 2
+    if (fits(mid)) lo = mid
+    else hi = mid
+  }
+  return lo
 }

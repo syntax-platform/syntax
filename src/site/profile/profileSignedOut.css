@@ -26,6 +26,27 @@
   text-align: center;
 }
 
+.sx-so-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Sign Up beside the Sign In capsule, the same height (ProfileIdentity's
+   filled pill, profile.css). */
+.sx-profile-signup-btn.is-hero {
+  height: 64px;
+  padding: 0 30px 0 24px;
+  gap: 12px;
+  font-size: var(--sx-text-item);
+}
+
+.sx-profile-signup-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .sx-so-title {
   margin: 0;
   font-size: var(--sx-text-title);

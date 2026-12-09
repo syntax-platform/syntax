@@ -8,27 +8,40 @@ import {
   type ReactNode,
 } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
+import { logInfo } from '../log'
 import {
   getCategoriesVersion,
-  Planet,
+  hashCategoryKey,
   resolveCategory,
   subscribeCategories,
+  type PlanetColorRoles,
 } from '../ui/planet'
+import { buildPlanetPalette } from '../ui/planet/palette'
+import { drawPlanetToCanvas } from '../ui/planet/renderPlanet'
 import {
   prefersReducedMotion,
   subscribePlanetClock,
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
+import type { CourseCoverHue } from '../library/libraryModel'
 import {
   CAMERA_DISTANCE,
-  type OrbitPoint,
   projectRingPoint,
   ringBasis,
-  ringScreenReach,
+  type RingBasis,
   RING_PERIODS_SEC,
   RING_RATIO,
+  sceneReach,
   TAU,
 } from './orbitGeometry'
+import {
+  depthHaze,
+  hazeArt,
+  orbitPlanetGrid,
+  planetLight,
+  renderOrbitPlanet,
+  TEX_W,
+} from './orbitPlanetArt'
 
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
@@ -47,6 +60,13 @@ interface PlacedPlanet extends StudiedCategoryPlanet {
   /** Wears a tilted ring: the largest planet and any close to its size. */
   ringed: boolean
   staggerIndex: number
+  colors: PlanetColorRoles
+  hue: CourseCoverHue
+  initials: string
+  seed: number
+  /** Where its surface starts turned (0..1) and how fast it turns (radians a second). */
+  spinShift: number
+  spinRate: number
 }
 
 /**
@@ -107,8 +127,18 @@ function placePlanets(
         ? slots[slotIndex]!
         : (slotIndex / Math.max(1, ringCount)) * 360 + ringIndex * 38
     const size = profilePlanetSize(cat.lessons, maxLessons, minPx, maxPx)
+    const resolved = resolveCategory(cat.categoryId)
+    const seed = hashCategoryKey(resolved.id)
     return {
       ...cat,
+      name: resolved.name || cat.name,
+      colors: resolved.colors,
+      hue: resolved.hue,
+      initials: resolved.initials,
+      seed,
+      spinShift: (seed % 360) / 360,
+      // Larger planets turn a little slower, like real ones look to.
+      spinRate: 0.95 - 0.35 * ((size - minPx) / Math.max(1, maxPx - minPx)),
       ringIndex,
       angleRad: (angleDeg * Math.PI) / 180,
       size,
@@ -145,35 +175,53 @@ function parseCssRgba(raw: string, fallback: [number, number, number, number]): 
 
 interface RingInk {
   rgb: [number, number, number]
+  accent: [number, number, number]
+  bg: [number, number, number]
   dark: boolean
+}
+
+function cssColor(host: Element | null, name: string, fallback: [number, number, number, number]): [number, number, number, number] {
+  if (typeof window === 'undefined') return fallback
+  const raw =
+    (host ? window.getComputedStyle(host).getPropertyValue(name) : '') ||
+    window.getComputedStyle(document.documentElement).getPropertyValue(name)
+  return parseCssRgba(raw, fallback)
 }
 
 function resolveRingColor(host: Element | null): RingInk {
   const dark =
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-theme') === 'dark'
-  const fallback: [number, number, number, number] = dark ? [255, 255, 255, 0.12] : [0, 0, 0, 0.1]
-  if (typeof window === 'undefined') return { rgb: [fallback[0], fallback[1], fallback[2]], dark }
-  const raw =
-    (host ? window.getComputedStyle(host).getPropertyValue('--sx-tab-line') : '') ||
-    window.getComputedStyle(document.documentElement).getPropertyValue('--sx-tab-line')
-  const parsed = parseCssRgba(raw, fallback)
-  return { rgb: [parsed[0], parsed[1], parsed[2]], dark }
+  const line = cssColor(host, '--sx-tab-line', dark ? [255, 255, 255, 0.12] : [0, 0, 0, 0.1])
+  const accent = cssColor(host, '--sx-accent', dark ? [92, 139, 255, 1] : [29, 85, 238, 1])
+  const bg = cssColor(host, '--sx-bg', dark ? [17, 18, 21, 1] : [255, 255, 255, 1])
+  return {
+    rgb: [line[0], line[1], line[2]],
+    accent: [accent[0], accent[1], accent[2]],
+    bg: [bg[0], bg[1], bg[2]],
+    dark,
+  }
 }
 
 /**
  * Ring alpha at the far side and the near side of the scene. Line weight and
- * alpha both follow depth, so the near half of a ring reads thick and bright
- * and the far half thin and dim, while two points at the same depth always
- * get the same weight.
+ * alpha both follow depth, so the near half of a ring reads thick and strong
+ * and the far half thin and faint (owner, 2026-12-09: "the ring line should
+ * show depth better"), while two points at the same depth always get the
+ * same weight.
  */
 export const RING_ALPHA = {
-  light: { far: 0.1, near: 0.5 },
-  dark: { far: 0.12, near: 0.56 },
+  light: { far: 0.07, near: 0.48 },
+  dark: { far: 0.09, near: 0.56 },
 } as const
 
-/** Brush radius in art pixels at the far side and the near side (1 to about 2.4 art pixels wide). */
-export const RING_BRUSH = { far: 0.5, near: 1.2 } as const
+/** Brush radius in art pixels at the far side and the near side (1 to about 2.6 art pixels wide). */
+export const RING_BRUSH = { far: 0.45, near: 1.3 } as const
+
+/** Small gaps in each ring, so its spin shows even where no planet rides it. */
+export const RING_GAPS = 3
+/** Half a gap's length, art pixels along the ring. */
+const GAP_HALF_ART = 2.2
 
 /** Alpha steps: the line stays pixel art (a few flat levels), not a smooth gradient. */
 const ALPHA_STEP = 1 / 20
@@ -186,14 +234,14 @@ interface RingBuffer {
 const ringBuffers = new WeakMap<HTMLCanvasElement, RingBuffer>()
 
 /** A cleared pixel buffer for the canvas, reused across frames. */
-function ringBuffer(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, size: number): RingBuffer {
-  if (canvas.width !== size || canvas.height !== size) {
-    canvas.width = size
-    canvas.height = size
+function ringBuffer(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number): RingBuffer {
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w
+    canvas.height = h
   }
   let buf = ringBuffers.get(canvas)
-  if (!buf || buf.image.width !== size || buf.image.height !== size) {
-    const image = ctx.createImageData(size, size)
+  if (!buf || buf.image.width !== w || buf.image.height !== h) {
+    const image = ctx.createImageData(w, h)
     buf = { image, pixels: new Uint32Array(image.data.buffer) }
     ringBuffers.set(canvas, buf)
   } else {
@@ -209,39 +257,71 @@ function packRgba(r: number, g: number, b: number, a: number): number {
 
 /** Per-cell scratch for one frame, reused while the grid size holds. */
 export interface RingCells {
+  /** Grid width in cells (the grid is `size` wide and `height` tall). */
   size: number
+  height: number
   /** Strongest alpha any sample gave this cell (0 = empty). */
   alpha: Float32Array
   /** 1 when that sample was in front of the avatar plane. */
   front: Uint8Array
+  /** Depth (toward the viewer, art pixels) of the nearest sample in the cell. */
+  z: Float32Array
+  /** Ring index of the strongest sample. */
+  ring: Uint8Array
   touched: Int32Array
   count: number
 }
 
 let ringCells: RingCells | null = null
 
-export function createRingCells(size: number): RingCells {
+export function createRingCells(size: number, height = size): RingCells {
+  const n = size * height
   return {
     size,
-    alpha: new Float32Array(size * size),
-    front: new Uint8Array(size * size),
-    touched: new Int32Array(size * size),
+    height,
+    alpha: new Float32Array(n),
+    front: new Uint8Array(n),
+    z: new Float32Array(n),
+    ring: new Uint8Array(n),
+    touched: new Int32Array(n),
     count: 0,
   }
 }
 
-function cellsFor(size: number): RingCells {
-  if (!ringCells || ringCells.size !== size) ringCells = createRingCells(size)
+function cellsFor(w: number, h: number): RingCells {
+  if (!ringCells || ringCells.size !== w || ringCells.height !== h) ringCells = createRingCells(w, h)
   return ringCells
 }
 
+/** A planet as the ring raster sees it: a sphere that hides ring cells behind it. */
+export interface RingOccluder {
+  /** Centre in grid cells. */
+  gx: number
+  gy: number
+  /** Drawn sphere radius in grid cells. */
+  gr: number
+  /** Depth of the sphere's centre, art pixels toward the viewer. */
+  z: number
+  /** Grid cells per art pixel of depth at the planet (its perspective scale). */
+  scale: number
+}
+
+function wrapAngle(a: number): number {
+  let x = a % TAU
+  if (x > Math.PI) x -= TAU
+  if (x < -Math.PI) x += TAU
+  return x
+}
+
 /**
- * Rasterises the three rings into one cell grid, then splits it into the
- * back canvas (behind the avatar) and the front canvas. Each ring is one
- * continuous line through a perspective camera: every sample stamps a small
- * round brush whose radius and alpha follow the sample's depth, and a cell
- * keeps only the strongest stamp, so overlapping samples (and rings crossing)
- * never stack into darker blotches. Exported for tests.
+ * Rasterises the three rings into one cell grid, then the caller splits it
+ * into the back canvas (behind the avatar) and the front canvas. Each ring is
+ * one continuous line through a perspective camera: every sample stamps a
+ * small round brush whose radius and alpha follow the sample's depth, and a
+ * cell keeps only the strongest stamp, so overlapping samples (and rings
+ * crossing) never stack into darker blotches. Small gaps ride each ring at
+ * its spin (`spins`), and a planet nearer than the ring hides the ring behind
+ * it (`occluders`). Exported for tests.
  */
 export function rasterRings(
   cells: RingCells,
@@ -251,16 +331,21 @@ export function rasterRings(
   alphaFar: number,
   alphaNear: number,
   ringRatio: readonly [number, number, number] = RING_RATIO,
+  spins: readonly [number, number, number] | null = null,
+  occluders: readonly RingOccluder[] = [],
+  gridHeight: number = gridSize,
 ): void {
-  const { alpha, front, touched } = cells
+  const { alpha, front, touched, z: cellZ, ring: cellRing } = cells
   for (let i = 0; i < cells.count; i += 1) {
     const k = touched[i]!
     alpha[k] = 0
     front[k] = 0
+    cellZ[k] = 0
+    cellRing[k] = 0
   }
   cells.count = 0
   const cx = gridSize / 2
-  const cy = gridSize / 2
+  const cy = gridHeight / 2
   const cam = CAMERA_DISTANCE * outerArt
 
   for (let ringIdx = 0; ringIdx < 3; ringIdx += 1) {
@@ -268,6 +353,7 @@ export function rasterRings(
     const basis = bases[ringIdx]!
     const ux = basis.u[0]!, uy = basis.u[1]!, uz = basis.u[2]!
     const vx = basis.v[0]!, vy = basis.v[1]!, vz = basis.v[2]!
+    const spin = spins ? spins[ringIdx]! : null
     // About three samples per art pixel of the (perspective-enlarged) path.
     const steps = Math.max(120, Math.ceil(r * TAU * 1.2 * 3))
     for (let i = 0; i < steps; i += 1) {
@@ -279,6 +365,12 @@ export function rasterRings(
       const px = cx + r * (ct * ux + st * vx) * s
       const py = cy + r * (ct * uy + st * vy) * s
       const depth = Math.max(0, Math.min(1, (z / outerArt + 1) / 2))
+      if (spin !== null) {
+        const local = wrapAngle(th - spin)
+        const step = TAU / RING_GAPS
+        const off = Math.abs(wrapAngle(local - Math.round(local / step) * step))
+        if (off * r * s < GAP_HALF_ART) continue
+      }
       const a = Math.round((alphaFar + (alphaNear - alphaFar) * depth) / ALPHA_STEP) * ALPHA_STEP
       const brush = RING_BRUSH.far + (RING_BRUSH.near - RING_BRUSH.far) * depth
       const isFront = z >= 0 ? 1 : 0
@@ -290,7 +382,7 @@ export function rasterRings(
       const nx = Math.floor(px)
       const ny = Math.floor(py)
       for (let y = y0; y <= y1; y += 1) {
-        if (y < 0 || y >= gridSize) continue
+        if (y < 0 || y >= gridHeight) continue
         const dy = y + 0.5 - py
         for (let x = x0; x <= x1; x += 1) {
           if (x < 0 || x >= gridSize) continue
@@ -299,51 +391,96 @@ export function rasterRings(
           if (dx * dx + dy * dy > b2 && !(x === nx && y === ny)) continue
           const k = y * gridSize + x
           const prev = alpha[k]!
-          if (prev === 0) touched[cells.count++] = k
-          if (a > prev) alpha[k] = a
+          if (prev === 0) {
+            touched[cells.count++] = k
+            cellZ[k] = z
+            cellRing[k] = ringIdx
+          } else if (z > cellZ[k]!) {
+            cellZ[k] = z
+          }
+          if (a > prev) {
+            alpha[k] = a
+            cellRing[k] = ringIdx
+          }
           // In front wins where a near and a far stretch share a cell.
           if (isFront) front[k] = 1
         }
       }
     }
   }
+
+  // A planet nearer than the ring hides the ring where it covers it.
+  if (occluders.length === 0) return
+  for (let i = 0; i < cells.count; i += 1) {
+    const k = touched[i]!
+    const x = k % gridSize
+    const y = (k - x) / gridSize
+    for (let j = 0; j < occluders.length; j += 1) {
+      const o = occluders[j]!
+      const dx = x + 0.5 - o.gx
+      const dy = y + 0.5 - o.gy
+      const d2 = dx * dx + dy * dy
+      if (d2 >= o.gr * o.gr) continue
+      const surface = o.z + Math.sqrt(o.gr * o.gr - d2) / o.scale
+      if (surface > cellZ[k]!) {
+        alpha[k] = 0
+        break
+      }
+    }
+  }
 }
 
+/** CSS px per ring art pixel. */
+export const RING_ART_PX = 2
+
 /**
- * Draw the back and front halves of the three rings onto two small canvases
- * scaled by whole art pixels.
+ * Draws the back and front halves of the three rings onto two small canvases
+ * scaled by whole art pixels. The ring being spun (or focused) is drawn in
+ * the accent colour.
  */
 function drawPixelRings(
   backCanvas: HTMLCanvasElement | null,
   frontCanvas: HTMLCanvasElement | null,
+  grid: { w: number; h: number },
   ringsSize: number,
-  phaseSec: number,
+  bases: readonly RingBasis[],
   ink: RingInk,
   ringRatio: readonly [number, number, number],
+  spins: readonly [number, number, number],
+  occluders: readonly RingOccluder[],
+  activeRing: number,
+  grey: boolean,
 ): void {
   if (!backCanvas || !frontCanvas) return
   const backCtx = backCanvas.getContext('2d')
   const frontCtx = frontCanvas.getContext('2d')
   if (!backCtx || !frontCtx) return
-
-  const gridSize = ringGridSize(ringsSize)
-  const back = ringBuffer(backCanvas, backCtx, gridSize)
-  const front = ringBuffer(frontCanvas, frontCtx, gridSize)
+  const back = ringBuffer(backCanvas, backCtx, grid.w, grid.h)
+  const front = ringBuffer(frontCanvas, frontCtx, grid.w, grid.h)
   const alphaRange = ink.dark ? RING_ALPHA.dark : RING_ALPHA.light
-  const cells = cellsFor(gridSize)
+  const cells = cellsFor(grid.w, grid.h)
   rasterRings(
     cells,
-    gridSize,
+    grid.w,
     ringsSize / 2 / RING_ART_PX,
-    [ringBasis(0, phaseSec), ringBasis(1, phaseSec), ringBasis(2, phaseSec)],
-    alphaRange.far,
-    alphaRange.near,
+    bases,
+    alphaRange.far * (grey ? 0.75 : 1),
+    alphaRange.near * (grey ? 0.75 : 1),
     ringRatio,
+    spins,
+    occluders,
+    grid.h,
   )
   const [r, g, b] = ink.rgb
+  const [ar, ag, ab] = ink.accent
   for (let i = 0; i < cells.count; i += 1) {
     const k = cells.touched[i]!
-    const color = packRgba(r, g, b, Math.min(1, cells.alpha[k]!))
+    const a = cells.alpha[k]!
+    if (a <= 0) continue
+    const active = cells.ring[k] === activeRing
+    const color = active
+      ? packRgba(ar, ag, ab, Math.min(1, a * 1.2 + 0.08))
+      : packRgba(r, g, b, Math.min(1, a))
     if (cells.front[k]) front.pixels[k] = color
     else back.pixels[k] = color
   }
@@ -351,29 +488,20 @@ function drawPixelRings(
   frontCtx.putImageData(front.image, 0, 0)
 }
 
-/** CSS px per ring art pixel. */
-const RING_ART_PX = 2
-
-/** The rings' canvas reaches past the outer ring for perspective and the thick near line. */
-function ringGridSize(ringsSize: number): number {
-  return Math.ceil((ringScreenReach(ringsSize / 2, ringsSize / 2).reach * 2 + 16) / RING_ART_PX)
-}
-
-/** A planet sits on its ring point, scaled by the same perspective as the ring. */
-function planetTransform(pt: OrbitPoint): string {
-  return `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pt.depthScale.toFixed(3)})`
-}
-
-/** Planets fade toward the far side: 0.5 at the very back, 1 at the front. */
-function planetOpacity(depth: number): string {
-  return (0.5 + 0.5 * depth).toFixed(2)
+/** The rings' canvas in art pixels: the furthest the rings reach, plus room for the thick near line. */
+function ringGrid(ringsSize: number, ringRatio: readonly [number, number, number]): { w: number; h: number } {
+  const reach = sceneReach(ringsSize / 2, 0, ringRatio)
+  const w = Math.ceil((reach.ringX * 2 + 16) / RING_ART_PX / 2) * 2
+  const h = Math.ceil((reach.ringY * 2 + 16) / RING_ART_PX / 2) * 2
+  return { w, h }
 }
 
 export interface ProfileOrbitStageProps {
   /** Outer ring diameter in px. */
   ringsSize: number
-  /** Square stage box (rings plus planets riding them), from orbitLayout. */
-  stageSize: number
+  /** Stage box (rings plus planets riding them), from orbitLayout. */
+  stageW: number
+  stageH: number
   avatarSize: number
   /** Ring radii as fractions of the outer ring (ringRatioForAvatar). */
   ringRatio?: readonly [number, number, number]
@@ -386,24 +514,94 @@ export interface ProfileOrbitStageProps {
   paused: boolean
   /** A planet is highlighted: the orbit eases down to a slow drift, never stops. */
   slowed?: boolean
+  /** Planets in grey, not pressable (signed out: nothing studied yet). The rings still spin. */
+  grey?: boolean
   onPlanetHover: (categoryId: string | null) => void
   onPlanetFocus: (categoryId: string | null) => void
   onPlanetToggle: (categoryId: string) => void
 }
 
-/**
- * 3D pixel-art orbit stage: tilted ellipses split into back (behind avatar)
- * and front (in front of avatar) passes, with spinning 3D pixel Planets that
- * travel along their rings, shrink/dim behind the avatar, and cross in front.
- * Runs from the single shared planet clock and pauses when hidden or paused.
- */
 /** Orbit speed while a planet is highlighted (owner, 2026-12-08: slow down, do not stop). */
 export const ORBIT_SLOW_SPEED = 0.25
 const ORBIT_EASE_SEC = 0.35
 
+/**
+ * The spinner toy (owner, 2026-12-09: "click and drag to spin a ring like a
+ * toy with nested rings ... flick it, it spins and smoothly slows down").
+ * A flick leaves a ring with extra spin that fades with this time constant:
+ * after one second about a third is left, after three seconds almost none,
+ * and the ring is back at its own pace with no snap.
+ */
+export const SPIN_FRICTION_SEC = 1.1
+/** Fastest extra spin a flick can give, radians a second. */
+export const SPIN_MAX_EXTRA = 9
+/** Extra spin one arrow key press gives a focused ring. */
+export const SPIN_KEY_IMPULSE = 2.4
+/** A press on a planet that moves less than this (px) is a click, not a drag. */
+const DRAG_SLOP_PX = 5
+/** How close (px) a press must be to a ring's line to grab it (mouse, touch). */
+const RING_GRAB_PX = { mouse: 16, touch: 26 } as const
+/** Planet press areas (px): much larger than the drawn planet, so planets are easy to catch. */
+export const PLANET_HIT = { desk: 64, phone: 72, pad: 28 } as const
+
+/** Base angular speed of each ring's planets (radians a second). */
+const BASE_OMEGA = RING_PERIODS_SEC.map(p => TAU / p) as [number, number, number]
+
+/** Extra spin after `dt` seconds of friction. Pure; exported for tests. */
+export function decaySpin(extra: number, dt: number): number {
+  const next = extra * Math.exp(-dt / SPIN_FRICTION_SEC)
+  return Math.abs(next) < 1e-3 ? 0 : next
+}
+
+/**
+ * Release velocity (radians a second) from the last moments of a drag:
+ * samples older than 90 ms before the last one are ignored, and a drag held
+ * still before release throws nothing.
+ */
+export function releaseVelocity(samples: readonly { t: number; a: number }[], now: number): number {
+  if (samples.length < 2) return 0
+  const last = samples[samples.length - 1]!
+  if (now - last.t > 90) return 0
+  let first = last
+  for (let i = samples.length - 2; i >= 0; i -= 1) {
+    const s = samples[i]!
+    if (last.t - s.t > 90) break
+    first = s
+  }
+  const dt = (last.t - first.t) / 1000
+  if (dt <= 0.008) return 0
+  return (last.a - first.a) / dt
+}
+
+interface DragState {
+  ring: 0 | 1 | 2
+  pointerId: number
+  lastTheta: number
+  samples: { t: number; a: number }[]
+  /** The planet the drag started on (its click is skipped). */
+  planetId: string | null
+  /** Still deciding between a click and a drag (a press on a planet). */
+  pending: boolean
+  startX: number
+  startY: number
+}
+
+/** Even whole number of px at least `n`. */
+function evenCeil(n: number): number {
+  return Math.ceil(n / 2) * 2
+}
+
+/**
+ * 3D pixel-art orbit stage. Back planets, back rings, the avatar, front
+ * planets and front rings are stacked by depth, and the planets on each side
+ * are re-sorted by depth every frame, so a nearer planet always covers a
+ * farther one, and a ring passes in front of a planet only where it is
+ * nearer. Runs from the shared planet clock and stops when off screen.
+ */
 export function ProfileOrbitStage({
   ringsSize,
-  stageSize,
+  stageW,
+  stageH,
   avatarSize,
   ringRatio = RING_RATIO,
   avatar,
@@ -414,6 +612,7 @@ export function ProfileOrbitStage({
   activeTooltipCategoryId,
   paused,
   slowed = false,
+  grey = false,
   onPlanetHover,
   onPlanetFocus,
   onPlanetToggle,
@@ -421,21 +620,35 @@ export function ProfileOrbitStage({
   const stageRef = useRef<HTMLDivElement | null>(null)
   const backCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const frontCanvasRef = useRef<HTMLCanvasElement | null>(null)
-  const planetNodeMapRef = useRef<Map<string, HTMLDivElement>>(new Map())
-  const lastPointerTypeRef = useRef<string | null>(null)
+  const anchorRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map())
+  const paintKeys = useRef<Map<string, string>>(new Map())
   const orbitElapsedRef = useRef<number>(0)
+  const spinsRef = useRef<[number, number, number]>([0, 0, 0])
+  const extraRef = useRef<[number, number, number]>([0, 0, 0])
+  const dragRef = useRef<DragState | null>(null)
+  const skipClickRef = useRef<string | null>(null)
+  const lastPointerTypeRef = useRef<string | null>(null)
   const highlightedRef = useRef<ReadonlySet<string> | null>(highlightedCategoryIds)
   highlightedRef.current = highlightedCategoryIds
   const slowedRef = useRef(slowed)
   slowedRef.current = slowed
   const orbitSpeedRef = useRef(slowed ? ORBIT_SLOW_SPEED : 1)
+  const [activeRing, setActiveRing] = useState<number>(-1)
+  const activeRingRef = useRef(-1)
+  activeRingRef.current = activeRing
+  const [hoverRing, setHoverRing] = useState<number>(-1)
+  const hoverRingRef = useRef(-1)
+  hoverRingRef.current = hoverRing
+  const frameRef = useRef<() => void>(() => {})
 
   const pageVisible = usePageVisible()
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
   const [themeRev, setThemeRev] = useState(0)
 
-  const placed = useMemo(() => placePlanets(categories, isPhone), [categories, isPhone])
-  useSyncExternalStore(subscribeCategories, getCategoriesVersion, getCategoriesVersion)
+  const categoriesVersion = useSyncExternalStore(subscribeCategories, getCategoriesVersion, getCategoriesVersion)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const placed = useMemo(() => placePlanets(categories, isPhone), [categories, isPhone, categoriesVersion])
 
   useEffect(() => subscribeReducedMotion(setReducedMotion), [])
 
@@ -449,62 +662,283 @@ export function ProfileOrbitStage({
     return () => observer.disconnect()
   }, [])
 
-  const updatePlanetTransforms = (elapsedSec: number) => {
-    const nodes = planetNodeMapRef.current
+  const grid = useMemo(() => ringGrid(ringsSize, ringRatio), [ringsSize, ringRatio])
+  const hitMin = isPhone ? PLANET_HIT.phone : PLANET_HIT.desk
+
+  /** Where a ring point lands, in stage px from the centre, and its 3D position. */
+  const pointOn = (bases: readonly RingBasis[], ring: 0 | 1 | 2, theta: number) => {
+    const radius = (ringsSize * ringRatio[ring]!) / 2
+    const basis = bases[ring]!
+    const pt = projectRingPoint(basis, radius, theta, ringsSize / 2)
+    const ct = Math.cos(theta)
+    const st = Math.sin(theta)
+    const pos: [number, number, number] = [
+      radius * (ct * basis.u[0] + st * basis.v[0]),
+      radius * (ct * basis.u[1] + st * basis.v[1]),
+      radius * (ct * basis.u[2] + st * basis.v[2]),
+    ]
+    return { pt, pos }
+  }
+
+  /** The ring angle nearest a point given in stage px from the centre, and its distance. */
+  const nearestOnRing = (bases: readonly RingBasis[], ring: 0 | 1 | 2, x: number, y: number) => {
+    let best = 0
+    let bestD = Number.POSITIVE_INFINITY
+    const N = 180
+    for (let i = 0; i < N; i += 1) {
+      const th = (i / N) * TAU
+      const { pt } = pointOn(bases, ring, th)
+      const d = Math.hypot(pt.x - x, pt.y - y)
+      if (d < bestD) {
+        bestD = d
+        best = th
+      }
+    }
+    // Refine between the neighbours so a drag moves smoothly, not in 2 degree steps.
+    let span = TAU / N
+    for (let j = 0; j < 6; j += 1) {
+      const a = best - span / 2
+      const b = best + span / 2
+      const da = Math.hypot(pointOn(bases, ring, a).pt.x - x, pointOn(bases, ring, a).pt.y - y)
+      const db = Math.hypot(pointOn(bases, ring, b).pt.x - x, pointOn(bases, ring, b).pt.y - y)
+      if (da < bestD && da <= db) {
+        bestD = da
+        best = a
+      } else if (db < bestD) {
+        bestD = db
+        best = b
+      }
+      span /= 2
+    }
+    return { theta: best, dist: bestD }
+  }
+
+  const basesNow = () =>
+    [ringBasis(0, orbitElapsedRef.current), ringBasis(1, orbitElapsedRef.current), ringBasis(2, orbitElapsedRef.current)] as const
+
+  /** Draws one frame: planets placed, lit, hazed and sorted; rings with beads and occlusion. */
+  const renderFrame = (ink: RingInk) => {
+    const bases = basesNow()
     const activeSet = highlightedRef.current
-    const bases = [ringBasis(0, elapsedSec), ringBasis(1, elapsedSec), ringBasis(2, elapsedSec)] as const
+    const spins = spinsRef.current
+    const occluders: RingOccluder[] = []
+    const order: { id: string; z: number; highlighted: boolean; behind: boolean }[] = []
+    const gridCx = grid.w / 2
+    const gridCy = grid.h / 2
     for (let i = 0; i < placed.length; i += 1) {
       const planet = placed[i]!
-      const el = nodes.get(planet.categoryId)
-      if (!el) continue
-      const radius = (ringsSize * ringRatio[planet.ringIndex]!) / 2
-      const period = RING_PERIODS_SEC[planet.ringIndex]!
-      const theta = planet.angleRad + (elapsedSec / period) * TAU
-      const pt = projectRingPoint(bases[planet.ringIndex], radius, theta, ringsSize / 2)
+      const theta = planet.angleRad + spins[planet.ringIndex]!
+      const { pt, pos } = pointOn(bases, planet.ringIndex, theta)
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
+      const isDimmed = activeSet !== null && !isHighlighted
+      const artPx = planet.size <= 28 ? 1 : 2
+      const drawn = planet.size * pt.depthScale * (isHighlighted ? 1.14 : 1)
+      const sphereGrid = Math.max(6, evenCeil(drawn / artPx - 1))
+      const art = orbitPlanetGrid(sphereGrid, planet.ringed)
+      const cssW = art.w * artPx
+      const cssH = art.h * artPx
+      const hit = evenCeil(Math.max(hitMin, sphereGrid * artPx + PLANET_HIT.pad))
+      const boxW = Math.max(hit, cssW)
+      const boxH = Math.max(hit, cssH)
+      const x = Math.round(pt.x)
+      const y = Math.round(pt.y)
 
-      el.style.transform = planetTransform(pt)
-      el.style.opacity = isHighlighted ? '1' : planetOpacity(pt.depth)
-      // Only touch z-index and the depth attribute when they change: writing
-      // them every frame forces a style recalc of the whole orbit.
-      const z = isHighlighted ? '6' : pt.behind ? '2' : '5'
-      if (el.style.zIndex !== z) el.style.zIndex = z
-      const depth = pt.behind ? 'back' : 'front'
-      if (el.dataset.depth !== depth) el.dataset.depth = depth
+      const anchor = anchorRefs.current.get(planet.categoryId)
+      if (anchor) {
+        anchor.style.transform = `translate3d(${x - boxW / 2}px, ${y - boxH / 2}px, 0)`
+        anchor.style.width = `${boxW}px`
+        anchor.style.height = `${boxH}px`
+        const depth = pt.behind ? 'back' : 'front'
+        if (anchor.dataset.depth !== depth) anchor.dataset.depth = depth
+      }
+
+      const canvas = canvasRefs.current.get(planet.categoryId)
+      if (canvas) {
+        const light = planetLight(pos)
+        const spin = planet.spinShift + (orbitElapsedRef.current * planet.spinRate) / TAU
+        const spinQ = Math.floor(spin * TEX_W)
+        const haze = isHighlighted ? 0 : Math.min(0.85, depthHaze(pt.depth) + (isDimmed ? 0.42 : 0) + (grey ? 0.18 : 0))
+        const ringQ = planet.ringed ? Math.floor(orbitElapsedRef.current * 8) : 0
+        const lq = `${Math.round(light[0] * 24)},${Math.round(light[1] * 24)},${Math.round(light[2] * 24)}`
+        const key = `${sphereGrid}|${spinQ}|${lq}|${haze}|${ringQ}|${isHighlighted ? 1 : 0}|${ink.dark ? 1 : 0}|${ink.bg.join(',')}`
+        if (paintKeys.current.get(planet.categoryId) !== key) {
+          paintKeys.current.set(planet.categoryId, key)
+          const palette = buildPlanetPalette(planet.colors, planet.hue, ink.dark, isHighlighted, stageRef.current)
+          const drawnArt = renderOrbitPlanet({
+            grid: sphereGrid,
+            ring: planet.ringed,
+            palette,
+            seed: planet.seed,
+            spin: spinQ / TEX_W,
+            light,
+            ringPhaseSec: ringQ / 8,
+            initials: isHighlighted ? planet.initials : '',
+          })
+          hazeArt(drawnArt, ink.bg, haze, grey ? 1 : 0)
+          drawPlanetToCanvas(canvas, drawnArt)
+          canvas.style.width = `${cssW}px`
+          canvas.style.height = `${cssH}px`
+        }
+      }
+
+      occluders.push({
+        gx: gridCx + pt.x / RING_ART_PX,
+        gy: gridCy + pt.y / RING_ART_PX,
+        gr: (sphereGrid * artPx) / 2 / RING_ART_PX,
+        z: pos[2] / RING_ART_PX,
+        scale: pt.depthScale,
+      })
+      order.push({ id: planet.categoryId, z: pos[2], highlighted: isHighlighted, behind: pt.behind })
     }
+
+    // Depth order, every frame: back planets under the back rings and the
+    // avatar, front planets over the avatar and under the front rings, each
+    // side sorted far to near. A highlighted planet comes to the top.
+    order.sort((a, b) => a.z - b.z)
+    let backRank = 0
+    let frontRank = 0
+    for (const item of order) {
+      const anchor = anchorRefs.current.get(item.id)
+      if (!anchor) continue
+      const z = item.highlighted ? '90' : item.behind ? String(10 + backRank++) : String(50 + frontRank++)
+      if (anchor.style.zIndex !== z) anchor.style.zIndex = z
+    }
+
+    const active = dragRef.current && !dragRef.current.pending ? dragRef.current.ring : activeRingRef.current >= 0 ? activeRingRef.current : hoverRingRef.current
+    drawPixelRings(
+      backCanvasRef.current,
+      frontCanvasRef.current,
+      grid,
+      ringsSize,
+      bases,
+      ink,
+      ringRatio,
+      spins,
+      occluders,
+      active,
+      grey,
+    )
   }
 
   useEffect(() => {
-    const ringInk = resolveRingColor(stageRef.current)
-    drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk, ringRatio)
-    updatePlanetTransforms(orbitElapsedRef.current)
+    const ink = resolveRingColor(stageRef.current)
+    paintKeys.current.clear()
+    const draw = () => renderFrame(ink)
+    frameRef.current = draw
+    draw()
 
-    const shouldAnimate = !paused && !reducedMotion && pageVisible
-    if (!shouldAnimate) return
+    if (paused || !pageVisible) return
 
-    // The ring planes turn, so the rings repaint on the same frame as the
-    // planets (a few thousand art pixels, well under a millisecond); a
-    // slower ring clock would let planets drift off their rings.
     return subscribePlanetClock((_phaseSec, dtSec) => {
       // Ease toward the slow drift (or back to full speed) so a highlight
-      // never jerks the planets to a halt.
-      const target = slowedRef.current ? ORBIT_SLOW_SPEED : 1
+      // never jerks the planets to a halt. Reduced motion: no drift of its
+      // own, but a drag or a flick still moves the rings.
+      const target = reducedMotion ? 0 : slowedRef.current ? ORBIT_SLOW_SPEED : 1
       const ease = 1 - Math.exp(-dtSec / ORBIT_EASE_SEC)
       orbitSpeedRef.current += (target - orbitSpeedRef.current) * ease
-      orbitElapsedRef.current += dtSec * orbitSpeedRef.current
-      updatePlanetTransforms(orbitElapsedRef.current)
-      drawPixelRings(backCanvasRef.current, frontCanvasRef.current, ringsSize, orbitElapsedRef.current, ringInk, ringRatio)
+      const speed = orbitSpeedRef.current
+      orbitElapsedRef.current += dtSec * speed
+      const drag = dragRef.current
+      for (const ring of [0, 1, 2] as const) {
+        const held = drag !== null && !drag.pending && drag.ring === ring
+        if (held) continue
+        extraRef.current[ring] = decaySpin(extraRef.current[ring], dtSec)
+        spinsRef.current[ring] += dtSec * (BASE_OMEGA[ring] * speed + extraRef.current[ring])
+      }
+      draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev])
+  }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin])
 
-  // Keep highlighted planet on top even while paused.
+  // Keep highlights, the active ring and the hovered ring drawn even while paused.
   useEffect(() => {
-    updatePlanetTransforms(orbitElapsedRef.current)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightedCategoryIds])
+    frameRef.current()
+  }, [highlightedCategoryIds, activeRing, hoverRing])
 
-  const canvasCssSize = ringGridSize(ringsSize) * RING_ART_PX
+  /** A pointer event's position in stage px from the centre (the hero may be scaled by the scroll shrink). */
+  const stagePoint = (event: { clientX: number; clientY: number }) => {
+    const el = stageRef.current
+    if (!el) return null
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return null
+    const scale = rect.width / stageW
+    return {
+      x: (event.clientX - rect.left) / scale - stageW / 2,
+      y: (event.clientY - rect.top) / scale - stageH / 2,
+    }
+  }
+
+  /** The ring under a point, if one is within grab distance. */
+  const ringAt = (x: number, y: number, touch: boolean): { ring: 0 | 1 | 2; theta: number } | null => {
+    const bases = basesNow()
+    const limit = touch ? RING_GRAB_PX.touch : RING_GRAB_PX.mouse
+    let best: { ring: 0 | 1 | 2; theta: number; dist: number } | null = null
+    for (const ring of [0, 1, 2] as const) {
+      const hit = nearestOnRing(bases, ring, x, y)
+      if (hit.dist <= limit && (!best || hit.dist < best.dist)) best = { ring, theta: hit.theta, dist: hit.dist }
+    }
+    return best ? { ring: best.ring, theta: best.theta } : null
+  }
+
+  const beginDrag = (ring: 0 | 1 | 2, theta: number, pointerId: number, planetId: string | null, pending: boolean, x: number, y: number) => {
+    dragRef.current = {
+      ring,
+      pointerId,
+      lastTheta: theta,
+      samples: [{ t: performance.now(), a: spinsRef.current[ring] }],
+      planetId,
+      pending,
+      startX: x,
+      startY: y,
+    }
+  }
+
+  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return false
+    const p = stagePoint(event)
+    if (!p) return false
+    if (drag.pending) {
+      if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < DRAG_SLOP_PX) return true
+      drag.pending = false
+      drag.lastTheta = nearestOnRing(basesNow(), drag.ring, p.x, p.y).theta
+      drag.samples = [{ t: performance.now(), a: spinsRef.current[drag.ring] }]
+      extraRef.current[drag.ring] = 0
+      if (drag.planetId) {
+        skipClickRef.current = drag.planetId
+        // A planet being dragged is not being hovered: no highlight, no slow drift.
+        onPlanetHover(null)
+      }
+      setActiveRing(drag.ring)
+      return true
+    }
+    const theta = nearestOnRing(basesNow(), drag.ring, p.x, p.y).theta
+    // Never a jump: one move turns the ring at most a little, whatever the
+    // nearest point did (a pointer crossing the ring's middle).
+    const delta = Math.max(-0.6, Math.min(0.6, wrapAngle(theta - drag.lastTheta)))
+    drag.lastTheta = theta
+    spinsRef.current[drag.ring] += delta
+    const now = performance.now()
+    drag.samples.push({ t: now, a: spinsRef.current[drag.ring] })
+    if (drag.samples.length > 12) drag.samples.shift()
+    if (paused || !pageVisible) frameRef.current()
+    return true
+  }
+
+  const endDrag = (event: React.PointerEvent<HTMLElement>, cancelled: boolean) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    dragRef.current = null
+    if (drag.pending) return
+    const ring = drag.ring
+    const v = cancelled ? 0 : releaseVelocity(drag.samples, performance.now())
+    // What the flick adds on top of the ring's own pace; friction takes it back.
+    const base = BASE_OMEGA[ring] * orbitSpeedRef.current
+    extraRef.current[ring] = cancelled ? 0 : Math.max(-SPIN_MAX_EXTRA, Math.min(SPIN_MAX_EXTRA, v - base))
+    setActiveRing(-1)
+  }
+
+  const ringNames = ['inner', 'middle', 'outer'] as const
 
   return (
     <div
@@ -513,7 +947,50 @@ export function ProfileOrbitStage({
       data-testid="profile-orbit-stage"
       data-paused={paused ? 'true' : undefined}
       data-slowed={slowed ? 'true' : undefined}
-      style={{ width: stageSize, height: stageSize }}
+      data-ring-hover={hoverRing >= 0 ? 'true' : undefined}
+      data-ring-drag={activeRing >= 0 ? 'true' : undefined}
+      style={{ width: stageW, height: stageH }}
+      onPointerDown={event => {
+        const target = event.target as Element | null
+        if (target?.closest('.sx-profile-avatar-slot, .sx-orbit-planet-btn')) return
+        const p = stagePoint(event)
+        if (!p) return
+        const hit = ringAt(p.x, p.y, event.pointerType !== 'mouse')
+        if (!hit) return
+        beginDrag(hit.ring, hit.theta, event.pointerId, null, false, p.x, p.y)
+        extraRef.current[hit.ring] = 0
+        setActiveRing(hit.ring)
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId)
+        } catch {
+          // A synthetic pointer cannot be captured; the drag still works while the pointer stays on the stage.
+        }
+        logInfo('profile', 'profile.ring_grabbed', 'A ring of the Profile orbit was grabbed.', {
+          ring: ringNames[hit.ring],
+          pointerType: event.pointerType,
+        })
+      }}
+      onPointerMove={event => {
+        if (moveDrag(event)) return
+        if (event.pointerType !== 'mouse' || dragRef.current) return
+        const target = event.target as Element | null
+        if (target?.closest('.sx-profile-avatar-slot, .sx-orbit-planet-btn')) {
+          if (hoverRingRef.current !== -1) setHoverRing(-1)
+          return
+        }
+        const p = stagePoint(event)
+        const hit = p ? ringAt(p.x, p.y, false) : null
+        const next = hit ? hit.ring : -1
+        if (next !== hoverRingRef.current) setHoverRing(next)
+      }}
+      onPointerUp={event => endDrag(event, false)}
+      onPointerCancel={event => endDrag(event, true)}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse' && hoverRingRef.current !== -1) setHoverRing(-1)
+      }}
+      onLostPointerCapture={event => {
+        if (dragRef.current?.pointerId === event.pointerId && !dragRef.current.planetId) endDrag(event, false)
+      }}
     >
       <div
         className="sx-orbit-rings-layer"
@@ -524,19 +1001,16 @@ export function ProfileOrbitStage({
         <canvas
           ref={backCanvasRef}
           className="sx-orbit-rings-canvas is-back"
-          style={{ width: canvasCssSize, height: canvasCssSize }}
+          style={{ width: grid.w * RING_ART_PX, height: grid.h * RING_ART_PX }}
         />
         <canvas
           ref={frontCanvasRef}
           className="sx-orbit-rings-canvas is-front"
-          style={{ width: canvasCssSize, height: canvasCssSize }}
+          style={{ width: grid.w * RING_ART_PX, height: grid.h * RING_ART_PX }}
         />
       </div>
 
-      <div
-        className="sx-profile-avatar-slot"
-        style={{ width: avatarSize, height: avatarSize }}
-      >
+      <div className="sx-profile-avatar-slot" style={{ width: avatarSize, height: avatarSize }}>
         {avatar}
       </div>
 
@@ -548,93 +1022,156 @@ export function ProfileOrbitStage({
           data-dimming={highlightedCategoryIds ? 'true' : undefined}
         >
           {placed.map(planet => {
-            const resolved = resolveCategory(planet.categoryId)
             const isHighlighted = highlightedCategoryIds?.has(planet.categoryId) ?? false
             const isDimmed = highlightedCategoryIds !== null && !isHighlighted
-            const showTooltip = activeTooltipCategoryId === planet.categoryId
+            const showTooltip = !grey && activeTooltipCategoryId === planet.categoryId
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
-            const tooltipText = `${resolved.name}: ${planet.lessons} ${lessonWord}`
-
-            const radius = (ringsSize * ringRatio[planet.ringIndex]!) / 2
-            const initialPt = projectRingPoint(
-              ringBasis(planet.ringIndex, orbitElapsedRef.current),
-              radius,
-              planet.angleRad + (orbitElapsedRef.current / RING_PERIODS_SEC[planet.ringIndex]!) * TAU,
-              ringsSize / 2,
+            const tooltipText = `${planet.name}: ${planet.lessons} ${lessonWord}`
+            const canvas = (
+              <span
+                className="sx-orbit-planet-art"
+                data-planet-id={planet.categoryId}
+                data-planet-hue={planet.hue}
+                data-planet-size={planet.size}
+              >
+                <canvas
+                  ref={node => {
+                    if (node) canvasRefs.current.set(planet.categoryId, node)
+                    else canvasRefs.current.delete(planet.categoryId)
+                  }}
+                  className="sx-orbit-planet-canvas"
+                  role="img"
+                  aria-label={`${planet.name}, ${planet.lessons} ${lessonWord}`}
+                />
+              </span>
             )
-
             return (
               <div
                 key={planet.categoryId}
                 ref={node => {
-                  if (node) planetNodeMapRef.current.set(planet.categoryId, node)
-                  else planetNodeMapRef.current.delete(planet.categoryId)
+                  if (node) anchorRefs.current.set(planet.categoryId, node)
+                  else anchorRefs.current.delete(planet.categoryId)
                 }}
                 className="sx-orbit-planet-anchor"
-                data-depth={initialPt.behind ? 'back' : 'front'}
-                style={
-                  {
-                    transform: planetTransform(initialPt),
-                    opacity: isHighlighted ? 1 : planetOpacity(initialPt.depth),
-                    zIndex: isHighlighted ? 6 : initialPt.behind ? 2 : 5,
-                    '--planet-stagger': planet.staggerIndex,
-                  } as CSSProperties
-                }
+                style={{ '--planet-stagger': planet.staggerIndex } as CSSProperties}
               >
-                <button
-                  type="button"
-                  className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}${isDimmed ? ' is-dimmed' : ''}`}
-                  aria-label={tooltipText}
-                  aria-pressed={pinnedCategoryId === planet.categoryId}
-                  data-testid={`profile-planet-${planet.categoryId}`}
-                  data-category-id={planet.categoryId}
-                  data-lessons={planet.lessons}
-                  data-highlighted={isHighlighted ? 'true' : 'false'}
-                  onPointerEnter={event => {
-                    if (event.pointerType === 'mouse') onPlanetHover(planet.categoryId)
-                  }}
-                  onPointerLeave={event => {
-                    if (event.pointerType === 'mouse') onPlanetHover(null)
-                  }}
-                  onPointerDown={event => {
-                    lastPointerTypeRef.current = event.pointerType
-                  }}
-                  onFocus={() => {
-                    if (lastPointerTypeRef.current === 'mouse') return
-                    onPlanetFocus(planet.categoryId)
-                  }}
-                  onBlur={() => onPlanetFocus(null)}
-                  onClick={event => {
-                    const pointerType = lastPointerTypeRef.current
-                    lastPointerTypeRef.current = null
-                    if (pointerType === 'mouse' && event.detail > 0) return
-                    onPlanetToggle(planet.categoryId)
-                  }}
-                >
-                  <Planet
-                    category={planet.categoryId}
-                    size={planet.size}
-                    lessons={planet.lessons}
-                    highlighted={isHighlighted}
-                    ring={planet.ringed}
-                    paused={paused}
-                    initials="highlight"
-                  />
-                  {showTooltip && (
-                    <span
-                      className="sx-orbit-planet-tooltip"
-                      role="tooltip"
-                      data-testid={`profile-planet-tooltip-${planet.categoryId}`}
-                    >
-                      {tooltipText}
-                    </span>
-                  )}
-                </button>
+                {grey ? (
+                  <span className="sx-orbit-planet-btn is-still" aria-hidden="true">
+                    {canvas}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                    aria-label={tooltipText}
+                    aria-pressed={pinnedCategoryId === planet.categoryId}
+                    data-testid={`profile-planet-${planet.categoryId}`}
+                    data-category-id={planet.categoryId}
+                    data-lessons={planet.lessons}
+                    data-highlighted={isHighlighted ? 'true' : 'false'}
+                    onPointerEnter={event => {
+                      if (event.pointerType === 'mouse' && !dragRef.current) onPlanetHover(planet.categoryId)
+                    }}
+                    onPointerLeave={event => {
+                      if (event.pointerType === 'mouse' && !dragRef.current) onPlanetHover(null)
+                    }}
+                    onPointerDown={event => {
+                      lastPointerTypeRef.current = event.pointerType
+                      if (event.button !== 0 && event.pointerType === 'mouse') return
+                      const p = stagePoint(event)
+                      if (!p) return
+                      // A press on a planet may become a drag along its ring.
+                      beginDrag(planet.ringIndex, 0, event.pointerId, planet.categoryId, true, p.x, p.y)
+                      try {
+                        event.currentTarget.setPointerCapture(event.pointerId)
+                      } catch {
+                        // See the stage's note on synthetic pointers.
+                      }
+                    }}
+                    onPointerMove={event => {
+                      if (moveDrag(event)) event.stopPropagation()
+                    }}
+                    onPointerUp={event => {
+                      endDrag(event, false)
+                      event.stopPropagation()
+                    }}
+                    onPointerCancel={event => {
+                      endDrag(event, true)
+                      event.stopPropagation()
+                    }}
+                    onFocus={() => {
+                      // A mouse press focuses the button too; only keyboard
+                      // (and touch) focus shows the highlight.
+                      if (lastPointerTypeRef.current === 'mouse') return
+                      onPlanetFocus(planet.categoryId)
+                    }}
+                    onBlur={() => onPlanetFocus(null)}
+                    onClick={event => {
+                      const pointerType = lastPointerTypeRef.current
+                      lastPointerTypeRef.current = null
+                      // A drag that started on the planet is not a click.
+                      if (skipClickRef.current === planet.categoryId) {
+                        skipClickRef.current = null
+                        return
+                      }
+                      // With a mouse, hovering already highlights; a click
+                      // keeps that (today's behaviour). Touch and keyboard pin.
+                      if (pointerType === 'mouse' && event.detail > 0) return
+                      onPlanetToggle(planet.categoryId)
+                    }}
+                  >
+                    {canvas}
+                    {showTooltip && (
+                      <span
+                        className="sx-orbit-planet-tooltip"
+                        role="tooltip"
+                        data-testid={`profile-planet-tooltip-${planet.categoryId}`}
+                      >
+                        {tooltipText}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
             )
           })}
         </div>
       )}
+
+      <div className="sx-orbit-ring-handles">
+        {ringNames.map((name, index) => (
+          <button
+            key={name}
+            type="button"
+            className="sx-orbit-ring-handle"
+            data-testid={`profile-ring-${name}`}
+            aria-label={`Spin the ${name} ring: Left and Right Arrow keys`}
+            onFocus={() => setActiveRing(index)}
+            onBlur={() => setActiveRing(-1)}
+            onKeyDown={event => {
+              const dir =
+                event.key === 'ArrowRight' || event.key === 'ArrowUp'
+                  ? 1
+                  : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+                    ? -1
+                    : 0
+              if (!dir) return
+              event.preventDefault()
+              const ring = index as 0 | 1 | 2
+              extraRef.current[ring] = Math.max(
+                -SPIN_MAX_EXTRA,
+                Math.min(SPIN_MAX_EXTRA, extraRef.current[ring] + dir * SPIN_KEY_IMPULSE),
+              )
+              if (paused || !pageVisible) {
+                spinsRef.current[ring] += dir * 0.3
+                frameRef.current()
+              }
+            }}
+          >
+            {`Spin the ${name} ring`}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

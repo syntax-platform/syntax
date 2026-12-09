@@ -51,8 +51,9 @@ import {
   measureLocalStorageBytes,
   type StudiedCategoryPlanet,
 } from './ProfileOrbit'
-import { ProfileHero } from './ProfileHero'
+import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
+import { ProfileIdentity } from './ProfileIdentity'
 import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
 
@@ -414,25 +415,33 @@ function ProfileAccountPage({
       : 'Profile'
   const displayName = account?.displayName ?? progressTitle
 
-  const syncSubtitle = useMemo(() => {
-    if (!account) {
-      return 'Saved on this device. Sign in to keep it on every device.'
-    }
-    if (isDemo) {
-      return 'Demo account. Nothing you do here is kept.'
-    }
-    if (cloudSync.status === 'syncing') {
-      return account.email ? `${account.email} · Syncing to your account...` : 'Syncing to your account...'
-    }
-    if (cloudSync.status === 'error') {
-      return account.email
-        ? `${account.email} · Saved on this device (sync paused)`
-        : 'Saved on this device (sync paused)'
-    }
-    return account.email
-      ? `${account.email} · Synced to your account`
-      : 'Synced to your account'
+  // The status capsule and the line under the name (ProfileIdentity).
+  const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
+    if (isDemo) return { label: 'Demo Account', tone: 'note' }
+    if (!account) return { label: 'On This Device', tone: 'plain' }
+    if (cloudSync.status === 'syncing') return { label: 'Syncing', tone: 'ok' }
+    if (cloudSync.status === 'error') return { label: 'Sync Paused', tone: 'note' }
+    return { label: 'Synced', tone: 'ok' }
   }, [account, isDemo, cloudSync.status])
+
+  const identityLine = useMemo(() => {
+    if (isDemo) return 'Nothing you do here is kept.'
+    if (!account) return 'Saved on this device. Sign in to keep it on every device.'
+    if (cloudSync.status === 'error') {
+      return account.email ? `${account.email}. Saved on this device until sync is back.` : 'Saved on this device until sync is back.'
+    }
+    return account.email ?? 'Your progress follows you to every device.'
+  }, [account, isDemo, cloudSync.status])
+
+  const identityStats = [
+    { key: 'lessons', value: stats.lessonsFinished, label: stats.lessonsFinished === 1 ? 'Lesson' : 'Lessons' },
+    { key: 'courses', value: stats.coursesInProgress, label: 'In Progress' },
+    {
+      key: 'streak',
+      value: streaks.currentStreak,
+      label: streaks.currentStreak === 1 ? 'Day in a Row' : 'Days in a Row',
+    },
+  ]
 
   const handleConfirmDeleteAccountData = async () => {
     setDeletingAccountData(true)
@@ -462,7 +471,7 @@ function ProfileAccountPage({
     { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
   ] as const
   // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
-  const avatarSize = isPhone ? 120 : 144
+  const avatarSize = isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
 
   // Sema follows the cursor while it moves and looks around the room while it
   // rests (owner, 2026-12-08: "more like looking around").
@@ -500,7 +509,7 @@ function ProfileAccountPage({
             shape={prefs.semaShape}
             tail={prefs.semaTail}
             expression={semaHovered ? 'happy' : prefs.semaExpression}
-            size={isPhone ? 114 : 136}
+            size={avatarSize - 8}
             interactive={true}
             followCursor={true}
             lookAt={semaGlancing ? semaGlance : null}
@@ -532,66 +541,80 @@ function ProfileAccountPage({
       onVisibleChange={setHeroVisible}
     >
       <div className="sx-profile-hero-identity">
-        <h1 data-testid="profile-display-name">{displayName}</h1>
-        <p className="sx-profile-subtitle" data-testid="profile-sync-line">
-          {syncSubtitle}
-        </p>
-
-        {isDemo && (
-          <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
-            <Button
-              variant="outline"
-              size="compact"
-              data-testid="profile-leave-demo"
-              onClick={() => {
-                leaveDemo('menu')
-                onNotice?.('Left the demo. Your own progress is back.')
-              }}
-            >
-              <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Leave the Demo</span>
-            </Button>
-          </div>
-        )}
-        {account && !isDemo && (
-          <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
-            {auth.isClerkActive && (
-              <Button
-                variant="outline"
-                size="compact"
+        <ProfileIdentity
+          status={identityStatus.label}
+          tone={identityStatus.tone}
+          name={displayName}
+          line={identityLine}
+          stats={identityStats}
+          action={
+            isDemo ? (
+              <button
+                type="button"
+                className="sx-profile-id-cta"
+                data-testid="profile-leave-demo"
+                onClick={() => {
+                  leaveDemo('menu')
+                  onNotice?.('Left the demo. Your own progress is back.')
+                }}
+              >
+                <LogOut size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>Leave the Demo</span>
+              </button>
+            ) : auth.isClerkActive ? (
+              <button
+                type="button"
+                className="sx-profile-id-cta"
                 data-testid="profile-manage-account"
                 onClick={() => auth.openAccount()}
               >
-                <UserCog size={15} strokeWidth={2} aria-hidden="true" />
+                <UserCog size={16} strokeWidth={2.2} aria-hidden="true" />
                 <span>Manage Account</span>
-              </Button>
-            )}
-            {auth.isClerkActive && (
-              <Button
-                variant="quiet"
-                size="compact"
-                data-testid="profile-sync-now"
-                disabled={cloudSync.status === 'syncing'}
-                onClick={() => void auth.syncNow()}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="sx-profile-id-cta"
+                data-testid="profile-sign-out"
+                onClick={() => {
+                  void auth.signOut()
+                  onNotice?.('Signed out. Your progress stays on this device.')
+                }}
               >
-                <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync Now'}</span>
-              </Button>
-            )}
-            <Button
-              variant="quiet"
-              size="compact"
-              data-testid="profile-sign-out"
-              onClick={() => {
-                void auth.signOut()
-                onNotice?.('Signed out. Your progress stays on this device.')
-              }}
-            >
-              <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Sign Out</span>
-            </Button>
-          </div>
-        )}
+                <LogOut size={16} strokeWidth={2.2} aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            )
+          }
+          quietActions={
+            account && !isDemo && auth.isClerkActive ? (
+              <>
+                <Button
+                  variant="quiet"
+                  size="compact"
+                  data-testid="profile-sync-now"
+                  disabled={cloudSync.status === 'syncing'}
+                  onClick={() => void auth.syncNow()}
+                >
+                  <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync Now'}</span>
+                </Button>
+                <Button
+                  variant="quiet"
+                  size="compact"
+                  data-testid="profile-sign-out"
+                  onClick={() => {
+                    void auth.signOut()
+                    onNotice?.('Signed out. Your progress stays on this device.')
+                  }}
+                >
+                  <LogOut size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Sign Out</span>
+                </Button>
+              </>
+            ) : undefined
+          }
+        />
       </div>
     </ProfileHero>
   )

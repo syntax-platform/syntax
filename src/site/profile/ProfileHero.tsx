@@ -43,6 +43,13 @@ export interface ProfileHeroProps {
 
 const noop = () => {}
 
+/**
+ * The avatar at the centre of the orbit (owner, 2026-12-09 13:50: "make the
+ * planet and profile in the centre bigger"; it gets smaller as the page
+ * scrolls, with the orbit).
+ */
+export const AVATAR_PX = { desk: 184, phone: 136 } as const
+
 export function ProfileHero({
   avatar,
   avatarSize,
@@ -50,7 +57,7 @@ export function ProfileHero({
   isPhone,
   viewportHeight,
   heightReserve,
-  maxRings = { desk: 520, phone: 320 },
+  maxRings = { desk: 660, phone: 360 },
   grey = false,
   highlightedCategoryIds = null,
   pinnedCategoryId = null,
@@ -115,13 +122,14 @@ export function ProfileHero({
     min: isPhone ? 240 : 360,
     max: isPhone ? maxRings.phone : maxRings.desk,
   })
-  const orbit = useMemo(
-    () => orbitLayout({ ringsSize, planetMax, clearance }),
-    [ringsSize, planetMax, clearance],
-  )
   const ringRatio = useMemo(
     () => ringRatioForAvatar(ringsSize, avatarSize, isPhone ? 6 : 14),
     [ringsSize, avatarSize, isPhone],
+  )
+
+  const orbit = useMemo(
+    () => orbitLayout({ ringsSize, planetMax, clearance, ringRatio }),
+    [ringsSize, planetMax, clearance, ringRatio],
   )
 
   return (
@@ -131,14 +139,16 @@ export function ProfileHero({
       data-testid={testId}
       data-phone={isPhone ? 'true' : undefined}
       data-hero-visible={visible ? 'true' : 'false'}
-      style={{ '--sx-hero-stage': `${orbit.stageSize}px` } as CSSProperties}
+      style={{ '--sx-hero-stage': `${orbit.stageH}px` } as CSSProperties}
     >
       {above}
       <div ref={stageWrapRef} className="sx-profile-hero-stage" data-testid="profile-orbit-seam" data-rings={ringsSize}>
         <div className="sx-profile-hero-orbit" data-grey={grey ? 'true' : undefined}>
           <ProfileOrbitStage
             ringsSize={ringsSize}
-            stageSize={orbit.stageSize}
+            stageW={orbit.stageW}
+            stageH={orbit.stageH}
+            grey={grey}
             avatarSize={avatarSize}
             ringRatio={ringRatio}
             avatar={avatar}

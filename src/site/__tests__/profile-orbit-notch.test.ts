@@ -13,6 +13,7 @@ import {
   TAU,
 } from '../profile/orbitGeometry'
 import { PLANET_PX, profilePlanetSize } from '../profile/ProfileOrbit'
+import { AVATAR_PX } from '../profile/ProfileHero'
 
 /* A tiny SVG path reader for the commands the notch builder emits (M, L, A, Z). */
 
@@ -147,12 +148,12 @@ const CASES: Case[] = [
 ]
 
 function heroFor(c: Case) {
-  const avatarSize = c.isPhone ? 120 : 144
+  const avatarSize = c.isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
   const planetMax = c.isPhone ? PLANET_PX.phone.max : PLANET_PX.desk.max
   const clearance = c.isPhone ? 4 : 8
   const heightReserve = c.isPhone ? 300 : 290
   const min = c.isPhone ? 240 : 360
-  const max = c.isPhone ? 320 : 520
+  const max = c.isPhone ? 360 : 660
   const ringsSize = heroRingsSize({
     width: c.width,
     viewportHeight: c.height,
@@ -163,7 +164,7 @@ function heroFor(c: Case) {
     max,
   })
   const ringRatio = ringRatioForAvatar(ringsSize, avatarSize, c.isPhone ? 6 : 14)
-  const orbit = orbitLayout({ ringsSize, planetMax, clearance })
+  const orbit = orbitLayout({ ringsSize, planetMax, clearance, ringRatio })
   return { ringsSize, ringRatio, orbit, avatarSize, heightReserve, min, max }
 }
 
@@ -261,10 +262,14 @@ describe('round orbit hole', () => {
         expect(ringsSize).toBeGreaterThanOrEqual(min)
         expect(ringsSize).toBeLessThanOrEqual(max)
         if (ringsSize > min) {
-          expect(orbit.stageSize).toBeLessThanOrEqual(c.width)
+          // Sized with the usual ring spacing; the avatar's spacing moves the
+          // inner rings out by a few px at most.
+          expect(orbit.stageW).toBeLessThanOrEqual(c.width + 8)
           // The name under the orbit stays in the first screen.
-          expect(orbit.stageSize).toBeLessThanOrEqual(c.height - heightReserve)
+          expect(orbit.stageH).toBeLessThanOrEqual(c.height - heightReserve + 8)
         }
+        // The orbit is a wide band, not a ball: much wider than it is tall.
+        expect(orbit.stageW).toBeGreaterThan(orbit.stageH * 1.25)
       })
 
       it('keeps the inner ring clear of the avatar and the rings in order', () => {

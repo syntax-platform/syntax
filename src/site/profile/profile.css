@@ -76,8 +76,101 @@
   max-width: 100%;
 }
 
-.sx-profile-hero-identity h1 {
-  margin: 0;
+/* --------------------------------------------------------------------------
+   The piece under the orbit (ProfileIdentity.tsx): status capsule with the
+   main action, the name, one line, three numbers, quiet actions. Text sizes:
+   display (name), body (line, button), meta (status, stats).
+   -------------------------------------------------------------------------- */
+.sx-profile-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sx-profile-id-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 5px 5px 5px 16px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+}
+
+.sx-profile-id-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--sx-text-meta);
+  line-height: 1;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-profile-id-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--sx-ink-subtle);
+}
+
+.sx-profile-id-status[data-tone='ok'] .sx-profile-id-dot {
+  background-color: var(--sx-success, #1f9d55);
+}
+
+.sx-profile-id-status[data-tone='note'] .sx-profile-id-dot {
+  background-color: var(--sx-warning, #d08a00);
+}
+
+/* The main action: a filled ink pill, the strongest thing in the piece. */
+.sx-profile-id-cta,
+.sx-profile-signup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-profile-id-cta:hover,
+  .sx-profile-signup-btn:hover {
+    background-color: color-mix(in srgb, var(--sx-ink) 86%, var(--sx-bg));
+  }
+}
+
+.sx-profile-id-cta:active,
+.sx-profile-signup-btn:active {
+  transform: scale(0.97);
+}
+
+.sx-profile-id-cta:focus-visible,
+.sx-profile-signup-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.sx-profile-id-name {
+  margin: 18px 0 0;
   font-size: var(--sx-text-display);
   line-height: var(--sx-leading-tight);
   font-weight: 600;
@@ -93,33 +186,55 @@
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
   max-width: 420px;
+  overflow-wrap: anywhere;
 }
 
-/* Signed in: the account's actions right under the line. */
-.sx-profile-hero-actions {
+.sx-profile-id-stats {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  justify-content: center;
+  gap: 4px 0;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Grey planets: nothing studied yet (signed out). They keep turning; only
-   their colour goes (N45). */
-.sx-profile-hero-orbit[data-grey] .sx-orbit-planet-btn {
-  filter: grayscale(1);
-  opacity: 0.55;
-  pointer-events: none;
+.sx-profile-id-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0 12px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  white-space: nowrap;
 }
 
-.sx-profile-hero-orbit[data-grey] .sx-orbit-rings-canvas {
-  opacity: 0.7;
+.sx-profile-id-stat + .sx-profile-id-stat {
+  border-left: 1.5px solid var(--sx-tab-line);
+}
+
+.sx-profile-id-stat-value {
+  color: var(--sx-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-profile-id-stat-label {
+  color: var(--sx-ink-muted);
+}
+
+.sx-profile-id-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px;
 }
 
 /* --------------------------------------------------------------------------
-   3D Orbit Stage: Back rings (z=1), Back planets (z=2), Avatar (z=3),
-   Front rings (z=4), Front planets (z=5), Highlighted planet (z=6)
+   Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
+   every frame): back planets 10+, back rings 30, avatar 40, front planets
+   50+, front rings 70, a highlighted planet 90. The stage takes presses so a
+   ring can be grabbed and spun; vertical swipes still scroll the page.
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -127,7 +242,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  pointer-events: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sx-orbit-stage[data-ring-hover] {
+  cursor: grab;
+}
+
+.sx-orbit-stage[data-ring-drag],
+.sx-orbit-stage[data-ring-drag] * {
+  cursor: grabbing;
 }
 
 .sx-orbit-rings-layer {
@@ -145,80 +271,69 @@
 }
 
 .sx-orbit-rings-canvas.is-back {
-  z-index: 1;
+  z-index: 30;
 }
 
 .sx-orbit-rings-canvas.is-front {
-  z-index: 4;
+  z-index: 70;
 }
 
 .sx-orbit-planets-layer {
   display: contents;
 }
 
+/* Each planet's anchor is its press area, placed by its top left corner from
+   the stage's centre in whole pixels, so the drawing stays crisp. */
 .sx-orbit-planet-anchor {
   position: absolute;
   top: 50%;
   left: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 50;
   pointer-events: none;
-  will-change: transform;
 }
 
 .sx-orbit-planet-btn {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    opacity var(--sx-dur-base) var(--sx-ease-out),
-    filter var(--sx-dur-base) var(--sx-ease-out);
 }
 
-/* Rule 6: at least 40px to press on a phone. A planet at the back of the
-   outer ring is drawn at 0.75 of its size (perspective), so the press area
-   is 54px before that scale; the drawing keeps its own size. */
-@media (max-width: 767px) {
-  .sx-orbit-planet-btn {
-    min-width: 54px;
-    min-height: 54px;
-  }
+.sx-orbit-planet-btn.is-still {
+  cursor: inherit;
+  pointer-events: none;
 }
 
-.sx-orbit-planet-btn .sx-planet {
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+.sx-orbit-planet-art {
+  display: contents;
 }
 
-.sx-orbit-planet-btn.is-highlighted {
-  opacity: 1;
-  filter: none;
-}
-
-.sx-orbit-planet-btn.is-highlighted .sx-planet {
-  transform: scale(1.16);
-}
-
-.sx-orbit-planet-btn.is-dimmed {
-  opacity: 0.32;
+.sx-orbit-planet-canvas {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
 }
 
 .sx-orbit-planet-btn:focus-visible {
   outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+  outline-offset: -6px;
 }
 
 .sx-orbit-planet-tooltip {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% - 6px);
   left: 50%;
   transform: translateX(-50%);
   padding: 5px 9px;
@@ -227,7 +342,7 @@
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   font-size: var(--sx-text-meta);
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--sx-leading-snug);
   white-space: nowrap;
   pointer-events: none;
@@ -235,12 +350,33 @@
   z-index: 10;
 }
 
+/* The rings' keyboard handles: no box of their own; the focused ring is
+   drawn in the accent colour on the canvas. */
+.sx-orbit-ring-handles {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0;
+  overflow: visible;
+}
+
+.sx-orbit-ring-handle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* --------------------------------------------------------------------------
    Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
    -------------------------------------------------------------------------- */
 .sx-profile-avatar-slot {
   position: relative;
-  z-index: 3;
+  z-index: 40;
   flex: none;
   pointer-events: auto;
 }
@@ -414,6 +550,27 @@
 .sx-profile-progress-island .sx-donut-pct {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
+}
+
+/* No label is ever cut short (owner, 2026-12-09): a long name wraps instead. */
+.sx-profile-progress-island .sx-donut-label,
+.sx-profile-progress-island .sx-donut-center-label {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* In the right-hand column the donut is a little smaller, so the legend's
+   names fit whole beside it. */
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-wrap {
+  gap: 14px;
+}
+
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-stage {
+  width: 136px;
+  height: 136px;
+  flex: 0 0 136px;
 }
 
 .sx-profile-progress-island .sx-donut-segment {

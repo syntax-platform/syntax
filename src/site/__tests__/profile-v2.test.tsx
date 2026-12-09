@@ -68,10 +68,10 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(hero.textContent).toContain('Sign Out')
     expect(hero.contains(screen.getByTestId('profile-orbit-stage'))).toBe(true)
     // jsdom has no layout width; its 768px window height sets the ring
-    // (a short window gets a smaller ring, 360 to 520px).
+    // (a short window gets a smaller ring, 360 to 660px).
     const rings = Number(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings'))
     expect(rings).toBeGreaterThanOrEqual(360)
-    expect(rings).toBeLessThanOrEqual(520)
+    expect(rings).toBeLessThanOrEqual(660)
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
@@ -106,8 +106,8 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const page = screen.getByTestId('page-profile')
     expect(page.getAttribute('data-layout')).toBe('stack')
     expect(screen.queryByTestId('profile-side-col')).toBeNull()
-    // jsdom has no layout width, so the phone ring takes its 320px cap.
-    expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('320')
+    // jsdom has no layout width, so the phone ring takes its 360px cap.
+    expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('360')
     const order = Array.from(page.querySelectorAll(':scope > [data-testid]'))
       .map(el => el.getAttribute('data-testid'))
       .filter(id => id !== 'delete-account-data-dialog')
@@ -199,7 +199,8 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const stage = screen.getByTestId('profile-orbit-stage')
     expect(stage.getAttribute('data-paused')).toBeNull()
     expect(stage.getAttribute('data-slowed')).toBe('true')
-    expect(getActivePlanetClockCount()).toBeGreaterThan(1)
+    // One clock drives the whole orbit (rings and planets draw in the same frame).
+    expect(getActivePlanetClockCount()).toBeGreaterThanOrEqual(1)
 
     // A press anywhere else clears a pinned planet.
     fireEvent.pointerDown(document.body)

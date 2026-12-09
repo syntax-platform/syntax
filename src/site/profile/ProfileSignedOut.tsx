@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Settings2 } from 'lucide-react'
+import { Download, Settings2, UserPlus } from 'lucide-react'
 import { SignInButton } from '../account/SignInButton'
 import { signInProblem, useAccountState } from '../account/accountState'
+import { useAuthActions } from '../clerkAuth'
 import {
   finishedLessonCount,
   useSiteCourses,
@@ -17,7 +18,7 @@ import { Island } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
-import { ProfileHero } from './ProfileHero'
+import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { type StudiedCategoryPlanet } from './ProfileOrbit'
 import './profileSignedOut.css'
 
@@ -74,6 +75,7 @@ export function ProfileSignedOut({
   onRequestSignIn,
 }: ProfileSignedOutProps) {
   const accountState = useAccountState()
+  const auth = useAuthActions()
   const { courses } = useSiteCourses()
   const isPhone = usePhone()
   const [viewportHeight, setViewportHeight] = useState(() =>
@@ -107,7 +109,7 @@ export function ProfileSignedOut({
 
   // The avatar matches the signed-in hero, so the page keeps its shape after
   // signing in.
-  const avatarSize = isPhone ? 120 : 144
+  const avatarSize = isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
 
   const problem = signInProblem(accountState.signIn)
   const busy = accountState.signIn === 'loading'
@@ -123,7 +125,7 @@ export function ProfileSignedOut({
           shape={prefs.semaShape}
           tail={prefs.semaTail}
           expression={prefs.semaExpression}
-          size={isPhone ? 114 : 136}
+          size={avatarSize - 8}
           interactive={true}
           followCursor={true}
           ariaLabel="Your Sema companion"
@@ -142,17 +144,38 @@ export function ProfileSignedOut({
       </div>
     ) : (
       <div className="sx-so-sign-in" data-testid="profile-sign-in-block">
-        <SignInButton
-          size="hero"
-          busy={busy}
-          testId="profile-sign-in"
-          onPress={() => {
-            logInfo('auth', 'auth.sign_in_pressed', 'Sign in pressed on Profile.', {
-              signIn: accountState.signIn,
-            })
-            onRequestSignIn?.()
-          }}
-        />
+        <div className="sx-so-actions">
+          <button
+            type="button"
+            className="sx-profile-signup-btn is-hero"
+            data-testid="profile-sign-up"
+            disabled={busy}
+            onClick={() => {
+              logInfo('auth', 'auth.sign_up_pressed', 'Sign up pressed on Profile.', {
+                signIn: accountState.signIn,
+              })
+              if (auth.isClerkActive && accountState.signIn === 'ready' && !accountState.demoAvailable) {
+                auth.openSignUp()
+                return
+              }
+              onRequestSignIn?.()
+            }}
+          >
+            <UserPlus size={20} strokeWidth={2.2} aria-hidden="true" />
+            <span>Sign Up</span>
+          </button>
+          <SignInButton
+            size="hero"
+            busy={busy}
+            testId="profile-sign-in"
+            onPress={() => {
+              logInfo('auth', 'auth.sign_in_pressed', 'Sign in pressed on Profile.', {
+                signIn: accountState.signIn,
+              })
+              onRequestSignIn?.()
+            }}
+          />
+        </div>
         <p className="sx-so-line" data-testid="profile-sign-in-line">
           {problem ? problem.title : 'Keep your progress on every device.'}
         </p>
