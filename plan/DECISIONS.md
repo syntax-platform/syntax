@@ -967,3 +967,18 @@ The owner, dictated: the Sign in button "needs to be more prominent and in a bet
 So: on Profile, when signed out, Sign in is a filled accent button placed directly under the progress title and its "Saved on this device" line (#193). This overrides the map's rule 3 line "never a sign-in prompt first" and judge J2's row 7 only to this extent: progress stays the first thing seen, and the button follows it. The orbit-centre Sema is kept as at f980f19 (#189). The top bar profile button shows the whole pixel Sema with a smooth traced outline, fitting the circle with an even margin (#192). A highlighted planet eases the orbit to a quarter of its speed (#189), which also keeps N45. Learning activity and the Library share one filter menu component (`src/site/ui/menu/FilterMenu.tsx`, #193).
 
 Rejected: a quiet text-link Sign in (#189, the owner found it too hidden); zooming Sema's face into the button's circle to hide the edge (#184); stopping the orbit on highlight.
+
+## N47. The owner's rulings of 2026-12-09 night
+
+The owner, dictated, after seeing the night's work: "way too much usage", revert and fix; "so buggy, the UI looks so bad". The rulings:
+
+1. Sign in leaves the top bar. It lives on Profile only, where it stays prominent (N46). Signed out, the profile button is the grey person outline with a small accent dot at its top right, and a click opens Profile (#202). This replaces O1's centred Sign in (#196).
+2. The streak ("days in a row") tile is removed from Home; it will be remade, not restyled. "Welcome Back" is much larger and centred (#202).
+3. Labels are Title Case across the site (#202).
+4. The tab nav never shrinks or clips. The owner refused an error or warning for it: the layout itself must leave room. The bar is a flex row; the tabs and the logo never shrink; the search field gives way first, then folds to an icon, and in the tightest case the back label hides (`useBarRoom` in `DesktopBar.tsx`, #204).
+5. The Dev site opens in the demo by default, so the owner can see and test everything without signing in. Leaving the demo from the menu is remembered (#204).
+6. Tests: `npm test` runs a quick sample of the Sema combinations (92 s instead of 8 min); `npm run test:full` runs every combination and is required before merging Sema renderer changes (#203).
+7. The Sema face is a pure function of a small discrete state; smooth inputs reach it only through one place with hysteresis, so the eyes cannot flicker (#205). Further renderer speed that would change body shading by a pixel of tone waits for the owner (N45).
+8. One builder per area at a time, no competing implementations; the orchestrator does small fixes itself.
+
+Rejected: an error or console warning when the tabs lack room; keeping Sign in in the bar centre; restyling the streak tile.
