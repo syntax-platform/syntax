@@ -5,9 +5,9 @@ export function EmptyLibraryState({ onAddCourse }: { onAddCourse: () => void }) 
   return (
     <StateBlock
       art="empty"
-      title="No courses yet"
+      title="No Courses Yet"
       description="Every course you add is kept here."
-      primaryAction={{ label: 'Add a course', onClick: onAddCourse, variant: 'outline' }}
+      primaryAction={{ label: 'Add a Course', onClick: onAddCourse, variant: 'outline' }}
       testId="library-state-empty"
     />
   )
@@ -25,8 +25,8 @@ export function OfflineEmptyLibraryState({
       art="offline"
       title="You're offline"
       description="Finding a course needs a connection. A course in a file can still be added."
-      primaryAction={{ label: 'Add a course', onClick: onAddCourse, variant: 'outline' }}
-      secondaryAction={{ label: 'Try again', onClick: onTryAgain, variant: 'quiet' }}
+      primaryAction={{ label: 'Add a Course', onClick: onAddCourse, variant: 'outline' }}
+      secondaryAction={{ label: 'Try Again', onClick: onTryAgain, variant: 'quiet' }}
       testId="library-state-offline-empty"
     />
   )
@@ -44,7 +44,7 @@ export function FailedLibraryState({
       art="failed"
       title="Your courses didn't load"
       description="Nothing is lost. They are still saved on this device."
-      primaryAction={{ label: 'Try again', onClick: onTryAgain, variant: 'outline' }}
+      primaryAction={{ label: 'Try Again', onClick: onTryAgain, variant: 'outline' }}
       secondaryAction={{ label: 'Go Home', onClick: onGoHome, variant: 'quiet' }}
       testId="library-state-failed"
       role="alert"
@@ -79,7 +79,7 @@ export function NothingFoundState({
     return (
       <StateBlock
         art="search"
-        title="No courses in this view"
+        title="No Courses in This View"
         description="Try another state or subject."
         primaryAction={{ label: 'Show all courses', onClick: onShowAllCourses, variant: 'outline' }}
         testId="library-state-empty-view"

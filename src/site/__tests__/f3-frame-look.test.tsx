@@ -11,7 +11,7 @@ import {
 
 describe('F3 frame and shared look (J2)', () => {
   it('names strip choices for states and subjects, and a subject wins the mark', () => {
-    expect(stripKeyLabel('in-progress')).toBe('In progress')
+    expect(stripKeyLabel('in-progress')).toBe('In Progress')
     expect(stripKeyLabel(subjectStripKey('Math'))).toBe('Math')
     expect(subjectFromStripKey('finished')).toBeNull()
     expect(subjectFromStripKey(subjectStripKey('Computer science'))).toBe('Computer science')

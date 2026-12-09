@@ -56,7 +56,7 @@ export function ProfilePlaceholder({ onNavigate, samplesOverride }: NavigateProp
 
       <LearningStatsIsland
         stats={stats}
-        heading="Your progress"
+        heading="Your Progress"
         testId="profile-stats-island"
       />
 
@@ -88,7 +88,7 @@ export function NotHerePage({
           variant: 'primary',
         }}
         secondaryAction={{
-          label: 'Open your Library',
+          label: 'Open Your Library',
           onClick: () => onNavigate('/library'),
           variant: 'outline',
         }}

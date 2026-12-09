@@ -19,7 +19,7 @@ export interface FilterMenuGroup<T extends string> {
 }
 
 export interface FilterMenuProps {
-  /** Words on the trigger ("Recently opened", "All courses"). */
+  /** Words on the trigger ("Recently opened", "All Courses"). */
   triggerLabel: string
   /** Spoken name of the trigger when the words alone are not enough ("Order: Name"). */
   triggerAriaLabel?: string

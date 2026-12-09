@@ -2,7 +2,6 @@ import type { CourseCoverHue } from '../library/libraryModel'
 
 /*
  * Home tile details: the lessons of the lead course as a row of steps.
- * The days in a row tile lives in DaysTile.tsx.
  */
 
 const STEP_LIMIT = 14

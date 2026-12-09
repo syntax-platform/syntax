@@ -246,7 +246,7 @@ describe('Pages in each state', () => {
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(screen.getByTestId('home-lead')).toBeTruthy()
-    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome back')
+    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back')
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('home-stats-island')).toBeNull()
   })
@@ -258,8 +258,9 @@ describe('Pages in each state', () => {
     const loc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     expect(screen.getByTestId('page-home').getAttribute('data-account')).toBe('signed-in')
-    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome back, Ada')
-    expect(screen.getByTestId('home-days')).toBeTruthy()
+    expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back, Ada')
+    // The streak is off Home for now (owner, 2026-12-09).
+    expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.getByTestId('home-stats-island')).toBeTruthy()
   })
 
@@ -281,9 +282,11 @@ describe('Pages in each state', () => {
 
   it('the Sign in dialog on Dev offers the demo; starting it shows the samples and says so', async () => {
     skipWelcome()
-    const loc = memoryLocation({ path: '/' })
+    const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    fireEvent.click(within(screen.getByTestId('desktop-bar')).getByTestId('bar-sign-in'))
+    // Sign in lives on Profile, not in the top bar (owner, 2026-12-09).
+    expect(within(screen.getByTestId('desktop-bar')).queryByTestId('bar-sign-in')).toBeNull()
+    fireEvent.click(await screen.findByTestId('profile-sign-in'))
     const dialog = screen.getByTestId('sign-in-dialog')
     // No Clerk key in tests: the dialog says so, and the demo still works.
     expect(within(dialog).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
@@ -291,9 +294,6 @@ describe('Pages in each state', () => {
       fireEvent.click(within(dialog).getByTestId('sign-in-option-demo'))
     })
     expect(isDemoActive()).toBe(true)
-    expect(screen.getByTestId('page-home').getAttribute('data-account')).toBe('demo')
-    expect(screen.getByTestId('home-days')).toBeTruthy()
-    expect(screen.getByTestId('bar-demo')).toBeTruthy()
     expect(document.body.textContent).toContain("You're in the demo account")
 
     // The menu says it is the demo, with the way out.
@@ -303,7 +303,7 @@ describe('Pages in each state', () => {
       fireEvent.click(screen.getByTestId('site-menu-sign-out'))
     })
     expect(isDemoActive()).toBe(false)
-    expect(screen.getByTestId('page-home').getAttribute('data-account')).toBe('signed-out')
+    expect(document.querySelector('[data-account="signed-out"]')).toBeTruthy()
   })
 
   it('offline on a Clerk build, the dialog says to connect first', () => {

@@ -510,7 +510,7 @@ const clerkAppearance: ClerkProviderProps['appearance'] = {
 const clerkLocalization: ClerkProviderProps['localization'] = {
   signIn: {
     start: {
-      title: 'Sign in to Syntax',
+      title: 'Sign In to Syntax',
       subtitle: 'Your progress follows you to every device.',
     },
     password: {

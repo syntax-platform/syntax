@@ -68,7 +68,7 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     expect(hero.getAttribute('data-notch-edge')).toBe('bottom')
     expect(hero.getAttribute('data-notch-size')).toBe('470')
     // Signed in (beforeEach): the account's own actions, not Sign in.
-    expect(hero.textContent).toContain('Sign out')
+    expect(hero.textContent).toContain('Sign Out')
     const deskOrbit = orbitLayout({ ringsSize: 470, planetMax: 40, clearance: 12 })
     expect(hero.getAttribute('data-notch-gap')).toBe(String(deskOrbit.gap))
     expect(screen.getByTestId('profile-sema-avatar')).toBeTruthy()
@@ -266,7 +266,7 @@ describe('U2b Profile 3D planets, tilted rings, and split Thick tabs', () => {
     const account = screen.getByTestId('profile-storage-section')
     const danger = within(account).getByTestId('profile-danger-zone')
     expect(within(danger).queryByTestId('profile-open-extensions')).toBeNull()
-    const remove = within(danger).getByRole('button', { name: 'Delete account data' })
+    const remove = within(danger).getByRole('button', { name: 'Delete Account Data' })
     remove.focus()
     fireEvent.click(remove)
     const confirmation = screen.getByRole('dialog', { name: 'Delete account data?' })

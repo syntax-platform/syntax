@@ -23,7 +23,7 @@ export interface SignInButtonProps {
 }
 
 export const SignInButton = forwardRef<HTMLButtonElement, SignInButtonProps>(function SignInButton(
-  { size, busy = false, onPress, testId, label = 'Sign in' },
+  { size, busy = false, onPress, testId, label = 'Sign In' },
   ref,
 ) {
   return (

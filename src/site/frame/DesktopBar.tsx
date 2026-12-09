@@ -9,7 +9,6 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
-import { BarSignIn, type BarSignInModel } from './BarSignIn'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { useTabIntent } from './tabIntent'
@@ -35,8 +34,6 @@ export interface DesktopBarProps {
   menu?: SiteMenuModel
   pendingPath?: string | null
   onTabGo?: (path: string) => void
-  /** Sign in in the centre of the bar, signed out only. */
-  signIn?: BarSignInModel
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
@@ -324,7 +321,6 @@ export const DesktopBar = memo(function DesktopBar({
   menu,
   pendingPath: controlledPendingPath,
   onTabGo,
-  signIn,
 }: DesktopBarProps) {
   const isPhone = useIsPhoneViewport()
   const isSettingsArea = route.area === 'settings'
@@ -395,10 +391,6 @@ export const DesktopBar = memo(function DesktopBar({
           </Part>
         </div>
 
-        <div className="sx-desk-bar-center">
-          <BarSignIn model={signIn} placement="desk" />
-        </div>
-
         <div className="sx-desk-bar-right">
           <SearchField
             inputRef={searchRef}
@@ -421,7 +413,7 @@ export const DesktopBar = memo(function DesktopBar({
           <a
             href="#/profile"
             className="sx-profile-btn sx-pressable"
-            aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, signed out'}
+            aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'}
             data-demo={isDemo || undefined}
             aria-current={isProfile ? 'page' : undefined}
             data-active={isProfile || undefined}
@@ -432,7 +424,14 @@ export const DesktopBar = memo(function DesktopBar({
               handleTabClick('/profile', isProfile)
             }}
           >
-            {account?.avatarUrl ? (
+            {!account && !isDemo ? (
+              // Signed out (owner, 2026-12-09): the plain grey person outline,
+              // with a small dot at the top right that means "sign in here".
+              <>
+                <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
+                <span className="sx-profile-sign-in-dot" aria-hidden="true" />
+              </>
+            ) : account?.avatarUrl ? (
               <img
                 src={account.avatarUrl}
                 alt=""

@@ -111,7 +111,7 @@ describe('Real build without samples shows each screen empty state', () => {
     // Signed out with nothing saved: the calm first-course block, no days
     // tile and no Your progress (owner, 2026-12-08).
     expect(screen.getByTestId('home-state-first-course')).toBeTruthy()
-    expect(screen.getByText('Your first course starts here')).toBeTruthy()
+    expect(screen.getByText('Your First Course Starts Here')).toBeTruthy()
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
@@ -122,7 +122,7 @@ describe('Real build without samples shows each screen empty state', () => {
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="stable" routerHook={libLoc.hook} />)
     expect(screen.getByTestId('page-library')).toBeTruthy()
-    expect(screen.getByText('No courses yet')).toBeTruthy()
+    expect(screen.getByText('No Courses Yet')).toBeTruthy()
     expect(screen.getByText('Every course you add is kept here.')).toBeTruthy()
     expect(screen.queryByTestId('library-course-card')).toBeNull()
     cleanup()
@@ -132,7 +132,7 @@ describe('Real build without samples shows each screen empty state', () => {
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
     expect(screen.getByTestId('add-state-empty')).toBeTruthy()
-    expect(screen.getByText('Nothing in the list yet')).toBeTruthy()
+    expect(screen.getByText('Nothing in the List Yet')).toBeTruthy()
     expect(screen.queryByTestId('add-catalog-list')).toBeNull()
     cleanup()
 
@@ -141,7 +141,7 @@ describe('Real build without samples shows each screen empty state', () => {
     render(<SiteApp channelOverride="stable" routerHook={extLoc.hook} />)
     expect(screen.getByTestId('page-extensions')).toBeTruthy()
     expect(screen.getByTestId('extensions-state-empty')).toBeTruthy()
-    expect(screen.getByText('Nothing added yet')).toBeTruthy()
+    expect(screen.getByText('Nothing Added Yet')).toBeTruthy()
   })
 })
 

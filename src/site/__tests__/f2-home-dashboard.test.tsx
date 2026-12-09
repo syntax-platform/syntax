@@ -258,7 +258,6 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     const page = screen.getByTestId('page-home')
     const orderedTestIds = [
       'home-greeting',
-      'home-days',
       'home-continue-island',
       'home-also-in-progress',
       'home-stats-island',
@@ -498,41 +497,6 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
 })
 
 describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/B25/B34/B35)', () => {
-  it('renders the 7-day days tile with hover/focus/tap readout and Best label', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS,
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: SAMPLE_ACTIVITY_RECORDS,
-          activityState: 'ready',
-        }}
-      />,
-    )
-
-    expect(screen.getByTestId('home-days-best').textContent).toMatch(/^Best \d+$/)
-    const caption = screen.getByTestId('home-days-caption')
-    expect(caption.textContent).toBeTruthy()
-
-    const bead0 = screen.getByTestId('home-days-bead-0')
-    expect(bead0.tagName).toBe('BUTTON')
-    fireEvent.focus(bead0)
-    expect(caption.textContent).toMatch(/^[A-Z][a-z]+, (\d+ lessons?|none yet)$/)
-    fireEvent.blur(bead0)
-
-    fireEvent.click(bead0)
-    expect(bead0.getAttribute('aria-pressed')).toBe('true')
-    expect(caption.textContent).toMatch(/^[A-Z][a-z]+, (\d+ lessons?|none yet)$/)
-    fireEvent.click(bead0)
-    expect(bead0.getAttribute('aria-pressed')).toBe('false')
-  })
-
   it('renders no Sema on the Lead tile (it lives in the profile button) and CountMark on Lanes', () => {
     render(
       <HomePage
@@ -563,8 +527,8 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
       readSiteCss('../components/progressDonut.css'),
     ])
 
-    // 5+3+4 Row 1 desktop Board grid
-    expect(homeCss).toContain("'w w w w w s s s p p p p'")
+    // Row 1 desktop Board grid: Welcome takes the streak's room (owner, 2026-12-09)
+    expect(homeCss).toContain("'w w w w w w w w p p p p'")
     // B34: no cover rotation or 1.04 scale zoom anywhere
     expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
     // B35: Lead hover outline and title underline

@@ -141,7 +141,7 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
         copy="Try loading this screen again."
         error={boom}
         channel="stable"
-        primaryLabel="Try again"
+        primaryLabel="Try Again"
         onPrimary={vi.fn()}
       />,
     )
@@ -165,7 +165,7 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
         copy="Try loading this screen again."
         error={boom}
         channel="dev"
-        primaryLabel="Try again"
+        primaryLabel="Try Again"
         onPrimary={vi.fn()}
       />,
     )

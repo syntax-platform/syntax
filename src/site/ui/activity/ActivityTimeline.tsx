@@ -950,14 +950,14 @@ export function ActivityTimeline({
     () =>
       index.availableYears.map(choice => ({
         value: choice === 'rolling' ? 'rolling' : String(choice),
-        label: choice === 'rolling' ? 'Rolling year' : String(choice),
+        label: choice === 'rolling' ? 'Rolling Year' : String(choice),
       })),
     [index.availableYears],
   )
 
   const courseOptions = useMemo<FilterMenuOption<string>[]>(
     () => [
-      { value: 'all', label: 'All courses' },
+      { value: 'all', label: 'All Courses' },
       ...index.courses.map(course => ({ value: course.id, label: course.name })),
     ],
     [index.courses],
@@ -1062,7 +1062,7 @@ export function ActivityTimeline({
       data-reduced-motion={reducedMotion ? 'true' : undefined}
     >
       <h2 id="sx-learning-activity-heading" className="sx-activity-title">
-        Learning activity
+        Learning Activity
       </h2>
 
       {/* Quiet three-column summary (86% snap carousel below 672px) */}
@@ -1070,40 +1070,40 @@ export function ActivityTimeline({
         ref={statsRef}
         className="sx-activity-stats"
         role="region"
-        aria-label="Learning summary"
+        aria-label="Learning Summary"
         tabIndex={summaryScrollable ? 0 : -1}
         data-testid="activity-summary"
       >
         <section className="sx-activity-stat">
-          <h3>Lesson progress</h3>
+          <h3>Lesson Progress</h3>
           <dl>
             <div>
-              <dt>Lessons finished</dt>
+              <dt>Lessons Finished</dt>
               <dd className="sx-activity-number">{formatCount(summary.lessonsFinished, locale)}</dd>
             </div>
             <div>
-              <dt>Courses studied</dt>
+              <dt>Courses Studied</dt>
               <dd className="sx-activity-number">{formatCount(summary.coursesStudied, locale)}</dd>
             </div>
           </dl>
         </section>
 
         <section className="sx-activity-stat">
-          <h3>Study rhythm</h3>
+          <h3>Study Rhythm</h3>
           <dl>
             <div>
-              <dt>Days with a finish</dt>
+              <dt>Days With a Finish</dt>
               <dd className="sx-activity-number">{formatCount(summary.daysWithFinish, locale)}</dd>
             </div>
             <div>
-              <dt>Longest run, days</dt>
+              <dt>Longest Run, Days</dt>
               <dd className="sx-activity-number">{formatCount(summary.longestRunDays, locale)}</dd>
             </div>
           </dl>
         </section>
 
         <section className="sx-activity-stat">
-          <h3>Finishes by course</h3>
+          <h3>Finishes by Course</h3>
           <dl>
             {summary.byCourse.length > 0 ? (
               summary.byCourse.map(item => (
@@ -1147,7 +1147,7 @@ export function ActivityTimeline({
 
         <FilterMenu
           className="sx-activity-course-menu"
-          triggerLabel={selectedCourseName ?? 'All courses'}
+          triggerLabel={selectedCourseName ?? 'All Courses'}
           filtered={selectedCourseId !== null}
           ariaLabel="Course"
           align="start"
@@ -1297,7 +1297,7 @@ export function ActivityTimeline({
           <div className="sx-activity-section-top">
             <div className="sx-activity-section-row">
               <h3 id="sx-activity-trend-title" className="sx-activity-section-heading">
-                Lessons over time
+                Lessons Over Time
               </h3>
               <CapsuleControl
                 size="small"

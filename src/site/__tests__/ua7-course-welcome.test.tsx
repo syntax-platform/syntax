@@ -172,7 +172,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(state.classList.contains('sx-state')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Go Home' }))
     expect(onNavigate).toHaveBeenCalledWith('/')
-    fireEvent.click(screen.getByRole('button', { name: 'Open your Library' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open Your Library' }))
     expect(onNavigate).toHaveBeenCalledWith('/library')
   })
 })

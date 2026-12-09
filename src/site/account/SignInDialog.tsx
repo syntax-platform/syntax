@@ -49,7 +49,7 @@ export function SignInDialog({
   return (
     <Dialog
       open={open}
-      title="Sign in to Syntax"
+      title="Sign In to Syntax"
       onClose={onClose}
       initialFocusRef={firstRef}
       testId="sign-in-dialog"
@@ -73,7 +73,7 @@ export function SignInDialog({
                 }}
               >
                 <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Try again</span>
+                <span>Try Again</span>
               </button>
             )}
           </div>
@@ -82,7 +82,7 @@ export function SignInDialog({
             <OptionRow
               ref={firstRef}
               icon={<LogIn size={18} strokeWidth={2} />}
-              title="Sign in"
+              title="Sign In"
               detail="With the account you already have"
               disabled={!accountsReady}
               testId="sign-in-option-account"
@@ -90,7 +90,7 @@ export function SignInDialog({
             />
             <OptionRow
               icon={<UserPlus size={18} strokeWidth={2} />}
-              title="Create an account"
+              title="Create an Account"
               detail="Free. Your progress here comes with you."
               disabled={!accountsReady}
               testId="sign-in-option-create"
@@ -102,12 +102,12 @@ export function SignInDialog({
         {demoAvailable && (
           <>
             <div className="sx-sign-in-or" aria-hidden="true">
-              <span>Dev site</span>
+              <span>Dev Site</span>
             </div>
             <OptionRow
               ref={problem && signIn !== 'unavailable' ? firstRef : undefined}
               icon={<FlaskConical size={18} strokeWidth={2} />}
-              title="Try the demo account"
+              title="Try the Demo Account"
               detail="Sample courses and progress. Nothing you do is kept."
               testId="sign-in-option-demo"
               tone="demo"

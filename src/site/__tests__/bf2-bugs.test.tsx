@@ -64,7 +64,7 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
           open={isOpen}
           title="Reset all settings?"
           body="This returns settings to defaults."
-          confirmLabel="Reset all settings"
+          confirmLabel="Reset All Settings"
           onConfirm={onConfirm}
           onCancel={onCancel}
           testId="test-confirm"
@@ -89,7 +89,7 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
           open={isOpen}
           title="Reset all settings?"
           body="This returns settings to defaults."
-          confirmLabel="Reset all settings"
+          confirmLabel="Reset All Settings"
           onConfirm={onConfirm}
           onCancel={onCancel}
           testId="test-confirm"
@@ -134,7 +134,7 @@ describe('BF2 B6: shared accessible ConfirmDialog (focus trap, inert, Escape, re
           open={false}
           title="Reset all settings?"
           body="This returns settings to defaults."
-          confirmLabel="Reset all settings"
+          confirmLabel="Reset All Settings"
           onConfirm={onConfirm}
           onCancel={onCancel}
           testId="test-confirm"

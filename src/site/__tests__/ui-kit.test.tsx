@@ -298,7 +298,7 @@ describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)'
   it('renders CourseCard inside Lane with accessible region and meta caption', () => {
     const onOpen = vi.fn()
     render(
-      <Lane ariaLabel="In progress" size="compact" testId="lane-1">
+      <Lane ariaLabel="In Progress" size="compact" testId="lane-1">
         <CourseCard
           course={{
             id: 'c1',
@@ -332,7 +332,7 @@ describe('UA1 shared parts (action, menu, card, state, lane, countMark, dialog)'
           art="offline"
           title="You are offline"
           description="Reconnect to browse the catalog."
-          primaryAction={{ label: 'Try again', onClick: onPrimary, testId: 'st-retry' }}
+          primaryAction={{ label: 'Try Again', onClick: onPrimary, testId: 'st-retry' }}
           role="alert"
           testId="st-1"
         />

@@ -42,10 +42,14 @@
   min-height: 220px;
 }
 
+/* Owner, 2026-12-09: "Welcome back" much bigger and more prominent, centred,
+   with Sema close beside the words. */
 .sx-home-welcome-identity {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 20px;
+  justify-content: center;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -71,12 +75,12 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1 1 0;
+  flex: 0 1 auto;
 }
 
 .sx-home-welcome-title {
   margin: 0;
-  font-size: var(--sx-text-title);
+  font-size: clamp(30px, 3.2vw, 44px);
   line-height: var(--sx-leading-snug);
   font-weight: 400;
   letter-spacing: -0.015em;
@@ -834,7 +838,7 @@
   .sx-home[data-layout='full'],
   .sx-home[data-layout='loading'] {
     grid-template-areas:
-      'w w w w w s s s p p p p'
+      'w w w w w w w w p p p p'
       'l l l l l l l l p p p p'
       'a a a a a a a a a a a a'
       'n n n n n n n n n n n n';
@@ -842,14 +846,14 @@
 
   .sx-home[data-layout='single'] {
     grid-template-areas:
-      'w w w w w s s s p p p p'
+      'w w w w w w w w p p p p'
       'l l l l l l l l p p p p'
       'n n n n n n n n n n n n';
   }
 
   .sx-home[data-layout='state'] {
     grid-template-areas:
-      'w w w w w w w w w s s s'
+      'w w w w w w w w w w w w'
       'l l l l l l l l p p p p'
       'n n n n n n n n n n n n';
   }

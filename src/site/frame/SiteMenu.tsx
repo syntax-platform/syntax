@@ -26,7 +26,7 @@ export interface SiteMenuModel {
   onSignOut?: () => void
   /** A line under the account's name instead of its email (the demo says so here). */
   accountNote?: string
-  /** The sign-out row's words ("Leave the demo" in the demo). */
+  /** The sign-out row's words ("Leave the Demo" in the demo). */
   signOutLabel?: string
   /** Dev, Beta and local: a "Logs" row opens the log drawer (it no longer floats over the page). */
   showLogs?: boolean
@@ -54,7 +54,7 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
 const LINKS: ReadonlyArray<{ path: string; label: string; icon: ReactNode }> = [
   { path: '/settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" /> },
   { path: '/settings/extensions', label: 'Extensions', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/add', label: 'Add courses', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
+  { path: '/add', label: 'Add Courses', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
 ]
 
 function MenuModeSwitchRow({
@@ -308,7 +308,7 @@ export function SiteMenu({
                       onSignOut()
                     }}
                   >
-                    {signOutLabel ?? 'Sign out'}
+                    {signOutLabel ?? 'Sign Out'}
                   </MenuItem>
                 )}
               </>

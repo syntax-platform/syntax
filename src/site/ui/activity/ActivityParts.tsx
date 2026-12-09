@@ -185,16 +185,16 @@ export function ActivityProvider({
     () =>
       index.availableYears.map(choice => ({
         value: choice === 'rolling' ? 'rolling' : String(choice),
-        label: choice === 'rolling' ? 'Rolling year' : String(choice),
+        label: choice === 'rolling' ? 'Rolling Year' : String(choice),
       })),
     [index.availableYears],
   )
 
-  // The course filter lists "All courses", then each course with a finish,
+  // The course filter lists "All Courses", then each course with a finish,
   // like the Library's subject list (one menu, never a row of every name).
   const courseOptions = useMemo<FilterMenuOption<string>[]>(
     () => [
-      { value: ALL_COURSES, label: 'All courses' },
+      { value: ALL_COURSES, label: 'All Courses' },
       ...index.courses.map(course => ({ value: course.id, label: course.name })),
     ],
     [index.courses],
@@ -374,7 +374,7 @@ function ActivityPopup({
 }
 
 /**
- * Part 1: Short summary items ("Lesson progress", "Study rhythm", "Finishes by course")
+ * Part 1: Short summary items ("Lesson Progress", "Study Rhythm", "Finishes by Course")
  * placed inside the second top split notched Thick tab on Profile.
  */
 export function ActivitySummaryPart() {
@@ -383,35 +383,35 @@ export function ActivitySummaryPart() {
   return (
     <div className="sx-activity-summary-stack" data-testid="activity-summary">
       <section className="sx-activity-stat">
-        <h3>Lesson progress</h3>
+        <h3>Lesson Progress</h3>
         <dl>
           <div>
-            <dt>Lessons finished</dt>
+            <dt>Lessons Finished</dt>
             <dd className="sx-activity-number">{formatCount(summary.lessonsFinished, locale)}</dd>
           </div>
           <div>
-            <dt>Courses studied</dt>
+            <dt>Courses Studied</dt>
             <dd className="sx-activity-number">{formatCount(summary.coursesStudied, locale)}</dd>
           </div>
         </dl>
       </section>
 
       <section className="sx-activity-stat">
-        <h3>Study rhythm</h3>
+        <h3>Study Rhythm</h3>
         <dl>
           <div>
-            <dt>Days with a finish</dt>
+            <dt>Days With a Finish</dt>
             <dd className="sx-activity-number">{formatCount(summary.daysWithFinish, locale)}</dd>
           </div>
           <div>
-            <dt>Longest run, days</dt>
+            <dt>Longest Run, Days</dt>
             <dd className="sx-activity-number">{formatCount(summary.longestRunDays, locale)}</dd>
           </div>
         </dl>
       </section>
 
       <section className="sx-activity-stat">
-        <h3>Finishes by course</h3>
+        <h3>Finishes by Course</h3>
         <dl>
           {summary.byCourse.length > 0 ? (
             summary.byCourse.map(item => (
@@ -480,7 +480,7 @@ const SplitCalendarCells = memo(function SplitCalendarCells({
 })
 
 /**
- * Part 2: "Learning activity" Thick tab containing the "Finishes by day" heatmap grid.
+ * Part 2: "Learning Activity" Thick tab containing the "Finishes by day" heatmap grid.
  */
 export function ActivityDailyPart() {
   const {
@@ -651,7 +651,7 @@ export function ActivityDailyPart() {
         <div className="sx-activity-section-top">
           <div className="sx-activity-section-row">
             <h2 id="sx-activity-daily-title" className="sx-activity-title">
-              Learning activity
+              Learning Activity
             </h2>
             <CapsuleControl
               size="small"
@@ -667,7 +667,7 @@ export function ActivityDailyPart() {
             {courseOptions.length > 1 && (
               <FilterMenu
                 className="sx-activity-course-menu"
-                triggerLabel={selectedCourseName ?? 'All courses'}
+                triggerLabel={selectedCourseName ?? 'All Courses'}
                 filtered={selectedCourseId !== null}
                 ariaLabel="Course"
                 align="end"
@@ -822,7 +822,7 @@ function useCountUp(target: number): number {
 }
 
 /**
- * One calm bar chart, shared by "Lessons over time" and "Sessions a day":
+ * One calm bar chart, shared by "Lessons Over Time" and "Sessions a Day":
  * one colour per chart, a course's own colour only on the bar under the
  * pointer and on the course chosen in Learning activity, gaps between bars,
  * values over the bars only while they have room, and the axis labels thinned
@@ -998,7 +998,7 @@ function ActivityBars({
 }
 
 /**
- * Part 3: "Lessons over time" Thick tab with the Week / Month / Year bar chart.
+ * Part 3: "Lessons Over Time" Thick tab with the Week / Month / Year bar chart.
  */
 export function ActivityLessonsOverTimePart() {
   const { locale, index, chart, period, setPeriod, periodChoices } = useSharedActivity()
@@ -1015,7 +1015,7 @@ export function ActivityLessonsOverTimePart() {
         <div className="sx-activity-section-top">
           <div className="sx-activity-section-row">
             <h2 id="sx-activity-trend-title" className="sx-activity-title">
-              Lessons over time
+              Lessons Over Time
             </h2>
             <CapsuleControl
               size="small"
@@ -1052,7 +1052,7 @@ export function ActivityLessonsOverTimePart() {
 }
 
 /**
- * Part 4: "Sessions a day" Thick tab: finishes by weekday and the average
+ * Part 4: "Sessions a Day" Thick tab: finishes by weekday and the average
  * finishes per active day.
  */
 export function ActivitySessionsPart() {
@@ -1074,7 +1074,7 @@ export function ActivitySessionsPart() {
         <div className="sx-activity-section-top">
           <div className="sx-activity-section-row">
             <h2 id="sx-activity-sessions-title" className="sx-activity-title">
-              Sessions a day
+              Sessions a Day
             </h2>
           </div>
           <p className="sx-activity-headline sx-activity-number" data-testid="activity-sessions-headline">

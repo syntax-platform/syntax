@@ -613,7 +613,7 @@ export function SearchPanel({
                 title="Couldn't load the catalogue"
                 description="Showing items on this device only. Check your connection, or add a course from a file or a link."
                 primaryAction={{
-                  label: 'Add a course',
+                  label: 'Add a Course',
                   onClick: () => onSelectItem({ kind: 'nothing-found-add' }),
                   testId: 'search-nothing-add',
                 }}
@@ -627,7 +627,7 @@ export function SearchPanel({
                 title={`Nothing matches "${quoted}"`}
                 description="Try a shorter word, or add a course from a file or a link."
                 primaryAction={{
-                  label: 'Add a course',
+                  label: 'Add a Course',
                   onClick: () => onSelectItem({ kind: 'nothing-found-add' }),
                   testId: 'search-nothing-add',
                 }}

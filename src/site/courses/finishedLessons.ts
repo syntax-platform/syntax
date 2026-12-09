@@ -24,7 +24,7 @@ import type { SiteCourse } from './types'
  *   course's finish or last-opened day, or today when neither is known.
  *
  * So a course can never show more finishes than it has lessons, and the
- * timeline's total always equals the lessons finished in "Your progress".
+ * timeline's total always equals the lessons finished in "Your Progress".
  */
 export function finishedLessonRecords(input: {
   courses: readonly SiteCourse[]

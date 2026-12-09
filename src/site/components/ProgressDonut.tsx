@@ -195,7 +195,7 @@ export function ProgressDonut({
               data-testid="donut-retry-button"
               onClick={onRetry}
             >
-              Try again
+              Try Again
             </button>
           )}
         </div>
@@ -410,7 +410,7 @@ export function LearningStatsIsland({
   state,
   onRetry,
   onOpenProfile,
-  heading = 'Your progress',
+  heading = 'Your Progress',
   testId = 'home-stats-island',
   className,
   style,
@@ -424,15 +424,15 @@ export function LearningStatsIsland({
       ? stats.donut.mode === 'subject'
         ? 'Lessons finished by subject'
         : 'Lessons finished by course'
-      : 'Lessons finished'
+      : 'Lessons Finished'
 
   const metrics = [
-    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons finished' },
-    { key: 'totalLessons', value: stats.totalLessons, label: 'Total lessons' },
+    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons Finished' },
+    { key: 'totalLessons', value: stats.totalLessons, label: 'Total Lessons' },
     { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
-    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In progress' },
-    { key: 'coursesNotStarted', value: stats.coursesNotStarted, label: 'Not started' },
-    { key: 'coursesFinished', value: stats.coursesFinished, label: 'Courses finished' },
+    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
+    { key: 'coursesNotStarted', value: stats.coursesNotStarted, label: 'Not Started' },
+    { key: 'coursesFinished', value: stats.coursesFinished, label: 'Courses Finished' },
   ] as const
 
   return (
