@@ -14,6 +14,8 @@ import {
   SITE_COURSES_EVENT,
   computeLearningStats,
   consumeRecentFinishTransition,
+  finishedLessonRecords,
+  getSampleLibraryCourses,
   getDefaultSampleActivityRecords,
   parseLocalDayKey,
   readHomeRecency,
@@ -43,7 +45,7 @@ import {
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { LessonSteps, StreakTile, StreakTileSkeleton } from './HomeDecor'
-import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
+import { computeStreakStats, lastSevenDayLessons } from '../courses/streak'
 import './home.css'
 
 export interface HomeStateFixture {
@@ -187,15 +189,34 @@ export function HomePage({
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
+  // The one list of finished lessons (finishedLessonRecords), the same one
+  // Profile counts, so Home's days in a row and its day list agree with it.
   const activityRecordsForStats = useMemo(() => {
     if (fixture?.activityRecords) return fixture.activityRecords
     void progressRev
+    const todayKey = toLocalDayKey()
     const local = readLocalLessonActivityRecords()
-    if (!fixture && samplesEnabled && local.length === 0) {
-      return getDefaultSampleActivityRecords({ samples: true, todayKey: toLocalDayKey() })
+    const log =
+      !fixture && samplesEnabled && local.length === 0
+        ? getDefaultSampleActivityRecords({ samples: true, todayKey })
+        : local
+    return finishedLessonRecords({ courses: siteCourses, records: log, todayKey })
+  }, [fixture, samplesEnabled, progressRev, siteCourses])
+
+  // Lesson and course names for the days tile's day list.
+  const lessonNames = useMemo(() => {
+    const names = new Map<string, { lesson: string; course: string }>()
+    const add = (courses: readonly { id: string; name: string; lessons: readonly { id: string; name: string }[] }[]) => {
+      for (const course of courses) {
+        for (const lesson of course.lessons) {
+          names.set(`${course.id}::${lesson.id}`, { lesson: lesson.name, course: course.name })
+        }
+      }
     }
-    return local
-  }, [fixture, samplesEnabled, progressRev])
+    if (fixture) add(getSampleLibraryCourses())
+    add(siteCourses)
+    return names
+  }, [fixture, siteCourses])
 
   const learningStats = useMemo(
     () =>
@@ -218,12 +239,23 @@ export function HomePage({
 
   const streak = useMemo(() => {
     const today = fixture?.todayKey ?? toLocalDayKey()
+    const week = lastSevenDayLessons(activityRecordsForStats, today).map(day => ({
+      utcMs: day.utcMs,
+      lessons: day.records.map(rec => {
+        const name = lessonNames.get(`${rec.courseId}::${rec.lessonId}`)
+        return {
+          id: `${rec.courseId}::${rec.lessonId}`,
+          title: name?.lesson ?? 'A lesson',
+          course: name?.course ?? null,
+        }
+      }),
+    }))
     return {
       ...computeStreakStats(activityRecordsForStats, today),
-      weekCounts: lastSevenDayCounts(activityRecordsForStats, today),
+      week,
       todayUtcMs: parseLocalDayKey(today)?.utcMs ?? null,
     }
-  }, [activityRecordsForStats, fixture?.todayKey])
+  }, [activityRecordsForStats, fixture?.todayKey, lessonNames])
 
   const resolvedStatsState: ProgressStatsState = isFixtureLoading
     ? 'loading'
@@ -585,8 +617,21 @@ export function HomePage({
           <StreakTile
             current={streak.currentStreak}
             best={streak.bestStreak}
-            weekCounts={streak.weekCounts}
+            week={streak.week}
             todayUtcMs={streak.todayUtcMs}
+            nextLesson={
+              viewModel.lead.kind === 'lesson' &&
+              !viewModel.lead.unavailableOffline &&
+              !viewModel.lead.loadError
+                ? {
+                    title: viewModel.lead.course.nextLessonTitle,
+                    onOpen: (() => {
+                      const course = viewModel.lead.course
+                      return () => void openLesson(course)
+                    })(),
+                  }
+                : null
+            }
           />
         )
       )}

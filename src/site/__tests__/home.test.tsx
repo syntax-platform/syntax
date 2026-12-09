@@ -567,10 +567,15 @@ describe('Home tiles: streak and lesson path', () => {
     )
 
     const streak = screen.getByTestId('home-streak')
-    expect(streak.textContent).toContain('0')
     expect(streak.textContent).toContain('Days in a row')
     expect(streak.textContent).not.toMatch(/streak/i)
-    expect(streak.querySelectorAll('button')).toHaveLength(7)
+    // Nothing counted yet: "Start today" with the next lesson, no "Best 0".
+    expect(screen.getByTestId('home-streak-start').textContent).toContain('Start today')
+    expect(screen.getByTestId('home-streak-start-lesson').textContent).toContain(
+      SAMPLE_COURSES_THREE_IN_PROGRESS[0]!.nextLessonTitle,
+    )
+    expect(screen.queryByTestId('home-streak-best')).toBeNull()
+    expect(streak.querySelectorAll('[data-testid^="home-streak-day-"]')).toHaveLength(7)
     expect(screen.getByTestId('home-streak-detail').textContent).toBe(
       'Finish 1 lesson to start counting',
     )

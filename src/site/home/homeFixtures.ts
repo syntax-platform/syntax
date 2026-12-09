@@ -13,6 +13,9 @@ export { FIXED_PREVIEW_TODAY, buildSampleActivityRecords }
 export const SAMPLE_ACTIVITY_RECORDS: LessonFinishRecord[] =
   buildSampleActivityRecords(FIXED_PREVIEW_TODAY)
 
+/** The day after FIXED_PREVIEW_TODAY, for the "today not yet" days tile. */
+export const STREAK_NOT_YET_TODAY = '2026-12-08'
+
 export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
   {
     id: 'sample-curves-and-motion',
@@ -141,6 +144,21 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         courses: library,
         tryNext: buildTryNextCandidates(installedIds, getSampleAvailableCourses()),
         todayKey: FIXED_PREVIEW_TODAY,
+        activityRecords: SAMPLE_ACTIVITY_RECORDS,
+        activityState: 'ready',
+      }
+    }
+    case 'streak-not-yet': {
+      // The day after the sample records' last day: a run is going (yesterday
+      // and before) and today is not counted yet.
+      const library = readInstalledHomeCourses(getSampleLibraryCourses())
+      const installedIds = new Set(library.map(c => c.id))
+      return {
+        firstName: 'Ada',
+        signedIn: true,
+        courses: library,
+        tryNext: buildTryNextCandidates(installedIds, getSampleAvailableCourses()),
+        todayKey: STREAK_NOT_YET_TODAY,
         activityRecords: SAMPLE_ACTIVITY_RECORDS,
         activityState: 'ready',
       }

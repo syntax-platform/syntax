@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, Check, ChevronRight, Lightbulb } from 'lucide-react'
 import { getNextLessonForCourse, getSiteCourses, type SiteCourse } from '../courses'
 import { logInfo, logWarn } from '../log'
@@ -63,6 +63,12 @@ function findMatchingCourse(
   )
 }
 
+/** The leaving step fades out only where motion is wanted and can run. */
+function canCrossfadeSteps(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 function readStoragePreviewFlag(): boolean {
   if (typeof window === 'undefined') return false
   const searchParams = new URLSearchParams(window.location.search)
@@ -103,7 +109,9 @@ export function OnboardingFlow({
   const [step, setStep] = useState<OnboardingStep>(() =>
     seenAgainFromSettings ? 1 : initialResumed ? onboarding.step : 1,
   )
-  const [direction, setDirection] = useState<'forward' | 'back'>('forward')
+  // 'first' only for the step shown when the Welcome opens: its content
+  // fades up once; later steps slide in from the side they come from.
+  const [direction, setDirection] = useState<'first' | 'forward' | 'back'>('first')
   const [subject, setSubject] = useState<string | null>(onboarding.subject)
   const [goal, setGoal] = useState<OnboardingGoal | null>(onboarding.goal)
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null)
@@ -130,6 +138,60 @@ export function OnboardingFlow({
     const heading = pageRef.current?.querySelector<HTMLElement>('.sx-onb-title')
     heading?.focus({ preventScroll: true })
   }, [step])
+
+  // The card's height follows the current step's height (measured), so a
+  // step change or an opened hint grows or shrinks it smoothly.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [cardHeight, setCardHeight] = useState<number | null>(null)
+  const [sizerReady, setSizerReady] = useState(false)
+  useLayoutEffect(() => {
+    const el = panelRef.current
+    if (!el) return
+    setCardHeight(el.offsetHeight)
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => setCardHeight(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [step])
+  useEffect(() => {
+    if (sizerReady || cardHeight === null) return
+    if (typeof requestAnimationFrame !== 'function') {
+      setSizerReady(true)
+      return
+    }
+    const frame = requestAnimationFrame(() => setSizerReady(true))
+    return () => cancelAnimationFrame(frame)
+  }, [cardHeight, sizerReady])
+
+  // The step that is leaving: a still copy of its last frame fades out over
+  // the new step, so the card is never drawn empty between them. It is a
+  // plain DOM copy (ids and test ids removed, pictures copied), not a second
+  // live step.
+  const leavingHostRef = useRef<HTMLDivElement>(null)
+  function showLeavingCopy(dir: 'forward' | 'back') {
+    const live = panelRef.current
+    const host = leavingHostRef.current
+    if (!live || !host || !canCrossfadeSteps()) return
+    const copy = live.cloneNode(true) as HTMLElement
+    for (const node of [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('[id],[data-testid]'))]) {
+      node.removeAttribute('id')
+      node.removeAttribute('data-testid')
+    }
+    const from = live.querySelectorAll('canvas')
+    copy.querySelectorAll('canvas').forEach((canvas, i) => {
+      const source = from[i]
+      try {
+        if (source && source.width > 0 && source.height > 0) canvas.getContext('2d')?.drawImage(source, 0, 0)
+      } catch {
+        // A picture that cannot be copied just fades out blank.
+      }
+    })
+    copy.className = `sx-onb-step-panel is-leaving is-leaving-${dir}`
+    copy.setAttribute('aria-hidden', 'true')
+    copy.setAttribute('inert', '')
+    host.replaceChildren(copy)
+    window.setTimeout(() => copy.remove(), 260)
+  }
 
   const loggedResumeRef = useRef(false)
   const loggedStorageRef = useRef(false)
@@ -201,6 +263,7 @@ export function OnboardingFlow({
   }
 
   function goToStep(nextStep: OnboardingStep, dir: 'forward' | 'back') {
+    showLeavingCopy(dir)
     setDirection(dir)
     setStep(nextStep)
     setResumedBanner(false)
@@ -410,8 +473,8 @@ export function OnboardingFlow({
     items.push({
       id: 'go-home',
       title: 'Go to Home',
-      detail: 'Open your workspace and come back to courses anytime.',
-      badge: 'Workspace',
+      detail: 'Look around first and start a course when you like.',
+      badge: 'Later',
       highlighted: false,
       onSelect: () => completeAndNavigate('/', 'go-home'),
     })
@@ -420,6 +483,227 @@ export function OnboardingFlow({
 
   const answeredCorrectly = selectedChoiceId === prompt.correctId
   const canContinueStep2 = Boolean(subject)
+
+  // One step's content.
+  function renderStepBody(view: OnboardingStep) {
+    return (
+      <>
+            {view === 1 && (
+              <div className="sx-onb-step-body">
+                <p className="sx-onb-kicker">Meet Sema</p>
+                <h1 className="sx-onb-title" tabIndex={-1}>Learn by working things out.</h1>
+                <p className="sx-onb-copy">
+                  I am Sema, your companion on Syntax. Every lesson is something you try yourself,
+                  at your own pace. Free, and no account needed.
+                </p>
+                <div className="sx-onb-actions">
+                  <Button
+                    variant="primary"
+                    onClick={() => goToStep(2, 'forward')}
+                    data-testid="onboarding-step1-start"
+                  >
+                    <span>Get started</span>
+                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {view === 2 && (
+              <div className="sx-onb-step-body">
+                <p className="sx-onb-kicker">Pick a starting point</p>
+                <h1 className="sx-onb-title" tabIndex={-1}>What would you like to explore first?</h1>
+                <p className="sx-onb-copy">
+                  Choose a subject and an optional goal. You can change both anytime.
+                </p>
+
+                <div
+                  className="sx-onb-subject-grid"
+                  role="radiogroup"
+                  aria-label="Subject"
+                  data-testid="onboarding-subject-grid"
+                >
+                  {categories.map((cat, idx) => {
+                    const selected = subject === cat.id
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`sx-onb-choice-btn sx-pressable${selected ? ' is-selected' : ''}`}
+                        data-testid={`onboarding-subject-${cat.id}`}
+                        onClick={() => handlePickSubject(cat.id, idx, categories.length)}
+                      >
+                        <Planet
+                          category={cat.id}
+                          size={28}
+                          highlighted={selected}
+                          paused={true}
+                        />
+                        <span className="sx-onb-choice-label">{cat.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="sx-onb-goal-block">
+                  <h2 className="sx-onb-subheading">What brings you here?</h2>
+                  <div
+                    className="sx-onb-goal-grid"
+                    role="radiogroup"
+                    aria-label="Goal"
+                    data-testid="onboarding-goal-grid"
+                  >
+                    {ONBOARDING_GOALS.map((item, idx) => {
+                      const selected = goal === item.id
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`sx-onb-goal-btn sx-pressable${selected ? ' is-selected' : ''}`}
+                          data-testid={`onboarding-goal-${item.id}`}
+                          onClick={() => handlePickGoal(item.id, idx)}
+                        >
+                          <span className="sx-onb-goal-label">{item.label}</span>
+                          <span className="sx-onb-goal-detail">{item.detail}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="sx-onb-actions">
+                  <Button
+                    variant="primary"
+                    disabled={!canContinueStep2}
+                    onClick={() => goToStep(3, 'forward')}
+                    data-testid="onboarding-step2-continue"
+                  >
+                    <span>Continue</span>
+                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {view === 3 && (
+              <div className="sx-onb-step-body">
+                <p className="sx-onb-kicker">
+                  Try one thing{selectedCategory ? ` · ${selectedCategory.name}` : ''}
+                </p>
+                <h1 className="sx-onb-title" tabIndex={-1}>{prompt.question}</h1>
+
+                <div
+                  className="sx-onb-prompt-choices"
+                  role="radiogroup"
+                  aria-label="Answer choices"
+                  data-testid="onboarding-prompt-choices"
+                >
+                  {prompt.choices.map(choice => {
+                    const isPicked = selectedChoiceId === choice.id
+                    const isCorrect = isPicked && choice.id === prompt.correctId
+                    const isWrong = isPicked && choice.id !== prompt.correctId
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isPicked}
+                        className={`sx-onb-answer-btn sx-pressable${isPicked ? ' is-selected' : ''}${isCorrect ? ' is-correct' : ''}${isWrong ? ' is-retry' : ''}`}
+                        data-testid={`onboarding-answer-${choice.id}`}
+                        onClick={() => handleAnswerChoice(choice.id)}
+                      >
+                        <span>{choice.label}</span>
+                        {isCorrect && <Check size={18} strokeWidth={2.5} aria-hidden="true" />}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {selectedChoiceId && (
+                  <p
+                    className={`sx-onb-feedback${answeredCorrectly ? ' is-correct' : ' is-retry'}`}
+                    role="status"
+                    data-testid="onboarding-prompt-feedback"
+                  >
+                    {answeredCorrectly ? prompt.correctFeedback : prompt.retryFeedback}
+                  </p>
+                )}
+
+                <div className="sx-onb-hint-wrap">
+                  <button
+                    type="button"
+                    className="sx-onb-hint-toggle sx-pressable"
+                    aria-expanded={hintOpen}
+                    data-testid="onboarding-hint-toggle"
+                    onClick={() => setHintOpen(open => !open)}
+                  >
+                    <Lightbulb size={16} strokeWidth={2} aria-hidden="true" />
+                    <span>{hintOpen ? 'Hide hint' : 'Need a hint?'}</span>
+                  </button>
+                  {hintOpen && (
+                    <p className="sx-onb-hint-text" data-testid="onboarding-hint-text">
+                      {prompt.hint}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sx-onb-actions">
+                  <Button
+                    variant="primary"
+                    onClick={() => goToStep(4, 'forward')}
+                    data-testid="onboarding-step3-continue"
+                  >
+                    <span>Continue</span>
+                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {view === 4 && (
+              <div className="sx-onb-step-body">
+                <p className="sx-onb-kicker">Your route</p>
+                <h1 className="sx-onb-title" tabIndex={-1}>
+                  {matchingCourse
+                    ? `Ready for ${selectedCategory?.name ?? 'your first course'}.`
+                    : 'You are all set.'}
+                </h1>
+
+                {!matchingCourse && (
+                  <p className="sx-onb-no-course" role="status" data-testid="onboarding-no-course">
+                    No {selectedCategory ? `${selectedCategory.name} ` : ''}courses are installed on
+                    this device yet. Add one from a file or link to begin.
+                  </p>
+                )}
+
+                <ol className="sx-onb-route-list" data-testid="onboarding-route-list">
+                  {routeItems.map(item => (
+                    <li key={item.id} className="sx-onb-route-item">
+                      <button
+                        type="button"
+                        className={`sx-onb-route-btn sx-pressable${item.highlighted ? ' is-highlighted' : ''}`}
+                        data-testid={`onboarding-route-${item.id}`}
+                        onClick={item.onSelect}
+                      >
+                        <span className="sx-onb-route-copy">
+                          <span className="sx-onb-route-badge">{item.badge}</span>
+                          <span className="sx-onb-route-title">{item.title}</span>
+                          <span className="sx-onb-route-detail">{item.detail}</span>
+                        </span>
+                        <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+      </>
+    )
+  }
 
   return (
     <div
@@ -567,223 +851,19 @@ export function OnboardingFlow({
 
         <Island as="section" className="sx-onb-card">
           <div
+            className="sx-onb-card-sizer"
+            data-ready={sizerReady ? 'true' : undefined}
+            style={cardHeight === null ? undefined : { height: cardHeight }}
+          >
+          <div
             key={`step-${step}`}
+            ref={panelRef}
             className={`sx-onb-step-panel is-${direction}`}
             data-testid={`onboarding-step-${step}`}
           >
-            {step === 1 && (
-              <div className="sx-onb-step-body">
-                <p className="sx-onb-kicker">Meet Sema</p>
-                <h1 className="sx-onb-title" tabIndex={-1}>Learn by working things out.</h1>
-                <p className="sx-onb-copy">
-                  I am Sema, your companion on Syntax. Every lesson is something you try yourself,
-                  at your own pace. Free, and no account needed.
-                </p>
-                <div className="sx-onb-actions">
-                  <Button
-                    variant="primary"
-                    onClick={() => goToStep(2, 'forward')}
-                    data-testid="onboarding-step1-start"
-                  >
-                    <span>Get started</span>
-                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {step === 2 && (
-              <div className="sx-onb-step-body">
-                <p className="sx-onb-kicker">Pick a starting point</p>
-                <h1 className="sx-onb-title" tabIndex={-1}>What would you like to explore first?</h1>
-                <p className="sx-onb-copy">
-                  Choose a subject and an optional goal. You can change both anytime.
-                </p>
-
-                <div
-                  className="sx-onb-subject-grid"
-                  role="radiogroup"
-                  aria-label="Subject"
-                  data-testid="onboarding-subject-grid"
-                >
-                  {categories.map((cat, idx) => {
-                    const selected = subject === cat.id
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        className={`sx-onb-choice-btn sx-pressable${selected ? ' is-selected' : ''}`}
-                        data-testid={`onboarding-subject-${cat.id}`}
-                        onClick={() => handlePickSubject(cat.id, idx, categories.length)}
-                      >
-                        <Planet
-                          category={cat.id}
-                          size={28}
-                          highlighted={selected}
-                          paused={true}
-                        />
-                        <span className="sx-onb-choice-label">{cat.name}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-
-                <div className="sx-onb-goal-block">
-                  <h2 className="sx-onb-subheading">What brings you here?</h2>
-                  <div
-                    className="sx-onb-goal-grid"
-                    role="radiogroup"
-                    aria-label="Goal"
-                    data-testid="onboarding-goal-grid"
-                  >
-                    {ONBOARDING_GOALS.map((item, idx) => {
-                      const selected = goal === item.id
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          className={`sx-onb-goal-btn sx-pressable${selected ? ' is-selected' : ''}`}
-                          data-testid={`onboarding-goal-${item.id}`}
-                          onClick={() => handlePickGoal(item.id, idx)}
-                        >
-                          <span className="sx-onb-goal-label">{item.label}</span>
-                          <span className="sx-onb-goal-detail">{item.detail}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="sx-onb-actions">
-                  <Button
-                    variant="primary"
-                    disabled={!canContinueStep2}
-                    onClick={() => goToStep(3, 'forward')}
-                    data-testid="onboarding-step2-continue"
-                  >
-                    <span>Continue</span>
-                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="sx-onb-step-body">
-                <p className="sx-onb-kicker">
-                  Try one thing{selectedCategory ? ` · ${selectedCategory.name}` : ''}
-                </p>
-                <h1 className="sx-onb-title" tabIndex={-1}>{prompt.question}</h1>
-
-                <div
-                  className="sx-onb-prompt-choices"
-                  role="radiogroup"
-                  aria-label="Answer choices"
-                  data-testid="onboarding-prompt-choices"
-                >
-                  {prompt.choices.map(choice => {
-                    const isPicked = selectedChoiceId === choice.id
-                    const isCorrect = isPicked && choice.id === prompt.correctId
-                    const isWrong = isPicked && choice.id !== prompt.correctId
-                    return (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isPicked}
-                        className={`sx-onb-answer-btn sx-pressable${isPicked ? ' is-selected' : ''}${isCorrect ? ' is-correct' : ''}${isWrong ? ' is-retry' : ''}`}
-                        data-testid={`onboarding-answer-${choice.id}`}
-                        onClick={() => handleAnswerChoice(choice.id)}
-                      >
-                        <span>{choice.label}</span>
-                        {isCorrect && <Check size={18} strokeWidth={2.5} aria-hidden="true" />}
-                      </button>
-                    )
-                  })}
-                </div>
-
-                {selectedChoiceId && (
-                  <p
-                    className={`sx-onb-feedback${answeredCorrectly ? ' is-correct' : ' is-retry'}`}
-                    role="status"
-                    data-testid="onboarding-prompt-feedback"
-                  >
-                    {answeredCorrectly ? prompt.correctFeedback : prompt.retryFeedback}
-                  </p>
-                )}
-
-                <div className="sx-onb-hint-wrap">
-                  <button
-                    type="button"
-                    className="sx-onb-hint-toggle sx-pressable"
-                    aria-expanded={hintOpen}
-                    data-testid="onboarding-hint-toggle"
-                    onClick={() => setHintOpen(open => !open)}
-                  >
-                    <Lightbulb size={16} strokeWidth={2} aria-hidden="true" />
-                    <span>{hintOpen ? 'Hide hint' : 'Need a hint?'}</span>
-                  </button>
-                  {hintOpen && (
-                    <p className="sx-onb-hint-text" data-testid="onboarding-hint-text">
-                      {prompt.hint}
-                    </p>
-                  )}
-                </div>
-
-                <div className="sx-onb-actions">
-                  <Button
-                    variant="primary"
-                    onClick={() => goToStep(4, 'forward')}
-                    data-testid="onboarding-step3-continue"
-                  >
-                    <span>Continue</span>
-                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {step === 4 && (
-              <div className="sx-onb-step-body">
-                <p className="sx-onb-kicker">Your route</p>
-                <h1 className="sx-onb-title" tabIndex={-1}>
-                  {matchingCourse
-                    ? `Ready for ${selectedCategory?.name ?? 'your first course'}.`
-                    : 'Your workspace is ready.'}
-                </h1>
-
-                {!matchingCourse && (
-                  <p className="sx-onb-no-course" role="status" data-testid="onboarding-no-course">
-                    No {selectedCategory ? `${selectedCategory.name} ` : ''}courses are installed on
-                    this device yet. Add one from a file or link to begin.
-                  </p>
-                )}
-
-                <ol className="sx-onb-route-list" data-testid="onboarding-route-list">
-                  {routeItems.map(item => (
-                    <li key={item.id} className="sx-onb-route-item">
-                      <button
-                        type="button"
-                        className={`sx-onb-route-btn sx-pressable${item.highlighted ? ' is-highlighted' : ''}`}
-                        data-testid={`onboarding-route-${item.id}`}
-                        onClick={item.onSelect}
-                      >
-                        <span className="sx-onb-route-copy">
-                          <span className="sx-onb-route-badge">{item.badge}</span>
-                          <span className="sx-onb-route-title">{item.title}</span>
-                          <span className="sx-onb-route-detail">{item.detail}</span>
-                        </span>
-                        <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
+            {renderStepBody(step)}
+          </div>
+          <div ref={leavingHostRef} className="sx-onb-leaving-host" aria-hidden="true" />
           </div>
         </Island>
       </div>

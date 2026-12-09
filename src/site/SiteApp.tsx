@@ -575,6 +575,16 @@ function SiteAppInner({
     navigate('/profile')
   }, [auth, navigate])
 
+  // Sign in sits in the centre of the top bar while signed out (owner,
+  // 2026-12-08 night). It waits for sign-in to be ready so it never flashes.
+  const barSignIn = useMemo(
+    () => ({
+      show: auth.isClerkActive && auth.isLoaded && !account,
+      onOpen: handleOpenSignIn,
+    }),
+    [auth.isClerkActive, auth.isLoaded, account, handleOpenSignIn],
+  )
+
   const handleSignOut = useCallback(() => {
     void auth.signOut()
     pushNotice('Signed out')
@@ -722,6 +732,9 @@ function SiteAppInner({
     onboardingDone: isOnboardingDone(prefs.onboarding),
   })
   const showWelcomeAtRoot = !resolvedHomeFixture && rootScreen === 'welcome'
+  const isWelcomeScreen =
+    route.cleanPath === '/welcome' || (route.cleanPath === '/' && showWelcomeAtRoot)
+  const firstPageKeyRef = useRef(route.pageKey)
   const seenAgainFromSettings = useMemo(() => {
     const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
     return new URLSearchParams(clean).get('from') === 'settings'
@@ -883,6 +896,7 @@ function SiteAppInner({
       searchContext={searchContext}
       notice={notice}
       menu={siteMenu}
+      signIn={barSignIn}
       onDismissNotice={handleDismissNotice}
       onRetryError={handleRetryError}
     >
@@ -939,7 +953,18 @@ function SiteAppInner({
       )}
 
       {activeKeepAliveTab === null && (
-        <div key={route.pageKey} className={route.courseId ? 'sx-page-enter sx-course-load-host' : 'sx-page-enter'}>
+        <div
+          key={route.pageKey}
+          className={[
+            // The Welcome opened first replaces its boot skeleton, drawn in
+            // the same place, so it skips the page fade (a blank frame between
+            // the two); its card's content fades in instead.
+            firstPageKeyRef.current === route.pageKey && isWelcomeScreen ? '' : 'sx-page-enter',
+            route.courseId ? 'sx-course-load-host' : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined}
+        >
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
               <Route path="/">

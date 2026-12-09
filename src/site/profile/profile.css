@@ -64,7 +64,7 @@
   max-width: 360px;
 }
 
-/* Sign in (or the account's actions) right under the line it answers. */
+/* Signed in: the account's actions right under the line. */
 .sx-profile-hero-actions {
   display: flex;
   align-items: center;
@@ -74,15 +74,29 @@
   margin-top: 16px;
 }
 
-.sx-profile-sign-in {
-  min-width: 140px;
+.sx-profile-sign-in-narrow {
+  display: none;
 }
 
-/* Desk: the rhythm numbers sit on the right of the hero, beside the orbit. */
+@media (max-width: 359px) {
+  .sx-profile-sign-in-narrow {
+    display: inline-flex;
+    margin-top: 12px;
+  }
+}
+
+/* The top tab's data: days in a row, days active, lessons this week.
+   Stacked, a centred row under the line; desk, the right of the hero. */
 .sx-profile-hero-rhythm {
   margin: 0;
   display: flex;
-  gap: 32px;
+  justify-content: center;
+  gap: 28px;
+}
+
+.sx-profile-hero-tab[data-layout='stack'] .sx-profile-hero-rhythm .sx-profile-metric-cell {
+  align-items: center;
+  text-align: center;
 }
 
 /* Desk: name on the left, actions on the right, both beside the hole. */
@@ -109,14 +123,27 @@
     justify-content: flex-start;
   }
 
+  /* Desk: three short rows beside the orbit, the number then its label,
+     so no label ever wraps. */
   .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm {
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    column-gap: 12px;
+    row-gap: 4px;
     max-width: var(--sx-hero-col-max, 300px);
   }
 
-  .sx-profile-hero-rhythm .sx-profile-metric-cell {
-    align-items: flex-end;
+  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm .sx-profile-metric-cell {
+    display: contents;
+  }
+
+  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm .sx-profile-metric-value {
     text-align: right;
+  }
+
+  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm .sx-profile-metric-label {
+    white-space: nowrap;
   }
 }
 

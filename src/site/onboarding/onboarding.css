@@ -173,19 +173,26 @@
   }
 }
 
-/* Comma arrives ~5 frames (80 ms) after head on Step 1 */
+/* Comma arrives ~5 frames (80 ms) after head on Step 1. Sema's engine moves
+   the comma with its own inline transform every frame, so this animates the
+   separate translate and scale properties, which add to that transform
+   instead of replacing it (replacing it parked the comma behind the head for
+   the whole entrance, then it popped in). */
 @keyframes sx-onb-comma-enter {
   0% {
     opacity: 0;
-    transform: translateY(-6px) scale(0.82);
+    translate: 0 -6px;
+    scale: 0.82;
   }
   65% {
     opacity: 1;
-    transform: translateY(1px) scale(1.04);
+    translate: 0 1px;
+    scale: 1.04;
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    translate: 0 0;
+    scale: 1;
   }
 }
 
@@ -278,6 +285,79 @@
 .sx-onb-card {
   min-width: 0;
   overflow: hidden;
+}
+
+/* The card follows its step's height smoothly (no snap when a step is
+   taller or shorter, and the footer below glides with it). */
+.sx-onb-card-sizer {
+  position: relative;
+}
+
+.sx-onb-card-sizer[data-ready='true'] {
+  transition: height var(--sx-dur-slow) var(--sx-ease-sheet);
+}
+
+/* First step on first load: the card is already drawn (it matches the boot
+   skeleton), so only its content fades up into place, once. */
+@keyframes sx-onb-step-in-first {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The step that is leaving fades out over the new one, toward the side it
+   leaves by. Its host takes no room. */
+.sx-onb-leaving-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sx-onb-step-panel.is-leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.sx-onb-step-panel.is-leaving-forward {
+  animation: sx-onb-step-out-forward 200ms var(--sx-ease-sheet) both;
+}
+
+.sx-onb-step-panel.is-leaving-back {
+  animation: sx-onb-step-out-back 200ms var(--sx-ease-sheet) both;
+}
+
+@keyframes sx-onb-step-out-forward {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes sx-onb-step-out-back {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+.sx-onb-step-panel.is-first {
+  animation: sx-onb-step-in-first var(--sx-dur-slow) var(--sx-ease-sheet) both;
 }
 
 @keyframes sx-onb-step-in-forward {
@@ -677,8 +757,13 @@
   .sx-onb-sema-stage,
   .sx-onb-sema .sx-pixel-sema > canvas:nth-child(2),
   .sx-onb-step-panel.is-forward,
-  .sx-onb-step-panel.is-back {
+  .sx-onb-step-panel.is-back,
+  .sx-onb-step-panel.is-first {
     animation: none !important;
+  }
+
+  .sx-onb-card-sizer[data-ready='true'] {
+    transition: none;
   }
 
   .sx-onb-progress-seg {

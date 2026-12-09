@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import {
   Download,
   HardDrive,
-  LogIn,
   LogOut,
   RefreshCw,
   Trash2,
@@ -25,7 +24,7 @@ import {
   toLocalDayKey,
   useSiteCourses,
 } from '../courses'
-import { computeStreakStats } from '../courses/streak'
+import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import { usePageVisible } from '../frame/pageVisibility'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
@@ -172,6 +171,13 @@ export function ProfilePage({
 
   const streaks = useMemo(
     () => computeStreakStats(activityRecords, todayKey),
+    [activityRecords, todayKey],
+  )
+
+  // Lessons finished in the last seven days, today included (the same seven
+  // days as Home's days in a row tile).
+  const lessonsThisWeek = useMemo(
+    () => lastSevenDayCounts(activityRecords, todayKey).reduce((sum, n) => sum + n, 0),
     [activityRecords, todayKey],
   )
 
@@ -471,9 +477,10 @@ export function ProfilePage({
     { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
     { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In progress' },
   ] as const
-  // The two rhythm numbers. On a split desk they sit in the hero beside the
-  // orbit, balancing the progress line on the left; stacked, they join the
-  // other numbers under the donut.
+  // The rhythm numbers live in the top tab on every layout (owner,
+  // 2026-12-08 night: the top tab carries data, Sign in moved to the centre
+  // of the top bar). On a split desk they sit beside the orbit, balancing
+  // the progress line on the left; stacked, they sit under the line.
   const rhythmMetrics = [
     {
       key: 'currentStreak',
@@ -487,8 +494,14 @@ export function ProfilePage({
       label: 'Days active',
       testId: 'profile-days-active',
     },
+    {
+      key: 'lessonsThisWeek',
+      value: lessonsThisWeek,
+      label: lessonsThisWeek === 1 ? 'Lesson this week' : 'Lessons this week',
+      testId: 'profile-lessons-this-week',
+    },
   ] as const
-  const heroMetrics = isDesktopTwoCol ? courseMetrics : [...courseMetrics, ...rhythmMetrics]
+  const heroMetrics = courseMetrics
 
   // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
   // On a phone the rings cannot grow past the tab, so the inner rings move
@@ -651,80 +664,72 @@ export function ProfilePage({
           {syncSubtitle}
         </p>
 
-        {/* The message and its action read together: Sign in sits right under
-            "Saved on this device" (rule 3: progress first, then the action).
-            Signed in, the same place holds the account's own actions. */}
-        <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
-          {account ? (
-            <>
-              {auth.isClerkActive && (
-                <Button
-                  variant="outline"
-                  size="compact"
-                  data-testid="profile-manage-account"
-                  onClick={() => auth.openAccount()}
-                >
-                  <UserCog size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Manage account</span>
-                </Button>
-              )}
-              {auth.isClerkActive && (
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  data-testid="profile-sync-now"
-                  disabled={cloudSync.status === 'syncing'}
-                  onClick={() => void auth.syncNow()}
-                >
-                  <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
-                </Button>
-              )}
+        {/* Signed in, the account's own actions sit under the line. Signed
+            out there is none here: Sign in lives in the centre of the top bar. */}
+        {account && (
+          <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
+            {auth.isClerkActive && (
+              <Button
+                variant="outline"
+                size="compact"
+                data-testid="profile-manage-account"
+                onClick={() => auth.openAccount()}
+              >
+                <UserCog size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Manage account</span>
+              </Button>
+            )}
+            {auth.isClerkActive && (
               <Button
                 variant="quiet"
                 size="compact"
-                data-testid="profile-sign-out"
-                onClick={() => {
-                  void auth.signOut()
-                  onNotice?.('Signed out')
-                }}
+                data-testid="profile-sync-now"
+                disabled={cloudSync.status === 'syncing'}
+                onClick={() => void auth.syncNow()}
               >
-                <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-                <span>Sign out</span>
+                <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+                <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync now'}</span>
               </Button>
-            </>
-          ) : (
+            )}
             <Button
-              variant="primary"
-              data-testid="profile-sign-in"
-              className="sx-profile-sign-in"
+              variant="quiet"
+              size="compact"
+              data-testid="profile-sign-out"
               onClick={() => {
-                if (!auth.isClerkActive) {
-                  onNotice?.('Sign-in is not configured in this build')
-                  return
-                }
-                auth.openSignIn()
+                void auth.signOut()
+                onNotice?.('Signed out')
               }}
             >
-              <LogIn size={16} strokeWidth={2} aria-hidden="true" />
-              <span>Sign in</span>
+              <LogOut size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Sign out</span>
             </Button>
-          )}
-        </div>
+          </div>
+        )}
+        {/* Under 360 px the top bar has no room for Sign in, so only there
+            it shows here (CSS hides it on wider screens). */}
+        {!account && auth.isClerkActive && (
+          <Button
+            variant="primary"
+            size="compact"
+            className="sx-profile-sign-in-narrow"
+            data-testid="profile-sign-in-narrow"
+            onClick={() => auth.openSignIn()}
+          >
+            <span>Sign in</span>
+          </Button>
+        )}
       </div>
 
-      {isDesktopTwoCol && (
-        <dl className="sx-profile-hero-rhythm" aria-label="Study rhythm" data-testid="profile-hero-rhythm">
-          {rhythmMetrics.map(item => (
-            <div key={item.key} className="sx-profile-metric-cell">
-              <dd className="sx-profile-metric-value" data-testid={item.testId}>
-                {item.value}
-              </dd>
-              <dt className="sx-profile-metric-label">{item.label}</dt>
-            </div>
-          ))}
-        </dl>
-      )}
+      <dl className="sx-profile-hero-rhythm" aria-label="Study rhythm" data-testid="profile-hero-rhythm">
+        {rhythmMetrics.map(item => (
+          <div key={item.key} className="sx-profile-metric-cell">
+            <dd className="sx-profile-metric-value" data-testid={item.testId}>
+              {item.value}
+            </dd>
+            <dt className="sx-profile-metric-label">{item.label}</dt>
+          </div>
+        ))}
+      </dl>
     </NotchedIsland>
   )
 

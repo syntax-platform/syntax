@@ -75,3 +75,36 @@ export function lastSevenDayCounts(
   }
   return Array.from({ length: 7 }, (_, i) => counts.get(todayUtc - (6 - i) * DAY_MS) ?? 0)
 }
+
+/** The finished lessons of one of the last seven days. */
+export interface StreakWeekDay {
+  /** UTC midnight of the local day, for naming the weekday. */
+  utcMs: number
+  /** Records finished that day, in the order given. */
+  records: LessonFinishRecord[]
+}
+
+/**
+ * The last seven days, oldest first and today last, each with the lessons
+ * finished on it. Feed it the one list of finished lessons
+ * (finishedLessonRecords) so Home names the same lessons Profile counts.
+ */
+export function lastSevenDayLessons(
+  records: readonly LessonFinishRecord[],
+  todayKey: string,
+): StreakWeekDay[] {
+  const todayUtc = parseLocalDayKey(todayKey)?.utcMs
+  if (todayUtc === undefined) return []
+  const byDay = new Map<number, LessonFinishRecord[]>()
+  for (const rec of filterActivityRecordsUpToToday(records, todayKey)) {
+    const ms = parseLocalDayKey(rec.localDay)?.utcMs
+    if (typeof ms !== 'number') continue
+    const list = byDay.get(ms)
+    if (list) list.push(rec)
+    else byDay.set(ms, [rec])
+  }
+  return Array.from({ length: 7 }, (_, i) => {
+    const utcMs = todayUtc - (6 - i) * DAY_MS
+    return { utcMs, records: byDay.get(utcMs) ?? [] }
+  })
+}
