@@ -524,7 +524,7 @@ describe('Library section 7 states render exact words', () => {
     })
 
     expect(screen.getByTestId('library-state-failed')).toBeTruthy()
-    expect(screen.getByText("Your courses didn't load")).toBeTruthy()
+    expect(screen.getByText("Your Courses didn't load")).toBeTruthy()
     expect(screen.getByText('Nothing is lost. They are still saved on this device.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Go Home' })).toBeTruthy()

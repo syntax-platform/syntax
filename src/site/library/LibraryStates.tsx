@@ -42,7 +42,7 @@ export function FailedLibraryState({
   return (
     <StateBlock
       art="failed"
-      title="Your courses didn't load"
+      title="Your Courses didn't load"
       description="Nothing is lost. They are still saved on this device."
       primaryAction={{ label: 'Try Again', onClick: onTryAgain, variant: 'outline' }}
       secondaryAction={{ label: 'Go Home', onClick: onGoHome, variant: 'quiet' }}

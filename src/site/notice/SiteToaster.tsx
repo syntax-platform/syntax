@@ -1,38 +1,46 @@
+import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
-import { X } from 'lucide-react'
 import './notice.css'
 
-const CLOSE_ICON = <X size={14} strokeWidth={2.4} aria-hidden="true" />
+type DocTheme = 'light' | 'dark'
+
+function readDocTheme(): DocTheme {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
+}
+
+/** The site's resolved light or dark mode, read from <html data-theme> and kept current. */
+function useDocumentTheme(): DocTheme {
+  const [theme, setTheme] = useState<DocTheme>(readDocTheme)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(readDocTheme()))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
+  return theme
+}
 
 /**
- * Where notices appear: top centre, just under the bar, on every screen (owner, 2026-12-09: "at the top, I like
- * them there"). Sonner keeps the stacking, swipe to close, pause on hover and the polite live region; the look is
- * ours (notice.css): a dark capsule with a tone mark, one action and a close button.
+ * Notices are Sonner's own toasts (owner, 2026-12-09: "I do like their design"): its card, icons, entry, stacking,
+ * swipe to close and pause on hover, themed with the site's font, colours and light or dark mode (notice.css).
+ * Top right under the bar, lined up with the content's right edge; on a phone, across the top under the bar.
  */
 export function SiteToaster() {
+  const theme = useDocumentTheme()
   return (
     <Toaster
-      position="top-center"
-      offset={{ top: 'calc(var(--sx-bar-height) + 10px)' }}
+      position="top-right"
+      theme={theme}
+      offset={{
+        top: 'calc(var(--sx-bar-height) + 10px)',
+        right: 'max(var(--sx-gutter), calc((100vw - var(--sx-content-max)) / 2))',
+      }}
       mobileOffset={{ top: 'calc(var(--sx-phone-bar-height) + 8px)', left: 'var(--sx-gutter)', right: 'var(--sx-gutter)' }}
-      gap={8}
+      gap={10}
       visibleToasts={3}
       closeButton
       containerAriaLabel="Notices"
-      icons={{ close: CLOSE_ICON }}
       className="sx-toaster"
-      toastOptions={{
-        unstyled: true,
-        closeButtonAriaLabel: 'Close',
-        classNames: {
-          toast: 'sx-toast',
-          icon: 'sx-toast-icon',
-          content: 'sx-toast-content',
-          title: 'sx-toast-text',
-          actionButton: 'sx-toast-action sx-pressable',
-          closeButton: 'sx-toast-close sx-pressable',
-        },
-      }}
+      toastOptions={{ closeButtonAriaLabel: 'Close', className: 'sx-toast' }}
     />
   )
 }

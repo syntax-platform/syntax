@@ -1,6 +1,4 @@
-import { createElement } from 'react'
 import { toast } from 'sonner'
-import { Check, Info, TriangleAlert } from 'lucide-react'
 import { logInfo } from '../log'
 
 /**
@@ -25,9 +23,8 @@ export interface NoticeOptions {
   tone?: NoticeTone
 }
 
+/** The mark before the line: none for a plain note, a check when something is done, a warning when it went wrong. */
 export type NoticeTone = 'info' | 'success' | 'error'
-
-const TONE_ICONS = { info: Info, success: Check, error: TriangleAlert } as const
 
 /** A notice with an action stays longer, so there is time to press it. */
 export const NOTICE_MS = 4000
@@ -42,11 +39,10 @@ export function notify(message: string, options: NoticeOptions = {}): string | n
   })
   // One notice at a time (map section 2): the last one gives way to the new one.
   if (!id) toast.dismiss()
-  return toast(message, {
+  const show = tone === 'success' ? toast.success : tone === 'error' ? toast.error : toast
+  return show(message, {
     id,
     testId,
-    icon: createElement(TONE_ICONS[tone], { size: 16, strokeWidth: 2.4, 'aria-hidden': true }),
-    className: `sx-toast-${tone}`,
     duration: action ? NOTICE_WITH_ACTION_MS : NOTICE_MS,
     action: action
       ? {
