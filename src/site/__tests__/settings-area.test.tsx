@@ -274,7 +274,7 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })
 
-  it('opens a tool in a look-before-adding sheet with a real cover, and a course menu adds with a Start notice', () => {
+  it('opens a tool in a look-before-adding sheet with a real cover, and a course menu adds with a Start notice', async () => {
     const loc = memoryLocation({ path: '/add', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
@@ -285,7 +285,7 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('add-tool-sheet')).toBeTruthy()
     fireEvent.click(screen.getByTestId('add-tool-add'))
     expect(readInstalledExtensions().some(r => r.id === 'sample-pen-studio')).toBe(true)
-    expect(screen.getByTestId('site-notice').textContent).toContain('See it')
+    expect((await screen.findByTestId('site-notice')).textContent).toContain('See it')
     // It keeps its place on Add, marked Added (map section 3)
     expect(screen.getByTestId('add-row-sample-pen-studio').getAttribute('data-added')).toBe('true')
     expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
@@ -295,8 +295,9 @@ describe('Add screen (/add)', () => {
     fireEvent.click(screen.getByTestId('course-more'))
     fireEvent.click(screen.getByTestId('course-add-to-library'))
     expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(true)
-    const notice = screen.getByTestId('site-notice')
-    const start = within(notice).getByRole('button', { name: 'Start' })
+    // The earlier notice gives way to this one; find the one with "Start".
+    const start = await screen.findByRole('button', { name: 'Start' })
+    expect(start.closest('[data-testid="site-notice"]')?.textContent).toContain('Small Machines added')
     fireEvent.click(start)
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })

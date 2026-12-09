@@ -27,7 +27,7 @@ export interface LibraryTargetModels {
   'library.add-button@1': { onNavigate: (path: string) => void }
   'library.strip@1': {
     states: readonly LibraryStripState[]
-    /** Added 12-08 (additive): the subjects that follow the states on the strip. */
+    /** Added 12-08 (additive): the subjects. Since 12-09 they are chosen in the filter menu, not on the strip. */
     subjects?: readonly string[]
     activeState: LibraryStripState
     activeSubject?: string | null

@@ -348,7 +348,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
                   setMenuOpen(false)
                 }}
               >
-                Recently opened
+                Recently Opened
               </MenuRadioItem>
               <MenuRadioItem
                 checked={orderChoice === 'name'}

@@ -342,12 +342,6 @@
     margin: -5px 0 -5px -5px;
   }
 
-  .sx-notice-close {
-    width: 44px;
-    height: 44px;
-    margin: -8px -8px -8px 0;
-  }
-
   .sx-search-panel .sx-state.sx-search-state {
     min-height: 360px;
     padding: var(--sx-space-8) var(--sx-space-4) var(--sx-space-6);
@@ -356,87 +350,6 @@
   .sx-search-group-heading,
   .sx-search-offline-note {
     padding-inline: var(--sx-space-2);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Calm Confirmation Notice (top right on desk, under top bar on phone)
-   -------------------------------------------------------------------------- */
-.sx-notice-host {
-  position: fixed;
-  top: calc(var(--sx-bar-height) + var(--sx-space-3));
-  right: var(--sx-gutter);
-  z-index: calc(var(--sx-z-popover) + 10);
-  pointer-events: none;
-}
-
-.sx-notice-card {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-3);
-  min-height: 44px;
-  padding: var(--sx-space-2) var(--sx-space-3) var(--sx-space-2) var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-float-border);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: var(--sx-shadow-float);
-  font-size: var(--sx-text-body);
-}
-
-.sx-notice-text {
-  font-weight: 500;
-}
-
-.sx-notice-undo {
-  border: 0;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
-  font-weight: 600;
-  height: 30px;
-  padding: 0 var(--sx-space-3);
-  cursor: pointer;
-}
-
-.sx-notice-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-notice-undo:hover {
-    background-color: var(--sx-tint-2);
-  }
-
-  .sx-notice-close:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-notice-host {
-    top: calc(var(--sx-phone-bar-height) + var(--sx-space-2));
-    left: var(--sx-gutter);
-    right: var(--sx-gutter);
-    display: flex;
-    justify-content: center;
-  }
-
-  .sx-notice-card {
-    width: 100%;
-    justify-content: space-between;
   }
 }
 

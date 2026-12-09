@@ -248,7 +248,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     expect(within(deskBar).getByTestId('search-group-lessons')).toBeTruthy()
   })
 
-  it('executes a setting action from Search and shows a notice with Undo', () => {
+  it('executes a setting action from Search and shows a notice with Undo', async () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
@@ -261,7 +261,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     fireEvent.keyDown(searchInput, { key: 'Enter' })
 
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
-    const notice = screen.getByTestId('site-notice')
+    const notice = await screen.findByTestId('site-notice')
     expect(within(notice).getByText('Sounds are off')).toBeTruthy()
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 

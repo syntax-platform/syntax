@@ -294,7 +294,8 @@ describe('Pages in each state', () => {
       fireEvent.click(within(dialog).getByTestId('sign-in-option-demo'))
     })
     expect(isDemoActive()).toBe(true)
-    expect(document.body.textContent).toContain("You're in the demo account")
+    // The notice comes from Sonner, which shows it on the next frame.
+    expect((await screen.findByTestId('site-notice')).textContent).toContain("You're in the demo account")
 
     // The pancake menu holds no account rows (owner, 2026-12-09); the profile dropdown says it is the demo, with the way out.
     const bar = screen.getByTestId('desktop-bar')

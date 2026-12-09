@@ -212,11 +212,15 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
       makeCourse({ id: 'n5', name: 'Five', subject: 'Math' }),
     ]
     renderLibrary({ coursesOverride: allNotStarted })
-    // No progress word narrows anything, but the subjects still do (map 8).
-    const subjectStrip = screen.getByTestId('library-strip')
-    expect(within(subjectStrip).queryByRole('tab', { name: 'Not Started' })).toBeNull()
-    expect(within(subjectStrip).getAllByRole('tab').map(t => t.textContent)).toEqual(['All', 'Math', 'Science'])
-    expect(screen.getByTestId('library-view-menu')).toBeTruthy()
+    // No progress word narrows anything, so no strip; the subjects still do, in the filter menu.
+    expect(screen.queryByTestId('library-strip')).toBeNull()
+    fireEvent.click(screen.getByTestId('library-menu-trigger'))
+    const subjectGroup = within(screen.getByTestId('library-menu-dropdown')).getByRole('group', { name: 'Subject' })
+    expect(within(subjectGroup).getAllByRole('menuitemradio').map(t => t.textContent)).toEqual([
+      'All Subjects',
+      'Math',
+      'Science',
+    ])
 
     // One subject only and every course not started: only All remains, so no strip.
     cleanup()
@@ -227,7 +231,7 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     expect(screen.getByTestId('library-view-menu')).toBeTruthy()
   })
 
-  it('puts the subjects on the strip after the progress words, one marked choice at a time', async () => {
+  it('keeps the progress words on the strip and the subjects in the filter menu, and they narrow together', async () => {
     const courses: LibraryCourse[] = [
       makeCourse({ id: 'm1', name: 'Analytic Geometry', subject: 'Math', completedLessons: 4, totalLessons: 16, hasOpenedLesson: true }),
       makeCourse({ id: 'm2', name: 'Linear Algebra', subject: 'Math', completedLessons: 10, totalLessons: 10, hasOpenedLesson: true }),
@@ -243,34 +247,57 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
       'In Progress',
       'Not Started',
       'Finished',
-      'Computer science',
-      'Math',
-      'Science',
     ])
 
-    // Choose "Finished" (only Linear Algebra)
+    // The filter button names its menu and the order before a subject is chosen
+    const trigger = screen.getByTestId('library-menu-trigger')
+    expect(trigger.textContent).toContain('In Progress First')
+    expect(trigger.getAttribute('aria-label')).toBe('Filter and order: All Subjects, In Progress First')
+    expect(screen.queryByTestId('library-subject-clear')).toBeNull()
+
+    // Choose "Math" in the menu: two courses, the button reads "Math" with an "x"
+    fireEvent.click(trigger)
+    const menu = screen.getByTestId('library-menu-dropdown')
+    expect(within(menu).getByRole('group', { name: 'Subject' })).toBeTruthy()
+    expect(within(menu).getByRole('group', { name: 'Order' })).toBeTruthy()
+    expect(within(menu).getByRole('menuitemradio', { name: 'All Subjects' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Math' }))
+    await waitFor(() => {
+      expect(screen.getAllByTestId('library-course-card').length).toBe(2)
+    })
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
+    expect(screen.getByTestId('library-menu-trigger').getAttribute('aria-label')).toBe(
+      'Filter and order: Math, In Progress First',
+    )
+    expect(screen.getByTestId('library-count').textContent).toBe('2 of 5 courses')
+
+    // "Finished" keeps the subject: only Linear Algebra
     fireEvent.click(screen.getByRole('tab', { name: 'Finished' }))
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
     })
+    expect(screen.getByRole('tab', { name: 'Finished' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
 
-    // Choose "Science": it shows all of that subject and becomes the one marked choice
-    fireEvent.click(screen.getByRole('tab', { name: 'Science' }))
+    // The "x" clears the subject and keeps "Finished", and focus returns to the button
+    const clear = screen.getByTestId('library-subject-clear')
+    expect(clear.getAttribute('aria-label')).toBe('Show all subjects')
+    fireEvent.click(clear)
+    await waitFor(() => {
+      expect(screen.queryByTestId('library-subject-clear')).toBeNull()
+    })
+    expect(screen.getByRole('tab', { name: 'Finished' }).getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(screen.getByTestId('library-menu-trigger'))
+
+    // "All Subjects" in the menu also clears a chosen subject
+    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
+    fireEvent.click(screen.getByTestId('library-menu-trigger'))
+    fireEvent.click(within(screen.getByTestId('library-menu-dropdown')).getByRole('menuitemradio', { name: 'Science' }))
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(2)
     })
-    expect(screen.getByRole('tab', { name: 'Science' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('tab', { name: 'Finished' }).getAttribute('aria-selected')).toBe('false')
-    expect(screen.getByTestId('library-count').textContent).toBe('2 of 5 courses')
-
-    // The order control holds only the order now
-    expect(screen.getByTestId('library-menu-trigger').textContent).toContain('In progress first')
     fireEvent.click(screen.getByTestId('library-menu-trigger'))
-    expect(screen.queryByRole('menuitemradio', { name: 'Science' })).toBeNull()
-    fireEvent.keyDown(screen.getByTestId('library-menu-dropdown'), { key: 'Escape' })
-
-    // "All" clears the subject
-    fireEvent.click(screen.getByRole('tab', { name: 'All' }))
+    fireEvent.click(within(screen.getByTestId('library-menu-dropdown')).getByRole('menuitemradio', { name: 'All Subjects' }))
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(5)
     })
@@ -381,7 +408,7 @@ describe('Library order menu keyboard accessibility and persistence', () => {
 
     const trigger = screen.getByTestId('library-menu-trigger')
     trigger.focus()
-    expect(trigger.textContent).toContain('In progress first')
+    expect(trigger.textContent).toContain('In Progress First')
 
     // Open with Enter
     fireEvent.keyDown(trigger, { key: 'Enter' })
@@ -391,7 +418,7 @@ describe('Library order menu keyboard accessibility and persistence', () => {
     // Escape closes without changing order and restores focus
     fireEvent.keyDown(dropdown, { key: 'Escape' })
     expect(screen.queryByTestId('library-menu-dropdown')).toBeNull()
-    expect(trigger.textContent).toContain('In progress first')
+    expect(trigger.textContent).toContain('In Progress First')
 
     // Re-open with Space, move with ArrowDown to Name, and choose with click/Enter
     fireEvent.keyDown(trigger, { key: ' ' })
@@ -666,7 +693,7 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     expect(dropdown.style.maxHeight).toBe('440px')
 
     // Selected radio item renders shared 16px/2-stroke Check icon (C49)
-    const activeItem = screen.getByRole('menuitemradio', { name: 'In progress first' })
+    const activeItem = screen.getByRole('menuitemradio', { name: 'In Progress First' })
     const checkSvg = activeItem.querySelector('svg')
     expect(checkSvg?.getAttribute('width')).toBe('16')
     expect(checkSvg?.getAttribute('stroke-width')).toBe('2')
