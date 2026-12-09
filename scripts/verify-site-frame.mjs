@@ -165,6 +165,9 @@ async function run() {
 
       // Visit Profile -> Settings so back bubble reads "Profile"
       await page.click('[data-testid="profile-button"]')
+      // Signed in or in the demo the button opens the profile dropdown (D1); its first row goes to Profile.
+      const profileRow = page.locator('[data-testid="profile-menu-profile"]')
+      if (await profileRow.isVisible().catch(() => false)) await profileRow.click()
       await page.waitForSelector('[data-testid="page-profile"]')
       await page.click('[data-testid="profile-settings-link"]')
       await page.waitForSelector('[data-testid="page-settings"]')

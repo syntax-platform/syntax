@@ -17,6 +17,7 @@ import { ModStatusBar } from '../slots/Part'
 import { shouldLoadAgentation } from '../dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
 import type { SiteMenuModel } from './SiteMenu'
+import type { ProfileMenuModel } from './ProfileMenu'
 import { PhoneBottomBar, PhoneTopBar } from './PhoneFrame'
 import { isSettingsAreaPath, type CourseOrigin, type RouteState, type SettingsOrigin } from './routeState'
 import { useTabIntent } from './tabIntent'
@@ -127,6 +128,7 @@ export interface SiteFrameProps {
   searchContext?: SiteSearchContext
   notice?: SiteNoticeData | null
   menu?: SiteMenuModel
+  profileMenu?: ProfileMenuModel
   onDismissNotice?: () => void
   onTabScrollTop?: () => void
   onRetryError?: () => void
@@ -165,6 +167,7 @@ export function SiteFrame({
   searchContext,
   notice = null,
   menu,
+  profileMenu,
   onDismissNotice,
   onTabScrollTop,
   onRetryError,
@@ -339,6 +342,7 @@ export function SiteFrame({
         onLibrarySearchKey={onLibrarySearchKey}
         searchContext={searchContext}
         menu={menu}
+        profileMenu={profileMenu}
         pendingPath={pendingPath}
         onTabGo={goTab}
       />

@@ -65,6 +65,8 @@ export interface PixelSemaProps {
   onDragLaunch?: (info: PixelSemaDragLaunchInfo) => void
   animationPaused?: boolean
   decorative?: boolean
+  /** Each new value makes Sema blink once (a choreography cue; 0 or unchanged does nothing). */
+  blinkKey?: number
   /** The head's outer edge: the pixel outline (default) or a smooth anti-aliased silhouette around the same pixel art. */
   edge?: HeadEdge
 }
@@ -163,6 +165,7 @@ export function PixelSema({
   animationPaused = false,
   decorative = false,
   edge = 'pixel',
+  blinkKey = 0,
 }: PixelSemaProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const groundRef = useRef<HTMLCanvasElement | null>(null)
@@ -193,6 +196,7 @@ export function PixelSema({
   const onPokeRef = useRef(onPoke)
   const dragLaunchThreshRef = useRef(dragLaunchThresholdPx)
   const onDragLaunchRef = useRef(onDragLaunch)
+  const blinkKeyRef = useRef(blinkKey)
 
   statePropRef.current = state
   exprPropRef.current = expression
@@ -208,6 +212,7 @@ export function PixelSema({
   onPokeRef.current = onPoke
   dragLaunchThreshRef.current = dragLaunchThresholdPx
   onDragLaunchRef.current = onDragLaunch
+  blinkKeyRef.current = blinkKey
 
   const vbTop = effectiveShowTail ? TAIL_VB_TOP : -VB
   const vbHeight = effectiveShowTail ? TAIL_VB_HEIGHT : VB * 2
@@ -416,6 +421,7 @@ export function PixelSema({
     let lastShapeKey: SemaShapeName | null = null
     let lastTailKey: SemaTailName | null = null
     let lastFaceKey = ''
+    let lastBlinkKey = blinkKeyRef.current
 
     const stepFrame = (nowMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTs) * 0.001))
@@ -471,6 +477,11 @@ export function PixelSema({
       if (nextTailKey !== lastTailKey) {
         engine.setTail(resolveTailProfile(nextTailKey), clock)
         lastTailKey = nextTailKey
+      }
+
+      if (blinkKeyRef.current !== lastBlinkKey) {
+        lastBlinkKey = blinkKeyRef.current
+        engine.blink(clock)
       }
 
       lookUpdateTimer += dt
@@ -1003,6 +1014,10 @@ export function PixelSema({
       data-sema-variant={variant}
       data-sema-size={clampedSize}
       data-sema-following={following ? 'true' : 'false'}
+      data-sema-shape={shape}
+      data-sema-tail={tail}
+      data-sema-expression={expression}
+      data-sema-state={state}
       role={decorative ? undefined : interactive ? 'button' : 'img'}
       tabIndex={decorative ? -1 : interactive ? 0 : undefined}
       aria-hidden={decorative ? true : undefined}

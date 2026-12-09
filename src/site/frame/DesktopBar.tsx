@@ -11,11 +11,15 @@ import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
 import { Sema } from '../sema/Sema'
 import { useGlance } from '../sema/useGlance'
+import type { SemaExpressionName, SemaShapeName } from '../sema/bloub'
+import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
+import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/settingsModel'
 
 export interface DesktopBarProps {
   route: RouteState
@@ -32,6 +36,8 @@ export interface DesktopBarProps {
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
   menu?: SiteMenuModel
+  /** Signed in or in the demo, the profile button opens this dropdown (D1); without it the button is a link. */
+  profileMenu?: ProfileMenuModel
   pendingPath?: string | null
   onTabGo?: (path: string) => void
 }
@@ -44,18 +50,36 @@ export const PROFILE_BUTTON_SEMA_SIZE = 42
  * The whole pixel Sema inside the round profile button, glancing around, paused when off screen or hidden.
  * Size 42 puts the head 3 px inside the 40 px button on every side at 1x, 2x and 3x (an even size keeps it on
  * whole pixels), and edge="smooth" gives the pixel art a clean anti-aliased silhouette instead of a stair-step one.
+ * It wears the head shape and expression chosen in Settings (the face variant draws no tail). While the profile
+ * dropdown is open, the profile Sema engine's cue takes over its look, expression and blink.
  */
-function ProfileButtonSema({ reducedMotion }: { reducedMotion: boolean }) {
+function ProfileButtonSema({
+  reducedMotion,
+  shape,
+  expression,
+  cue,
+  blinkKey = 0,
+}: {
+  reducedMotion: boolean
+  shape: SemaShapeName
+  expression: SemaExpressionName
+  cue?: SemaCue
+  blinkKey?: number
+}) {
   const hostRef = useRef<HTMLSpanElement>(null)
   const pageVisible = usePageVisible()
   const inView = useInView(hostRef)
   const paused = reducedMotion || !pageVisible || !inView
-  const lookAt = useGlance(paused)
+  const glance = useGlance(paused || Boolean(cue?.gaze))
+  const lookAt = cue?.gaze ? lookAtForGaze(cue.gaze) : glance
   return (
     <span ref={hostRef} className="sx-profile-sema" aria-hidden="true" data-testid="profile-button-sema">
       <Sema
         variant="face"
-        state="idle"
+        state={cue?.state ?? 'idle'}
+        shape={shape}
+        expression={cue?.expression ?? expression}
+        blinkKey={blinkKey}
         size={PROFILE_BUTTON_SEMA_SIZE}
         edge="smooth"
         interactive={false}
@@ -367,6 +391,7 @@ export const DesktopBar = memo(function DesktopBar({
   onLibrarySearchKey,
   searchContext,
   menu,
+  profileMenu,
   pendingPath: controlledPendingPath,
   onTabGo,
 }: DesktopBarProps) {
@@ -380,6 +405,7 @@ export const DesktopBar = memo(function DesktopBar({
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
   const barRoom = useBarRoom(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
+  const isDemo = useAccountMode() === 'demo'
 
   if (isPhone) return null
 
@@ -391,8 +417,52 @@ export const DesktopBar = memo(function DesktopBar({
         ? 'add'
         : 'global'
 
-  const isDemo = useAccountMode() === 'demo'
   const profileInitial = account?.displayName?.trim().charAt(0).toUpperCase() || null
+
+  const profileLabel = isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'
+
+  function renderProfileContent({
+    cue,
+    blinkKey,
+    shape = DEFAULT_SEMA_SHAPE,
+    expression = DEFAULT_SEMA_EXPRESSION,
+  }: {
+    cue?: SemaCue
+    blinkKey?: number
+    shape?: SemaShapeName
+    expression?: SemaExpressionName
+  }) {
+    if (!account && !isDemo) {
+      // Signed out (owner, 2026-12-09): the plain grey person outline,
+      // with a small dot at the top right that means "sign in here".
+      return (
+        <>
+          <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
+          <span className="sx-profile-sign-in-dot" aria-hidden="true" />
+        </>
+      )
+    }
+    if (account?.avatarUrl) return <img src={account.avatarUrl} alt="" className="sx-profile-avatar" />
+    if (menu?.showSema ?? true) {
+      return (
+        <ProfileButtonSema
+          reducedMotion={reducedMotion}
+          shape={shape}
+          expression={expression}
+          cue={cue}
+          blinkKey={blinkKey}
+        />
+      )
+    }
+    if (profileInitial) {
+      return (
+        <span className="sx-profile-initial" aria-hidden="true">
+          {profileInitial}
+        </span>
+      )
+    }
+    return <User size={18} strokeWidth={1.85} aria-hidden="true" />
+  }
 
   function handleTabClick(path: string, isCurrent: boolean) {
     if (isCurrent) {
@@ -463,43 +533,38 @@ export const DesktopBar = memo(function DesktopBar({
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />
           )}
 
-          <a
-            href="#/profile"
-            className="sx-profile-btn sx-pressable"
-            aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, sign in'}
-            data-demo={isDemo || undefined}
-            aria-current={isProfile ? 'page' : undefined}
-            data-active={isProfile || undefined}
-            data-testid="profile-button"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              handleTabClick('/profile', isProfile)
-            }}
-          >
-            {!account && !isDemo ? (
-              // Signed out (owner, 2026-12-09): the plain grey person outline,
-              // with a small dot at the top right that means "sign in here".
-              <>
-                <User size={19} strokeWidth={1.85} aria-hidden="true" className="sx-profile-signed-out-icon" />
-                <span className="sx-profile-sign-in-dot" aria-hidden="true" />
-              </>
-            ) : account?.avatarUrl ? (
-              <img
-                src={account.avatarUrl}
-                alt=""
-                className="sx-profile-avatar"
-              />
-            ) : (menu?.showSema ?? true) ? (
-              <ProfileButtonSema reducedMotion={reducedMotion} />
-            ) : profileInitial ? (
-              <span className="sx-profile-initial" aria-hidden="true">
-                {profileInitial}
-              </span>
-            ) : (
-              <User size={18} strokeWidth={1.85} aria-hidden="true" />
-            )}
-          </a>
+          {(account || isDemo) && profileMenu ? (
+            <ProfileMenu
+              {...profileMenu}
+              account={account}
+              isDemo={isDemo}
+              isProfile={isProfile}
+              path={route.cleanPath}
+              onNavigate={onNavigate}
+              reducedMotion={reducedMotion}
+              ariaLabel={profileLabel}
+              renderButtonContent={(cue, blinkKey) =>
+                renderProfileContent({ cue, blinkKey, shape: profileMenu.semaShape, expression: profileMenu.semaExpression })
+              }
+            />
+          ) : (
+            <a
+              href="#/profile"
+              className="sx-profile-btn sx-pressable"
+              aria-label={profileLabel}
+              data-demo={isDemo || undefined}
+              aria-current={isProfile ? 'page' : undefined}
+              data-active={isProfile || undefined}
+              data-testid="profile-button"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                handleTabClick('/profile', isProfile)
+              }}
+            >
+              {renderProfileContent({})}
+            </a>
+          )}
         </div>
       </div>
     </header>
