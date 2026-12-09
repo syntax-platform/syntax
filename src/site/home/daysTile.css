@@ -1,0 +1,347 @@
+/* ==========================================================================
+   Days in a row (DaysTile.tsx), remade 2026-12-08.
+   A Thick tab with a string of seven beads. Neutral look (rule 1): finished
+   days in ink, the thread in ink, today's bead the one accent.
+   Text sizes: display (the count), meta (label, letters, caption).
+   ========================================================================== */
+
+.sx-home-days {
+  --bead: 30px;
+  --thread: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sx-home-days-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sx-home-days-count {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: -6px;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--sx-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-home-days-count:active {
+  transform: scale(0.96);
+}
+
+.sx-home-days-count:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 0;
+}
+
+.sx-home-days-num {
+  display: block;
+  font-size: var(--sx-text-display);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: sx-days-num-in 420ms var(--sx-ease-out) both;
+}
+
+@keyframes sx-days-num-in {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sx-home-days-label,
+.sx-home-days-best,
+.sx-home-days-caption,
+.sx-home-days-letter {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-days-best {
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sx-home-days-caption {
+  margin: 0;
+  min-height: 1.4em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- The string of beads --------------------------------------------------- */
+
+.sx-home-days-string {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: start;
+}
+
+.sx-home-days-bead {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-home-days-dot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: var(--bead);
+  height: var(--bead);
+  border-radius: 50%;
+  border: 2px solid var(--sx-tab-line);
+  background-color: var(--sx-bg);
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    background-color var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-home-days-bead[data-done] .sx-home-days-dot {
+  border-color: var(--sx-ink);
+  background-color: var(--sx-ink);
+}
+
+/* Today, counted: the one accent. */
+.sx-home-days-bead[data-today][data-done] .sx-home-days-dot {
+  border-color: var(--sx-accent);
+  background-color: var(--sx-accent);
+}
+
+/* Today, not yet: an open dashed ring, breathing slowly while it waits. */
+.sx-home-days-bead[data-today]:not([data-done]) .sx-home-days-dot {
+  border-style: dashed;
+  border-color: var(--sx-ink-subtle);
+  animation: sx-days-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes sx-days-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+/* The thread from the day before, behind the beads. */
+.sx-home-days-link {
+  position: absolute;
+  top: calc(4px + var(--bead) / 2 - var(--thread) / 2);
+  right: 50%;
+  width: 100%;
+  height: var(--thread);
+  border-radius: var(--thread);
+  background-color: var(--sx-ink);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.sx-home-days-bead[data-link-left] .sx-home-days-link {
+  transform: scaleX(1);
+}
+
+.sx-home-days-letter {
+  color: var(--sx-ink-subtle);
+  transition: color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-home-days-bead[data-today] .sx-home-days-letter {
+  color: var(--sx-ink);
+}
+
+/* Touched, hovered or focused: the bead lifts; its letter darkens. */
+.sx-home-days-bead[data-active] .sx-home-days-dot {
+  transform: translateY(-4px) scale(1.12);
+}
+
+.sx-home-days-bead:not([data-done])[data-active] .sx-home-days-dot {
+  border-color: var(--sx-ink-muted);
+}
+
+.sx-home-days-bead[data-active] .sx-home-days-letter {
+  color: var(--sx-ink);
+}
+
+.sx-home-days-bead:active .sx-home-days-dot {
+  transform: translateY(-1px) scale(0.94);
+}
+
+.sx-home-days-bead:focus-visible {
+  outline: none;
+}
+
+.sx-home-days-bead:focus-visible .sx-home-days-dot {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+/* --- Press the count: the beads hop, one after another --------------------- */
+
+.sx-home-days[data-hop] .sx-home-days-dot {
+  animation: sx-days-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+
+@keyframes sx-days-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-9px) scale(1.06);
+  }
+}
+
+/* --- Today counted, first time seen: the thread runs in, today fills --------- */
+
+.sx-home-days[data-arrive] .sx-home-days-bead[data-today][data-done] .sx-home-days-dot {
+  background-color: var(--sx-bg);
+  border-color: var(--sx-tab-line);
+}
+
+.sx-home-days[data-arrive] .sx-home-days-bead[data-today][data-link-left] .sx-home-days-link {
+  transform: scaleX(0);
+}
+
+.sx-home-days[data-arrive='run'] .sx-home-days-bead[data-today][data-link-left] .sx-home-days-link {
+  animation: sx-days-thread 420ms var(--sx-ease-out) both;
+}
+
+.sx-home-days[data-arrive='run'] .sx-home-days-bead[data-today][data-done] .sx-home-days-dot {
+  animation: sx-days-fill 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms both;
+}
+
+.sx-home-days[data-arrive='run'] .sx-home-days-bead[data-today][data-done] .sx-home-days-ripple {
+  animation: sx-days-ripple 900ms var(--sx-ease-out) 380ms both;
+}
+
+.sx-home-days-ripple {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--sx-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes sx-days-thread {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sx-days-fill {
+  0% {
+    background-color: var(--sx-bg);
+    border-color: var(--sx-tab-line);
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  100% {
+    background-color: var(--sx-accent);
+    border-color: var(--sx-accent);
+    transform: scale(1);
+  }
+}
+
+@keyframes sx-days-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+/* --- Skeleton ---------------------------------------------------------------- */
+
+.sx-home-days-skeleton .sx-home-days-dot {
+  border-color: var(--sx-tint-2);
+}
+
+.sx-home-days-skel-count {
+  width: 72px;
+  height: 36px;
+}
+
+/* --- Sizes ------------------------------------------------------------------- */
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sx-home-days {
+    --bead: 34px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-home-days {
+    --bead: 32px;
+  }
+}
+
+@media (max-width: 379px) {
+  .sx-home-days {
+    --bead: 28px;
+    --thread: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-days-num,
+  .sx-home-days[data-hop] .sx-home-days-dot {
+    animation: none;
+  }
+
+  .sx-home-days-dot,
+  .sx-home-days-count {
+    transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+  }
+
+  .sx-home-days-bead[data-active] .sx-home-days-dot,
+  .sx-home-days-bead:active .sx-home-days-dot {
+    transform: none;
+  }
+}

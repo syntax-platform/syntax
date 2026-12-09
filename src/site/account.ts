@@ -11,7 +11,11 @@ export interface SiteAccount {
   createdAt?: string
 }
 
-export type SessionStatus = 'hydrating' | 'ready' | 'signed-out'
+/**
+ * hydrating: Clerk is configured and has not answered yet. unavailable: Clerk
+ * did not load in time (blocked script, outage); see account/accountState.ts.
+ */
+export type SessionStatus = 'hydrating' | 'ready' | 'signed-out' | 'unavailable'
 
 const ACCOUNT_STORAGE_KEY = 'syntax.account.v3'
 
@@ -27,6 +31,22 @@ export function getClerkPublishableKey(override?: string): string {
 
 export function isClerkConfigured(keyOverride?: string): boolean {
   return getClerkPublishableKey(keyOverride).startsWith('pk_')
+}
+
+// Whether the running auth provider has a Clerk key (it may be given one
+// that is not in the build's env). null until the provider says.
+let clerkActive: boolean | null = null
+
+/** Called by SyntaxAuthProvider with whether it runs Clerk. */
+export function setClerkActive(active: boolean): void {
+  if (clerkActive === active) return
+  clerkActive = active
+  emit()
+}
+
+/** Whether sign-in has an account service behind it on this page. */
+export function isClerkActiveHere(): boolean {
+  return clerkActive ?? isClerkConfigured()
 }
 
 export function sanitizeHandle(raw: string): string {
@@ -140,6 +160,7 @@ export function useSessionStatus(): SessionStatus {
 }
 
 export function resetAccountStoreForTest(): void {
+  clerkActive = null
   writeCachedAccount(null)
   state = { account: null, sessionStatus: 'signed-out' }
   emit()

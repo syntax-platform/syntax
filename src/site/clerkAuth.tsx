@@ -13,6 +13,7 @@ import {
   getSiteAccount,
   isClerkConfigured,
   sanitizeHandle,
+  setClerkActive,
   setSessionStatus,
   syncClerkUser,
 } from './account'
@@ -27,7 +28,14 @@ import {
   pushCloudSnapshotToClerk,
   setCloudSyncState,
 } from './clerkSync'
-import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from './courses'
+import {
+  HOME_RECENCY_EVENT,
+  LESSON_ACTIVITY_EVENT,
+  SITE_COURSES_EVENT,
+  readAllCourseProgress,
+  readLocalLessonActivityRecords,
+} from './courses'
+import { isDemoActive, leaveDemo } from './account/accountState'
 import { lazyClerkUi } from './clerkLazyUi'
 import { logInfo, logWarn } from './log'
 import './clerkAppearance.css'
@@ -37,6 +45,7 @@ export interface AuthActions {
   isLoaded: boolean
   isSignedIn: boolean
   openSignIn: () => void
+  openSignUp: () => void
   openAccount: () => void
   signOut: () => Promise<void>
   syncNow: () => Promise<void>
@@ -48,6 +57,7 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isLoaded: true,
   isSignedIn: false,
   openSignIn: () => {},
+  openSignUp: () => {},
   openAccount: () => {},
   signOut: async () => {},
   syncNow: async () => {},
@@ -73,6 +83,25 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
 ]
 
 let warnedMissingClerkKey = false
+
+/** How long Clerk may take to load before Sign in says it isn't loading. */
+export const CLERK_LOAD_TIMEOUT_MS = 10_000
+
+/**
+ * Fired once when someone signs in (not on a reload) while this device had
+ * saved progress of its own: that progress now belongs to the account.
+ * `detail.lessons` is the number of finished lessons it held.
+ */
+export const ACCOUNT_LOCAL_JOINED_EVENT = 'syntax:account-local-joined'
+
+function countLocalProgress(): { courses: number; lessons: number } {
+  const progress = readAllCourseProgress()
+  const courses = Object.values(progress).filter(
+    entry => entry.completedLessonIds.length > 0 || entry.lastOpenedAt !== null,
+  ).length
+  const lessons = readLocalLessonActivityRecords().length
+  return { courses, lessons }
+}
 
 export function resetMissingClerkKeyWarningForTest(): void {
   warnedMissingClerkKey = false
@@ -133,7 +162,29 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const signedInUserIdRef = useRef<string | null>(null)
   const hydratedUserIdRef = useRef<string | null>(null)
   const lastPushedFingerprintRef = useRef<string>('')
+  // The account this device remembered when the page opened: a user with the
+  // same id is a reload, any other user is a fresh sign-in.
+  const startupUidRef = useRef<string | null>(getSiteAccount()?.uid ?? null)
   const isLoaded = Boolean(userLoaded && authLoaded)
+
+  // 0. Clerk that never loads (script blocked, outage) must not leave Sign in
+  // hidden forever: after CLERK_LOAD_TIMEOUT_MS it is marked unavailable.
+  useEffect(() => {
+    if (isLoaded) return
+    const timer = window.setTimeout(() => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+      logWarn(
+        'auth',
+        'auth.clerk_load_failed',
+        offline
+          ? 'Sign-in could not load while offline.'
+          : 'Sign-in did not load in time. Its script may be blocked.',
+        { timeoutMs: CLERK_LOAD_TIMEOUT_MS, offline },
+      )
+      setSessionStatus('unavailable')
+    }, CLERK_LOAD_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [isLoaded])
 
   // 1. Sync Clerk identity into Syntax account store
   useEffect(() => {
@@ -146,6 +197,10 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     if (user) {
       explicitSignOutRef.current = false
+      // A real account never sees the demo's samples, and they never reach
+      // the account: leave the demo (restoring this device) before anything
+      // is merged or pushed.
+      if (isDemoActive()) leaveDemo('clerk-user')
       const email = user.primaryEmailAddress?.emailAddress
       const rawHandle =
         user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
@@ -200,6 +255,10 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const runCloudPush = useCallback(
     async (force = false) => {
       if (!user) return
+      if (isDemoActive()) {
+        logWarn('sync', 'sync.failed', 'Skipped cloud sync during the demo.', { reason: 'demo' })
+        return
+      }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         logWarn('sync', 'sync.failed', 'Skipped cloud sync while offline.', {
           reason: 'offline',
@@ -241,6 +300,20 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     if (!isLoaded || !user) return
     if (hydratedUserIdRef.current === user.id) return
     hydratedUserIdRef.current = user.id
+
+    if (startupUidRef.current !== user.id) {
+      const local = countLocalProgress()
+      if (local.courses > 0 || local.lessons > 0) {
+        logInfo('sync', 'sync.local_joined', 'Progress saved on this device joined the account.', {
+          courses: local.courses,
+          lessons: local.lessons,
+        })
+        window.dispatchEvent(
+          new CustomEvent(ACCOUNT_LOCAL_JOINED_EVENT, { detail: { lessons: local.lessons } }),
+        )
+      }
+    }
+    startupUidRef.current = user.id
 
     const remote = extractRemoteCloudPayload(user.unsafeMetadata as Record<string, unknown> | undefined)
     if (remote) {
@@ -294,11 +367,27 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       isLoaded,
       isSignedIn: Boolean(isSignedIn || user),
       openSignIn: () => {
-        if (!clerk.loaded) return
+        if (!clerk.loaded) {
+          logWarn('auth', 'auth.sign_in_unavailable', 'Sign in was pressed before sign-in loaded.')
+          return
+        }
+        if (isDemoActive()) leaveDemo('sign-in')
         const redirectUrl = resolveBaseRedirectUrl()
         clerk.openSignIn({
           fallbackRedirectUrl: redirectUrl,
           signUpFallbackRedirectUrl: redirectUrl,
+        })
+      },
+      openSignUp: () => {
+        if (!clerk.loaded) {
+          logWarn('auth', 'auth.sign_in_unavailable', 'Create an account was pressed before sign-in loaded.')
+          return
+        }
+        if (isDemoActive()) leaveDemo('sign-in')
+        const redirectUrl = resolveBaseRedirectUrl()
+        clerk.openSignUp({
+          fallbackRedirectUrl: redirectUrl,
+          signInFallbackRedirectUrl: redirectUrl,
         })
       },
       openAccount: () => {
@@ -464,6 +553,8 @@ export interface SyntaxAuthProviderProps {
 export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
   const publishableKey = getClerkPublishableKey(publishableKeyOverride)
   const clerkEnabled = isClerkConfigured(publishableKeyOverride)
+  // The account state reads this to tell "not set up here" from "loading".
+  setClerkActive(clerkEnabled)
   const redirectUrl = useMemo(() => resolveBaseRedirectUrl(), [])
   const allowedRedirectOrigins = useMemo(() => resolveAllowedRedirectOrigins(), [])
   // Clerk's UI bundle (sign-in and account modals) loads after the first

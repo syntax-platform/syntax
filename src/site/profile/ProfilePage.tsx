@@ -8,7 +8,6 @@ import {
   UserCog,
   Wrench,
 } from 'lucide-react'
-import { useAccount } from '../account'
 import { useAuthActions } from '../clerkAuth'
 import { useCloudSync } from '../clerkSync'
 import { ProgressDonut } from '../components/ProgressDonut'
@@ -61,6 +60,8 @@ import {
   profileRingsSize,
 } from './orbitGeometry'
 import { useHoleIndent } from './useHoleIndent'
+import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
+import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
@@ -109,10 +110,32 @@ export interface ProfilePageProps {
   prefs?: SitePrefs
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
+  /** Opens Sign in (the dialog on Dev, the account service elsewhere). */
+  onRequestSignIn?: () => void
   samplesOverride?: boolean
 }
 
-export function ProfilePage({
+/**
+ * Signed out, Profile is its own page (ProfileSignedOut, owner 2026-12-08);
+ * signed in and in the demo it is the full Profile below.
+ */
+export function ProfilePage(props: ProfilePageProps) {
+  const mode = useAccountMode()
+  // samplesOverride={true} is a test standing in for the demo account.
+  if (mode === 'signed-out' && props.samplesOverride !== true) {
+    return (
+      <ProfileSignedOut
+        prefs={props.prefs}
+        onNavigate={props.onNavigate}
+        onNotice={props.onNotice}
+        onRequestSignIn={props.onRequestSignIn}
+      />
+    )
+  }
+  return <ProfileAccountPage {...props} />
+}
+
+function ProfileAccountPage({
   prefs = DEFAULT_SITE_PREFS,
   onNavigate,
   onNotice,
@@ -128,7 +151,9 @@ export function ProfilePage({
   const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
-  const account = useAccount()
+  // The Clerk account, or the demo's made-up learner (account/accountState.ts).
+  const { account, mode: accountMode } = useAccountState()
+  const isDemo = accountMode === 'demo'
   const auth = useAuthActions()
   const cloudSync = useCloudSync()
   const [confirmClearCourseId, setConfirmClearCourseId] = useState<string | null>(null)
@@ -437,6 +462,9 @@ export function ProfilePage({
     if (!account) {
       return 'Saved on this device. Sign in to keep it on every device.'
     }
+    if (isDemo) {
+      return 'Demo account. Nothing you do here is kept.'
+    }
     if (cloudSync.status === 'syncing') {
       return account.email ? `${account.email} · Syncing to your account...` : 'Syncing to your account...'
     }
@@ -448,7 +476,7 @@ export function ProfilePage({
     return account.email
       ? `${account.email} · Synced to your account`
       : 'Synced to your account'
-  }, [account, cloudSync.status])
+  }, [account, isDemo, cloudSync.status])
 
   const handleConfirmDeleteAccountData = async () => {
     setDeletingAccountData(true)
@@ -666,7 +694,23 @@ export function ProfilePage({
 
         {/* Signed in, the account's own actions sit under the line. Signed
             out there is none here: Sign in lives in the centre of the top bar. */}
-        {account && (
+        {isDemo && (
+          <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
+            <Button
+              variant="outline"
+              size="compact"
+              data-testid="profile-leave-demo"
+              onClick={() => {
+                leaveDemo('menu')
+                onNotice?.('Left the demo. Your own progress is back.')
+              }}
+            >
+              <LogOut size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Leave the demo</span>
+            </Button>
+          </div>
+        )}
+        {account && !isDemo && (
           <div className="sx-profile-hero-actions" data-testid="profile-hero-actions">
             {auth.isClerkActive && (
               <Button
@@ -697,7 +741,7 @@ export function ProfilePage({
               data-testid="profile-sign-out"
               onClick={() => {
                 void auth.signOut()
-                onNotice?.('Signed out')
+                onNotice?.('Signed out. Your progress stays on this device.')
               }}
             >
               <LogOut size={15} strokeWidth={2} aria-hidden="true" />

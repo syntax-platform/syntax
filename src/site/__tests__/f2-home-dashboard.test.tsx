@@ -29,6 +29,7 @@ import {
   SAMPLE_TRY_NEXT_COURSES,
 } from '../home/homeFixtures'
 import { SiteApp } from '../SiteApp'
+import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -61,6 +62,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  resetAccountStoreForTest()
   vi.restoreAllMocks()
 })
 
@@ -256,7 +258,7 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     const page = screen.getByTestId('page-home')
     const orderedTestIds = [
       'home-greeting',
-      'home-streak',
+      'home-days',
       'home-continue-island',
       'home-also-in-progress',
       'home-stats-island',
@@ -403,6 +405,8 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     markCourseLessonFinished('device-geometry', 'g-3', 4, '2026-12-06')
     markCourseLessonFinished('device-waves', 'w-1', 2, '2026-12-06')
     markCourseLessonFinished('device-waves', 'w-2', 2, '2026-12-06')
+    // Your progress is an account tile (owner, 2026-12-08): sign in first.
+    syncClerkUser({ uid: 'u-f2', displayName: 'Ada', provider: 'clerk' })
 
     const homeLoc = memoryLocation({ path: '/' })
     const homeRender = render(
@@ -494,7 +498,7 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
 })
 
 describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/B25/B34/B35)', () => {
-  it('renders interactive 7-day Streak tile with hover/focus/click day readout and Best label', () => {
+  it('renders the 7-day days tile with hover/focus/tap readout and Best label', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -512,21 +516,21 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
       />,
     )
 
-    expect(screen.getByTestId('home-streak-best').textContent).toMatch(/^Best \d+$/)
-    const detail = screen.getByTestId('home-streak-detail')
-    expect(detail.textContent).toBeTruthy()
+    expect(screen.getByTestId('home-days-best').textContent).toMatch(/^Best \d+$/)
+    const caption = screen.getByTestId('home-days-caption')
+    expect(caption.textContent).toBeTruthy()
 
-    const day0 = screen.getByTestId('home-streak-day-0')
-    expect(day0.tagName).toBe('BUTTON')
-    fireEvent.focus(day0)
-    expect(detail.textContent).toMatch(/^[A-Z][a-z]{2}: \d+ lessons?$/)
-    fireEvent.blur(day0)
+    const bead0 = screen.getByTestId('home-days-bead-0')
+    expect(bead0.tagName).toBe('BUTTON')
+    fireEvent.focus(bead0)
+    expect(caption.textContent).toMatch(/^[A-Z][a-z]+, (\d+ lessons?|none yet)$/)
+    fireEvent.blur(bead0)
 
-    fireEvent.click(day0)
-    expect(day0.getAttribute('aria-pressed')).toBe('true')
-    expect(detail.textContent).toMatch(/^[A-Z][a-z]{2}: \d+ lessons?$/)
-    fireEvent.click(day0)
-    expect(day0.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(bead0)
+    expect(bead0.getAttribute('aria-pressed')).toBe('true')
+    expect(caption.textContent).toMatch(/^[A-Z][a-z]+, (\d+ lessons?|none yet)$/)
+    fireEvent.click(bead0)
+    expect(bead0.getAttribute('aria-pressed')).toBe('false')
   })
 
   it('renders no Sema on the Lead tile (it lives in the profile button) and CountMark on Lanes', () => {

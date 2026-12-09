@@ -18,6 +18,7 @@ import {
   getSampleLibraryCourses,
 } from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
+import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
 
 export * from './types'
 export * from './activityStore'
@@ -44,13 +45,14 @@ export function setSamplesEnabledForTest(value: boolean | null): void {
 }
 
 /**
- * Sample courses are loaded only when VITE_SYNTAX_SAMPLES=1 is explicitly set
- * (or overridden inside a unit test). Real builds return false.
+ * Sample courses appear only in the demo account (account/accountState.ts),
+ * which only the Dev site offers. Signed out and signed in, every page shows
+ * this device's own saved courses and progress. A unit test may override.
  */
 export function areSamplesEnabled(override?: boolean): boolean {
   if (override !== undefined) return override
   if (samplesFlagOverrideForTest !== null) return samplesFlagOverrideForTest
-  return import.meta.env.VITE_SYNTAX_SAMPLES === '1'
+  return isDemoActive()
 }
 
 function extensionToSiteCourse(
@@ -134,8 +136,8 @@ function mergeSampleCourseWithDeviceState(
 
 /**
  * Single course source function called by every screen in the new site.
- * On a real device (without VITE_SYNTAX_SAMPLES=1), returns only courses and
- * extensions installed through the new system on this device (empty today).
+ * Outside the demo it returns only courses and extensions saved on this
+ * device (empty for a new visitor).
  */
 export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
   const samplesEnabled = areSamplesEnabled(options?.samples)
@@ -238,7 +240,7 @@ export function useSiteCourses(options?: {
   }, [])
 
   useEffect(() => {
-    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, 'storage']
+    const events = [SITE_COURSES_EVENT, LESSON_ACTIVITY_EVENT, HOME_RECENCY_EVENT, DEMO_CHANGED_EVENT, 'storage']
     for (const evt of events) {
       window.addEventListener(evt, refresh)
     }

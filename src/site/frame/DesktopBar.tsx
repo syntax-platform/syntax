@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState, type KeyboardEvent, type RefObject }
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
+import { useAccountMode } from '../account/accountState'
 import type { SyntaxChannel } from '../channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
@@ -342,6 +343,7 @@ export const DesktopBar = memo(function DesktopBar({
         ? 'add'
         : 'global'
 
+  const isDemo = useAccountMode() === 'demo'
   const profileInitial = account?.displayName?.trim().charAt(0).toUpperCase() || null
 
   function handleTabClick(path: string, isCurrent: boolean) {
@@ -419,7 +421,8 @@ export const DesktopBar = memo(function DesktopBar({
           <a
             href="#/profile"
             className="sx-profile-btn sx-pressable"
-            aria-label={account ? 'Profile' : 'Profile, signed out'}
+            aria-label={isDemo ? 'Profile, demo account' : account ? 'Profile' : 'Profile, signed out'}
+            data-demo={isDemo || undefined}
             aria-current={isProfile ? 'page' : undefined}
             data-active={isProfile || undefined}
             data-testid="profile-button"

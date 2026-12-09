@@ -30,7 +30,7 @@ function makeLessons(prefix: string, titles: readonly string[]): ReadonlyArray<{
 }
 
 /**
- * Forty invented sample courses used only when VITE_SYNTAX_SAMPLES=1 is set
+ * Forty invented sample courses used only in the demo account (Dev site)
  * (or in explicit test fixtures). Every course is marked isSample: true and
  * uses original names and geometric SVG covers drawn by CourseCover.
  *
