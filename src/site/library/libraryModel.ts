@@ -64,8 +64,8 @@ export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
 }
 
 export const ORDER_OPTIONS: ReadonlyArray<{ id: LibraryOrder; label: string }> = [
-  { id: 'active', label: 'In progress first' },
-  { id: 'recent', label: 'Recently opened' },
+  { id: 'active', label: 'In Progress First' },
+  { id: 'recent', label: 'Recently Opened' },
   { id: 'name', label: 'Name' },
 ]
 
@@ -282,7 +282,7 @@ export function saveOrder(order: LibraryOrder): void {
 }
 
 export function getOrderLabel(order: LibraryOrder): string {
-  return ORDER_OPTIONS.find(option => option.id === order)?.label ?? 'In progress first'
+  return ORDER_OPTIONS.find(option => option.id === order)?.label ?? 'In Progress First'
 }
 
 export function formatLibraryCount(shown: number, total: number, isNarrowed: boolean): string {

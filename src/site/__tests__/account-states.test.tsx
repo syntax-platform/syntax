@@ -297,11 +297,18 @@ describe('Pages in each state', () => {
     // The notice comes from Sonner, which shows it on the next frame.
     expect((await screen.findByTestId('site-notice')).textContent).toContain("You're in the demo account")
 
-    // The menu says it is the demo, with the way out.
-    fireEvent.click(within(screen.getByTestId('desktop-bar')).getByTestId('site-menu-trigger'))
-    expect(screen.getByTestId('site-menu-account-note').textContent).toContain('Demo account')
+    // The pancake menu holds no account rows (owner, 2026-12-09); the profile dropdown says it is the demo, with the way out.
+    const bar = screen.getByTestId('desktop-bar')
+    fireEvent.click(within(bar).getByTestId('site-menu-trigger'))
+    expect(screen.queryByTestId('site-menu-account')).toBeNull()
+    expect(screen.queryByTestId('site-menu-sign-out')).toBeNull()
+    fireEvent.click(within(bar).getByTestId('site-menu-trigger'))
     act(() => {
-      fireEvent.click(screen.getByTestId('site-menu-sign-out'))
+      fireEvent.click(within(bar).getByTestId('profile-button'))
+    })
+    expect(within(bar).getByTestId('profile-panel-sub').textContent).toBe('Demo Account')
+    act(() => {
+      fireEvent.click(within(bar).getByTestId('profile-menu-sign-out'))
     })
     expect(isDemoActive()).toBe(false)
     expect(document.querySelector('[data-account="signed-out"]')).toBeTruthy()

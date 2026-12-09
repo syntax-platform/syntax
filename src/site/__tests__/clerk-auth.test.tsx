@@ -240,11 +240,19 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(screen.queryByTestId('bar-sign-in')).toBeNull()
     expect(screen.queryByTestId('phone-bar-sign-in')).toBeNull()
 
-    // Site menu shows the user's name and Sign out.
+    // The profile dropdown shows the user's name and Sign Out; the pancake menu holds no account rows.
     const deskBar = screen.getByTestId('desktop-bar')
     fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
-    expect(within(deskBar).getByTestId('site-menu-account').textContent).toContain('Ada Lovelace')
-    expect(within(deskBar).getByTestId('site-menu-sign-out').textContent).toContain('Sign Out')
+    expect(within(deskBar).queryByTestId('site-menu-account')).toBeNull()
+    fireEvent.click(within(deskBar).getByTestId('site-menu-trigger'))
+    act(() => {
+      fireEvent.click(barProfileBtn)
+    })
+    expect(within(deskBar).getByTestId('profile-panel-name').textContent).toBe('Ada Lovelace')
+    expect(within(deskBar).getByTestId('profile-menu-sign-out').textContent).toContain('Sign Out')
+    act(() => {
+      fireEvent.keyDown(document, { key: 'Escape' })
+    })
 
     // Structured logs recorded sign-in and initial cloud sync.
     await waitFor(() => {

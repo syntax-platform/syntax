@@ -333,6 +333,220 @@
   display: none;
 }
 
+/* The profile dropdown (D1). Same surface family as the bar: the frosted float
+   tint, the 1px border, the float shadow. It grows from the button's top right
+   corner (framer-motion sets the transform; transform-origin is inline). */
+.sx-profile-menu {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.sx-profile-btn[data-open] {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -4px;
+  z-index: var(--sx-z-popover);
+  width: 328px;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  border-radius: var(--sx-radius-lg);
+  border: 1px solid var(--sx-border);
+  /* Opaque: nothing on the page may show through the account panel. */
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: var(--sx-shadow-overlay);
+  outline: none;
+}
+
+.sx-profile-panel-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 12px;
+  align-items: center;
+  padding: 14px 14px 14px 10px;
+  margin-bottom: 6px;
+  border-radius: calc(var(--sx-radius-lg) - 8px);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--sx-accent) 16%, transparent) 0%, transparent 62%),
+    var(--sx-tint-1);
+  overflow: hidden;
+}
+
+.sx-profile-panel-sema {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 76px;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-profile-panel-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-profile-panel-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-profile-panel-sub {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-profile-panel-stats {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-profile-panel-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+  box-shadow: var(--sx-shadow-pill);
+  font-size: var(--sx-text-meta);
+  line-height: 1.2;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-profile-panel-stat strong {
+  font-size: var(--sx-text-body);
+  font-weight: 700;
+  color: var(--sx-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The panel itself takes focus when opened by pointer; the rows show the ring. */
+.sx-site-root .sx-profile-panel:focus-visible {
+  outline: none;
+}
+
+.sx-profile-panel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-profile-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--sx-radius-md);
+  background: transparent;
+  color: var(--sx-ink);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 550;
+  line-height: var(--sx-leading-snug);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-panel-row:focus-visible {
+  background-color: var(--sx-tint-1);
+  box-shadow: inset 0 0 0 2px var(--sx-accent);
+}
+
+@media (hover: hover) {
+  .sx-profile-panel-row:hover {
+    background-color: var(--sx-tint-1);
+  }
+  .sx-profile-panel-row:hover .sx-profile-panel-row-icon {
+    background-color: var(--sx-bg);
+    color: var(--sx-ink);
+  }
+  .sx-profile-panel-row:hover .sx-profile-panel-row-chevron {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .sx-profile-panel-row.is-farewell:hover {
+    background-color: var(--sx-danger-tint);
+    color: var(--sx-danger-ink);
+  }
+  .sx-profile-panel-row.is-farewell:hover .sx-profile-panel-row-icon {
+    color: var(--sx-danger-ink);
+  }
+}
+
+.sx-profile-panel-row:active {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-panel-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background-color: var(--sx-border);
+}
+
+.sx-profile-panel-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--sx-radius-sm);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-panel-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-profile-panel-row-chevron {
+  display: inline-flex;
+  color: var(--sx-ink-subtle);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-profile-panel-row-chevron {
+    transform: none;
+  }
+}
+
 .sx-profile-avatar {
   width: 100%;
   height: 100%;
@@ -1134,53 +1348,8 @@
   }
 }
 
-.sx-site-menu-account {
-  min-height: 44px;
-  padding: 6px 10px;
-}
 
-.sx-site-menu-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-2);
-  color: var(--sx-ink);
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  overflow: hidden;
-  flex-shrink: 0;
-}
 
-.sx-site-menu-avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 
-.sx-site-menu-account-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 
-.sx-site-menu-account-name {
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  color: var(--sx-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.sx-site-menu-account-email {
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-subtle);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

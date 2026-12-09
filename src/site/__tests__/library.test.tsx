@@ -251,8 +251,8 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
 
     // The filter button names its menu and the order before a subject is chosen
     const trigger = screen.getByTestId('library-menu-trigger')
-    expect(trigger.textContent).toContain('In progress first')
-    expect(trigger.getAttribute('aria-label')).toBe('Filter and order: All Subjects, In progress first')
+    expect(trigger.textContent).toContain('In Progress First')
+    expect(trigger.getAttribute('aria-label')).toBe('Filter and order: All Subjects, In Progress First')
     expect(screen.queryByTestId('library-subject-clear')).toBeNull()
 
     // Choose "Math" in the menu: two courses, the button reads "Math" with an "x"
@@ -267,7 +267,7 @@ describe('Library strip narrowing, URL address sync, and word omission', () => {
     })
     expect(screen.getByTestId('library-menu-trigger').textContent).toContain('Math')
     expect(screen.getByTestId('library-menu-trigger').getAttribute('aria-label')).toBe(
-      'Filter and order: Math, In progress first',
+      'Filter and order: Math, In Progress First',
     )
     expect(screen.getByTestId('library-count').textContent).toBe('2 of 5 courses')
 
@@ -408,7 +408,7 @@ describe('Library order menu keyboard accessibility and persistence', () => {
 
     const trigger = screen.getByTestId('library-menu-trigger')
     trigger.focus()
-    expect(trigger.textContent).toContain('In progress first')
+    expect(trigger.textContent).toContain('In Progress First')
 
     // Open with Enter
     fireEvent.keyDown(trigger, { key: 'Enter' })
@@ -418,7 +418,7 @@ describe('Library order menu keyboard accessibility and persistence', () => {
     // Escape closes without changing order and restores focus
     fireEvent.keyDown(dropdown, { key: 'Escape' })
     expect(screen.queryByTestId('library-menu-dropdown')).toBeNull()
-    expect(trigger.textContent).toContain('In progress first')
+    expect(trigger.textContent).toContain('In Progress First')
 
     // Re-open with Space, move with ArrowDown to Name, and choose with click/Enter
     fireEvent.keyDown(trigger, { key: ' ' })
@@ -693,7 +693,7 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     expect(dropdown.style.maxHeight).toBe('440px')
 
     // Selected radio item renders shared 16px/2-stroke Check icon (C49)
-    const activeItem = screen.getByRole('menuitemradio', { name: 'In progress first' })
+    const activeItem = screen.getByRole('menuitemradio', { name: 'In Progress First' })
     const checkSvg = activeItem.querySelector('svg')
     expect(checkSvg?.getAttribute('width')).toBe('16')
     expect(checkSvg?.getAttribute('stroke-width')).toBe('2')

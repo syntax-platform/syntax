@@ -480,6 +480,11 @@ export class BotEngine {
    * le plus long fondu (`MIN_BLOCK`), ne fige donc jamais rien et rend au bit ce qu'elle
    * rendait.
    */
+  /** One blink now, through the same lid as the blink a state change forces (the face reads it as blink phases). */
+  blink(now: number) {
+    this.blinkAt = now
+  }
+
   setState(id: StateId, now: number) {
     if (id === this.cur) return
     const morph = STATE_BY_ID.get(this.cur)!.morph

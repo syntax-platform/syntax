@@ -13,8 +13,8 @@ export function SiteToaster() {
   return (
     <Toaster
       position="top-right"
-      offset={{ top: 'calc(var(--sx-bar-height) + 12px)', right: 'var(--sx-gutter)' }}
-      mobileOffset={{ top: 'calc(var(--sx-phone-bar-height) + 8px)', left: 'var(--sx-gutter)', right: 'var(--sx-gutter)' }}
+      offset={{ top: 'calc(var(--sx-bar-height) + 12px)', right: 'max(var(--sx-gutter), calc((100vw - var(--sx-content-max)) / 2))' }}
+      mobileOffset={{ top: 'calc(var(--sx-phone-bar-height) + 8px)', left: 'var(--sx-gutter)', right: 'max(var(--sx-gutter), calc((100vw - var(--sx-content-max)) / 2))' }}
       gap={8}
       visibleToasts={3}
       closeButton

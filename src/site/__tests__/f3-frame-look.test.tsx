@@ -4,8 +4,8 @@ import { isSettingsAreaPath, settingsOriginWithoutTab } from '../frame/routeStat
 import { getOrderLabel } from '../library/libraryModel'
 
 describe('F3 frame and shared look (J2)', () => {
-  it('reads the order as "In progress first", never "Active first"', () => {
-    expect(getOrderLabel('active')).toBe('In progress first')
+  it('reads the order as "In Progress First", never "Active first"', () => {
+    expect(getOrderLabel('active')).toBe('In Progress First')
   })
 
   it('knows the settings area and marks Profile when no tab led there', () => {

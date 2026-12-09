@@ -156,29 +156,37 @@
   transition: none !important;
 }
 
-/* Each arrow is a glass pane over its whole end of the strip: full height,
-   44px wide, flush to the outline, so no word shows beside it (C44 target).
-   The panes stay square: the strip's clip path rounds them, and Chrome skips
-   the blur inside a pane's own rounded end. */
+/* Each arrow is a round glass button inside its end of the strip, inset by the
+   same 3px as the sliding pill, so it reads as one of the strip's own controls.
+   The words fade out before they reach it (the mask on the scroller below),
+   so nothing shows through or beside it. */
 .sx-lib-strip-arrow {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 44px;
+  top: 3px;
+  bottom: 3px;
+  aspect-ratio: 1;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--sx-lib-glass-line);
+  border-radius: 50%;
   background-color: var(--sx-lib-glass-bg);
+  background-image: linear-gradient(180deg, var(--sx-lib-glass-sheen), transparent 70%);
   -webkit-backdrop-filter: var(--sx-lib-glass-blur);
   backdrop-filter: var(--sx-lib-glass-blur);
+  box-shadow:
+    inset 0 1px 0 var(--sx-lib-glass-edge),
+    0 1px 2px var(--sx-lib-glass-shadow),
+    0 4px 12px -6px var(--sx-lib-glass-shadow);
   color: var(--sx-ink);
   display: grid;
   place-items: center;
   cursor: pointer;
   z-index: 3;
   opacity: 0;
+  transform: scale(0.85);
   pointer-events: none;
   transition:
     opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-fast) var(--sx-ease-out),
     background-color var(--sx-dur-fast) var(--sx-ease-out);
   -webkit-tap-highlight-color: transparent;
 }
@@ -188,27 +196,34 @@
 }
 
 .sx-lib-strip-arrow.is-prev {
-  left: 0;
-  background-image: linear-gradient(180deg, var(--sx-lib-glass-sheen), transparent 62%);
-  box-shadow:
-    inset -1px 0 0 var(--sx-lib-glass-line),
-    inset 0 1px 0 var(--sx-lib-glass-edge),
-    6px 0 12px -8px var(--sx-lib-glass-shadow);
+  left: 3px;
 }
 
 .sx-lib-strip-arrow.is-next {
-  right: 0;
-  background-image: linear-gradient(180deg, var(--sx-lib-glass-sheen), transparent 62%);
-  box-shadow:
-    inset 1px 0 0 var(--sx-lib-glass-line),
-    inset 0 1px 0 var(--sx-lib-glass-edge),
-    -6px 0 12px -8px var(--sx-lib-glass-shadow);
+  right: 3px;
 }
 
 .sx-lib-strip-shell.has-left .sx-lib-strip-arrow.is-prev,
 .sx-lib-strip-shell.has-right .sx-lib-strip-arrow.is-next {
   opacity: 1;
+  transform: scale(1);
   pointer-events: auto;
+}
+
+/* The words fade out under each visible arrow instead of being cut by it. */
+.sx-lib-strip-shell.has-left .sx-lib-strip-scroll {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px);
+  mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px);
+}
+
+.sx-lib-strip-shell.has-right .sx-lib-strip-scroll {
+  -webkit-mask-image: linear-gradient(270deg, transparent 0, transparent 40px, #000 72px);
+  mask-image: linear-gradient(270deg, transparent 0, transparent 40px, #000 72px);
+}
+
+.sx-lib-strip-shell.has-left.has-right .sx-lib-strip-scroll {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px, #000 calc(100% - 72px), transparent calc(100% - 40px));
+  mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px, #000 calc(100% - 72px), transparent calc(100% - 40px));
 }
 
 .sx-lib-strip-arrow:active > svg {
@@ -217,7 +232,7 @@
 
 .sx-lib-strip-arrow:focus-visible {
   outline: 2px solid var(--sx-accent);
-  outline-offset: -3px;
+  outline-offset: 1px;
 }
 
 /* The filter menu holds Subject (two to a line) and Order. */
