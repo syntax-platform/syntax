@@ -1,7 +1,7 @@
 import { arcRender, type ArcRender, type DotRender } from './decor'
 import { blendExpression, type BotExpression } from './expressions'
 import { decalageDesYeux } from './eyefit'
-import { blinkScale, eyePoses, liveliness } from './face'
+import { blinkScale, eyePoses, liveliness, type HeadGaze } from './face'
 import { clamp, easings, lerp, r2 } from './math'
 import {
   blend,
@@ -51,6 +51,12 @@ export interface BotFrame {
   baseBody: boolean
   /** Live 3D spherical head pose & silhouette transform for deeply integrated 3D accessories */
   pose3d: BotPose3D
+  /**
+   * What the face is drawn from (see pixel/faceState.ts): the gaze the head is MEANT to have, without the idle drift
+   * of `liveliness`, the blink lid on its own, how far the state morph has run, and the eyes rebuilt for any gaze and
+   * lid. The idle drift still turns the head and its shading; it never reaches the face.
+   */
+  face: BotFaceSource
   /** First-class semicolon tail morph & state choreography computed by BotEngine */
   semicolon: {
     from: TailProfile
@@ -58,6 +64,18 @@ export interface BotFrame {
     morphT: number
     choreo: TailChoreography
   }
+}
+
+export interface BotFaceSource {
+  gaze: HeadGaze
+  /** 1 open, 0 shut: the blink schedule and the blink a state change forces. */
+  lid: number
+  /** 0..1, how far the current state's morph has run (1 when settled). */
+  morph: number
+  /** The head's centre offset without the idle drift, in ball radii. */
+  rest: { x: number; y: number }
+  /** The eyes for this gaze and lid, at this frame's pose, without the idle drift. */
+  eyesAt: (gaze: HeadGaze, lid: number) => RenderedEye[]
 }
 
 /**
@@ -556,9 +574,10 @@ export class BotEngine {
     const bodyRadius = (x: number, y: number) =>
       radiusAtAngle(pose.sil.radii, Math.atan2(y, x) - pose.sil.rot)
 
-    const eyes: RenderedEye[] = []
-    if (pose.eyeAlpha > 0.01) {
-      const poses = eyePoses(gaze, R, pose.split)
+    const buildEyes = (g: HeadGaze, lidValue: number, ox: number, oy: number): RenderedEye[] => {
+      const out: RenderedEye[] = []
+      if (pose.eyeAlpha <= 0.01) return out
+      const poses = eyePoses(g, R, pose.split)
       for (let i = 0; i < 2; i++) {
         const e = poses[i]!
         if (e.depth <= 0.02) continue
@@ -576,13 +595,28 @@ export class BotEngine {
         const cy2 = -e.b * sp + e.d * cp
         // Le clignement s'applique APRES tout ca : c'est un ecrasement vertical
         // a l'ecran, pas le long de l'axe de la gelule.
-        const k = blinkScale(Math.min(lid, cfg.open))
-        eyes.push({
+        const k = blinkScale(Math.min(lidValue, cfg.open))
+        out.push({
           d: capsulePath(cfg.w * R, cfg.h * R),
-          matrix: `matrix(${r2(ax)},${r2(ay * k)},${r2(cx2)},${r2(cy2 * k)},${r2(e.x * fit + (offX + decalage.x) * R)},${r2(e.y * fit + (offY + decalage.y) * R)})`,
+          matrix: `matrix(${r2(ax)},${r2(ay * k)},${r2(cx2)},${r2(cy2 * k)},${r2(e.x * fit + (ox + decalage.x) * R)},${r2(e.y * fit + (oy + decalage.y) * R)})`,
           alpha: pose.eyeAlpha * clamp(e.depth / 0.12)
         })
       }
+      return out
+    }
+    const eyes = buildEyes(gaze, lid, offX, offY)
+    const intent: HeadGaze = {
+      yaw: lerp(pose.gaze.yaw, look.yaw, look.mix) - look.spin,
+      pitch: lerp(pose.gaze.pitch, look.pitch, look.mix),
+      roll: lerp(pose.gaze.roll, 0, levelRoll)
+    }
+    const restX = pose.offX, restY = pose.offY
+    const face: BotFaceSource = {
+      gaze: intent,
+      lid,
+      morph: clamp(since / (def.morph || 1)),
+      rest: { x: restX, y: restY },
+      eyesAt: (g, l) => buildEyes(g, l, restX, restY)
     }
 
     // --- decor ------------------------------------------------------------
@@ -613,6 +647,7 @@ export class BotEngine {
       checkDraw: pose.checkDraw ?? 0,
       tintHex: pose.tintHex ?? null,
       baseBody: def.baseBody,
+      face,
       pose3d: {
         yaw: gaze.yaw,
         pitch: gaze.pitch,

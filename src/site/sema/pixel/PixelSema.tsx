@@ -360,8 +360,14 @@ export function PixelSema({
     }
   }, [])
 
+  // Pointer input reaches the eyes only while Sema is following: following the cursor is on and nothing else
+  // (a look target, a drag) is steering the look. Off, the listener is gone, so moving the pointer cannot reach the face.
+  const following = followCursor && lookAt == null
   useEffect(() => {
-    if (!followCursor) return
+    if (!following) {
+      physRef.current.hasCursor = false
+      return
+    }
     let lastRectRefresh = 0
     const onMove = (e: PointerEvent) => {
       physRef.current.cursorX = e.clientX
@@ -391,8 +397,9 @@ export function PixelSema({
     return () => {
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerleave', onLeave)
+      physRef.current.hasCursor = false
     }
-  }, [followCursor])
+  }, [following])
 
   useLayoutEffect(() => {
     if (groundRef.current && hookRef.current && headRef.current && !rendererRef.current) {
@@ -406,6 +413,7 @@ export function PixelSema({
     let lastExprKey: SemaExpressionName | null = null
     let lastShapeKey: SemaShapeName | null = null
     let lastTailKey: SemaTailName | null = null
+    let lastFaceKey = ''
 
     const stepFrame = (nowMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTs) * 0.001))
@@ -489,7 +497,7 @@ export function PixelSema({
           lookYaw = 4
           lookPitch = 6 + Math.sin(clock * Math.PI * 2 * 1.45) * beh.nodPitchAmp
           lookMix = 0.85
-        } else if (followRef.current && p.hasCursor && centerCacheRef.current.valid) {
+        } else if (followRef.current && !lookAtRef.current && p.hasCursor && centerCacheRef.current.valid) {
           const { cx, cy } = centerCacheRef.current
           const nx = clamp((p.cursorX - cx) / 260, -1, 1)
           const ny = clamp((p.cursorY - cy) / 260, -1, 1)
@@ -645,6 +653,11 @@ export function PixelSema({
             top: g.top,
           },
         )
+        // The face state, for tests and the audit: it changes exactly when the face does (faceState.ts).
+        if (renderer.faceKey !== lastFaceKey && hostRef.current) {
+          lastFaceKey = renderer.faceKey
+          hostRef.current.dataset.semaFace = lastFaceKey
+        }
       }
     }
 
@@ -987,6 +1000,7 @@ export function PixelSema({
       data-sema-skin={skin}
       data-sema-variant={variant}
       data-sema-size={clampedSize}
+      data-sema-following={following ? 'true' : 'false'}
       role={decorative ? undefined : interactive ? 'button' : 'img'}
       tabIndex={decorative ? -1 : interactive ? 0 : undefined}
       aria-hidden={decorative ? true : undefined}
