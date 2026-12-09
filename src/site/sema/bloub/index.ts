@@ -130,6 +130,7 @@ export const SEMA_EXPRESSIONS: { id: SemaExpressionName; label: string }[] = [
 
 export const SEMA_SHAPES: { id: SemaShapeName; label: string }[] = [
   { id: 'classic', label: 'Classic' },
+  { id: 'circle', label: 'Circle' },
   { id: 'jenson', label: 'Jenson Star' },
   { id: 'squircle', label: 'Squircle' },
   { id: 'pebble', label: 'Pebble' },

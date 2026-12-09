@@ -337,6 +337,11 @@ export class LitRenderer {
   readonly face = new FaceRig()
   lastSeat: FaceSeat | null = null
   private eyeCells: [number, number][][] = []
+  /** Each eye's last grid place and size, in art pixels before any shrink-to-fit (see drawEyes). */
+  private eyeHold: { x: number; y: number; w: number; h: number }[] = []
+  private lastPose: { yaw: number; pitch: number; roll: number } | null = null
+  /** True when the head turned less than .72 degrees a second since the last frame and is not being stretched. */
+  private headStill = false
   /** The face as drawn last frame, in art cells of the head layer: each eye's cells and the mouth's. For tests and the dev page. */
   faceParts: { eyes: [number, number][][]; mouth: [number, number][] } = { eyes: [], mouth: [] }
   /** The head's body cells last frame (the outline and the face excluded), for tests. */
@@ -357,6 +362,10 @@ export class LitRenderer {
 
   draw(r: RigFrame, e: Extras, v: View) {
     const skin = tinted(SKINS[e.skin] ?? SKINS.blueberry!, !!r.f.tintHex)
+    const pose = r.f.pose3d, was = this.lastPose, still = .72 * Math.max(r.dt, 1 / 240)
+    this.headStill = !!was && r.stretch === 1 && !r.dragging
+      && Math.abs(pose.yaw - was.yaw) < still && Math.abs(pose.pitch - was.pitch) < still && Math.abs(pose.roll - was.roll) < still
+    this.lastPose = { yaw: pose.yaw, pitch: pose.pitch, roll: pose.roll }
     const M = deform(r.angle, r.stretch, r.pokeX, r.pokeY)
     const inv = invert(M)
     const unit = v.px / v.scale // bloub units per art pixel
@@ -661,7 +670,7 @@ export class LitRenderer {
     const seat = (n: number, dim: number) => (dim % 2 ? Math.floor(n) + .5 : Math.round(n))
     let maxEyeLow = -Infinity
     const target = art, drawn: Art[] = []
-    for (const eye of f.eyes) {
+    for (const [index, eye] of f.eyes.entries()) {
       if (eye.alpha < .4) continue
       // Each eye paints its own sheet so a stretched face can give both eyes one shape.
       art = new Art(target.w, target.h)
@@ -673,10 +682,18 @@ export class LitRenderer {
       // A pixel eye is never rotated: it stands upright on the grid, and a real lean shows as a sloped lid instead,
       // so every frame is one clean block (a rotated pill turns into an S or Z of loose pixels on a small grid).
       const lean = Math.atan2(-C, D), tilt = lean * smooth(.27, .5, Math.abs(lean))
-      const raw = toArt(ex, ey)
       const sx = Math.hypot(A, B), sy = Math.hypot(C, D)
-      const rawHalf = baseHh * sy / unit * open
-      const rawHalfWide = baseHw * sx / unit
+      // A settling head creeps by hundredths of a pixel. Rounded fresh each frame, that creep would flip one eye a pixel
+      // over (or a pixel wider) long after Sema looks still. Each eye keeps its last place and size until the real value has
+      // moved a clear part of a pixel away, so a resting face stays perfectly steady and a moving one still steps cell by cell.
+      // While the head turns slower than the eye can see (under .72 degrees a second, as the motion audit counts rest), the
+      // eyes keep their place unless the drift passes a pixel and a half.
+      const held = this.eyeHold[index] ??= { x: NaN, y: NaN, w: NaN, h: NaN }
+      const hold = (key: 'x' | 'y' | 'w' | 'h', v: number, band: number) => (Math.abs(v - held[key]) < band ? held[key] : (held[key] = v))
+      const place = this.headStill ? 1.5 : .45
+      const at = toArt(ex, ey), raw = { x: hold('x', at.x, place), y: hold('y', at.y, place) }
+      const rawHalf = hold('h', fit.hh * sy / unit * open, .2) * shrink
+      const rawHalfWide = hold('w', fit.hw * sx / unit, .2) * shrink
       const closing = lid > .55 || open < .45
       // Shrinking to fit never shuts an open eye: the open or closed choice is made at full size.
       if (closing && rawHalf / shrink < 1.45 || (!closing && rawHalf / shrink < .85 && baseHh / shrink < 12)) {
@@ -748,6 +765,14 @@ export class LitRenderer {
     const sheets = drawn.map(sheet => sheet.cells.flatMap((c, i) => c ? [[i % art.w, Math.floor(i / art.w), c] as const] : []))
       .filter(cells => cells.length)
     // Two eyes always keep a clear pixel between them: the side of each that faces the other gives way a column at a time.
+    const shapeOf = (cells: readonly (readonly [number, number, string])[]) => {
+      const x0 = Math.min(...cells.map(c => c[0])), y0 = Math.min(...cells.map(c => c[1]))
+      return cells.map(c => `${c[0] - x0},${c[1] - y0}`).sort().join(' ')
+    }
+    // Two eyes of one shape that have to give way still end as one shape, the same pair a stretched face draws, so the
+    // face does not change the moment a spring's last bit of stretch runs out.
+    const twins = sheets.length === 2 && shapeOf(sheets[0]!) === shapeOf(sheets[1]!)
+    let gaveWay = false
     if (sheets.length === 2) {
       const [l, r] = (sheets[0]!.reduce((t, c) => t + c[0], 0) / sheets[0]!.length) <= (sheets[1]!.reduce((t, c) => t + c[0], 0) / sheets[1]!.length) ? [0, 1] : [1, 0]
       const touching = () => {
@@ -760,6 +785,7 @@ export class LitRenderer {
         if (span(k) <= 1) break
         const edge = k === l ? Math.max(...sheets[k]!.map(c => c[0])) : Math.min(...sheets[k]!.map(c => c[0]))
         sheets[k] = sheets[k]!.filter(c => c[0] !== edge)
+        gaveWay = true
       }
     }
     // Whatever gave way, an eye's edge is its dark colour: a highlight or iris never sits on the outline.
@@ -771,7 +797,7 @@ export class LitRenderer {
         if (!set.has(y * art.w + x - 1) || !set.has(y * art.w + x + 1) || !set.has((y - 1) * art.w + x) || !set.has((y + 1) * art.w + x)) (c as [number, number, string])[2] = skin.eye
       }
     }
-    if (matchEyes && sheets.length > 1) {
+    if ((matchEyes || (twins && gaveWay)) && sheets.length > 1) {
       // Both eyes take the smaller eye's pixels, each seated on its own centre: a squint, never a lopsided pair.
       const centre = (cells: typeof sheets[number]) => {
         const xs = cells.map(c => c[0]), ys = cells.map(c => c[1])
