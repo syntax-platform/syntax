@@ -3,14 +3,28 @@
    Uses Slice 1 tokens strictly. Covers carry the page's colour.
    ========================================================================== */
 
+/* The strip's scroll arrows: frosted glass panes (owner 12-09, "acrylic,
+   liquid glass"). A translucent fill, a top sheen, a bright inner edge and
+   one backdrop blur. The fill is dense enough to read cleanly where a browser
+   skips the blur (Chrome does over a composited scroller), so the chevron
+   never sits on legible words. */
 :root {
-  --sx-lib-arrow-bg: rgba(255, 255, 255, 0.94);
-  --sx-lib-arrow-hover: #ffffff;
+  --sx-lib-glass-bg: rgba(255, 255, 255, 0.84);
+  --sx-lib-glass-bg-hover: rgba(255, 255, 255, 0.96);
+  --sx-lib-glass-sheen: rgba(255, 255, 255, 0.75);
+  --sx-lib-glass-edge: rgba(255, 255, 255, 0.95);
+  --sx-lib-glass-line: rgba(17, 19, 24, 0.08);
+  --sx-lib-glass-shadow: rgba(17, 19, 24, 0.14);
+  --sx-lib-glass-blur: blur(10px) saturate(1.8);
 }
 
 :root[data-theme='dark'] {
-  --sx-lib-arrow-bg: rgba(26, 28, 33, 0.94);
-  --sx-lib-arrow-hover: #24272e;
+  --sx-lib-glass-bg: rgba(38, 41, 49, 0.84);
+  --sx-lib-glass-bg-hover: rgba(50, 54, 64, 0.94);
+  --sx-lib-glass-sheen: rgba(255, 255, 255, 0.09);
+  --sx-lib-glass-edge: rgba(255, 255, 255, 0.12);
+  --sx-lib-glass-line: rgba(244, 245, 247, 0.1);
+  --sx-lib-glass-shadow: rgba(0, 0, 0, 0.45);
 }
 
 .sx-sr-only {
@@ -103,6 +117,10 @@
   min-width: 0;
   padding: 0;
   overflow: hidden;
+  /* The scroller is composited (it scrolls, and the glass arrows blur it), and
+     Chrome then clips it to a plain rectangle: words showed in the round ends.
+     A rounded clip path keeps them inside the outline. */
+  clip-path: inset(0 round var(--sx-radius-pill));
 }
 
 .sx-lib-strip-scroll {
@@ -138,17 +156,20 @@
   transition: none !important;
 }
 
-/* C44: 44x44px scroll-cue hit target wrapping a distinct 32px disc, no backdrop-filter */
+/* Each arrow is a glass pane over its whole end of the strip: full height,
+   44px wide, flush to the outline, so no word shows beside it (C44 target).
+   The panes stay square: the strip's clip path rounds them, and Chrome skips
+   the blur inside a pane's own rounded end. */
 .sx-lib-strip-arrow {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  bottom: 0;
   width: 44px;
-  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
+  background-color: var(--sx-lib-glass-bg);
+  -webkit-backdrop-filter: var(--sx-lib-glass-blur);
+  backdrop-filter: var(--sx-lib-glass-blur);
   color: var(--sx-ink);
   display: grid;
   place-items: center;
@@ -158,28 +179,30 @@
   pointer-events: none;
   transition:
     opacity var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
+    background-color var(--sx-dur-fast) var(--sx-ease-out);
   -webkit-tap-highlight-color: transparent;
 }
 
-.sx-lib-strip-arrow-disc {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border-strong);
-  background-color: var(--sx-lib-arrow-bg);
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+.sx-lib-strip-arrow > svg {
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
 .sx-lib-strip-arrow.is-prev {
   left: 0;
+  background-image: linear-gradient(180deg, var(--sx-lib-glass-sheen), transparent 62%);
+  box-shadow:
+    inset -1px 0 0 var(--sx-lib-glass-line),
+    inset 0 1px 0 var(--sx-lib-glass-edge),
+    6px 0 12px -8px var(--sx-lib-glass-shadow);
 }
 
 .sx-lib-strip-arrow.is-next {
   right: 0;
+  background-image: linear-gradient(180deg, var(--sx-lib-glass-sheen), transparent 62%);
+  box-shadow:
+    inset 1px 0 0 var(--sx-lib-glass-line),
+    inset 0 1px 0 var(--sx-lib-glass-edge),
+    -6px 0 12px -8px var(--sx-lib-glass-shadow);
 }
 
 .sx-lib-strip-shell.has-left .sx-lib-strip-arrow.is-prev,
@@ -188,17 +211,18 @@
   pointer-events: auto;
 }
 
-.sx-lib-strip-arrow:active {
-  transform: translateY(-50%) scale(0.92);
+.sx-lib-strip-arrow:active > svg {
+  transform: scale(0.86);
 }
 
 .sx-lib-strip-arrow:focus-visible {
-  outline: none;
+  outline: 2px solid var(--sx-accent);
+  outline-offset: -3px;
 }
 
-.sx-lib-strip-arrow:focus-visible .sx-lib-strip-arrow-disc {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+/* The filter menu holds Subject (two to a line) and Order. */
+.sx-lib-menu-wrap .sx-filter-panel {
+  min-width: 288px;
 }
 
 /* Combined Subject and Order Menu trigger (popup shell owned by src/site/ui/menu) */
@@ -341,8 +365,8 @@
    Hover states (mouse only)
    -------------------------------------------------------------------------- */
 @media (hover: hover) and (pointer: fine) {
-  .sx-lib-strip-arrow:hover .sx-lib-strip-arrow-disc {
-    background-color: var(--sx-lib-arrow-hover);
+  .sx-lib-strip-arrow:hover {
+    background-color: var(--sx-lib-glass-bg-hover);
   }
 
   .sx-lib-search-more:hover {
@@ -432,7 +456,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-lib-strip-btn,
   .sx-lib-strip-arrow,
-  .sx-lib-strip-arrow-disc {
+  .sx-lib-strip-arrow > svg {
     transition: none !important;
   }
 
@@ -441,7 +465,7 @@
   }
 
   .sx-lib-strip-btn:active,
-  .sx-lib-strip-arrow:active {
+  .sx-lib-strip-arrow:active > svg {
     transform: none;
   }
 }

@@ -1,24 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { syncAgentationTabStops } from '../dev/AgentationOverlay'
 import { isSettingsAreaPath, settingsOriginWithoutTab } from '../frame/routeState'
-import {
-  activeStripKey,
-  getOrderLabel,
-  stripKeyLabel,
-  subjectFromStripKey,
-  subjectStripKey,
-} from '../library/libraryModel'
+import { getOrderLabel } from '../library/libraryModel'
 
 describe('F3 frame and shared look (J2)', () => {
-  it('names strip choices for states and subjects, and a subject wins the mark', () => {
-    expect(stripKeyLabel('in-progress')).toBe('In Progress')
-    expect(stripKeyLabel(subjectStripKey('Math'))).toBe('Math')
-    expect(subjectFromStripKey('finished')).toBeNull()
-    expect(subjectFromStripKey(subjectStripKey('Computer science'))).toBe('Computer science')
-    expect(activeStripKey('finished', null)).toBe('finished')
-    expect(activeStripKey('finished', 'Math')).toBe('subject:Math')
-  })
-
   it('reads the order as "In progress first", never "Active first"', () => {
     expect(getOrderLabel('active')).toBe('In progress first')
   })

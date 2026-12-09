@@ -1,4 +1,5 @@
-import { beforeAll } from 'vitest'
+import { afterEach, beforeAll } from 'vitest'
+import { toast } from 'sonner'
 
 // Node 22 and later ship their own global localStorage and sessionStorage. Without a storage
 // file they are undefined, and they hide the versions jsdom provides, so tests fail on newer
@@ -34,4 +35,10 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 beforeAll(async () => {
   const { SPLIT_PAGES } = await import('../SiteApp')
   await Promise.all(SPLIT_PAGES.map(page => page.preload()))
+})
+
+// Sonner keeps its notices in one store for the whole file; close them after
+// each test so one test's notice never shows in the next.
+afterEach(() => {
+  toast.dismiss()
 })

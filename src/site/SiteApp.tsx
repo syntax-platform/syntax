@@ -49,7 +49,7 @@ import {
   useSearchIndex,
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
-import type { SiteNoticeData } from './search/SearchNotice'
+import { notify } from './notice/notify'
 import { isOnboardingDone, type OnboardingState } from './onboarding/onboardingModel'
 import {
   DEFAULT_COLOR_MODE,
@@ -223,12 +223,10 @@ function SiteAppInner({
   const [settingsOrigin, setSettingsOrigin] = useState<SettingsOrigin>(DEFAULT_SETTINGS_ORIGIN)
   const [courseOrigin, setCourseOrigin] = useState<CourseOrigin>(DEFAULT_COURSE_ORIGIN)
   const [openedLessonFromCourse, setOpenedLessonFromCourse] = useState(false)
-  const [notice, setNotice] = useState<SiteNoticeData | null>(null)
   const [hasEverHadCourse, setHasEverHadCourse] = useState<boolean>(readHasEverHadCourse)
   const [browserOffline, setBrowserOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false,
   )
-  const noticeSeqRef = useRef(0)
 
   const channel = channelOverride ?? getChannel()
   const isOffline = isOfflineOverride ?? browserOffline
@@ -589,13 +587,7 @@ function SiteAppInner({
   }, [])
 
   const pushNotice = useCallback((message: string, onUndo?: () => void, actionLabel?: string) => {
-    noticeSeqRef.current += 1
-    setNotice({
-      id: noticeSeqRef.current,
-      message,
-      undoLabel: onUndo ? (actionLabel ?? 'Undo') : undefined,
-      onUndo,
-    })
+    notify(message, onUndo ? { action: { label: actionLabel ?? 'Undo', onPress: onUndo } } : {})
   }, [])
 
   // A notice carries at most one action (map section 2): "Undo", "Start" or "See it".
@@ -934,10 +926,6 @@ function SiteAppInner({
     [pushNotice],
   )
 
-  const handleDismissNotice = useCallback(() => {
-    setNotice(null)
-  }, [])
-
   return (
     <SemaLookProvider tail={prefs.semaTail}>
     <SiteFrame
@@ -958,9 +946,7 @@ function SiteAppInner({
       globalSearchSignal={globalSearchSignal}
       onLibrarySearchKey={handleLibrarySearchKey}
       searchContext={searchContext}
-      notice={notice}
       menu={siteMenu}
-      onDismissNotice={handleDismissNotice}
       onRetryError={handleRetryError}
     >
       {showErrorPreview && <ErrorPreviewThrower />}

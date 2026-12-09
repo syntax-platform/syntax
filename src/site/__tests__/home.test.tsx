@@ -9,6 +9,7 @@ import {
   recordLessonFinish,
 } from '../courses'
 import { SiteApp } from '../SiteApp'
+import { SiteToaster } from '../notice/SiteToaster'
 import { HomePage, type HomeStateFixture } from '../home/HomePage'
 import type { HomeCourseItem } from '../home/homeData'
 import {
@@ -415,6 +416,8 @@ describe('Home Section 7 states render exact required words', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     render(
+      <>
+      <SiteToaster />
       <HomePage
         firstName="Ada"
         signedIn={true}
@@ -427,7 +430,8 @@ describe('Home Section 7 states render exact required words', () => {
           openLessonShouldFail: true,
           todayKey: FIXED_PREVIEW_TODAY,
         }}
-      />,
+      />
+      </>,
     )
 
     fireEvent.click(screen.getByTestId('home-lead'))
@@ -435,6 +439,9 @@ describe('Home Section 7 states render exact required words', () => {
 
     await act(async () => {
       vi.advanceTimersByTime(60)
+    })
+    await act(async () => {
+      vi.advanceTimersByTime(20)
     })
 
     const notice = screen.getByTestId('home-lesson-notice')

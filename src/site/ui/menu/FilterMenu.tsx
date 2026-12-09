@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { MenuGroupLabel, MenuPanel, MenuRadioItem, MenuSeparator } from './Menu'
 import './menu.css'
 
@@ -16,6 +16,8 @@ export interface FilterMenuGroup<T extends string> {
   onSelect: (next: T) => void
   /** Optional test id prefix for each radio item (`${prefix}-${value}`). */
   itemTestIdPrefix?: string
+  /** Smaller rows, for a long list (the Library's subjects). */
+  compact?: boolean
 }
 
 export interface FilterMenuProps {
@@ -37,6 +39,14 @@ export interface FilterMenuProps {
   triggerTestId?: string
   panelTestId?: string
   icon?: ReactNode
+  /**
+   * A small "x" beside the trigger that clears what narrows the view, shown
+   * only while `filtered` (the Library's chosen subject).
+   */
+  onClear?: () => void
+  /** Spoken name of the clear button ("Show all subjects"). */
+  clearLabel?: string
+  clearTestId?: string
 }
 
 const FILTER_ICON = (
@@ -59,6 +69,8 @@ const FILTER_ICON = (
  * The Library's filter and order control, shared: a quiet trigger (funnel
  * lines, words, chevron) that opens a menu of radio groups. The Library uses
  * it for Subject and Order; Profile's Learning activity uses it for Course.
+ * Each group is a named group of radio rows, so a screen reader hears
+ * "Subject" or "Order" before the choices.
  */
 export function FilterMenu({
   triggerLabel,
@@ -74,7 +86,11 @@ export function FilterMenu({
   triggerTestId,
   panelTestId,
   icon = FILTER_ICON,
+  onClear,
+  clearLabel = 'Clear',
+  clearTestId,
 }: FilterMenuProps) {
+  const showClear = filtered && onClear !== undefined
   const [open, setOpen] = useState(false)
   const [initialFocusEdge, setInitialFocusEdge] = useState<'first' | 'last'>('first')
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -108,7 +124,10 @@ export function FilterMenu({
   }
 
   return (
-    <div className={`sx-filter-menu${className ? ` ${className}` : ''}`} data-testid={testId}>
+    <div
+      className={`sx-filter-menu${showClear ? ' has-clear' : ''}${className ? ` ${className}` : ''}`}
+      data-testid={testId}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -141,6 +160,21 @@ export function FilterMenu({
         />
       </button>
 
+      {showClear && (
+        <button
+          type="button"
+          className="sx-filter-clear sx-pressable"
+          aria-label={clearLabel}
+          data-testid={clearTestId}
+          onClick={() => {
+            onClear?.()
+            triggerRef.current?.focus()
+          }}
+        >
+          <X size={14} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      )}
+
       <MenuPanel
         open={open}
         onClose={closeMenu}
@@ -156,9 +190,15 @@ export function FilterMenu({
           <Fragment key={group.label}>
             {groupIndex > 0 && <MenuSeparator />}
             <MenuGroupLabel>{group.label}</MenuGroupLabel>
+            <div
+              role="group"
+              aria-label={group.label}
+              className={`sx-filter-group${group.compact ? ' is-compact' : ''}`}
+            >
             {group.options.map(option => (
               <MenuRadioItem
                 key={`${group.label}:${option.value}`}
+                compact={group.compact}
                 checked={group.value === option.value}
                 testId={group.itemTestIdPrefix ? `${group.itemTestIdPrefix}-${option.value}` : undefined}
                 onSelect={() => {
@@ -169,6 +209,7 @@ export function FilterMenu({
                 {option.label}
               </MenuRadioItem>
             ))}
+            </div>
           </Fragment>
         ))}
       </MenuPanel>

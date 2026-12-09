@@ -29,10 +29,7 @@ import {
   saveOrder,
   STRIP_STATE_LABELS,
   type LibraryCourse,
-  activeStripKey,
-  subjectFromStripKey,
   type LibraryOrder,
-  type LibraryStripKey,
   type LibraryStripState,
 } from './libraryModel'
 import {
@@ -223,8 +220,9 @@ export function LibraryPage({
 
   const visibleStates = useMemo(() => getVisibleStripStates(courses), [courses])
   const availableSubjects = useMemo(() => getAvailableSubjects(courses), [courses])
-  // The strip holds the progress choices, then the subjects (map 8).
-  const showStrip = showControls && (visibleStates.length > 1 || availableSubjects.length > 0)
+  // The strip holds the progress choices; the subjects live in the filter
+  // button's menu (owner 12-09), and the two narrow the view together.
+  const showStrip = showControls && visibleStates.length > 1
 
   // Active strip state and subject filter live in the URL (?show=...&subject=...)
   const activeSubject: string | null = useMemo(() => {
@@ -232,12 +230,10 @@ export function LibraryPage({
     return parseSubjectFromSearch(searchString, availableSubjects)
   }, [showControls, searchString, availableSubjects])
 
-  // The strip marks one choice, so a chosen subject shows all of that subject
-  // even if an older link also carries ?show=.
   const activeState: LibraryStripState = useMemo(() => {
-    if (!showStrip || activeSubject) return 'all'
+    if (!showStrip) return 'all'
     return parseStripStateFromSearch(searchString, visibleStates)
-  }, [showStrip, activeSubject, searchString, visibleStates])
+  }, [showStrip, searchString, visibleStates])
 
   // Handle a newly added course (?added=<id>): open on All, scroll into view, outline once
   const pageVisible = usePageVisible()
@@ -322,27 +318,16 @@ export function LibraryPage({
     [activeState, activeSubject, setLocation],
   )
 
-  // One strip, one marked choice: a subject shows all of that subject, and a
-  // progress choice shows every subject.
-  const handleSelectStripKey = useCallback(
-    (nextKey: LibraryStripKey) => {
-      const nextSubject = subjectFromStripKey(nextKey)
-      if (nextSubject === null) {
-        const nextState = nextKey as LibraryStripState
-        if (nextState === activeState && activeSubject === null) return
-        logDebug('library', 'library.filter_changed', `Changed Library filter to ${nextState}.`, {
-          from: activeStripKey(activeState, activeSubject),
-          to: nextState,
-        })
-        setLocation(buildLibraryUrl({ state: nextState, subject: null }))
-        return
-      }
+  // A subject keeps the progress choice: "In Progress" and "Math" together.
+  const handleSelectSubject = useCallback(
+    (nextSubject: string | null) => {
       if (nextSubject === activeSubject) return
-      logDebug('library', 'library.subject_changed', `Changed Library subject to ${nextSubject}.`, {
-        from: activeStripKey(activeState, activeSubject),
+      logDebug('library', 'library.subject_changed', `Changed Library subject to ${nextSubject ?? 'all subjects'}.`, {
+        from: activeSubject,
         to: nextSubject,
+        state: activeState,
       })
-      setLocation(buildLibraryUrl({ state: 'all', subject: nextSubject }))
+      setLocation(buildLibraryUrl({ state: activeState, subject: nextSubject }))
     },
     [activeState, activeSubject, setLocation],
   )
@@ -531,9 +516,8 @@ export function LibraryPage({
             >
               <LibraryStrip
                 states={visibleStates}
-                subjects={availableSubjects}
-                activeState={activeStripKey(activeState, activeSubject)}
-                onSelect={handleSelectStripKey}
+                activeState={activeState}
+                onSelect={handleSelectState}
               />
             </Part>
           )}
@@ -549,7 +533,13 @@ export function LibraryPage({
           </CountMark>
 
           {showControls && (
-            <LibraryViewMenu activeOrder={order} onSelectOrder={handleSelectOrder} />
+            <LibraryViewMenu
+              activeOrder={order}
+              onSelectOrder={handleSelectOrder}
+              subjects={availableSubjects}
+              activeSubject={activeSubject}
+              onSelectSubject={handleSelectSubject}
+            />
           )}
         </div>
       )}

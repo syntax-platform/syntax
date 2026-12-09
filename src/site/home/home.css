@@ -758,52 +758,6 @@
   margin-top: 6px;
 }
 
-/* --------------------------------------------------------------------------
-   Frame Notice for failed lesson open
-   -------------------------------------------------------------------------- */
-.sx-home-notice {
-  position: fixed;
-  top: calc(var(--sx-bar-height) + var(--sx-space-3));
-  right: var(--sx-gutter);
-  z-index: var(--sx-z-popover);
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-3);
-  padding: var(--sx-space-3) var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  box-shadow: var(--sx-shadow-overlay);
-  font-size: var(--sx-text-body);
-  color: var(--sx-ink);
-  max-width: calc(100vw - var(--sx-gutter) * 2);
-}
-
-.sx-home-notice-action {
-  border: 0;
-  background: transparent;
-  color: var(--sx-accent);
-  font-size: var(--sx-text-body);
-  font-weight: 600;
-  padding: var(--sx-space-1) var(--sx-space-2);
-  border-radius: var(--sx-radius-sm);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.sx-home-notice-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-}
-
 /* Extension slots on Home */
 .sx-home-islands {
   display: flex;
@@ -917,8 +871,7 @@
     grid-area: n;
   }
 
-  .sx-home[data-layout] .sx-slot,
-  .sx-home[data-layout] .sx-home-notice {
+  .sx-home[data-layout] .sx-slot {
     grid-column: 1 / -1;
   }
 
@@ -1135,12 +1088,6 @@
     flex: 0 0 148px;
     width: 148px;
     scroll-snap-align: start;
-  }
-
-  .sx-home-notice {
-    top: calc(var(--sx-phone-bar-height) + var(--sx-space-2));
-    left: var(--sx-gutter);
-    right: var(--sx-gutter);
   }
 }
 

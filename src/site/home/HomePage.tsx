@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
-import { X } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -32,6 +31,7 @@ import {
   type ProgressStatsState,
 } from '../components/ProgressDonut'
 import { logError, logInfo, logWarn } from '../log'
+import { dismissNotice, notify } from '../notice/notify'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
 import { Island } from '../ui/island'
@@ -83,6 +83,7 @@ export interface HomePageProps {
 }
 
 const DEFAULT_LOAD_TIMEOUT_MS = 8000
+const LESSON_FAILED_NOTICE_ID = 'home-lesson-failed'
 
 function getInitialOffline(): boolean {
   return typeof navigator !== 'undefined' ? navigator.onLine === false : false
@@ -135,11 +136,8 @@ export function HomePage({
   const [loadingTimedOut, setLoadingTimedOut] = useState(false)
   const [retryNonce, setRetryNonce] = useState(0)
   const [openingLead, setOpeningLead] = useState(false)
-  const [leadNotice, setLeadNotice] = useState<{
-    lessonName: string
-    courseId: string
-    lessonId: string
-  } | null>(null)
+  // The latest openLesson, so a notice's "Try Again" always runs the current one.
+  const openLessonRef = useRef<((course: HomeCourseItem) => Promise<void>) | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
   const [statsRetried, setStatsRetried] = useState(false)
   // Track online/offline live
@@ -298,7 +296,7 @@ export function HomePage({
     async (course: HomeCourseItem) => {
       if (openingLead) return
       const targetPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(course.nextLessonId)}`
-      setLeadNotice(null)
+      dismissNotice(LESSON_FAILED_NOTICE_ID)
 
       if (fixture?.openLessonShouldFail || onOpenLesson) {
         setOpeningLead(true)
@@ -320,10 +318,14 @@ export function HomePage({
             lessonId: course.nextLessonId,
             error: err instanceof Error ? err.message : String(err),
           })
-          setLeadNotice({
-            lessonName: course.nextLessonTitle,
-            courseId: course.id,
-            lessonId: course.nextLessonId,
+          notify(`${course.nextLessonTitle} didn't open`, {
+            id: LESSON_FAILED_NOTICE_ID,
+            source: 'home-lead',
+            testId: 'home-lesson-notice',
+            action: {
+              label: 'Try Again',
+              onPress: () => void openLessonRef.current?.(course),
+            },
           })
         } finally {
           setOpeningLead(false)
@@ -341,6 +343,7 @@ export function HomePage({
     },
     [openingLead, fixture?.openLessonShouldFail, onOpenLesson, onNavigate],
   )
+  openLessonRef.current = openLesson
 
   const inProgressCount = useMemo(
     () =>
@@ -1015,31 +1018,6 @@ export function HomePage({
       {/* Extension slot 2: end of Home */}
       <Slot id="home.end@1" model={{}} className="sx-home-slot" />
 
-      {/* Notice when opening a lesson fails */}
-      {leadNotice && (
-        <div className="sx-home-notice" role="status" data-testid="home-lesson-notice">
-          <span>{leadNotice.lessonName} didn&apos;t open</span>
-          <button
-            type="button"
-            className="sx-home-notice-action"
-            onClick={() => {
-              if (viewModel.lead.kind === 'lesson') {
-                void openLesson(viewModel.lead.course)
-              }
-            }}
-          >
-            Try Again
-          </button>
-          <button
-            type="button"
-            className="sx-home-notice-close"
-            aria-label="Close"
-            onClick={() => setLeadNotice(null)}
-          >
-            <X size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </div>
-      )}
     </div>
   )
 }

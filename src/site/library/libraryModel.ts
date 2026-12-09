@@ -4,9 +4,6 @@ export type LibraryStripState = 'all' | CourseProgressState
 
 export type LibraryOrder = 'active' | 'recent' | 'name'
 
-/** One choice on the Library strip: a progress state, or `subject:<name>`. */
-export type LibraryStripKey = LibraryStripState | `subject:${string}`
-
 export type CourseCoverHue =
   | 'blue'
   | 'violet'
@@ -64,26 +61,6 @@ export const STRIP_STATE_LABELS: Record<LibraryStripState, string> = {
   'in-progress': 'In Progress',
   'not-started': 'Not Started',
   finished: 'Finished',
-}
-
-const SUBJECT_KEY_PREFIX = 'subject:'
-
-export function subjectStripKey(subject: string): LibraryStripKey {
-  return `${SUBJECT_KEY_PREFIX}${subject}`
-}
-
-/** The subject a strip key names, or null when the key is a progress state. */
-export function subjectFromStripKey(key: LibraryStripKey): string | null {
-  return key.startsWith(SUBJECT_KEY_PREFIX) ? key.slice(SUBJECT_KEY_PREFIX.length) : null
-}
-
-export function stripKeyLabel(key: LibraryStripKey): string {
-  return subjectFromStripKey(key) ?? STRIP_STATE_LABELS[key as LibraryStripState]
-}
-
-/** The marked strip choice: a chosen subject wins, since choosing one shows all of it. */
-export function activeStripKey(state: LibraryStripState, subject: string | null): LibraryStripKey {
-  return subject ? subjectStripKey(subject) : state
 }
 
 export const ORDER_OPTIONS: ReadonlyArray<{ id: LibraryOrder; label: string }> = [

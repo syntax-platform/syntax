@@ -12,7 +12,7 @@ import type { SyntaxChannel } from '../channel'
 import { logError, logInfo, logWarn } from '../log'
 import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
-import { SearchNotice, type SiteNoticeData } from '../search/SearchNotice'
+import { SiteToaster } from '../notice/SiteToaster'
 import { ModStatusBar } from '../slots/Part'
 import { shouldLoadAgentation } from '../dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
@@ -125,9 +125,7 @@ export interface SiteFrameProps {
   globalSearchSignal?: number
   onLibrarySearchKey?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
-  notice?: SiteNoticeData | null
   menu?: SiteMenuModel
-  onDismissNotice?: () => void
   onTabScrollTop?: () => void
   onRetryError?: () => void
   children: ReactNode
@@ -163,9 +161,7 @@ export function SiteFrame({
   globalSearchSignal,
   onLibrarySearchKey,
   searchContext,
-  notice = null,
   menu,
-  onDismissNotice,
   onTabScrollTop,
   onRetryError,
   children,
@@ -405,7 +401,7 @@ export function SiteFrame({
         </SitePageErrorBoundary>
       </main>
 
-      <SearchNotice notice={notice} onDismiss={() => onDismissNotice?.()} />
+      <SiteToaster />
 
       <PhoneBottomBar
         route={route}
