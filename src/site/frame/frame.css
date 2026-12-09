@@ -126,32 +126,56 @@
   max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
   margin-inline: auto;
   padding-inline: var(--sx-gutter);
-  /* Three columns: the two sides share the room equally, so the middle
-     column (Sign in, signed out) sits in the exact centre and the sides can
-     never run under it; a long course tab shortens instead. */
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sx-space-6);
-}
-
-.sx-desk-bar-center {
+  /* Two sides. The mark and the tabs keep their natural width and never
+     shrink; the search field on the right gives up room first, and only a
+     long course name in the course tab may shorten. */
   display: flex;
-  justify-content: center;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-6);
 }
 
 .sx-desk-bar-left {
   display: flex;
   align-items: center;
   gap: var(--sx-space-6);
+  flex: 0 1 auto;
   min-width: 0;
+}
+
+.sx-desk-bar-left > *,
+.sx-desk-nav-stage > .sx-capsule,
+.sx-desk-settings-group > * {
+  flex-shrink: 0;
 }
 
 .sx-desk-nav-stage {
   display: flex;
   align-items: center;
-  min-width: 0;
+  flex-shrink: 0;
+}
+
+/* Little room (useBarRoom in DesktopBar.tsx): the search field folds into an
+   icon; when it opens it takes the bar's room and the tabs step aside. */
+.sx-desk-bar-inner:has(.sx-search-field-shell.is-phone-expanded) .sx-desk-nav-stage {
+  visibility: hidden;
+}
+
+.sx-desk-bar-right > .sx-search-field-shell.is-phone-expanded {
+  flex: 0 1 400px;
+}
+
+/* Tight: the back button keeps its arrow only, a long course name shortens. */
+.sx-desk-bar[data-room='tight'] .sx-back-bubble-label {
+  display: none;
+}
+
+.sx-desk-bar[data-room='tight'] .sx-tab-label-course {
+  max-width: 10ch;
+}
+
+.sx-desk-bar[data-room='tight'] .sx-capsule-item {
+  padding-inline: var(--sx-space-3);
 }
 
 .sx-desk-settings-group {
@@ -165,48 +189,23 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  justify-self: end;
   gap: var(--sx-space-3);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sx-desk-bar-right > * {
   flex-shrink: 0;
 }
 
-/* Sign in in the top bar: fades and settles in once when it appears. */
-.sx-bar-sign-in {
-  display: flex;
-  align-items: center;
-  animation: sx-bar-sign-in-in var(--sx-dur-base, 200ms) var(--sx-ease-sheet, ease-out) both;
+/* The search field is the one thing in the bar that gives up room. */
+.sx-desk-bar-right > .sx-search-field-shell:not(.is-phone-collapsed) {
+  flex: 0 1 248px;
+  min-width: 132px;
 }
 
-@keyframes sx-bar-sign-in-in {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.sx-bar-sign-in.is-phone {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-}
-
-/* Under 360 px the centre would touch the mark and search, so Sign in shows
-   on Profile instead (sx-profile-sign-in-narrow). */
-@media (max-width: 359px) {
-  .sx-bar-sign-in.is-phone {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-bar-sign-in {
-    animation-duration: 1ms;
-  }
+.sx-desk-bar-right .sx-search-wrap:not(.is-open) {
+  width: 100%;
 }
 
 /* The tabs use the shared capsule (components/capsule/capsule.css); the frame
@@ -518,11 +517,6 @@
     display: flex;
     align-items: center;
     gap: var(--sx-space-3);
-  }
-
-  /* While the phone search is open it takes the bar; Sign in steps aside. */
-  .sx-phone-top-bar:has(.sx-search-field-shell:not(.is-phone-collapsed)) .sx-bar-sign-in {
-    display: none;
   }
 
   .sx-phone-search-slot {

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
@@ -205,6 +205,54 @@ function useIsPhoneViewport(): boolean {
   return isPhone
 }
 
+
+/**
+ * How much room the bar has (owner, 2026-12-09: nothing may squeeze the tabs).
+ * The mark and the tabs always keep their natural width. When they and a full
+ * search field do not fit, the search field folds into an icon ("compact");
+ * when even that does not fit, the back button drops its label and a long
+ * course name shortens ("tight"). Measured on resize, with a little
+ * hysteresis so it never flickers at the edge.
+ */
+type BarRoom = 'full' | 'compact' | 'tight'
+const SEARCH_FULL_WIDTH = 248
+const SEARCH_ICON_WIDTH = 44
+const ROOM_HYSTERESIS = 16
+
+function useBarRoom(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>, deps: unknown[]): BarRoom {
+  const [room, setRoom] = useState<BarRoom>('full')
+  const roomRef = useRef<BarRoom>('full')
+  useLayoutEffect(() => {
+    const innerEl = inner.current, leftEl = left.current, rightEl = right.current
+    if (!innerEl || !leftEl || !rightEl || typeof ResizeObserver === 'undefined') return
+    const measure = () => {
+      const style = getComputedStyle(innerEl)
+      const available = innerEl.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0')
+      const gap = parseFloat(style.columnGap || style.gap || '0') || 0
+      const current = roomRef.current
+      const leftNeed = leftEl.scrollWidth
+      // The right side's width with the search field folded, whatever it shows now.
+      const rightFolded = rightEl.scrollWidth - (current === 'full' ? SEARCH_FULL_WIDTH - SEARCH_ICON_WIDTH : 0)
+      const rightFull = rightFolded + SEARCH_FULL_WIDTH - SEARCH_ICON_WIDTH
+      const slack = current === 'full' ? 0 : ROOM_HYSTERESIS
+      let next: BarRoom = 'full'
+      if (leftNeed + gap + rightFull + slack > available) next = 'compact'
+      if (leftNeed + gap + rightFolded + (current === 'tight' ? ROOM_HYSTERESIS : 0) > available) next = 'tight'
+      if (next !== current) {
+        roomRef.current = next
+        setRoom(next)
+      }
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(innerEl)
+    observer.observe(leftEl)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return room
+}
+
 function DesktopMainNav({
   route,
   pendingPath,
@@ -325,9 +373,13 @@ export const DesktopBar = memo(function DesktopBar({
   const isPhone = useIsPhoneViewport()
   const isSettingsArea = route.area === 'settings'
   const reducedMotion = Boolean(useReducedMotion())
+  const innerRef = useRef<HTMLDivElement>(null)
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
+  const barRoom = useBarRoom(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
 
   if (isPhone) return null
 
@@ -351,9 +403,9 @@ export const DesktopBar = memo(function DesktopBar({
   }
 
   return (
-    <header className="sx-desk-bar" data-testid="desktop-bar">
-      <div className="sx-desk-bar-inner">
-        <div className="sx-desk-bar-left">
+    <header className="sx-desk-bar" data-testid="desktop-bar" data-room={barRoom}>
+      <div className="sx-desk-bar-inner" ref={innerRef}>
+        <div className="sx-desk-bar-left" ref={leftRef}>
           <SyntaxMark
             channel={channel}
             targetPath={logoTargetPath}
@@ -391,7 +443,7 @@ export const DesktopBar = memo(function DesktopBar({
           </Part>
         </div>
 
-        <div className="sx-desk-bar-right">
+        <div className="sx-desk-bar-right" ref={rightRef}>
           <SearchField
             inputRef={searchRef}
             value={searchValue}
@@ -402,6 +454,7 @@ export const DesktopBar = memo(function DesktopBar({
             globalOpenSignal={globalSearchSignal}
             onLibraryKeyAction={onLibrarySearchKey}
             searchContext={searchContext}
+            collapsibleOnPhone={barRoom !== 'full'}
           />
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
