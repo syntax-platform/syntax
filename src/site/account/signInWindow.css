@@ -1,0 +1,694 @@
+/* ==========================================================================
+   The Sign In window (SignInWindow.tsx)
+
+   Opens like an old CRT turning on: a point of light flashes, stretches into
+   a line as wide as the window, the line opens into the window, and the
+   content fades in last. Closes in reverse. Only transform, opacity and
+   clip-path animate. Every animated layer fills "both", so the first frame is
+   the first keyframe: nothing of the window shows before its light does.
+
+   Text sizes here: item, body, meta (rule 5).
+   ========================================================================== */
+
+.sx-sw-backdrop {
+  --sw-open: 640ms;
+  --sw-close: 400ms;
+  --sw-r: var(--sx-radius-tab);
+  --sw-line: color-mix(in srgb, #000 10%, var(--sx-bg));
+  --sw-beam: #ffffff;
+  --sw-glow: color-mix(in srgb, var(--sx-accent) 70%, #ffffff);
+  --sw-flash: color-mix(in srgb, var(--sx-accent) 14%, #ffffff);
+  position: fixed;
+  inset: 0;
+  z-index: 450;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sx-space-4);
+  background-color: var(--sx-backdrop);
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: sx-sw-backdrop-in 280ms var(--sx-ease-out) both;
+}
+
+:root[data-theme='dark'] .sx-sw-backdrop {
+  --sw-line: color-mix(in srgb, #fff 13%, var(--sx-bg));
+  --sw-flash: color-mix(in srgb, var(--sx-accent) 30%, #ffffff);
+}
+
+.sx-sw-backdrop[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-sw-backdrop-out var(--sw-close) linear both;
+}
+
+/* Centred; slides by half a height change so the window grows from both ends. */
+.sx-sw-stage {
+  position: relative;
+  width: min(440px, 100%);
+}
+
+/* --- The light: a point that becomes a line ------------------------------ */
+
+.sx-sw-beam {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background-color: var(--sw-beam);
+  box-shadow:
+    0 0 6px 1px var(--sw-beam),
+    0 0 18px 4px var(--sw-glow);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: sx-sw-beam-in var(--sw-open) linear both;
+}
+
+.sx-sw-stage[data-state='closed'] .sx-sw-beam {
+  animation: sx-sw-beam-out var(--sw-close) linear both;
+}
+
+/* --- The window ----------------------------------------------------------- */
+
+.sx-sw-crt {
+  position: relative;
+  z-index: 1;
+  animation: sx-sw-crt-in var(--sw-open) linear both;
+}
+
+.sx-sw-crt[data-state='closed'] {
+  animation: sx-sw-crt-out var(--sw-close) linear both;
+}
+
+.sx-sw-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2 * var(--sx-space-4));
+  color: var(--sx-ink);
+  outline: none;
+}
+
+/* The frame in three pieces, so a height change slides the bottom edge and
+   stretches only the straight sides: corners and line never distort. */
+.sx-sw-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sx-sw-frame > span {
+  position: absolute;
+  inset-inline: 0;
+  background-color: var(--sx-bg);
+  border: 2px solid var(--sw-line);
+}
+
+.sx-sw-frame-top {
+  top: 0;
+  height: var(--sw-cap);
+  border-bottom: 0 !important;
+  border-radius: var(--sw-r) var(--sw-r) 0 0;
+}
+
+.sx-sw-frame-mid {
+  top: calc(var(--sw-cap) - 1px);
+  bottom: calc(var(--sw-cap) - 1px);
+  border-block: 0 !important;
+  transform-origin: top center;
+}
+
+.sx-sw-frame-bottom {
+  bottom: 0;
+  height: var(--sw-cap);
+  border-top: 0 !important;
+  border-radius: 0 0 var(--sw-r) var(--sw-r);
+}
+
+/* The picture overexposed as the tube warms up, settling to the window. */
+.sx-sw-flash {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: var(--sw-r);
+  background-color: var(--sw-flash);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-sw-flash-in var(--sw-open) linear both;
+}
+
+.sx-sw-surface[data-state='closed'] .sx-sw-flash {
+  animation: sx-sw-flash-out var(--sw-close) linear both;
+}
+
+.sx-sw-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  animation: sx-sw-body-in var(--sw-open) linear both;
+}
+
+.sx-sw-surface[data-state='closed'] .sx-sw-body {
+  animation: sx-sw-body-out var(--sw-close) linear both;
+}
+
+/* --- The bar: Sema, the capsule, Close ------------------------------------ */
+
+.sx-sw-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding: 14px 14px 0;
+}
+
+.sx-sw-sema {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.sx-sw-tabs {
+  justify-self: center;
+}
+
+.sx-sw-tabs .sx-capsule-item {
+  min-inline-size: 96px;
+}
+
+.sx-sw-bar-title {
+  justify-self: center;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-sw-close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-sw-close:hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-border);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-sw-close:active {
+  transform: scale(0.94);
+}
+
+.sx-sw-close:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-sw-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- The form's place ------------------------------------------------------- */
+
+.sx-sw-main {
+  padding: 20px 28px 24px;
+}
+
+.sx-sw-clerk {
+  min-height: 0;
+}
+
+/* Clerk's form fades in once it is drawn; the placeholder held its height. */
+.sx-sw-clerk[data-mounted] .sx-ck-root {
+  animation: sx-sw-form-in var(--sx-dur-base) var(--sx-ease-out) both;
+}
+
+.sx-sw-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.sx-sw-placeholder > span {
+  display: block;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+  animation: sx-sw-pulse 1.4s ease-in-out infinite;
+}
+
+.sx-sw-ph-line.is-title {
+  width: 46%;
+  height: 24px;
+}
+
+.sx-sw-ph-line.is-sub {
+  width: 72%;
+  height: 14px;
+  margin-bottom: 12px;
+}
+
+.sx-sw-ph-block {
+  width: 100%;
+  height: 44px;
+}
+
+.sx-sw-ph-block.is-accent {
+  background-color: color-mix(in srgb, var(--sx-accent) 22%, var(--sx-tint-1)) !important;
+}
+
+.sx-sw-ph-rule {
+  width: 100%;
+  height: 1px !important;
+  margin-block: 6px;
+}
+
+/* --- When signing in cannot start --------------------------------------- */
+
+.sx-sw-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding: 8px 4px 4px;
+  text-align: center;
+}
+
+.sx-sw-problem-title {
+  margin: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+}
+
+.sx-sw-problem-body {
+  margin: 0;
+  max-width: 32ch;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+}
+
+.sx-sw-problem .sx-sw-pill {
+  margin-top: var(--sx-space-3);
+}
+
+/* --- The pill buttons: outlined capsule, or raised for the main action ---- */
+
+.sx-sw-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-2);
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--sx-control-border);
+  border-radius: var(--sx-radius-pill);
+  background-color: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-sw-pill.is-raised {
+  border-color: transparent;
+  background-color: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  box-shadow: var(--sx-shadow-pill);
+}
+
+@media (hover: hover) {
+  .sx-sw-pill:not(.is-raised):hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-control-border-hover);
+  }
+
+  .sx-sw-pill.is-raised:hover {
+    background-color: var(--sx-accent-hover);
+  }
+}
+
+.sx-sw-pill:active {
+  transform: scale(0.97);
+}
+
+.sx-sw-pill:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* --- The demo, on the Dev site ------------------------------------------ */
+
+.sx-sw-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  margin: 0 2px 2px;
+  padding: 16px 26px 20px;
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-sw-demo-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+.sx-sw-demo-title {
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-sw-demo-detail {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
+.sx-sw-demo .sx-sw-pill {
+  border-style: dashed;
+}
+
+.sx-sw-demo-error {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-danger-ink);
+}
+
+/* --- Phones --------------------------------------------------------------- */
+
+@media (max-width: 639px) {
+  .sx-sw-bar {
+    padding: 10px 10px 0;
+  }
+
+  .sx-sw-tabs .sx-capsule-item {
+    min-inline-size: 84px;
+  }
+
+  .sx-sw-main {
+    padding: 16px 20px 20px;
+  }
+
+  .sx-sw-demo {
+    padding: 14px 20px 18px;
+  }
+}
+
+/* --- The opening ---------------------------------------------------------- */
+
+@keyframes sx-sw-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-sw-beam-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.006) scaleY(1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  9% {
+    opacity: 1;
+    transform: scaleX(0.014) scaleY(3);
+    animation-timing-function: ease-out;
+  }
+  16% {
+    opacity: 1;
+    transform: scaleX(0.03) scaleY(1.4);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    animation-timing-function: ease-in;
+  }
+  68% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes sx-sw-crt-in {
+  0% {
+    clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50% round var(--sw-r));
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  40% {
+    clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round var(--sw-r));
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  72% {
+    clip-path: inset(0 0 0 0 round var(--sw-r));
+    transform: scaleY(1.012);
+    animation-timing-function: ease-in-out;
+  }
+  86% {
+    clip-path: inset(0 0 0 0 round var(--sw-r));
+    transform: scaleY(1);
+  }
+  100% {
+    clip-path: inset(0 0 0 0 round var(--sw-r));
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sx-sw-flash-in {
+  0%,
+  42% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  88% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-sw-body-in {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(6px);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sx-sw-form-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-sw-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* --- The closing: the same, backwards ------------------------------------ */
+
+@keyframes sx-sw-body-out {
+  0% {
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  24%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-sw-flash-out {
+  0% {
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  26%,
+  100% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes sx-sw-crt-out {
+  0%,
+  16% {
+    clip-path: inset(0 0 0 0 round var(--sw-r));
+    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.4);
+  }
+  52% {
+    clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round var(--sw-r));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  80%,
+  100% {
+    clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50% round var(--sw-r));
+  }
+}
+
+@keyframes sx-sw-beam-out {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+  52% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  80% {
+    opacity: 1;
+    transform: scaleX(0.014) scaleY(2.4);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.006) scaleY(1);
+  }
+}
+
+@keyframes sx-sw-backdrop-out {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* --- Reduced motion: a plain fade ----------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-sw-backdrop,
+  .sx-sw-backdrop[data-state='closed'] {
+    animation-duration: 160ms;
+  }
+
+  .sx-sw-beam,
+  .sx-sw-flash {
+    display: none;
+  }
+
+  .sx-sw-body,
+  .sx-sw-surface[data-state='closed'] .sx-sw-body,
+  .sx-sw-clerk[data-mounted] .sx-ck-root {
+    animation: none;
+  }
+
+  .sx-sw-crt {
+    animation: sx-sw-fade-in 160ms ease-out both;
+  }
+
+  .sx-sw-crt[data-state='closed'] {
+    animation: sx-sw-fade-out 140ms ease-in both;
+  }
+
+  .sx-sw-placeholder > span {
+    animation: none;
+  }
+
+  .sx-sw-close,
+  .sx-sw-pill {
+    transition: none;
+  }
+
+  .sx-sw-close:active,
+  .sx-sw-pill:active {
+    transform: none;
+  }
+}
+
+@keyframes sx-sw-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-sw-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
