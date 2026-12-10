@@ -2,7 +2,7 @@
  * Sema's face contract (E1 and S11, 2026-12-09). Read this before touching anything that moves Sema's eyes, mouth or cheeks.
  *
  * 1. Every eye, mouth and cheek pixel is a pure function of one small discrete FaceState: the expression and state shown,
- *    an eye gaze cell, a face turn cell, a blink phase, a stretch cell (with its pull direction cell), a poke cell, the
+ *    an eye gaze cell, a face turn cell, a blink phase (five lid steps), a stretch cell (with its pull direction cell), a poke cell, the
  *    mouth and cheek springs as cells, and the drawing size. The renderer keys a cache on that state: the same state
  *    always gives the same pixels, and the face cannot change at all unless the state does.
  * 2. This module is the ONE place a continuous value becomes a cell. Nothing else hands the face drawing a continuous
@@ -125,7 +125,8 @@ export interface FaceState {
   gaze: HeadGaze
   /** Where the mouth and cheeks face, on TURN_CELL cells. */
   turn: HeadGaze
-  blink: 0 | 1 | 2
+  /** The blink phase, 0 open to BLINK_LIDS.length - 1 shut. */
+  blink: number
   lid: number
   eyes: { hw: number; hh: number; shown: boolean }[]
   pokeX: number
@@ -136,10 +137,16 @@ export interface FaceState {
   talk: number
 }
 
-export const BLINK_LIDS = [1, 0.5, 0] as const
+/**
+ * The lid openness of each blink phase. A blink closes in about 80 ms and opens in about 100 ms, so five phases give it
+ * eight drawn steps at 60 Hz (more on a faster display), as smooth as before E1, while the face stays a pure function of
+ * the phase: the lid only ever runs one way through a blink, so a phase can never flicker.
+ */
+export const BLINK_LIDS = [1, 0.75, 0.5, 0.25, 0] as const
 
-export function blinkPhase(lid: number): 0 | 1 | 2 {
-  return lid >= 0.7 ? 0 : lid <= 0.3 ? 2 : 1
+/** The phase whose lid is nearest; open needs the lid all but open, so a resting eye is never a phase in. */
+export function blinkPhase(lid: number): number {
+  return lid >= 0.875 ? 0 : lid >= 0.625 ? 1 : lid >= 0.375 ? 2 : lid >= 0.125 ? 3 : 4
 }
 
 /** Turns the live face inputs into the discrete FaceState. The only place that quantizes the face. */
@@ -192,10 +199,10 @@ export class FaceQuantizer {
       gaze,
       turn,
       blink,
-      lid: BLINK_LIDS[blink],
+      lid: BLINK_LIDS[blink]!,
       // A settled expression draws one fixed capsule, so its exact size is already discrete; only while the expression
       // morphs (the capsule changes frame to frame) does the size go through cells.
-      eyes: inp.eyes(gaze, BLINK_LIDS[blink]).map((e, i) => {
+      eyes: inp.eyes(gaze, BLINK_LIDS[blink]!).map((e, i) => {
         const cells = this.eyeCells[i]!, settled = this.eyeShapes[i] === e.shape
         this.eyeShapes[i] = e.shape
         if (settled) { cells.hw.reset(); cells.hh.reset() }

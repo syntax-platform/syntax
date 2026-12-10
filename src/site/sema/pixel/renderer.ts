@@ -424,7 +424,15 @@ function seatFace(art: Art, eyes: Cell[], mouth: Cell[], body: Uint8Array, W: nu
 const EYE_FITS: readonly { shrink: number; lift: number }[] = [1, .85, .7, .55, .4].flatMap(shrink => [0, 1, 2].map(lift => ({ shrink, lift })))
 
 /** One face as drawn for one face state: its cells, its parts for tests, and the seat when stretched. */
-interface FaceDrawn { cells: [number, number, string][]; cheeks: [number, number][]; mouthCut: boolean; sig: string; parts: { eyes: [number, number][][]; mouth: [number, number][] }; seat: FaceSeat | null }
+interface FaceDrawn {
+  cells: [number, number, string][]
+  cheeks: [number, number][]
+  mouthCut: boolean
+  /** The eye and mouth pixels: what the no-return rule compares (a face that only moved its cheeks back is still a return). */
+  sig: string
+  parts: { eyes: [number, number][][]; mouth: [number, number][] }
+  seat: FaceSeat | null
+}
 
 /** The last stretched face as drawn, for tests: art grid cells only. */
 export interface FaceSeat { W: number; H: number; margin: number; body: Uint8Array; dx: number; dy: number; dropped: number; face: [number, number][]; eyes: [number, number][][] }
@@ -866,24 +874,25 @@ export class LitRenderer {
       // The mouth's floor is read off the eyes open, so a blink never moves the mouth. A turn so far that even a narrow
       // mouth would leave the head brings the mouth back toward the front a quarter of the turn at a time, until it fits
       // whole.
-      // On a head with little room under the eyes (the capsule in the top bar button), the eyes then sit a pixel higher,
-      // and then draw a step smaller, until the whole mouth fits below them.
-      let mouthSheet = new Art(W, H)
-      let eyeFit = EYE_FITS[0]!
-      search: for (const fitting of EYE_FITS) for (const k of [1, .75, .5, .25, 0]) {
+      // On a head with little room under the eyes (the capsule in the top bar button), the eyes sit a pixel or two higher,
+      // and then draw a step smaller, until the whole mouth fits below them. That fit is chosen once with the face turned to
+      // the front, so it belongs to the head and the expression: a look or a turn never lifts or shrinks the eyes.
+      const tryMouth = (fitting: { shrink: number; lift: number }, k: number, sheet: Art) => {
         const g = { yaw: s.turn.yaw * k, pitch: s.turn.pitch * k, roll: s.turn.roll }
         const eyeLowAtTurn = this.drawEyes(new Art(W, H), s, rig, o.eyesAt(g), unit, ax, ay, faceArt, clear, skin, lid, false, fitting.shrink, Infinity, fitting.lift)
+        return this.drawMouth(sheet, rig, k === 1 ? turn : headBasis(g.yaw, g.pitch, g.roll), rest, radius, unit, faceArt, clear, skin, eyeLowAtTurn)
+      }
+      const eyeFit = EYE_FITS.find(fitting => tryMouth(fitting, 0, new Art(W, H))) ?? EYE_FITS[0]!
+      let mouthSheet = new Art(W, H)
+      for (const k of [1, .75, .5, .25, 0]) {
         mouthSheet = new Art(W, H)
-        mouthWhole = this.drawMouth(mouthSheet, rig, k === 1 ? turn : headBasis(g.yaw, g.pitch, g.roll), rest, radius, unit, faceArt, clear, skin, eyeLowAtTurn)
-        eyeFit = fitting
-        if (mouthWhole) break search
+        mouthWhole = tryMouth(eyeFit, k, mouthSheet)
+        if (mouthWhole) break
       }
       if (!mouthWhole) {
-        // Nothing fits whole: the first try again, cut short at its ends.
-        eyeFit = EYE_FITS[0]!
-        const eyeLowAtTurn = this.drawEyes(new Art(W, H), s, rig, o.eyesAt(s.turn), unit, ax, ay, faceArt, clear, skin, lid)
+        // Nothing fits whole: the mouth as turned, cut short at its ends.
         mouthSheet = new Art(W, H)
-        this.drawMouth(mouthSheet, rig, turn, rest, radius, unit, faceArt, clear, skin, eyeLowAtTurn)
+        tryMouth(eyeFit, 1, mouthSheet)
       }
       const mouth: [number, number][] = []
       mouthSheet.cells.forEach((c, i) => { if (c) mouth.push([i % W, Math.floor(i / W)]) })
@@ -912,7 +921,7 @@ export class LitRenderer {
     }
     const cells: [number, number, string][] = []
     sheet.cells.forEach((c, i) => { if (c) cells.push([i % W, Math.floor(i / W), c]) })
-    return { cells, parts, cheeks, mouthCut: !mouthWhole, seat: seatOut, sig: cells.map(c => c.join(',')).join(';') + '|' + cheeks.map(c => c.join(',')).join(';') }
+    return { cells, parts, cheeks, mouthCut: !mouthWhole, seat: seatOut, sig: cells.map(c => c.join(',')).join(';') }
   }
 
   private drawCheck(art: Art, amount: number, unit: number, toArt: (x: number, y: number) => Pt, onBody: (x: number, y: number) => boolean) {
@@ -1147,8 +1156,19 @@ export class LitRenderer {
     const tiny = 200 / unit < FACE_MARGIN_DIAMETER
     let flat: [number, number][] = []
     const seat = (cells: [number, number][]) => {
-      // On the smallest heads (the 24 px minimum), a mouth with no room for its curve is a flat two-pixel line.
-      const whole = fitWhole(cells, fit) ?? (tiny ? fitWhole(flat, fit) : null)
+      // A mouth that does not fit where it hangs may also rise toward the eyes, a row at a time, never into the empty
+      // row under them (the narrow lower half of the Jenson star in the top bar button).
+      const raised = () => {
+        if (!cells.length) return null
+        const top = Math.min(...cells.map(c => c[1]))
+        for (let up = 1; up <= 3 && top - up >= minMouthY; up++) {
+          const whole = fitWhole(cells.map(([x, y]) => [x, y - up] as [number, number]), fit)
+          if (whole && Math.min(...whole.map(c => c[1])) >= minMouthY) return whole
+        }
+        return null
+      }
+      // On the smallest heads, a mouth with no room for its curve is a flat two-pixel line.
+      const whole = fitWhole(cells, fit) ?? raised() ?? (tiny ? fitWhole(flat, fit) : null)
       return { cells: whole ?? fitFeature(cells, fit), whole: !!whole }
     }
     const m = Object.fromEntries(Object.entries(rig).map(([k, v]) => [k, { x: v }])) as Record<RigName, { x: number }>
