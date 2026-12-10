@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Check, Copy, Terminal, Trash2, X } from 'lucide-react'
 import type { SyntaxChannel } from '../channel'
+import { copyText } from '../copyText'
 import {
   clearLogEntries,
   formatLogEntriesForReport,
@@ -78,14 +79,9 @@ export function LogViewer({ channel }: LogViewerProps) {
       '',
       formatLogEntriesForReport(filtered),
     ].join('\n')
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(text)
-      }
+    if ((await copyText(text, 'log-viewer')) === 'copied') {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      // Clipboard may be unavailable in restricted contexts.
     }
   }
 

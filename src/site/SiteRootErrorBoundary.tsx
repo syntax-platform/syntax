@@ -43,7 +43,7 @@ export class SiteRootErrorBoundary extends Component<
             error={this.state.error}
             componentStack={this.state.componentStack}
             channel={this.props.channel ?? getChannel()}
-            primaryLabel="Try again"
+            primaryLabel="Try Again"
             onPrimary={() => this.setState({ error: null, componentStack: null })}
             testId="app-error-state"
             fullPage={true}
