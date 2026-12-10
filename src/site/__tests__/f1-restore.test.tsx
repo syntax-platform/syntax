@@ -153,6 +153,7 @@ describe('F1 item 8: Error screen diagnostics on Dev/Beta vs plain message on St
 
   it('shows stack trace and Copy Error on Dev and copies message, trace, route, channel, and build', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },
