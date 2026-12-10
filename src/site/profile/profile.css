@@ -41,8 +41,11 @@
 
 /* --------------------------------------------------------------------------
    Hero: the orbit on the page's own background, the name under it. As the
-   page scrolls, --sx-hero-shrink goes from 0 to 1 (useHeroShrink) and the
-   orbit gets smaller toward the name, which stays put under it.
+   page scrolls, the orbit gets smaller toward the name, which stays put
+   under it, and grows back as the page scrolls up: a pure function of the
+   scroll position, transform only (useHeroShrink). With scroll timelines the
+   compositor runs it with the scroll itself; elsewhere --sx-hero-shrink
+   (0 to 1) is written once a frame.
    -------------------------------------------------------------------------- */
 .sx-profile-hero {
   --sx-hero-shrink: 0;
@@ -70,6 +73,23 @@
   transform: scale(calc(1 - (1 - 0.55) * var(--sx-hero-shrink)));
   transform-origin: 50% 100%;
   will-change: transform;
+}
+
+@keyframes sx-profile-hero-shrink {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.55);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .sx-profile-hero[data-hero-shrink='timeline'] .sx-profile-hero-orbit {
+    animation: sx-profile-hero-shrink linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0px var(--sx-hero-span, 480px);
+  }
 }
 
 .sx-profile-hero-identity {

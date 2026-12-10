@@ -89,14 +89,38 @@ function useMediaQuery(query: string): boolean {
   return matches
 }
 
-/** The window's height, kept current on resize (0 where there is no window). */
+/**
+ * The window's height with the browser's own bars shown (CSS `100svh`),
+ * kept current on resize (0 where there is no window). On a phone the
+ * address bar hides and shows as the page scrolls, which changes
+ * `innerHeight` and fires resize mid-scroll; the small viewport height holds
+ * still, so the orbit never resizes in steps while scrolling.
+ */
+export function stableViewportHeight(): number {
+  if (typeof window === 'undefined') return 0
+  const fallback = window.innerHeight
+  if (typeof document === 'undefined' || !document.body) return fallback
+  try {
+    if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || !CSS.supports('height: 100svh')) return fallback
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'
+    document.body.appendChild(probe)
+    const h = probe.getBoundingClientRect().height
+    probe.remove()
+    return h > 0 ? Math.round(h) : fallback
+  } catch {
+    return fallback
+  }
+}
+
 function useViewportHeight(): number {
-  const [height, setHeight] = useState<number>(() =>
-    typeof window === 'undefined' ? 0 : window.innerHeight,
-  )
+  const [height, setHeight] = useState<number>(stableViewportHeight)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const update = () => setHeight(prev => (prev === window.innerHeight ? prev : window.innerHeight))
+    const update = () => {
+      const next = stableViewportHeight()
+      setHeight(prev => (prev === next ? prev : next))
+    }
     update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
