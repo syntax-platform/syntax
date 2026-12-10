@@ -5,8 +5,10 @@
    through `appearance.elements`. None names a `cl-` class and none reaches
    into Clerk's markup, so Clerk's updates cannot break it and Clerk raises no
    "structural CSS" warning. Clerk inserts its own styles at the start of the
-   document head, so one class of ours outranks its base styles; a state
-   (`:hover`, `[aria-invalid]`) is written on our class too.
+   document head, so one class of ours outranks its base styles. Clerk writes
+   borders and shadows on `[data-variant]`, one step stronger, so those
+   elements carry our class twice (`.sx-ck-input.sx-ck-input`): still only
+   our own class, still nothing structural.
 
    The look: 1px borders, the outlined capsule for every other way in, the
    raised pill for the main action, Title Case, the site's type scale.
@@ -19,8 +21,8 @@
   width: 100%;
 }
 
-.sx-ck-card-box,
-.sx-ck-popover {
+.sx-ck-card-box.sx-ck-card-box,
+.sx-ck-popover.sx-ck-popover {
   width: 100%;
   background: var(--sx-bg);
   border: 2px solid var(--sx-tab-line);
@@ -28,7 +30,7 @@
   box-shadow: none;
 }
 
-.sx-ck-card {
+.sx-ck-card.sx-ck-card {
   gap: 24px;
   background: transparent;
   border: 0;
@@ -36,8 +38,8 @@
 }
 
 /* Inside the Sign In window the window is the card. */
-.sx-ck-card-box.sx-ck-flat,
-.sx-ck-card.sx-ck-flat {
+.sx-ck-card-box.sx-ck-card-box.sx-ck-flat,
+.sx-ck-card.sx-ck-card.sx-ck-flat {
   max-width: none;
   padding: 0;
   border: 0;
@@ -46,7 +48,7 @@
   box-shadow: none;
 }
 
-.sx-ck-hidden {
+.sx-ck-hidden.sx-ck-hidden {
   display: none;
 }
 
@@ -81,7 +83,7 @@
   gap: 10px;
 }
 
-.sx-ck-capsule {
+.sx-ck-capsule.sx-ck-capsule {
   min-height: 44px;
   padding: 0 18px;
   border: 1px solid var(--sx-control-border);
@@ -108,23 +110,23 @@
 }
 
 @media (hover: hover) {
-  .sx-ck-capsule:hover {
+  .sx-ck-capsule.sx-ck-capsule:hover {
     background: var(--sx-tint-1);
     border-color: var(--sx-control-border-hover);
   }
 }
 
-.sx-ck-capsule:active:not(:disabled) {
+.sx-ck-capsule.sx-ck-capsule:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.sx-ck-capsule:focus-visible {
+.sx-ck-capsule.sx-ck-capsule:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
   box-shadow: none;
 }
 
-.sx-ck-badge {
+.sx-ck-badge.sx-ck-badge {
   border-radius: var(--sx-radius-pill);
   background: var(--sx-tint-2);
   color: var(--sx-ink-muted);
@@ -139,7 +141,7 @@
   gap: 12px;
 }
 
-.sx-ck-divider-line {
+.sx-ck-divider-line.sx-ck-divider-line {
   height: 1px;
   background: var(--sx-border);
 }
@@ -161,7 +163,7 @@
   font-weight: 500;
 }
 
-.sx-ck-input {
+.sx-ck-input.sx-ck-input {
   min-height: 44px;
   padding-inline: 14px;
   border: 1px solid var(--sx-control-border);
@@ -174,28 +176,28 @@
 }
 
 @media (hover: hover) {
-  .sx-ck-input:hover {
+  .sx-ck-input.sx-ck-input:hover {
     border-color: var(--sx-control-border-hover);
   }
 }
 
-.sx-ck-input:focus,
-.sx-ck-input:focus-visible {
+.sx-ck-input.sx-ck-input:focus,
+.sx-ck-input.sx-ck-input:focus-visible {
   border-color: var(--sx-accent);
   outline: 2px solid var(--sx-accent);
   outline-offset: 0;
   box-shadow: none;
 }
 
-.sx-ck-input[aria-invalid='true'] {
+.sx-ck-input.sx-ck-input[aria-invalid='true'] {
   border-color: var(--sx-danger-line);
 }
 
-.sx-ck-input[aria-invalid='true']:focus {
+.sx-ck-input.sx-ck-input[aria-invalid='true']:focus {
   outline-color: var(--sx-danger-line);
 }
 
-.sx-ck-code {
+.sx-ck-code.sx-ck-code {
   min-height: 48px;
   border: 1px solid var(--sx-control-border);
   border-radius: var(--sx-radius-sm);
@@ -207,23 +209,23 @@
   font-weight: 500;
 }
 
-.sx-ck-code[data-focus-within='true'] {
+.sx-ck-code.sx-ck-code[data-focus-within='true'] {
   border-color: var(--sx-accent);
   outline: 2px solid var(--sx-accent);
   outline-offset: 0;
   box-shadow: none;
 }
 
-.sx-ck-code[aria-invalid='true'] {
+.sx-ck-code.sx-ck-code[aria-invalid='true'] {
   border-color: var(--sx-danger-line);
 }
 
-.sx-ck-eye {
+.sx-ck-eye.sx-ck-eye {
   color: var(--sx-ink-muted);
 }
 
 @media (hover: hover) {
-  .sx-ck-eye:hover {
+  .sx-ck-eye.sx-ck-eye:hover {
     color: var(--sx-ink);
   }
 }
@@ -246,7 +248,7 @@
 
 /* --- The main action: the raised pill ---------------------------------------- */
 
-.sx-ck-primary {
+.sx-ck-primary.sx-ck-primary {
   min-height: 44px;
   border: 0;
   border-radius: var(--sx-radius-pill);
@@ -261,39 +263,39 @@
     transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
-.sx-ck-primary::before,
-.sx-ck-primary::after {
+.sx-ck-primary.sx-ck-primary::before,
+.sx-ck-primary.sx-ck-primary::after {
   display: none;
 }
 
 @media (hover: hover) {
-  .sx-ck-primary:hover:not(:disabled) {
+  .sx-ck-primary.sx-ck-primary:hover:not(:disabled) {
     background: var(--sx-accent-hover);
     box-shadow: var(--sx-shadow-pill);
   }
 }
 
-.sx-ck-primary:focus,
-.sx-ck-primary:active {
+.sx-ck-primary.sx-ck-primary:focus,
+.sx-ck-primary.sx-ck-primary:active {
   box-shadow: var(--sx-shadow-pill);
 }
 
-.sx-ck-primary:active:not(:disabled) {
+.sx-ck-primary.sx-ck-primary:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.sx-ck-primary:focus-visible {
+.sx-ck-primary.sx-ck-primary:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
 }
 
-.sx-ck-primary:disabled {
+.sx-ck-primary.sx-ck-primary:disabled {
   background: var(--sx-disabled-bg);
   color: var(--sx-disabled-ink);
   box-shadow: none;
 }
 
-.sx-ck-quiet {
+.sx-ck-quiet.sx-ck-quiet {
   min-height: 44px;
   border-radius: var(--sx-radius-pill);
   color: var(--sx-ink-muted);
@@ -303,7 +305,7 @@
 }
 
 @media (hover: hover) {
-  .sx-ck-quiet:hover {
+  .sx-ck-quiet.sx-ck-quiet:hover {
     background: var(--sx-tint-1);
     color: var(--sx-ink);
   }
@@ -311,7 +313,7 @@
 
 /* --- Links, the account being signed in, problems --------------------------- */
 
-.sx-ck-link {
+.sx-ck-link.sx-ck-link {
   color: var(--sx-accent);
   font-size: var(--sx-text-meta);
   font-weight: 500;
@@ -319,21 +321,21 @@
 }
 
 @media (hover: hover) {
-  .sx-ck-link:hover {
+  .sx-ck-link.sx-ck-link:hover {
     color: var(--sx-accent-hover);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 }
 
-.sx-ck-link:focus-visible {
+.sx-ck-link.sx-ck-link:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
   border-radius: 4px;
   box-shadow: none;
 }
 
-.sx-ck-identity {
+.sx-ck-identity.sx-ck-identity {
   min-height: 40px;
   padding: 4px 6px 4px 14px;
   border: 1px solid var(--sx-border);
@@ -346,7 +348,7 @@
   font-size: var(--sx-text-body);
 }
 
-.sx-ck-alert {
+.sx-ck-alert.sx-ck-alert {
   padding: 12px 14px;
   border: 1px solid var(--sx-danger-line);
   border-radius: var(--sx-radius-md);
@@ -366,13 +368,13 @@
 
 /* --- Footer: "Secured by Clerk" and the development mark --------------------- */
 
-.sx-ck-footer {
+.sx-ck-footer.sx-ck-footer {
   margin: 0;
   background: transparent;
   border-top: 1px solid var(--sx-border);
 }
 
-.sx-ck-footer.sx-ck-flat {
+.sx-ck-footer.sx-ck-footer.sx-ck-flat {
   margin-top: 4px;
   padding-top: 14px;
   border-top: 0;
@@ -407,7 +409,7 @@
   border-radius: var(--sx-radius-tab);
 }
 
-.sx-ck-close {
+.sx-ck-close.sx-ck-close {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -415,13 +417,13 @@
 }
 
 @media (hover: hover) {
-  .sx-ck-close:hover {
+  .sx-ck-close.sx-ck-close:hover {
     background: var(--sx-tint-1);
     color: var(--sx-ink);
   }
 }
 
-.sx-ck-close:focus-visible {
+.sx-ck-close.sx-ck-close:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 2px;
   box-shadow: none;
@@ -433,13 +435,13 @@
   color: var(--sx-ink);
 }
 
-.sx-ck-nav-button {
+.sx-ck-nav-button.sx-ck-nav-button {
   min-height: 40px;
   border-radius: var(--sx-radius-pill);
   color: var(--sx-ink-muted);
 }
 
-.sx-ck-nav-button[data-active='true'] {
+.sx-ck-nav-button.sx-ck-nav-button[data-active='true'] {
   background: var(--sx-bg);
   box-shadow: var(--sx-shadow-pill);
   color: var(--sx-ink);
@@ -467,7 +469,7 @@
   font-weight: 600;
 }
 
-.sx-ck-menu {
+.sx-ck-menu.sx-ck-menu {
   border: 1px solid var(--sx-border);
   border-radius: var(--sx-radius-md);
   background: var(--sx-bg);
@@ -510,14 +512,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-ck-capsule,
-  .sx-ck-primary,
-  .sx-ck-input {
+  .sx-ck-capsule.sx-ck-capsule,
+  .sx-ck-primary.sx-ck-primary,
+  .sx-ck-input.sx-ck-input {
     transition: none;
   }
 
-  .sx-ck-capsule:active:not(:disabled),
-  .sx-ck-primary:active:not(:disabled) {
+  .sx-ck-capsule.sx-ck-capsule:active:not(:disabled),
+  .sx-ck-primary.sx-ck-primary:active:not(:disabled) {
     transform: none;
   }
 }

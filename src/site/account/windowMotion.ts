@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
  * clip-path, so the browser never lays the page out again while they play.
  */
 
-/** Longest closing animation in signInWindow.css, plus a margin. */
+/** Where the browser cannot list animations: the longest closing in signInWindow.css, plus a margin. */
 export const CRT_CLOSE_FALLBACK_MS = 560
 
 function prefersReducedMotion(): boolean {
@@ -33,7 +33,7 @@ export interface CrtPresence {
 /**
  * Keeps the window mounted while its "CRT turning off" plays, then unmounts it
  * and calls `onGone`. Where nothing animates (tests, a missing stylesheet) it
- * unmounts at once; a timer covers an animationend that never comes.
+ * unmounts at once.
  */
 export function useCrtPresence(open: boolean, onGone: () => void): CrtPresence {
   const [present, setPresent] = useState(open)
@@ -51,13 +51,28 @@ export function useCrtPresence(open: boolean, onGone: () => void): CrtPresence {
       setPresent(false)
       return
     }
-    const done = () => setPresent(false)
+    let cancelled = false
+    const done = () => {
+      if (!cancelled) setPresent(false)
+    }
+    // Wait for the closing itself: every animation on the element, however
+    // long it takes (a slow device, a paused inspector). Cancelled counts as done.
+    if (typeof node!.getAnimations === 'function') {
+      const running = node!.getAnimations()
+      if (running.length > 0) {
+        void Promise.all(running.map(anim => anim.finished.catch(() => undefined))).then(done)
+        return () => {
+          cancelled = true
+        }
+      }
+    }
     const onEnd = (event: AnimationEvent) => {
       if (event.target === node && event.animationName.endsWith('-out')) done()
     }
     node!.addEventListener('animationend', onEnd)
     const timer = window.setTimeout(done, CRT_CLOSE_FALLBACK_MS)
     return () => {
+      cancelled = true
       node!.removeEventListener('animationend', onEnd)
       window.clearTimeout(timer)
     }

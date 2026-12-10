@@ -239,7 +239,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                 <span className="sx-sw-sema" aria-hidden="true">
                   <Sema
                     variant="full"
-                    size={40}
+                    size={46}
                     shape={semaShape}
                     expression={problemKind ? 'curious' : isSignUp ? 'excited' : 'happy'}
                     blinkKey={greet}

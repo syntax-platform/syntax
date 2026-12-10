@@ -81,6 +81,7 @@ export const clerkAppearance: Appearance = {
     formFieldCheckboxInput: 'sx-ck-check',
     formButtonPrimary: 'sx-ck-primary',
     formButtonReset: 'sx-ck-quiet',
+    buttonArrowIcon: 'sx-ck-hidden',
     formResendCodeLink: 'sx-ck-link',
     otpCodeFieldInput: 'sx-ck-code',
     otpCodeFieldErrorText: 'sx-ck-error',
