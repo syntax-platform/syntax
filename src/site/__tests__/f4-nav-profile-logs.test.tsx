@@ -220,6 +220,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
     expect(report).toContain('Tick 274')
 
     const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },
@@ -294,6 +295,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
 
     // Copy filtered logs
     const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },
