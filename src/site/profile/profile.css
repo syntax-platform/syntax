@@ -240,8 +240,9 @@
 /* --------------------------------------------------------------------------
    Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
    every frame): back planets 10+, back rings 30, avatar 40, front planets
-   50+, front rings 70, a highlighted planet 90. The stage takes presses so a
-   ring can be grabbed and spun; vertical swipes still scroll the page.
+   50+, front rings 70, a highlighted planet 90. The whole stage is a
+   trackball: a drag anywhere on it turns the system any way, so on touch it
+   takes the swipe (the page scrolls from everywhere else).
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -249,13 +250,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
+  touch-action: none;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.sx-orbit-stage[data-ring-hover] {
-  cursor: grab;
 }
 
 .sx-orbit-stage[data-ring-drag],
