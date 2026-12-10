@@ -183,7 +183,15 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('true')
     expect(physicsPlanet.classList.contains('is-dimmed')).toBe(true)
-    expect(screen.getByTestId('profile-planet-tooltip-math').textContent).toBe('Math: 2 lessons')
+    // The planet's card opens: the subject, its lessons, the course to carry on with, one action.
+    const card = screen.getByTestId('profile-planet-card')
+    expect(card.getAttribute('data-open')).toBe('true')
+    expect(card.getAttribute('data-category-id')).toBe('math')
+    expect(screen.getByTestId('profile-planet-card-title').textContent).toBe('Math')
+    expect(card.textContent).toContain('2 lessons')
+    expect(card.textContent).toContain('Linear Algebra')
+    expect(card.textContent).toContain('2 of 2 lessons')
+    expect(screen.getByTestId('profile-planet-card-action').textContent).toBe('Review Course')
     expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
 
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })

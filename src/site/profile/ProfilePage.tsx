@@ -54,6 +54,7 @@ import {
 import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
 import { ProfileIdentity } from './ProfileIdentity'
+import type { PlanetCardData } from './ProfilePlanetCard'
 import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
 
@@ -253,6 +254,71 @@ function ProfileAccountPage({
     return Array.from(byCat, ([categoryId, { name, lessons }]) => ({ categoryId, name, lessons }))
   }, [courses])
 
+  // What each planet's card shows: the subject, its lessons, and the course
+  // to carry on with (the last opened, else the furthest along that is not
+  // finished, else the furthest along).
+  const planetCards = useMemo(() => {
+    const groups = new Map<string, { name: string; lessons: number; courses: typeof courses }>()
+    for (const course of courses) {
+      if (course.enabled === false) continue
+      const done = finishedLessonCount(course)
+      if (done <= 0) continue
+      const resolved = resolveCategory(course.subject?.trim() || 'General')
+      const g = groups.get(resolved.id) ?? { name: resolved.name, lessons: 0, courses: [] }
+      g.lessons += done
+      g.courses.push(course)
+      groups.set(resolved.id, g)
+    }
+    const cards = new Map<string, PlanetCardData>()
+    for (const [categoryId, g] of groups) {
+      const ranked = [...g.courses].sort((a, b) => {
+        const la = a.progress?.lastOpenedAt ?? 0
+        const lb = b.progress?.lastOpenedAt ?? 0
+        if (la !== lb) return lb - la
+        const fa = finishedLessonCount(a) >= a.lessons.length ? 1 : 0
+        const fb = finishedLessonCount(b) >= b.lessons.length ? 1 : 0
+        if (fa !== fb) return fa - fb
+        return finishedLessonCount(b) - finishedLessonCount(a) || a.name.localeCompare(b.name)
+      })
+      const top = ranked[0]
+      cards.set(categoryId, {
+        categoryId,
+        name: g.name,
+        lessons: g.lessons,
+        courseCount: g.courses.length,
+        lead: top
+          ? {
+              id: top.id,
+              name: top.name,
+              done: finishedLessonCount(top),
+              total: top.lessons.length,
+              cover: siteCourseToLibraryCourse(top),
+              path: `/course/${encodeURIComponent(top.id)}`,
+            }
+          : null,
+      })
+    }
+    return cards
+  }, [courses])
+
+  const handlePlanetOpen = useCallback(
+    (data: PlanetCardData) => {
+      setPinnedPlanetCategory(null)
+      setHoveredPlanetCategory(null)
+      if (data.lead) {
+        logInfo('course', 'course.opened', `Opened course "${data.lead.name}" from Profile.`, {
+          courseId: data.lead.id,
+          courseName: data.lead.name,
+          source: 'profile-planet',
+        })
+        onNavigate(data.lead.path)
+      } else {
+        onNavigate('/library')
+      }
+    },
+    [onNavigate],
+  )
+
   // Bidirectional mapping between Planet categoryId and ProgressDonut sliceId
   const courseCategoryById = useMemo(() => {
     const map = new Map<string, string>()
@@ -320,7 +386,7 @@ function ProfileAccountPage({
     }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target
-      if (target instanceof Element && target.closest('.sx-orbit-planet-btn')) return
+      if (target instanceof Element && target.closest('.sx-orbit-planet-btn, .sx-orbit-card-pos')) return
       setPinnedPlanetCategory(null)
     }
     document.addEventListener('keydown', onKeyDown)
@@ -562,6 +628,8 @@ function ProfileAccountPage({
       onPlanetHover={setHoveredPlanetCategory}
       onPlanetFocus={setFocusedPlanetCategory}
       onPlanetToggle={handlePlanetToggle}
+      planetCards={planetCards}
+      onPlanetOpen={handlePlanetOpen}
       onVisibleChange={setHeroVisible}
     >
       <div className="sx-profile-hero-identity">

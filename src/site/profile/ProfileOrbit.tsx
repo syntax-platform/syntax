@@ -24,6 +24,7 @@ import {
   subscribeReducedMotion,
 } from '../ui/planet/scheduler'
 import type { CourseCoverHue } from '../library/libraryModel'
+import { ProfilePlanetCard, type PlanetCardData } from './ProfilePlanetCard'
 import {
   CAMERA_DISTANCE,
   projectRingPoint,
@@ -549,7 +550,20 @@ export interface ProfileOrbitStageProps {
   onPlanetHover: (categoryId: string | null) => void
   onPlanetFocus: (categoryId: string | null) => void
   onPlanetToggle: (categoryId: string) => void
+  /** What each planet's card shows; without it a planet opens no card. */
+  planetCards?: ReadonlyMap<string, PlanetCardData>
+  /** The card's action was pressed. */
+  onPlanetOpen?: (data: PlanetCardData) => void
+  /** Width the card may use, centred on the stage (the hero's width; default the stage's). */
+  viewW?: number
 }
+
+/** How long a card stays after the pointer leaves its planet, so the pointer can reach it (ms). */
+const CARD_GRACE_MS = 260
+/** Space between a planet's edge and its card's caret, px. */
+const CARD_GAP_PX = 14
+/** The card keeps this far from the hero's sides, px. */
+const CARD_EDGE_PX = 8
 
 /** Orbit speed while a planet is highlighted (owner, 2026-12-08: slow down, do not stop). */
 export const ORBIT_SLOW_SPEED = 0.25
@@ -630,6 +644,9 @@ export function ProfileOrbitStage({
   onPlanetHover,
   onPlanetFocus,
   onPlanetToggle,
+  planetCards,
+  onPlanetOpen,
+  viewW,
 }: ProfileOrbitStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null)
   const backCanvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -654,6 +671,21 @@ export function ProfileOrbitStage({
   const activeRingRef = useRef(-1)
   activeRingRef.current = turning || keyFocus ? ALL_RINGS : -1
   const frameRef = useRef<() => void>(() => {})
+
+  // The planet card: shown for the hovered, focused or pinned planet, and
+  // for a moment after the pointer leaves it (so the pointer can reach it).
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const cardSizeRef = useRef<{ w: number; h: number }>({ w: 264, h: 168 })
+  const [heldCardId, setHeldCardId] = useState<string | null>(null)
+  const cardTimerRef = useRef<number | null>(null)
+  const cardHoverRef = useRef(false)
+  const shownCardId = grey ? null : (activeTooltipCategoryId ?? heldCardId)
+  const cardOpen = shownCardId !== null && (planetCards?.has(shownCardId) ?? false)
+  const lastCardIdRef = useRef<string | null>(null)
+  if (cardOpen) lastCardIdRef.current = shownCardId
+  const cardData = lastCardIdRef.current ? (planetCards?.get(lastCardIdRef.current) ?? null) : null
+  const viewWRef = useRef(viewW ?? stageW)
+  viewWRef.current = viewW && viewW > 0 ? viewW : stageW
 
   const pageVisible = usePageVisible()
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotion)
@@ -712,6 +744,27 @@ export function ProfileOrbitStage({
     return [orientBasis(q, ringBasis(0, t)), orientBasis(q, ringBasis(1, t)), orientBasis(q, ringBasis(2, t))]
   }
 
+  /**
+   * Places the card beside its planet, in stage px: above it, or below when
+   * above would rise past the top of the stage; kept inside the hero's width,
+   * with its caret under the planet. Transform only; the card's size comes
+   * from a ResizeObserver, never a read per frame.
+   */
+  const placeCard = (p: { x: number; y: number; r: number }) => {
+    const el = cardRef.current
+    if (!el) return
+    const { w, h } = cardSizeRef.current
+    const half = viewWRef.current / 2
+    const left = Math.max(-half + CARD_EDGE_PX, Math.min(half - CARD_EDGE_PX - w, p.x - w / 2))
+    const aboveTop = p.y - p.r - CARD_GAP_PX - h
+    const side = aboveTop >= -centerY - 24 ? 'above' : 'below'
+    const top = side === 'above' ? aboveTop : p.y + p.r + CARD_GAP_PX
+    const caret = Math.max(18, Math.min(w - 18, p.x - left))
+    el.style.transform = `translate3d(${Math.round(left + stageW / 2)}px, ${Math.round(top + centerY)}px, 0)`
+    el.style.setProperty('--sx-orbit-caret', `${Math.round(caret)}px`)
+    if (el.dataset.side !== side) el.dataset.side = side
+  }
+
   /** Draws one frame: planets placed, lit, hazed and sorted; rings with gaps and occlusion. */
   const renderFrame = (ink: RingInk) => {
     const bases = basesNow()
@@ -724,6 +777,8 @@ export function ProfileOrbitStage({
     const order: { id: string; z: number; highlighted: boolean; behind: boolean }[] = []
     const gridCx = grid.w / 2
     const gridCy = grid.cy
+    const cardFor = lastCardIdRef.current
+    let cardPlanet: { x: number; y: number; r: number } | null = null
     for (let i = 0; i < placed.length; i += 1) {
       const planet = placed[i]!
       const landing = introMs === null ? null : introPlanet(introMs, i, placed.length)
@@ -795,7 +850,9 @@ export function ProfileOrbitStage({
         scale: pt.depthScale,
       })
       order.push({ id: planet.categoryId, z: pos[2], highlighted: isHighlighted, behind: pt.behind })
+      if (planet.categoryId === cardFor) cardPlanet = { x: pt.x, y: pt.y, r: (sphereGrid * artPx) / 2 }
     }
+    if (cardPlanet) placeCard(cardPlanet)
 
     // Depth order, every frame: back planets under the back rings and the
     // avatar, front planets over the avatar and under the front rings, each
@@ -871,10 +928,41 @@ export function ProfileOrbitStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin])
 
-  // Keep highlights and the lit rings drawn even while paused.
+  // Keep highlights, the lit rings and the card drawn even while paused.
   useEffect(() => {
     frameRef.current()
-  }, [highlightedCategoryIds, turning, keyFocus])
+  }, [highlightedCategoryIds, turning, keyFocus, shownCardId])
+
+  // The card's size, for placing it (measured when it changes, not per frame).
+  useEffect(() => {
+    const el = cardRef.current?.firstElementChild as HTMLElement | null | undefined
+    if (!el) return
+    const measure = () => {
+      cardSizeRef.current = { w: el.offsetWidth || 264, h: el.offsetHeight || 168 }
+      frameRef.current()
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (cardTimerRef.current !== null) window.clearTimeout(cardTimerRef.current)
+    },
+    [],
+  )
+
+  const holdCard = (id: string) => {
+    if (cardTimerRef.current !== null) window.clearTimeout(cardTimerRef.current)
+    setHeldCardId(id)
+    cardTimerRef.current = window.setTimeout(() => {
+      cardTimerRef.current = null
+      if (!cardHoverRef.current) setHeldCardId(null)
+    }, CARD_GRACE_MS)
+  }
 
   /** A pointer event's position in stage px from the centre (the hero may be scaled by the scroll shrink). */
   const stagePoint = (event: { clientX: number; clientY: number }) => {
@@ -996,7 +1084,7 @@ export function ProfileOrbitStage({
       onPointerDown={event => {
         if (event.button !== 0 && event.pointerType === 'mouse') return
         const target = event.target as Element | null
-        if (target?.closest('.sx-profile-avatar-slot, .sx-orbit-planet-btn')) return
+        if (target?.closest('.sx-profile-avatar-slot, .sx-orbit-planet-btn, .sx-orbit-card-pos')) return
         const p = stagePoint(event)
         if (!p) return
         beginPress(event.pointerId, null, p.x, p.y)
@@ -1047,7 +1135,6 @@ export function ProfileOrbitStage({
           {placed.map(planet => {
             const isHighlighted = highlightedCategoryIds?.has(planet.categoryId) ?? false
             const isDimmed = highlightedCategoryIds !== null && !isHighlighted
-            const showTooltip = !grey && activeTooltipCategoryId === planet.categoryId
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
             const tooltipText = `${planet.name}: ${planet.lessons} ${lessonWord}`
             const canvas = (
@@ -1096,7 +1183,10 @@ export function ProfileOrbitStage({
                       if (event.pointerType === 'mouse' && !dragRef.current) onPlanetHover(planet.categoryId)
                     }}
                     onPointerLeave={event => {
-                      if (event.pointerType === 'mouse' && !dragRef.current) onPlanetHover(null)
+                      if (event.pointerType !== 'mouse' || dragRef.current) return
+                      onPlanetHover(null)
+                      // The card lingers a moment, so the pointer can move onto it.
+                      if (planetCards?.has(planet.categoryId)) holdCard(planet.categoryId)
                     }}
                     onPointerDown={event => {
                       lastPointerTypeRef.current = event.pointerType
@@ -1145,21 +1235,49 @@ export function ProfileOrbitStage({
                     }}
                   >
                     {canvas}
-                    {showTooltip && (
-                      <span
-                        className="sx-orbit-planet-tooltip"
-                        role="tooltip"
-                        data-testid={`profile-planet-tooltip-${planet.categoryId}`}
-                      >
-                        {tooltipText}
-                      </span>
-                    )}
                   </button>
                 )}
               </div>
             )
           })}
         </div>
+      )}
+
+      {planetCards && !grey && (
+        <ProfilePlanetCard
+          ref={cardRef}
+          data={cardData}
+          open={cardOpen}
+          color={(() => {
+            // The subject's strong line colour, light and dark aware (as the course art uses it).
+            const hue = placed.find(p => p.categoryId === cardData?.categoryId)?.hue
+            return hue ? `var(--sx-cov-${hue}-ln)` : 'var(--sx-accent)'
+          })()}
+          onOpen={data => {
+            logInfo('profile', 'profile.planet_card_opened', 'A course was opened from a Profile planet card.', {
+              categoryId: data.categoryId,
+              courseId: data.lead?.id ?? null,
+            })
+            setHeldCardId(null)
+            onPlanetOpen?.(data)
+          }}
+          onPointerEnter={() => {
+            if (cardTimerRef.current !== null) window.clearTimeout(cardTimerRef.current)
+            cardTimerRef.current = null
+            cardHoverRef.current = true
+            const id = lastCardIdRef.current
+            if (id) {
+              setHeldCardId(id)
+              onPlanetHover(id)
+            }
+          }}
+          onPointerLeave={() => {
+            cardHoverRef.current = false
+            onPlanetHover(null)
+            const id = lastCardIdRef.current
+            if (id) holdCard(id)
+          }}
+        />
       )}
 
       <div className="sx-orbit-ring-handles">
