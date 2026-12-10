@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createRef, type RefObject } from 'react'
-import fs from 'node:fs'
-import path from 'node:path'
 import { DesktopBar, type DesktopBarProps } from '../frame/DesktopBar'
 import { DEFAULT_SETTINGS_ORIGIN, parseSiteRoute } from '../frame/routeState'
 import { resetAccountStoreForTest } from '../account'
@@ -118,6 +116,13 @@ describe('P4 resize across the phone breakpoint', () => {
   }
 })
 
+/** Every source file under src/ (the site and the rest), as text. */
+const SOURCE_FILES = import.meta.glob(['../../**/*.{ts,tsx}', '!../../**/__tests__/**', '!../../**/*.d.ts'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>
+
 /**
  * A plain text scan (the repo has no lint step): inside a component or hook
  * body, an early `return` at the top level followed by a top-level hook call.
@@ -169,18 +174,13 @@ describe('P4 no hook after an early return', () => {
   })
 
   it('no component or hook under src/ calls a hook after an early return', () => {
-    const root = path.resolve(__dirname, '../..')
-    const walk = (dir: string): string[] =>
-      fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-        const full = path.join(dir, entry.name)
-        if (entry.isDirectory()) return entry.name === '__tests__' ? [] : walk(full)
-        return /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [full] : []
-      })
+    const files = Object.entries(SOURCE_FILES)
+    // The scan really covers the site, the frame bar included.
+    expect(files.length).toBeGreaterThan(100)
+    expect(files.some(([file]) => file.endsWith('frame/DesktopBar.tsx'))).toBe(true)
     const problems: string[] = []
-    for (const file of walk(root)) {
-      for (const hit of hooksAfterEarlyReturn(fs.readFileSync(file, 'utf8'))) {
-        problems.push(`${path.relative(root, file)} ${hit}`)
-      }
+    for (const [file, text] of files) {
+      for (const hit of hooksAfterEarlyReturn(text)) problems.push(`${file} ${hit}`)
     }
     expect(problems).toEqual([])
   })
