@@ -76,29 +76,45 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // The right-hand column: Your Progress, Study Rhythm, Finishes by Course.
+    // The right-hand column, secondary: Your Progress, Study Rhythm,
+    // Finishes by Course, then the account's housekeeping (as #132).
     const side = screen.getByTestId('profile-side-col')
     const sideCards = Array.from(side.children).map(el => el.getAttribute('data-testid'))
-    expect(sideCards).toEqual(['profile-stats-island', 'profile-rhythm-island', 'profile-summary-island'])
+    expect(sideCards).toEqual([
+      'profile-stats-island',
+      'profile-rhythm-island',
+      'profile-summary-island',
+      'profile-storage-section',
+    ])
 
-    // The main column: the hero, Learning Activity, the two charts, courses and account.
+    // The main column, in the original's order: the person, their courses,
+    // then their activity and the two charts (owner, 2026-12-09 19:30).
     const main = page.querySelector('.sx-profile-main-col')!
     expect(main.contains(hero)).toBe(true)
-    for (const id of [
+    const mainCards = Array.from(main.querySelectorAll('[data-testid]'))
+      .map(el => el.getAttribute('data-testid'))
+      .filter(id =>
+        [
+          'profile-hero',
+          'profile-installed-section',
+          'profile-activity-island',
+          'profile-lessons-over-time-island',
+          'profile-sessions-island',
+        ].includes(id ?? ''),
+      )
+    expect(mainCards).toEqual([
+      'profile-hero',
+      'profile-installed-section',
       'profile-activity-island',
       'profile-lessons-over-time-island',
       'profile-sessions-island',
-      'profile-installed-section',
-      'profile-storage-section',
-    ]) {
-      expect(main.contains(screen.getByTestId(id))).toBe(true)
-    }
+    ])
     expect(screen.getByTestId('profile-danger-zone')).toBeTruthy()
     expect(screen.getByTestId('profile-open-extensions')).toBeTruthy()
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
   }, 15000)
 
-  it('below 1120px it is one normal column: the hero, then the numbers, then the activity', () => {
+  it('below 1120px it is one normal column: the hero, the numbers, the courses, then the activity', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
@@ -111,12 +127,14 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const order = Array.from(page.querySelectorAll(':scope > [data-testid]'))
       .map(el => el.getAttribute('data-testid'))
       .filter(id => id !== 'delete-account-data-dialog')
-    expect(order.slice(0, 4)).toEqual([
+    expect(order.slice(0, 5)).toEqual([
       'profile-hero',
       'profile-stats-island',
       'profile-rhythm-island',
+      'profile-installed-section',
       'profile-activity-island',
     ])
+    expect(order[order.length - 1]).toBe('profile-storage-section')
     expect(page.querySelector('.sx-notched-island')).toBeNull()
   }, 15000)
 

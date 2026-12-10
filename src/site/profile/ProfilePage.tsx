@@ -990,32 +990,37 @@ function ProfileAccountPage({
         fixtureRecords={activityRecords}
       >
         {isDesktopTwoCol ? (
-          // The layout of #132 to #170 (owner, 2026-12-09: "the layout where
-          // I have the data all on the right-hand side"): the person and
-          // their activity on the left, every number on the right.
+          // The layout of #132 (owner, 2026-12-09 13:10: "the data all on the
+          // right-hand side"), in the original Profile's order of importance
+          // (owner, 19:30: "the wrong things on the side compared to the
+          // original"): the person, then their courses, then their activity
+          // in the main column; the numbers and the account's housekeeping,
+          // secondary, in the side column.
           <div className="sx-profile-columns" data-testid="profile-columns">
             <div className="sx-profile-main-col">
               {heroSection}
+              {installedIsland}
               {activityIsland}
               {chartPair}
-              {installedIsland}
-              {accountIsland}
             </div>
             <aside className="sx-profile-side-col" aria-label="Your Numbers" data-testid="profile-side-col">
               {progressIsland}
               {rhythmIsland}
               {byCourseIsland}
+              {accountIsland}
             </aside>
           </div>
         ) : (
+          // One column: the original's order. The person, their progress,
+          // their courses, then the detail, then the account.
           <>
             {heroSection}
             {progressIsland}
             {rhythmIsland}
+            {installedIsland}
             {activityIsland}
             {chartPair}
             {byCourseIsland}
-            {installedIsland}
             {accountIsland}
           </>
         )}

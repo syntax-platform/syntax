@@ -453,9 +453,10 @@
   min-width: 0;
 }
 
-/* One column between 768 and 1119 px: Your Progress on the left, Study
-   Rhythm and Finishes by Course stacked beside it, then the full-width
-   cards. Under 768 px every card follows the one before. */
+/* One column between 768 and 1119 px: Your Progress and Study Rhythm side
+   by side under the hero, then every other card at full width in the
+   original's order (courses, activity, charts, finishes, account). Under
+   768 px every card follows the one before. */
 @media (min-width: 768px) {
   .sx-profile-page[data-layout='stack'] {
     display: grid;
@@ -469,24 +470,13 @@
     grid-column: 1 / -1;
   }
 
-  .sx-profile-page[data-layout='stack'] > .sx-profile-hero {
-    grid-row: 1;
-  }
-
   .sx-profile-page[data-layout='stack'] > .sx-profile-progress-island {
     grid-column: 1;
-    grid-row: 2 / span 2;
     align-self: stretch;
   }
 
   .sx-profile-page[data-layout='stack'] > .sx-profile-rhythm-island {
     grid-column: 2;
-    grid-row: 2;
-  }
-
-  .sx-profile-page[data-layout='stack'] > .sx-profile-by-course-island {
-    grid-column: 2;
-    grid-row: 3;
     align-self: stretch;
   }
 }
