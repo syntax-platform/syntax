@@ -9,9 +9,9 @@ import {
 import { DEFAULT_SETTINGS_ORIGIN } from '../frame/routeState'
 import { lazyPage } from '../lazyPage'
 import { LibraryPage } from '../library/LibraryPage'
-import { clearLogEntries, getLogEntries } from '../log'
-import { registerOfflineShell } from '../offline/registerSw'
-import { generateServiceWorkerSource, SW_CACHE_PREFIX } from '../offline/swGenerator'
+import { clearLogEntries, getLogEntries } from '../core/log'
+import { registerOfflineShell } from '../core/offline/registerSw'
+import { generateServiceWorkerSource, SW_CACHE_PREFIX } from '../core/offline/swGenerator'
 import { clearRecentSearches, readRecentSearches } from '../search/searchData'
 import { AddPage } from '../settings/AddPage'
 

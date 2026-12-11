@@ -6,7 +6,7 @@ import {
   logChannelStartup,
   resetChannelLogForTest,
   resolveChannel,
-} from '../channel'
+} from '../core/channel'
 import { SyntaxMark } from '../components/SyntaxMark'
 import {
   DEFAULT_SETTINGS_ORIGIN,

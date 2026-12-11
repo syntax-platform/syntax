@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import {
   getCategoriesVersion,
   hashCategoryKey,

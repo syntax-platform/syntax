@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { whenCalm } from '../whenCalm'
+import { whenCalm } from '../core/whenCalm'
 
 describe('whenCalm', () => {
   beforeEach(() => {

@@ -11,7 +11,7 @@ import {
   normalizeOnboardingState,
   type OnboardingState,
 } from '../onboarding/onboardingModel'
-import type { ColorModePreference } from '../theme/colorMode'
+import type { ColorModePreference } from '../core/theme/colorMode'
 
 export type LogoClickTarget = 'home' | 'library'
 

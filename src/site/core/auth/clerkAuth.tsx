@@ -16,7 +16,7 @@ import {
   setClerkActive,
   setSessionStatus,
   syncClerkUser,
-} from './account'
+} from '../../account'
 import {
   CLOUD_SYNC_DIRTY_EVENT,
   clearAllLocalAccountData,
@@ -27,19 +27,19 @@ import {
   mergeCloudIntoLocal,
   pushCloudSnapshotToClerk,
   setCloudSyncState,
-} from './clerkSync'
+} from '../sync/clerkSync'
 import {
   HOME_RECENCY_EVENT,
   LESSON_ACTIVITY_EVENT,
   SITE_COURSES_EVENT,
   readAllCourseProgress,
   readLocalLessonActivityRecords,
-} from './courses'
-import { isDemoActive, leaveDemo } from './account/accountState'
-import { openSignInWindow } from './account/signInWindowStore'
+} from '../../courses'
+import { isDemoActive, leaveDemo } from '../../account/accountState'
+import { openSignInWindow } from '../../account/signInWindowStore'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
-import { logInfo, logWarn } from './log'
+import { logInfo, logWarn } from '../log'
 import './clerkAppearance.css'
 
 export interface AuthActions {

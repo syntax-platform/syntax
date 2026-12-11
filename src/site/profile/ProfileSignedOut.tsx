@@ -8,7 +8,7 @@ import {
   useSiteCourses,
 } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'

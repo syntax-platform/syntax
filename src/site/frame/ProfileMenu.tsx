@@ -14,7 +14,7 @@ import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bl
 import { Sema } from '../sema/Sema'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
 import { useProfileSema } from '../sema/pixel/useProfileSema'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 
 /**
  * The profile dropdown (D1, 2026-12-09). Signed in or in the demo, the round profile button opens this panel instead
