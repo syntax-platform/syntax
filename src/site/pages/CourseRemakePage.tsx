@@ -213,11 +213,15 @@ export function CourseRemakePage({
   const coursePath = `/course/${encodeURIComponent(courseId)}`
   const [moreOpen, setMoreOpen] = useState(false)
   const [finishedHere, setFinishedHere] = useState(false)
+  const [pageDone, setPageDone] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
 
   useEffect(() => {
     setFinishedHere(false)
+    setPageDone(Boolean(lessonId && course?.progress.completedLessonIds.includes(lessonId)))
+    // Only when the lesson changes. A later render of the same lesson must not empty a bar that just filled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, lessonId])
 
   useEffect(() => {
@@ -313,6 +317,7 @@ export function CourseRemakePage({
       targetPath: target,
     })
     if (!next) {
+      setPageDone(true)
       setFinishedHere(true)
       return
     }
@@ -475,6 +480,18 @@ export function CourseRemakePage({
           >
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </a>
+          <div
+            className="sx-remake-page-bar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={1}
+            aria-valuenow={pageDone ? 1 : 0}
+            aria-valuetext="Page 1 of 1"
+            data-testid="lesson-page-bar"
+            data-done={pageDone ? 'true' : 'false'}
+          >
+            <span className="sx-remake-page-bar-fill" />
+          </div>
           <CapsuleControl
             choices={SOUND_CHOICES}
             value={soundOn ? 'on' : 'off'}
@@ -506,6 +523,7 @@ export function CourseRemakePage({
                   key={lessonId ?? 'lesson'}
                   lessonId={lessonId}
                   lessonName={lessonName ?? courseName}
+                  onPassed={() => setPageDone(true)}
                   onContinue={handleLessonPassed}
                 />
               </div>
