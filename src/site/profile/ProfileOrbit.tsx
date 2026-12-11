@@ -675,6 +675,7 @@ export function ProfileOrbitStage({
   // The planet card: shown for the hovered, focused or pinned planet, and
   // for a moment after the pointer leaves it (so the pointer can reach it).
   const cardRef = useRef<HTMLDivElement | null>(null)
+  const focusCardIdRef = useRef<string | null>(null)
   const cardSizeRef = useRef<{ w: number; h: number }>({ w: 264, h: 168 })
   const [heldCardId, setHeldCardId] = useState<string | null>(null)
   const cardTimerRef = useRef<number | null>(null)
@@ -933,6 +934,12 @@ export function ProfileOrbitStage({
     frameRef.current()
   }, [highlightedCategoryIds, turning, keyFocus, shownCardId])
 
+  useEffect(() => {
+    if (!cardOpen || focusCardIdRef.current !== shownCardId) return
+    focusCardIdRef.current = null
+    cardRef.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [cardOpen, pinnedCategoryId, shownCardId])
+
   // The card's size, for placing it (measured when it changes, not per frame).
   useEffect(() => {
     const el = cardRef.current?.firstElementChild as HTMLElement | null | undefined
@@ -1097,6 +1104,14 @@ export function ProfileOrbitStage({
       onPointerMove={event => {
         moveDrag(event)
       }}
+      onKeyDown={event => {
+        if (event.key !== 'Escape' || !pinnedCategoryId || !cardRef.current?.contains(event.target as Node)) return
+        event.stopPropagation()
+        setHeldCardId(null)
+        onPlanetHover(null)
+        onPlanetToggle(pinnedCategoryId)
+        anchorRefs.current.get(pinnedCategoryId)?.querySelector('button')?.focus({ preventScroll: true })
+      }}
       onPointerUp={event => endDrag(event, false)}
       onPointerCancel={event => endDrag(event, true)}
       onLostPointerCapture={event => {
@@ -1175,6 +1190,8 @@ export function ProfileOrbitStage({
                     className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}${isDimmed ? ' is-dimmed' : ''}`}
                     aria-label={tooltipText}
                     aria-pressed={pinnedCategoryId === planet.categoryId}
+                    aria-haspopup={planetCards?.has(planet.categoryId) ? 'dialog' : undefined}
+                    aria-expanded={planetCards?.has(planet.categoryId) ? shownCardId === planet.categoryId : undefined}
                     data-testid={`profile-planet-${planet.categoryId}`}
                     data-category-id={planet.categoryId}
                     data-lessons={planet.lessons}
@@ -1231,6 +1248,9 @@ export function ProfileOrbitStage({
                       // With a mouse, hovering already highlights; a click
                       // keeps that (today's behaviour). Touch and keyboard pin.
                       if (pointerType === 'mouse' && event.detail > 0) return
+                      if (event.detail === 0 && pinnedCategoryId !== planet.categoryId && planetCards?.has(planet.categoryId)) {
+                        focusCardIdRef.current = planet.categoryId
+                      }
                       onPlanetToggle(planet.categoryId)
                     }}
                   >

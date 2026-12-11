@@ -623,7 +623,7 @@ function ProfileAccountPage({
       heightReserve={isPhone ? 300 : 290}
       highlightedCategoryIds={highlightedCategoryIds}
       pinnedCategoryId={pinnedPlanetCategory}
-      activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
+      activeTooltipCategoryId={pinnedPlanetCategory ?? hoveredPlanetCategory}
       slowed={isOrbitSlowed}
       onPlanetHover={setHoveredPlanetCategory}
       onPlanetFocus={setFocusedPlanetCategory}
