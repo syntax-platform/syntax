@@ -1034,3 +1034,13 @@ Rejected: another question invented for the page; leaving the notice up; calling
 ## N54. Tiles and the keypad are on the lesson too (2026-12-11)
 
 The other two kinds from the same study commit are on the lesson page. Lessons take turns: choose one, then tiles, then the keypad. Their questions were worked out by the study's checker, and the page does not carry the maths library. They are still the study's own questions, not the course's. The seats have not sat. Milestone 6 is not done.
+
+## N55. The lesson is the graph that was designed (2026-12-11)
+
+The owner, after seeing the study player on the lesson: it is worse than the original lesson, and the graph they designed is not on the page.
+
+The lesson page is that graph. Curves in Motion uses the graph for the lesson: the distance slider, then average speed, steepness, the turning point, area, acceleration, the bend, and one trip. Any other lesson keeps the distance slider. The course cover is not on the lesson. The graph is centered and the page is one screen.
+
+The study player is not the page. N53 and N54 put it there. This replaces that.
+
+Rejected: a question on the lesson; the course icon on the lesson; a page the graph does not fit on.

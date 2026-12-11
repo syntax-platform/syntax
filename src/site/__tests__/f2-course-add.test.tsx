@@ -109,60 +109,38 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('course-subject-author').textContent).toBe('by Ada')
   })
 
-  it('a lesson is the player, and a right answer finishes it and opens the next', () => {
+  it('a lesson is the graph, centered, with no course cover', () => {
     const course = makeCourse()
-    const onNavigate = vi.fn()
     render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />,
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
     )
+    const page = screen.getByTestId('page-lesson-remake')
     expect(screen.queryByTestId('lesson-remake-notice')).toBeNull()
     expect(screen.queryByTestId('lesson-ask')).toBeNull()
-    expect(screen.getByTestId('lesson-player').textContent).toContain('When does it arrive?')
-    expect(screen.queryByTestId('lesson-graph')).toBeNull()
+    expect(screen.queryByTestId('lesson-player')).toBeNull()
+    expect(page.querySelector('.sx-remake-cover')).toBeNull()
+    const stage = page.querySelector('.sx-remake-lesson-stage')
+    const graph = screen.getByTestId('lesson-graph')
+    expect(stage?.contains(graph)).toBe(true)
+    expect(graph.textContent).toContain('4 along the line')
     expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
-
-    fireEvent.click(screen.getByRole('radio', { name: '10:15' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-
-    expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
-    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
-    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
   })
 
-  it('the next lesson is tiles, the one after is the keypad', () => {
+  it('each Curves in Motion lesson has its own graph', () => {
     const course = makeCourse()
+    course.lessons = [
+      { id: 'cm-1', name: 'Distance over time' },
+      { id: 'cm-2', name: 'Average speed' },
+    ]
     const { rerender } = render(
-      <CourseRemakePage courseId={course.id} lessonId="l2" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage courseId={course.id} lessonId="cm-1" course={course} onNavigate={vi.fn()} />,
     )
-    const tiles = screen.getByTestId('lesson-player')
-    expect(tiles.getAttribute('data-kind')).toBe('tiles')
-    expect(tiles.textContent).toContain('Multiply out the bracket')
+    expect(screen.getByTestId('lesson-graph').textContent).toContain('4 along the line')
 
     rerender(
-      <CourseRemakePage courseId={course.id} lessonId="l3" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
     )
-    const keypad = screen.getByTestId('lesson-player')
-    expect(keypad.getAttribute('data-kind')).toBe('keypad')
-    expect(keypad.textContent).toContain('How far have they gone')
-  })
-
-  it('showing the answer does not finish the lesson', () => {
-    const course = makeCourse()
-    const onNavigate = vi.fn()
-    render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />,
-    )
-    fireEvent.click(screen.getByRole('radio', { name: '10:05' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
-    expect(screen.getByRole('button', { name: 'Another try' })).toBeTruthy()
-    expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
-    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('0')
-    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
+    expect(screen.getByTestId('lesson-graph').textContent).toContain('10 in 2, average speed 5')
   })
 
   it('the lesson bar stays empty until the lesson is already finished', () => {
