@@ -23,9 +23,6 @@ export type ToolShape = Record<string, z.ZodType>
 
 const pageId = (description: string) => z.string().optional().describe(description)
 
-const exportScale = (description: string) =>
-  z.number().min(MIN_EXPORT_SCALE).max(MAX_EXPORT_SCALE).optional().describe(description)
-
 const messageToTheTeam = (description: string) => z.string().min(1).max(MAX_AGENT_FEEDBACK_CHARS).describe(description)
 
 const toolInvolved = z.string().max(80).optional().describe('The Doop tool involved, if any (e.g. "edit_frame_html").')

@@ -32,11 +32,6 @@ const PARAMS: Record<string, RegExp> = {
   box: /^(?:1|true)$/,
 }
 
-/** Where a frame loads the icon `<prefix>:<name>` from. */
-function iconUrl(prefix: string, name: string): string {
-  return `${env.BETTER_AUTH_URL}/icons/iconify/${prefix}/${name}.svg`
-}
-
 /** The upstream address for an icon, or null for a name or customisation Iconify would not serve. */
 export function upstreamFor(prefix: string, file: string, query: Record<string, unknown>): string | null {
   const name = file.endsWith('.svg') ? file.slice(0, -4) : null
