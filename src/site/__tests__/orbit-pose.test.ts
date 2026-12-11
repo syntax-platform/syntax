@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { ringBasis, ringScreenTangent } from '../profile/orbitGeometry'
 import {
   arcballDelta,
+  coastOmega,
   decayOmega,
+  grabDelta,
   integratePose,
   QUAT_ID,
   releaseArcball,
@@ -80,7 +82,7 @@ describe('the orbit turns with the pointer', () => {
     expect(rolled[2]).toBeCloseTo(0, 5)
   })
 
-  it('a hard flick coasts no faster than a calm turn, then winds down', () => {
+  it('a hard flick coasts at the cap, and a gentle one stays slower, then it winds down', () => {
     const hard = releaseArcball(
       [
         { t: 0, x: 0, y: 0 },
@@ -125,6 +127,22 @@ describe('the orbit turns with the pointer', () => {
     let left: [number, number, number] = [SPIN_COAST_MAX, 0, 0]
     for (let i = 0; i < 120; i += 1) left = decayOmega(left, 0.2, SPIN_WIND_SEC) as [number, number, number]
     expect(left).toEqual([0, 0, 0])
+  })
+
+  it('a grab carries the planet onto the pointer and around Sema', () => {
+    const planet = [120, 0, 0] as const
+    const turned = rotateVec(planet, grabDelta(planet, 0, 120, 360))
+    expect(turned[1]).toBeGreaterThan(80)
+    expect(Math.hypot(turned[0], turned[1], turned[2])).toBeCloseTo(120, 3)
+    const kept = coastOmega(
+      [
+        { t: 0, w: [0, 2, 0] },
+        { t: 80, w: [0, 2, 0] },
+      ],
+      80,
+    )
+    expect(kept[1]).toBeGreaterThan(1)
+    expect(Math.hypot(kept[0], kept[1], kept[2])).toBeLessThanOrEqual(SPIN_COAST_MAX + 1e-6)
   })
 
   it('a step along a ring is one angle, not a jump across it', () => {

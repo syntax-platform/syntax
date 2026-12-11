@@ -284,10 +284,6 @@
   -webkit-user-select: none;
 }
 
-.sx-orbit-stage[data-ring-hover] {
-  cursor: grab;
-}
-
 .sx-orbit-stage[data-ring-drag],
 .sx-orbit-stage[data-ring-drag] *,
 .sx-orbit-stage[data-spinning],
@@ -368,6 +364,19 @@
 .sx-orbit-planet-btn:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: -6px;
+}
+
+/* A little gray line around the planet you can grab. The rings are not grabbable, so they are not marked. */
+@media (hover: hover) {
+  .sx-orbit-planet-btn:hover .sx-orbit-planet-canvas {
+    filter: drop-shadow(1px 0 0 var(--sx-ink-muted)) drop-shadow(-1px 0 0 var(--sx-ink-muted))
+      drop-shadow(0 1px 0 var(--sx-ink-muted)) drop-shadow(0 -1px 0 var(--sx-ink-muted));
+  }
+}
+
+.sx-orbit-planet-btn.is-held .sx-orbit-planet-canvas {
+  filter: drop-shadow(1px 0 0 var(--sx-ink-muted)) drop-shadow(-1px 0 0 var(--sx-ink-muted))
+    drop-shadow(0 1px 0 var(--sx-ink-muted)) drop-shadow(0 -1px 0 var(--sx-ink-muted));
 }
 
 .sx-orbit-planet-tooltip {

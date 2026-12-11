@@ -1,8 +1,9 @@
 /**
- * A drag can turn the whole Profile orbit, not only slide one ring.
+ * A drag on one planet turns that planet's ring around Sema.
  * Screen axes: x to the right, y down, z toward the viewer. A pose is a
- * quaternion applied after each ring's own tilt. Identity leaves the orbit
- * as designed. A flick keeps turning, then friction brings it to rest.
+ * quaternion applied after that ring's own tilt. Identity leaves the ring
+ * as designed. A flick keeps the speed of the swing, then friction brings
+ * it to rest.
  */
 
 export type Quat = readonly [number, number, number, number]
@@ -41,13 +42,12 @@ export function rotateVec(v: Vec3, q: Quat): Vec3 {
 }
 
 /**
- * How a released drag keeps turning. The coast is slower than the finger
- * was, and never faster than a calm turn, then it winds down (SPIN_WIND_SEC).
- * A hard flick and a gentle one land near the same speed.
+ * How a released drag keeps turning. The coast matches the swing, up to a
+ * firm turn, then it winds down (SPIN_WIND_SEC). A gentle drag stays gentle.
  */
-export const SPIN_COAST_GAIN = 0.7
-/** Radians a second. About fifty degrees a second, then it eases off. */
-export const SPIN_COAST_MAX = 0.85
+export const SPIN_COAST_GAIN = 1
+/** Radians a second. A firm flick, about a turn every two and a half seconds. */
+export const SPIN_COAST_MAX = 2.6
 /** Seconds for the coast to fall to about a third. It is at rest a few seconds later. */
 export const SPIN_WIND_SEC = 2.4
 
@@ -81,6 +81,97 @@ function projectToBall(x: number, y: number, radius: number): Vec3 {
   if (d2 <= 1) return [nx, ny, Math.sqrt(1 - d2)]
   const d = Math.sqrt(d2)
   return [nx / d, ny / d, 0]
+}
+
+function unit(v: Vec3): Vec3 {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1
+  return [v[0] / l, v[1] / l, v[2] / l]
+}
+
+/**
+ * Where the pointer is aiming on the sphere the planet rides.
+ * The camera sits on +z. A hit uses the intersection nearer the planet, so
+ * the planet stays under the finger. A pointer outside the silhouette aims
+ * at the rim in that direction, so the swing can keep going around.
+ */
+export function spherePointUnderPointer(
+  x: number,
+  y: number,
+  radius: number,
+  cameraPx: number,
+  near: Vec3,
+): Vec3 {
+  const R = radius > 1 ? radius : 1
+  const cam = cameraPx > 1 ? cameraPx : 1
+  const A = x * x + y * y + cam * cam
+  const B = -2 * cam * cam
+  const C = cam * cam - R * R
+  const disc = B * B - 4 * A * C
+  if (disc < 0 || A < 1e-8) {
+    const h = Math.hypot(x, y) || 1
+    return [(x / h) * R, (y / h) * R, 0]
+  }
+  const root = Math.sqrt(disc)
+  const t0 = (-B - root) / (2 * A)
+  const t1 = (-B + root) / (2 * A)
+  const p0: Vec3 = [t0 * x, t0 * y, cam * (1 - t0)]
+  const p1: Vec3 = [t1 * x, t1 * y, cam * (1 - t1)]
+  const d0 = (p0[0] - near[0]) ** 2 + (p0[1] - near[1]) ** 2 + (p0[2] - near[2]) ** 2
+  const d1 = (p1[0] - near[0]) ** 2 + (p1[1] - near[1]) ** 2 + (p1[2] - near[2]) ** 2
+  return d0 <= d1 ? p0 : p1
+}
+
+/** The turn that carries `planet` onto the pointer, around Sema. */
+export function grabDelta(planet: Vec3, x: number, y: number, cameraPx: number): Quat {
+  const radius = Math.hypot(planet[0], planet[1], planet[2])
+  const target = spherePointUnderPointer(x, y, radius, cameraPx, planet)
+  return quatFromTo(unit(planet), unit(target))
+}
+
+/** Angular velocity of a turn `q` applied over `dt` seconds. */
+export function omegaFromQuat(q: Quat, dt: number): Vec3 {
+  if (dt <= 1e-4) return [0, 0, 0]
+  const w = Math.max(-1, Math.min(1, q[3]))
+  const angle = 2 * Math.acos(w)
+  const s = Math.sqrt(Math.max(0, 1 - w * w))
+  if (angle < 1e-4 || s < 1e-6) return [0, 0, 0]
+  const speed = (angle / dt) * SPIN_COAST_GAIN
+  return [(q[0] / s) * speed, (q[1] / s) * speed, (q[2] / s) * speed]
+}
+
+/**
+ * The swing to keep when the grab lets go: the recent turns, matching the
+ * finger, and no faster than SPIN_COAST_MAX. A finger that has already
+ * stopped leaves nothing.
+ */
+export function coastOmega(samples: readonly { t: number; w: Vec3 }[], now: number): Vec3 {
+  if (samples.length === 0) return [0, 0, 0]
+  const last = samples[samples.length - 1]!
+  if (now - last.t > COAST_WINDOW_MS) return [0, 0, 0]
+  let ox = 0
+  let oy = 0
+  let oz = 0
+  let n = 0
+  for (let i = samples.length - 1; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > COAST_WINDOW_MS) break
+    ox += sample.w[0]
+    oy += sample.w[1]
+    oz += sample.w[2]
+    n += 1
+  }
+  if (n === 0) return [0, 0, 0]
+  ox /= n
+  oy /= n
+  oz /= n
+  const mag = Math.hypot(ox, oy, oz)
+  if (mag > SPIN_COAST_MAX) {
+    const k = SPIN_COAST_MAX / mag
+    ox *= k
+    oy *= k
+    oz *= k
+  }
+  return mag < 1e-3 ? [0, 0, 0] : [ox, oy, oz]
 }
 
 /** Shortest rotation taking the sphere point `a` onto `b`. */
