@@ -707,8 +707,8 @@
   }
 }
 
-/* The demo is a horizontal bar the width of the window, with the window's
-   corner and line. It comes out from under the window and sits just below. */
+/* The demo sits a little below the window, the small size that was kept,
+   made of the window's surface and line. */
 .sx-sw-demo-land {
   display: flex;
   flex-direction: column;
@@ -720,19 +720,16 @@
 .sx-sw-demo-seat {
   position: absolute;
   z-index: 4;
-  left: 0;
-  right: 0;
+  left: 50%;
   top: 100%;
-  box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: baseline;
-  justify-content: center;
   gap: 8px;
-  min-height: 56px;
-  margin-top: 10px;
-  padding: 12px 22px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 8px 14px;
   border: 2px solid var(--sw-line);
-  border-radius: var(--sw-r);
+  border-radius: var(--sx-radius-md);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   font: inherit;
@@ -772,21 +769,21 @@
 @keyframes sx-sw-demo-pop {
   0% {
     opacity: 0;
-    transform: translateY(-14px) scaleY(0.4);
+    transform: translateX(-50%) translateY(-18px) scale(0.92);
   }
   70% {
     opacity: 1;
-    transform: translateY(1px) scaleY(1);
+    transform: translateX(-50%) translateY(1px) scale(1.02);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scaleY(1);
+    transform: translateX(-50%) translateY(0) scale(1);
   }
 }
 
 @keyframes sx-sw-demo-out {
   to {
     opacity: 0;
-    transform: translateY(-10px) scaleY(0.4);
+    transform: translateX(-50%) translateY(-16px) scale(0.4);
   }
 }
