@@ -11,6 +11,7 @@ import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { ConnectAiButton } from '../canvas/ConnectAiButton'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
@@ -528,6 +529,8 @@ export const DesktopBar = memo(function DesktopBar({
           />
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+
+          {(channel === 'dev' || channel === 'local') && <ConnectAiButton />}
 
           {menu && (
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />
