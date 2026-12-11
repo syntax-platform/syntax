@@ -44,14 +44,10 @@ export interface SignInWindowProps {
   onDemoStarted: () => void
 }
 
-function tabChoices(demoAvailable: boolean): CapsuleChoice<SignInTab>[] {
-  const choices: CapsuleChoice<SignInTab>[] = [
-    { value: 'sign-in', label: 'Sign In' },
-    { value: 'sign-up', label: 'Sign Up' },
-  ]
-  if (demoAvailable) choices.push({ value: 'demo', label: 'Demo' })
-  return choices
-}
+const TAB_CHOICES: readonly CapsuleChoice<'sign-in' | 'sign-up'>[] = [
+  { value: 'sign-in', label: 'Sign In' },
+  { value: 'sign-up', label: 'Sign Up' },
+]
 
 /** How long Clerk's form may take to appear before the window says it is not loading. */
 export const CLERK_MOUNT_TIMEOUT_MS = 12_000
@@ -117,7 +113,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [mountFailed, setMountFailed] = useState(false)
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
-  const [bubbleTouch, setBubbleTouch] = useState(0)
+  const [dance, setDance] = useState(0)
   const portalRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -135,6 +131,12 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     { stage: stageRef, surface: surfaceRef, mid: midRef, bottom: bottomRef },
     presence.present,
   )
+
+  useEffect(() => {
+    if (!dance) return
+    const timer = window.setTimeout(() => setDance(0), 1200)
+    return () => window.clearTimeout(timer)
+  }, [dance])
 
   // Each opening starts clean, and Sema blinks hello.
   useEffect(() => {
@@ -192,10 +194,10 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const close = (reason: string) => closeSignInWindow(reason)
   const isSignUp = win.tab === 'sign-up'
   const isDemo = win.tab === 'demo'
-  const choices = tabChoices(demoAvailable)
+  const tabValue = win.tab === 'sign-up' ? 'sign-up' : 'sign-in'
 
   const offerDemo = () => {
-    setBubbleTouch(n => n + 1)
+    setDance(n => n + 1)
     setSignInWindowTab('demo')
   }
 
@@ -253,8 +255,9 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                     variant="full"
                     size={40}
                     shape={semaShape}
-                    expression={problemKind && !isDemo ? 'curious' : isSignUp ? 'excited' : 'happy'}
-                    blinkKey={greet}
+                    state={dance ? 'bobbing' : undefined}
+                    expression={dance ? 'excited' : problemKind && !isDemo ? 'curious' : isSignUp ? 'excited' : 'happy'}
+                    blinkKey={greet + dance}
                     followCursor={false}
                     interactive={false}
                     decorative={true}
@@ -263,32 +266,31 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                 <h2 id={titleId} className="sx-sw-visually-hidden">
                   {isDemo ? 'Try the demo' : isSignUp ? 'Sign Up for Syntax' : 'Sign In to Syntax'}
                 </h2>
-                {clerkUsable || demoAvailable ? (
-                  <CapsuleControl
-                    className="sx-sw-tabs"
-                    choices={choices}
-                    value={isDemo && !demoAvailable ? 'sign-in' : win.tab}
-                    onChange={next => {
-                      if (next === 'demo') offerDemo()
-                      else setSignInWindowTab(next)
-                    }}
-                    ariaLabel={demoAvailable ? 'Sign In, Sign Up, or Demo' : 'Sign In or Sign Up'}
-                    testId="sign-in-tabs"
-                  />
-                ) : (
-                  <span className="sx-sw-bar-title" aria-hidden="true">
-                    {isSignUp ? 'Sign Up' : 'Sign In'}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="sx-sw-close"
-                  aria-label="Close"
-                  data-testid="sign-in-close"
-                  onClick={() => close('close-button')}
-                >
-                  <X size={18} strokeWidth={2} aria-hidden="true" />
-                </button>
+                <div className="sx-sw-tabrow">
+                  {clerkUsable || demoAvailable ? (
+                    <CapsuleControl
+                      className="sx-sw-tabs"
+                      choices={TAB_CHOICES}
+                      value={tabValue}
+                      onChange={next => setSignInWindowTab(next)}
+                      ariaLabel="Sign In or Sign Up"
+                      testId="sign-in-tabs"
+                    />
+                  ) : (
+                    <span className="sx-sw-bar-title" aria-hidden="true">
+                      {isSignUp ? 'Sign Up' : 'Sign In'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="sx-sw-close"
+                    aria-label="Close"
+                    data-testid="sign-in-close"
+                    onClick={() => close('close-button')}
+                  >
+                    <X size={22} strokeWidth={2.25} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
               <div className="sx-sw-main">
@@ -298,7 +300,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                     <p className="sx-sw-problem-body">Nothing you do is kept.</p>
                     <button
                       type="button"
-                      className="sx-sw-pill is-raised"
+                      className="sx-sw-pill is-raised sx-sw-demo-start"
                       data-testid="sign-in-option-demo"
                       onClick={startTheDemo}
                     >
@@ -322,27 +324,20 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                 ) : null}
               </div>
             </div>
-            {demoAvailable && (
-              <button
-                type="button"
-                className="sx-sw-bubble"
-                data-testid="sign-in-bubble"
-                aria-label="Demo"
-                onClick={offerDemo}
-              >
-                <span className="sx-sw-bubble-core" aria-hidden="true" />
-                {bubbleTouch > 0 && (
-                  <span
-                    key={bubbleTouch}
-                    className="sx-sw-bubble-born"
-                    data-testid="sign-in-bubble-born"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            )}
           </div>
         </div>
+        {demoAvailable && (
+          <button
+            type="button"
+            className="sx-sw-demo-seat"
+            data-testid="sign-in-bubble"
+            aria-label="Syntax Dev Demo"
+            onClick={offerDemo}
+          >
+            <span className="sx-sw-demo-mark">Syntax Dev</span>
+            <span className="sx-sw-demo-mini">Demo</span>
+          </button>
+        )}
       </div>
     </div>,
     document.body,

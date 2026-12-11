@@ -291,8 +291,11 @@ describe('Pages in each state', () => {
     const win = screen.getByTestId('sign-in-window')
     expect(document.querySelector('.sx-sw-beam')).toBeTruthy()
     expect(within(win).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
-    fireEvent.click(within(win).getByTestId('sign-in-bubble'))
-    expect(within(win).getByTestId('sign-in-bubble-born')).toBeTruthy()
+    const seat = document.querySelector('[data-testid="sign-in-bubble"]')
+    expect(seat?.textContent).toContain('Syntax')
+    expect(seat?.textContent).toContain('Dev')
+    expect(seat?.textContent).toContain('Demo')
+    fireEvent.click(seat!)
     expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
     act(() => {
       fireEvent.click(within(win).getByTestId('sign-in-option-demo'))
