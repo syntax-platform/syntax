@@ -31,8 +31,8 @@ export type ToCanvasMessage =
   | { type: 'syntax.hello'; protocol: typeof CANVAS_PROTOCOL; theme: 'light' | 'dark'; intent: CanvasIntent }
   | { type: 'theme.changed'; theme: 'light' | 'dark' }
 
-/** Why Canvas was opened: a new course, or one course to change. */
-export type CanvasIntent = { kind: 'new-course' } | { kind: 'edit-course'; courseId: string }
+/** Why Canvas was opened: a new course, one course to change, or to connect an AI that makes courses. */
+export type CanvasIntent = { kind: 'new-course' } | { kind: 'edit-course'; courseId: string } | { kind: 'connect-ai' }
 
 export type ReadResult = { ok: true; message: FromCanvasMessage } | { ok: false; reason: string }
 
