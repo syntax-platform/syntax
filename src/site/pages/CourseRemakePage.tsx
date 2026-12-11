@@ -6,14 +6,13 @@ import {
   areSamplesEnabled,
   getNextLessonForCourse,
   installSiteExtension,
-  markCourseLessonFinished,
   markLeftLibrary,
   recordCourseProgressOpened,
   removeSiteExtension,
   setSiteExtensionEnabled,
   type SiteCourse,
 } from '../courses'
-import { LessonPlayer } from '../lesson/LessonPlayer'
+import { LessonMotion } from '../lesson/LessonMotion'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../log'
@@ -400,24 +399,6 @@ export function CourseRemakePage({
   }
 
   if (isLessonView && lessonId) {
-    const lessonIndex = Math.max(
-      0,
-      course.lessons.findIndex(item => item.id === lessonId),
-    )
-    const handleMoveOn = (reading: { standing: string }) => {
-      if (reading.standing === 'right') {
-        markCourseLessonFinished(course.id, lessonId, course.lessons.length)
-        setPageDone(true)
-      }
-      const following = course.lessons[lessonIndex + 1]
-      if (following) {
-        onNavigate(
-          `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(following.id)}`,
-        )
-        return
-      }
-      onNavigate(coursePath)
-    }
     return (
       <section className="sx-remake-page sx-remake-fullscreen" data-testid="page-lesson-remake">
         {/* Map 5: a lesson's way out is a Close at the left of its top row. */}
@@ -458,14 +439,10 @@ export function CourseRemakePage({
           />
         </div>
 
-        <Island as="div" className="sx-remake-stage">
-          {cover}
-          <div className="sx-remake-copy">
-            <p className="sx-remake-kicker">{courseName}</p>
-            <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-          </div>
-          <LessonPlayer problemId={lessonId} questionIndex={lessonIndex} onMoveOn={handleMoveOn} />
-        </Island>
+        <div className="sx-remake-lesson-stage">
+          <h1 className="sx-remake-lesson-name-line">{lessonName ?? courseName}</h1>
+          <LessonMotion lessonId={lessonId} />
+        </div>
       </section>
     )
   }

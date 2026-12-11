@@ -87,7 +87,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(screen.queryByText('Back to Library')).toBeNull()
   })
 
-  it('C42 and F2: a lesson has one Close at the left, and the stage is the player', () => {
+  it('C42 and F2: a lesson has one Close at the left, and the stage is the graph', () => {
     const course = getSampleCourse()
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
@@ -107,10 +107,12 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(backLink.getAttribute('aria-label')).toBe('Close')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
-    // Close stays in the top row. The stage is the player.
-    const stage = screen.getByTestId('page-lesson-remake').querySelector('.sx-remake-stage')!
+    // Close stays in the top row. The lesson is the graph, with no course cover.
+    const page = screen.getByTestId('page-lesson-remake')
+    const stage = page.querySelector('.sx-remake-lesson-stage')!
     expect(stage.querySelector('[data-testid="remake-back-course"]')).toBeNull()
-    expect(stage.querySelector('[data-testid="lesson-player"]')).toBeTruthy()
+    expect(stage.querySelector('[data-testid="lesson-graph"]')).toBeTruthy()
+    expect(page.querySelector('.sx-remake-cover')).toBeNull()
     expect(stage.querySelector('[data-testid="lesson-remake-notice"]')).toBeNull()
     expect(stage.querySelector('[data-testid="lesson-check"]')).toBeNull()
 
