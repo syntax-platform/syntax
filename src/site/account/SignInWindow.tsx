@@ -116,6 +116,10 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
   const [dance, setDance] = useState(0)
+  /** The Demo tab stays through the highlight's glide, then leaves. */
+  const demoHeldRef = useRef(false)
+  const [demoHeld, setDemoHeld] = useState(false)
+  const leaveTimer = useRef(0)
   const portalRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -139,6 +143,8 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     const timer = window.setTimeout(() => setDance(0), 1200)
     return () => window.clearTimeout(timer)
   }, [dance])
+
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
 
   // Each opening starts clean, and Sema blinks hello.
   useEffect(() => {
@@ -196,13 +202,30 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const close = (reason: string) => closeSignInWindow(reason)
   const isSignUp = win.tab === 'sign-up'
   const isDemo = win.tab === 'demo'
-  const showDemoTab = demoAvailable && isDemo
+  const showDemoTab = demoAvailable && (isDemo || demoHeld || demoHeldRef.current)
   const tabChoices = showDemoTab ? [...ACCOUNT_TABS, DEMO_TAB] : ACCOUNT_TABS
   const tabValue: SignInTab = isDemo ? 'demo' : isSignUp ? 'sign-up' : 'sign-in'
 
+  const chooseTab = (next: SignInTab) => {
+    if (isDemo && next !== 'demo') {
+      demoHeldRef.current = true
+      setDemoHeld(true)
+      window.clearTimeout(leaveTimer.current)
+      leaveTimer.current = window.setTimeout(() => {
+        demoHeldRef.current = false
+        setDemoHeld(false)
+      }, 260)
+    } else if (next === 'demo') {
+      window.clearTimeout(leaveTimer.current)
+      demoHeldRef.current = false
+      setDemoHeld(false)
+    }
+    setSignInWindowTab(next)
+  }
+
   const offerDemo = () => {
     setDance(n => n + 1)
-    setSignInWindowTab('demo')
+    chooseTab('demo')
   }
 
   const startTheDemo = () => {
@@ -276,7 +299,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                       className="sx-sw-tabs"
                       choices={tabChoices}
                       value={tabValue}
-                      onChange={next => setSignInWindowTab(next)}
+                      onChange={chooseTab}
                       ariaLabel={showDemoTab ? 'Sign In, Sign Up, or Demo' : 'Sign In or Sign Up'}
                       testId="sign-in-tabs"
                     />

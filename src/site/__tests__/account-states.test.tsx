@@ -302,6 +302,11 @@ describe('Pages in each state', () => {
     expect(tabs.querySelector('[data-choice="demo"]')?.textContent).toBe('Demo')
     expect(tabs.querySelector('[data-choice="demo"]')?.getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(tabs.querySelector('[data-choice="sign-in"]')!)
+    expect(tabs.querySelector('[data-choice="sign-in"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(tabs.querySelector('[data-choice="demo"]')).toBeTruthy()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 320))
+    })
     expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
     fireEvent.click(seat!)
     expect(tabs.querySelector('[data-choice="demo"]')).toBeTruthy()
