@@ -1076,3 +1076,15 @@ The owner, dictated, on seeing a course file named `parts.syntaxcourse`: "no it 
 3. The core's README and examples use `.syntax`.
 
 Rejected: dropping `.syntaxcourse` at once (files people already have would stop opening); a different extension per kind of file (the owner named one).
+
+## N59. Clerk on both: Canvas signs in with Syntax's Clerk itself (2026-12-11)
+
+The owner, dictated, on a first blueprint that had Syntax hand a token to Canvas while Canvas kept its own sign-in form: "no we use clerk on both".
+
+1. Canvas runs Clerk with Syntax's Clerk application, Syntax's appearance and Syntax's Sign In window. Its own email form shows only when no Clerk key is set (a self-hosted Canvas).
+2. Canvas's server checks the Clerk session token with public keys only and opens its own session record for the Clerk person (`sub`, never an email), so the rest of Canvas is unchanged.
+3. Log Out in Canvas signs out of both; a Clerk sign-out closes the Canvas session.
+
+Blueprint: `plan/design/canvas-sign-in.md`. Built in syntax-canvas #14.
+
+Rejected: the token handoff over the bridge (two sign-in screens for one account); replacing Better Auth inside Canvas (every Canvas feature reads its session).
