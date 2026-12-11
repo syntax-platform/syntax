@@ -18,6 +18,11 @@ Last updated 2026-12-11. This file says where things stand now. The history is i
 | 10 to 14. Extensions, author's kit, skills, MCP | Wait (N36). The MCP waits until the owner says the website is right. |
 | A, B. Organisation page and repositories | Banners done and with the owner. README, issue forms, templates done. Owed: the reorganisation (proposal R2 shown, nothing moved), other READMEs. |
 
+## The foundation (N60, `plan/design/foundation.md`)
+
+- F1 done 2026-12-11 (syntax-canvas #16): a course is a canvas, its pages are frames drawn by the new course renderer, and only the course core changes them. A change sent to the server showed in two open tabs without a reload. There are 8 server tests, and a raw HTML write is refused (409).
+- Next: F2, prune Canvas area by area. The note on Canvas's slow tests and weight is at the end of the foundation plan.
+
 ## The website on `next`
 
 Preview: `web-next` on the private preview server, with `?homePreview=forty-samples` (the address is in `LINKS.md` in the planning folder; rebuilt after #190; the Dev mark's tooltip and `<meta name="syntax-build">` now name the commit).

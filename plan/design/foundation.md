@@ -89,9 +89,28 @@ New:
 
 The same operations later reach a hosted course through the separate MCP and service. The CLI does not talk to Canvas.
 
+## Later: Canvas's weight and its slow tests
+
+The owner asked on 2026-12-11 why Canvas's tests are so slow and so many. This is for much later, after F2 has removed whole areas.
+
+What Canvas carries today (counted 2026-12-11 on `main` at #16):
+- 568 test files with about 106,000 lines, against about 180,000 lines of app code (`src`, `server`, `shared`).
+- 98 server test files. Each one starts a real server as a child process on a copied, migrated database. That start-up is most of the time.
+- 67 browser test files, run in a real browser.
+- 74 database migrations, replayed to build the test template.
+
+Why: Doop tests every feature it ships, and it ships far more than Syntax needs (section 3). Most of these tests belong to areas F2 removes, and they go with them.
+
+What to do then:
+1. Measure after F2: the slowest 20 test files and the server's start-up time.
+2. Share one server across the server tests where they do not need their own.
+3. Collapse the 74 migrations into one fresh starting schema, since Syntax has no Doop data to carry.
+4. Look for heavy code Syntax never runs: big dependencies, work done at start-up, and the store loading every canvas into memory.
+5. Keep a fast check (unit, plus the course server tests) for every change, and the full run for CI.
+
 ## Order
 
-1. **F1, prove the heart:** a course canvas whose page frames are drawn by the core's renderer. An operation sent to Canvas's server changes a page, and every open browser shows it at once. This tests three risky assumptions: the renderer script loads inside the sandboxed frame, the escaping holds, and the update is live.
+1. **F1, prove the heart** (done 2026-12-11, syntax-canvas #16): a course canvas whose page frames are drawn by the core's renderer. An operation sent to Canvas's server changes a page, and every open browser shows it at once. This tests three risky assumptions: the renderer script loads inside the sandboxed frame, the escaping holds, and the update is live.
 2. **F2, prune Canvas,** area by area, each PR leaving tests and the build passing.
 3. **F3, the course-first Canvas shell.**
 4. **F4, the AI window in Syntax** (interface only).
