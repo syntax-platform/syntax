@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCourseProgress, resetSiteExtensionsForTest, validateExtensionPayload, type SiteCourse } from '../courses'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
+import { siteCourseKinds } from '../course/kinds'
+import { workedKeypad } from '../lesson/parts/worked/keypad'
 
 const file = {
   schemaVersion: 1,
@@ -68,6 +70,56 @@ describe('course files read through the course core', () => {
     const course = courseFrom(withGraph)
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('page-graph').textContent).toContain('The peak is at 4')
+  })
+
+  it('offers the keypad and tiles parts as page kinds, from their own declarations', () => {
+    expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['keypad', 'build-from-tiles', 'text', 'choose-one', 'graph']))
+    expect(siteCourseKinds.get('keypad')!.advice.length).toBeGreaterThan(0)
+  })
+
+  it('plays a keypad page with the lesson’s one Check button', () => {
+    const pencils = workedKeypad.find(entry => entry.id === 'pencils')!.input
+    const course = courseFrom({
+      schemaVersion: 1,
+      kind: 'course',
+      id: 'pencils',
+      name: 'Pencils',
+      lessons: [{ id: 'count', name: 'Count', pages: [{ id: 'q1', kind: 'keypad', input: pencils }] }],
+    })
+    render(<CourseRemakePage courseId={course.id} lessonId="count" course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('page-keypad')).toBeTruthy()
+    // One main button: the part's own bar is hidden.
+    expect(document.querySelector('.sx-bar')).toBeNull()
+    const action = screen.getByTestId('lesson-action')
+    expect(action.getAttribute('data-label')).toBe('Check')
+    expect((action as HTMLButtonElement).disabled).toBe(true)
+
+    for (const key of ['3', '0']) fireEvent.click(screen.getByRole('button', { name: key }))
+    expect((action as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(action)
+    expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Try again')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Check')
+
+    // The wrong entry stays after Try again, so the learner can mend it.
+    for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    for (const key of ['2', '1', '6']) fireEvent.click(screen.getByRole('button', { name: key }))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('lesson-finish').getAttribute('data-label')).toBe('Finish')
+  })
+
+  it('refuses a keypad page that was never worked out, saying what to do', () => {
+    const raw = { ...workedKeypad[0]!.input } as Record<string, unknown>
+    delete raw.worked
+    const parsed = validateExtensionPayload({
+      schemaVersion: 1,
+      kind: 'course',
+      id: 'raw',
+      name: 'Raw',
+      lessons: [{ id: 'a', name: 'A', pages: [{ id: 'q', kind: 'keypad', input: raw }] }],
+    })
+    expect(parsed.ok).toBe(false)
+    if (!parsed.ok) expect(parsed.errors.join(' ')).toContain('has not been worked out')
   })
 
   it('opens Syntax’s first export, with its lesson body as a text page', () => {
