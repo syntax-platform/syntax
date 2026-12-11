@@ -41,8 +41,20 @@ export function rotateVec(v: Vec3, q: Quat): Vec3 {
 }
 
 /**
+ * How a released drag keeps turning. The coast is slower than the finger
+ * was, and never faster than a calm turn, then it winds down (SPIN_WIND_SEC).
+ * A hard flick and a gentle one land near the same speed.
+ */
+export const SPIN_COAST_GAIN = 0.7
+/** Radians a second. About fifty degrees a second, then it eases off. */
+export const SPIN_COAST_MAX = 0.85
+/** Seconds for the coast to fall to about a third. It is at rest a few seconds later. */
+export const SPIN_WIND_SEC = 2.4
+
+/**
  * A pointer move of (dx, dy) px, with `radius` the orbit's size.
- * Right follows to the right. Down follows down.
+ * Right follows to the right. Down follows down. This tips only; it does
+ * not roll. The live gesture uses arcballDelta, which can turn on any axis.
  */
 export function trackballDelta(dx: number, dy: number, radius: number): Quat {
   const r = radius > 1 ? radius : 1
@@ -53,6 +65,48 @@ export function trackballDelta(dx: number, dy: number, radius: number): Quat {
   const half = angle / 2
   const s = Math.sin(half) / angle
   return quatNormalize([ax * s, ay * s, 0, Math.cos(half)])
+}
+
+/**
+ * The pointer, in stage px from Sema, dropped onto a sphere of `radius`.
+ * Inside the silhouette it sits on the sphere (a drag there tips). On and
+ * past the rim it sits on the silhouette (a drag there rolls, so the orbit
+ * can turn, not only tip).
+ */
+function projectToBall(x: number, y: number, radius: number): Vec3 {
+  const r = radius > 1 ? radius : 1
+  const nx = x / r
+  const ny = y / r
+  const d2 = nx * nx + ny * ny
+  if (d2 <= 1) return [nx, ny, Math.sqrt(1 - d2)]
+  const d = Math.sqrt(d2)
+  return [nx / d, ny / d, 0]
+}
+
+/** Shortest rotation taking the sphere point `a` onto `b`. */
+function quatFromTo(a: Vec3, b: Vec3): Quat {
+  const cx = a[1] * b[2] - a[2] * b[1]
+  const cy = a[2] * b[0] - a[0] * b[2]
+  const cz = a[0] * b[1] - a[1] * b[0]
+  const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  if (dot < -0.999999) {
+    const ax = Math.abs(a[0]) < 0.9 ? 1 : 0
+    const ay = ax === 0 ? 1 : 0
+    const ox = ay * a[2] - 0 * a[1]
+    const oy = 0 * a[0] - ax * a[2]
+    const oz = ax * a[1] - ay * a[0]
+    return quatNormalize([ox, oy, oz, 0])
+  }
+  return quatNormalize([cx, cy, cz, 1 + dot])
+}
+
+/**
+ * The orbit turn for a pointer stroke from (x0, y0) to (x1, y1), both in
+ * stage px from Sema. The axis is whatever the stroke did: across the
+ * middle it tips, along the rim it rolls, and a diagonal does both.
+ */
+export function arcballDelta(x0: number, y0: number, x1: number, y1: number, radius: number): Quat {
+  return quatFromTo(projectToBall(x0, y0, radius), projectToBall(x1, y1, radius))
 }
 
 export function poseBasis<T extends { u: Vec3; v: Vec3 }>(basis: T, pose: Quat): T {
@@ -105,4 +159,46 @@ export function releaseTrackball(
     ay = (ay / mag) * TUMBLE_CAP
   }
   return [ax, ay, 0]
+}
+
+const COAST_WINDOW_MS = 140
+
+/**
+ * Angular velocity left when the pointer lets go, in the same axes as
+ * arcballDelta. Taken from the last 140 ms of the stroke, then slowed and
+ * capped so the orbit coasts gently and can wind down. A finger that has
+ * already stopped leaves nothing.
+ */
+export function releaseArcball(
+  samples: readonly { t: number; x: number; y: number }[],
+  now: number,
+  radius: number,
+): Vec3 {
+  if (samples.length < 2) return [0, 0, 0]
+  const last = samples[samples.length - 1]!
+  if (now - last.t > COAST_WINDOW_MS) return [0, 0, 0]
+  let first = last
+  for (let i = samples.length - 2; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > COAST_WINDOW_MS) break
+    first = sample
+  }
+  const dt = (last.t - first.t) / 1000
+  if (dt <= 0.016) return [0, 0, 0]
+  const q = arcballDelta(first.x, first.y, last.x, last.y, radius)
+  const w = Math.max(-1, Math.min(1, q[3]))
+  const angle = 2 * Math.acos(w)
+  const s = Math.sqrt(Math.max(0, 1 - w * w))
+  if (angle < 1e-4 || s < 1e-6) return [0, 0, 0]
+  let ox = (q[0] / s) * (angle / dt) * SPIN_COAST_GAIN
+  let oy = (q[1] / s) * (angle / dt) * SPIN_COAST_GAIN
+  let oz = (q[2] / s) * (angle / dt) * SPIN_COAST_GAIN
+  const mag = Math.hypot(ox, oy, oz)
+  if (mag > SPIN_COAST_MAX) {
+    const k = SPIN_COAST_MAX / mag
+    ox *= k
+    oy *= k
+    oz *= k
+  }
+  return [ox, oy, oz]
 }

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { ringBasis, ringScreenTangent } from '../profile/orbitGeometry'
 import {
+  arcballDelta,
   decayOmega,
   integratePose,
   QUAT_ID,
+  releaseArcball,
   releaseTrackball,
   rotateVec,
+  SPIN_COAST_MAX,
+  SPIN_WIND_SEC,
   trackballDelta,
 } from '../profile/orbitPose'
 
@@ -59,6 +63,68 @@ describe('the orbit turns with the pointer', () => {
         200,
       ),
     ).toEqual([0, 0, 0])
+  })
+
+  it('a stroke across the middle tips, and a stroke along the rim rolls', () => {
+    const radius = 100
+    const tipped = rotateVec([0, 0, 1], arcballDelta(0, 0, radius, 0, radius))
+    expect(tipped[0]).toBeCloseTo(1, 5)
+    expect(tipped[1]).toBeCloseTo(0, 5)
+    const down = rotateVec([0, 0, 1], arcballDelta(0, 0, 0, radius, radius))
+    expect(down[1]).toBeCloseTo(1, 5)
+    expect(down[0]).toBeCloseTo(0, 5)
+    // Along the rim the axis is the one through Sema, so the orbit turns.
+    const rolled = rotateVec([1, 0, 0], arcballDelta(radius, 0, 0, radius, radius))
+    expect(rolled[0]).toBeCloseTo(0, 5)
+    expect(rolled[1]).toBeCloseTo(1, 5)
+    expect(rolled[2]).toBeCloseTo(0, 5)
+  })
+
+  it('a hard flick coasts no faster than a calm turn, then winds down', () => {
+    const hard = releaseArcball(
+      [
+        { t: 0, x: 0, y: 0 },
+        { t: 20, x: 80, y: 0 },
+      ],
+      20,
+      200,
+    )
+    expect(Math.hypot(hard[0], hard[1], hard[2])).toBeCloseTo(SPIN_COAST_MAX, 5)
+    const slow = releaseArcball(
+      [
+        { t: 0, x: 0, y: 0 },
+        { t: 120, x: 12, y: 0 },
+      ],
+      120,
+      200,
+    )
+    const slowSpeed = Math.hypot(slow[0], slow[1], slow[2])
+    expect(slowSpeed).toBeGreaterThan(0.1)
+    expect(slowSpeed).toBeLessThan(SPIN_COAST_MAX)
+    // A rim stroke leaves a turn about the axis through Sema, not only a tip.
+    const roll = releaseArcball(
+      [
+        { t: 0, x: 200, y: 0 },
+        { t: 100, x: 0, y: 200 },
+      ],
+      100,
+      200,
+    )
+    expect(Math.abs(roll[2])).toBeGreaterThan(Math.abs(roll[0]))
+    expect(Math.abs(roll[2])).toBeGreaterThan(Math.abs(roll[1]))
+    expect(
+      releaseArcball(
+        [
+          { t: 0, x: 0, y: 0 },
+          { t: 40, x: 30, y: 0 },
+        ],
+        240,
+        200,
+      ),
+    ).toEqual([0, 0, 0])
+    let left: [number, number, number] = [SPIN_COAST_MAX, 0, 0]
+    for (let i = 0; i < 120; i += 1) left = decayOmega(left, 0.2, SPIN_WIND_SEC) as [number, number, number]
+    expect(left).toEqual([0, 0, 0])
   })
 
   it('a step along a ring is one angle, not a jump across it', () => {
