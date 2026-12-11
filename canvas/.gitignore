@@ -1,6 +1,5 @@
 node_modules
 dist
-public/claude-extension
 public/cli
 cli/dist
 data
