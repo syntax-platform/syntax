@@ -28,7 +28,14 @@ export type FromCanvasMessage = z.infer<typeof FromCanvas>
 
 /** What Syntax says to Canvas. */
 export type ToCanvasMessage =
-  | { type: 'syntax.hello'; protocol: typeof CANVAS_PROTOCOL; theme: 'light' | 'dark'; intent: CanvasIntent }
+  | {
+      type: 'syntax.hello'
+      protocol: typeof CANVAS_PROTOCOL
+      theme: 'light' | 'dark'
+      intent: CanvasIntent
+      /** One id per opening of the layer: Canvas acts on the intent once per opening, even across a reload inside it. */
+      opening: string
+    }
   | { type: 'theme.changed'; theme: 'light' | 'dark' }
 
 /** Why Canvas was opened: a new course, one course to change, or to connect an AI that makes courses. */
@@ -45,4 +52,10 @@ export function readCanvasMessage(event: { origin: string; data: unknown }, expe
     return { ok: false, reason: `not a message Syntax knows (${typeof type === 'string' ? type : 'no type'})` }
   }
   return { ok: true, message: parsed.data }
+}
+
+/** A fresh id for one opening of the Canvas layer. */
+export function newOpeningId(): string {
+  const random = globalThis.crypto?.randomUUID?.()
+  return random ?? `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }

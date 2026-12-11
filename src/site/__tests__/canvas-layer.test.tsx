@@ -68,6 +68,26 @@ describe('the Syntax Canvas layer', () => {
     await waitFor(() => expect(screen.queryByTestId('canvas-layer')).toBeNull())
   })
 
+  it('tells Canvas what was asked for, with a fresh opening id each time', async () => {
+    vi.stubEnv('VITE_SYNTAX_CANVAS_URL', `${CANVAS}/`)
+    renderLayer()
+    const hellos: { intent: unknown; opening: string }[] = []
+    for (let i = 0; i < 2; i += 1) {
+      act(() => openCanvas())
+      const frame = screen.getByTestId('canvas-frame') as HTMLIFrameElement
+      const post = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => {})
+      fromCanvas({ type: 'canvas.ready', protocol: 1 })
+      const hello = post.mock.calls.map(call => call[0] as { type: string; intent: unknown; opening: string }).find(m => m.type === 'syntax.hello')!
+      expect(post.mock.calls.find(call => (call[0] as { type: string }).type === 'syntax.hello')![1]).toBe(CANVAS)
+      hellos.push(hello)
+      fromCanvas({ type: 'canvas.back' })
+      await waitFor(() => expect(screen.queryByTestId('canvas-layer')).toBeNull())
+    }
+    expect(hellos[0]!.intent).toEqual({ kind: 'new-course' })
+    expect(hellos[0]!.opening).toMatch(/\S{8,}/)
+    expect(hellos[1]!.opening).not.toBe(hellos[0]!.opening)
+  })
+
   it('offers Try Again when Canvas does not answer', () => {
     vi.useFakeTimers()
     vi.stubEnv('VITE_SYNTAX_CANVAS_URL', `${CANVAS}/`)
