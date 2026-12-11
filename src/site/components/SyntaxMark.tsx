@@ -30,7 +30,7 @@ export function SyntaxMark({
   return (
     <a
       href={`#${targetPath}`}
-      className={compact ? 'sx-mark sx-mark-compact sx-pressable' : 'sx-mark sx-pressable'}
+      className={compact ? 'sx-mark sx-mark-compact' : 'sx-mark'}
       aria-label={spokenLabel}
       title={commit ? `Syntax ${channelLabel}, build ${commit}` : undefined}
       data-channel={activeChannel}
@@ -41,16 +41,18 @@ export function SyntaxMark({
         onNavigate(targetPath)
       }}
     >
-      <span className="sx-mark-word">Syntax</span>
-      {channelLabel && (
-        <span
-          className="sx-mark-channel sx-mark-rainbow"
-          data-testid="channel-badge"
-          data-build={commit || undefined}
-        >
-          {channelLabel}
-        </span>
-      )}
+      <span className="sx-mark-lockup">
+        <span className="sx-mark-word">Syntax</span>
+        {channelLabel && (
+          <span
+            className="sx-mark-channel sx-mark-rainbow"
+            data-testid="channel-badge"
+            data-build={commit || undefined}
+          >
+            {channelLabel}
+          </span>
+        )}
+      </span>
     </a>
   )
 }

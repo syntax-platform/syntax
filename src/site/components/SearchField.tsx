@@ -276,13 +276,13 @@ export function SearchField({
 
   function restorePreviousFocus() {
     if (collapsibleOnPhone) {
-      triggerRef.current?.focus()
+      triggerRef.current?.focus({ preventScroll: true })
       return
     }
     const prev = previousFocusRef.current
     previousFocusRef.current = null
     if (prev && prev.isConnected && !containerRef.current?.contains(prev)) {
-      prev.focus()
+      prev.focus({ preventScroll: true })
     } else {
       inputRef.current?.blur()
     }
@@ -296,7 +296,7 @@ export function SearchField({
         setForcedGlobalOpen(false)
         setExpandedGroupId(null)
       })
-      triggerRef.current?.focus()
+      triggerRef.current?.focus({ preventScroll: true })
       return
     }
     setOpen(false)
@@ -563,12 +563,8 @@ export function SearchField({
 
             if (event.key === 'Escape') {
               event.preventDefault()
-              if (value) {
-                onChange('')
-                setExpandedGroupId(null)
-              } else {
-                closePanel(true)
-              }
+              if (value) onChange('')
+              if (showPanel || !value) closePanel(true)
             }
           }}
         />
