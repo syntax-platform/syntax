@@ -1177,3 +1177,18 @@ The owner, dictated, while the editor's screens were being planned: "we already 
 Blueprint: `plan/design/editor-rewrite.md`, "How the editor lives inside Syntax" and section 2.9; mockup `plan/design/screens/editor-mockup.html`.
 
 Rejected: an editor settings page of its own (a second place for account things); a row of tab buttons on Profile (Profile is a column of Thick tabs; "tab" is read as Thick tab, and only the frame changes if the owner meant otherwise).
+
+## N66. Canvas is built apart and opened over Syntax, connected for real (2026-12-11)
+
+The owner rejected the plan of N63 to N65 at 22:26 ("it did not listen to anything I said, it's so disconnected"; "the people using this don't know what an API is"; "remember this is integrated in Syntax, and you're missing the dozens of messages I sent"). All 31 of the owner's messages about Canvas were collected word for word and a new plan written from them, then checked by three critics.
+
+1. Canvas is its own app in the monorepo (`canvas/`, written new, Doop as reference), with its own build outside Syntax's, served at `/canvas/`. It renders inside Syntax's own React tree with Syntax's one React, one Clerk, one router and one course core, shared through fixed files and an import map. This replaces N63 item 1 and N64 item 5 (an `/edit` route in the website's build), and the iframe layer of N56.
+2. It opens over Syntax in the same window from "Make a Course" (Library, profile dropdown), shows "Loading Syntax Canvas", and the back arrow, the browser's Back or Escape return to Syntax exactly as it was.
+3. Inside a course: the lessons and pages on the left, the course as Doop's canvas of page windows drawn exactly as learners see them, click through any page large, change things by clicking them, the AI's changes live, Share and Publish. No HTML, no layers, no agents panel, no on and off switches, a pancake menu.
+4. Settings per course live in a new tab, Your Courses, in the Your Account window the profile dropdown opens, with the same settings reachable from Share inside a course. N65 stays rejected.
+5. No technical words on any screen. AIs are connected like signing in, with Allow.
+6. The foundation comes first, as the owner ranked it: the course core, the `.syntax` file, the server (#306), the command-line tool replacing the SDK repository, the codebase reorganised with one logger, and the player back to the approved Stable design, with one renderer shared by the player and Canvas's windows.
+
+Blueprint: `plan/design/canvas-in-syntax.md`.
+
+Rejected: an `/edit` area in the website's build; the iframe layer; two copies of React or Clerk; module federation; a three-column form editor.

@@ -2,6 +2,8 @@
 
 Status: decided 2026-12-11; research running. This replaces the "inside a course", "big cut" and "preview" steps of `monorepo.md`. Its data layer section (one checked document per course, an ordered change log, one door for the editor, AIs, the CLI and the MCP) still holds, and so does `packages/course` as the one core.
 
+> **Replaced by `plan/design/canvas-in-syntax.md` (N66).** 
+>
 > **Rejected, 2026-12-11 22:26.** The owner, on the binding plan below and its mockup: "that UI is terrible, it did not listen to anything I said, it's so disconnected"; "the people using this don't know what an API is"; "remember this is integrated in Syntax, and you're missing the dozens of messages I sent, like that huge message earlier, all about this". Do not build from "The binding plan" below or from `plan/design/screens/editor-mockup.html`. Known misses: the editor was planned as a separate `/edit` area instead of opening over Syntax from "Make a course" with "Loading Syntax Canvas" and a back arrow (owner, 2026-12-11 morning); its settings were put on the Profile page instead of the "Your Account" window the profile menu opens; technical words (API, keys, MCP) were shown to people who do not know them. A new plan is being written from every one of the owner's messages.
 
 ## What the owner asked
