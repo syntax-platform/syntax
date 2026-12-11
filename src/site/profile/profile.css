@@ -78,18 +78,20 @@
   height: var(--sx-hero-stage, 560px);
 }
 
-/* On a phone the orbit sits to the left, where a thumb can reach it.
-   The rings stay large enough to be apart, so the stage is wider than the
-   screen and the rest is clipped instead of crushing the rings together. */
+/* On a phone the orbit uses the whole screen width, edge to edge past the
+   page gutter, and is sized to fit it whole (owner, 2026-12-11: "cut off
+   on mobile"). The measure box spans the same width, so ProfileHero sizes
+   the rings from the screen, not the narrower column. */
 @media (max-width: 767px) {
   .sx-profile-hero-stage {
-    justify-content: flex-start;
-    overflow: hidden;
+    width: calc(100% + var(--sx-gutter) * 2);
+    max-width: none;
+    margin-inline: calc(var(--sx-gutter) * -1);
   }
 
-  .sx-profile-hero-identity {
-    align-items: flex-start;
-    text-align: start;
+  .sx-profile-hero-measure {
+    left: calc(var(--sx-gutter) * -1);
+    right: calc(var(--sx-gutter) * -1);
   }
 }
 
@@ -871,7 +873,8 @@ a.sx-profile-row-copy:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
 }
 
