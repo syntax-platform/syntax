@@ -1088,3 +1088,18 @@ The owner, dictated, on a first blueprint that had Syntax hand a token to Canvas
 Blueprint: `plan/design/canvas-sign-in.md`. Built in syntax-canvas #14.
 
 Rejected: the token handoff over the bridge (two sign-in screens for one account); replacing Better Auth inside Canvas (every Canvas feature reads its session).
+
+## N60. The foundation first: one course system, Canvas remade on it (2026-12-11)
+
+The owner, dictated on the evening of 2026-12-11: the most important thing is Canvas, the CLI and the course data primitives; understand Doop first; reorganise the codebase and its logs; remake Canvas (much to remove, much to add); the course and its player are the worst part and are redesigned; the MCP is a separate, larger system for later; the AI button gets its window as interface only; the changelog comes from a library and is live, never hand-written.
+
+1. The course core's operations are the only way a course changes, everywhere. The core gains a page renderer (learn and author modes) and numbered releases.
+2. In Canvas a course is a canvas, a lesson is a page, a course page is a frame whose HTML wraps the page's JSON for the core's renderer, so Doop's live room, versions, comments and roles keep working. Doop's raw HTML tools refuse course frames.
+3. Canvas loses its apps, plugins, integrations and design-tool features; it keeps auth, the frame model, the room, comments, roles and the resident agent; it gains course frames, a course-first shell, Publish and the people on a course.
+4. Syntax is reorganised by what a person does, with one structured logger. The AI window is interface only until the MCP.
+5. The changelog: release-please writes it, the page reads GitHub releases live (`plan/design/landing.md`, parked).
+6. The landing page waits behind the foundation.
+
+Blueprint: `plan/design/foundation.md`; the study: `plan/research/doop-system.md`.
+
+Rejected: a separate course store beside Canvas (two places a course lives); courses as plain frame HTML (no checks); the MCP as Canvas's own tools (the owner: the MCP is larger and separate); rebuilding Canvas from an empty repository (loses the working room, versions and roles that are the reason to use Doop).

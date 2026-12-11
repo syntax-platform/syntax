@@ -1,0 +1,99 @@
+# The foundation: one course system, Canvas remade on it
+
+The owner's word on 2026-12-11 (the message is kept in the private planning folder):
+- the foundation first: Canvas, the CLI and the course data primitives;
+- understand Doop first (see `plan/research/doop-system.md`);
+- reorganise the codebase so it can serve users when hosted, with good logs;
+- Canvas is remade, with much removed and much added. You watch the AI change a course live, courses get their own renderer inside Canvas's frames, each page can be published, and every course has its own people;
+- the course and its player are redesigned from scratch;
+- the MCP is a separate, larger system for later, and it is not Canvas's MCP. The AI button in Syntax gets its window now, as interface only.
+
+N60 records the decisions below.
+
+## 1. The course core is the only way a course changes
+
+`@syntax-platform/course` (repository `syntax-course`) owns:
+- the document (`.syntax`);
+- the page kinds, each with its schema, checks and worked example;
+- the operations.
+
+Every change anywhere is a checked operation from the core: in Syntax, in Canvas (by a person or its AI), from the CLI, and later from the MCP. Applying an operation is pure: document in, document out. It returns the operation that undoes it, or a plain refusal that names the field. Nothing writes a course except through the operations.
+
+New in the core:
+- **The page renderer** (`@syntax-platform/course/render`). It draws one page from its JSON, in "learn" mode (Syntax's player) or "author" mode (Canvas's frames, previews and screenshots). One renderer means Canvas shows exactly what a learner will see.
+- **Course releases.** A release is an immutable, numbered snapshot of the published pages. A learner's progress names the release it was made on.
+
+## 2. In Canvas, a course is a canvas and a page is a frame
+
+| Doop | Syntax Canvas |
+|---|---|
+| canvas | course (a new `kind = 'course'`; course fields such as subject and description in a `course` jsonb) |
+| page | lesson (the canvas's ordered `pages` list is the lesson order) |
+| frame | course page. The frame's HTML is a small fixed document: the renderer's script plus the page's JSON in `<script type="application/json">`, with `<` escaped. Page order within a lesson is the frames' order in their row, which Canvas lays out itself. |
+| frame versions | page history, unchanged |
+| approval | publish state per page (draft or published) |
+| canvas members, roles, workspaces | the people on a course: owner, editors, reviewers (comment), viewers. Learners need no Canvas account. |
+| resident agent, model accounts | the AI that edits a course live, in Canvas |
+
+Why the JSON goes inside the frame's HTML: every Doop mechanism keeps working untouched. That covers live broadcast, versions, restore, thumbnails, screenshots, comments, roles and undo. The cost is a fixed wrapper and escaping, which the core's serializer owns and tests.
+
+The rules:
+- **Course frames change only through the core's operations.** Canvas's server reads the page JSON, applies the operation with the core, writes the frame and broadcasts. Doop's raw HTML tools refuse a course frame with "Change a course page with its operations", logged.
+- **Release.** Publishing a course writes a release from its published pages. Syntax adds a course from a release address and learns of newer releases.
+
+## 3. Canvas: what goes, what stays, what is new
+
+Removed, each in small PRs with their tests:
+- the iOS and Android apps, the desktop app, and the plugins (Chrome, VS Code, Cursor, Claude, ChatGPT);
+- Slack, Linear, GitHub repo cards, outbound webhooks, automations, Storybook import, design sync (`/ingest`), live activities, Gemini cloud runs;
+- the design-tool features: components and libraries, design tokens and themes, prototypes, guides, image and icon search, webpage import, font upload, PDF and layer export;
+- custom agents, skills, guidelines, decisions and memory, and local and CLI agent runners. Stripe billing waits for hosting.
+
+Kept:
+- auth (Clerk on both, N59);
+- the canvas, page, frame and version model;
+- the WebSocket room, presence and cursors;
+- the store and its journal;
+- comments, roles, members and workspaces;
+- assets (course images);
+- the resident agent and model accounts;
+- the admin page, trimmed.
+
+New:
+- course frames and their operations (section 2);
+- a course-first shell. Its lessons and pages sit on the left. The stage holds the page frames as phone-sized windows drawn by the renderer. On the right sit the page's fields (made from the kind's schema) and the AI conversation;
+- Publish per page and per course;
+- the people on a course.
+
+## 4. Syntax
+
+- **Reorganised by what a person does,** not by kind of file:
+  - `app/` (frame, routes);
+  - `core/` (log, auth, sync, storage);
+  - `courses/` (Library, course page, player, all on the core);
+  - `ui/` (kit);
+  - `sema/`;
+  - `profile/`;
+  - `account/`.
+
+  One move per PR, nothing else changed in it.
+- **Logs:** one structured logger with event names, levels and fields; a ring buffer; Copy Logs; the same event shape on Canvas's server (JSON lines with a request id).
+- **The AI window:** the AI button opens a Syntax window with Claude, ChatGPT and Gemini, each with plain steps. For now it is interface only, saying that connecting arrives with the MCP.
+- **The player and the course experience** are designed again from the screens first, under milestone 6.
+
+## 5. The CLI
+
+`syntax-course` keeps:
+- `new`, `check`, `apply` and `ops` on files;
+- `kinds` and `schema` for an AI to read.
+
+The same operations later reach a hosted course through the separate MCP and service. The CLI does not talk to Canvas.
+
+## Order
+
+1. **F1, prove the heart:** a course canvas whose page frames are drawn by the core's renderer. An operation sent to Canvas's server changes a page, and every open browser shows it at once. This tests three risky assumptions: the renderer script loads inside the sandboxed frame, the escaping holds, and the update is live.
+2. **F2, prune Canvas,** area by area, each PR leaving tests and the build passing.
+3. **F3, the course-first Canvas shell.**
+4. **F4, the AI window in Syntax** (interface only).
+5. **F5, reorganise Syntax and its logs.**
+6. **F6, the course and player redesign:** screens first, then the renderer's page kinds.
