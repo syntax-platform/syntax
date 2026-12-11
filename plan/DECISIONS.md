@@ -1165,6 +1165,8 @@ From the five studies in `plan/research/editor/` (N63). The owner is not asked; 
 
 ## N65. The editor lives inside Syntax's account; course documents get a tab on Profile (2026-12-11)
 
+**Rejected by the owner on 2026-12-11 at 22:26** with the plan it pointed to (see the note at the top of `plan/design/editor-rewrite.md`). Kept only as a record.
+
 The owner, dictated, while the editor's screens were being planned: "we already have Clerk and the Profile in Syntax; there should be a new Documents tab in Profile for these settings, etc. It needs to be deeply planned and thought out how we are deeply integrating it, and we already have done a lot of research."
 
 1. The editor adds no account or settings screens of its own. Sign-in is Syntax's Clerk as it is today; the server checks the same Clerk token.
