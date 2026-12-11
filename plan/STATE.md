@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-09, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-10, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -34,16 +34,16 @@ What landed, in short:
 
 ## Running now
 
-- S11: Sema follows the machine's frame rate again, no mouth or cheek flicker on hover, no mouth cut off on any head or size, and Sema as a proper library with its gallery at `#/dev/sema`.
-- C1: the sign-in window reworked: clearer choices, Clerk styled much further, the live Sema instead of an old picture, and an old-screen entrance that flashes in and spreads open.
-- B1: the top bar: the "Syntax Dev" mark moves as one, tab switching bugs, an acrylic bar with a glassy rim, clean scrolling under it, the profile button highlighted only while its menu is open. The top bar Sema's finer ball waits for S11.
+Nothing is in review. The next slice is the finer ball on the top-bar Sema, with the face left as it is.
+
+Merged on 2026-12-10: #215 (B1: one dark acrylic top bar with a thick glassy rim; Syntax and Dev press as one piece; the profile button turns white only while its menu is open; 512 tests passed), #216 (S11: Sema keeps the machine's frame rate, a resting pointer no longer jitters the mouth or cheeks, faces stay inside the head, and the gallery lives at `#/dev/sema`; 533 tests passed), #214 (P4: the rings turn freely in any direction, courses sit above the activity, resizing across the phone breakpoint no longer crashes) and #213 (C1: sign-in is one Syntax window, with live Sema, a CRT opening, and plain states for a missing key and being offline). The opening can still miss a frame; it was not a reason to hold the window.
 
 Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak off Home, bigger Welcome, Title Case, flat back arrow, signed-out profile icon), #203 (tests 5.4 times faster), #204 (tabs keep their width, Dev opens in the demo), #205 (E1: the eye glitch class ended; drawing 1.6 to 2.2 times faster), #207 (D1: the profile button opens a designed dropdown; the account rows left the Menu), #208 (P3: Profile with a right-hand column, a centred orbit with real depth that shrinks on scroll, planets you can drag and rings you can spin), #209 (L1: round glass arrows on the Library strip), #210 (notices on Sonner, top right, swipe to dismiss).
 
 ## Next
 
-1. Merge S11, C1 and B1 when they report, checking real screenshots; rebuild the snapshot preview.
-2. The top bar Sema: a finer ball with the face unchanged, once S11 is merged.
+1. Rebuild the `web-next` snapshot from this `next`.
+2. The top bar Sema: a finer ball with the face unchanged.
 3. Milestone 6: the five seats and the council on the shared shape, then the owner's look at the workbench; then 7 and 8.
 4. Course then Home navigation: not reproduced on desk or phone; watch for it in every walk.
 5. A remade streak tile, if the owner wants one back.
