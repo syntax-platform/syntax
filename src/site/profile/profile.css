@@ -41,8 +41,11 @@
 
 /* --------------------------------------------------------------------------
    Hero: the orbit on the page's own background, the name under it. As the
-   page scrolls, --sx-hero-shrink goes from 0 to 1 (useHeroShrink) and the
-   orbit gets smaller toward the name, which stays put under it.
+   page scrolls, the orbit gets smaller toward the name, which stays put
+   under it, and grows back as the page scrolls up: a pure function of the
+   scroll position, transform only (useHeroShrink). With scroll timelines the
+   compositor runs it with the scroll itself; elsewhere --sx-hero-shrink
+   (0 to 1) is written once a frame.
    -------------------------------------------------------------------------- */
 .sx-profile-hero {
   --sx-hero-shrink: 0;
@@ -63,6 +66,11 @@
   height: var(--sx-hero-stage, 560px);
 }
 
+/* An open planet card rises over the name block under the orbit. */
+.sx-profile-hero-stage:has(.sx-orbit-card-pos[data-open='true']) {
+  z-index: 3;
+}
+
 .sx-profile-hero-orbit {
   display: flex;
   align-items: center;
@@ -70,6 +78,23 @@
   transform: scale(calc(1 - (1 - 0.55) * var(--sx-hero-shrink)));
   transform-origin: 50% 100%;
   will-change: transform;
+}
+
+@keyframes sx-profile-hero-shrink {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.55);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .sx-profile-hero[data-hero-shrink='timeline'] .sx-profile-hero-orbit {
+    animation: sx-profile-hero-shrink linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0px var(--sx-hero-span, 480px);
+  }
 }
 
 .sx-profile-hero-identity {
@@ -240,8 +265,9 @@
 /* --------------------------------------------------------------------------
    Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
    every frame): back planets 10+, back rings 30, avatar 40, front planets
-   50+, front rings 70, a highlighted planet 90. The stage takes presses so a
-   ring can be grabbed and spun; vertical swipes still scroll the page.
+   50+, front rings 70, a highlighted planet 90. The whole stage is a
+   trackball: a drag anywhere on it turns the system any way, so on touch it
+   takes the swipe (the page scrolls from everywhere else).
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -249,13 +275,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
+  touch-action: none;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.sx-orbit-stage[data-ring-hover] {
-  cursor: grab;
 }
 
 .sx-orbit-stage[data-ring-drag],
@@ -338,23 +361,229 @@
   outline-offset: -6px;
 }
 
-.sx-orbit-planet-tooltip {
+/* --------------------------------------------------------------------------
+   A planet's card (ProfilePlanetCard.tsx): what opens on hover, focus or a
+   tap. The outer box is placed beside the planet every frame by the stage
+   (data-side says above or below); the inner card grows out of the caret
+   under the planet and shrinks back into it. Text sizes: item (subject),
+   body (course, action), meta (counts).
+   -------------------------------------------------------------------------- */
+.sx-orbit-card-pos {
+  --sx-orbit-caret: 50%;
   position: absolute;
-  bottom: calc(100% - 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 9px;
-  border-radius: 8px;
-  border: 1.5px solid var(--sx-tab-line);
+  top: 0;
+  left: 0;
+  z-index: 95;
+  width: 264px;
+  pointer-events: none;
+}
+
+.sx-orbit-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-md);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  white-space: nowrap;
-  pointer-events: none;
   box-shadow: var(--sx-shadow-float);
-  z-index: 10;
+  cursor: default;
+  opacity: 0;
+  transform: scale(0.9) translateY(6px);
+  transform-origin: var(--sx-orbit-caret) calc(100% + 10px);
+  transition:
+    opacity var(--sx-dur-exit) var(--sx-ease-out),
+    transform var(--sx-dur-exit) var(--sx-ease-out);
+}
+
+.sx-orbit-card-pos[data-side='below'] .sx-orbit-card {
+  transform: scale(0.9) translateY(-6px);
+  transform-origin: var(--sx-orbit-caret) -10px;
+}
+
+.sx-orbit-card-pos[data-open='true'] {
+  pointer-events: auto;
+}
+
+.sx-orbit-card-pos[data-open='true'] .sx-orbit-card {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-base) var(--sx-ease-out);
+}
+
+/* The caret: a small rotated square under (or over) the planet, its border
+   continuing the card's. */
+.sx-orbit-card::after {
+  content: '';
+  position: absolute;
+  left: var(--sx-orbit-caret);
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-right: 2px solid var(--sx-tab-line);
+  border-bottom: 2px solid var(--sx-tab-line);
+  border-bottom-right-radius: 3px;
+  background-color: var(--sx-bg);
+  transform: rotate(45deg);
+}
+
+.sx-orbit-card-pos[data-side='below'] .sx-orbit-card::after {
+  top: -7px;
+  bottom: auto;
+  transform: rotate(225deg);
+}
+
+.sx-orbit-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sx-orbit-card-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--sx-orbit-card-color, var(--sx-accent));
+}
+
+.sx-orbit-card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-orbit-card-count,
+.sx-orbit-card-meta {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-orbit-card-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-orbit-card-course {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-orbit-card-cover {
+  flex: none;
+  width: 84px;
+}
+
+.sx-orbit-card-course-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-orbit-card-course-name {
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-snug);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sx-orbit-card-bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-top: 2px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tab-line);
+  overflow: hidden;
+}
+
+.sx-orbit-card-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background-color: var(--sx-orbit-card-color, var(--sx-accent));
+}
+
+.sx-orbit-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sx-orbit-card-foot .sx-orbit-card-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-orbit-card-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out), filter var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-orbit-card-action:hover {
+  filter: brightness(1.08);
+}
+
+.sx-orbit-card-action:active {
+  transform: scale(0.97);
+}
+
+.sx-orbit-card-action:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .sx-orbit-card-pos {
+    width: 244px;
+  }
+
+  /* Touch: a taller action, easy to hit. */
+  .sx-orbit-card-action {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-orbit-card,
+  .sx-orbit-card-pos[data-side='below'] .sx-orbit-card {
+    transform: none;
+  }
 }
 
 /* The rings' keyboard handles: no box of their own; the focused ring is
@@ -453,9 +682,10 @@
   min-width: 0;
 }
 
-/* One column between 768 and 1119 px: Your Progress on the left, Study
-   Rhythm and Finishes by Course stacked beside it, then the full-width
-   cards. Under 768 px every card follows the one before. */
+/* One column between 768 and 1119 px: Your Progress and Study Rhythm side
+   by side under the hero, then every other card at full width in the
+   original's order (courses, activity, charts, finishes, account). Under
+   768 px every card follows the one before. */
 @media (min-width: 768px) {
   .sx-profile-page[data-layout='stack'] {
     display: grid;
@@ -469,24 +699,13 @@
     grid-column: 1 / -1;
   }
 
-  .sx-profile-page[data-layout='stack'] > .sx-profile-hero {
-    grid-row: 1;
-  }
-
   .sx-profile-page[data-layout='stack'] > .sx-profile-progress-island {
     grid-column: 1;
-    grid-row: 2 / span 2;
     align-self: stretch;
   }
 
   .sx-profile-page[data-layout='stack'] > .sx-profile-rhythm-island {
     grid-column: 2;
-    grid-row: 2;
-  }
-
-  .sx-profile-page[data-layout='stack'] > .sx-profile-by-course-island {
-    grid-column: 2;
-    grid-row: 3;
     align-self: stretch;
   }
 }

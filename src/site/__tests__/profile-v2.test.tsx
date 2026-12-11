@@ -76,29 +76,45 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // The right-hand column: Your Progress, Study Rhythm, Finishes by Course.
+    // The right-hand column, secondary: Your Progress, Study Rhythm,
+    // Finishes by Course, then the account's housekeeping (as #132).
     const side = screen.getByTestId('profile-side-col')
     const sideCards = Array.from(side.children).map(el => el.getAttribute('data-testid'))
-    expect(sideCards).toEqual(['profile-stats-island', 'profile-rhythm-island', 'profile-summary-island'])
+    expect(sideCards).toEqual([
+      'profile-stats-island',
+      'profile-rhythm-island',
+      'profile-summary-island',
+      'profile-storage-section',
+    ])
 
-    // The main column: the hero, Learning Activity, the two charts, courses and account.
+    // The main column, in the original's order: the person, their courses,
+    // then their activity and the two charts (owner, 2026-12-09 19:30).
     const main = page.querySelector('.sx-profile-main-col')!
     expect(main.contains(hero)).toBe(true)
-    for (const id of [
+    const mainCards = Array.from(main.querySelectorAll('[data-testid]'))
+      .map(el => el.getAttribute('data-testid'))
+      .filter(id =>
+        [
+          'profile-hero',
+          'profile-installed-section',
+          'profile-activity-island',
+          'profile-lessons-over-time-island',
+          'profile-sessions-island',
+        ].includes(id ?? ''),
+      )
+    expect(mainCards).toEqual([
+      'profile-hero',
+      'profile-installed-section',
       'profile-activity-island',
       'profile-lessons-over-time-island',
       'profile-sessions-island',
-      'profile-installed-section',
-      'profile-storage-section',
-    ]) {
-      expect(main.contains(screen.getByTestId(id))).toBe(true)
-    }
+    ])
     expect(screen.getByTestId('profile-danger-zone')).toBeTruthy()
     expect(screen.getByTestId('profile-open-extensions')).toBeTruthy()
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
   }, 15000)
 
-  it('below 1120px it is one normal column: the hero, then the numbers, then the activity', () => {
+  it('below 1120px it is one normal column: the hero, the numbers, the courses, then the activity', () => {
     mockMatchMedia({ phone: true })
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
@@ -111,12 +127,14 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const order = Array.from(page.querySelectorAll(':scope > [data-testid]'))
       .map(el => el.getAttribute('data-testid'))
       .filter(id => id !== 'delete-account-data-dialog')
-    expect(order.slice(0, 4)).toEqual([
+    expect(order.slice(0, 5)).toEqual([
       'profile-hero',
       'profile-stats-island',
       'profile-rhythm-island',
+      'profile-installed-section',
       'profile-activity-island',
     ])
+    expect(order[order.length - 1]).toBe('profile-storage-section')
     expect(page.querySelector('.sx-notched-island')).toBeNull()
   }, 15000)
 
@@ -165,7 +183,15 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('true')
     expect(physicsPlanet.classList.contains('is-dimmed')).toBe(true)
-    expect(screen.getByTestId('profile-planet-tooltip-math').textContent).toBe('Math: 2 lessons')
+    // The planet's card opens: the subject, its lessons, the course to carry on with, one action.
+    const card = screen.getByTestId('profile-planet-card')
+    expect(card.getAttribute('data-open')).toBe('true')
+    expect(card.getAttribute('data-category-id')).toBe('math')
+    expect(screen.getByTestId('profile-planet-card-title').textContent).toBe('Math')
+    expect(card.textContent).toContain('2 lessons')
+    expect(card.textContent).toContain('Linear Algebra')
+    expect(card.textContent).toContain('2 of 2 lessons')
+    expect(screen.getByTestId('profile-planet-card-action').textContent).toBe('Review Course')
     expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
 
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
@@ -182,11 +208,15 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(mathPlanet)
-    fireEvent.blur(mathPlanet)
+    const cardAction = screen.getByTestId('profile-planet-card-action')
+    expect(document.activeElement).toBe(cardAction)
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
     expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(cardAction, { key: 'Escape' })
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+    expect(card.getAttribute('data-open')).toBe('false')
+    expect(document.activeElement).toBe(mathPlanet)
+    fireEvent.blur(mathPlanet)
     expect(donut.getAttribute('data-active-slice')).toBe('')
 
     fireEvent.pointerEnter(physicsPlanet, { pointerType: 'touch' })
@@ -216,6 +246,20 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('false')
     expect(donut.getAttribute('data-active-slice')).toBe('')
+
+    // Touch browsers may omit the click after a drag. The next tap must still open the card.
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
+    const touch = { pointerType: 'touch', pointerId: 1, clientX: 260, clientY: 140 }
+    fireEvent.pointerDown(mathPlanet, touch)
+    fireEvent.pointerMove(mathPlanet, { ...touch, clientX: 320, clientY: 210 })
+    expect(stage.getAttribute('data-ring-drag')).toBe('true')
+    fireEvent.pointerUp(mathPlanet, { ...touch, clientX: 320, clientY: 210 })
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.pointerDown(mathPlanet, touch)
+    fireEvent.pointerUp(mathPlanet, touch)
+    fireEvent.click(mathPlanet, { detail: 1 })
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
   }, 20000)
 
   it('renders every studied category and updates Planet labels when a mod registers', () => {
