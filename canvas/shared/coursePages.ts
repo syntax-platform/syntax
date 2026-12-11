@@ -1,7 +1,8 @@
 /* A Syntax course inside Canvas (syntax-platform/syntax, plan/design/foundation.md, N60).
 
-   A course is a canvas whose `course` field is set; a lesson is one of its pages; a course page is
-   a frame. The frame's HTML is this fixed wrapper around the page's JSON, drawn by the course
+   The course itself is one document with a version, kept by the server (server/courses.ts). On
+   the canvas a lesson is a page and a course page is a frame drawn from that document, a view and
+   never the source. The frame's HTML is this fixed wrapper around the page's JSON, drawn by the course
    renderer (src/course-render/), so every Doop mechanism (the live room, versions, comments,
    roles) keeps working, while the page itself only ever changes through the course core's
    operations (server/courses.ts). */
@@ -57,7 +58,8 @@ const DATA_PATTERN = new RegExp(
   `<script type="application/json" id="${COURSE_PAGE_DATA_ID}"[^>]*>([\\s\\S]*?)</script>`,
 )
 
-/** The page a course frame holds, or the reason it holds none. */
+/** The page a course frame shows, or the reason it shows none. Only for telling which frame
+ *  shows which page: the course is read from its document, never from frames. */
 export function pageFromFrameHtml(html: string): { ok: true; page: CoursePageData } | { ok: false; reason: string } {
   const match = DATA_PATTERN.exec(html)
   if (!match) return { ok: false, reason: 'the frame holds no course page' }
