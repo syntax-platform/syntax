@@ -11,18 +11,7 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": [
-    "dist/",
-    "node_modules/",
-    "desktop/src-tauri/target/",
-    "desktop/src-tauri-chromium/target/",
-    "public/figma-plugin/",
-    "public/cli/",
-    "cli/dist/",
-    "vscode-extension/out/",
-    "vscode-extension/dist/",
-    "storybook-static/"
-  ],
+  "ignorePatterns": ["dist/", "node_modules/", "public/figma-plugin/", "public/cli/", "cli/dist/", "storybook-static/"],
   // The whole correctness category is on for every plugin above, so an oxlint upgrade's new correctness rules apply
   // without a config change.
   // `rules` lists only what the category leaves out (rules from other categories, and options it cannot set).
@@ -135,32 +124,9 @@
       }
     },
     {
-      "files": ["chrome-extension/**/*.js"],
-      "globals": {
-        "chrome": "readonly",
-        "window": "readonly",
-        "document": "readonly",
-        "navigator": "readonly",
-        "Node": "readonly",
-        "Element": "readonly",
-        "getComputedStyle": "readonly",
-        "HTMLImageElement": "readonly",
-        "HTMLInputElement": "readonly",
-        "HTMLTextAreaElement": "readonly",
-        "TextEncoder": "readonly"
-      }
-    },
-    {
-      // The selection script the iOS and Android apps run against an inert DOMParser document.
-      "files": ["ios/Doop/*.js", "android/app/src/main/assets/*.js"],
-      "globals": {
-        "DOMParser": "readonly"
-      }
-    },
-    {
-      // Repo maintenance scripts, the iOS dev helpers and the desktop release scripts: plain ESM run directly by node
+      // Repo maintenance scripts: plain ESM run directly by node
       // or bun, so they get node globals rather than the browser set.
-      "files": ["scripts/**/*.{js,mjs}", "ios/scripts/**/*.{js,mjs}", "desktop/scripts/**/*.{js,mjs}"],
+      "files": ["scripts/**/*.{js,mjs}"],
       "globals": {
         "process": "readonly",
         "console": "readonly",

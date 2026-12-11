@@ -12,8 +12,7 @@ status, and an activity feed in realtime over one WebSocket room per canvas.
 
 ## Tech stack
 
-TypeScript/React/Express/Postgres (drizzle), realtime over `ws`, MCP server for agent access, Tauri
-desktop shell. Full details in `.context/TECHSTACK.md`, which `.context/INDEX.md` links.
+TypeScript/React/Express/Postgres (drizzle), realtime over `ws`, MCP server for agent access. Full details in `.context/TECHSTACK.md`, which `.context/INDEX.md` links.
 
 Always use the `clean-code:typescript` skill when writing or reviewing TypeScript code in this
 repo.
@@ -44,9 +43,6 @@ src/lib/           - client-side utilities
 server/            - Express backend, WebSocket room, MCP server, better-auth
 server/db/         - drizzle-orm schema (schema.ts, auth-schema.ts) and migrations
 shared/            - types/utilities shared between server and client
-desktop/           - Tauri desktop app wrapper
-desktop/src-tauri/ - Rust side of the desktop app (system webview: Windows, Linux)
-desktop/src-tauri-chromium/ - the same Rust sources on Chromium (CEF): the macOS app
 scripts/           - repo maintenance scripts
 tests/             - vitest test suite
 ```

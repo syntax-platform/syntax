@@ -12,8 +12,6 @@ server/index.ts` in prod. `erasableSyntaxOnly` and `verbatimModuleSyntax` in tsc
   source strippable (no parameter properties or enums; `import type` for types).
 - Bun 1.4.5 - pinned via `packageManager` in `package.json`; used as the package manager and
   script runner, not as the server runtime.
-- Rust (stable) - `desktop/src-tauri`, the Tauri desktop shell, and `desktop/src-tauri-chromium`,
-  the same sources built on Chromium (CEF) for the macOS app.
 
 ## 2. Core Frameworks and Libraries
 
@@ -138,12 +136,12 @@ server/index.ts` in prod. `erasableSyntaxOnly` and `verbatimModuleSyntax` in tsc
   is checked again when it runs) and `get_canvas` (`customAgents`) read it. Work left for an agent
   that is deleted or off goes to Doop. Routes: `/api/agents` and `/api/agents/builtin`
   (`?workspace=`, members only). Tests: `customAgents.test.ts`, `customAgentsHttp.test.ts`.
-- Editor extension (`vscode-extension/`, `server/editorConnect.ts`, `shared/editorConnect.ts`,
+- Editor extension, server side only (the extension's own source was removed from this fork; `server/editorConnect.ts`, `shared/editorConnect.ts`,
   `src/pages/EditorConnect.tsx`): Doop in VS Code and its forks, online only. The activity bar lists the account's
   canvases (MCP `list_canvases` with the extension's agent key), a canvas opens as a webview tab holding the live app
   in an iframe, the editor's own agent mode gets `/mcp` through `registerMcpServerDefinitionProvider`, and "Connect
   Coding Agents…" writes the `doop` entry into Claude Code (its CLI, else `~/.claude.json`), Codex (only its own
-  table, every header spelling found, `vscode-extension/src/toml.ts`), Cursor, Gemini CLI and Windsurf configs.
+  table, every header spelling found), Cursor, Gemini CLI and Windsurf configs.
   Sign-in: `/editor/connect` (signed in, confirm) answers a two-minute code over the editor's deep link
   (`<scheme>://doop.doop/auth`, only known editor schemes and this extension's authority), and `POST
 /editor/exchange` trades it once for an agent key named after the editor, minted then, so an unfinished sign-in
@@ -153,9 +151,8 @@ server/index.ts` in prod. `erasableSyntaxOnly` and `verbatimModuleSyntax` in tsc
   is third party and the usual Lax cookie is never sent. Every view of one key shares one session, marked by its
   `userAgent` (`agentKeys.embedSessionAgent`), which `deleteAgentKey` deletes with the key. The cookie is Secure, so a
   self-hosted server on plain http (not localhost) cannot sign the view in; the tab says so. Codes and tickets are in
-  memory (one process). Built by `scripts/build-vscode-extension.mjs` (`--vsix` packs it), published on a `vscode-v*`
-  tag by `.github/workflows/vscode-extension.yml`. Tests: `editorConnect.test.ts`, `editorConnectHttp.test.ts`,
-  `vscodeToml.test.ts`.
+  memory (one process). Tests: `editorConnect.test.ts`,
+  `editorConnect.server.test.ts`.
 - Agent API (`server/agentApi.ts`, mounted at `/api/v1` ahead of the session gate): frames as files over
   HTTP for a process holding an agent key, which is the only credential it takes (a browser session gets 401).
   `GET /frames/:id/html` answers the frame as agents edit it (`?form=rendered`: composed, as it renders),
@@ -2105,10 +2102,8 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
     and `test` (four vitest shards) as parallel jobs on push to `main` and on PRs, cancelling
     superseded PR runs; a separate job lints the PR title with commitlint (PRs land on
     `main` as a squash, so the PR title becomes the commit subject).
-  - `.github/dependabot.yml` - weekly version updates for bun (root, `desktop/`), cargo (both
-    desktop shells, iOS BlitzKit), swift (`ios/`; posthog-ios in the Xcode project is bumped by
-    hand), gradle (`android/`) and GitHub Actions (workflows and the
-    composite actions), minor and patch grouped per ecosystem, titled `chore(deps):` / `ci(deps):`.
+  - `.github/dependabot.yml` - weekly version updates for bun and GitHub Actions (workflows and the
+    composite action), minor and patch grouped per ecosystem, titled `chore(deps):` / `ci(deps):`.
     Docker base images stay pinned by hand alongside `packageManager` and `.node-version`.
   - `.github/workflows/cla.yml` - CLA check (this is an AGPL-3.0 project with CLA-based
     contribution).
@@ -2238,8 +2233,6 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
 - React 19.3.1 + Vite 8 - SPA, entry at `index.html`.
 - Tailwind CSS 4.3.5 (`@tailwindcss/vite` 4.3.5) - styling; `tw-animate-css` 1.4.0 for animation
   utilities. Design tokens in `src/styles.css` (see `.context/DESIGN.md`).
-- Tauri 2.11 (`tauri` crate, `desktop/src-tauri`) with `@tauri-apps/cli` 2.13.0 - desktop app wrapper around the
-  web build.
 - Frame runtime (`src/frame-runtime/`): the script every frame iframe runs (morphing posted HTML in,
   hit testing, text editing, styles, the key relay, prototype triggers), written as TypeScript modules
   and type-checked and linted with the rest of `src/`. `vitePlugin.ts` (registered in `vite.config.ts`,
@@ -2256,16 +2249,6 @@ data-doop-webfonts>` for the roster families the frame names and does not load i
   readable. Tests:
   `frameRuntimeBuild.test.ts`, `frameRuntimeCss.test.ts` and the `*Browser.test.ts` files that drive
   frames.
-- Chromium shell (the macOS app): `desktop/src-tauri-chromium` builds the same sources (its
-  `[[bin]]` and build script point into `desktop/src-tauri`) on Tauri 3.0.0-alpha.6 with
-  `tauri-runtime-cef` 3.0.0-alpha.7 (CEF 154, Chromium 154), so frame iframes render out of the
-  editor's process. Same name, bundle id and executable as the WebKit app it replaces, so the
-  WebKit app updates into it. Linking the CEF runtime makes `build.rs` set `cfg(chromium)`, which
-  selects the runtime in `main()`, keeps the profile in `Application Support/design.doop.desktop/cef`
-  (`cef-dev` for debug builds) and, on the first launch, moves the WebKit app's cookies and
-  localStorage over (`src/webkit_migration.rs`, read in-process through WebKit's own API); menu
-  types go through `ShellRuntime`. Run it with `bun run dev:chromium` or `build:chromium` in
-  `desktop/` (Tauri 3 CLI, needs cmake + ninja); see `desktop/README.md`.
 - Interface language (`src/lib/i18n/`, no library): English (`en/`, the source catalog, one
   `as const` namespace per area) and Brazilian Portuguese (`pt-BR/`, typed `Catalog`, so a missing
   key fails typecheck). Components call `useT()` and `t('namespace.key', vars)`; `{name}`

@@ -108,23 +108,6 @@ setInterval(function () {}, 1)
 `
 const PUBLIC_REPORTS = [undef(6, 'navigator'), undef(7, 'process'), undef(8, 'setInterval')]
 
-const EXTENSION_SCRIPT = `chrome.runtime.sendMessage({})
-window.close()
-document.title = navigator.userAgent
-export const is = (x) =>
-  x instanceof Node ||
-  x instanceof Element ||
-  x instanceof HTMLImageElement ||
-  x instanceof HTMLInputElement ||
-  x instanceof HTMLTextAreaElement
-getComputedStyle(document.body)
-new TextEncoder()
-console.log(1)
-fetch('/x')
-process.exit(1)
-`
-const EXTENSION_REPORTS = [undef(12, 'console'), undef(13, 'fetch'), undef(14, 'process')]
-
 const UNDEF_SHAPES = `import { known } from './known.js'
 const local = 1
 export function f(param) {
@@ -158,12 +141,6 @@ export const NO_UNDEF_PROBES: LintProbe[] = [
     '/* global DOMParser */\nnew DOMParser()\nnew XMLSerializer()\n',
     [undef(2, 'DOMParser'), undef(3, 'XMLSerializer')],
   ],
-  [
-    'android/app/src/main/assets/SelectionDOM.js',
-    'new DOMParser()\nnew XMLSerializer()\n',
-    [undef(2, 'XMLSerializer')],
-  ],
-  ['ios/Doop/SelectionDOM.js', 'new DOMParser()\nnew XMLSerializer()\n', [undef(2, 'XMLSerializer')]],
   /* and switch the rule off, for the whole file or a line */
   ['tools/off.mjs', '/* eslint-disable no-undef */\nmissing()\n', []],
   ['tools/offLine.mjs', '// eslint-disable-next-line no-undef\nmissing()\nmissing()\n', [undef(3, 'missing')]],
@@ -185,14 +162,10 @@ export const NO_UNDEF_PROBES: LintProbe[] = [
     ],
   ],
   ['server/worker.mjs', "console.log('x')\n", [undef(1, 'console')]],
-  ['android/app/src/main/assets/Probe.js', 'window.x = 1\n', [undef(1, 'window')]],
   ['scripts/probe.mjs', NODE_SCRIPT, NODE_SCRIPT_REPORTS],
   ['scripts/nested/probe.js', NODE_SCRIPT, NODE_SCRIPT_REPORTS],
-  ['ios/scripts/probe.mjs', NODE_SCRIPT, NODE_SCRIPT_REPORTS],
-  ['desktop/scripts/probe.mjs', NODE_SCRIPT, NODE_SCRIPT_REPORTS],
   ['public/probe.js', PUBLIC_SCRIPT, PUBLIC_REPORTS],
   ['public/nested/probe.js', PUBLIC_SCRIPT, PUBLIC_REPORTS],
-  ['chrome-extension/probe.js', EXTENSION_SCRIPT, EXTENSION_REPORTS],
   /* TypeScript has its own check for this */
   ['scripts/typed.ts', 'missing()\n', []],
   ['src/lib/typed.ts', 'missing()\n', []],
@@ -200,11 +173,7 @@ export const NO_UNDEF_PROBES: LintProbe[] = [
   ['dist/probe.js', 'missing()\n', []],
   ['public/cli/probe.js', 'missing()\n', []],
   ['cli/dist/probe.js', 'missing()\n', []],
-  ['vscode-extension/out/probe.js', 'missing()\n', []],
-  ['vscode-extension/dist/probe.js', 'missing()\n', []],
   ['storybook-static/probe.js', 'missing()\n', []],
-  ['desktop/src-tauri/target/probe.js', 'missing()\n', []],
-  ['desktop/src-tauri-chromium/target/probe.js', 'missing()\n', []],
 ]
 
 /* ---- process.env in the server ---- */

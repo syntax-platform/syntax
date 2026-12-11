@@ -327,22 +327,6 @@ Agents check their wiring with `get_prototype`, which flags links to missing fra
 the start with `set_prototype_start`. Both the MCP server and the built-in Doop Agent have them.
 The full attribute reference is in [`.context/specs/prototyping.md`](.context/specs/prototyping.md).
 
-## iPhone and iPad app
-
-The SwiftUI iOS app lives in [`ios/`](ios/README.md). Open `ios/Doop.xcodeproj`
-in Xcode to run it against Doop Cloud or your own HTTPS server. It uses SwiftUI for the app interface and a native canvas that
-renders frames with the Blitz HTML/CSS engine (Rust, no WebKit), over the same REST API and WebSocket rooms. The app is in development;
-see the iOS README for validation status and remaining release requirements.
-
-## Android app
-
-The native Kotlin/Jetpack Compose app lives in [`android/`](android/README.md).
-Open that directory in Android Studio or run `./gradlew assembleDebug` from it.
-It shares iOS's Blitz/Skia renderer and the existing REST/WebSocket backend, with
-native canvas gestures, editing, agent prompts, comments, exports and optional
-background task notifications. It targets ARM64 phones and tablets on Android 8+.
-See the Android README for setup, tests and release signing.
-
 ## Connect Claude
 
 Choose **Connect AI → Claude → Add to Claude**. On hosted Doop, this opens Claude's
@@ -482,7 +466,7 @@ the operator or the desktop app provides them:
 - **Claude API key** — pay-as-you-go on the user's own Anthropic account.
 - **Claude Plan (desktop app)** — the Doop desktop app runs the Doop Agent through the user's own
   local Claude Code login (`claude -p`), with a per-run scoped MCP token. Once switched on it takes
-  precedence over connected accounts while the app is online. Setup: [`desktop/README.md`](desktop/README.md#local-claude-cli).
+  precedence over connected accounts while the app is online.
 
 The ChatGPT, OpenAI, Claude and Gemini kinds get their model menu from the provider's own
 catalog, asked with that account's credential when the picker opens (`server/modelCatalog.ts`,
@@ -1145,9 +1129,6 @@ Types live in [`shared/automations.ts`](shared/automations.ts), the runner in
 - **Home** — a prompt that turns into a canvas with drafts queued (choose drafts per prompt, attach a
   design to start from), your canvases in a grid or list with sorting and owner filters, a
   self-ticking getting-started checklist, and the ⌘K search palette.
-- **Desktop app** — macOS and Windows ([`desktop/`](desktop/README.md)): canvas tabs, a native View
-  menu, Check for Updates, one-click agent installs and `doop://` links that hand sign-in and
-  integration OAuth back from the browser.
 
 ## REST API
 
@@ -1193,9 +1174,7 @@ src/               React + Vite + zustand client on :4300
   pages/           Route-level screens (Home, CanvasPage, Settings, Automations…)
   components/      Canvas editor and app UI; components/ui/ holds every styled primitive
   styles.css       Design tokens, the base reset, and keyframes. Nothing else.
-desktop/           Tauri desktop app (macOS, Windows)
-ios/               SwiftUI iPhone and iPad app
-claude-extension/  Claude Desktop extension (.mcpb); cursor-plugin/ and chatgpt-plugin/ beside it
+claude-extension/  Claude Desktop extension (.mcpb)
 public/doop-sync.js  The design-sync snippet
 ```
 

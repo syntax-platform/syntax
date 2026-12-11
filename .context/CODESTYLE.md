@@ -17,9 +17,8 @@
   `src/`.
 - Four rules came over from ESLint, each scoped by an override in `.oxlintrc.json`:
   - `no-undef` on the plain JavaScript no type check sees (`**/*.{js,mjs,cjs}`). It is oxlint's own rule, still in
-    its nursery, so no category switches it on. A folder's globals are listed in its override (`scripts/`,
-    `ios/scripts/` and `desktop/scripts/` get node's, `public/` and `chrome-extension/` the browser names they
-    use); a `/* global X */` comment declares nothing.
+    its nursery, so no category switches it on. A folder's globals are listed in its override (`scripts/`
+    gets node's, `public/` the browser names it uses); a `/* global X */` comment declares nothing.
   - `eslint-js/no-restricted-syntax` on `server/**/*.ts` bans `process.env` outside `server/env.ts` (and the Gemini
     cloud worker's two files).
   - `eslint-js/no-restricted-syntax` on `src/pages/**`, `src/components/**` and `src/integrations/**` (`.tsx`) is the
