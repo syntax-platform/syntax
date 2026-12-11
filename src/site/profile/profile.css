@@ -54,12 +54,26 @@
   min-width: 0;
 }
 
+/* Width only. The orbit's own box is not measured: measuring it, then
+   sizing the rings from that, changes the box and the browser reports a
+   resize error on every window resize. */
+.sx-profile-hero-measure {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+}
+
 .sx-profile-hero-stage {
   position: relative;
   z-index: 1;
   display: flex;
   justify-content: center;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: var(--sx-hero-stage, 560px);
 }
 

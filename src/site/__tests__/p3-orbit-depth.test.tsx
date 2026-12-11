@@ -4,6 +4,7 @@ import { memoryLocation } from 'wouter/memory-location'
 import {
   createRingCells,
   decaySpin,
+  imagePixels,
   rasterRings,
   releaseVelocity,
   SPIN_FRICTION_SEC,
@@ -27,6 +28,16 @@ import { SiteApp } from '../SiteApp'
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
 
 describe('orbit depth: rings seen from a little above', () => {
+  it('reads ring pixels when the browser returns a view of a larger block', () => {
+    const backing = new ArrayBuffer(101)
+    const data = new Uint8ClampedArray(backing, 4, 16)
+    data.set([9, 8, 7, 6])
+    expect(() => new Uint32Array(data.buffer)).toThrow(/multiple of 4/)
+    const pixels = imagePixels(data)
+    expect(pixels).toHaveLength(4)
+    expect(pixels[0]! & 0xff).toBe(9)
+  })
+
   it('every ring keeps a near half in front of the centre and a far half behind, at any moment', () => {
     for (const ring of [0, 1, 2] as const) {
       for (const t of [0, 7, 19, 41]) {
