@@ -62,6 +62,14 @@ describe('course files read through the course core', () => {
     expect(course.lessons[0]!.pages!.map(page => page.kind)).toEqual(['text', 'choose-one'])
   })
 
+  it('draws a graph page with the designed graph', () => {
+    const withGraph = structuredClone(file) as any
+    withGraph.lessons[0].pages.unshift({ id: 'peak', kind: 'graph', input: { graph: 'cm-4' } })
+    const course = courseFrom(withGraph)
+    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('page-graph').textContent).toContain('The peak is at 4')
+  })
+
   it('opens Syntax’s first export, with its lesson body as a text page', () => {
     const course = courseFrom({ schemaVersion: 1, kind: 'course', id: 'old', name: 'Old', lessons: [{ id: 'a', name: 'A', body: 'Hello.' }] })
     expect(course.lessons[0]!.pages).toEqual([{ id: 'text-1', kind: 'text', input: { body: 'Hello.' } }])

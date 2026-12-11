@@ -2,6 +2,7 @@
 // that asks something is judged. A mod that adds a kind registers both here and in kinds.ts.
 import type { ReactNode } from 'react'
 import { ViewRegistry, type PageDoc } from '@syntax-platform/course'
+import { LessonMotion } from '../lesson/LessonMotion'
 import './pages.css'
 
 export type PageEvaluation = 'unsubmitted' | 'correct' | 'incorrect-retry'
@@ -98,6 +99,11 @@ function ChooseOnePage({ input, context }: { input: ChooseOneInput; context: Pag
 export const sitePageViews = new ViewRegistry<PageRender>()
   .registerPage('text', page => () => <TextPage input={page.input as TextInput} />)
   .registerPage('choose-one', page => context => <ChooseOnePage input={page.input as ChooseOneInput} context={context} />)
+  .registerPage('graph', page => () => (
+    <div className="sx-remake-lesson-stage" data-testid="page-graph">
+      <LessonMotion lessonId={(page.input as { graph: string }).graph} />
+    </div>
+  ))
 
 const JUDGES: Record<string, PageJudge> = {
   'choose-one': {

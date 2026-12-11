@@ -18,7 +18,7 @@
     "@clerk/shared": "^4.53.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@radix-ui/react-dialog": "^1.3.4",
-    "@syntax-platform/course": "github:syntax-platform/syntax-course",
+    "@syntax-platform/course": "github:syntax-platform/syntax-course#eb4e41a2299b330f7202032c566c1e74c0e3e2dd",
     "agentation": "^3.1.2",
     "framer-motion": "12.43.0",
     "katex": "^0.16.47",
