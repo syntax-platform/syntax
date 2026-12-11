@@ -218,6 +218,14 @@
   gap: var(--sx-space-3);
 }
 
+.sx-remake-course-facts {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+}
+
 /* C13: 22/400 section heading matching Home and Settings */
 .sx-remake-try {
   display: flex;

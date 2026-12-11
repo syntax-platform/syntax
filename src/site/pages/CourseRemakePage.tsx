@@ -70,6 +70,14 @@ const LESSON_MARK_SPOKEN: Record<LessonMarkState, string> = {
 /** A lesson is one page until the player has more. The list says so on the one in progress. */
 const LESSON_PAGE_WORDS = 'Page 1 of 1'
 
+/** The course's subject and who made it. They stay off the card and off the lead. */
+export function courseMadeLine(course: Pick<SiteCourse, 'subject' | 'author'>): string {
+  const author = course.author.trim() || 'Syntax'
+  const by = `by ${author}`
+  const subject = course.subject?.trim() ?? ''
+  return subject ? `${subject}, ${by}` : by
+}
+
 /**
  * Works out each lesson's mark. Finished lessons get a tick; the lesson the person
  * stopped in (opened, not finished) is in progress; the first unfinished lesson is next
@@ -456,6 +464,9 @@ export function CourseRemakePage({
           <div className="sx-remake-copy">
             <p className="sx-remake-kicker">Turned off</p>
             <h1 className="sx-remake-title">{courseName}</h1>
+            <p className="sx-remake-course-facts" data-testid="course-subject-author">
+              {courseMadeLine(course)}
+            </p>
             <p className="sx-remake-notice">
               This course is turned off. Turn it back on to open its lessons. Your progress is still saved.
             </p>
@@ -666,45 +677,50 @@ export function CourseRemakePage({
         testId="course-remove-dialog"
       />
 
-      {course.lessons.length > 0 && (
-        <div className="sx-remake-lessons">
-          <h2 className="sx-remake-lessons-heading">Lessons in this course</h2>
-          <ol className="sx-remake-lessons-list" data-testid="course-lesson-list">
-            {course.lessons.map(lesson => {
-              const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(lesson.id)}`
-              const mark = marks.get(lesson.id) ?? 'not-started'
-              return (
-                <li key={lesson.id} data-mark={mark}>
-                  <a
-                    href={`#${lessonPath}`}
-                    className="sx-remake-lesson-link"
-                    data-testid={`course-lesson-${lesson.id}`}
-                    onClick={event => {
-                      if (isModifiedClick(event)) return
-                      event.preventDefault()
-                      recordCourseProgressOpened(course.id, lesson.id)
-                      logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, {
-                        courseId: course.id,
-                        lessonId: lesson.id,
-                        lessonName: lesson.name,
-                        source: 'course-page',
-                      })
-                      onNavigate(lessonPath)
-                    }}
-                  >
-                    <LessonMark state={mark} />
-                    <span className="sx-remake-lesson-name">{lesson.name}</span>
-                    {mark === 'in-progress' ? (
-                      <span className="sx-remake-lesson-page">{LESSON_PAGE_WORDS}</span>
-                    ) : null}
-                    <span className="sx-remake-sr">, {LESSON_MARK_SPOKEN[mark]}</span>
-                  </a>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
-      )}
+      <div className="sx-remake-lessons">
+        <p className="sx-remake-course-facts" data-testid="course-subject-author">
+          {courseMadeLine(course)}
+        </p>
+        {course.lessons.length > 0 && (
+          <>
+            <h2 className="sx-remake-lessons-heading">Lessons in this course</h2>
+            <ol className="sx-remake-lessons-list" data-testid="course-lesson-list">
+              {course.lessons.map(lesson => {
+                const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(lesson.id)}`
+                const mark = marks.get(lesson.id) ?? 'not-started'
+                return (
+                  <li key={lesson.id} data-mark={mark}>
+                    <a
+                      href={`#${lessonPath}`}
+                      className="sx-remake-lesson-link"
+                      data-testid={`course-lesson-${lesson.id}`}
+                      onClick={event => {
+                        if (isModifiedClick(event)) return
+                        event.preventDefault()
+                        recordCourseProgressOpened(course.id, lesson.id)
+                        logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, {
+                          courseId: course.id,
+                          lessonId: lesson.id,
+                          lessonName: lesson.name,
+                          source: 'course-page',
+                        })
+                        onNavigate(lessonPath)
+                      }}
+                    >
+                      <LessonMark state={mark} />
+                      <span className="sx-remake-lesson-name">{lesson.name}</span>
+                      {mark === 'in-progress' ? (
+                        <span className="sx-remake-lesson-page">{LESSON_PAGE_WORDS}</span>
+                      ) : null}
+                      <span className="sx-remake-sr">, {LESSON_MARK_SPOKEN[mark]}</span>
+                    </a>
+                  </li>
+                )
+              })}
+            </ol>
+          </>
+        )}
+      </div>
     </section>
   )
 }

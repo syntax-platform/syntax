@@ -99,6 +99,15 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     expect(screen.queryByText('Back to Library')).toBeNull()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
+    const made = screen.getByTestId('course-subject-author')
+    expect(made.textContent).toBe('Math, by Syntax')
+    expect(screen.getByTestId('course-primary-action').contains(made)).toBe(false)
+  })
+
+  it('names who made a course when it has no subject', () => {
+    const course = { ...makeCourse(), subject: null, author: 'Ada' }
+    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('course-subject-author').textContent).toBe('by Ada')
   })
 
   it('Curves in Motion shows the graph for the lesson that is open', () => {
