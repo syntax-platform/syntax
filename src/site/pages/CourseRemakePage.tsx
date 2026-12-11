@@ -16,6 +16,7 @@ import {
 import { LessonMotion } from '../lesson/LessonMotion'
 import '../lesson/lessonShell.css'
 import { Sema } from '../sema/Sema'
+import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer } from '../course/pages'
 import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } from '../course/LevelPath'
 import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
@@ -173,6 +174,9 @@ export function CourseRemakePage({
   const [removeOpen, setRemoveOpen] = useState(false)
   const [pageDone, setPageDone] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  const [pageIndex, setPageIndex] = useState(0)
+  const [furthestPage, setFurthestPage] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, PageAnswer>>({})
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
@@ -180,6 +184,9 @@ export function CourseRemakePage({
   useEffect(() => {
     setPageDone(Boolean(lessonId && course?.progress.completedLessonIds.includes(lessonId)))
     setFinishing(false)
+    setPageIndex(0)
+    setFurthestPage(0)
+    setAnswers({})
     // Only when the lesson changes. A later render of the same lesson must not empty a bar that just filled.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, lessonId])
@@ -418,6 +425,31 @@ export function CourseRemakePage({
     const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
     const lessonLevel = Math.floor(Math.max(0, lessonIndex) / LESSONS_PER_LEVEL) + 1
     const closeHref = `#${openedLessonFromCourse ? coursePath : origin.path}`
+    const pages = matchedLesson?.pages ?? []
+    const pageCount = Math.max(1, pages.length)
+    const shownIndex = Math.min(pageIndex, pageCount - 1)
+    const page = pages[shownIndex] ?? null
+    const answer = page ? answers[page.id] ?? EMPTY_ANSWER : EMPTY_ANSWER
+    const judge = page ? judgeFor(page) : null
+    const isLastPage = shownIndex >= pageCount - 1
+    const setAnswer = (next: PageAnswer) => {
+      if (page) setAnswers(current => ({ ...current, [page.id]: next }))
+    }
+    const goToPage = (index: number) => {
+      const target = Math.max(0, Math.min(index, pageCount - 1))
+      setPageIndex(target)
+      setFurthestPage(current => Math.max(current, target))
+    }
+    const progressPct = pageDone ? 100 : pageCount <= 1 ? 0 : (shownIndex / (pageCount - 1)) * 100
+    const footerLabel =
+      judge && answer.evaluation === 'incorrect-retry'
+        ? 'Try again'
+        : judge && answer.evaluation === 'unsubmitted'
+          ? 'Check'
+          : isLastPage
+            ? 'Finish'
+            : 'Continue'
+    const footerEvaluation = pageDone ? 'correct' : answer.evaluation
     const handleFinish = () => {
       if (finishing) return
       setFinishing(true)
@@ -448,7 +480,13 @@ export function CourseRemakePage({
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </a>
           <nav className="sx-lesson-progress-navigation" aria-label="Lesson pages">
-            <button className="sx-lesson-page-arrow" type="button" aria-label="Previous page" disabled>
+            <button
+              className="sx-lesson-page-arrow"
+              type="button"
+              aria-label="Previous page"
+              disabled={shownIndex === 0}
+              onClick={() => goToPage(shownIndex - 1)}
+            >
               <ArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
             <div
@@ -456,15 +494,21 @@ export function CourseRemakePage({
               role="progressbar"
               aria-label="Lesson progress"
               aria-valuemin={0}
-              aria-valuemax={1}
-              aria-valuenow={pageDone ? 1 : 0}
-              aria-valuetext="Page 1 of 1"
+              aria-valuemax={pageCount}
+              aria-valuenow={pageDone ? pageCount : pages.length > 0 ? shownIndex : 0}
+              aria-valuetext={`Page ${shownIndex + 1} of ${pageCount}`}
               data-testid="lesson-page-bar"
               data-done={pageDone ? 'true' : 'false'}
             >
-              <div style={{ width: pageDone ? '100%' : '0%' }} />
+              <div style={{ width: `${progressPct}%` }} />
             </div>
-            <button className="sx-lesson-page-arrow" type="button" aria-label="Next page" disabled>
+            <button
+              className="sx-lesson-page-arrow"
+              type="button"
+              aria-label="Next page"
+              disabled={shownIndex >= furthestPage}
+              onClick={() => goToPage(shownIndex + 1)}
+            >
               <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </nav>
@@ -483,30 +527,61 @@ export function CourseRemakePage({
           </div>
         </header>
 
-        <div className="sx-lesson-surface" data-evaluation={pageDone ? 'correct' : undefined}>
+        <div
+          className="sx-lesson-surface"
+          data-evaluation={footerEvaluation === 'unsubmitted' ? undefined : footerEvaluation}
+        >
           <div className="sx-lesson-surface-inner">
             <div className="sx-lesson-page" data-page-kind="explore">
               <div className="sx-lesson-content">
-                <div className="sx-lesson-kicker-line">Level {lessonLevel} · Interactive Lab</div>
+                <div className="sx-lesson-kicker-line">
+                  Level {lessonLevel} · {page ? `Page ${shownIndex + 1} of ${pageCount}` : 'Interactive Lab'}
+                </div>
                 <div className="sx-lesson-copy">
                   <h1>{lessonName ?? courseName}</h1>
                 </div>
-                <div className="sx-remake-lesson-stage">
-                  <LessonMotion lessonId={lessonId} />
-                </div>
+                {page ? (
+                  <div className="sx-lesson-page-body" key={page.id} data-testid="lesson-page" data-kind={page.kind}>
+                    {renderPage(page, { answer, setAnswer })}
+                  </div>
+                ) : (
+                  <div className="sx-remake-lesson-stage">
+                    <LessonMotion lessonId={lessonId} />
+                  </div>
+                )}
               </div>
             </div>
-            <footer className="sx-lesson-footer" data-evaluation={pageDone ? 'correct' : 'unsubmitted'}>
-              <span className="sx-lesson-sr" role="status">{finishing ? 'Lesson finished' : ''}</span>
+            <footer className="sx-lesson-footer" data-evaluation={footerEvaluation}>
+              <span className="sx-lesson-sr" role="status">
+                {finishing ? 'Lesson finished' : answer.evaluation === 'correct' && judge ? 'Correct' : ''}
+              </span>
               <div className="sx-lesson-footer-buttons">
                 <button
                   type="button"
                   className="sx-lesson-action"
-                  data-testid="lesson-finish"
-                  onClick={handleFinish}
-                  disabled={finishing}
+                  data-testid={footerLabel === 'Finish' ? 'lesson-finish' : 'lesson-action'}
+                  data-label={footerLabel}
+                  disabled={finishing || (footerLabel === 'Check' && !!page && !!judge && !judge.canCheck(page, answer))}
+                  onClick={() => {
+                    if (footerLabel === 'Check' && page && judge) {
+                      const right = judge.isRight(page, answer)
+                      setAnswer({ ...answer, evaluation: right ? 'correct' : 'incorrect-retry' })
+                      logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
+                        courseId: course.id,
+                        lessonId,
+                        pageId: page.id,
+                        right,
+                      })
+                    } else if (footerLabel === 'Try again') {
+                      setAnswer(EMPTY_ANSWER)
+                    } else if (footerLabel === 'Continue') {
+                      goToPage(shownIndex + 1)
+                    } else {
+                      handleFinish()
+                    }
+                  }}
                 >
-                  <span>Finish</span>
+                  <span>{footerLabel}</span>
                 </button>
               </div>
             </footer>

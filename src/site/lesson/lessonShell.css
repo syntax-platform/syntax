@@ -96,3 +96,15 @@
   .sx-lesson-action > span,
   .sx-lesson-surface { transition: none; }
 }
+
+/* A wrong answer that can be tried again, as on the original. */
+.sx-lesson-surface[data-evaluation='incorrect-retry'] { border-color: #f9d25c; }
+.sx-lesson-footer[data-evaluation='incorrect-retry'] .sx-lesson-action { background: #b78900; }
+.sx-lesson-footer[data-evaluation='incorrect-retry'] .sx-lesson-action > span { color: #5c4400; background: #f7c325; }
+@media (min-width: 769px) {
+  .sx-lesson-footer[data-evaluation='incorrect-retry'] .sx-lesson-action > span { box-shadow: 0 4px 0 #b78900; }
+}
+:root[data-theme='dark'] .sx-lesson-surface[data-evaluation='incorrect-retry'] { border-color: #b78900; }
+.sx-lesson-action:disabled { cursor: not-allowed; }
+.sx-lesson-action:disabled > span { color: var(--lesson-disabled-text, rgba(0,0,0,.2)); background: var(--lesson-disabled-face, rgba(0,0,0,.05)); transform: none; box-shadow: none; }
+:root[data-theme='dark'] .sx-lesson-shell { --lesson-disabled-face: #ffffff0d; --lesson-disabled-text: #fff3; }
