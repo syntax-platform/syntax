@@ -1044,3 +1044,14 @@ The lesson page is that graph. Curves in Motion uses the graph for the lesson: t
 The study player is not the page. N53 and N54 put it there. This replaces that.
 
 Rejected: a question on the lesson; the course icon on the lesson; a page the graph does not fit on.
+
+## N56. Inside a course is the original's again; one course core; Syntax Canvas opens over Syntax (2026-12-11)
+
+The owner, dictated, after using `next`: inside a course it "looks immediately bad", "way, way worse than the original". The original's course page and lesson screen were designed with the owner and approved; `next`'s list of small circles is scrapped. Courses are made only through a schema and tools that strong authors make, so a weak model can make a good course in one go. Syntax Canvas, the course maker built on Doop, must feel like the same site: same sign-in, same profile menu, opened over Syntax with a smooth way back. `syntax-sdks` is retired into a stricter repository. Mods stay separate from courses. The owner asked for the work to be done without subagents.
+
+> 1. The course page and the lesson screen are the original's, taken from its code under Syntax's names and driven by course data. This overrides AGENTS.md's caution about copying the original's code for these two screens only; its content (text, pictures, the MPM2D unit) does not come back.
+> 2. One course core, `syntax-course`, holds the schema, the checker, the renderers and the CLI. Syntax and Canvas both use it.
+> 3. Syntax Canvas is its own repository, `syntax-canvas`, under Doop's AGPL with Doop credited. It opens in a full-window layer over Syntax and talks to it through a small typed message set. One Clerk application signs in both.
+> 4. The order and the shapes are in `plan/design/course-core-and-canvas.md`.
+
+Rejected: Canvas inside Syntax's repository or build (the AGPL would cover Syntax, and Doop needs a server); a separate Canvas website with its own accounts (the owner: it would disconnect people); keeping `next`'s course list and restyling it.
