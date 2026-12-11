@@ -3,27 +3,19 @@
 import type { ReactNode } from 'react'
 import { ViewRegistry, type PageDoc } from '@syntax-platform/course'
 import { LessonMotion } from '../lesson/LessonMotion'
+import type { PageAnswer, PageContext } from './pageTypes'
+import { PartPage, partFor, partPageKinds } from './partPages'
 import './pages.css'
 
-export type PageEvaluation = 'unsubmitted' | 'correct' | 'incorrect-retry'
-
-export interface PageAnswer {
-  selected?: string
-  evaluation: PageEvaluation
-}
-
-export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }
-
-export interface PageContext {
-  answer: PageAnswer
-  setAnswer(next: PageAnswer): void
-}
+export { EMPTY_ANSWER } from './pageTypes'
+export type { PageAnswer, PageContext, PageDriver, PageEvaluation } from './pageTypes'
 
 type PageRender = (context: PageContext) => ReactNode
 
 interface PageJudge {
   canCheck(page: PageDoc, answer: PageAnswer): boolean
-  isRight(page: PageDoc, answer: PageAnswer): boolean
+  /** Absent when the page's part judges itself: the shell presses its driver instead. */
+  isRight?(page: PageDoc, answer: PageAnswer): boolean
 }
 
 interface TextInput {
@@ -105,7 +97,26 @@ export const sitePageViews = new ViewRegistry<PageRender>()
     </div>
   ))
 
+for (const kind of partPageKinds()) {
+  const part = partFor(kind)!
+  sitePageViews.registerPage(kind, page => context => (
+    <PartPage
+      page={page}
+      part={part}
+      driver={context.driver}
+      onReading={(evaluation, canCheck) => {
+        if (context.answer.evaluation !== evaluation || context.answer.canCheck !== canCheck) {
+          context.setAnswer({ evaluation, canCheck })
+        }
+      }}
+    />
+  ))
+}
+
+const SELF_JUDGED: PageJudge = { canCheck: (_page, answer) => answer.canCheck === true }
+
 const JUDGES: Record<string, PageJudge> = {
+  ...Object.fromEntries(partPageKinds().map(kind => [kind, SELF_JUDGED])),
   'choose-one': {
     canCheck: (_page, answer) => Boolean(answer.selected),
     isRight: (page, answer) => answer.selected === (page.input as ChooseOneInput).answer,

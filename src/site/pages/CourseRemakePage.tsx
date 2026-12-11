@@ -15,7 +15,7 @@ import {
 import { LessonMotion } from '../lesson/LessonMotion'
 import '../lesson/lessonShell.css'
 import { Sema } from '../sema/Sema'
-import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer } from '../course/pages'
+import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../course/pages'
 import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } from '../course/LevelPath'
 import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
@@ -174,6 +174,7 @@ export function CourseRemakePage({
   const [pageIndex, setPageIndex] = useState(0)
   const [furthestPage, setFurthestPage] = useState(0)
   const [answers, setAnswers] = useState<Record<string, PageAnswer>>({})
+  const pageDriver = useRef<PageDriver | null>(null)
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
@@ -594,7 +595,7 @@ export function CourseRemakePage({
                 </div>
                 {page ? (
                   <div className="sx-lesson-page-body" key={page.id} data-testid="lesson-page" data-kind={page.kind}>
-                    {renderPage(page, { answer, setAnswer })}
+                    {renderPage(page, { answer, setAnswer, driver: pageDriver })}
                   </div>
                 ) : (
                   <div className="sx-remake-lesson-stage">
@@ -615,7 +616,15 @@ export function CourseRemakePage({
                   data-label={footerLabel}
                   disabled={finishing || (footerLabel === 'Check' && !!page && !!judge && !judge.canCheck(page, answer))}
                   onClick={() => {
-                    if (footerLabel === 'Check' && page && judge) {
+                    if (footerLabel === 'Check' && page && judge && !judge.isRight) {
+                      // The page's part judges itself; it reports the verdict back through setAnswer.
+                      pageDriver.current?.check()
+                      logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
+                        courseId: course.id,
+                        lessonId,
+                        pageId: page.id,
+                      })
+                    } else if (footerLabel === 'Check' && page && judge?.isRight) {
                       const right = judge.isRight(page, answer)
                       setAnswer({ ...answer, evaluation: right ? 'correct' : 'incorrect-retry' })
                       logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
@@ -625,7 +634,8 @@ export function CourseRemakePage({
                         right,
                       })
                     } else if (footerLabel === 'Try again') {
-                      setAnswer(EMPTY_ANSWER)
+                      if (pageDriver.current) pageDriver.current.retry()
+                      else setAnswer(EMPTY_ANSWER)
                     } else if (footerLabel === 'Continue') {
                       goToPage(shownIndex + 1)
                     } else {

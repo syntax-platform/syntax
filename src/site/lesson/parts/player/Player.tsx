@@ -36,6 +36,11 @@ export interface PlayerProps<Input extends { prompt: string; figure?: Figure }, 
   initial?: Problem<State>
   /** A frozen picture: nothing in it can be focused or pressed. */
   inert?: boolean
+  /**
+   * Whether the player draws its own main button. A host with a button of its own (the lesson
+   * shell) sets this to false and presses through the handle instead.
+   */
+  bar?: boolean
   onMoveOn?(reading: ProblemReading): void
   onChange?(reading: ProblemReading): void
   handleRef?(handle: ProblemHandle | null): void
@@ -66,7 +71,7 @@ function Badge({ standing }: { standing: Standing }) {
 }
 
 export function Player<Input extends { prompt: string; figure?: Figure }, State>(props: PlayerProps<Input, State>) {
-  const { part, input, id, triesAllowed = 'many', inert = false } = props
+  const { part, input, id, triesAllowed = 'many', inert = false, bar = true } = props
   const { kind, View } = part
   const promptId = useId()
   const [problem, setProblem] = useState<Problem<State>>(() => props.initial ?? begin(kind, input))
@@ -183,11 +188,13 @@ export function Player<Input extends { prompt: string; figure?: Figure }, State>
       {/* The verdict, said to a screen reader. It is on the page from the start, so a change is announced. */}
       <p className="sx-sr" role="status" aria-live="polite" aria-atomic="true">{spoken}</p>
 
-      <div className="sx-bar">
-        <button type="button" ref={mainButton} className="sx-main" aria-disabled={mainOff || undefined} onClick={pressMain}>
-          {mainWords}
-        </button>
-      </div>
+      {bar && (
+        <div className="sx-bar">
+          <button type="button" ref={mainButton} className="sx-main" aria-disabled={mainOff || undefined} onClick={pressMain}>
+            {mainWords}
+          </button>
+        </div>
+      )}
     </section>
   )
 }
