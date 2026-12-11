@@ -19,7 +19,6 @@ jobs:
     outputs:
       website: ${{ steps.paths.outputs.website }}
       course: ${{ steps.paths.outputs.course }}
-      canvas: ${{ steps.paths.outputs.canvas }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,8 +45,7 @@ jobs:
           shared=(packages/course/ .github/workflows/ci.yml)
           website=$(changed "${shared[@]}" src/ public/ scripts/ index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
-          canvas=$(changed "${shared[@]}" canvas/ .dockerignore)
-          printf 'website=%s\ncourse=%s\ncanvas=%s\n' "$website" "$course" "$canvas" >> "$GITHUB_OUTPUT"
+          printf 'website=%s\ncourse=%s\n' "$website" "$course" >> "$GITHUB_OUTPUT"
 
   website:
     needs: changes
@@ -81,37 +79,3 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  canvas:
-    needs: changes
-    if: needs.changes.outputs.canvas == 'true'
-    runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: canvas
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: canvas/.node-version
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - run: npm --prefix ../packages/course ci
-      - id: install
-        run: bun install --frozen-lockfile
-      - run: bun run typecheck
-      - if: "!cancelled() && steps.install.outcome == 'success'"
-        run: bun run lint
-      - if: "!cancelled() && steps.install.outcome == 'success'"
-        run: bun run format:check
-      - if: "!cancelled() && steps.install.outcome == 'success'"
-        run: bun run knip
-      - if: "!cancelled() && steps.install.outcome == 'success'"
-        run: bun run --bun build
-      # Bring the full suite back after the Canvas cut lands.
-      - if: "!cancelled() && steps.install.outcome == 'success'"
-        run: bun run test --project server tests/courseFrames.server.test.ts
-      - if: "!cancelled() && steps.install.outcome == 'success'"
-        run: bun run test --project unit
