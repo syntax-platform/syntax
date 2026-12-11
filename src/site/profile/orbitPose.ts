@@ -293,3 +293,100 @@ export function releaseArcball(
   }
   return [ox, oy, oz]
 }
+
+/** How far a pose has turned, in radians. Identity is 0. */
+export function poseAngle(pose: Quat): number {
+  const w = Math.max(-1, Math.min(1, pose[3]))
+  return 2 * Math.acos(w)
+}
+
+/**
+ * Keep an extra turn small, so a ring stays in the orbit instead of
+ * tipping off the screen. `maxAngle` is radians.
+ */
+export function capPose(pose: Quat, maxAngle = 0.2): Quat {
+  const angle = poseAngle(pose)
+  if (angle <= maxAngle || angle < 1e-4) return pose
+  const scale = Math.sin(maxAngle / 2) / Math.sin(angle / 2)
+  const sign = pose[3] < 0 ? -1 : 1
+  return quatNormalize([pose[0] * scale, pose[1] * scale, pose[2] * scale, Math.cos(maxAngle / 2) * sign])
+}
+
+/** Ease a pose back toward the ring's own tilt. */
+export function easePoseHome(pose: Quat, dt: number, sec = 2.2): Quat {
+  if (dt <= 0) return pose
+  const k = 1 - Math.exp(-dt / sec)
+  return quatNormalize([
+    pose[0] * (1 - k),
+    pose[1] * (1 - k),
+    pose[2] * (1 - k),
+    pose[3] * (1 - k) + k,
+  ])
+}
+
+export type PreparedKind = 'glide' | 'orbit' | 'globe'
+
+export interface PreparedSpin {
+  kind: PreparedKind
+  /** Radians a second along the ring. The planet stays on the ring. */
+  theta: number
+  /** A small turn around Sema. Capped so the ring cannot leave the orbit. */
+  omega: Vec3
+  /** Seconds for the spin to fall to about a third. */
+  wind: number
+}
+
+/**
+ * A flick becomes one of three prepared spins. The planet always travels
+ * on its ring. A slow flick glides. A middle one orbits. A fast one turns
+ * like a globe. None of them is a free tumble.
+ */
+export function preparedSpin(speed: number): PreparedSpin {
+  const sign = speed < 0 ? -1 : 1
+  const mag = Math.abs(speed)
+  if (mag < 0.15) return { kind: 'glide', theta: 0, omega: [0, 0, 0], wind: 2.2 }
+  // A hand is quicker than the orbit should look. The three recipes stay
+  // in a range that reads as a spin and still winds down, and a faster
+  // hand gets a faster recipe.
+  if (mag < 0.9) {
+    return { kind: 'glide', theta: sign * mag * 0.8, omega: [0, 0, sign * 0.035], wind: 2.6 }
+  }
+  if (mag < 2.8) {
+    return {
+      kind: 'orbit',
+      theta: sign * Math.min(0.75 + (mag - 0.9) * 0.35, 1.45),
+      omega: [sign * 0.045, 0, sign * 0.06],
+      wind: 3.2,
+    }
+  }
+  return {
+    kind: 'globe',
+    theta: sign * Math.min(1.55 + (mag - 2.8) * 0.12, 2.15),
+    omega: [sign * 0.11, sign * 0.13, sign * 0.09],
+    wind: 4.2,
+  }
+}
+
+/**
+ * The speed to keep when a grab lets go. A finger that has run off the
+ * screen and stopped still keeps the flick that got it there.
+ */
+export function strokeSpeed(samples: readonly { t: number; v: number }[], now: number): number {
+  if (samples.length === 0) return 0
+  const last = samples[samples.length - 1]!
+  if (now - last.t > 320) return 0
+  let peak = 0
+  let recentSum = 0
+  let recentN = 0
+  for (let i = samples.length - 1; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > 320) break
+    if (Math.abs(sample.v) > Math.abs(peak)) peak = sample.v
+    if (last.t - sample.t <= 140) {
+      recentSum += sample.v
+      recentN += 1
+    }
+  }
+  const recent = recentN > 0 ? recentSum / recentN : 0
+  return Math.abs(recent) > 0.2 ? recent : peak
+}

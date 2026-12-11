@@ -2,16 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { ringBasis, ringScreenTangent } from '../profile/orbitGeometry'
 import {
   arcballDelta,
+  capPose,
   coastOmega,
   decayOmega,
+  easePoseHome,
   grabDelta,
   integratePose,
+  poseAngle,
+  preparedSpin,
   QUAT_ID,
   releaseArcball,
   releaseTrackball,
   rotateVec,
   SPIN_COAST_MAX,
   SPIN_WIND_SEC,
+  strokeSpeed,
   trackballDelta,
 } from '../profile/orbitPose'
 
@@ -143,6 +148,38 @@ describe('the orbit turns with the pointer', () => {
     )
     expect(kept[1]).toBeGreaterThan(1)
     expect(Math.hypot(kept[0], kept[1], kept[2])).toBeLessThanOrEqual(SPIN_COAST_MAX + 1e-6)
+  })
+
+  it('a flick becomes a prepared spin that stays on the orbit', () => {
+    const slow = preparedSpin(0.4)
+    const mid = preparedSpin(1.6)
+    const fast = preparedSpin(4)
+    expect(slow.kind).toBe('glide')
+    expect(mid.kind).toBe('orbit')
+    expect(fast.kind).toBe('globe')
+    expect(Math.abs(slow.theta)).toBeLessThan(Math.abs(mid.theta))
+    expect(Math.abs(mid.theta)).toBeLessThan(Math.abs(fast.theta))
+    expect(preparedSpin(-1.2).theta).toBeLessThan(0)
+    expect(preparedSpin(0).theta).toBe(0)
+    expect(Math.hypot(...fast.omega)).toBeLessThan(0.45)
+    // A finger that runs off the screen and stops still keeps the flick.
+    expect(
+      strokeSpeed(
+        [
+          { t: 0, v: 1.8 },
+          { t: 40, v: 1.8 },
+          { t: 200, v: 0.01 },
+        ],
+        210,
+      ),
+    ).toBeCloseTo(1.8)
+    expect(strokeSpeed([{ t: 0, v: 1.8 }], 500)).toBe(0)
+    let pose = integratePose(QUAT_ID, fast.omega, 4)
+    for (let i = 0; i < 180; i += 1) {
+      pose = capPose(easePoseHome(integratePose(pose, fast.omega, 1 / 60), 1 / 60, 2.2))
+    }
+    expect(poseAngle(pose)).toBeLessThanOrEqual(0.2 + 1e-6)
+    expect(poseAngle(pose)).toBeGreaterThan(0.05)
   })
 
   it('a step along a ring is one angle, not a jump across it', () => {
