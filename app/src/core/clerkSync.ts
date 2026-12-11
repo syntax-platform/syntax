@@ -19,7 +19,7 @@ export {
   type SyntaxCloudPayload,
 }
 
-export { connectCourse, readAccountCourse } from './courseRecord.ts'
+export { connectCourse, loadAccountLibrary, readAccountCourse } from './courseRecord.ts'
 
 const THEME_KEY = 'syntax.theme.v1'
 const LEGACY_THEME_KEY = 'mpm2d-brilliant-theme-v1'

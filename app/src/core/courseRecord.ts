@@ -5,7 +5,8 @@ import { channelStateKey } from './channelState.ts'
  * One course on the maker's Syntax account.
  *
  * Canvas calls `connectCourse(accountId, course)`.
- * The study app reads that same record with `readAccountCourse(accountId, courseId)`.
+ * The study library loads that same record with `loadAccountLibrary(accountId)`.
+ * `readAccountCourse(accountId, courseId)` reads one course from that load.
  *
  * A course is the list of filled pieces, public unless set private.
  * The bytes stay with the account record the sync already keeps locally.
@@ -155,9 +156,17 @@ export function connectCourse(
   return record
 }
 
-/** The study app reads the course Connect wrote. */
+/**
+ * The study library for this account.
+ * Each call reads the stored record again. There is no second copy.
+ */
+export function loadAccountLibrary(accountId: string): CourseRecord[] {
+  if (typeof accountId !== 'string' || !accountId.trim()) return []
+  return readFile(accountId.trim())?.courses ?? []
+}
+
+/** One course from the library load. */
 export function readAccountCourse(accountId: string, courseId: string): CourseRecord | null {
-  if (!accountId?.trim() || !courseId?.trim()) return null
-  const file = readFile(accountId.trim())
-  return file?.courses.find(course => course.id === courseId.trim()) ?? null
+  if (typeof courseId !== 'string' || !courseId.trim()) return null
+  return loadAccountLibrary(accountId).find(course => course.id === courseId.trim()) ?? null
 }

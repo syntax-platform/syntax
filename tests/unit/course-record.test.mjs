@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { connectCourse, readAccountCourse } from '../../app/src/core/courseRecord.ts'
+import { connectCourse, loadAccountLibrary, readAccountCourse } from '../../app/src/core/courseRecord.ts'
 
 const accountId = 'user_maker'
 
@@ -103,6 +103,7 @@ describe('account course record', () => {
       /not filled/,
     )
     assert.equal(readAccountCourse(accountId, 'slope'), null)
+    assert.deepEqual(loadAccountLibrary(accountId), [])
   })
 
   it('stays private once set, until connect sets it public', () => {
@@ -118,14 +119,50 @@ describe('account course record', () => {
     const course = lessonSizedCourse()
     assert.ok(JSON.stringify(course).length > 7200)
     connectCourse(accountId, course, { now: '2026-12-11T00:00:00.000Z' })
+
+    const key = 'syntax.account.v3:user_maker'
+    const persisted = localStorage.getItem(key)
+    installMemoryStorage()
+    localStorage.setItem(key, persisted)
+
+    const first = loadAccountLibrary(accountId)
+    const second = loadAccountLibrary(accountId)
+    assert.equal(second.length, 1)
+    assert.deepEqual(second[0], first[0])
     const read = readAccountCourse(accountId, 'lesson-1')
+    assert.deepEqual(second[0], read)
     assert.equal(read.title, 'Lesson 1')
     assert.equal(read.visibility, 'public')
     assert.equal(read.pieces.length, 4)
     assert.equal(read.pieces[0].screen, course.pieces[0].screen)
+    assert.equal(read.pieces[0].screen.split('\n').length, 406)
     assert.equal(read.pieces[1].screen, course.pieces[1].screen)
     assert.equal(read.pieces[2].screen, course.pieces[2].screen)
     assert.equal(read.pieces[3].screen, 'Work this one alone.')
     assert.ok(JSON.stringify(read.pieces).length > 7200)
+    assert.equal(JSON.parse(localStorage.getItem(key)).courses.length, 1)
+  })
+
+  it('the study library includes the course on a second load of the account', () => {
+    connectCourse(accountId, lesson, { now: '2026-12-11T00:00:00.000Z' })
+
+    const key = 'syntax.account.v3:user_maker'
+    const persisted = localStorage.getItem(key)
+    installMemoryStorage()
+    localStorage.setItem(key, persisted)
+
+    const first = loadAccountLibrary(accountId)
+    const second = loadAccountLibrary(accountId)
+    assert.equal(second.length, 1)
+    assert.equal(second[0].id, 'slope')
+    assert.equal(second[0].title, 'Slope')
+    assert.deepEqual(
+      second[0].pieces.map(piece => piece.screen),
+      lesson.pieces.map(piece => piece.screen),
+    )
+    assert.deepEqual(second[0], readAccountCourse(accountId, 'slope'))
+    assert.deepEqual(second, first)
+    assert.deepEqual(loadAccountLibrary('user_other'), [])
+    assert.equal(JSON.parse(persisted).courses.length, 1)
   })
 })
