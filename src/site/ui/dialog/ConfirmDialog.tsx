@@ -70,6 +70,8 @@ export interface DialogProps {
   initialFocusRef?: RefObject<HTMLElement>
   testId?: string
   describedById?: string
+  /** Sign In only: the CRT flash that spreads open, and the same motion in reverse. */
+  motion?: 'default' | 'crt'
   children: ReactNode
 }
 
@@ -80,12 +82,14 @@ export function Dialog({
   initialFocusRef,
   testId = 'site-dialog',
   describedById,
+  motion = 'default',
   children,
 }: DialogProps) {
   const titleId = useId()
   const portalRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement | null>(null)
-  const presence = useOverlayPresence<HTMLDivElement>(open)
+  const crt = motion === 'crt'
+  const presence = useOverlayPresence<HTMLDivElement>(open, crt ? 520 : undefined)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
@@ -180,10 +184,47 @@ export function Dialog({
 
   if (!presence.present || typeof document === 'undefined') return null
 
+  const panel = (
+    <div
+      ref={node => {
+        dialogRef.current = node
+        presence.setNode(node)
+      }}
+      className={crt ? 'sx-dialog sx-dialog-crt' : 'sx-dialog'}
+      data-state={presence.state}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={describedById}
+      tabIndex={-1}
+      data-testid={testId}
+      data-dialog-scroll-allow="true"
+      onAnimationEnd={presence.onAnimationEnd}
+    >
+      <Part id="ui.dialog@1" model={{ open, title }} className="sx-part-token-scope sx-dialog-inner">
+        <div className="sx-dialog-head">
+          <h2 id={titleId} className="sx-dialog-title">
+            {title}
+          </h2>
+          <button
+            type="button"
+            className="sx-dialog-close sx-pressable"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <X size={16} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </Part>
+      {crt && <span className="sx-dialog-crt-flash" aria-hidden="true" />}
+    </div>
+  )
+
   return createPortal(
     <div
       ref={portalRef}
-      className="sx-dialog-backdrop"
+      className={crt ? 'sx-dialog-backdrop sx-dialog-crt-backdrop' : 'sx-dialog-backdrop'}
       data-state={presence.state}
       data-sx-dialog-portal="true"
       data-sx-portal="true"
@@ -194,39 +235,14 @@ export function Dialog({
         }
       }}
     >
-      <div
-        ref={node => {
-          dialogRef.current = node
-          presence.setNode(node)
-        }}
-        className="sx-dialog"
-        data-state={presence.state}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={describedById}
-        tabIndex={-1}
-        data-testid={testId}
-        data-dialog-scroll-allow="true"
-        onAnimationEnd={presence.onAnimationEnd}
-      >
-        <Part id="ui.dialog@1" model={{ open, title }} className="sx-part-token-scope sx-dialog-inner">
-          <div className="sx-dialog-head">
-            <h2 id={titleId} className="sx-dialog-title">
-              {title}
-            </h2>
-            <button
-              type="button"
-              className="sx-dialog-close sx-pressable"
-              aria-label="Close"
-              onClick={onClose}
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
-          {children}
-        </Part>
-      </div>
+      {crt ? (
+        <div className="sx-dialog-crt-stage">
+          <span className="sx-dialog-crt-beam" aria-hidden="true" />
+          {panel}
+        </div>
+      ) : (
+        panel
+      )}
     </div>,
     document.body,
   )

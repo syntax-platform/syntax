@@ -29,6 +29,7 @@ function canAnimateExit(node: HTMLElement | null): boolean {
  */
 export function useOverlayPresence<T extends HTMLElement = HTMLElement>(
   open: boolean,
+  exitFallbackMs = EXIT_FALLBACK_MS,
 ): OverlayPresence<T> {
   const nodeRef = useRef<T | null>(null)
   const [exiting, setExiting] = useState(false)
@@ -52,12 +53,12 @@ export function useOverlayPresence<T extends HTMLElement = HTMLElement>(
       }
     }
     node?.addEventListener('animationend', onEnd)
-    const timer = window.setTimeout(() => setExiting(false), EXIT_FALLBACK_MS)
+    const timer = window.setTimeout(() => setExiting(false), exitFallbackMs)
     return () => {
       node?.removeEventListener('animationend', onEnd)
       window.clearTimeout(timer)
     }
-  }, [exiting])
+  }, [exiting, exitFallbackMs])
 
   const setNode = useCallback((node: T | null) => {
     nodeRef.current = node
