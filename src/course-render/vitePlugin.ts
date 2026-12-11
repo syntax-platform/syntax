@@ -16,7 +16,7 @@ import { COURSE_RENDER_SRC } from '../../shared/coursePages.ts'
 const ENTRY = fileURLToPath(new URL('./main.tsx', import.meta.url))
 const FILE = COURSE_RENDER_SRC.slice(1)
 
-export async function buildCourseRender({ minify = false } = {}): Promise<{ code: string; inputs: string[] }> {
+async function buildCourseRender({ minify = false } = {}): Promise<{ code: string; inputs: string[] }> {
   const result = await build({
     entryPoints: [ENTRY],
     bundle: true,

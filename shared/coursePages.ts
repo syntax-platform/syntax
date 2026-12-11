@@ -15,7 +15,7 @@ export const COURSE_PAGE_DATA_ID = 'syntax-page-data'
 
 /** A course page frame is a phone screen; a lesson's pages stand in one row, in order. */
 export const COURSE_PAGE_SIZE = { width: 390, height: 760 } as const
-export const COURSE_PAGE_GAP = 64
+const COURSE_PAGE_GAP = 64
 
 /** The course's own fields, on its canvas. The course's name is the canvas's name. */
 export interface CourseInfo {
@@ -37,7 +37,7 @@ export interface CoursePageData {
 
 /** JSON that is safe inside a <script> element: no `<` can close it, and the two line
  *  separators JavaScript once rejected are escaped too. */
-export function scriptSafeJson(value: unknown): string {
+function scriptSafeJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029')
 }
 
