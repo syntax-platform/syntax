@@ -1162,3 +1162,16 @@ From the five studies in `plan/research/editor/` (N63). The owner is not asked; 
 9. **No offline editing** for now.
 10. **Licence:** only files Syntax wrote inside the fork (the course files, the Clerk token check) are ported. Everything else of Doop's is rewritten from the idea, never copied.
 11. **Speed budget:** zero editor bytes on learner pages; under 150 KB compressed for the editor's course list; under 300 KB for a course open in the editor. A build check fails when one is broken.
+
+## N65. The editor lives inside Syntax's account; course documents get a tab on Profile (2026-12-11)
+
+The owner, dictated, while the editor's screens were being planned: "we already have Clerk and the Profile in Syntax; there should be a new Documents tab in Profile for these settings, etc. It needs to be deeply planned and thought out how we are deeply integrating it, and we already have done a lot of research."
+
+1. The editor adds no account or settings screens of its own. Sign-in is Syntax's Clerk as it is today; the server checks the same Clerk token.
+2. The courses you author (the course documents), their people and roles, link access, publishing state, and the API keys that AIs and the CLI use, all live in a new Thick tab, "Your Documents", on Syntax's existing Profile page. The editor's Share and Publish dialogs show the same settings and link to it.
+3. The plan's centre is how the editor meets the rest of Syntax: Profile, the course page (an Edit button for authors; learners see only the published release), the Library, Home, the header and AI button, Clerk ids, cloud sync and preferences, routing, Sema, notices and the phone. Each choice cites the plan or study it comes from.
+4. Course documents never go into the Clerk metadata sync; only two small editor preferences join it.
+
+Blueprint: `plan/design/editor-rewrite.md`, "How the editor lives inside Syntax" and section 2.9; mockup `plan/design/screens/editor-mockup.html`.
+
+Rejected: an editor settings page of its own (a second place for account things); a row of tab buttons on Profile (Profile is a column of Thick tabs; "tab" is read as Thick tab, and only the frame changes if the owner meant otherwise).
