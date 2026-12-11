@@ -15,8 +15,11 @@ import {
   type CliDeviceGrant,
   type CliDeviceTokenError,
 } from '../shared/cliConnect.ts'
-import { answerWithKey, deleteOwnKey, rememberPending, takePending } from './editorConnect.ts'
-import { clientAddress } from './auth.ts'
+import { eq } from 'drizzle-orm'
+import * as agentKeys from './agentKeys.ts'
+import { db } from './db/index.ts'
+import * as authSchema from './db/auth-schema.ts'
+import { clientAddress, isBanned } from './auth.ts'
 import { rateLimiter } from './rateLimit.ts'
 
 /* The server half of the doop CLI's browser sign-in (shared/cliConnect.ts):
@@ -27,7 +30,7 @@ import { rateLimiter } from './rateLimit.ts'
    - POST /cli/exchange: the CLI trades the code, once, for an agent key named after its
      machine. It must send the verifier whose hash came with the approval, so the key goes to
      the program that started the sign-in and to nothing that merely saw the code. The key is
-     minted there (`answerWithKey`, the editor extension's ending too), not at approval.
+     minted there (`answerWithKey`), not at approval.
    - POST /cli/sign-out (Bearer agent key): `doop logout` deletes the key it was handed.
 
    And its device sign-in (RFC 8628, `doop login --device`):
@@ -42,9 +45,7 @@ import { rateLimiter } from './rateLimit.ts'
    better-auth's device-authorization plugin speaks the same grant, but its token endpoint
    answers a session token, a credential for the whole account that the CLI must never hold,
    and it keeps codes in a table of their own; a code that lives ten minutes is kept in memory
-   here, as the other sign-in codes are.
-
-   Codes live in memory, as the editor extension's do (server/editorConnect.ts). */
+   here. */
 
 const CODE_TTL_MS = 2 * 60_000
 const DEVICE_TTL_MS = 10 * 60_000
@@ -85,6 +86,59 @@ const codes = new Map<string, Code>()
 const devices = new Map<string, DeviceSignIn>()
 const starts = rateLimiter({ limit: MAX_STARTS, windowMs: RATION_WINDOW_MS })
 const misses = rateLimiter({ limit: MAX_MISSES, windowMs: RATION_WINDOW_MS })
+
+const MAX_PENDING = 10_000
+
+function rememberPending<T extends { expires: number }>(map: Map<string, T>, value: T): string {
+  const now = Date.now()
+  for (const [id, entry] of map) {
+    if (entry.expires > now && map.size < MAX_PENDING) break
+    map.delete(id)
+  }
+  const id = randomBytes(24).toString('base64url')
+  map.set(id, value)
+  return id
+}
+
+function takePending<T extends { expires: number }>(map: Map<string, T>, id: unknown): T | null {
+  if (typeof id !== 'string') return null
+  const entry = map.get(id)
+  map.delete(id)
+  return entry && entry.expires > Date.now() ? entry : null
+}
+
+function bearer(req: Request): string {
+  const header = req.get('authorization') ?? ''
+  return header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : ''
+}
+
+async function accountOf(userId: string) {
+  const [row] = await db
+    .select({ id: authSchema.user.id, name: authSchema.user.name, email: authSchema.user.email })
+    .from(authSchema.user)
+    .where(eq(authSchema.user.id, userId))
+  return row ?? null
+}
+
+/** The end of a CLI sign-in approved in the browser: mints an
+ *  agent key named `name` for the account and answers it with whose it is. Minted here, not
+ *  at approval, so a sign-in nobody finishes leaves no key behind. */
+async function answerWithKey(res: Response, userId: string, name: string): Promise<void> {
+  if (await isBanned(userId)) return void res.status(403).json({ error: 'account suspended' })
+  const user = await accountOf(userId)
+  if (!user) return void res.status(400).json({ error: 'account not found' })
+  const created = await agentKeys.createAgentKey(userId, name)
+  if (!created) return void res.status(409).json({ error: 'too many agent keys. Remove one in Settings > Connect AI' })
+  res.json({ key: created.secret, user: { name: user.name, email: user.email } })
+}
+
+/** Signing out of a sign-in like that: deletes the key the request carries. A key can only
+ *  delete itself here, so holding it is the permission. */
+async function deleteOwnKey(req: Request, res: Response): Promise<void> {
+  const key = await agentKeys.verifyAgentKey(bearer(req))
+  if (key) await agentKeys.deleteAgentKey(key.userId, key.keyId)
+  res.status(204).end()
+}
 
 function proves(verifier: unknown, challenge: string): boolean {
   if (typeof verifier !== 'string' || verifier.length < 43 || verifier.length > 128) return false

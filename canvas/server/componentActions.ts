@@ -1681,13 +1681,8 @@ export function syncComponent(canvasId: string, ref: string, actor: Actor, canRe
 export function requireLibraryPlan(canvas: Canvas, doing: string) {
   const block = libraryBlock(canvas)
   if (!block) return
-  if (block.reason === 'no_workspace')
-    throw new LibraryPlanError(
-      `${doing} needs this canvas to be in a workspace: shared component libraries are part of the Team plan. Tell the person, who can move the canvas into a workspace from Home.`,
-    )
   throw new LibraryPlanError(
-    `${doing} needs this canvas's workspace to be on the Team plan. Tell the person, who can upgrade it from the workspace's billing page.`,
-    block.workspaceId,
+    `${doing} needs this canvas to be in a workspace: shared component libraries are part of the Team plan. Tell the person, who can move the canvas into a workspace from Home.`,
   )
 }
 

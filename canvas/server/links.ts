@@ -8,8 +8,7 @@ const ORIGIN = env.BETTER_AUTH_URL
 export const canvasLink = (canvasId: string) => `${ORIGIN}/c/${canvasId}`
 
 /** Stage honours ?frame= by zooming to that frame on arrival. */
-export const frameLink = (canvasId: string, frameId: string) =>
-  `${canvasLink(canvasId)}?frame=${encodeURIComponent(frameId)}`
+const frameLink = (canvasId: string, frameId: string) => `${canvasLink(canvasId)}?frame=${encodeURIComponent(frameId)}`
 
 /** Opens the canvas with the thread expanded: on its frame for an element
  *  comment, on its page for a canvas comment (Stage honours ?page= and flies

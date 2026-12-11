@@ -134,74 +134,44 @@ export async function readAllCanvases(limit: number): Promise<{ total: number; c
   }
 }
 
-/** A Community listing as its rows hold it: the canvas and its frames made by people, oldest first. */
-export interface PublishedRow {
+interface PublishedRow {
   id: string
   name: string
-  ownerId?: string
   workspaceId?: string
   description?: string
   category?: CommunityCategory
   publishedAt: number
   updatedAt: number
-  copyCount: number
   frames: { id: string; name: string; width: number; height: number }[]
 }
 
-/** Every canvas listed in the Community gallery, newest listing first. */
-export async function readPublishedCanvases(): Promise<PublishedRow[]> {
-  const rows = await db
+export async function readPublishedCanvas(id: string): Promise<PublishedRow | null> {
+  const [row] = await db
     .select({
       id: t.canvases.id,
       name: t.canvases.name,
-      ownerId: t.canvases.ownerId,
       workspaceId: t.canvases.workspaceId,
       description: t.canvases.description,
       category: t.canvases.category,
       publishedAt: t.canvases.publishedAt,
       updatedAt: t.canvases.updatedAt,
-      copyCount: t.canvases.copyCount,
     })
     .from(t.canvases)
-    .where(isNotNull(t.canvases.publishedAt))
-    .orderBy(desc(t.canvases.publishedAt))
-  const frames = rows.length
-    ? await db
-        .select({
-          canvasId: t.frames.canvasId,
-          id: t.frames.id,
-          name: t.frames.name,
-          width: t.frames.width,
-          height: t.frames.height,
-        })
-        .from(t.frames)
-        .where(
-          and(
-            inArray(
-              t.frames.canvasId,
-              rows.map((r) => r.id),
-            ),
-            or(isNull(t.frames.demo), eq(t.frames.demo, false)),
-          ),
-        )
-        .orderBy(asc(t.frames.createdAt))
-    : []
-  const byCanvas = new Map<string, PublishedRow['frames']>()
-  for (const { canvasId, ...frame } of frames) {
-    const list = byCanvas.get(canvasId)
-    if (list) list.push(frame)
-    else byCanvas.set(canvasId, [frame])
+    .where(and(eq(t.canvases.id, id), isNotNull(t.canvases.publishedAt)))
+  if (!row || row.publishedAt === null) return null
+  const frames = await db
+    .select({ id: t.frames.id, name: t.frames.name, width: t.frames.width, height: t.frames.height })
+    .from(t.frames)
+    .where(and(eq(t.frames.canvasId, id), or(isNull(t.frames.demo), eq(t.frames.demo, false))))
+    .orderBy(asc(t.frames.createdAt))
+  return {
+    id: row.id,
+    name: row.name,
+    ...(row.workspaceId ? { workspaceId: row.workspaceId } : {}),
+    ...(row.description ? { description: row.description } : {}),
+    ...(isCommunityCategory(row.category) ? { category: row.category } : {}),
+    publishedAt: row.publishedAt,
+    updatedAt: row.updatedAt,
+    frames,
   }
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    ...(r.ownerId ? { ownerId: r.ownerId } : {}),
-    ...(r.workspaceId ? { workspaceId: r.workspaceId } : {}),
-    ...(r.description ? { description: r.description } : {}),
-    ...(isCommunityCategory(r.category) ? { category: r.category } : {}),
-    publishedAt: r.publishedAt ?? 0,
-    updatedAt: r.updatedAt,
-    copyCount: r.copyCount,
-    frames: byCanvas.get(r.id) ?? [],
-  }))
 }

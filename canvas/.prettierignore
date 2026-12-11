@@ -1,5 +1,4 @@
 dist/
-public/claude-extension/
 cli/dist/
 public/cli/
 node_modules/

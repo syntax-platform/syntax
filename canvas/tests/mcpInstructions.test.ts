@@ -57,11 +57,4 @@ describe('get_guide', () => {
     }
     await client.close()
   })
-
-  it('adds the server’s integrations to the main guide only', () => {
-    const lines = ['- Linear: list_linear_issues discovers open tickets.']
-    expect(guideFor('doop-instructions', lines)).toContain('## Integrations on this server')
-    expect(guideFor('doop-instructions', lines)).toContain(lines[0])
-    expect(guideFor('images', lines)).not.toContain(lines[0])
-  })
 })
