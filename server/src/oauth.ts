@@ -1,0 +1,238 @@
+// Connecting an AI works like signing in. An AI app (an MCP client, or the CLI) registers itself,
+// sends the person to Syntax's approval screen, and gets tokens once they approve. This is OAuth 2.1
+// with PKCE and dynamic client registration, as the MCP authorization spec asks. A person sees only
+// "connections": the apps they allowed, which they can revoke. No one ever handles a key.
+//
+// Written new for Syntax from the specs (RFC 6749, 7591, 7636, 8414, 9728); no Doop code.
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { and, desc, eq, isNull, lt } from 'drizzle-orm'
+import type { AuthResult } from './auth.ts'
+import type { Db } from './db/index.ts'
+import { aiConnections, oauthClients, oauthTokens } from './db/schema.ts'
+import { log } from './log.ts'
+
+export const ACCESS_PREFIX = 'sat_'
+const REFRESH_PREFIX = 'srt_'
+const MINUTE = 60_000
+const LIFETIME = { code: 10 * MINUTE, access: 60 * MINUTE, refresh: 30 * 24 * 60 * MINUTE }
+
+export interface OAuthUrls {
+  /** SYNTAX_SERVER_URL: this server, as AI apps reach it. */
+  server: string
+  /** SYNTAX_SITE_URL: the website, which shows the approval screen at /#/connect. */
+  site: string
+}
+
+const hashOf = (value: string) => createHash('sha256').update(value).digest('hex')
+const secret = (prefix = '') => prefix + randomBytes(32).toString('base64url')
+
+/** A redirect an app may use: https anywhere, or http only back to this computer. */
+function redirectAllowed(uri: unknown): uri is string {
+  if (typeof uri !== 'string') return false
+  try {
+    const url = new URL(uri)
+    if (url.hash) return false
+    if (url.protocol === 'https:') return true
+    return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  } catch {
+    return /^[a-z][a-z0-9+.-]*\.[a-z0-9+.-]+:\/[^\s]*$/i.test(uri) // a native app's own scheme, like com.example.app:/cb
+  }
+}
+
+type Fail = { ok: false; status: 400 | 403 | 404; error: string; description: string }
+const fail = (error: string, description: string, status: Fail['status'] = 400): Fail => ({ ok: false, status, error, description })
+
+async function clientOf(db: Db, clientId: unknown) {
+  if (typeof clientId !== 'string') return undefined
+  const [client] = await db.select().from(oauthClients).where(eq(oauthClients.id, clientId))
+  return client
+}
+
+/** The checks shared by the authorize redirect and the approval. */
+async function checkRequest(db: Db, params: Record<string, unknown>) {
+  const client = await clientOf(db, params.client_id)
+  if (!client) return fail('invalid_client', 'This AI app is not registered with Syntax. Connect it again.')
+  if (typeof params.redirect_uri !== 'string' || !client.redirectUris.includes(params.redirect_uri))
+    return fail('invalid_request', 'The redirect_uri is not one this app registered.')
+  if (params.response_type !== undefined && params.response_type !== 'code') return fail('unsupported_response_type', 'Only response_type=code is supported.')
+  if (typeof params.code_challenge !== 'string' || !/^[A-Za-z0-9_-]{43,128}$/.test(params.code_challenge) || params.code_challenge_method !== 'S256')
+    return fail('invalid_request', 'PKCE is required: send code_challenge with code_challenge_method=S256.')
+  return { ok: true as const, client, redirectUri: params.redirect_uri, challenge: params.code_challenge }
+}
+
+/** The person approved (or declined) on the website, signed in with Clerk. Returns where to send
+ *  the browser: back to the app with a one-use code, or with access_denied. */
+export async function approve(db: Db, userId: string, params: Record<string, unknown>, allow: boolean) {
+  const checked = await checkRequest(db, params)
+  if (!checked.ok) return checked
+  const back = new URL(checked.redirectUri)
+  if (typeof params.state === 'string') back.searchParams.set('state', params.state)
+  if (!allow) {
+    back.searchParams.set('error', 'access_denied')
+    log('info', 'connection.declined', { userId, clientId: checked.client.id })
+    return { ok: true as const, redirect: back.toString() }
+  }
+  const now = Date.now()
+  let [connection] = await db
+    .select()
+    .from(aiConnections)
+    .where(and(eq(aiConnections.userId, userId), eq(aiConnections.clientId, checked.client.id), isNull(aiConnections.revokedAt)))
+  if (!connection) {
+    ;[connection] = await db.insert(aiConnections).values({ id: randomUUID(), userId, clientId: checked.client.id, createdAt: now }).returning()
+    log('info', 'connection.allowed', { userId, clientId: checked.client.id, app: checked.client.name })
+  }
+  const code = secret()
+  await db.insert(oauthTokens).values({
+    hash: hashOf(code), connectionId: connection!.id, kind: 'code', expiresAt: now + LIFETIME.code,
+    codeChallenge: checked.challenge, redirectUri: checked.redirectUri,
+  })
+  back.searchParams.set('code', code)
+  return { ok: true as const, redirect: back.toString() }
+}
+
+async function issueTokens(db: Db, connectionId: string) {
+  const access = secret(ACCESS_PREFIX)
+  const refresh = secret(REFRESH_PREFIX)
+  const now = Date.now()
+  await db.insert(oauthTokens).values([
+    { hash: hashOf(access), connectionId, kind: 'access', expiresAt: now + LIFETIME.access },
+    { hash: hashOf(refresh), connectionId, kind: 'refresh', expiresAt: now + LIFETIME.refresh },
+  ])
+  return { access_token: access, token_type: 'Bearer', expires_in: LIFETIME.access / 1000, refresh_token: refresh }
+}
+
+/** Takes a stored code or refresh token once: it is deleted as it is read. */
+async function take(db: Db, value: unknown, kind: 'code' | 'refresh') {
+  if (typeof value !== 'string') return undefined
+  const [row] = await db.delete(oauthTokens).where(and(eq(oauthTokens.hash, hashOf(value)), eq(oauthTokens.kind, kind))).returning()
+  if (!row || row.expiresAt < Date.now()) return undefined
+  const [connection] = await db.select().from(aiConnections).where(eq(aiConnections.id, row.connectionId))
+  if (!connection || connection.revokedAt) return undefined
+  return { row, connection }
+}
+
+export async function exchange(db: Db, form: Record<string, unknown>) {
+  if (form.grant_type === 'authorization_code') {
+    const taken = await take(db, form.code, 'code')
+    if (!taken || taken.connection.clientId !== form.client_id || taken.row.redirectUri !== form.redirect_uri)
+      return fail('invalid_grant', 'The code is unknown, used, expired, or was issued to another app or redirect.')
+    const verifier = form.code_verifier
+    if (typeof verifier !== 'string' || createHash('sha256').update(verifier).digest('base64url') !== taken.row.codeChallenge)
+      return fail('invalid_grant', 'The code_verifier does not match the code_challenge.')
+    log('info', 'connection.token_issued', { connectionId: taken.connection.id, grant: 'code' })
+    return { ok: true as const, tokens: await issueTokens(db, taken.connection.id) }
+  }
+  if (form.grant_type === 'refresh_token') {
+    const taken = await take(db, form.refresh_token, 'refresh')
+    if (!taken || (form.client_id !== undefined && taken.connection.clientId !== form.client_id))
+      return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
+    return { ok: true as const, tokens: await issueTokens(db, taken.connection.id) }
+  }
+  return fail('unsupported_grant_type', 'Use authorization_code or refresh_token.')
+}
+
+/** Checks an access token on a call. */
+export async function checkAccessToken(db: Db, token: string): Promise<AuthResult> {
+  const [row] = await db
+    .select({ expiresAt: oauthTokens.expiresAt, connection: aiConnections, app: oauthClients.name })
+    .from(oauthTokens)
+    .innerJoin(aiConnections, eq(aiConnections.id, oauthTokens.connectionId))
+    .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
+    .where(and(eq(oauthTokens.hash, hashOf(token)), eq(oauthTokens.kind, 'access')))
+  if (!row || row.connection.revokedAt) return { ok: false, reason: 'this connection was removed; connect the AI again' }
+  if (row.expiresAt < Date.now()) return { ok: false, reason: 'the access token has expired; refresh it' }
+  await db.update(aiConnections).set({ lastUsedAt: Date.now() }).where(eq(aiConnections.id, row.connection.id))
+  return { ok: true, caller: { userId: row.connection.userId, via: 'connection', connectionId: row.connection.id, app: row.app } }
+}
+
+/** The AI apps a person allowed, for Profile. */
+export function listConnections(db: Db, userId: string) {
+  return db
+    .select({ id: aiConnections.id, name: oauthClients.name, allowedAt: aiConnections.createdAt, lastUsedAt: aiConnections.lastUsedAt })
+    .from(aiConnections)
+    .innerJoin(oauthClients, eq(oauthClients.id, aiConnections.clientId))
+    .where(and(eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
+    .orderBy(desc(aiConnections.createdAt))
+}
+
+export async function revokeConnection(db: Db, userId: string, id: string): Promise<boolean> {
+  const done = await db
+    .update(aiConnections)
+    .set({ revokedAt: Date.now() })
+    .where(and(eq(aiConnections.id, id), eq(aiConnections.userId, userId), isNull(aiConnections.revokedAt)))
+    .returning({ id: aiConnections.id })
+  if (done.length !== 1) return false
+  await db.delete(oauthTokens).where(eq(oauthTokens.connectionId, id))
+  log('info', 'connection.revoked', { userId, connectionId: id })
+  return true
+}
+
+/** The public OAuth endpoints. AI apps call them, often from other origins, so they allow CORS. */
+export function oauthRoutes(db: Db, urls: OAuthUrls) {
+  const app = new Hono()
+  app.use(cors({ origin: '*', allowHeaders: ['content-type', 'authorization', 'mcp-protocol-version'] }))
+
+  app.get('/.well-known/oauth-protected-resource', c =>
+    c.json({ resource: urls.server, authorization_servers: [urls.server], bearer_methods_supported: ['header'] }),
+  )
+  app.get('/.well-known/oauth-authorization-server', c =>
+    c.json({
+      issuer: urls.server,
+      authorization_endpoint: `${urls.server}/oauth/authorize`,
+      token_endpoint: `${urls.server}/oauth/token`,
+      registration_endpoint: `${urls.server}/oauth/register`,
+      response_types_supported: ['code'],
+      grant_types_supported: ['authorization_code', 'refresh_token'],
+      code_challenge_methods_supported: ['S256'],
+      token_endpoint_auth_methods_supported: ['none'],
+    }),
+  )
+
+  app.post('/oauth/register', async c => {
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    const uris = body.redirect_uris
+    if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every(redirectAllowed))
+      return c.json({ error: 'invalid_redirect_uri', error_description: 'redirect_uris must be https, or http to localhost, or an app scheme.' }, 400)
+    const name = typeof body.client_name === 'string' && body.client_name.trim() ? body.client_name.trim().slice(0, 60) : 'An AI app'
+    const id = randomUUID()
+    await db.insert(oauthClients).values({ id, name, redirectUris: uris, createdAt: Date.now() })
+    log('info', 'oauth.client_registered', { clientId: id, name })
+    return c.json(
+      { client_id: id, client_name: name, redirect_uris: uris, token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] },
+      201,
+    )
+  })
+
+  /* checked here, then shown to the person by the website, which signs them in with Clerk */
+  app.get('/oauth/authorize', async c => {
+    const query = c.req.query()
+    const checked = await checkRequest(db, query)
+    if (!checked.ok) {
+      log('warn', 'oauth.authorize_refused', { error: checked.error, clientId: query.client_id })
+      return c.text(`Syntax could not connect this app: ${checked.description}`, 400)
+    }
+    return c.redirect(`${urls.site}/#/connect?${new URLSearchParams(query as Record<string, string>)}`)
+  })
+
+  app.post('/oauth/token', async c => {
+    const form = Object.fromEntries(Object.entries(await c.req.parseBody().catch(() => ({}))).map(([k, v]) => [k, typeof v === 'string' ? v : undefined]))
+    const done = await exchange(db, form)
+    c.header('cache-control', 'no-store')
+    if (!done.ok) {
+      log('warn', 'oauth.token_refused', { error: done.error, grant: form.grant_type })
+      return c.json({ error: done.error, error_description: done.description }, 400)
+    }
+    return c.json(done.tokens)
+  })
+
+  return app
+}
+
+/** Expired codes and tokens are removed now and then; a stale one is refused either way. */
+export async function sweepTokens(db: Db): Promise<void> {
+  await db.delete(oauthTokens).where(lt(oauthTokens.expiresAt, Date.now()))
+}
+
+export { clientOf }
