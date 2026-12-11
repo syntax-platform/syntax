@@ -191,10 +191,15 @@ describe('F2: Course page and Add (J2 findings)', () => {
         onNavigate={vi.fn()}
       />,
     )
-    const sounds = screen.getByTestId('lesson-sounds')
-    expect(sounds.getAttribute('aria-label')).toBe('Sounds')
-    fireEvent.click(within(sounds).getByRole('button', { name: 'Off' }))
+    // The lesson's top row has a menu, not an On/Off switch; Sounds is a row in it.
+    expect(screen.queryByTestId('lesson-sounds')).toBeNull()
+    fireEvent.click(screen.getByTestId('lesson-menu'))
+    const sounds = screen.getByTestId('lesson-menu-sounds')
+    expect(sounds.textContent).toContain('Sounds')
+    expect(sounds.textContent).toContain('On')
+    fireEvent.click(sounds)
     expect(onSoundChange).toHaveBeenCalledWith(false)
+    expect(screen.getByTestId('lesson-menu-restart').hasAttribute('disabled')).toBe(true)
     expect(screen.queryByTestId('page-course-remake')).toBeNull()
   })
 

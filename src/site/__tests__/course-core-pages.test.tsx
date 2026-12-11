@@ -109,4 +109,22 @@ describe('course files read through the course core', () => {
     vi.advanceTimersByTime(400)
     expect(onNavigate).toHaveBeenCalledWith('/course/slope')
   })
+
+  it('the lesson menu starts the lesson over and closes it', () => {
+    const course = courseFrom(file)
+    const onNavigate = vi.fn()
+    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={onNavigate} />)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    fireEvent.click(screen.getByTestId('page-choice-two'))
+    expect(screen.queryByTestId('page-text')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('lesson-menu'))
+    fireEvent.click(screen.getByTestId('lesson-menu-restart'))
+    expect(screen.getByTestId('page-text')).toBeTruthy()
+    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuetext')).toBe('Page 1 of 2')
+
+    fireEvent.click(screen.getByTestId('lesson-menu'))
+    fireEvent.click(screen.getByTestId('lesson-menu-close'))
+    expect(onNavigate).toHaveBeenCalled()
+  })
 })

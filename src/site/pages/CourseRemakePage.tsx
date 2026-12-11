@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, MoreHorizontal, X } from 'lucide-react'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { ArrowLeft, ArrowRight, Menu as MenuIcon, MoreHorizontal, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
   areSamplesEnabled,
@@ -25,7 +24,7 @@ import { logInfo, logWarn } from '../log'
 import { Button } from '../ui/action'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island } from '../ui/island'
-import { MenuItem, MenuPanel } from '../ui/menu'
+import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { StateBlock } from '../ui/state'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import { NotHerePage } from './Placeholders'
@@ -56,11 +55,6 @@ export interface CourseRemakePageProps {
 
 /** The four marks of a lesson in a list (map 8 "On a lesson in a list"). */
 export type LessonMarkState = 'finished' | 'in-progress' | 'next' | 'not-started'
-
-const SOUND_CHOICES: readonly CapsuleChoice<'on' | 'off'>[] = [
-  { value: 'on', label: 'On' },
-  { value: 'off', label: 'Off' },
-]
 
 const LESSON_MARK_SPOKEN: Record<LessonMarkState, string> = {
   finished: 'Finished',
@@ -174,6 +168,9 @@ export function CourseRemakePage({
   const [removeOpen, setRemoveOpen] = useState(false)
   const [pageDone, setPageDone] = useState(false)
   const [finishing, setFinishing] = useState(false)
+  const [lessonMenuOpen, setLessonMenuOpen] = useState(false)
+  const lessonMenuRef = useRef<HTMLButtonElement>(null)
+  const lessonMenuId = useId()
   const [pageIndex, setPageIndex] = useState(0)
   const [furthestPage, setFurthestPage] = useState(0)
   const [answers, setAnswers] = useState<Record<string, PageAnswer>>({})
@@ -516,14 +513,69 @@ export function CourseRemakePage({
             <span className="sx-lesson-sema" aria-hidden="true">
               <Sema size={26} state="idle" interactive={false} decorative={true} />
             </span>
-            <CapsuleControl
-              choices={SOUND_CHOICES}
-              value={soundOn ? 'on' : 'off'}
-              onChange={next => onSoundChange?.(next === 'on')}
-              ariaLabel="Sounds"
-              size="small"
-              testId="lesson-sounds"
-            />
+            <div className="sx-lesson-menu-wrap">
+              <button
+                ref={lessonMenuRef}
+                type="button"
+                className="sx-lesson-menu-btn"
+                aria-label="Lesson menu"
+                aria-haspopup="menu"
+                aria-expanded={lessonMenuOpen}
+                aria-controls={lessonMenuOpen ? lessonMenuId : undefined}
+                data-testid="lesson-menu"
+                onClick={() => setLessonMenuOpen(open => !open)}
+              >
+                <MenuIcon size={20} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <MenuPanel
+                open={lessonMenuOpen}
+                onClose={restoreFocus => {
+                  setLessonMenuOpen(false)
+                  if (restoreFocus) requestAnimationFrame(() => lessonMenuRef.current?.focus())
+                }}
+                id={lessonMenuId}
+                ariaLabel="Lesson menu"
+                align="end"
+                anchorRef={lessonMenuRef}
+                testId="lesson-menu-panel"
+              >
+                <MenuItem
+                  icon={soundOn ? <Volume2 size={16} strokeWidth={2} /> : <VolumeX size={16} strokeWidth={2} />}
+                  hint={soundOn ? 'On' : 'Off'}
+                  onSelect={() => onSoundChange?.(!soundOn)}
+                  testId="lesson-menu-sounds"
+                >
+                  Sounds
+                </MenuItem>
+                <MenuItem
+                  icon={<RotateCcw size={16} strokeWidth={2} />}
+                  disabled={pages.length === 0 || (shownIndex === 0 && Object.keys(answers).length === 0)}
+                  onSelect={() => {
+                    setLessonMenuOpen(false)
+                    setPageIndex(0)
+                    setAnswers({})
+                    logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName ?? lessonId}" over.`, {
+                      courseId: course.id,
+                      lessonId,
+                    })
+                  }}
+                  testId="lesson-menu-restart"
+                >
+                  Start Over
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem
+                  icon={<X size={16} strokeWidth={2} />}
+                  onSelect={() => {
+                    setLessonMenuOpen(false)
+                    handleCloseLesson()
+                  }}
+                  testId="lesson-menu-close"
+                >
+                  Close Lesson
+                </MenuItem>
+              </MenuPanel>
+            </div>
           </div>
         </header>
 
