@@ -108,6 +108,14 @@
   font-weight: 800;
 }
 
+/* A press used to scale the mark while "Dev" sat on its own layer (the
+   rainbow's paint box). The two words moved apart. Dim the whole mark
+   instead, so Syntax and Dev stay one word. */
+.sx-mark.sx-pressable:active {
+  transform: none;
+  opacity: 0.64;
+}
+
 /* --------------------------------------------------------------------------
    Desktop Bar (sticky, page background, zero hairline, zero shadow)
    -------------------------------------------------------------------------- */
