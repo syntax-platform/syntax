@@ -35,7 +35,7 @@ export interface PhoneBottomBarProps {
   onNavigate: (path: string) => void
   onTabScrollTop: () => void
   pendingPath?: string | null
-  onTabGo?: (path: string) => void
+  onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
 const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string }> = [
@@ -335,11 +335,7 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                   event.preventDefault()
-                  if (active && route.cleanPath === path) {
-                    onTabScrollTop()
-                    return
-                  }
-                  go(path)
+                  go(path, onTabScrollTop)
                 }}
               >
                 <span className="sx-phone-tab-content">

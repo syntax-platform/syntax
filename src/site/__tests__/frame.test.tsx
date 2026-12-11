@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   getChannelLabel,
@@ -204,6 +204,50 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
     expect(nav.querySelector('[data-testid="active-tab-pill"]')).toBeTruthy()
   })
 
+  it.each([false, true])('keeps the tab indicator in sync with navigation history (phone: %s)', phone => {
+    mockMatchMedia({ phone })
+    const { hook, navigate } = memoryLocation({ path: '/library' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+
+    const bar = screen.getByTestId(phone ? 'phone-bottom-bar' : 'desktop-bar')
+    const home = bar.querySelector<HTMLElement>('[data-nav-tab="home"]')!
+    const library = bar.querySelector<HTMLElement>('[data-nav-tab="library"]')!
+
+    fireEvent.click(home)
+    expect(home.getAttribute('aria-current')).toBe('page')
+
+    act(() => navigate('/library'))
+    expect(library.getAttribute('aria-current')).toBe('page')
+    expect(home.getAttribute('aria-current')).toBeNull()
+
+    act(() => navigate('/'))
+    expect(home.getAttribute('aria-current')).toBe('page')
+    expect(library.getAttribute('aria-current')).toBeNull()
+  })
+
+  it.each([false, true])('honors the last of two tab presses before a render (phone: %s)', phone => {
+    mockMatchMedia({ phone })
+    const { hook, history } = memoryLocation({ path: '/library', record: true })
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+
+    const bar = screen.getByTestId(phone ? 'phone-bottom-bar' : 'desktop-bar')
+    const home = bar.querySelector<HTMLElement>('[data-nav-tab="home"]')!
+    const library = bar.querySelector<HTMLElement>('[data-nav-tab="library"]')!
+
+    act(() => {
+      home.click()
+      library.click()
+    })
+    expect(history).toEqual(['/library', '/', '/library'])
+    expect(library.getAttribute('aria-current')).toBe('page')
+    expect(home.getAttribute('aria-current')).toBeNull()
+    expect(window.scrollTo).not.toHaveBeenCalled()
+
+    fireEvent.click(library)
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(history).toHaveLength(3)
+  })
+
   it('focuses the search field on Ctrl+K', () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
@@ -214,6 +258,19 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     expect(document.activeElement).toBe(searchInput)
+  })
+
+  it('focuses the phone search input after opening it with Ctrl+K', () => {
+    mockMatchMedia({ phone: true })
+    const { hook } = memoryLocation({ path: '/library' })
+    render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
+    const bar = screen.getByTestId('phone-top-bar')
+    expect(bar.querySelector('input[type="search"]')).toBeNull()
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    const input = bar.querySelector('input[type="search"]')
+    expect(input).not.toBeNull()
+    expect(document.activeElement).toBe(input)
   })
 
   it('hides the frame and phone bottom bar on a lesson route and shows the quiet remake page', () => {

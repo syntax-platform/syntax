@@ -210,10 +210,6 @@ export function SiteFrame({
       event.preventDefault()
       if (isPhoneViewport()) {
         setPhoneFocusSignal(s => s + 1)
-        if (phoneSearchRef.current) {
-          phoneSearchRef.current.focus()
-          phoneSearchRef.current.select()
-        }
         return
       }
       const target = deskSearchRef.current ?? phoneSearchRef.current
