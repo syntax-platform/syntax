@@ -1,9 +1,13 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  getSiteCourses,
   installSiteExtension,
+  markCourseLessonFinished,
   readCourseProgress,
+  readLeftLibrary,
   resetSiteExtensionsForTest,
+  setSamplesEnabledForTest,
   type SiteCourse,
 } from '../courses'
 import { CourseRemakePage, getLessonMarks } from '../pages/CourseRemakePage'
@@ -46,6 +50,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   afterEach(() => {
     cleanup()
+    setSamplesEnabledForTest(null)
     vi.restoreAllMocks()
   })
 
@@ -207,6 +212,39 @@ describe('F2: Course page and Add (J2 findings)', () => {
     fireEvent.click(within(sounds).getByRole('button', { name: 'Off' }))
     expect(onSoundChange).toHaveBeenCalledWith(false)
     expect(screen.queryByTestId('page-course-remake')).toBeNull()
+  })
+
+  it('removes a course from the Library and keeps its progress', () => {
+    setSamplesEnabledForTest(true)
+    markCourseLessonFinished('sample-curves-and-motion', 'cm-8', 8)
+    const before = getSiteCourses({ samples: true })
+    const course = before.courses.find(item => item.id === 'sample-curves-and-motion')
+    expect(course).toBeTruthy()
+    const onNotice = vi.fn()
+    const onNavigate = vi.fn()
+    render(
+      <CourseRemakePage
+        courseId={course!.id}
+        lessonId={null}
+        course={course!}
+        onNotice={onNotice}
+        onNavigate={onNavigate}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('course-more'))
+    fireEvent.click(screen.getByTestId('course-remove-from-library'))
+    expect(screen.getByTestId('course-remove-dialog').textContent).toContain(
+      'Removing keeps your progress. You can add it again later.',
+    )
+    fireEvent.click(screen.getByTestId('course-remove-dialog-confirm'))
+    expect(onNotice).toHaveBeenCalledWith('Curves in Motion removed')
+    expect(onNavigate).not.toHaveBeenCalled()
+    expect(readLeftLibrary().has('sample-curves-and-motion')).toBe(true)
+    const after = getSiteCourses({ samples: true })
+    expect(after.courses.some(item => item.id === 'sample-curves-and-motion')).toBe(false)
+    const again = after.available.find(item => item.id === 'sample-curves-and-motion')
+    expect(again?.progress.completedLessonIds).toContain('cm-8')
+    expect(readCourseProgress('sample-curves-and-motion').completedLessonIds).toContain('cm-8')
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
