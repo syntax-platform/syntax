@@ -178,7 +178,7 @@ export function AddImportPanel({
             type="url"
             value={linkUrl}
             onChange={event => setLinkUrl(event.target.value)}
-            placeholder="https://example.org/course.json"
+            placeholder="https://example.org/course.syntax"
             aria-label="Course or tool link"
             className="sx-import-input"
             disabled={isOffline || checking}
