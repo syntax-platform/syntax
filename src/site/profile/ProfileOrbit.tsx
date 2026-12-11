@@ -1208,6 +1208,8 @@ export function ProfileOrbitStage({
                     onPointerDown={event => {
                       lastPointerTypeRef.current = event.pointerType
                       if (event.button !== 0 && event.pointerType === 'mouse') return
+                      // A touch drag may end without a click. A new press starts fresh.
+                      skipClickRef.current = null
                       const p = stagePoint(event)
                       if (!p) return
                       // A press on a planet may become a turn of the whole system.
@@ -1243,7 +1245,7 @@ export function ProfileOrbitStage({
                       // A turn that started on the planet is not a tap.
                       if (skipClickRef.current === planet.categoryId) {
                         skipClickRef.current = null
-                        return
+                        if (event.detail > 0) return
                       }
                       // With a mouse, hovering already highlights; a click
                       // keeps that (today's behaviour). Touch and keyboard pin.

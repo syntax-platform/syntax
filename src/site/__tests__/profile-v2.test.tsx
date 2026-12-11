@@ -246,6 +246,20 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('false')
     expect(donut.getAttribute('data-active-slice')).toBe('')
+
+    // Touch browsers may omit the click after a drag. The next tap must still open the card.
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400))
+    const touch = { pointerType: 'touch', pointerId: 1, clientX: 260, clientY: 140 }
+    fireEvent.pointerDown(mathPlanet, touch)
+    fireEvent.pointerMove(mathPlanet, { ...touch, clientX: 320, clientY: 210 })
+    expect(stage.getAttribute('data-ring-drag')).toBe('true')
+    fireEvent.pointerUp(mathPlanet, { ...touch, clientX: 320, clientY: 210 })
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.pointerDown(mathPlanet, touch)
+    fireEvent.pointerUp(mathPlanet, touch)
+    fireEvent.click(mathPlanet, { detail: 1 })
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
   }, 20000)
 
   it('renders every studied category and updates Planet labels when a mod registers', () => {
