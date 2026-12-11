@@ -38,6 +38,23 @@ function lessonSizedCourse() {
   }
 }
 
+/** Lesson ids from Curves in Motion on origin/next at 8f2a375. The study app already renders each graph. */
+const curvesInMotion = {
+  id: 'sample-curves-and-motion',
+  title: 'Curves in Motion',
+  visibility: 'public',
+  pieces: [
+    { id: 'cm-1' },
+    { id: 'cm-2' },
+    { id: 'cm-3' },
+    { id: 'cm-4' },
+    { id: 'cm-5' },
+    { id: 'cm-6' },
+    { id: 'cm-7' },
+    { id: 'cm-8' },
+  ],
+}
+
 const slopeOfALine = {
   id: 'slope-of-a-line',
   title: 'Slope of a Line',
@@ -204,6 +221,31 @@ describe('account course record', () => {
       slopeOfALine.pieces.map(piece => piece.screen),
     )
     assert.equal(readAccountCourse('user_other', 'slope-of-a-line'), null)
+  })
+
+  it('a second client reads Curves in Motion from the account write', () => {
+    connectCourse(accountId, curvesInMotion, { now: '2026-12-11T00:00:00.000Z' })
+    const written = clerkBytesPushWouldWrite(loadAccountLibrary(accountId))
+    const stored = written.unsafeMetadata.syntaxCloudV1.courses[0]
+    const pieceIds = ['cm-1', 'cm-2', 'cm-3', 'cm-4', 'cm-5', 'cm-6', 'cm-7', 'cm-8']
+
+    assert.equal(stored.id, 'sample-curves-and-motion')
+    assert.equal(stored.title, 'Curves in Motion')
+    assert.equal(stored.visibility, 'public')
+    assert.deepEqual(stored.pieces.map(piece => piece.id), pieceIds)
+    assert.equal(stored.pieces.every(piece => piece.screen === undefined), true)
+    assert.equal(JSON.stringify(written.unsafeMetadata).includes('LessonGraph'), false)
+    assert.equal(JSON.stringify(written.unsafeMetadata).includes('point 0'), false)
+    assert.equal(written.payloadBytes, 303)
+
+    installMemoryStorage()
+    const remote = extractRemoteCloudPayload(written.unsafeMetadata)
+    applySyncedAccountCourses(accountId, remote.courses)
+    const read = readAccountCourse(accountId, 'sample-curves-and-motion')
+    assert.equal(read.id, 'sample-curves-and-motion')
+    assert.equal(read.title, 'Curves in Motion')
+    assert.deepEqual(read.pieces.map(piece => piece.id), pieceIds)
+    assert.equal(readAccountCourse('user_other', 'sample-curves-and-motion'), null)
   })
 
   it('opening the course reads the connected pieces', () => {

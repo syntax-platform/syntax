@@ -11,6 +11,8 @@ import { channelStateKey } from './channelState.ts'
  * Opening a course reads it with `readAccountCourse(accountId, courseId)`.
  *
  * A course is the list of filled pieces, public unless set private.
+ * A piece may be only the id of a lesson the study app already renders.
+ * The graph source is not stored here.
  * A 38,869-byte lesson does not fit in the account write and is not compressed.
  */
 
@@ -19,8 +21,11 @@ const TITLE_MAX = 120
 
 export const FilledPieceSchema = z.object({
   id: z.string().min(1).max(COURSE_ID_MAX),
-  /** The screen the student sees. Empty text is not a filled piece. */
-  screen: z.string().min(1),
+  /**
+   * Screen text, when this piece carries it.
+   * A lesson the study app already renders is stored as its id alone.
+   */
+  screen: z.string().min(1).optional(),
 })
 
 export type FilledPiece = z.infer<typeof FilledPieceSchema>
@@ -45,7 +50,7 @@ type AccountCourseFile = z.infer<typeof AccountCourseFileSchema>
 export interface CourseInput {
   id: string
   title: string
-  pieces: Array<{ id: string; screen: string }>
+  pieces: Array<{ id: string; screen?: string }>
   /** Omitted means public on a new course, and leaves the current visibility on a later connect. */
   visibility?: 'public' | 'private'
 }
@@ -112,6 +117,7 @@ function courseFromInput(
     const pieceId = requireText(piece.id, 'A piece needs an id.', COURSE_ID_MAX, 'A piece id is too long.')
     if (seen.has(pieceId)) throw new Error('Each piece is one screen, so piece ids must be unique.')
     seen.add(pieceId)
+    if (piece.screen === undefined) return { id: pieceId }
     if (typeof piece.screen !== 'string' || !piece.screen.trim()) {
       throw new Error('A piece with nothing on the screen is not filled.')
     }
