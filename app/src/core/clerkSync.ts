@@ -7,6 +7,19 @@ import {
   type CloudExtensionEntry,
   type SyntaxCloudPayload,
 } from './cloudSchema'
+import { getSyntaxAccount } from './account'
+import {
+  ACCOUNT_METADATA_LIMIT,
+  SYNTAX_COURSES_METADATA_KEY,
+  applyRemoteAccountCourses,
+  attachCourse,
+  extractRemoteAccountCourses,
+  fingerprintAccountCourses,
+  readStoredAccountCourses,
+  saveCourseOnAccount,
+  type AccountCourses,
+  type AttachCourseInput,
+} from './courseRecord'
 import { loadPrefs, savePrefs, type SyntaxPrefs } from './prefs'
 import { syntaxLog } from './logger'
 
@@ -19,6 +32,17 @@ export {
   type SyntaxCloudPayload,
 }
 
+export {
+  ACCOUNT_METADATA_LIMIT,
+  SYNTAX_COURSES_METADATA_KEY,
+  applyRemoteAccountCourses,
+  attachCourse,
+  extractRemoteAccountCourses,
+  readStoredAccountCourses,
+  type AccountCourses,
+  type AttachCourseInput,
+}
+
 const THEME_KEY = 'syntax.theme.v1'
 const LEGACY_THEME_KEY = 'mpm2d-brilliant-theme-v1'
 const SOUND_KEY = 'syntax.sound.v1'
@@ -26,6 +50,35 @@ const LEGACY_SOUND_KEY = 'mpm2d-brilliant-sound-v1'
 const EXTENSIONS_KEY = 'syntax.extensions.v1'
 const EXTENSION_SETTINGS_KEY = 'syntax.extensions.settings.v1'
 const CLOUD_PAYLOAD_SOFT_LIMIT = 6800
+
+export function fingerprintSignedInAccount(
+  payload: SyntaxCloudPayload,
+  courses: AccountCourses | null,
+): string {
+  return `${fingerprintCloudPayload(payload)}\n${fingerprintAccountCourses(courses)}`
+}
+
+/**
+ * Connect on a course attaches it to the signed-in Syntax account.
+ * One record, public unless set private. This is not an agent connect modal.
+ */
+export function connectCourse(
+  input: AttachCourseInput,
+  options?: { now?: string },
+): AccountCourses {
+  const account = getSyntaxAccount()
+  if (!account) {
+    throw new Error('Sign in to attach this course to your Syntax account.')
+  }
+  const next = saveCourseOnAccount(account.uid, input, {
+    now: options?.now,
+    occupiedBytes: JSON.stringify(collectLocalCloudSnapshot()).length,
+  })
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CLOUD_SYNC_DIRTY_EVENT))
+  }
+  return next
+}
 
 export const CLOUD_SYNC_APPLIED_EVENT = 'syntax:cloud-sync-applied'
 export const CLOUD_SYNC_DIRTY_EVENT = 'syntax:cloud-dirty'
@@ -223,24 +276,36 @@ export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayl
 
 export async function pushCloudSnapshotToClerk(
   user: {
+    id?: string
     unsafeMetadata?: Record<string, unknown>
     update: (params: { unsafeMetadata: Record<string, unknown> }) => Promise<unknown>
   },
   payload: SyntaxCloudPayload,
-): Promise<void> {
+): Promise<{ coursesWritten: boolean; prefsWritten: boolean }> {
   const serializedSize = JSON.stringify(payload).length
-  if (serializedSize > 7200) {
+  if (serializedSize > ACCOUNT_METADATA_LIMIT) {
     syntaxLog.warn(
       'clerk-sync',
       `Skipping cloud sync push: payload ${serializedSize}B exceeds safe 7.2KB limit`,
     )
-    return
+    return { coursesWritten: false, prefsWritten: false }
   }
   const existing = (user.unsafeMetadata ?? {}) as Record<string, unknown>
+  const courses = user.id ? readStoredAccountCourses(user.id) : null
+  const withCourses: Record<string, unknown> = {
+    ...existing,
+    syntaxCloudV1: payload,
+    ...(courses ? { [SYNTAX_COURSES_METADATA_KEY]: courses } : {}),
+  }
+  const coursesWritten = !courses || JSON.stringify(withCourses).length <= ACCOUNT_METADATA_LIMIT
+  if (!coursesWritten) {
+    syntaxLog.warn(
+      'clerk-sync',
+      'Course record stays on this device. It does not fit on the Syntax account.',
+    )
+  }
   await user.update({
-    unsafeMetadata: {
-      ...existing,
-      syntaxCloudV1: payload,
-    },
+    unsafeMetadata: coursesWritten ? withCourses : { ...existing, syntaxCloudV1: payload },
   })
+  return { coursesWritten, prefsWritten: true }
 }
