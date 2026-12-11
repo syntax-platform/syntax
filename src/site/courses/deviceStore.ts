@@ -11,6 +11,7 @@ import type {
 
 export const SITE_EXTENSIONS_STORAGE_KEY = 'syntax.site.extensions.v1'
 export const SITE_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
+export const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
 export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
 
 const VALID_HUES = new Set<CourseCoverHue>([
@@ -190,6 +191,7 @@ export function installSiteExtension(
   if (!writeInstalledExtensions(nextList)) {
     return { ok: false, error: "Couldn't save that item on this device." }
   }
+  clearLeftLibrary(id)
   return { ok: true, record: nextRecord }
 }
 
@@ -221,13 +223,52 @@ export function removeSiteExtension(id: string): boolean {
   const existing = readInstalledExtensions()
   const filtered = existing.filter(item => item.id !== id)
   if (filtered.length === existing.length) return false
-  return writeInstalledExtensions(filtered)
+  const wrote = writeInstalledExtensions(filtered)
+  if (wrote) markLeftLibrary(id)
+  return wrote
+}
+
+/** Course ids the person took out of the Library. Progress stays. A sample can be added again. */
+export function readLeftLibrary(): Set<string> {
+  try {
+    const raw = localStorage.getItem(SITE_LIBRARY_LEFT_KEY)
+    if (!raw) return new Set()
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return new Set()
+    return new Set(parsed.filter((id): id is string => typeof id === 'string' && id.length > 0))
+  } catch {
+    return new Set()
+  }
+}
+
+export function markLeftLibrary(id: string): void {
+  const next = readLeftLibrary()
+  if (next.has(id)) return
+  next.add(id)
+  writeLeftLibrary(next)
+}
+
+export function clearLeftLibrary(id: string): void {
+  const next = readLeftLibrary()
+  if (!next.has(id)) return
+  next.delete(id)
+  writeLeftLibrary(next)
+}
+
+function writeLeftLibrary(ids: Set<string>): void {
+  try {
+    localStorage.setItem(SITE_LIBRARY_LEFT_KEY, JSON.stringify([...ids]))
+    emitSiteCoursesChanged()
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 export function resetSiteExtensionsForTest(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
     localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
+    localStorage.removeItem(SITE_LIBRARY_LEFT_KEY)
     emitSiteCoursesChanged()
   } catch {
     // Ignore storage errors.

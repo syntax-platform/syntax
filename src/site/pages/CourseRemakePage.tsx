@@ -3,11 +3,14 @@ import { MoreHorizontal, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
+  areSamplesEnabled,
   getNextLessonForCourse,
   getSiteCourses,
   installSiteExtension,
   markCourseLessonFinished,
+  markLeftLibrary,
   recordCourseProgressOpened,
+  removeSiteExtension,
   setSiteExtensionEnabled,
   type SiteCourse,
 } from '../courses'
@@ -15,6 +18,7 @@ import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../log'
 import { Button } from '../ui/action'
+import { ConfirmDialog } from '../ui/dialog'
 import { CourseCard } from '../ui/card/CourseCard'
 import { Island } from '../ui/island'
 import { MenuItem, MenuPanel } from '../ui/menu'
@@ -215,6 +219,7 @@ export function CourseRemakePage({
   const isUnknownLesson = Boolean(course && lessonId && !matchedLesson)
   const coursePath = `/course/${encodeURIComponent(courseId)}`
   const [moreOpen, setMoreOpen] = useState(false)
+  const [removeOpen, setRemoveOpen] = useState(false)
   const [finishedHere, setFinishedHere] = useState(false)
   const [pageDone, setPageDone] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
@@ -391,6 +396,18 @@ export function CourseRemakePage({
       source: owned ? 'course-primary' : 'course-add-and-start',
     })
     onNavigate(leadLessonPath)
+  }
+
+  const handleConfirmRemove = () => {
+    setRemoveOpen(false)
+    markLeftLibrary(course.id)
+    removeSiteExtension(course.id)
+    logInfo('library', 'library.course_removed', `Removed ${course.name} from the Library.`, {
+      courseId: course.id,
+    })
+    onNotice?.(`${course.name} removed`)
+    // A sample stays on its page, ready to add again. A course from a file does not.
+    if (!(course.isSample && areSamplesEnabled())) onNavigate('/library')
   }
 
   const handleAddToLibrary = () => {
@@ -594,40 +611,60 @@ export function CourseRemakePage({
           </div>
         )}
 
-        {!owned && (
-          <div className="sx-remake-more">
-            <button
-              ref={moreRef}
-              type="button"
-              className="sx-remake-more-btn sx-pressable"
-              aria-label="More"
-              aria-haspopup="menu"
-              aria-expanded={moreOpen}
-              aria-controls={moreOpen ? moreMenuId : undefined}
-              data-testid="course-more"
-              onClick={() => setMoreOpen(open => !open)}
-            >
-              <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <MenuPanel
-              open={moreOpen}
-              onClose={restoreFocus => {
-                setMoreOpen(false)
-                if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
-              }}
-              id={moreMenuId}
-              ariaLabel={`${courseName} menu`}
-              align="end"
-              anchorRef={moreRef}
-              testId="course-more-menu"
-            >
+        <div className="sx-remake-more">
+          <button
+            ref={moreRef}
+            type="button"
+            className="sx-remake-more-btn sx-pressable"
+            aria-label="More"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-controls={moreOpen ? moreMenuId : undefined}
+            data-testid="course-more"
+            onClick={() => setMoreOpen(open => !open)}
+          >
+            <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <MenuPanel
+            open={moreOpen}
+            onClose={restoreFocus => {
+              setMoreOpen(false)
+              if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
+            }}
+            id={moreMenuId}
+            ariaLabel={`${courseName} menu`}
+            align="end"
+            anchorRef={moreRef}
+            testId="course-more-menu"
+          >
+            {owned ? (
+              <MenuItem
+                onSelect={() => {
+                  setMoreOpen(false)
+                  setRemoveOpen(true)
+                }}
+                testId="course-remove-from-library"
+              >
+                Remove from Library
+              </MenuItem>
+            ) : (
               <MenuItem onSelect={handleAddToLibrary} testId="course-add-to-library">
                 Add to Library
               </MenuItem>
-            </MenuPanel>
-          </div>
-        )}
+            )}
+          </MenuPanel>
+        </div>
       </Island>
+
+      <ConfirmDialog
+        open={removeOpen}
+        title={`Remove ${courseName}?`}
+        body="Removing keeps your progress. You can add it again later."
+        confirmLabel="Remove"
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setRemoveOpen(false)}
+        testId="course-remove-dialog"
+      />
 
       {course.lessons.length > 0 && (
         <div className="sx-remake-lessons">

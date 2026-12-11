@@ -9,6 +9,7 @@ import {
   SITE_COURSES_EVENT,
   readAllCourseProgress,
   readInstalledExtensions,
+  readLeftLibrary,
 } from './deviceStore'
 import {
   FIXED_PREVIEW_TODAY,
@@ -145,31 +146,40 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
   const progressMap = readAllCourseProgress()
   const recency = readHomeRecency()
 
+  const leftLibrary = readLeftLibrary()
   const installedCourses: SiteCourse[] = extensions
     .filter(record => record.kind === 'course')
     .map(record => extensionToSiteCourse(record, progressMap, recency.lastOpenedByCourse))
 
   const coursesById = new Map<string, SiteCourse>()
   for (const course of installedCourses) {
+    if (leftLibrary.has(course.id)) continue
     coursesById.set(course.id, course)
   }
 
   if (samplesEnabled) {
     for (const sample of getSampleLibraryCourses()) {
-      if (!coursesById.has(sample.id)) {
-        coursesById.set(
-          sample.id,
-          mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse),
-        )
-      }
+      if (leftLibrary.has(sample.id) || coursesById.has(sample.id)) continue
+      coursesById.set(
+        sample.id,
+        mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse),
+      )
     }
   }
 
   const courses = Array.from(coursesById.values())
 
-  const available: SiteCourse[] = samplesEnabled
-    ? getSampleAvailableCourses().filter(sample => !coursesById.has(sample.id))
-    : []
+  const available: SiteCourse[] = []
+  if (samplesEnabled) {
+    const pushAvailable = (sample: SiteCourse) => {
+      if (coursesById.has(sample.id)) return
+      available.push(mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse))
+    }
+    for (const sample of getSampleAvailableCourses()) pushAvailable(sample)
+    for (const sample of getSampleLibraryCourses()) {
+      if (leftLibrary.has(sample.id)) pushAvailable(sample)
+    }
+  }
 
   const allKnownMap = new Map<string, SiteCourse>()
   for (const c of courses) allKnownMap.set(c.id, c)

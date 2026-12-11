@@ -71,7 +71,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     const primary = screen.getByTestId('course-primary-action')
     expect(primary.tagName).toBe('A')
     expect(primary.querySelector('.sx-action-btn.is-primary')?.textContent).toMatch(/^(Start|Continue|Review)$/)
-    expect(stage!.querySelectorAll('a, button')).toHaveLength(1)
+    expect(primary.querySelectorAll('button')).toHaveLength(0)
+    expect(stage!.querySelector('[data-testid="course-more"]')).toBeTruthy()
+    expect(primary.contains(stage!.querySelector('[data-testid="course-more"]'))).toBe(false)
     expect(primary.getAttribute('href')).toContain(`/course/${encodeURIComponent(course.id)}/lesson/`)
 
     fireEvent.click(primary)
