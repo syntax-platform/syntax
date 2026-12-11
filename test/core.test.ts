@@ -59,7 +59,7 @@ describe('checkCourse', () => {
     const text = many.problems.map(p => `${p.at}: ${p.message}`)
     expect(text).toContain('lessons[1].id: The id "rise" is already used by lessons[0]. Give each lesson its own id.')
     expect(text).toContain('lessons[1].pages: "Again" has no pages. Add at least one page.')
-    expect(text).toContain('lessons[0].pages[0].kind: No kind "video" is installed. Use one of: choose-one, text.')
+    expect(text).toContain('lessons[0].pages[0].kind: No kind "video" is installed. Use one of: choose-one, graph, text.')
     expect(text).toContain('lessons[0].pages[1].input.answer: "answer" is "c", which is not a choice. Use one of: a, b.')
   })
 
@@ -135,6 +135,17 @@ describe('applyOp', () => {
   })
 })
 
+describe('the graph kind', () => {
+  it('accepts a designed graph and names them all when the id is wrong', () => {
+    const course = sample()
+    course.lessons[0]!.pages.push({ id: 'graph', kind: 'graph', input: { graph: 'cm-4' } })
+    expect(checkCourse(course, kinds).ok).toBe(true)
+    course.lessons[0]!.pages[2]!.input = { graph: 'cm-9' }
+    const result = checkCourse(course, kinds)
+    expect(!result.ok && result.problems[0]!.message).toMatch(/^"graph" names one of the designed graphs: cm-1, cm-2/)
+  })
+})
+
 describe('levels, store, views and schema', () => {
   it('groups lessons into levels of levelSize', () => {
     const lessons = Array.from({ length: 9 }, (_, i) => ({ id: `l${i}`, name: `L${i}`, pages: [] }))
@@ -168,7 +179,7 @@ describe('levels, store, views and schema', () => {
   it('emits JSON Schema with every kind in $defs', () => {
     const schema = courseJsonSchema(kinds) as any
     expect(schema.properties.lessons.type).toBe('array')
-    expect(Object.keys(schema.$defs)).toEqual(['kind:choose-one', 'kind:text'])
+    expect(Object.keys(schema.$defs)).toEqual(['kind:choose-one', 'kind:graph', 'kind:text'])
     expect(schema.$defs['kind:choose-one'].examples[0].answer).toBe('half')
   })
 })

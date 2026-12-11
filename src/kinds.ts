@@ -111,7 +111,39 @@ export const chooseOneKind: KindDeclaration<{
   ],
 }
 
+/** The designed graphs Syntax can draw, by id. Each one is an interactive graph built for one idea. */
+export const DESIGNED_GRAPHS = {
+  'cm-1': 'Distance over time: drag a point along the line',
+  'cm-2': 'Average speed: distance over a stretch of time',
+  'cm-3': 'Steeper curves: rise for the same step across',
+  'cm-4': 'Turning points: drag the peak of a path',
+  'cm-5': 'Area under a path',
+  'cm-6': 'Acceleration',
+  'cm-7': 'Curved trajectories',
+  'cm-8': 'Putting motion together',
+} as const
+
+export type DesignedGraph = keyof typeof DESIGNED_GRAPHS
+
+/** One of Syntax's designed interactive graphs. */
+export const graphKind: KindDeclaration<{ graph: DesignedGraph }> = {
+  kind: 'graph',
+  purpose: 'The learner explores one of Syntax\'s designed interactive graphs by dragging it.',
+  input: z
+    .object({
+      graph: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]], {
+        message: `"graph" names one of the designed graphs: ${Object.keys(DESIGNED_GRAPHS).join(', ')}.`,
+      }),
+    })
+    .strict(),
+  example: { graph: 'cm-1' },
+  advice: [
+    'Put a graph page after a text page that says what to look for.',
+    ...Object.entries(DESIGNED_GRAPHS).map(([id, what]) => `${id}: ${what}.`),
+  ],
+}
+
 /** The kinds every Syntax install has. */
 export function builtInKinds(): KindRegistry {
-  return new KindRegistry().register(textKind).register(chooseOneKind)
+  return new KindRegistry().register(textKind).register(chooseOneKind).register(graphKind)
 }
