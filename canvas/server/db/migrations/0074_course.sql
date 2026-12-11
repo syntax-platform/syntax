@@ -1,1 +1,0 @@
-ALTER TABLE "canvases" ADD COLUMN "course" jsonb;

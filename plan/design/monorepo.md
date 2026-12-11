@@ -1,6 +1,6 @@
 # One repository, course work only: Canvas moves into Syntax (N62)
 
-Status: decided 2026-12-11. This supersedes sections 3 and 5 of `foundation.md` and the F2 to F3 order there. Section 1 (the course core is the only way a course changes), section 2 (a course is a canvas, a lesson is a page, a course page is a frame drawn by the course renderer) and section 4 (reorganise Syntax, one logger) still hold.
+Status: decided 2026-12-11; partly replaced the same evening by N63 (`editor-rewrite.md`): the old Canvas leaves the repository and the course editor is rewritten inside the Syntax website. The data layer section below still holds. This supersedes sections 3 and 5 of `foundation.md` and the F2 to F3 order there. Section 1 (the course core is the only way a course changes), section 2 (a course is a canvas, a lesson is a page, a course page is a frame drawn by the course renderer) and section 4 (reorganise Syntax, one logger) still hold.
 
 ## What the owner asked
 
