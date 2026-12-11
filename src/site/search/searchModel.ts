@@ -11,6 +11,16 @@ export type SearchGroupId = 'your-courses' | 'lessons' | 'more-to-add' | 'settin
 
 export type SearchLessonStatus = 'finished' | 'in-progress' | 'next' | 'not-started'
 
+/** The same words as a lesson row on the course page. A lesson is one page until the player has more. */
+export const LESSON_LIST_PAGE_WORDS = 'Page 1 of 1'
+
+export function lessonMarkLine(status: SearchLessonStatus): string {
+  if (status === 'finished') return 'Finished'
+  if (status === 'in-progress') return `In progress, ${LESSON_LIST_PAGE_WORDS}`
+  if (status === 'next') return 'Next'
+  return 'Not started'
+}
+
 export type SearchCatalogStatus = 'ready' | 'loading' | 'failed'
 
 export type SearchSettingIcon =
@@ -330,7 +340,7 @@ export function buildSearchGroups(input: SearchQueryInput): {
       id: `lesson:${lesson.courseId}:${lesson.id}`,
       lesson,
       title: lesson.title,
-      meta: `${lesson.courseName}, lesson ${lesson.lessonNumber}`,
+      meta: `${lessonMarkLine(lesson.status)}. ${lesson.courseName}, lesson ${lesson.lessonNumber}`,
       path: lesson.path,
     }))
 
