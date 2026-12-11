@@ -1,7 +1,8 @@
 /* ==========================================================================
    Profile Page (owner, 2026-12-09): one clean, huge orbit at the top, no
-   cutout tabs; on a wide desk the data sits in a right-hand column (the
-   layout of #132 to #170), on smaller screens one normal column.
+   cutout tabs. On a wide desk the right column is Your Progress and the
+   account, as in #132 to #170. The activity and its charts stay on the
+   left. Smaller screens are one normal column.
    Text sizes: display (name), title (numbers), item, body, meta.
    ========================================================================== */
 
@@ -14,8 +15,8 @@
   overflow-x: clip;
 }
 
-/* Wide desk: the person and their activity on the left, every number on the
-   right. The side column starts level with the top of the orbit. */
+/* Wide desk: the person, the activity and the charts on the left. Your
+   Progress and the account on the right, level with the top of the orbit. */
 .sx-profile-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
