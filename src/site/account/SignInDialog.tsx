@@ -53,6 +53,7 @@ export function SignInDialog({
       onClose={onClose}
       initialFocusRef={firstRef}
       testId="sign-in-dialog"
+      motion="crt"
     >
       <p className="sx-sign-in-dialog-lead">Keep your progress on every device.</p>
 

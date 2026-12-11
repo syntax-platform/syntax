@@ -288,6 +288,8 @@ describe('Pages in each state', () => {
     expect(within(screen.getByTestId('desktop-bar')).queryByTestId('bar-sign-in')).toBeNull()
     fireEvent.click(await screen.findByTestId('profile-sign-in'))
     const dialog = screen.getByTestId('sign-in-dialog')
+    expect(dialog.classList.contains('sx-dialog-crt')).toBe(true)
+    expect(document.querySelector('.sx-dialog-crt-beam')).toBeTruthy()
     // No Clerk key in tests: the dialog says so, and the demo still works.
     expect(within(dialog).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
     act(() => {
