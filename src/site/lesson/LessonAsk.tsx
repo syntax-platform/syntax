@@ -107,16 +107,27 @@ export function askForLesson(lessonId: string | null, lessonName: string): Ask {
   return fallbackAsk(lessonName)
 }
 
-export function LessonAsk({ lessonId, lessonName }: { lessonId: string | null; lessonName: string }) {
+export function LessonAsk({
+  lessonId,
+  lessonName,
+  onContinue,
+}: {
+  lessonId: string | null
+  lessonName: string
+  /** A right answer: the same button moves on. A miss does not. */
+  onContinue?: () => void
+}) {
   const ask = askForLesson(lessonId, lessonName)
   const [picked, setPicked] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
   const [note, setNote] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [passed, setPassed] = useState(false)
 
   function check() {
     if (!picked || done) return
     if (picked === ask.answer) {
+      setPassed(true)
       setDone(true)
       setNote(ask.why)
       return
@@ -150,8 +161,13 @@ export function LessonAsk({ lessonId, lessonName }: { lessonId: string | null; l
         {note ?? ''}
       </p>
       <div className="sx-lesson-check">
-        <Button variant="primary" data-testid="lesson-check" disabled={!picked || done} onClick={check}>
-          {done ? 'Checked' : 'Check'}
+        <Button
+          variant="primary"
+          data-testid="lesson-check"
+          disabled={passed ? false : !picked || done}
+          onClick={passed ? () => onContinue?.() : check}
+        >
+          {passed ? 'Continue' : done ? 'Checked' : 'Check'}
         </Button>
       </div>
     </div>

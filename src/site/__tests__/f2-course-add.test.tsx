@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetSiteExtensionsForTest, type SiteCourse } from '../courses'
+import { readCourseProgress, resetSiteExtensionsForTest, type SiteCourse } from '../courses'
 import { CourseRemakePage, getLessonMarks } from '../pages/CourseRemakePage'
 import { buildAddCatalogEntries, formatAddCount, getSampleAvailableTools } from '../settings/addData'
 
@@ -79,6 +79,20 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     expect(screen.queryByText('Back to Library')).toBeNull()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
+  })
+
+  it('a right answer records the lesson and opens the next one', () => {
+    const course = makeCourse()
+    const onNavigate = vi.fn()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />,
+    )
+    fireEvent.click(screen.getByTestId('lesson-choice-check'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(screen.getByTestId('lesson-check').textContent).toBe('Continue')
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
