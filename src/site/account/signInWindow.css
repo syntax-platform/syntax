@@ -735,10 +735,10 @@
 .sx-sw-bubble-born {
   position: absolute;
   left: 50%;
-  bottom: 10px;
-  width: 84px;
-  height: 84px;
-  margin-left: -42px;
+  bottom: 22px;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
   border-radius: 50%;
   background-color: color-mix(in srgb, var(--sx-accent) 22%, #ffffff);
   border: 2px solid var(--sw-line);
@@ -750,14 +750,14 @@
 @keyframes sx-sw-bubble-meet {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.12);
+    transform: translateY(16px) scale(0.15);
   }
-  28% {
+  36% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(4px) scale(1);
   }
   100% {
     opacity: 1;
-    transform: translateY(-78px) scale(1.06);
+    transform: translateY(-6px) scale(1.04);
   }
 }
