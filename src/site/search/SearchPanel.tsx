@@ -20,6 +20,7 @@ import {
   formatSearchResultCount,
   type SearchCatalogStatus,
   type SearchGroupId,
+  lessonMarkLine,
   type SearchLessonItem,
   type SearchLessonStatus,
   type SearchRecentEntry,
@@ -329,7 +330,7 @@ export function SearchPanel({
           type="button"
           role="option"
           aria-selected={isActive}
-          aria-label={`${row.title}, lesson in ${row.meta}`}
+          aria-label={`${row.title}, ${row.meta}`}
           data-active={isActive || undefined}
           data-testid="search-result-row"
           data-result-kind="lesson"
@@ -424,12 +425,7 @@ export function SearchPanel({
                     const idx = runningIndex
                     runningIndex += 1
                     const isActive = idx === activeIndex
-                    const meta =
-                      lesson.status === 'next' || lesson.status === 'in-progress'
-                        ? `Next up, lesson ${lesson.lessonNumber}`
-                        : lesson.status === 'finished'
-                          ? `Finished, lesson ${lesson.lessonNumber}`
-                          : `Lesson ${lesson.lessonNumber}`
+                    const meta = lessonMarkLine(lesson.status)
                     return (
                       <button
                         key={lesson.path}

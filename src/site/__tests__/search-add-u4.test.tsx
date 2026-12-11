@@ -258,6 +258,12 @@ describe('U4 inside-course empty search panel', () => {
     expect(lessonRows.length).toBeGreaterThan(0)
     const firstStatus = lessonRows[0]?.getAttribute('data-lesson-status')
     expect(firstStatus === 'next' || firstStatus === 'in-progress').toBe(true)
+    expect(lessonRows[0]?.textContent).not.toContain('Next up')
+    if (firstStatus === 'in-progress') {
+      expect(lessonRows[0]?.textContent).toContain('In progress, Page 1 of 1')
+    } else {
+      expect(lessonRows[0]?.textContent).toContain('Next')
+    }
 
     // Recent never lists Curves in Motion while inside it, but still lists Patterns in Sound
     expect(within(recentGroup).queryByText('Curves in Motion')).toBeNull()
