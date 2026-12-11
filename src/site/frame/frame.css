@@ -1348,6 +1348,119 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Acrylic top bar (B1)
+   One dark glass surface for the desk header and the phone header. The blur
+   is a layer behind the controls, so menus and search results stay sharp and
+   keep the page palette. No scroll listener changes the glass.
+   -------------------------------------------------------------------------- */
+.sx-desk-bar.sx-top-bar,
+.sx-phone-header-shell.sx-top-bar {
+  isolation: isolate;
+  background-color: transparent;
+  color: #f5f7fb;
+}
+
+.sx-top-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: rgba(14, 16, 22, 0.78);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -3px 0 rgba(255, 255, 255, 0.22);
+}
+
+.sx-top-bar .sx-mark,
+.sx-top-bar .sx-phone-top-title,
+.sx-top-bar .sx-phone-back-btn,
+.sx-top-bar .sx-phone-top-action {
+  color: #f7f8fb;
+}
+
+.sx-top-bar .sx-capsule {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.sx-top-bar .sx-capsule-item {
+  color: rgba(245, 247, 251, 0.78);
+}
+
+.sx-top-bar .sx-capsule-item:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']),
+.sx-top-bar .sx-capsule-item:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']):hover {
+  color: #111318;
+}
+
+.sx-top-bar .sx-capsule-pill {
+  background-color: #ffffff;
+  box-shadow: none;
+}
+
+.sx-top-bar .sx-search-wrap,
+.sx-top-bar .sx-search-wrap:hover,
+.sx-top-bar .sx-search-wrap:focus-within,
+.sx-top-bar .sx-search-icon-trigger,
+.sx-top-bar .sx-site-menu-trigger,
+.sx-top-bar .sx-back-bubble.sx-back-bubble,
+.sx-top-bar .sx-profile-btn {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f5f7fb;
+}
+
+.sx-top-bar .sx-search-wrap:focus-within {
+  border-color: #9db6ff;
+  box-shadow: 0 0 0 2px rgba(29, 85, 238, 0.45);
+}
+
+.sx-top-bar .sx-search-input,
+.sx-top-bar .sx-site-search-icon,
+.sx-top-bar .sx-search-kbd {
+  color: #f5f7fb;
+}
+
+.sx-top-bar .sx-search-input::placeholder {
+  color: rgba(245, 247, 251, 0.58);
+}
+
+.sx-top-bar .sx-search-kbd {
+  border-color: rgba(255, 255, 255, 0.28);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.sx-top-bar .sx-profile-btn[data-open] {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #111318;
+}
+
+/* Panels hang out of the glass and keep the page's own ink. */
+.sx-top-bar .sx-profile-panel,
+.sx-top-bar .sx-search-panel,
+.sx-top-bar .sx-site-dropdown {
+  color: var(--sx-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-top-bar .sx-search-icon-trigger:hover,
+  .sx-top-bar .sx-site-menu-trigger:hover,
+  .sx-top-bar .sx-profile-btn:hover,
+  .sx-top-bar .sx-back-bubble.sx-back-bubble:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+
+  .sx-top-bar .sx-profile-btn[data-open]:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+  }
+}
+
 
 
 

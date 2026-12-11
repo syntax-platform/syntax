@@ -72,6 +72,13 @@ export interface PixelSemaProps {
 }
 
 const R = RAYON_BOULE // 100
+
+/** Degrees the pointer must move the look before a following Sema follows it (about 11 px of pointer at Home's mapping). */
+export const FOLLOW_DEAD_ZONE = 1.25
+
+type Look = { yaw: number; pitch: number; mix: number; spin: number; wander: number; levelRoll: number }
+const sameLook = (a: Look | null, b: Look | null) =>
+  a === b || (!!a && !!b && a.yaw === b.yaw && a.pitch === b.pitch && a.mix === b.mix && a.wander === b.wander && a.levelRoll === b.levelRoll)
 const VB = DEMI_VIEWBOX // 158
 const TAIL_VB_TOP = -130
 const TAIL_VB_HEIGHT = 456
@@ -139,11 +146,7 @@ export function chooseArtPixelSize(heightPx: number): number {
   return 2
 }
 
-/**
- * Approved lit pixel-art Sema (from origin/trial/sema-pixel commit 75abcc9,
- * trial/sema/lit-before/). Drives bloub's BotEngine and renders the three
- * crisp pixel-art canvas layers (ground shadow, comma tail, lit head).
- */
+/** Canvas implementation of the Sema component. */
 export function PixelSema({
   variant = 'full',
   state = 'idle',
@@ -415,7 +418,13 @@ export function PixelSema({
 
     let raf = 0
     let lastTs = performance.now()
-    let lookUpdateTimer = animationPaused ? 0.04 : 0
+    // The look target the engine was last given: it is set again only when it changes, so the engine's ease runs
+    // unbroken between pointer moves, at the display's own frame rate.
+    let lastLook: Look | null | undefined = undefined
+    // While following, the pointer moves the look only once it has gone FOLLOW_DEAD_ZONE degrees from where the look
+    // last went: a hand resting on the mouse changes nothing.
+    let followYaw = Number.NaN
+    let followPitch = Number.NaN
     let lastEngineState: StateId | null = null
     let lastExprKey: SemaExpressionName | null = null
     let lastShapeKey: SemaShapeName | null = null
@@ -484,9 +493,7 @@ export function PixelSema({
         engine.blink(clock)
       }
 
-      lookUpdateTimer += dt
-      if (lookUpdateTimer >= 0.04) {
-        lookUpdateTimer = 0
+      {
         const isFaceLook = variantRef.current === 'face'
         let lookYaw = 0
         let lookPitch = 0
@@ -514,8 +521,13 @@ export function PixelSema({
           const { cx, cy } = centerCacheRef.current
           const nx = clamp((p.cursorX - cx) / 260, -1, 1)
           const ny = clamp((p.cursorY - cy) / 260, -1, 1)
-          lookYaw = nx * 30
-          lookPitch = -ny * 24
+          const yaw = nx * 30, pitch = -ny * 24
+          if (!Number.isFinite(followYaw) || Math.hypot(yaw - followYaw, pitch - followPitch) >= FOLLOW_DEAD_ZONE) {
+            followYaw = yaw
+            followPitch = pitch
+          }
+          lookYaw = followYaw
+          lookPitch = followPitch
           lookMix = 0.88
         } else if (isFaceLook) {
           lookYaw = 0
@@ -524,10 +536,11 @@ export function PixelSema({
           lookWander = 0.12
         }
 
-        if (lookMix > 0.01) {
-          engine.setLook({ yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll }, clock)
-        } else {
-          engine.setLook(null, clock)
+        if (!(followRef.current && !lookAtRef.current && p.hasCursor)) followYaw = followPitch = Number.NaN
+        const look: Look | null = lookMix > 0.01 ? { yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll } : null
+        if (lastLook === undefined || !sameLook(look, lastLook)) {
+          engine.setLook(look, clock)
+          lastLook = look
         }
       }
 
@@ -675,7 +688,10 @@ export function PixelSema({
     }
 
     if (animationPaused) {
+      // A paused Sema draws one frame, with its face settled on the expression it shows.
       stepFrame(lastTs)
+      rendererRef.current?.face.settle()
+      stepFrame(lastTs + 1)
       return
     }
 

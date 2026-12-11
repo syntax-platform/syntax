@@ -584,6 +584,8 @@ function SiteAppInner({
           ? `${path}?`
           : path
       if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
+        // The router may not have rendered yet when a second press arrives.
+        locationRef.current = path.split('?')[0] || '/'
         setLocation(target)
       }
     },

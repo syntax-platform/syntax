@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DevSemaPage } from '../pages/DevSemaPage'
 import { BotEngine, RAYON_BOULE, resolveExpression, resolveShapeRadii } from '../sema/bloub'
 import { MIN_SEMA_SIZE, PixelSema, chooseArtPixelSize } from '../sema/pixel/PixelSema'
@@ -79,5 +79,22 @@ describe('DevSemaPage bench', () => {
     fireEvent.click(gridBtn)
     expect(getByTestId('bench-grid-island')).toBeTruthy()
     expect(queryByTestId('dev-sema-stage')).toBeNull()
+  })
+
+  it('compares every shape by size or expression', () => {
+    const draw = vi.spyOn(LitRenderer.prototype, 'draw').mockImplementation(() => {})
+    try {
+      const { getByTestId, getByLabelText, getByRole } = render(<DevSemaPage />)
+      fireEvent.click(getByRole('button', { name: 'Gallery' }))
+      fireEvent.change(getByLabelText('Expression'), { target: { value: 'happy' } })
+      const capsule = getByRole('rowheader', { name: 'Capsule' }).closest('tr')!
+      expect(capsule.querySelector('[data-sema-size="24"]')?.getAttribute('data-sema-expression')).toBe('happy')
+
+      fireEvent.click(getByRole('button', { name: 'Expressions by shape' }))
+      fireEvent.change(getByLabelText('Size'), { target: { value: '1' } })
+      expect(getByTestId('dev-sema-gallery-table').querySelector('[data-sema-size="42"][data-sema-variant="face"]')).not.toBeNull()
+    } finally {
+      draw.mockRestore()
+    }
   })
 })

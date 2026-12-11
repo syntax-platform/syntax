@@ -75,3 +75,11 @@ After Parts A and B are complete and verified:
 3. Side-by-side frame strips (16 ms grid) of original Sema vs new pixel Sema for idle, cursor follow, poke, and stretch/release at 390x844 and 1440x900.
 4. Scroll trace before and after on Home and Profile at 390x844 and 1440x900 with 4x CPU throttling: Paint stays near 0 ms/s while scrolling.
 5. `npx tsc -b`, `npx vitest run`, and samples build (`VITE_SYNTAX_SAMPLES=1 VITE_SYNTAX_CHANNEL=dev VITE_BASE=./ npm run build`) all pass cleanly.
+
+## S11. Smooth looks and whole faces
+
+On Home, Chromium delivered 60 animation callbacks per second both before E1 (`0fe7fe7`) and after E1. On the same hover circle the eyes changed 3.8 times a second before E1 and 2.1 times a second after it, with a larger average step. Keep each animation callback and restore finer steps for gaze and blinks. Use a pointer dead zone and a coarser turn for the mouth and cheeks so small movements on Home can move the eyes by themselves.
+
+Anchor face cells to the resting head centre. Use its silhouette for close-to-centre placement, with the same edge cleanup as the live head and a one-cell margin around the features. A whole mouth can shift, narrow, or turn back toward the front to fit. At the smallest full sizes, give the head enough area for the face while keeping two CSS pixels per art cell. Use a compact stroke or smaller lashes where space is tight. Check for both eyes and a visible, whole mouth during the blink and look sweep, including the smooth rim in the profile button.
+
+Document the component at `Sema` and use the same size list for the margin sweep and the developer gallery. The gallery shows settled samples so neighbouring sizes and expressions can be compared at once. The stage remains the live place to try motion.

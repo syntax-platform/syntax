@@ -390,16 +390,22 @@ p {
   background-position: 0% 50%;
 }
 
-/* The flow always runs, as on the original site. A background-position
-   animation repaints every frame, so the mark gets its own small layer
-   (will-change and paint containment): only the word "Dev" is repainted, never
-   the sticky header around it, which was the cause of the scroll stutter that
-   #130 fixed by pausing the flow until hover. */
 .sx-mark-channel.sx-mark-rainbow {
-  display: inline-block;
-  will-change: transform;
-  contain: paint;
   animation: sx-rainbow-flow 5.5s linear infinite;
+}
+
+/* Both words sit in one layer, so a press moves "Syntax" and "Dev" together
+   and the rainbow keeps running inside that layer. */
+.sx-mark-lockup {
+  display: inline-flex;
+  align-items: baseline;
+  contain: paint;
+  transform-origin: 40% 60%;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-mark:active .sx-mark-lockup {
+  transform: translateY(1px) scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -409,7 +415,8 @@ p {
     background-position: 0% 50%;
   }
 
-  .sx-pressable:active {
+  .sx-pressable:active,
+  .sx-mark:active .sx-mark-lockup {
     transform: none;
   }
 }
