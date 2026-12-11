@@ -18,6 +18,7 @@ import {
   finishedLessonRecords,
   getDefaultSampleActivityRecords,
   readAllCourseProgress,
+  readLeftLibrary,
   readLocalLessonActivityRecords,
   siteCoursesToStatInputs,
   toLocalDayKey,
@@ -371,28 +372,50 @@ function ProfileAccountPage({
   const savedProgressRows = useMemo(() => {
     void progressRev
     const map = readAllCourseProgress()
+    const left = readLeftLibrary()
+    const inLibrary = new Set(courses.map(course => course.id))
     const courseById = new Map(allKnown.map(c => [c.id, c]))
-    return Object.entries(map)
-      .filter(([, entry]) => entry.completedLessonIds.length > 0 || entry.lastOpenedAt !== null)
-      .map(([courseId, entry]) => {
-        const course = courseById.get(courseId)
-        const total = course?.lessons.length ?? 0
-        const done = course
-          ? finishedLessonCount({ lessons: course.lessons, progress: entry })
-          : entry.completedLessonIds.length
-        const progressText =
-          total > 0
-            ? `${done} of ${total} ${total === 1 ? 'lesson' : 'lessons'} finished`
-            : done > 0
-              ? `${done} ${done === 1 ? 'lesson' : 'lessons'} finished`
-              : 'Opened on this device'
-        return {
-          courseId,
-          name: course?.name ?? courseId,
-          progressText,
-        }
+    const ids = new Set<string>([...Object.keys(map), ...left])
+    const rows: {
+      courseId: string
+      name: string
+      progressText: string
+      path: string | null
+    }[] = []
+    for (const courseId of ids) {
+      const entry = map[courseId]
+      const course = courseById.get(courseId)
+      const hasSaved = Boolean(entry && (entry.completedLessonIds.length > 0 || entry.lastOpenedAt !== null))
+      const leftOut = left.has(courseId) || (!inLibrary.has(courseId) && hasSaved)
+      if (!hasSaved && !left.has(courseId)) continue
+      if (!course && !hasSaved) continue
+      const total = course?.lessons.length ?? 0
+      const done = course
+        ? finishedLessonCount({
+            lessons: course.lessons,
+            progress: entry ?? course.progress,
+          })
+        : (entry?.completedLessonIds.length ?? 0)
+      const countText =
+        total > 0
+          ? `${done} of ${total} ${total === 1 ? 'lesson' : 'lessons'} finished`
+          : done > 0
+            ? `${done} ${done === 1 ? 'lesson' : 'lessons'} finished`
+            : ''
+      const progressText = leftOut
+        ? countText
+          ? `Not in your Library yet. ${countText}`
+          : 'Not in your Library yet.'
+        : countText || 'Opened on this device'
+      rows.push({
+        courseId,
+        name: course?.name ?? courseId,
+        progressText,
+        path: leftOut && course ? `/course/${encodeURIComponent(courseId)}` : null,
       })
-  }, [allKnown, progressRev])
+    }
+    return rows
+  }, [allKnown, courses, progressRev])
 
   const totalInstalledCount = useMemo(() => {
     const ids = new Set(courses.map(c => c.id))
@@ -874,10 +897,25 @@ function ProfileAccountPage({
               className="sx-profile-row"
               data-testid={`profile-saved-course-${row.courseId}`}
             >
-              <div className="sx-profile-row-copy">
-                <p className="sx-profile-row-title">{row.name}</p>
-                <span className="sx-profile-row-meta">{row.progressText}</span>
-              </div>
+              {row.path ? (
+                <a
+                  href={`#${row.path}`}
+                  className="sx-profile-row-copy"
+                  data-testid={`profile-saved-open-${row.courseId}`}
+                  onClick={event => {
+                    event.preventDefault()
+                    onNavigate(row.path!)
+                  }}
+                >
+                  <span className="sx-profile-row-title">{row.name}</span>
+                  <span className="sx-profile-row-meta">{row.progressText}</span>
+                </a>
+              ) : (
+                <div className="sx-profile-row-copy">
+                  <p className="sx-profile-row-title">{row.name}</p>
+                  <span className="sx-profile-row-meta">{row.progressText}</span>
+                </div>
+              )}
 
               {isConfirming ? (
                 <div className="sx-profile-row-actions">

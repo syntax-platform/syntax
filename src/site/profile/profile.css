@@ -836,6 +836,14 @@
   gap: 3px;
   min-width: 0;
   flex: 1 1 240px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.sx-profile-row-copy:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+  border-radius: var(--sx-radius-sm);
 }
 
 .sx-profile-row-title {
