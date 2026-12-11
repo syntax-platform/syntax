@@ -1,23 +1,30 @@
 import { create } from 'zustand'
+import { getSyntaxAccount } from './account'
 import {
+  CLERK_PREFS_PAYLOAD_LIMIT,
   CloudExtensionEntrySchema,
   SyntaxCloudPayloadSchema,
+  clerkPrefsPayload,
   extractRemoteCloudPayload,
   fingerprintCloudPayload,
   type CloudExtensionEntry,
   type SyntaxCloudPayload,
 } from './cloudSchema'
+import { applySyncedAccountCourses, loadAccountLibrary } from './courseRecord.ts'
 import { loadPrefs, savePrefs, type SyntaxPrefs } from './prefs'
 import { syntaxLog } from './logger'
 
 export {
   CloudExtensionEntrySchema,
   SyntaxCloudPayloadSchema,
+  clerkPrefsPayload,
   extractRemoteCloudPayload,
   fingerprintCloudPayload,
   type CloudExtensionEntry,
   type SyntaxCloudPayload,
 }
+
+export { connectCourse, loadAccountLibrary, readAccountCourse } from './courseRecord.ts'
 
 const THEME_KEY = 'syntax.theme.v1'
 const LEGACY_THEME_KEY = 'mpm2d-brilliant-theme-v1'
@@ -146,10 +153,17 @@ export function collectLocalCloudSnapshot(): SyntaxCloudPayload {
     payload.extensions = payload.extensions.slice(0, -1)
   }
 
+  const account = getSyntaxAccount()
+  const courses = account ? loadAccountLibrary(account.uid) : []
+  if (courses.length > 0) payload.courses = courses
+
   return payload
 }
 
-export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayload {
+export function mergeCloudIntoLocal(
+  remote: SyntaxCloudPayload,
+  accountId?: string,
+): SyntaxCloudPayload {
   const local = collectLocalCloudSnapshot()
 
   if (remote.prefs) {
@@ -207,6 +221,11 @@ export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayl
     }
   }
 
+  const id = accountId || getSyntaxAccount()?.uid
+  if (id && remote.courses) {
+    applySyncedAccountCourses(id, remote.courses)
+  }
+
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(CLOUD_SYNC_APPLIED_EVENT, { detail: remote }))
   }
@@ -218,6 +237,7 @@ export function mergeCloudIntoLocal(remote: SyntaxCloudPayload): SyntaxCloudPayl
     soundOn: remote.soundOn ?? local.soundOn,
     ...(remote.extensions ? { extensions: remote.extensions } : {}),
     ...(remote.extensionSettings ? { extensionSettings: remote.extensionSettings } : {}),
+    ...(remote.courses ? { courses: remote.courses } : {}),
   }
 }
 
@@ -228,8 +248,9 @@ export async function pushCloudSnapshotToClerk(
   },
   payload: SyntaxCloudPayload,
 ): Promise<void> {
-  const serializedSize = JSON.stringify(payload).length
-  if (serializedSize > 7200) {
+  const prefsPayload = clerkPrefsPayload(payload)
+  const serializedSize = JSON.stringify(prefsPayload).length
+  if (serializedSize > CLERK_PREFS_PAYLOAD_LIMIT) {
     syntaxLog.warn(
       'clerk-sync',
       `Skipping cloud sync push: payload ${serializedSize}B exceeds safe 7.2KB limit`,
@@ -240,7 +261,7 @@ export async function pushCloudSnapshotToClerk(
   await user.update({
     unsafeMetadata: {
       ...existing,
-      syntaxCloudV1: payload,
+      syntaxCloudV1: prefsPayload,
     },
   })
 }

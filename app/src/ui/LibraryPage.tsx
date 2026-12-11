@@ -31,6 +31,9 @@ import { extensionManager } from '../extensions/manager.ts'
 import { resolveExtensionAssets } from '../extensions/manifest.ts'
 import { getNativeDevHost, nativeDevMode, useNativeDevStore } from '../extensions/native/devHost.ts'
 import { useExtensionStore } from '../extensions/store.ts'
+import { useAccount } from '../core/account'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../core/clerkSync'
+import { loadAccountLibrary } from '../core/courseRecord.ts'
 import { ExtensionIcon } from './ExtensionIcon'
 
 export interface LibraryPageProps {
@@ -44,6 +47,18 @@ export function LibraryPage({
   onOpenCommunityHub,
   onNavigate,
 }: LibraryPageProps) {
+  const account = useAccount()
+  const [accountSyncTick, setAccountSyncTick] = useState(0)
+  useEffect(() => {
+    const refresh = () => setAccountSyncTick(tick => tick + 1)
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, refresh)
+    return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, refresh)
+  }, [])
+  const accountId = account?.uid ?? ''
+  const accountCourses = useMemo(
+    () => (accountId ? loadAccountLibrary(accountId) : []),
+    [accountId, accountSyncTick],
+  )
   const mods = useMods(state => state.active)
   const records = useExtensionStore(s => s.records)
   const runtimeById = useExtensionStore(s => s.runtime)
@@ -202,7 +217,8 @@ export function LibraryPage({
   }
 
   const totalAppsCount = pageViews.length + nativeScreens.length + [...mods.values()].reduce((sum, mod) => sum + mod.screens.size, 0)
-  const isEmptyState = totalAppsCount === 0 && embedViews.length === 0 && documents.length === 0
+  const hasCourses = accountCourses.length > 0 || courseViews.length > 0 || nativeCourseScreens.length > 0
+  const isEmptyState = totalAppsCount === 0 && embedViews.length === 0 && documents.length === 0 && !hasCourses
 
   return (
     <main className="sx-workspace-page sx-library-page" aria-label="Library">
@@ -333,13 +349,42 @@ export function LibraryPage({
         </div>
       ) : (
         <>
-          {(courseViews.length > 0 || nativeCourseScreens.length > 0) && (
+          {hasCourses && (
             <section className="sx-plugins-section" aria-label="Course views">
               <div className="sx-plugins-section-head">
                 <h2>Courses</h2>
-                <span>{courseViews.length + nativeCourseScreens.length}</span>
+                <span>{accountCourses.length + courseViews.length + nativeCourseScreens.length}</span>
               </div>
               <div className="sx-ext-card-grid">
+                {accountCourses.map(course => {
+                  const pieceLabel = course.pieces.length === 1 ? '1 piece' : `${course.pieces.length} pieces`
+                  const detail = course.visibility === 'private' ? `Private · ${pieceLabel}` : pieceLabel
+                  return (
+                    <button
+                      key={course.id}
+                      type="button"
+                      className="sx-ext-launch-card"
+                      data-account-course-id={course.id}
+                      onClick={() => onNavigate(`/course/${encodeURIComponent(course.id)}`)}
+                    >
+                      <span className="sx-ext-launch-head">
+                        <ExtensionIcon
+                          src={null}
+                          name={course.title}
+                          kind="course"
+                          size={32}
+                        />
+                        <span className="sx-ext-launch-copy">
+                          <span className="sx-ext-launch-title">
+                            <strong>{course.title}</strong>
+                            <ExternalLink size={14} aria-hidden="true" />
+                          </span>
+                          <small>{detail}</small>
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
                 {nativeCourseScreens.map(({ ownerId, ownerName, screen, progress }) => {
                   const pct = progress ? Math.round((progress.completed / Math.max(1, progress.total)) * 100) : 0
                   const progressLabel = progress

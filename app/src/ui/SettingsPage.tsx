@@ -7,6 +7,7 @@ import {
   mergeCloudIntoLocal,
   SyntaxCloudPayloadSchema,
 } from '../core/clerkSync'
+import { getSyntaxAccount } from '../core/account'
 import type { SyntaxPrefs } from '../core/prefs'
 import { Sema } from '../mascot/Sema'
 import {
@@ -66,7 +67,7 @@ export function SettingsPage({
         toast.error('That file is not a valid Syntax workspace backup.')
         return
       }
-      mergeCloudIntoLocal(parsed.data)
+      mergeCloudIntoLocal(parsed.data, getSyntaxAccount()?.uid)
       toast.success('Workspace backup restored')
     } catch {
       toast.error('Could not read workspace backup file.')

@@ -244,7 +244,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
 
     const remote = extractRemoteCloudPayload(user.unsafeMetadata)
     if (remote) {
-      const merged = mergeCloudIntoLocal(remote)
+      const merged = mergeCloudIntoLocal(remote, user.id)
       const remoteFp = fingerprintCloudPayload(remote)
       const mergedFp = fingerprintCloudPayload(merged)
       setSyncState({
