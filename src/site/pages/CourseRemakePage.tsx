@@ -4,6 +4,7 @@ import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
   getNextLessonForCourse,
   installSiteExtension,
+  markCourseLessonFinished,
   recordCourseProgressOpened,
   setSiteExtensionEnabled,
   type SiteCourse,
@@ -212,6 +213,23 @@ export function CourseRemakePage({
           ? `All ${lessonsWord(totalCount)} finished`
           : `${doneCount} of ${lessonsWord(totalCount)} finished`
 
+  const handleLessonPassed = () => {
+    if (!lessonId) return
+    markCourseLessonFinished(course.id, lessonId, course.lessons.length)
+    const completed = new Set(course.progress.completedLessonIds)
+    completed.add(lessonId)
+    const next = course.lessons.find(item => !completed.has(item.id))
+    const target = next
+      ? `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(next.id)}`
+      : coursePath
+    logInfo('navigation', 'navigation.lesson_continued', `Finished lesson "${lessonName ?? lessonId}".`, {
+      courseId,
+      lessonId,
+      targetPath: target,
+    })
+    onNavigate(target)
+  }
+
   const handleCloseLesson = () => {
     const target = openedLessonFromCourse ? coursePath : origin.path
     logInfo('navigation', 'navigation.lesson_closed', `Closed lesson "${lessonName ?? lessonId}".`, {
@@ -375,7 +393,12 @@ export function CourseRemakePage({
           <div className="sx-remake-copy">
             <p className="sx-remake-kicker">{courseName}</p>
             <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-            <LessonAsk lessonId={lessonId} lessonName={lessonName ?? courseName} />
+            <LessonAsk
+              key={lessonId ?? 'lesson'}
+              lessonId={lessonId}
+              lessonName={lessonName ?? courseName}
+              onContinue={handleLessonPassed}
+            />
           </div>
         </Island>
       </section>

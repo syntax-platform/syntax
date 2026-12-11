@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { LessonAsk } from '../lesson/LessonAsk'
 
 describe('the first lesson question', () => {
@@ -14,12 +14,27 @@ describe('the first lesson question', () => {
     expect(screen.getByTestId('lesson-check').textContent).toBe('Check')
   })
 
-  it('names the idea when the choice is right, and the check stays in place', () => {
-    render(<LessonAsk lessonId="cm-1" lessonName="Distance over time" />)
+  it('names the idea when the choice is right, and Continue stays in the check’s place', () => {
+    const onContinue = vi.fn()
+    render(<LessonAsk lessonId="cm-1" lessonName="Distance over time" onContinue={onContinue} />)
     fireEvent.click(screen.getByTestId('lesson-choice-10'))
     fireEvent.click(screen.getByTestId('lesson-check'))
     expect(screen.getByTestId('lesson-verdict').textContent).toContain('10')
+    expect(screen.getByTestId('lesson-check').textContent).toBe('Continue')
+    expect(screen.getByTestId('lesson-check').hasAttribute('disabled')).toBe(false)
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(onContinue).toHaveBeenCalledOnce()
+  })
+
+  it('a second miss says why and does not offer Continue', () => {
+    const onContinue = vi.fn()
+    render(<LessonAsk lessonId="cm-4" lessonName="Turning points" onContinue={onContinue} />)
+    fireEvent.click(screen.getByTestId('lesson-choice-flat'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    fireEvent.click(screen.getByTestId('lesson-choice-climb'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(screen.getByTestId('lesson-verdict').textContent).toContain('peak')
     expect(screen.getByTestId('lesson-check').textContent).toBe('Checked')
-    expect(screen.getByTestId('lesson-check').hasAttribute('disabled')).toBe(true)
+    expect(onContinue).not.toHaveBeenCalled()
   })
 })
