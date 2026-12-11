@@ -78,9 +78,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     // Open its first lesson
-    const lessonLink = screen.getByTestId('page-course-remake').querySelector<HTMLAnchorElement>('.sx-remake-lesson-link')
-    expect(lessonLink).toBeTruthy()
-    fireEvent.click(lessonLink!)
+    // The dock's button opens the lesson the path has chosen, the first one here.
+    fireEvent.click(screen.getByTestId('course-primary-action'))
 
     await waitFor(() => {
       expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
@@ -167,14 +166,14 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     await waitFor(() => {
       expect(screen.getByTestId('course-turned-off')).toBeTruthy()
     })
-    expect(screen.queryByText('Lessons in this course')).toBeNull()
+    expect(screen.queryByTestId('course-lesson-list')).toBeNull()
     expect(screen.queryByText('Levers')).toBeNull()
 
     // Turning it back on restores the course and lesson links
     fireEvent.click(screen.getByTestId('course-turn-on'))
     await waitFor(() => {
-      expect(screen.getByText('Lessons in this course')).toBeTruthy()
-      expect(screen.getByText('Levers')).toBeTruthy()
+      expect(screen.getByTestId('course-lesson-list')).toBeTruthy()
+      expect(screen.getAllByText('Levers').length).toBeGreaterThan(0)
     })
   })
 
@@ -281,8 +280,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     })
 
     // Open lesson
-    const lessonLink = screen.getByTestId('page-course-remake').querySelector<HTMLAnchorElement>('.sx-remake-lesson-link')
-    fireEvent.click(lessonLink!)
+    fireEvent.click(screen.getByTestId('course-primary-action'))
     await waitFor(() => {
       expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
     })

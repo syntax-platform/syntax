@@ -62,15 +62,14 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       />,
     )
 
-    // Stage uses shared Island
+    // Slice 1 (N56): the course card holds the More menu; the dock holds the one primary link
     const page = screen.getByTestId('page-course-remake')
-    const stage = page.querySelector('.sx-remake-lead-tab')
-    expect(stage?.classList.contains('sx-island')).toBe(true)
+    const stage = page.querySelector('.sx-course-summary')
+    expect(stage).toBeTruthy()
 
-    // F2 (rule 3): the whole lead is one link; its filled word is a label with no press of its own
     const primary = screen.getByTestId('course-primary-action')
     expect(primary.tagName).toBe('A')
-    expect(primary.querySelector('.sx-action-btn.is-primary')?.textContent).toMatch(/^(Start|Continue|Review)$/)
+    expect(primary.textContent?.trim()).toMatch(/^(Start|Continue|Review)$/)
     expect(primary.querySelectorAll('button')).toHaveLength(0)
     expect(stage!.querySelector('[data-testid="course-more"]')).toBeTruthy()
     expect(primary.contains(stage!.querySelector('[data-testid="course-more"]'))).toBe(false)
