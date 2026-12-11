@@ -8,6 +8,7 @@
 export const MAX_PDF_FRAMES = 40
 
 /** Frames printed at once. Every render holds its own browser context. */
+const PDF_RENDER_CONCURRENCY = 3
 
 /** The longest one frame's render may take: the page load (8s), the font
  *  wait (3s) and the print (30s) the server allows it, with room to spare. */

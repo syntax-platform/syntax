@@ -18,11 +18,6 @@ vi.mock('../server/db/persist.ts', () => ({
   saveActivity: (...args: Parameters<typeof saveActivity>) => saveActivity(...args),
 }))
 
-interface ToolInputSchema {
-  properties?: Record<string, unknown>
-  required?: string[]
-}
-
 describe('MCP server info', () => {
   it('reports the running release as its version', async () => {
     const server = buildMcpServer('Test Owner', 'test-owner-id')

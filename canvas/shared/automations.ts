@@ -112,14 +112,11 @@ export interface Automation {
   updatedAt: number
 }
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
 export const MAX_STEPS = 6
 export const MAX_NAME = 80
 export const MAX_PROMPT = 4_000
 
-const DEFAULT_SCHEDULE: Schedule = { kind: 'weekly', weekday: 1, hour: 9, minute: 0, tz: 'UTC' }
 /** how many ids a step keeps for the server to choose from */
 const MAX_ROLE_CANDIDATES = 8
 

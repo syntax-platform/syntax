@@ -4036,11 +4036,7 @@ wss.on('connection', (ws, upgradeReq) => {
         if (role !== 'edit') return
         demo.maybePlay(msg.canvasId) // first visit to a fresh signup canvas: the demo agent performs
         /* Start never-attempted cards. Failed/interrupted cards are excluded. */
-        if (
-          (await actions.tasks(msg.canvasId)).some(
-            (t) => t.queuedBy && !t.agentName && !t.endedAt && !actions.isOutsideCard(t),
-          )
-        ) {
+        if ((await actions.tasks(msg.canvasId)).some((t) => t.queuedBy && !t.agentName && !t.endedAt)) {
           import('./resident.ts').then((r) => r.onFeedback(msg.canvasId)).catch(() => {})
         }
         return

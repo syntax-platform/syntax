@@ -511,7 +511,7 @@ export interface CardScope extends CardTarget {
 export type RepoCardKind = 'sketch' | 'design-system'
 
 /** A screen of a connected GitHub repository, as the import manifest lists it. */
-export interface RepoScreenRef {
+interface RepoScreenRef {
   kind: 'page' | 'story' | 'component' | 'static'
   route: string
   sourcePath: string
