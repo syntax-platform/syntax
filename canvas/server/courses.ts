@@ -1,23 +1,15 @@
-/* Syntax courses in Canvas (syntax-platform/syntax, plan/design/foundation.md, N60).
+/* Syntax courses in Canvas (syntax-platform/syntax, plan/design/monorepo.md, "The data layer").
 
-   A course is a canvas with `course` set: its pages are the lessons, in order, and its frames the
-   course pages, each holding the page's JSON (shared/coursePages.ts). The course core
-   (@syntax-platform/course) is the only thing that decides what a course may become: a change is
-   one of its operations, applied to the course read from the canvas, and only what changed is
-   written back, through the ordinary frame and page actions, so the room shows it live and every
-   frame keeps its history.
+   A course is one checked document with a version, kept in the `courses` table
+   (server/db/courseDocs.ts); every change is a batch of the course core's operations, saved in
+   order in `course_changes`. The canvas only shows it: a lesson is a canvas page, a course page a
+   frame drawn from the document (shared/coursePages.ts). Order, names and content are read from the
+   document, never from frames, and frames are written from it after each change.
 
-   Each REST request is one journal transaction (server/journal.ts): a write that throws halfway
-   undoes the whole change and nobody is told of any part of it. */
+   Changes to one course run one at a time (`serialize`), and the save itself only lands on the
+   version it was made from (`saveCourseChange`), so two requests never lose each other's work. */
 import { nanoid } from 'nanoid'
-import {
-  applyOps,
-  checkCourse,
-  type CourseDoc,
-  type LessonDoc,
-  type OpCall,
-  type PageDoc,
-} from '@syntax-platform/course'
+import { applyOps, checkCourse, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { canvasPages, framePageId } from '../shared/pages.ts'
 import {
@@ -31,52 +23,40 @@ import {
 import type { Actor, CanvasPageInfo, Frame } from '../shared/types.ts'
 import * as actions from './actions.ts'
 import { store } from './store.ts'
+import { transaction } from './journal.ts'
 import { asCourseWrite } from './courseWriteGuard.ts'
+import {
+  CourseVersionConflict,
+  insertCourseDoc,
+  listCourseChanges,
+  loadCourseDoc,
+  saveCourseChange,
+  type CourseChange,
+} from './db/courseDocs.ts'
 
 /** The kinds a course page may be: the core's built-in kinds and the question parts. */
 export const kinds = courseKinds()
 
-/** A page with no lessons yet still needs one canvas page to stand on. */
+/** A course with no lessons yet still needs one canvas page to stand on. */
 const EMPTY_LESSON_PAGE_NAME = 'No Lessons Yet'
 
 export type CourseRead =
-  { ok: true; course: CourseDoc; info: CourseInfo } | { ok: false; status: 404 | 409; reason: string }
+  { ok: true; course: CourseDoc; version: number } | { ok: false; status: 404 | 409; reason: string }
 
-/** The course pages of a lesson, in their order in its row. */
-function lessonFrames(frames: readonly Frame[]): Frame[] {
-  return frames.filter((frame) => isCoursePageHtml(frame.html)).sort((a, b) => a.x - b.x || a.y - b.y)
-}
-
-/** The course a canvas holds, read from its pages and frames. */
+/** The course a canvas holds, read from its document. */
 export async function readCourse(canvasId: string): Promise<CourseRead> {
+  /* every frame's HTML in memory too: a change draws the frames right after reading */
   const canvas = await store.loadPages(canvasId, 'all')
   if (!canvas) return { ok: false, status: 404, reason: 'There is no course with that id.' }
-  const info = canvas.course
-  if (!info) return { ok: false, status: 409, reason: 'This canvas is a design canvas, not a Syntax course.' }
-  const lessons: LessonDoc[] = []
-  for (const page of canvasPages(canvas)) {
-    if (!page.lessonId) continue
-    const pages: PageDoc[] = []
-    for (const frame of lessonFrames(canvas.frames.filter((frame) => framePageId(canvas, frame) === page.id))) {
-      const read = pageFromFrameHtml(frame.html)
-      if (!read.ok)
-        return { ok: false, status: 409, reason: `The frame "${frame.name}" in lesson "${page.name}": ${read.reason}.` }
-      pages.push(read.page)
-    }
-    lessons.push({ id: page.lessonId, name: page.name, pages })
+  const stored = await loadCourseDoc(canvasId)
+  if (stored) return { ok: true, course: stored.document, version: stored.version }
+  if (!canvas.course) return { ok: false, status: 409, reason: 'This canvas is a design canvas, not a Syntax course.' }
+  console.warn(`[courses] canvas ${canvasId} is marked as a course but has no course document`)
+  return {
+    ok: false,
+    status: 409,
+    reason: 'This course was made before course documents existed and has none. Make it again with POST /api/courses.',
   }
-  const course: CourseDoc = {
-    schemaVersion: 1,
-    kind: 'course',
-    id: info.id,
-    name: canvas.name,
-    ...(info.description ? { description: info.description } : {}),
-    ...(info.subject ? { subject: info.subject } : {}),
-    ...(info.author ? { author: info.author } : {}),
-    levelSize: info.levelSize,
-    lessons,
-  }
-  return { ok: true, course, info }
 }
 
 function infoOf(course: CourseDoc): CourseInfo {
@@ -90,17 +70,25 @@ function infoOf(course: CourseDoc): CourseInfo {
   }
 }
 
-/** Write `after` onto a course canvas that now holds `before`: only what differs is written. */
-function writeCourse(canvasId: string, before: CourseDoc, after: CourseDoc, actor: Actor): void {
+/** Where each page stood in `course`: lesson id and index in its lesson. */
+function placesOf(course: CourseDoc | null): Map<string, string> {
+  const places = new Map<string, string>()
+  course?.lessons.forEach((lesson) => lesson.pages.forEach((page, i) => places.set(page.id, `${lesson.id}#${i}`)))
+  return places
+}
+
+/** Draw `after` onto its canvas: frames are views of the document. Only what differs from the
+ *  canvas is written; a frame is laid out again only when its page is new or moved in the
+ *  document since `before`, so a frame someone moved by hand stays where they put it. */
+function drawCourse(canvasId: string, before: CourseDoc | null, after: CourseDoc, actor: Actor): void {
   asCourseWrite(() => {
     const canvas = store.getCanvas(canvasId)
     if (!canvas) throw new Error(`course canvas ${canvasId} vanished mid-write`)
-    if (after.name !== before.name) actions.renameCanvas(canvasId, after.name, actor)
-    if (JSON.stringify(infoOf(after)) !== JSON.stringify(infoOf(before)) || !canvas.course) {
+    if (canvas.name !== after.name) actions.renameCanvas(canvasId, after.name, actor)
+    if (JSON.stringify(canvas.course ?? null) !== JSON.stringify(infoOf(after)))
       store.setCourse(canvasId, infoOf(after))
-    }
 
-    /* the course pages that exist now, by their page id */
+    /* the course frames that exist now, by the page they show */
     const frameByPage = new Map<string, Frame>()
     for (const frame of canvas.frames) {
       if (!isCoursePageHtml(frame.html)) continue
@@ -108,7 +96,7 @@ function writeCourse(canvasId: string, before: CourseDoc, after: CourseDoc, acto
       if (read.ok) frameByPage.set(read.page.id, frame)
     }
 
-    /* lessons: keep each lesson's canvas page, add the new ones, in the new order */
+    /* lessons: keep each lesson's canvas page, add the new ones, in the document's order */
     const current = canvasPages(canvas)
     const pageByLesson = new Map(current.filter((page) => page.lessonId).map((page) => [page.lessonId!, page]))
     const nextPages: CanvasPageInfo[] = after.lessons.map((lesson) => {
@@ -116,7 +104,7 @@ function writeCourse(canvasId: string, before: CourseDoc, after: CourseDoc, acto
       return kept ? { ...kept, name: lesson.name } : { id: nanoid(10), name: lesson.name, lessonId: lesson.id }
     })
 
-    /* course pages no lesson holds any more go first, while their lesson's canvas page exists */
+    /* frames of pages the document no longer holds go first, while their canvas page exists */
     const keptPageIds = new Set(after.lessons.flatMap((lesson) => lesson.pages.map((page) => page.id)))
     for (const [pageId, frame] of frameByPage) {
       if (keptPageIds.has(pageId)) continue
@@ -135,7 +123,7 @@ function writeCourse(canvasId: string, before: CourseDoc, after: CourseDoc, acto
       actions.setCanvasPages(canvasId, list, actor)
     }
 
-    /* every course page in its lesson's row, in order */
+    const placedBefore = placesOf(before)
     after.lessons.forEach((lesson, lessonIndex) => {
       const pageId = nextPages[lessonIndex]!.id
       lesson.pages.forEach((page, index) => {
@@ -154,19 +142,43 @@ function writeCourse(canvasId: string, before: CourseDoc, after: CourseDoc, acto
         if (frame.html !== html) patch.html = html
         if (frame.name !== page.id) patch.name = page.id
         if (framePageId(canvas, frame) !== pageId) patch.pageId = pageId
-        if (frame.x !== at.x || frame.y !== at.y) Object.assign(patch, at)
+        if (placedBefore.get(page.id) !== `${lesson.id}#${index}`) Object.assign(patch, at)
         if (Object.keys(patch).length) actions.updateFrame(frame.id, patch, actor)
       })
     })
   })
 }
 
-const EMPTY = (course: CourseDoc): CourseDoc => ({ ...course, lessons: [] })
+/** Draw the frames after a saved change. The document is already saved, so a failure here
+ *  undoes only the frames: they are views, and the next change draws them again. */
+function drawSaved(canvasId: string, before: CourseDoc | null, after: CourseDoc, actor: Actor): void {
+  try {
+    transaction(() => drawCourse(canvasId, before, after, actor))
+  } catch (err) {
+    console.error(`[courses] saved course ${canvasId} but could not draw its frames: ${String(err)}`)
+  }
+}
+
+/** One change at a time per course, in the order they arrived. */
+const queues = new Map<string, Promise<unknown>>()
+function serialize<T>(canvasId: string, work: () => Promise<T>): Promise<T> {
+  const previous = queues.get(canvasId) ?? Promise.resolve()
+  const next = previous.then(work, work)
+  const settled = next.catch(() => undefined)
+  queues.set(canvasId, settled)
+  void settled.then(() => {
+    if (queues.get(canvasId) === settled) queues.delete(canvasId)
+  })
+  return next
+}
+
+const actorOf = (actor: Actor): CourseChange['actor'] => ({ name: actor.name, kind: actor.kind })
 
 export type CourseWrite =
-  { ok: true; course: CourseDoc; undo?: OpCall } | { ok: false; status: 404 | 409 | 422; fix: string }
+  { ok: true; course: CourseDoc; version: number; undo?: OpCall } | { ok: false; status: 404 | 409 | 422; fix: string }
 
-/** Make a canvas into the course `input` (checked by the core first). */
+/** Make a canvas into the course `input` (checked by the core first). Version 1 of its log holds
+ *  one `course.create` entry carrying the whole course as made; it is a record, not a core op. */
 export async function createCourse(
   input: unknown,
   owner: { userId: string; workspaceId?: string },
@@ -175,18 +187,26 @@ export async function createCourse(
   const checked = checkCourse(input, kinds)
   if (!checked.ok) {
     const first = checked.problems[0]!
+    console.warn(`[courses] refused a new course: ${first.at}: ${first.message}`)
     return { ok: false, status: 422, fix: `The course has a problem at ${first.at}: ${first.message}` }
   }
   const course = checked.course
   const canvas = await store.createStoredCanvas(course.name, owner.userId, owner.workspaceId)
-  store.setCourse(canvas.id, infoOf(course))
-  writeCourse(canvas.id, EMPTY(course), course, actor)
+  await insertCourseDoc(canvas.id, course, actorOf(actor), [{ op: 'course.create', args: { course } }])
+  drawSaved(canvas.id, null, course, actor)
   console.info(`[courses] made course "${course.id}" as canvas ${canvas.id} (${course.lessons.length} lessons)`)
-  return { ok: true, course, canvasId: canvas.id }
+  return { ok: true, course, version: 1, canvasId: canvas.id }
 }
 
-/** Apply the core's operations to a course; only what changed is written. */
-export async function applyCourseOps(canvasId: string, ops: unknown, actor: Actor): Promise<CourseWrite> {
+/** Apply the core's operations to the latest document; save it as the next version, log the
+ *  ops, then draw the frames. A refused op writes nothing. With `baseVersion`, the change is
+ *  refused unless the course is still at that version. */
+export async function applyCourseOps(
+  canvasId: string,
+  ops: unknown,
+  actor: Actor,
+  baseVersion?: number,
+): Promise<CourseWrite> {
   if (!Array.isArray(ops) || ops.length === 0) {
     return {
       ok: false,
@@ -194,14 +214,50 @@ export async function applyCourseOps(canvasId: string, ops: unknown, actor: Acto
       fix: 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].',
     }
   }
+  return serialize(canvasId, async (): Promise<CourseWrite> => {
+    const read = await readCourse(canvasId)
+    if (!read.ok) return { ok: false, status: read.status, fix: read.reason }
+    if (baseVersion !== undefined && baseVersion !== read.version) {
+      console.warn(
+        `[courses] refused ops on ${canvasId}: sent for version ${baseVersion}, course is at ${read.version}`,
+      )
+      return {
+        ok: false,
+        status: 409,
+        fix: `The course is at version ${read.version}, not ${baseVersion}. Read GET /api/courses/${canvasId}/changes?after=${baseVersion} and send the ops again.`,
+      }
+    }
+    const result = applyOps(read.course, ops as OpCall[], kinds)
+    if (!result.ok) {
+      console.warn(`[courses] refused ops on ${canvasId}: ${result.fix}`)
+      return { ok: false, status: 422, fix: result.fix }
+    }
+    let version: number
+    try {
+      version = await saveCourseChange(canvasId, read.version, result.course, actorOf(actor), ops)
+    } catch (err) {
+      if (!(err instanceof CourseVersionConflict)) throw err
+      console.warn(`[courses] ops on ${canvasId} lost a race with another server: ${err.message}`)
+      return {
+        ok: false,
+        status: 409,
+        fix: 'The course changed while this change was saved. Read it again and resend.',
+      }
+    }
+    drawSaved(canvasId, read.course, result.course, actor)
+    console.info(
+      `[courses] applied ${ops.length} op(s) on ${canvasId} by ${actor.name} (${actor.kind}), now v${version}`,
+    )
+    return { ok: true, course: result.course, version, undo: result.undo }
+  })
+}
+
+/** The changes saved after `after`, oldest first. */
+export async function courseChangesAfter(
+  canvasId: string,
+  after: number,
+): Promise<{ ok: true; version: number; changes: CourseChange[] } | { ok: false; status: 404 | 409; reason: string }> {
   const read = await readCourse(canvasId)
-  if (!read.ok) return { ok: false, status: read.status, fix: read.reason }
-  const result = applyOps(read.course, ops as OpCall[], kinds)
-  if (!result.ok) {
-    console.warn(`[courses] refused ops on ${canvasId}: ${result.fix}`)
-    return { ok: false, status: 422, fix: result.fix }
-  }
-  writeCourse(canvasId, read.course, result.course, actor)
-  console.info(`[courses] applied ${ops.length} op(s) on ${canvasId} by ${actor.name} (${actor.kind})`)
-  return { ok: true, course: result.course, undo: result.undo }
+  if (!read.ok) return read
+  return { ok: true, version: read.version, changes: await listCourseChanges(canvasId, after) }
 }

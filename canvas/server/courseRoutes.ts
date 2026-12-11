@@ -5,7 +5,7 @@ import type express from 'express'
 import { listOps } from '@syntax-platform/course'
 import type { Actor, Canvas } from '../shared/types.ts'
 import type { CanvasRole } from '../shared/canvasRole.ts'
-import { applyCourseOps, createCourse, kinds, readCourse } from './courses.ts'
+import { applyCourseOps, courseChangesAfter, createCourse, kinds, readCourse } from './courses.ts'
 
 export interface CourseRouteHelpers {
   requireCanvas(req: express.Request, res: express.Response, canvasId: string, need: CanvasRole): Promise<Canvas | null>
@@ -24,20 +24,39 @@ export function mountCourseRoutes(app: express.Express, helpers: CourseRouteHelp
     if (!place) return
     const made = await createCourse(req.body?.course, { userId: req.user!.id, ...place }, helpers.userActor(req))
     if (!made.ok) return res.status(made.status).json({ error: made.fix })
-    res.status(201).json({ canvasId: made.canvasId, course: made.course })
+    res.status(201).json({ canvasId: made.canvasId, version: made.version, course: made.course })
   })
 
   app.get('/api/courses/:id', async (req, res) => {
     if (!(await helpers.requireCanvas(req, res, req.params.id, 'view'))) return
     const read = await readCourse(req.params.id)
     if (!read.ok) return res.status(read.status).json({ error: read.reason })
-    res.json({ course: read.course })
+    res.json({ version: read.version, course: read.course })
+  })
+
+  /* the changes after a version, oldest first, for a client, the AI or the CLI to catch up */
+  app.get('/api/courses/:id/changes', async (req, res) => {
+    if (!(await helpers.requireCanvas(req, res, req.params.id, 'view'))) return
+    const raw = req.query.after ?? '0'
+    const after = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN
+    if (!Number.isSafeInteger(after)) {
+      console.warn(`[courses] refused changes?after=${String(raw)} on ${req.params.id}`)
+      return res.status(400).json({ error: 'after must be a version number, like ?after=3.' })
+    }
+    const read = await courseChangesAfter(req.params.id, after)
+    if (!read.ok) return res.status(read.status).json({ error: read.reason })
+    res.json({ version: read.version, changes: read.changes })
   })
 
   app.post('/api/courses/:id/ops', async (req, res) => {
     if (!(await helpers.requireCanvas(req, res, req.params.id, 'edit'))) return
-    const done = await applyCourseOps(req.params.id, req.body?.ops, helpers.userActor(req))
+    const base = req.body?.baseVersion
+    if (base !== undefined && !Number.isSafeInteger(base))
+      return res
+        .status(400)
+        .json({ error: 'baseVersion must be a whole number: the version the ops were made against.' })
+    const done = await applyCourseOps(req.params.id, req.body?.ops, helpers.userActor(req), base)
     if (!done.ok) return res.status(done.status).json({ error: done.fix })
-    res.json({ course: done.course, undo: done.undo })
+    res.json({ version: done.version, course: done.course, undo: done.undo })
   })
 }

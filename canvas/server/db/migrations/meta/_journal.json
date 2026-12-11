@@ -519,6 +519,13 @@
       "when": 1797020664378,
       "tag": "0074_course",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797023864609,
+      "tag": "0075_course_documents",
+      "breakpoints": true
     }
   ]
 }

@@ -199,6 +199,70 @@ describe('Syntax courses in Canvas', () => {
     expect((again.frames as Frame[]).find((f) => f.id === frame.id)!.html).toBe(frame.html)
   })
 
+  it('counts versions and keeps every change in order', async () => {
+    const before = await (await client.get(`/api/courses/${canvasId}`)).json()
+    const res = await client.post(`/api/courses/${canvasId}/ops`, {
+      ops: [{ op: 'course.rename', args: { name: 'Slopes Again' } }],
+    })
+    expect(res.status).toBe(200)
+    expect((await res.json()).version).toBe(before.version + 1)
+    const log = await (await client.get(`/api/courses/${canvasId}/changes?after=0`)).json()
+    expect(log.version).toBe(before.version + 1)
+    expect(log.changes.map((c: { version: number }) => c.version)).toEqual(
+      Array.from({ length: before.version + 1 }, (_, i) => i + 1),
+    )
+    expect(log.changes[0].ops[0].op).toBe('course.create')
+    expect(log.changes.at(-1).ops).toEqual([{ op: 'course.rename', args: { name: 'Slopes Again' } }])
+    const tail = await (await client.get(`/api/courses/${canvasId}/changes?after=${before.version}`)).json()
+    expect(tail.changes.map((c: { version: number }) => c.version)).toEqual([before.version + 1])
+    expect((await client.get(`/api/courses/${canvasId}/changes?after=soon`)).status).toBe(400)
+  })
+
+  it('leaves the version and the log alone when an op is refused', async () => {
+    const before = await (await client.get(`/api/courses/${canvasId}/changes`)).json()
+    const res = await client.post(`/api/courses/${canvasId}/ops`, { ops: [{ op: 'no.such.op', args: {} }] })
+    expect(res.status).toBe(422)
+    const after = await (await client.get(`/api/courses/${canvasId}/changes`)).json()
+    expect(after).toEqual(before)
+  })
+
+  it('refuses ops made against an older version', async () => {
+    const { version } = await (await client.get(`/api/courses/${canvasId}`)).json()
+    const res = await client.post(`/api/courses/${canvasId}/ops`, {
+      baseVersion: version - 1,
+      ops: [{ op: 'course.rename', args: { name: 'Stale' } }],
+    })
+    expect(res.status).toBe(409)
+    expect((await (await client.get(`/api/courses/${canvasId}`)).json()).version).toBe(version)
+  })
+
+  it('keeps page order when a frame is moved on the canvas', async () => {
+    const before = await (await client.get(`/api/courses/${canvasId}`)).json()
+    const canvas = await (await client.get(`/api/canvases/${canvasId}`)).json()
+    const intro = (canvas.frames as Frame[]).find((f) => f.name === 'intro')!
+    const moved = await client.patch(`/api/frames/${intro.id}`, { x: 5000, y: 0 })
+    expect(moved.status).toBe(200)
+    const after = await (await client.get(`/api/courses/${canvasId}`)).json()
+    expect(after.course).toEqual(before.course)
+    expect(after.version).toBe(before.version)
+  })
+
+  it('lands two changes sent at once, one version each', async () => {
+    const { version } = await (await client.get(`/api/courses/${canvasId}`)).json()
+    const [a, b] = await Promise.all([
+      client.post(`/api/courses/${canvasId}/ops`, { ops: [{ op: 'course.rename', args: { name: 'One' } }] }),
+      client.post(`/api/courses/${canvasId}/ops`, { ops: [{ op: 'course.rename', args: { name: 'Two' } }] }),
+    ])
+    expect([a.status, b.status]).toEqual([200, 200])
+    const versions = [(await a.json()).version, (await b.json()).version].sort((x, y) => x - y)
+    expect(versions).toEqual([version + 1, version + 2])
+    const log = await (await client.get(`/api/courses/${canvasId}/changes?after=${version}`)).json()
+    expect(log.changes.map((c: { ops: { args: { name: string } }[] }) => c.ops[0]!.args.name).sort()).toEqual([
+      'One',
+      'Two',
+    ])
+  })
+
   it('refuses a course the core finds a problem in', async () => {
     const res = await client.post('/api/courses', { course: { ...COURSE, id: 'Not An Id' } })
     expect(res.status).toBe(422)
