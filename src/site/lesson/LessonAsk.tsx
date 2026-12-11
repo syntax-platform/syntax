@@ -111,11 +111,14 @@ export function LessonAsk({
   lessonId,
   lessonName,
   onContinue,
+  onPassed,
 }: {
   lessonId: string | null
   lessonName: string
   /** A right answer: the same button moves on. A miss does not. */
   onContinue?: () => void
+  /** The page is done. The lesson's bar fills. Moving on is still Continue. */
+  onPassed?: () => void
 }) {
   const ask = askForLesson(lessonId, lessonName)
   const [picked, setPicked] = useState<string | null>(null)
@@ -154,6 +157,7 @@ export function LessonAsk({
       setPassed(true)
       setDone(true)
       setNote(ask.why)
+      onPassed?.()
       return
     }
     const next = tries + 1

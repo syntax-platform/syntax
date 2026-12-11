@@ -143,6 +143,27 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(onNavigate).toHaveBeenCalledWith('/course/slopes')
   })
 
+  it('the lesson bar fills when the page is done', () => {
+    const course = makeCourse()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+    )
+    const bar = screen.getByTestId('lesson-page-bar')
+    expect(bar.getAttribute('aria-valuetext')).toBe('Page 1 of 1')
+    expect(bar.getAttribute('aria-valuenow')).toBe('0')
+    fireEvent.click(screen.getByTestId('lesson-choice-check'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(bar.getAttribute('aria-valuenow')).toBe('1')
+  })
+
+  it('a finished lesson opens with the bar full', () => {
+    const course = makeCourse({ completedLessonIds: ['l1'] })
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+    )
+    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
+  })
+
   it('a lesson can turn sounds off without leaving', () => {
     const onSoundChange = vi.fn()
     render(

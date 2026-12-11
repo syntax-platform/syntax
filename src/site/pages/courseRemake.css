@@ -58,6 +58,34 @@
   transform: scale(0.94);
 }
 
+/* Map: one bar in the lesson's top row, filling as the page is done. */
+.sx-remake-page-bar {
+  flex: 1;
+  min-width: 48px;
+  height: 4px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  overflow: hidden;
+}
+
+.sx-remake-page-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--sx-ink);
+  border-radius: inherit;
+}
+
+.sx-remake-page-bar[data-done='true'] .sx-remake-page-bar-fill {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sx-remake-page-bar-fill {
+    transition: width var(--sx-dur-fast) var(--sx-ease-out);
+  }
+}
+
 /* Thick tab (Island) owns border, radius, background, and 24/18px padding (C5).
    When the whole lead is one link the Island is flush and the link carries the padding. */
 .sx-remake-lead-tab {
