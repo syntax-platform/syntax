@@ -153,7 +153,7 @@ function ProfileAccountPage({
   const isDemo = accountMode === 'demo'
   const auth = useAuthActions()
   const cloudSync = useCloudSync()
-  const [confirmClearCourseId, setConfirmClearCourseId] = useState<string | null>(null)
+  const [deleteProgressCourseId, setDeleteProgressCourseId] = useState<string | null>(null)
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false)
   const [deletingAccountData, setDeletingAccountData] = useState(false)
   const [progressRev, setProgressRev] = useState(0)
@@ -428,6 +428,9 @@ function ProfileAccountPage({
     void progressRev
     return measureLocalStorageBytes()
   }, [progressRev])
+
+  const deleteProgressRow =
+    savedProgressRows.find(row => row.courseId === deleteProgressCourseId) ?? null
 
   // An account without a name shows its progress as the title, in the map's
   // one way to say it ("4 of 16 lessons"; map 7: never "Guest learner").
@@ -893,9 +896,7 @@ function ProfileAccountPage({
           </div>
         </div>
 
-        {savedProgressRows.map(row => {
-          const isConfirming = confirmClearCourseId === row.courseId
-          return (
+        {savedProgressRows.map(row => (
             <div
               key={row.courseId}
               className="sx-profile-row"
@@ -921,51 +922,18 @@ function ProfileAccountPage({
                 </div>
               )}
 
-              {isConfirming ? (
-                <div className="sx-profile-row-actions">
-                  <Button
-                    variant="danger-outline"
-                    size="compact"
-                    data-testid={`profile-confirm-clear-${row.courseId}`}
-                    onClick={() => {
-                      deleteCourseProgress(row.courseId)
-                      setConfirmClearCourseId(null)
-                      setProgressRev(r => r + 1)
-                      logInfo(
-                        'course',
-                        'course.progress_cleared',
-                        `Cleared local progress for "${row.name}".`,
-                        { courseId: row.courseId, courseName: row.name, source: 'profile' },
-                      )
-                      onNotice?.(`Cleared saved progress for ${row.name}`)
-                    }}
-                  >
-                    <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>Confirm Clear</span>
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    size="compact"
-                    onClick={() => setConfirmClearCourseId(null)}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  aria-label={`Clear saved progress for ${row.name}`}
-                  data-testid={`profile-clear-${row.courseId}`}
-                  onClick={() => setConfirmClearCourseId(row.courseId)}
-                >
-                  <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Clear Progress</span>
-                </Button>
-              )}
+              <Button
+                variant="quiet"
+                size="compact"
+                aria-label={`Delete saved progress for ${row.name}`}
+                data-testid={`profile-delete-${row.courseId}`}
+                onClick={() => setDeleteProgressCourseId(row.courseId)}
+              >
+                <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
+                <span>Delete</span>
+              </Button>
             </div>
-          )
-        })}
+          ))}
       </div>
 
       <hr className="sx-profile-divider" />
@@ -1064,6 +1032,34 @@ function ProfileAccountPage({
           </>
         )}
       </ActivityProvider>
+
+      <ConfirmDialog
+        open={deleteProgressRow !== null}
+        title="Delete progress?"
+        body={
+          deleteProgressRow
+            ? `Saved progress for ${deleteProgressRow.name} is deleted for good.`
+            : ''
+        }
+        confirmLabel="Delete Progress"
+        confirmTone="danger"
+        onConfirm={() => {
+          if (!deleteProgressRow) return
+          const row = deleteProgressRow
+          deleteCourseProgress(row.courseId)
+          setDeleteProgressCourseId(null)
+          setProgressRev(r => r + 1)
+          logInfo(
+            'course',
+            'course.progress_cleared',
+            `Deleted saved progress for "${row.name}".`,
+            { courseId: row.courseId, courseName: row.name, source: 'profile' },
+          )
+          onNotice?.(`Deleted progress for ${row.name}`)
+        }}
+        onCancel={() => setDeleteProgressCourseId(null)}
+        testId="profile-delete-progress-dialog"
+      />
 
       <ConfirmDialog
         open={confirmDeleteAccountOpen}

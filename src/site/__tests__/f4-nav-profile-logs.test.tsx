@@ -124,7 +124,7 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
 })
 
 describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local stores', () => {
-  it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', () => {
+  it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', async () => {
     installSiteExtension({
       id: 'profile-test-course',
       kind: 'course',
@@ -169,10 +169,16 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
 
-    // 2-step local progress delete works on device store
+    // Delete progress asks once, and Cancel leaves the lessons finished.
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
-    fireEvent.click(screen.getByTestId('profile-clear-profile-test-course'))
-    fireEvent.click(screen.getByTestId('profile-confirm-clear-profile-test-course'))
+    fireEvent.click(screen.getByTestId('profile-delete-profile-test-course'))
+    expect(screen.getByRole('dialog', { name: 'Delete progress?' })).toBeTruthy()
+    expect(screen.getByText('Saved progress for Linear Algebra is deleted for good.')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('profile-delete-progress-dialog-cancel'))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete progress?' })).toBeNull())
+    expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
+    fireEvent.click(screen.getByTestId('profile-delete-profile-test-course'))
+    fireEvent.click(screen.getByTestId('profile-delete-progress-dialog-confirm'))
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual([])
     resetAccountStoreForTest()
   })
