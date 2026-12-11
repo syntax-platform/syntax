@@ -1016,3 +1016,17 @@ The lesson page says again that the player is being remade. The question, Check,
 The player that stays planned is the one in the product study. One button, and it does not move. Each piece is declared once. An answer is worked out, not typed. A walk of a lesson is a check that the course is right. It is not the page, and it is not a replay of an AI taking a quiz.
 
 Rejected: keeping the question on the lesson page.
+
+## N53. The lesson page uses the player that was already built (2026-12-11)
+
+The owner asked to see the remade player. The notice is not that player.
+
+The lesson page keeps its frame: Close, the bar, Sounds. Inside it is the study's player. One button, one place. Nothing is judged until Check. A right answer turns that button to Continue, records the lesson, and opens the next lesson, or the course when it was the last. Showing the answer does not record the lesson. A miss does not.
+
+The question on the page is one of the study's own choose-one examples, in the order they were written, skipping the two that exist to show an author's mistake. It is not a question written for the course. Build-from-tiles and the keypad are not on this page. The graph that belongs to the course is not on this page either.
+
+This is a first draft of that player on the site. The five seats have not sat, and the council on the shared shape has not sat. Milestone 6 is not done.
+
+The code is the study's, from commit `d8938c1` (which contains `0855e99`). The blueprint is `plan/design/lesson-player.md`.
+
+Rejected: another question invented for the page; leaving the notice up; calling the milestone done.

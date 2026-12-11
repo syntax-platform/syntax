@@ -182,6 +182,12 @@
   max-width: 52ch;
 }
 
+.sx-lesson-player {
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
 /* Rule 5: semibold only for titles, so the kicker stays regular. */
 .sx-remake-kicker {
   font-size: var(--sx-text-meta);

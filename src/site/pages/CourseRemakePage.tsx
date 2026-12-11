@@ -6,12 +6,14 @@ import {
   areSamplesEnabled,
   getNextLessonForCourse,
   installSiteExtension,
+  markCourseLessonFinished,
   markLeftLibrary,
   recordCourseProgressOpened,
   removeSiteExtension,
   setSiteExtensionEnabled,
   type SiteCourse,
 } from '../courses'
+import { LessonPlayer } from '../lesson/LessonPlayer'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../log'
@@ -397,7 +399,25 @@ export function CourseRemakePage({
     )
   }
 
-  if (isLessonView) {
+  if (isLessonView && lessonId) {
+    const lessonIndex = Math.max(
+      0,
+      course.lessons.findIndex(item => item.id === lessonId),
+    )
+    const handleMoveOn = (reading: { standing: string }) => {
+      if (reading.standing === 'right') {
+        markCourseLessonFinished(course.id, lessonId, course.lessons.length)
+        setPageDone(true)
+      }
+      const following = course.lessons[lessonIndex + 1]
+      if (following) {
+        onNavigate(
+          `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(following.id)}`,
+        )
+        return
+      }
+      onNavigate(coursePath)
+    }
     return (
       <section className="sx-remake-page sx-remake-fullscreen" data-testid="page-lesson-remake">
         {/* Map 5: a lesson's way out is a Close at the left of its top row. */}
@@ -443,10 +463,8 @@ export function CourseRemakePage({
           <div className="sx-remake-copy">
             <p className="sx-remake-kicker">{courseName}</p>
             <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-            <p className="sx-remake-notice" data-testid="lesson-remake-notice">
-              The lesson player is being remade. Your place in this course is saved.
-            </p>
           </div>
+          <LessonPlayer problemId={lessonId} questionIndex={lessonIndex} onMoveOn={handleMoveOn} />
         </Island>
       </section>
     )

@@ -109,18 +109,43 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('course-subject-author').textContent).toBe('by Ada')
   })
 
-  it('a lesson says the player is being remade and does not ask a question', () => {
+  it('a lesson is the player, and a right answer finishes it and opens the next', () => {
     const course = makeCourse()
+    const onNavigate = vi.fn()
     render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />,
     )
-    expect(screen.getByTestId('lesson-remake-notice').textContent).toBe(
-      'The lesson player is being remade. Your place in this course is saved.',
-    )
+    expect(screen.queryByTestId('lesson-remake-notice')).toBeNull()
     expect(screen.queryByTestId('lesson-ask')).toBeNull()
-    expect(screen.queryByTestId('lesson-check')).toBeNull()
+    expect(screen.getByTestId('lesson-player').textContent).toContain('When does it arrive?')
     expect(screen.queryByTestId('lesson-graph')).toBeNull()
     expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
+
+    fireEvent.click(screen.getByRole('radio', { name: '10:15' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
+    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
+    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
+  })
+
+  it('showing the answer does not finish the lesson', () => {
+    const course = makeCourse()
+    const onNavigate = vi.fn()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: '10:05' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(screen.getByRole('button', { name: 'Another try' })).toBeTruthy()
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
+    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('0')
+    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
   })
 
   it('the lesson bar stays empty until the lesson is already finished', () => {
