@@ -15,6 +15,7 @@ import { sql } from 'drizzle-orm'
 import { open, seal } from '../secretBox.ts'
 import type { CanvasGuide, CanvasPageInfo, FrameApproval } from '../../shared/types.ts'
 import type { CourseInfo } from '../../shared/coursePages.ts'
+import type { CourseDoc } from '@syntax-platform/course'
 import type { AutomationRunState, AutomationTrigger, Schedule, Step } from '../../shared/automations.ts'
 import type { StorybookRunResult, StorybookSourceComponent } from '../../shared/storybookSource.ts'
 import type {
@@ -1282,3 +1283,28 @@ export const instanceSettings = pgTable('instance_settings', {
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   updatedBy: text('updated_by'),
 })
+
+/** A Syntax course's document (plan/design/monorepo.md, "The data layer"): the one source of
+ *  truth for a course canvas. `document` is the full course the core checked; `version` counts
+ *  the changes saved; the course's frames are drawn from it (server/courses.ts). */
+export const courses = pgTable('courses', {
+  canvasId: text('canvas_id').primaryKey(),
+  document: jsonb('document').notNull().$type<CourseDoc>(),
+  version: integer('version').notNull(),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
+})
+
+/** Every change to a course, in order: version n holds the ops that made version n.
+ *  Version 1 is the course as it was made (one `course.create` entry). */
+export const courseChanges = pgTable(
+  'course_changes',
+  {
+    canvasId: text('canvas_id').notNull(),
+    version: integer('version').notNull(),
+    /** who sent it: { name, kind } */
+    actor: jsonb('actor').notNull().$type<{ name: string; kind: string }>(),
+    ops: jsonb('ops').notNull().$type<unknown[]>(),
+    createdAt: bigint('created_at', { mode: 'number' }).notNull(),
+  },
+  (table) => [uniqueIndex('course_changes_canvas_version').on(table.canvasId, table.version)],
+)
