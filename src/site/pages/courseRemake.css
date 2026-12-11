@@ -286,6 +286,13 @@
   white-space: nowrap;
 }
 
+.sx-remake-lesson-page {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
 li[data-mark='finished'] .sx-remake-lesson-name {
   color: var(--sx-ink-muted);
 }

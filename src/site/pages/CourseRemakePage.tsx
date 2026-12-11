@@ -58,10 +58,13 @@ const SOUND_CHOICES: readonly CapsuleChoice<'on' | 'off'>[] = [
 
 const LESSON_MARK_SPOKEN: Record<LessonMarkState, string> = {
   finished: 'Finished',
-  'in-progress': 'In Progress',
+  'in-progress': 'In progress',
   next: 'Next',
-  'not-started': 'Not Started',
+  'not-started': 'Not started',
 }
+
+/** A lesson is one page until the player has more. The list says so on the one in progress. */
+const LESSON_PAGE_WORDS = 'Page 1 of 1'
 
 /**
  * Works out each lesson's mark. Finished lessons get a tick; the lesson the person
@@ -535,7 +538,12 @@ export function CourseRemakePage({
   }
 
   const marks = getLessonMarks(course, { owned })
-  const leadLabel = leadLesson ? `${leadWord}, ${leadLesson.lessonTitle}` : undefined
+  // Map 8, the lead: the lesson's name, then the course and its place, then one word.
+  const placeLine =
+    leadLesson && totalCount > 0
+      ? `${courseName}, lesson ${leadLesson.lessonNumber} of ${totalCount}`
+      : ''
+  const leadLabel = leadLesson ? `${leadWord}, ${leadLesson.lessonTitle}. ${placeLine}` : undefined
 
   return (
     <section className="sx-remake-page" data-testid="page-course-remake">
@@ -561,12 +569,12 @@ export function CourseRemakePage({
           >
             {cover}
             <div className="sx-remake-copy">
-              <h1 className="sx-remake-title">{courseName}</h1>
-              {courseProgressLine && (
+              <h1 className="sx-remake-title">{leadLesson ? leadLesson.lessonTitle : courseName}</h1>
+              {placeLine ? (
                 <p className="sx-remake-notice" data-testid="course-progress-line">
-                  {courseProgressLine}
+                  {placeLine}
                 </p>
-              )}
+              ) : null}
               <span className="sx-action-btn is-primary sx-remake-lead-word" aria-hidden="true">
                 {leadWord}
               </span>
@@ -649,6 +657,9 @@ export function CourseRemakePage({
                   >
                     <LessonMark state={mark} />
                     <span className="sx-remake-lesson-name">{lesson.name}</span>
+                    {mark === 'in-progress' ? (
+                      <span className="sx-remake-lesson-page">{LESSON_PAGE_WORDS}</span>
+                    ) : null}
                     <span className="sx-remake-sr">, {LESSON_MARK_SPOKEN[mark]}</span>
                   </a>
                 </li>

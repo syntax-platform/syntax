@@ -68,6 +68,15 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect([...getLessonMarks(makeCourse(), { owned: false }).values()].every(m => m === 'not-started')).toBe(true)
   })
 
+  it('an in-progress lesson says the page it is on', () => {
+    const course = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
+    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    const row = screen.getByTestId('course-lesson-l2')
+    expect(row.textContent).toContain('Page 1 of 1')
+    expect(row.textContent).toContain('In progress')
+    expect(row.textContent).not.toContain('In Progress')
+  })
+
   it('renders the lesson list as one list with marks and spoken states, no boxed rows and no Sema', () => {
     const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
     render(
@@ -80,7 +89,8 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(rows[3]!.querySelector('[data-mark="next"]')).toBeTruthy()
     expect(rows[0]!.textContent).toContain('Distance over time, Finished')
     expect(list.textContent).not.toMatch(/Lesson \d/)
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('3 of 5 lessons finished')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Turning points')
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('Curves in Motion, lesson 4 of 5')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     expect(screen.queryByText('Back to Library')).toBeNull()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
@@ -195,7 +205,8 @@ describe('F2: Course page and Add (J2 findings)', () => {
       />,
     )
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('5 lessons')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Distance over time')
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('Curves in Motion, lesson 1 of 5')
     expect(screen.getByTestId('course-more').getAttribute('aria-label')).toBe('More')
   })
 
