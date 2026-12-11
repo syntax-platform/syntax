@@ -74,7 +74,7 @@ A course here is a list of lessons; a lesson is a sequence of phone-sized pages 
 ### Notion
 
 - Blocks with a "/" command menu, a six-dot drag handle on hover, and a block menu (turn into, duplicate, delete). Notion AI appears inline at the cursor and in a side chat. Comments, presence avatars, page history.
-- Sources: https://www.notion.so/help/guides/what-is-a-block , https://www.notion.so/help/comments-mentions-and-reminders
+- Sources: https://www.notion.com/help/what-is-a-block , https://www.notion.so/help/comments-mentions-and-reminders
 
 ### Figma and FigJam
 
@@ -100,7 +100,7 @@ A course here is a list of lessons; a lesson is a sequence of phone-sized pages 
 ### Pitch
 
 - Slide list on the left, slide in middle, right inspector; per-slide status (to do, in progress, done) and assignees, comments, live presence. AI generates a first draft deck.
-- Sources: https://help.pitch.com/ , https://pitch.com/features
+- Sources: https://help.pitch.com/ , https://pitch.com/product
 
 ### Gamma
 
@@ -165,3 +165,7 @@ The course maker is part of the learning app, not a separate app. That changes t
 - The outline mirrors the course page the learner sees (same lesson order, same names), so authors move between the two without relearning.
 - Sign-in, people, sharing and comments use the site's account, not a separate one. The site's header stays; the editor takes the space under it.
 - On a phone the site stays a learning app; editing asks for a wider screen except for small fixes (typo in a page, a hint).
+
+## Link check (2026-12-11)
+
+Every source link above was fetched by script on 2026-12-11. Two dead links were replaced (Notion's block guide, Pitch's features page). Articulate, Canva, Gamma, Typeform's help centre and one university page answered 403 to the script: those sites refuse automated fetches, so the links are kept, and their summaries come from general knowledge as noted above.
