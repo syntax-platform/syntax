@@ -170,7 +170,23 @@ export const PhoneTopBar = memo(function PhoneTopBar({
               <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
             </IconButton>
 
-            <span className="sx-phone-top-title">{route.screenTitle}</span>
+            {isAdd ? (
+              <div className="sx-phone-search-slot">
+                <SearchField
+                  inputRef={searchRef}
+                  value={searchValue}
+                  onChange={onSearchChange}
+                  mode="add"
+                  showShortcutHint={false}
+                  onNavigate={onNavigate}
+                  globalOpenSignal={globalSearchSignal}
+                  focusSignal={phoneFocusSignal}
+                  searchContext={searchContext}
+                />
+              </div>
+            ) : (
+              <span className="sx-phone-top-title">{route.screenTitle}</span>
+            )}
 
             {route.area === 'course' && (
               <div className="sx-phone-search-slot">

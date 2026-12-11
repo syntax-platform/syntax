@@ -47,6 +47,7 @@ What landed, in short:
 - Delete on a saved-progress row asks once. The dialog says the progress is deleted for good. Cancel leaves it.
 - The Course page lead is the next lesson: its name, then the course and its place, and one word (Start, Continue, Review, or Add and start). Under that, one quiet line says the subject and who made it ("Math, by Syntax"). A lesson in progress in that list says Page 1 of 1, because a lesson is one page until the player has more.
 - A lesson in Search uses the same four marks as the course list: Finished, In progress with Page 1 of 1, Next, and Not started. The old "Next up" line is gone.
+- On a phone, Add's search is the one field in the top bar, in the place of the screen name. Typing narrows that list where it stands. Settings and Extensions keep the name.
 - A lesson does not ask a question and it is not taken (N52). The page is the frame again: Close, the bar, Sounds, and the line that the player is being remade. The question, Check, and the graphs that were only there to be answered are off that page. The player that was planned is the one already built in the study: one button that stays put, pieces declared once, an answer worked out rather than typed. It is not on this site yet. Preview `web-next`.
 - The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc stay off. The pixel planets stay.
 - Next after this window holds on a desk and a phone: the website screens, then the lesson, then the extension system. The MCP waits until the owner says the website is right.

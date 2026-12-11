@@ -80,16 +80,22 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     expect(within(phoneBar).getByRole('button', { name: 'Back to Library' })).toBeTruthy()
   })
 
-  it('shows the back arrow then the screen name in the phone top bar on Settings, Extensions, and Add (map 5)', () => {
+  it('shows the back arrow then the screen name on Settings and Extensions, and the search on Add (map 5)', () => {
     for (const path of ['/settings', '/settings/extensions', '/add']) {
       cleanup()
       const { hook } = memoryLocation({ path })
       render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
       const phoneBar = screen.getByTestId('phone-top-bar')
-      expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
-        path === '/add' ? 'Add' : path === '/settings' ? 'Settings' : 'Extensions',
-      )
+      if (path === '/add') {
+        expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
+        expect(phoneBar.querySelector('input[type="search"]')).toBeTruthy()
+      } else {
+        expect(phoneBar.querySelector('.sx-phone-top-title')?.textContent).toBe(
+          path === '/settings' ? 'Settings' : 'Extensions',
+        )
+        expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
+      }
       const backBtn = within(phoneBar).getByRole('button', { name: /^Back to / })
       expect(backBtn.classList.contains('sx-icon-btn')).toBe(true)
       const arrowSvg = backBtn.querySelector('svg')
@@ -98,14 +104,17 @@ describe('UA2 navigation, keyboard, menu, and timing audit fixes', () => {
     }
   })
 
-  it('hides the phone top-bar search icon on Add and sets showSearchInPhoneTop false', () => {
+  it('puts Add search in the phone top bar, in place of the screen name', () => {
     expect(parseSiteRoute('/add').showSearchInPhoneTop).toBe(false)
     const { hook } = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
-    expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
+    expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
+    const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
+    expect(input.placeholder).toBe('Search courses and tools')
+    expect(screen.queryByTestId('add-search-row')).toBeNull()
   })
 
   it('uses ui/menu, ui/action IconButton, Match device capsule, and shared Switch in SiteMenu (C14, C39, C40, C67)', async () => {
