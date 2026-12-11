@@ -482,7 +482,7 @@ describe('Account states with Clerk: edge cases', () => {
   })
 
   it('Clerk script blocked: after the timeout Sign in shows and explains, with Try again', () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     clerkMock.isLoaded = false
     const loc = memoryLocation({ path: '/profile', record: true })
     render(
