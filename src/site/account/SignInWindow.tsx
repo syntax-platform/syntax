@@ -116,10 +116,13 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
   const [dance, setDance] = useState(0)
-  /** The Demo tab stays through the highlight's glide, then leaves. */
+  /** The Demo tab stays in the row only while it is shrinking away with the highlight. */
   const demoHeldRef = useRef(false)
   const [demoHeld, setDemoHeld] = useState(false)
+  const [demoWidth, setDemoWidth] = useState<number | null>(null)
+  const [demoLeaving, setDemoLeaving] = useState(false)
   const leaveTimer = useRef(0)
+  const leaveFrame = useRef(0)
   const portalRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -144,7 +147,13 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     return () => window.clearTimeout(timer)
   }, [dance])
 
-  useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(leaveTimer.current)
+      window.cancelAnimationFrame(leaveFrame.current)
+    },
+    [],
+  )
 
   // Each opening starts clean, and Sema blinks hello.
   useEffect(() => {
@@ -206,19 +215,43 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const tabChoices = showDemoTab ? [...ACCOUNT_TABS, DEMO_TAB] : ACCOUNT_TABS
   const tabValue: SignInTab = isDemo ? 'demo' : isSignUp ? 'sign-up' : 'sign-in'
 
+  const clearDemoLeave = () => {
+    window.clearTimeout(leaveTimer.current)
+    window.cancelAnimationFrame(leaveFrame.current)
+    demoHeldRef.current = false
+    setDemoHeld(false)
+    setDemoLeaving(false)
+    setDemoWidth(null)
+  }
+
   const chooseTab = (next: SignInTab) => {
-    if (isDemo && next !== 'demo') {
-      demoHeldRef.current = true
-      setDemoHeld(true)
-      window.clearTimeout(leaveTimer.current)
-      leaveTimer.current = window.setTimeout(() => {
-        demoHeldRef.current = false
-        setDemoHeld(false)
-      }, 260)
-    } else if (next === 'demo') {
-      window.clearTimeout(leaveTimer.current)
-      demoHeldRef.current = false
-      setDemoHeld(false)
+    if (next === 'demo') {
+      clearDemoLeave()
+      setSignInWindowTab(next)
+      return
+    }
+    if (isDemo) {
+      const el = document.querySelector<HTMLElement>('[data-testid="sign-in-tabs"] [data-choice="demo"]')
+      const reduce =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!reduce && el) {
+        demoHeldRef.current = true
+        setDemoHeld(true)
+        setDemoWidth(el.offsetWidth)
+        setDemoLeaving(false)
+        window.clearTimeout(leaveTimer.current)
+        window.cancelAnimationFrame(leaveFrame.current)
+        leaveFrame.current = window.requestAnimationFrame(() => {
+          setDemoLeaving(true)
+          leaveTimer.current = window.setTimeout(() => {
+            demoHeldRef.current = false
+            setDemoHeld(false)
+            setDemoLeaving(false)
+            setDemoWidth(null)
+          }, 220)
+        })
+      }
     }
     setSignInWindowTab(next)
   }
@@ -293,10 +326,13 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                 <h2 id={titleId} className="sx-sw-visually-hidden">
                   {isDemo ? 'Try the demo' : isSignUp ? 'Sign Up for Syntax' : 'Sign In to Syntax'}
                 </h2>
-                <div className="sx-sw-tabrow">
+                <div
+                  className="sx-sw-tabrow"
+                  style={demoWidth != null ? { ['--sw-demo-w' as string]: `${demoWidth}px` } : undefined}
+                >
                   {clerkUsable || demoAvailable ? (
                     <CapsuleControl
-                      className="sx-sw-tabs"
+                      className={demoLeaving ? 'sx-sw-tabs is-demo-leaving' : demoWidth != null ? 'sx-sw-tabs is-demo-held' : 'sx-sw-tabs'}
                       choices={tabChoices}
                       value={tabValue}
                       onChange={chooseTab}
