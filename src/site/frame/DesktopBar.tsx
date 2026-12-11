@@ -25,7 +25,7 @@ import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/setting
 export interface DesktopBarProps {
   route: RouteState
   settingsOrigin: SettingsOrigin
-  searchRef: RefObject<HTMLInputElement>
+  searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
