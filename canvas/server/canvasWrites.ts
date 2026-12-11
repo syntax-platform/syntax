@@ -44,7 +44,7 @@ import {
   type Existing,
   type Surface,
 } from './inlineData.ts'
-import { inTransaction, transaction } from './journal.ts'
+import { transaction } from './journal.ts'
 import { updateFrameMeta, type FrameMetaPatch } from './pageTools.ts'
 import { store } from './store.ts'
 import { optional, runOperation, WorkBudgetError } from './workBudget.ts'
@@ -75,7 +75,7 @@ import { optional, runOperation, WorkBudgetError } from './workBudget.ts'
  * settled or closed), design tokens and their themes (renames included, with the frames they
  * rewrite), component definitions (made, changed, deleted, brought back), instances (placed,
  * changed), imports and ingest
- * (`runImportWrite`, `landImportFrame`, below), the element ids comments are anchored by
+ * preserve the element ids comments are anchored by
  * (a new comment's, a moved one's and the boot backfill's), what a canvas takes from its
  * workspace library or another canvas (a component imported, one or every waiting update
  * pulled, a library's publication pulled into each canvas using it, and the tokens an adopted
@@ -864,63 +864,6 @@ function appendLocally(command: AppendFrameHtmlCommand): AppendFrameHtmlResult {
 
 /** How an import that takes its frame maker as a dependency (a webpage) makes a frame: as
  *  the entry makes it, always a promise, a failure only its rejection. */
-export type CreateImportedFrame = (
-  canvasId: string,
-  input: CreateFrameCommand['input'],
-  actor: Actor,
-) => Promise<Frame | undefined>
-
-/** The rejections of imports' own writes, told apart from the imports' own failures */
-const importWriteFailures = new WeakSet<Error>()
-
-/**
- * A frame write an import makes, through the entry. Inside a transaction (a request, an MCP or
- * resident tool call) it is a savepoint of it: a rejection leaves nothing of this write and goes
- * on to undo the rest. Outside one (an import that answered its request first and goes on, an
- * automation, a timer) it is an operation of its own, committed by itself, as such an import's
- * writes always were. A rejection is marked (`isImportWriteFailure`) so that an import's catch,
- * which answers a capture or a download that failed, passes it on to the operation instead.
- */
-export async function runImportWrite<const C extends CanvasWrite>(
-  name: string,
-  canvasId: string,
-  command: C,
-): Promise<CanvasWriteResult<C>> {
-  try {
-    if (inTransaction()) return await transaction(() => runCanvasWrite(canvasId, command))
-    return await runOperation(name, canvasId, () => runCanvasWrite(canvasId, command))
-  } catch (error) {
-    const failure = error instanceof Error ? error : new Error(String(error))
-    importWriteFailures.add(failure)
-    throw failure
-  }
-}
-
-/** Did this error come from an import's write (`runImportWrite`), not from the import itself? */
-export function isImportWriteFailure(error: unknown): error is Error {
-  return error instanceof Error && importWriteFailures.has(error)
-}
-
-/** One frame of an import that lands frame after frame (a website's pages, Meta): each
- *  frame its own unit (`runImportWrite`), and one refused is answered as `{ ok: false }`, not
- *  rejected, with nothing of it left behind. The frames before it stand, the import reports this
- *  one as failed and goes on, and it never rejects after landing some. A spent work budget
- *  inside a request or tool call is not a frame's refusal: it rejects, and the call is undone
- *  (outside one, each frame has a budget of its own, so it is that frame's). */
-export async function landImportFrame<const C extends CanvasWrite>(
-  name: string,
-  canvasId: string,
-  command: C,
-): Promise<{ ok: true; result: CanvasWriteResult<C> } | { ok: false; error: Error }> {
-  const inside = inTransaction()
-  try {
-    return { ok: true, result: await runImportWrite(name, canvasId, command) }
-  } catch (error) {
-    if (!(error instanceof Error) || (inside && error instanceof WorkBudgetError)) throw error
-    return { ok: false, error }
-  }
-}
-
 /* ------------------------------------------------------------------ */
 /* What the server runs through this entry by itself: idle streams on  */
 /* a clock.                                                            */

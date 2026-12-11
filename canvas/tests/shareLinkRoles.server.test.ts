@@ -144,7 +144,6 @@ describe('share link roles', () => {
       ],
       ['pin a reference', visitor.post(`/api/canvases/${canvasId}/references`, { frameId })],
       ['queue an agent card', visitor.post(`/api/canvases/${canvasId}/cards`, { title: 'Redesign it' })],
-      ['import a page', visitor.post(`/api/canvases/${canvasId}/import`, { url: 'https://example.com' })],
       [
         'upload an asset',
         visitor.req(`/api/canvases/${canvasId}/assets`, {

@@ -27,12 +27,6 @@ export const TEAM_SEAT_PRICE: Record<BillingInterval, number> = { month: 2000, y
 
 /** The most seats one checkout or seat change asks for; past that is Enterprise. */
 export const MAX_SEATS = 500
-
-/** A seat count someone asked for, or null when it is not one. */
-export function parseSeats(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_SEATS ? value : null
-}
-
 /** What Stripe bills: the seats bought, or the people in the workspace when
  *  there are more of them. Invites fill bought seats first. */
 export function billedSeats(seatsBought: number, memberCount: number): number {
@@ -59,32 +53,6 @@ export const PRIORITY_SUPPORT = 'mailto:hello@doop.design?subject=Doop%20Pro%20s
 
 /** Enterprise and "Talk to us": a 15-minute call on Kevin's calendar, as on doop.design/pricing. */
 export const ENTERPRISE_CONTACT = 'https://cal.com/kevin-goedecke-claogi/15min'
-
-/** A workspace whose members may grow it: create canvases in it, invite
- *  people, move canvases in. past_due counts — Stripe is retrying the card,
- *  and locking a team out over a failed charge is the wrong first move. */
-export function isWorkspaceActive(status: WorkspaceStatus): boolean {
-  return status === 'active' || status === 'trialing' || status === 'past_due'
-}
-
-/** Stripe's subscription statuses folded into the five the product knows. */
-export function workspaceStatusFrom(stripeStatus: string): WorkspaceStatus {
-  switch (stripeStatus) {
-    case 'active':
-      return 'active'
-    case 'trialing':
-      return 'trialing'
-    case 'past_due':
-    case 'unpaid':
-      return 'past_due'
-    case 'canceled':
-    case 'incomplete_expired':
-      return 'canceled'
-    default:
-      /* 'incomplete' and 'paused': nothing is paid for yet */
-      return 'inactive'
-  }
-}
 
 /** "$20" / "$16.50" — whole dollars stay whole. */
 export function formatUsd(cents: number): string {

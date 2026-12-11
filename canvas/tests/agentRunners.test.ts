@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { stubEnv, unstubAllEnvs } from './envStub.ts'
+import { unstubAllEnvs } from './envStub.ts'
 const mocks = vi.hoisted(() => ({
   preference: vi.fn(),
   accounts: vi.fn(),
@@ -126,16 +126,6 @@ describe('listRunners', () => {
     mocks.accounts.mockResolvedValue([chatgpt, claudeKey])
     mocks.stored.mockReturnValue([{ provider: 'anthropic-key' }])
     expect((await listRunners('alice')).default).toBe('anthropic-key')
-  })
-  it('has nothing to offer with no connection, and names the operator pilot as the default', async () => {
-    mocks.preference.mockResolvedValue({ enabled: false, model: 'default' })
-    mocks.accounts.mockResolvedValue([])
-    expect(await listRunners('alice')).toEqual({ runners: [] })
-    stubEnv(
-      'DOOP_GEMINI_CLOUD_WORKERS',
-      JSON.stringify({ alice: { url: 'https://worker.example', token: 'x'.repeat(32) } }),
-    )
-    expect((await listRunners('alice')).default).toBe('gemini-cloud')
   })
 })
 

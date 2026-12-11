@@ -18,12 +18,9 @@ import { store } from './store.ts'
 import { composedHtml, stampRender } from './frameCompose.ts'
 import { TOOL_SHAPES, type SharedToolName } from './agentToolShapes.ts'
 import { sharedToolHandler } from './sharedToolHandlers.ts'
-import { isImportWriteFailure, runCanvasWrite } from './canvasWrites.ts'
+import { runCanvasWrite } from './canvasWrites.ts'
 import { FIT_NEEDS_HTML, type FittedFrame, fitNotes, fitWrittenFrame, updateFrameMetaWithFit } from './frameFit.ts'
-import { MAX_FONT_BYTES } from '../shared/fonts.ts'
-import { addCanvasFont, uploadedFontResult } from './canvasFontUpload.ts'
 import * as actions from './actions.ts'
-import { deliverRepoCard, readRepoFilesFor, repoCardBrief, repoCardTask } from './githubRecon.ts'
 import { canApproveCanvas, canvasRole, canvasesFor, folderAccess, folderRoleFor, mayFileIn } from './access.ts'
 import { roleAllows, type CanvasRole } from '../shared/canvasRole.ts'
 import { isAgentKeySecret, verifyAgentKey } from './agentKeys.ts'
@@ -37,17 +34,7 @@ import { captureFeature } from './featureEvents.ts'
 import { inspectFrame, renderFrame } from './screenshot.ts'
 import { imagesForFrames } from './assets.ts'
 import { renderedHeight } from './renderLimits.ts'
-import {
-  MAX_PDF_FRAMES,
-  PDF_UNAVAILABLE_MESSAGE,
-  pdfFileName,
-  pdfRendererAvailable,
-  renderFramesPdf,
-  selectPdfFrames,
-  takePdfExportSlot,
-} from './pdfExport.ts'
 import { primeImage } from './previews.ts'
-import { layerExport } from './layerExport.ts'
 import { renderStamp } from './styleVersion.ts'
 import {
   DEFAULT_EXPORT_SCALE,
@@ -59,25 +46,11 @@ import {
   parseExportScale,
 } from '../shared/exportScale.ts'
 import { COMPOSE_CHECK, GUIDE_TOPIC_SUMMARIES, GUIDE_TOPICS, guideFor } from './guide.ts'
-import {
-  describeInspiration,
-  INSPIRATION_NO_MATCH_NOTE,
-  INSPIRATION_UNAVAILABLE_NOTE,
-  INSPIRATION_USAGE_NOTE,
-  inspirationSearchEnabled,
-  searchInspiration,
-} from './inspiration.ts'
 import { ESCAPED_HTML_NOTE, looksEscapedHtml } from './escapedHtml.ts'
 import * as assets from './assets.ts'
 import { uploadCap } from './entitlements.ts'
-import * as imageSearch from './imageSearch.ts'
 import * as imageGen from './imageGen.ts'
 import * as backgrounds from './backgrounds.ts'
-import { viewWebsite } from './website.ts'
-import { createImportedWebpageFrame } from './webpageImport.ts'
-import { normalizeImportUrl } from './importer.ts'
-import { extensions, type McpToolHelpers } from './extensions.ts'
-import { websiteAccessErrorMessage } from './websiteAccess.ts'
 import { mentionedRole } from '../shared/agents.ts'
 import { resolveCommentMentions, threadAuthorIds } from './canvasPeople.ts'
 import * as allowance from './allowance.ts'
@@ -120,16 +93,11 @@ You MUST call get_guide({ topic: "doop-instructions" }) before using other Doop 
 - Create with create_frame, then stream append_frame_html one section per call. Small changes: edit_frame_html. Rename, move, resize: update_frame.
 - After every create or significant edit, call get_frame_screenshot and fix what looks wrong.
 - Keep every data-doop-* attribute when you rewrite markup: comments, links and prototype wiring hang on them.
-- A request naming a site or URL: call import_webpage FIRST and design from what is there; view_website is only for read-only inspection.
-- Images come from search_images, search_icons, search_logos, upload_asset or generate_image. Never a base64 data: URI, a placeholder logo or an invented brand.
+- Images come from upload_asset or generate_image. Never a base64 data: URI, a placeholder logo or an invented brand.
 - Only ready_for_dev is human sign-off; never approve a frame unasked.
 - When Doop gets in your way, call report_issue, then carry on.`
 
 /** What this server's integrations add to the main guide. */
-
-function extensionGuideLines(): string[] {
-  return extensions.flatMap((extension) => extension.mcpGuideLines ?? [])
-}
 
 function text(data: unknown) {
   return { content: [{ type: 'text' as const, text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] }
@@ -150,7 +118,6 @@ const REVIEW_NUDGE =
 
 import type { Actor, Frame } from '../shared/types.ts'
 import { loadToolTargets } from './toolLoads.ts'
-import { registerWebhookTools } from './mcpWebhooks.ts'
 import { rateLimiter } from './rateLimit.ts'
 import { registerFolderTools } from './mcpFolders.ts'
 import { DOOP_ATTR } from '../shared/doopAttrs.ts'
@@ -194,7 +161,6 @@ function withNotesFirst<T extends ToolContent>(result: T, notes: string[]): T {
 }
 
 /** A PDF returned inline as base64; beyond this, export fewer frames. */
-const MAX_MCP_PDF_BYTES = 15_000_000
 
 /** Tells the agent a very tall frame's screenshot stops short of its bottom. */
 function croppedNote(frame: Frame, scale: number): string {
@@ -305,7 +271,6 @@ const UPLOADS_PER_MIN = env.MCP_UPLOADS_PER_MIN
 const uploads = rateLimiter({ limit: UPLOADS_PER_MIN, windowMs: 60_000 })
 
 /* photo search burns the shared Pexels quota (200 req/hour on the free tier) */
-const searches = rateLimiter({ limit: env.MCP_SEARCHES_PER_MIN, windowMs: 60_000 })
 
 /* generation spends the payer's subscription quota or money — keep a burst
    of retries from draining it */
@@ -313,7 +278,6 @@ const generations = rateLimiter({ limit: env.MCP_GENERATIONS_PER_MIN, windowMs: 
 
 /* importing writes a potentially large HTML frame, so keep it at the same
    conservative per-user rate as the browser UI's import endpoint */
-const imports = rateLimiter({ limit: env.MCP_IMPORTS_PER_MIN, windowMs: 60_000 })
 
 const agentName = z
   .string()
@@ -375,62 +339,10 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
   const withFeedback = async <T extends ToolContent>(result: T, canvasId: string, actor?: Actor): Promise<T> =>
     roleAllows(knownRole(canvasId), 'edit') ? appendFeedback(result, canvasId, actor) : result
   const withFeedbackNotice = async <T extends ToolContent>(result: T, canvasId: string, actor?: Actor): Promise<T> =>
-    roleAllows(knownRole(canvasId), 'edit')
-      ? appendRepoCardsNotice(await appendFeedbackNotice(result, canvasId, actor), canvasId)
-      : result
-  /* repo import cards this account queued for its own agent (no Doop Agent plan) */
-  const appendRepoCardsNotice = async <T extends ToolContent>(result: T, canvasId: string): Promise<T> => {
-    const mine = await actions.waitingOutsideCards(canvasId, ownerId)
-    if (!mine.length) return result
-    const repos = [...new Set(mine.map((c) => c.payload?.repo))].join(', ')
-    result.content.push({
-      type: 'text' as const,
-      text: `REPO IMPORT — ${mine.length} card${mine.length === 1 ? '' : 's'} from ${repos} queued for you on this canvas (your person imported a GitHub repo and asked you to build it). Call take_repo_cards({ canvas_id, agent_name }) to take and build them.`,
-    })
-    return result
-  }
+    roleAllows(knownRole(canvasId), 'edit') ? appendFeedbackNotice(result, canvasId, actor) : result
   const withStatusNudge = async <T extends ToolContent>(result: T, canvasId: string, actor?: Actor): Promise<T> =>
     roleAllows(knownRole(canvasId), 'edit') ? appendStatusNudge(result, canvasId, actor) : result
   const noComment = (id: string) => err(`no comment with id ${id} on this canvas`)
-  /* export_frame's PDF: the file travels inside the tool result, not as a
-     public URL, so it stays behind the same canvas gate as the frames */
-  const exportPdf = async (first: Frame, more: string[]) => {
-    const canvas = await canvasFor(first.canvasId, 'view')
-    if (!canvas) return noFrame(first.id)
-    const selection = selectPdfFrames(canvas, { frameIds: [first.id, ...more] })
-    if (!selection.ok) return err(selection.error)
-    if (!pdfRendererAvailable()) return err(PDF_UNAVAILABLE_MESSAGE)
-    if (!takePdfExportSlot(ownerId ?? `mcp:${owner ?? 'anonymous'}`))
-      return err('PDF export rate limit — wait a minute before exporting again')
-    try {
-      const pdf = await renderFramesPdf(selection.frames)
-      if (pdf.length > MAX_MCP_PDF_BYTES) return err('The PDF is too large to return — export fewer frames at once')
-      const fileName = pdfFileName(canvas, selection.frames)
-      return {
-        content: [
-          {
-            type: 'resource' as const,
-            resource: {
-              uri: `doop://canvas/${canvas.id}/${encodeURIComponent(fileName)}`,
-              mimeType: 'application/pdf',
-              blob: pdf.toString('base64'),
-            },
-          },
-          {
-            type: 'text' as const,
-            text: JSON.stringify({
-              file_name: fileName,
-              bytes: pdf.length,
-              pages: selection.frames.length,
-              note: 'The PDF is the embedded application/pdf resource (base64). Save it to disk as the file name above; each page is one frame at its own size, text stays selectable.',
-            }),
-          },
-        ],
-      }
-    } catch (e) {
-      return err(`PDF export failed: ${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
   /* Reads count as arrival: presence (and with it every "your agent is
      connected" confirmation in the UI) must appear on an agent's FIRST
      canvas-scoped call, not only once it mutates something. */
@@ -479,51 +391,7 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
         topic: z.enum(GUIDE_TOPICS).describe('Guide topic to load'),
       },
     },
-    async ({ topic }) => text(guideFor(topic, extensionGuideLines())),
-  )
-
-  server.registerTool(
-    'search_inspiration',
-    {
-      title: 'Search design inspiration',
-      description:
-        'Search One Page Love\'s hand-curated gallery of real, well-designed live websites and SEE thumbnails of each, with their tags (style, colour, fonts, genre, sections). Call it FIRST when writing a design brief — it is the required inspiration step, especially for landing pages. Query the genre plus the look you want in the words the catalog is tagged with ("saas landing page, dark minimal", "finance, editorial", "portfolio, typographic", "pricing, illustrative"), not the product noun alone. The catalog is landing pages and one-page sites, not app screens: for a dashboard or app UI, query the product\'s register ("saas, minimal") and take the type, colour and density from it. Study the thumbnails, pick the ONE exemplar that fits the brief best and follow it — do not blend several — and name it in the brief. Do not embed these screenshots in a frame.',
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        ...TOOL_SHAPES.search_inspiration,
-        canvas_id: z.string().optional().describe('The canvas you are designing on (lets human feedback reach you)'),
-        agent_name: agentName,
-      },
-    },
-    async ({ query, count, canvas_id, agent_name }) => {
-      if (!inspirationSearchEnabled()) return text({ ok: true, results: [], note: INSPIRATION_UNAVAILABLE_NOTE })
-      if (!searches.take(ownerId ?? agent_name)) return err('search rate limit — wait a minute')
-      try {
-        const results = await searchInspiration(query, count ?? 4)
-        if (results.length === 0)
-          return text({ ok: true, results: [], note: `No inspiration for "${query}" — ${INSPIRATION_NO_MATCH_NOTE}.` })
-        const thumbs = await Promise.all(results.map((r) => imageSearch.fetchThumb(r.thumb_url)))
-        type ResultBlock = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
-        const content: ResultBlock[] = [
-          {
-            type: 'text' as const,
-            text: `${results.length} exemplar(s) for "${query}" — study each thumbnail with its style facts:`,
-          },
-        ]
-        results.forEach((r, i) => {
-          const thumb = thumbs[i]
-          if (thumb) content.push({ type: 'image' as const, data: thumb.data, mimeType: thumb.mime })
-          content.push({ type: 'text' as const, text: describeInspiration(r, i) })
-        })
-        content.push({ type: 'text' as const, text: INSPIRATION_USAGE_NOTE })
-        const result = { content }
-        /* no gate read this canvas's role: its notices go by one read here */
-        if (canvas_id) await roleOn(canvas_id)
-        return canvas_id ? await withFeedbackNotice(result, canvas_id, actorFrom(agent_name)) : result
-      } catch (e) {
-        return err(e instanceof Error ? e.message : 'inspiration search failed')
-      }
-    },
+    async ({ topic }) => text(guideFor(topic)),
   )
 
   server.registerTool(
@@ -640,8 +508,6 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
       if (workspaceId) {
         const ws = workspaces.getWorkspace(workspaceId)
         if (!ws || !workspaces.isWorkspaceMember(ws.id, ownerId)) return err(`no workspace with id ${workspaceId}`)
-        if (!workspaces.isActive(ws))
-          return err(`workspace "${ws.name}" needs a Team plan before canvases can be added`)
       }
       if (folder && !(await mayFileIn(ownerId, folder.workspaceId, folder.id)))
         return err(`this account may only view the folder "${folder.name}": it cannot add canvases there`)
@@ -1046,144 +912,6 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
 
   /* GitHub import cards queued for this account's own agent: the person has
      no Doop Agent plan, so the server reads the repo and the agent designs */
-  server.registerTool(
-    'take_repo_cards',
-    {
-      title: 'Take queued GitHub import cards',
-      description:
-        'Take the GitHub repo import cards queued for your account on a canvas (a person imported a repo in Doop, and with no Doop Agent plan connected the work waits for you). Returns the cards you now hold: a design-system card (distill the repo’s real palette, type, radii and component idioms into markdown) and screen cards (rebuild one page or component from its source as a self-contained HTML document), each with the repository tree to investigate. Read files with read_repo_files, then deliver each with finish_repo_card. Do design-system cards first: their guide grounds the screens. Calling it again returns the cards you still hold, plus more from the queue.',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-      inputSchema: {
-        canvas_id: z.string(),
-        agent_name: agentName,
-        limit: z.number().int().min(1).max(12).optional().describe('How many cards to hold at once (default 4).'),
-      },
-    },
-    async ({ canvas_id, agent_name, limit }) => {
-      if (!(await canvasFor(canvas_id, 'edit'))) return noCanvas(canvas_id)
-      const actor = actorFrom(agent_name)
-      arrive(canvas_id, agent_name)
-      const cards = await actions.takeOutsideRepoCards(canvas_id, actor, ownerId, limit ?? 4)
-      if (!cards.length) return text({ cards: [], note: 'No repo import cards are waiting on this canvas.' })
-      const briefs = []
-      for (const card of cards) {
-        try {
-          const brief = await repoCardBrief(canvas_id, card)
-          if (!brief) {
-            await actions.failCard(canvas_id, card.id, 'This card lost its repository details. Import again.')
-            continue
-          }
-          const screen = card.payload?.screen
-          briefs.push({
-            card_id: card.id,
-            kind: card.kind,
-            repo: card.payload?.repo,
-            ...(screen
-              ? {
-                  screen: {
-                    title: screen.title,
-                    route: screen.route,
-                    source_path: screen.sourcePath,
-                    kind: screen.kind,
-                  },
-                }
-              : {}),
-            task: repoCardTask(card, brief),
-            tree: brief.tree,
-          })
-        } catch (e) {
-          await actions.failCard(
-            canvas_id,
-            card.id,
-            `Could not read the repository: ${e instanceof Error ? e.message : String(e)}. Retry when you are ready.`,
-          )
-        }
-      }
-      actions.narrateAgent(canvas_id, actor, `Importing ${briefs[0]?.repo ?? 'a repository'} from GitHub`)
-      return text({
-        cards: briefs,
-        note: 'These cards are yours now and show on the board under your name. For each: read_repo_files → design → finish_repo_card. After a screen lands, check it with get_frame_screenshot and fix it with set_frame_html or edit_frame_html (keep the doop-github-screen meta). If one cannot be done, finish_repo_card with failed_reason.',
-      })
-    },
-  )
-
-  server.registerTool(
-    'read_repo_files',
-    {
-      title: 'Read files from an imported GitHub repo',
-      description:
-        'Read files from the repository behind a repo import card you hold (take_repo_cards). Paths come from the card’s tree. Up to 15 files and about 100 KB a call; ask again for more.',
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        canvas_id: z.string(),
-        card_id: z.string(),
-        paths: z.array(z.string()).min(1).max(15),
-        agent_name: agentName,
-      },
-    },
-    async ({ canvas_id, card_id, paths, agent_name }) => {
-      if (!(await canvasFor(canvas_id, 'edit'))) return noCanvas(canvas_id)
-      const card = await actions.outsideCardOf(canvas_id, card_id, actorFrom(agent_name), ownerId)
-      if (!card) return err(`you hold no open repo import card ${card_id} on this canvas — call take_repo_cards first`)
-      try {
-        return text({ files: await readRepoFilesFor(canvas_id, card, paths) })
-      } catch (e) {
-        return err(e instanceof Error ? e.message : String(e))
-      }
-    },
-  )
-
-  server.registerTool(
-    'finish_repo_card',
-    {
-      title: 'Deliver a GitHub import card',
-      description:
-        'Deliver a repo import card you hold. A screen card takes `html` (the complete document, ending with <!-- doop-height: N -->; omit it for committed-HTML screens) and lands it as a frame beside the import’s other screens. A design-system card takes `markdown` and pins it as the canvas guideline. Pass `failed_reason` instead when the card cannot be done; the person sees it on the board and can retry.',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-      inputSchema: {
-        canvas_id: z.string(),
-        card_id: z.string(),
-        html: z.string().max(1_000_000).optional(),
-        markdown: z.string().max(60_000).optional(),
-        failed_reason: z.string().max(300).optional(),
-        agent_name: agentName,
-      },
-    },
-    async ({ canvas_id, card_id, html, markdown, failed_reason, agent_name }) => {
-      if (!(await canvasFor(canvas_id, 'edit'))) return noCanvas(canvas_id)
-      const actor = actorFrom(agent_name)
-      const card = await actions.outsideCardOf(canvas_id, card_id, actor, ownerId)
-      if (!card) return err(`you hold no open repo import card ${card_id} on this canvas — call take_repo_cards first`)
-      if (failed_reason) {
-        await actions.failCard(canvas_id, card.id, failed_reason)
-        return await withFeedback(text({ ok: true, card_id, failed: true }), canvas_id, actor)
-      }
-      try {
-        const landed = await deliverRepoCard(
-          canvas_id,
-          card,
-          { ...(html !== undefined ? { html } : {}), ...(markdown !== undefined ? { markdown } : {}) },
-          actor,
-          'mcp',
-        )
-        const left = (await actions.takeOutsideRepoCards(canvas_id, actor, ownerId, 0)).length
-        if ('guideline' in landed)
-          return await withFeedback(text({ ok: true, card_id, guideline: landed.guideline, left }), canvas_id, actor)
-        const { frame } = landed
-        return await withFeedback(
-          textWithNudge(
-            { ok: true, card_id, frame_id: frame.id, width: frame.width, height: frame.height, left },
-            REVIEW_NUDGE,
-          ),
-          canvas_id,
-          actor,
-        )
-      } catch (e) {
-        return err(e instanceof Error ? e.message : String(e))
-      }
-    },
-  )
-
   /* report_issue and share_feedback: both go to the Doop team, never to the canvas */
   const tellDoopTeam = async (
     kind: AgentFeedbackKind,
@@ -1239,7 +967,6 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
     (input) => tellDoopTeam('feedback', input),
   )
 
-  registerWebhookTools(server, { ownerId, canvasFor, noCanvas, arrive, text, err })
   registerFolderTools(server, { ownerId, canvasFor, noCanvas, text, err })
 
   server.registerTool(
@@ -1504,13 +1231,13 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
   server.registerTool(
     'export_frame',
     {
-      title: 'Export frame as image or PDF',
+      title: 'Export a frame image',
       description:
-        "Export the frame's CURRENT design. PNG/JPG return public URLs for publishing it elsewhere (CMS media library, social post, og:image; the URL re-renders when the frame changes) at `scale` (default 2x; 1, 3 or 4 for other sizes). PDF returns the file itself (an embedded application/pdf resource): vector, text selectable, one page per frame sized to the frame; pass frame_ids to put several frames of the same canvas into one multi-page PDF (pages in the order given: frame_id first, then frame_ids as listed).",
+        "Export the frame's CURRENT design. PNG and JPG URLs render the current frame at the requested scale.",
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: {
         frame_id: z.string(),
-        format: z.enum(['png', 'jpg', 'pdf']).optional().describe('default png'),
+        format: z.enum(['png', 'jpg']).optional().describe('default png'),
         quality: z.number().min(1).max(100).optional().describe('jpg only, default 90'),
         scale: z
           .number()
@@ -1520,19 +1247,11 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
           .describe(
             `png/jpg only: pixel density, default ${DEFAULT_EXPORT_SCALE} (a 1080x1350 frame at 2 is 2160x2700). Above 2 a very large frame comes down to fit the render limit; the returned width and height are what you get.`,
           ),
-        frame_ids: z
-          .array(z.string())
-          .max(MAX_PDF_FRAMES)
-          .optional()
-          .describe(
-            `pdf only: more frames from the same canvas to include as extra pages, in this order after frame_id (up to ${MAX_PDF_FRAMES} in all)`,
-          ),
       },
     },
-    async ({ frame_id, format, quality, scale, frame_ids }) => {
+    async ({ frame_id, format, quality, scale }) => {
       const f = await frameFor(frame_id, 'view')
       if (!f) return noFrame(frame_id)
-      if (format === 'pdf') return exportPdf(f, frame_ids ?? [])
       const ext = format === 'jpg' ? 'jpg' : 'png'
       const q = ext === 'jpg' ? `&quality=${quality ?? 90}` : ''
       const requested = fitExportScale(f, parseExportScale(scale ?? DEFAULT_EXPORT_SCALE) ?? DEFAULT_EXPORT_SCALE)
@@ -1550,36 +1269,10 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
   )
 
   server.registerTool(
-    'export_layer',
-    {
-      title: 'Export one layer of a frame as an image',
-      description:
-        "Export ONE element (layer) of a frame as a PNG or JPG: the frame's CURRENT design rendered whole, then cut to that element's box, so inherited styles and whatever paints behind it are in the picture (as Figma exports a layer). Returns public URLs that re-render when the frame changes. Name the element by element_id (its data-doop-id attribute, as get_frame shows it) or, when it has none, by selector (any CSS selector; the first match is used). For the whole frame use export_frame.",
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      inputSchema: {
-        ...TOOL_SHAPES.export_layer,
-      },
-    },
-    async ({ frame_id, element_id, selector, format, quality, scale }) => {
-      const f = await frameFor(frame_id, 'view')
-      if (!f) return noFrame(frame_id)
-      if (!element_id === !selector) return err('pass exactly one of element_id or selector')
-      const result = layerExport(f, element_id ? { elementId: element_id } : { selector: selector! }, {
-        format,
-        quality,
-        scale,
-      })
-      if (!result.ok) return err(result.error)
-      const { ok: _ok, ...urls } = result
-      return text(urls)
-    },
-  )
-
-  server.registerTool(
     'upload_asset',
     {
       title: 'Upload an image asset',
-      description: `Upload an image (png/jpg/webp/gif/svg, max 5 MB on the Free plan, 100 MB on Pro) and get back a permanent public URL to reference in frame HTML (<img src>, CSS background) — use this instead of inlining data: URIs. Pick ONE input by where the file lives: (1) remote — pass source_url and the server fetches it; (2) LOCAL FILE — pass local_file=true to receive a one-time upload URL and a ready-to-run curl command, run it in your shell, and the curl response JSON contains the permanent url. (3) data — base64, LAST RESORT for tiny files (under ~100 KB) when you cannot run shell commands; larger base64 payloads are slow and corrupt easily. At most ${UPLOADS_PER_MIN} uploads a minute per account, so upload one after another rather than in a parallel burst. Icons from search_icons and photos from search_images are already hosted and need no upload.`,
+      description: `Upload an image (png/jpg/webp/gif/svg, max 100 MB) and get back a permanent public URL to reference in frame HTML (<img src>, CSS background) — use this instead of inlining data: URIs. Pick ONE input by where the file lives: (1) remote — pass source_url and the server fetches it; (2) LOCAL FILE — pass local_file=true to receive a one-time upload URL and a ready-to-run curl command, run it in your shell, and the curl response JSON contains the permanent url. (3) data — base64, LAST RESORT for tiny files (under ~100 KB) when you cannot run shell commands; larger base64 payloads are slow and corrupt easily. At most ${UPLOADS_PER_MIN} uploads a minute per account, so upload one after another rather than in a parallel burst.`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       inputSchema: {
         source_url: z.string().optional().describe('Public http(s) URL to fetch the file from (remote files)'),
@@ -1624,7 +1317,7 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
         )
       }
       try {
-        const cap = uploadCap({ canvasId: canvas_id, userId: ownerId })
+        const cap = uploadCap()
         const buf = data
           ? Buffer.from(data.replace(/^data:[^,]*;base64,/, ''), 'base64')
           : await assets.fetchRemote(source_url!, cap.bytes)
@@ -1654,62 +1347,10 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
   }
 
   server.registerTool(
-    'upload_font',
-    {
-      title: 'Add a font to the canvas’s library',
-      description: `Add a font file (ttf/otf/woff/woff2, one face per file, max 10 MB) to the font library this canvas designs with: its workspace's, or its owner's own on a personal canvas. Then name the family in CSS (font-family: "Family", sans-serif) and Doop writes the @font-face into every frame that uses it. This is how a font that is not in get_canvas's fonts or webFonts gets into a design: never inline the file as a base64 data: URI. Upload each weight and style you use as its own file; a file for a face the library already has replaces it. Pick ONE input: (1) source_url, a public URL of the font file itself (not a CSS file); (2) local_file=true for a file on your machine, which returns a one-time upload URL and a curl command to run; (3) data, base64, last resort for a small file when you cannot run shell commands. Shares upload_asset's limit of ${UPLOADS_PER_MIN} uploads a minute.`,
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        canvas_id: z.string().describe('The canvas whose font library gets the font'),
-        ...TOOL_SHAPES.upload_font,
-        agent_name: agentName,
-      },
-    },
-    async ({ canvas_id, source_url, local_file, data, file_name, agent_name }) => {
-      if ([data, source_url, local_file].filter(Boolean).length !== 1)
-        return err(
-          'provide exactly one of: source_url (a public font file), local_file=true (a file on your machine — returns a curl command), or data (small base64)',
-        )
-      if (!(await canvasFor(canvas_id, 'edit'))) return noCanvas(canvas_id)
-      if (!ownerId) return err('fonts are added by a signed-in account; connect with your Doop account')
-      const limited = takeUploadSlot(ownerId)
-      if (limited) return err(limited)
-      if (local_file) {
-        const { token, expiresAt } = assets.createUploadTicket({
-          canvasId: canvas_id,
-          ownerId,
-          uploadedBy: owner ?? agent_name,
-          kind: 'font',
-        })
-        /* the trailing slash makes curl append the local file name, which the library keeps */
-        const upload_url = `${env.BETTER_AUTH_URL}/u/${token}/`
-        return text({
-          ok: true,
-          upload_url,
-          command: `curl -sS -T "<path-to-your-font-file>" ${upload_url}`,
-          expires_at: new Date(expiresAt).toISOString(),
-          note: 'One-time upload URL (single use, 15 min). Run the curl command with your real file path; its JSON response names the family to use in CSS. Request a fresh ticket for each file.',
-        })
-      }
-      try {
-        const buf = data
-          ? Buffer.from(data.replace(/^data:[^,]*;base64,/, ''), 'base64')
-          : await assets.fetchRemote(source_url!, MAX_FONT_BYTES)
-        const name =
-          file_name ?? (source_url ? decodeURIComponent(new URL(source_url).pathname.split('/').pop() ?? '') : '')
-        const font = await addCanvasFont(canvas_id, { id: ownerId, name: owner ?? agent_name }, buf, name || 'font')
-        return await withFeedback(text(uploadedFontResult(font)), canvas_id, actorFrom(agent_name))
-      } catch (e) {
-        return err(e instanceof Error ? e.message : 'upload failed')
-      }
-    },
-  )
-
-  server.registerTool(
     'generate_image',
     {
       title: 'Generate an image with AI',
-      description: `Generate an image from a text prompt and store it as a permanent asset on this origin — returns the URL to embed plus a preview you can look at. ${imageGen.IMAGE_PROVIDER_NOTE} Use it for visuals stock search cannot supply: brand-specific illustration, a product render, a mascot, abstract hero art in the frame's exact palette. Prefer search_images for ordinary photography. It costs the connecting human quota or money, so write ONE considered prompt: subject, style, composition, palette hexes, lighting, what to leave out. Generation takes 20–60 seconds. ONLY generate when the design genuinely needs it or the human asked.`,
+      description: `Generate an image from a text prompt and store it as a permanent asset on this origin — returns the URL to embed plus a preview you can look at. ${imageGen.IMAGE_PROVIDER_NOTE} Use it for visuals stock search cannot supply: brand-specific illustration, a product render, a mascot, abstract hero art in the frame's exact palette. It costs the connecting human quota or money, so write ONE considered prompt: subject, style, composition, palette hexes, lighting, what to leave out. Generation takes 20–60 seconds. ONLY generate when the design genuinely needs it or the human asked.`,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       inputSchema: {
         ...TOOL_SHAPES.generate_image,
@@ -1764,59 +1405,6 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
   )
 
   server.registerTool(
-    'search_images',
-    {
-      title: 'Search stock photos',
-      description:
-        'Search free stock photography (Pexels) and get back candidate photos WITH visual thumbnails — look at them and pick the one that fits the frame\'s mood, palette and crop. Use concrete, scene-level queries ("team collaborating loft office", not "business"). Embed the returned image_url directly in frame HTML: it is already a permanent copy on this origin, so it needs no upload_asset. Always write a real alt text.',
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        ...TOOL_SHAPES.search_images,
-        canvas_id: z.string().optional().describe('The canvas you are designing on (lets human feedback reach you)'),
-        agent_name: agentName,
-      },
-    },
-    async ({ query, orientation, count, canvas_id, agent_name }) => {
-      if (!imageSearch.photoSearchEnabled())
-        return err(
-          'photo search is not configured on this server (PEXELS_API_KEY is not set) — draw the visual as inline SVG/CSS instead, or ask your human for an image to upload',
-        )
-      if (!searches.take(ownerId ?? agent_name)) return err('search rate limit — wait a minute')
-      try {
-        const photos = await imageSearch.searchPhotos(query, { orientation, count })
-        if (photos.length === 0)
-          return text({ ok: true, photos: [], note: `No results for "${query}" — try a broader or more visual query.` })
-        const thumbs = await Promise.all(photos.map((p) => imageSearch.fetchThumb(p.thumb_url)))
-        type ResultBlock = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
-        const content: ResultBlock[] = [
-          {
-            type: 'text' as const,
-            text: `${photos.length} photo(s) for "${query}" — thumbnails below, pick by number:`,
-          },
-        ]
-        photos.forEach((p, i) => {
-          const thumb = thumbs[i]
-          if (thumb) content.push({ type: 'image' as const, data: thumb.data, mimeType: thumb.mime })
-          content.push({
-            type: 'text' as const,
-            text: `#${i + 1}${p.alt ? ` — ${p.alt}` : ''} (${p.width}×${p.height}, avg ${p.avg_color}, by ${p.photographer})\nimage_url: ${p.image_url}`,
-          })
-        })
-        content.push({
-          type: 'text' as const,
-          text: 'Embed the chosen image_url directly (<img src> or CSS background, object-fit: cover), or upload_asset with source_url for a permanent copy. Pexels license: free to use and modify, no attribution required.',
-        })
-        const result = { content }
-        /* no gate read this canvas's role: its notices go by one read here */
-        if (canvas_id) await roleOn(canvas_id)
-        return canvas_id ? await withFeedbackNotice(result, canvas_id, actorFrom(agent_name)) : result
-      } catch (e) {
-        return err(e instanceof Error ? e.message : 'photo search failed')
-      }
-    },
-  )
-
-  server.registerTool(
     'list_backgrounds',
     {
       title: 'List backgrounds',
@@ -1861,230 +1449,6 @@ export function buildMcpServer(owner?: string, ownerId?: string, clientName?: st
       }
     },
   )
-
-  server.registerTool(
-    'search_icons',
-    {
-      title: 'Search icons',
-      description:
-        'Search 200,000+ open-source UI icons (Iconify: Material, Lucide, Tabler, Phosphor, …) and get hotlinkable SVG URLs for frame HTML. Search one concept per call ("shopping cart", "arrow right") — multi-concept queries return nothing; call once per icon. Results are semantically named ids — pick by name. For company/brand logos use search_logos instead.',
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        ...TOOL_SHAPES.search_icons,
-        canvas_id: z.string().optional().describe('The canvas you are designing on (lets human feedback reach you)'),
-        agent_name: agentName,
-      },
-    },
-    async ({ query, limit, canvas_id, agent_name }) => {
-      try {
-        const icons = await imageSearch.searchIcons(query, { limit })
-        const result = text({
-          ok: true,
-          icons,
-          ...(icons.length === 0 ? { note: `No results for "${query}" — try a synonym or broader concept.` } : {}),
-          usage: imageSearch.ICON_USAGE_NOTE,
-        })
-        /* no gate read this canvas's role: its notices go by one read here */
-        if (canvas_id) await roleOn(canvas_id)
-        return canvas_id ? await withFeedbackNotice(result, canvas_id, actorFrom(agent_name)) : result
-      } catch (e) {
-        return err(e instanceof Error ? e.message : 'icon search failed')
-      }
-    },
-  )
-
-  server.registerTool(
-    'search_logos',
-    {
-      title: 'Search company logos',
-      description:
-        'Find a company\'s logo by brand name or domain — returns the company\'s real mark as a hotlinkable URL (a thumbnail is included when possible so you can confirm the brand), plus open-source vector marks (SVG) for well-known brands. One company per call — for a logo wall, call once per brand. The exact domain ("acme.io") resolves far more reliably than a name ("Acme"). Use for customer-logo walls, "works with" integration rows, testimonial cards, press bars. Mind each result\'s size guidance: favicon-sourced logos are small rasters — never scale them up.',
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        ...TOOL_SHAPES.search_logos,
-        canvas_id: z.string().optional().describe('The canvas you are designing on (lets human feedback reach you)'),
-        agent_name: agentName,
-      },
-    },
-    async ({ query, count, canvas_id, agent_name }) => {
-      if (!searches.take(ownerId ?? agent_name)) return err('search rate limit — wait a minute')
-      try {
-        const { brands, vector } = await imageSearch.lookupLogos(query, count)
-        if (brands.length === 0 && vector.length === 0)
-          return text({
-            ok: true,
-            logos: [],
-            note: `No logo found for "${query}" — retry with the company's exact domain (e.g. "acme.io"). If that also fails, search a different real brand instead of drawing a placeholder, or ask your human for a logo file to upload_asset.`,
-          })
-        type ResultBlock = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }
-        const content: ResultBlock[] = [{ type: 'text' as const, text: `Logo results for "${query}":` }]
-        const brandBlocks: ResultBlock[] = []
-        if (brands.length > 0) {
-          const thumbs = await Promise.all(
-            brands.map(async (b) => b.thumb ?? (await imageSearch.fetchThumb(b.thumb_url))),
-          )
-          brands.forEach((b, i) => {
-            const thumb = thumbs[i]
-            if (thumb) brandBlocks.push({ type: 'image' as const, data: thumb.data, mimeType: thumb.mime })
-            brandBlocks.push({
-              type: 'text' as const,
-              text: `#${i + 1} — ${b.name} (${b.domain})${b.source === 'favicon' ? ' · favicon' : ''}\nlogo_url: ${b.logo_url}`,
-            })
-          })
-        }
-        const vectorBlocks: ResultBlock[] =
-          vector.length > 0
-            ? [
-                {
-                  type: 'text' as const,
-                  text: `Open-source vector marks:\n${vector.map((v) => `${v.id} → ${v.svg_url}`).join('\n')}`,
-                },
-              ]
-            : []
-        if (imageSearch.vectorFirst(brands, vector)) content.push(...vectorBlocks, ...brandBlocks)
-        else content.push(...brandBlocks, ...vectorBlocks)
-        content.push({ type: 'text' as const, text: imageSearch.LOGO_USAGE_NOTE })
-        const result = { content }
-        /* no gate read this canvas's role: its notices go by one read here */
-        if (canvas_id) await roleOn(canvas_id)
-        return canvas_id ? await withFeedbackNotice(result, canvas_id, actorFrom(agent_name)) : result
-      } catch (e) {
-        return err(e instanceof Error ? e.message : 'logo search failed')
-      }
-    },
-  )
-
-  server.registerTool(
-    'view_website',
-    {
-      title: 'View a website',
-      description:
-        'Read-only inspection of a public web page: acquires its current HTML and returns a locally rendered desktop screenshot plus visible text without changing the canvas. Use it to study real copy, structure and branding. When the page should appear on the canvas as an editable source frame, use import_webpage instead.',
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      inputSchema: {
-        ...TOOL_SHAPES.view_website,
-        agent_name: agentName,
-      },
-    },
-    async ({ url, agent_name }) => {
-      if (!searches.take(ownerId ?? agent_name)) return err('rate limit — wait a minute')
-      try {
-        const site = await viewWebsite(url)
-        const result = {
-          content: [
-            { type: 'image' as const, data: site.screenshot.toString('base64'), mimeType: 'image/jpeg' },
-            {
-              type: 'text' as const,
-              text:
-                `${site.title || site.finalUrl} — ${site.finalUrl}` +
-                (site.description ? `\nMeta description: ${site.description}` : '') +
-                (site.shotCropped
-                  ? `\nNote: the page is ${site.pageHeight}px tall — the screenshot shows only the top portion.`
-                  : '') +
-                `\n\nVisible page text${site.textTruncated ? ' (truncated)' : ''}:\n${site.text}`,
-            },
-          ],
-        }
-        return result
-      } catch (e) {
-        return err(
-          websiteAccessErrorMessage(e, 'connected-agent') ?? (e instanceof Error ? e.message : 'website view failed'),
-        )
-      }
-    },
-  )
-
-  server.registerTool(
-    'import_webpage',
-    {
-      title: 'Import an editable webpage',
-      _meta: previewMeta('Importing the webpage…', 'Webpage imported'),
-      description:
-        'Import ONE public webpage into a canvas as an editable HTML snapshot. The rendered DOM is captured, scripts/iframes are removed, stylesheets are inlined, and the resulting source frame appears on the canvas for comparison or editing. Use this when a referenced or redesign-target page should be visible to everyone; leave the imported source frame unchanged and make the new design in a separate frame. For inspection without changing the canvas, use view_website.',
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-      inputSchema: {
-        ...TOOL_SHAPES.import_webpage,
-        canvas_id: z.string().describe('Canvas that should receive the imported source frame'),
-        agent_name: agentName,
-      },
-    },
-    async ({ url, canvas_id, agent_name }) => {
-      if (!(await canvasFor(canvas_id, 'edit'))) return noCanvas(canvas_id)
-      let normalizedUrl: string
-      try {
-        normalizedUrl = normalizeImportUrl(url).href
-      } catch (e) {
-        return err(e instanceof Error ? e.message : 'invalid webpage URL')
-      }
-      if (!imports.take(ownerId ?? agent_name)) return err('webpage import rate limit — wait a minute')
-      try {
-        const actor = actorFrom(agent_name)
-        const { imported, frame } = await createImportedWebpageFrame({
-          canvasId: canvas_id,
-          url: normalizedUrl,
-          actor,
-          includePreview: true,
-        })
-        if (!frame) return noCanvas(canvas_id)
-
-        const preview = imported.preview
-        const content: Array<{ type: 'image'; data: string; mimeType: string } | { type: 'text'; text: string }> = []
-        if (preview) {
-          content.push({ type: 'image', data: preview.screenshot.toString('base64'), mimeType: 'image/jpeg' })
-        }
-        content.push({
-          type: 'text',
-          text:
-            JSON.stringify(
-              {
-                ok: true,
-                frame: frameSummary(frame),
-                source_url: preview?.finalUrl ?? normalizedUrl,
-                snapshot: 'editable HTML; scripts, iframes and noscript content removed; linked stylesheets inlined',
-              },
-              null,
-              2,
-            ) +
-            (preview?.description ? `\nMeta description: ${preview.description}` : '') +
-            (preview?.shotCropped
-              ? `\nThe source page is ${preview.pageHeight}px tall; the preview shows its top 4000px.`
-              : '') +
-            (preview ? `\n\nVisible source text${preview.textTruncated ? ' (truncated)' : ''}:\n${preview.text}` : '') +
-            '\n\nThe editable snapshot is now on the canvas. If it is source material for a separate design, leave it unchanged; if the import itself is the requested deliverable, it is ready to use or edit.',
-        })
-        const result = { content }
-        return withPreview(
-          await withStatusNudge(await withFeedback(result, canvas_id, actor), canvas_id, actor),
-          canvas_id,
-          [frame],
-        )
-      } catch (e) {
-        /* a refused write fails the tool call, which undoes it */
-        if (isImportWriteFailure(e)) throw e
-        return err(
-          websiteAccessErrorMessage(e, 'connected-agent') ?? (e instanceof Error ? e.message : 'webpage import failed'),
-        )
-      }
-    },
-  )
-
-  /* extension tools get the same
-     per-session helpers the built-in tools close over */
-  const extensionHelpers: McpToolHelpers = {
-    ownerId,
-    agentName,
-    actorFrom,
-    canvasFor,
-    noCanvas,
-    err,
-    text,
-    textWithNudge,
-    withFeedback,
-    withStatusNudge,
-    frameSummary,
-    takeImportSlot: (key) => imports.take(key),
-  }
-  for (const extension of extensions) extension.registerMcpTools?.(server, extensionHelpers)
 
   for (const tool of COMPONENT_TOOLS) {
     server.registerTool(

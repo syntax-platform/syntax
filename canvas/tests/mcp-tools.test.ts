@@ -18,11 +18,6 @@ vi.mock('../server/db/persist.ts', () => ({
   saveActivity: (...args: Parameters<typeof saveActivity>) => saveActivity(...args),
 }))
 
-interface ToolInputSchema {
-  properties?: Record<string, unknown>
-  required?: string[]
-}
-
 describe('MCP server info', () => {
   it('reports the running release as its version', async () => {
     const server = buildMcpServer('Test Owner', 'test-owner-id')
@@ -41,111 +36,6 @@ describe('MCP server info', () => {
 })
 
 describe('MCP website tool contract', () => {
-  it('separates read-only website viewing from editable webpage imports', async () => {
-    const server = buildMcpServer('Test Owner', 'test-owner-id')
-    const client = new Client({ name: 'doop-tool-contract-test', version: '1.0.0' })
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-
-    await server.connect(serverTransport)
-    await client.connect(clientTransport)
-
-    try {
-      const { tools } = await client.listTools()
-      const view = tools.find((tool) => tool.name === 'view_website')
-      const importWebpage = tools.find((tool) => tool.name === 'import_webpage')
-
-      expect(view).toBeDefined()
-      expect(importWebpage).toBeDefined()
-      expect(view!.annotations?.readOnlyHint).toBe(true)
-      expect(importWebpage!.annotations?.readOnlyHint).toBe(false)
-
-      const viewSchema = view!.inputSchema as ToolInputSchema
-      expect(viewSchema.properties).not.toHaveProperty('save_reference')
-      expect(viewSchema.properties).not.toHaveProperty('canvas_id')
-      expect(new Set(viewSchema.required)).toEqual(new Set(['url', 'agent_name']))
-
-      const importSchema = importWebpage!.inputSchema as ToolInputSchema
-      expect(importSchema.properties).toEqual(
-        expect.objectContaining({
-          url: expect.any(Object),
-          canvas_id: expect.any(Object),
-          agent_name: expect.any(Object),
-        }),
-      )
-      expect(new Set(importSchema.required)).toEqual(new Set(['url', 'canvas_id', 'agent_name']))
-
-      expect(client.getInstructions()).toContain('call import_webpage FIRST')
-      expect(client.getInstructions()).toContain('view_website is only for read-only inspection')
-    } finally {
-      await client.close()
-      await server.close()
-    }
-  })
-})
-
-describe('MCP generate_image tool contract', () => {
-  it('scopes a generation to a canvas and lets the agent choose aspect and quality', async () => {
-    const server = buildMcpServer('Test Owner', 'test-owner-id')
-    const client = new Client({ name: 'doop-tool-contract-test', version: '1.0.0' })
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-
-    await server.connect(serverTransport)
-    await client.connect(clientTransport)
-
-    try {
-      const { tools } = await client.listTools()
-      const generate = tools.find((tool) => tool.name === 'generate_image')
-      expect(generate).toBeDefined()
-      const schema = generate!.inputSchema as ToolInputSchema
-      expect(schema.properties).toEqual(
-        expect.objectContaining({
-          prompt: expect.any(Object),
-          aspect: expect.any(Object),
-          quality: expect.any(Object),
-          canvas_id: expect.any(Object),
-          agent_name: expect.any(Object),
-        }),
-      )
-      expect(new Set(schema.required)).toEqual(new Set(['prompt', 'canvas_id', 'agent_name']))
-      expect(client.getInstructions()).toContain('generate_image')
-      /* an agent learns up front that the call needs an image provider */
-      expect(generate!.description).toContain(IMAGE_PROVIDER_NOTE)
-
-      /* an unknown canvas must be refused before anything is spent */
-      const result = await client.callTool({
-        name: 'generate_image',
-        arguments: { prompt: 'a red circle', canvas_id: 'nope', agent_name: 'Test' },
-      })
-      expect(result.isError).toBe(true)
-    } finally {
-      await client.close()
-      await server.close()
-    }
-  })
-})
-
-describe('save_decision length limit', () => {
-  /* agents reported "save_decision rejects decision >500 characters but its
-     schema omits maxLength": the schema has to carry the limit the server enforces */
-  it('states the server limit in the MCP schema', async () => {
-    const server = buildMcpServer('Test Owner', 'test-owner-id')
-    const client = new Client({ name: 'doop-tool-contract-test', version: '1.0.0' })
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-    await server.connect(serverTransport)
-    await client.connect(clientTransport)
-    try {
-      const tool = (await client.listTools()).tools.find((entry) => entry.name === 'save_decision')!
-      const decision = (tool.inputSchema.properties as Record<string, { maxLength?: number; description?: string }>)
-        .decision!
-      expect(decision.maxLength).toBe(MAX_DECISION_CHARS)
-      expect(decision.description).toContain(`at most ${MAX_DECISION_CHARS} characters`)
-      expect(tool.description).toContain(`at most ${MAX_DECISION_CHARS} characters`)
-    } finally {
-      await client.close()
-      await server.close()
-    }
-  })
-
   it('states the server limit in the resident agent schema', () => {
     const tool = RESIDENT_TOOLS.find((entry) => entry.name === 'save_decision')!
     const decision = (tool.input_schema.properties as Record<string, { maxLength?: number; description?: string }>)
@@ -431,7 +321,6 @@ describe('MCP ChatGPT app contract', () => {
       expect(byName.delete_frame!.annotations!.destructiveHint).toBe(true)
       expect(byName.set_frame_html!.annotations!.destructiveHint).toBe(true)
       expect(byName.get_frame_screenshot!.annotations!.readOnlyHint).toBe(true)
-      expect(byName.search_images!.annotations!.openWorldHint).toBe(true)
       expect(byName.list_backgrounds!.annotations!.openWorldHint).toBe(false)
       expect(byName.save_decision!.annotations!.idempotentHint).toBe(true)
       /* calls OpenAI on the person's account */
@@ -487,14 +376,7 @@ describe('MCP ChatGPT app contract', () => {
     try {
       const { tools } = await client.listTools()
       const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
-      const previewTools = [
-        'get_canvas',
-        'set_frame_html',
-        'edit_frame_html',
-        'update_frame',
-        'get_frame_screenshot',
-        'import_webpage',
-      ]
+      const previewTools = ['get_canvas', 'set_frame_html', 'edit_frame_html', 'update_frame', 'get_frame_screenshot']
       for (const name of previewTools) {
         const meta = byName[name]!._meta as Record<string, unknown>
         expect(meta['openai/outputTemplate'], name).toBe(FRAME_PREVIEW_URI)

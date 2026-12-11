@@ -17,7 +17,7 @@ beforeAll(async () => {
 
 afterAll(() => server?.stop())
 
-describe('workspaces (self-hosted, billing off)', () => {
+describe('workspaces', () => {
   let owner: Client
   let teammate: Client
   let stranger: Client
@@ -38,7 +38,7 @@ describe('workspaces (self-hosted, billing off)', () => {
     strangerId = (await (await stranger.get('/api/me')).json()).id
   })
 
-  it('creates a workspace that is active without Stripe', async () => {
+  it('creates a workspace and lists it for its owner', async () => {
     const res = await owner.post('/api/workspaces', { name: 'Acme Design' })
     const ws = await res.json()
     expect(res.status, JSON.stringify(ws)).toBe(200)
@@ -51,8 +51,6 @@ describe('workspaces (self-hosted, billing off)', () => {
     const list = await (await owner.get('/api/workspaces')).json()
     expect(list.billing.enabled).toBe(false)
     expect(list.workspaces.map((w: { id: string }) => w.id)).toEqual([workspaceId])
-    const me = await (await owner.get('/api/me')).json()
-    expect(me.plan).toBe('free')
   })
 
   it('hides the workspace from non-members', async () => {

@@ -3,9 +3,8 @@ import { betterAuth } from 'better-auth'
 import { APIError, getIP } from 'better-auth/api'
 import { fromNodeHeaders } from 'better-auth/node'
 import type { IncomingHttpHeaders } from 'node:http'
-import type { GithubProfile } from 'better-auth/social-providers'
 import { eq, inArray, or, isNull, ne, and, sql } from 'drizzle-orm'
-import { admin, genericOAuth, oneTimeToken } from 'better-auth/plugins'
+import { admin, genericOAuth } from 'better-auth/plugins'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { db } from './db/index.ts'
 import * as authSchema from './db/auth-schema.ts'
@@ -165,7 +164,7 @@ interface OAuthClient {
  * the provider, neither leaves it off, and a half-set pair refuses to boot
  * rather than showing a button that can never complete.
  */
-function loadOAuthClient(prefix: 'GOOGLE' | 'MICROSOFT' | 'APPLE' | 'GITHUB', label: string): OAuthClient | null {
+function loadOAuthClient(prefix: 'GOOGLE' | 'MICROSOFT' | 'APPLE', label: string): OAuthClient | null {
   const clientId = env[`${prefix}_CLIENT_ID`]
   const clientSecret = env[`${prefix}_CLIENT_SECRET`]
   const setCount = [clientId, clientSecret].filter(Boolean).length
@@ -195,97 +194,6 @@ interface MicrosoftConfig extends OAuthClient {
 export function loadMicrosoftConfig(): MicrosoftConfig | null {
   const client = loadOAuthClient('MICROSOFT', 'Microsoft')
   return client && { ...client, tenantId: env.MICROSOFT_TENANT_ID }
-}
-
-/**
- * Env-gated "Sign in with GitHub": an OAuth app's client pair. Unrelated to
- * the GITHUB_APP_* set, which is the GitHub App that imports repositories.
- */
-export function loadGithubConfig(): OAuthClient | null {
-  return loadOAuthClient('GITHUB', 'GitHub')
-}
-
-interface GithubIdentity {
-  id: string
-  name: string
-  email: string | null
-  emailVerified: boolean
-  image: string | undefined
-  /** GitHub's own `/user` answer, as better-auth stores nothing of it but hands it to hooks */
-  profile: Record<string, unknown>
-}
-
-interface GithubEmail {
-  email: string
-  primary: boolean
-  verified: boolean
-}
-
-/* Where a GitHub sign-in reads the profile: github.com's own API, whatever
-   GITHUB_API_URL says. better-auth takes the token from github.com (its
-   authorize and token endpoints are fixed), and a github.com token must not
-   travel to the host an operator pointed the repository importer at. Only the
-   test suite passes another. */
-const GITHUB_SIGN_IN_API = 'https://api.github.com'
-const GITHUB_SIGN_IN_TIMEOUT_MS = 10_000
-
-async function githubJson(url: string, accessToken: string): Promise<unknown> {
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'doop',
-    },
-    signal: AbortSignal.timeout(GITHUB_SIGN_IN_TIMEOUT_MS),
-  })
-  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${new URL(url).pathname}`)
-  return res.json()
-}
-
-/**
- * Who a GitHub access token belongs to. `/user` only carries the address a
- * person chose to show on their profile (often none), and never says whether
- * it is verified, so the address comes from `/user/emails` (the `user:email`
- * scope): the primary one, which is where GitHub itself sends their mail,
- * with its `verified` flag, or failing that a verified one. The public
- * profile address is never used: an account made under it would keep it for
- * good, since later sign-ins match on the GitHub account id.
- *
- * Null when either read fails (a refused token, a rate limit, an outage, a
- * stalled connection), which better-auth turns into a redirect back to the
- * sign-in page; half an identity is not signed in.
- */
-export async function fetchGithubIdentity(
-  accessToken: string,
-  apiUrl = GITHUB_SIGN_IN_API,
-): Promise<GithubIdentity | null> {
-  let profile: Record<string, unknown>
-  let emails: GithubEmail[]
-  try {
-    const [user, listed] = await Promise.all([
-      githubJson(`${apiUrl}/user`, accessToken),
-      githubJson(`${apiUrl}/user/emails?per_page=100`, accessToken),
-    ])
-    if (typeof user !== 'object' || user === null || !Array.isArray(listed)) return null
-    profile = user as Record<string, unknown>
-    emails = listed as GithubEmail[]
-  } catch (error) {
-    console.error('GitHub sign-in could not read the profile:', error)
-    return null
-  }
-  if (typeof profile.id !== 'number' && typeof profile.id !== 'string') return null
-
-  const chosen = emails.find((entry) => entry.primary) ?? emails.find((entry) => entry.verified)
-  const login = typeof profile.login === 'string' ? profile.login : ''
-  return {
-    id: String(profile.id),
-    name: (typeof profile.name === 'string' && profile.name) || login,
-    email: chosen?.email ?? null,
-    emailVerified: chosen?.verified === true,
-    image: typeof profile.avatar_url === 'string' ? profile.avatar_url : undefined,
-    profile,
-  }
 }
 
 export interface AppleConfig {
@@ -349,7 +257,6 @@ export function loginProvidersConfig(): {
   displayName?: string
   google: boolean
   microsoft: boolean
-  github: boolean
   /** browser "Sign in with Apple" */
   apple: boolean
   /** the iOS app's native Sign in with Apple */
@@ -360,7 +267,6 @@ export function loginProvidersConfig(): {
     ...oidcPublicConfig(),
     google: loadGoogleConfig() !== null,
     microsoft: loadMicrosoftConfig() !== null,
-    github: loadGithubConfig() !== null,
     apple: apple?.web != null,
     appleNative: apple?.appBundleIdentifier != null,
   }
@@ -485,7 +391,6 @@ function buildAuth() {
   const oidc = loadOidcConfig()
   const google = loadGoogleConfig()
   const microsoft = loadMicrosoftConfig()
-  const github = loadGithubConfig()
   const apple = loadAppleConfig()
   const ipAddressConfig = loadIpAddressConfig()
   /* BETTER_AUTH_SECRET and BETTER_AUTH_URL are required in production; a
@@ -532,27 +437,6 @@ function buildAuth() {
           clientSecret: microsoft.clientSecret,
           tenantId: microsoft.tenantId,
           mapProfileToUser: linkVerifiedProviderEmail,
-        },
-      }),
-      /* GitHub: better-auth's own profile read hands mapProfileToUser the
-         `/user` body, which says nothing of verification, so the read is ours
-         (fetchGithubIdentity) and the primary address's verified flag goes to
-         linkVerifiedProviderEmail under the name the other providers use. */
-      ...(github && {
-        github: {
-          clientId: github.clientId,
-          clientSecret: github.clientSecret,
-          getUserInfo: async (token) => {
-            if (!token.accessToken) return null
-            const identity = await fetchGithubIdentity(token.accessToken)
-            if (!identity) return null
-            const { profile, id, ...user } = identity
-            await linkVerifiedProviderEmail({ email: user.email, email_verified: user.emailVerified })
-            /* better-auth 1.7 keys the account by the raw profile's `id` (as a string, the
-               account id every earlier sign-in stored), no longer by an id on `user`; the rest
-               is GitHub's `/user` answer as it came */
-            return { user, data: { ...profile, id } as unknown as GithubProfile }
-          },
         },
       }),
       /* Apple: the Services ID pair drives the browser flow; the bundle id is
@@ -707,12 +591,6 @@ function buildAuth() {
       /* password, domain and signed-in checks around changing the sign-in email */
       emailChangeGuard({ allowedDomains: SIGNUP_EMAIL_DOMAINS }),
       admin({ impersonationSessionDuration: 15 * 60 }),
-      /* oneTimeToken: how a Google / Microsoft / SSO sign-in finished in the
-         system browser reaches the desktop app (src/lib/desktopAuth.ts). The
-         browser session mints a token, the app redeems it and gets the same
-         session's cookie. Single use, hashed at rest, two minutes to live —
-         it travels through a doop:// URL that lands in browser history. */
-      oneTimeToken({ storeToken: 'hashed', expiresIn: 2 }),
       ...(oidc
         ? [
             genericOAuth({

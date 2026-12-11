@@ -86,7 +86,7 @@ export function listAgentKeys(userId: string): Promise<AgentKeyInfo[]> {
 
 /** The `userAgent` of the browser sessions a key's editor extension opened for its
  *  canvas views (server/editorConnect.ts): they end with the key. */
-export function embedSessionAgent(keyId: string): string {
+function embedSessionAgent(keyId: string): string {
   return `doop-editor-embed:${keyId}`
 }
 

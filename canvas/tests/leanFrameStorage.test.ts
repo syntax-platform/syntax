@@ -36,7 +36,6 @@ const { compactFrameHtml } = await import('../server/componentActions.ts')
 const { composedHtml, sourceHtml, stampRender } = await import('../server/frameCompose.ts')
 const { renderStamp, stampCurrent } = await import('../server/styleVersion.ts')
 const { transaction } = await import('../server/journal.ts')
-const { printShell } = await import('../server/pdfExport.ts')
 
 /**
  * What a frame stores, and what a change to the canvas's shared styles writes.
@@ -224,15 +223,6 @@ describe.each([
     const compact = compactFrameHtml(store.getFrame(page.id)!)
     expect(compact).toContain('<doop-use')
     for (const mark of SHARED) expect(compact).not.toContain(mark)
-  })
-
-  it('prints the composed document', () => {
-    const { page } = start()
-    const shell = printShell(store.getFrame(page.id)!)
-    /* the design is the iframe's srcdoc: the canvas's styles are in it, escaped with it */
-    expect(shell).toContain(`<style ${DOOP_ATTR.tokens}>`)
-    expect(shell).toContain('--ink:#111')
-    expect(shell).toMatch(new RegExp(`<style ${DOOP_ATTR.componentCss}=&quot;[^&]+&quot;>`))
   })
 
   it('a pinned reference is a document of its own', () => {
