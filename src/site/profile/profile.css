@@ -78,10 +78,13 @@
   height: var(--sx-hero-stage, 560px);
 }
 
-/* On a phone the orbit sits to the left, where a thumb can reach it. */
+/* On a phone the orbit sits to the left, where a thumb can reach it.
+   The rings stay large enough to be apart, so the stage is wider than the
+   screen and the rest is clipped instead of crushing the rings together. */
 @media (max-width: 767px) {
   .sx-profile-hero-stage {
     justify-content: flex-start;
+    overflow: hidden;
   }
 
   .sx-profile-hero-identity {
@@ -267,8 +270,9 @@
 /* --------------------------------------------------------------------------
    Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
    every frame): back planets 10+, back rings 30, avatar 40, front planets
-   50+, front rings 70, a highlighted planet 90. The stage takes presses so a
-   ring can be grabbed and spun; vertical swipes still scroll the page.
+   50+, front rings 70, a highlighted planet 90. A drag anywhere on the stage
+   turns the whole orbit, including up and down, so the page does not steal
+   a vertical stroke. Scroll the profile from the page below the hero.
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -276,7 +280,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: pan-y;
+  touch-action: none;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -286,7 +291,9 @@
 }
 
 .sx-orbit-stage[data-ring-drag],
-.sx-orbit-stage[data-ring-drag] * {
+.sx-orbit-stage[data-ring-drag] *,
+.sx-orbit-stage[data-spinning],
+.sx-orbit-stage[data-spinning] * {
   cursor: grabbing;
 }
 

@@ -119,7 +119,10 @@ export function ProfileHero({
     heightReserve,
     planetMax,
     clearance,
-    min: isPhone ? 240 : 360,
+    // On a phone, below about 360 the avatar pushes the three rings into a
+    // band a few pixels wide and they stop reading as separate rings. Desk
+    // was already at this floor.
+    min: 360,
     max: isPhone ? maxRings.phone : maxRings.desk,
   })
   const ringRatio = useMemo(

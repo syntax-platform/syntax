@@ -28,7 +28,6 @@ import {
   CAMERA_DISTANCE,
   projectRingPoint,
   ringBasis,
-  ringScreenTangent,
   type RingBasis,
   RING_PERIODS_SEC,
   RING_RATIO,
@@ -36,14 +35,15 @@ import {
   TAU,
 } from './orbitGeometry'
 import {
+  arcballDelta,
   decayOmega,
   integratePose,
   poseBasis,
   QUAT_ID,
   quatMul,
   quatNormalize,
-  releaseTrackball,
-  trackballDelta,
+  releaseArcball,
+  SPIN_WIND_SEC,
   type Quat,
   type Vec3,
 } from './orbitPose'
@@ -361,6 +361,7 @@ export function rasterRings(
   occluders: readonly RingOccluder[] = [],
   gridHeight: number = gridSize,
   centerRow: number = gridHeight / 2,
+  brushScale = 1,
 ): void {
   const { alpha, front, touched, z: cellZ, ring: cellRing } = cells
   for (let i = 0; i < cells.count; i += 1) {
@@ -399,7 +400,7 @@ export function rasterRings(
         if (off * r * s < GAP_HALF_ART) continue
       }
       const a = Math.round((alphaFar + (alphaNear - alphaFar) * depth) / ALPHA_STEP) * ALPHA_STEP
-      const brush = RING_BRUSH.far + (RING_BRUSH.near - RING_BRUSH.far) * depth
+      const brush = (RING_BRUSH.far + (RING_BRUSH.near - RING_BRUSH.far) * depth) * brushScale
       const isFront = z >= 0 ? 1 : 0
       const b2 = brush * brush
       const x0 = Math.floor(px - brush)
@@ -477,6 +478,7 @@ function drawPixelRings(
   occluders: readonly RingOccluder[],
   activeRing: number,
   grey: boolean,
+  phone = false,
 ): void {
   if (!backCanvas || !frontCanvas) return
   const backCtx = backCanvas.getContext('2d')
@@ -491,13 +493,14 @@ function drawPixelRings(
     grid.w,
     ringsSize / 2 / RING_ART_PX,
     bases,
-    alphaRange.far * (grey ? 0.75 : 1),
+    alphaRange.far * (grey ? 0.75 : 1) * (phone ? 2.2 : 1),
     alphaRange.near * (grey ? 0.75 : 1),
     ringRatio,
     spins,
     occluders,
     grid.h,
     grid.cy,
+    phone ? 1.45 : 1,
   )
   const [r, g, b] = ink.rgb
   const [ar, ag, ab] = ink.accent
@@ -572,8 +575,12 @@ export const SPIN_FRICTION_SEC = 1.1
 export const SPIN_MAX_EXTRA = 9
 /** Extra spin one arrow key press gives a focused ring. */
 export const SPIN_KEY_IMPULSE = 1.2
-/** A press that moves less than this (px) is a click, not a spin. A finger jitters more than a mouse. */
-const DRAG_SLOP_PX = 18
+/**
+ * A press that moves less than this (px) is a tap, not a turn. A finger
+ * jitters, so the phone asks for a clearer stroke before the orbit leaves
+ * the planet's click.
+ */
+const SPIN_SLOP_PX = { mouse: 8, touch: 22 } as const
 /** How close (px) a press must be to a ring's line to grab it (mouse, touch). */
 const RING_GRAB_PX = { mouse: 16, touch: 44 } as const
 /** Planet press areas (px). On a phone the area is larger than the planet, so a thumb can land it. */
@@ -609,21 +616,19 @@ export function releaseVelocity(samples: readonly { t: number; a: number }[], no
 }
 
 interface DragState {
-  ring: 0 | 1 | 2
   pointerId: number
-  lastTheta: number
-  samples: { t: number; a: number }[]
-  /** The planet the drag started on (its click is skipped). */
+  /** The planet the drag started on (its click is skipped once the turn begins). */
   planetId: string | null
-  /** Still deciding between a click and a drag (a press on a planet). */
+  /** Still a tap. Past the slop it becomes a turn of the whole orbit. */
   pending: boolean
   startX: number
   startY: number
   lastX: number
   lastY: number
-  /** The pointer is turning the whole orbit, not one ring. */
+  /** The pointer is turning the whole orbit. */
   tumble: boolean
   tumbleSamples: { t: number; x: number; y: number }[]
+  pointerType: string
 }
 
 /** Even whole number of px at least `n`. */
@@ -683,6 +688,7 @@ export function ProfileOrbitStage({
   const [hoverRing, setHoverRing] = useState<number>(-1)
   const hoverRingRef = useRef(-1)
   hoverRingRef.current = hoverRing
+  const [spinning, setSpinning] = useState(false)
   const frameRef = useRef<() => void>(() => {})
 
   const pageVisible = usePageVisible()
@@ -853,7 +859,7 @@ export function ProfileOrbitStage({
       if (anchor.style.zIndex !== z) anchor.style.zIndex = z
     }
 
-    const active = dragRef.current && !dragRef.current.pending ? dragRef.current.ring : activeRingRef.current >= 0 ? activeRingRef.current : hoverRingRef.current
+    const active = activeRingRef.current >= 0 ? activeRingRef.current : hoverRingRef.current
     drawPixelRings(
       backCanvasRef.current,
       frontCanvasRef.current,
@@ -866,6 +872,7 @@ export function ProfileOrbitStage({
       occluders,
       active,
       grey,
+      isPhone,
     )
   }
 
@@ -888,18 +895,15 @@ export function ProfileOrbitStage({
       const speed = orbitSpeedRef.current
       orbitElapsedRef.current += dtSec * speed
       poseRef.current = integratePose(poseRef.current, omegaRef.current, dtSec)
-      omegaRef.current = decayOmega(omegaRef.current, dtSec)
-      const drag = dragRef.current
+      omegaRef.current = decayOmega(omegaRef.current, dtSec, SPIN_WIND_SEC)
       for (const ring of [0, 1, 2] as const) {
-        const held = drag !== null && !drag.pending && drag.ring === ring
-        if (held) continue
         extraRef.current[ring] = decaySpin(extraRef.current[ring], dtSec)
         spinsRef.current[ring] += dtSec * (BASE_OMEGA[ring] * speed + extraRef.current[ring])
       }
       draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin])
+  }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin, isPhone])
 
   // Keep highlights, the active ring and the hovered ring drawn even while paused.
   useEffect(() => {
@@ -931,36 +935,25 @@ export function ProfileOrbitStage({
     return best ? { ring: best.ring, theta: best.theta } : null
   }
 
-  const applyTumble = (dx: number, dy: number) => {
-    poseRef.current = quatNormalize(quatMul(trackballDelta(dx, dy, ringsSize / 2), poseRef.current))
-    omegaRef.current = [0, 0, 0]
-  }
-
-  const beginDrag = (ring: 0 | 1 | 2, theta: number, pointerId: number, planetId: string | null, pending: boolean, x: number, y: number) => {
+  /**
+   * A drag turns the whole orbit, wherever it starts. On a phone the thumb
+   * is on a ring or a planet, so the gesture is not "find a gap".
+   *
+   * The pointer sits on a sphere around Sema. The turn takes the last point
+   * on that sphere to the next one, so the axis follows the stroke: across
+   * the middle it tips, along the rim it rolls, and a diagonal does both.
+   * It is not a circle in the page, and it is not locked to up-down or
+   * left-right.
+   *
+   * While the pointer is down the orbit stays under it. A short press is a
+   * tap (a planet toggles, a coast already running is left alone). On
+   * release the orbit keeps the turn, only slower, and winds down. Reduced
+   * motion follows the pointer and does not coast.
+   */
+  const beginSpin = (pointerId: number, x: number, y: number, planetId: string | null, pointerType: string) => {
     dragRef.current = {
-      ring,
       pointerId,
-      lastTheta: theta,
-      samples: [{ t: performance.now(), a: spinsRef.current[ring] }],
       planetId,
-      pending,
-      startX: x,
-      startY: y,
-      lastX: x,
-      lastY: y,
-      tumble: false,
-      tumbleSamples: [],
-    }
-  }
-
-  const beginTumble = (pointerId: number, x: number, y: number) => {
-    omegaRef.current = [0, 0, 0]
-    dragRef.current = {
-      ring: 0,
-      pointerId,
-      lastTheta: 0,
-      samples: [],
-      planetId: null,
       pending: true,
       startX: x,
       startY: y,
@@ -968,6 +961,7 @@ export function ProfileOrbitStage({
       lastY: y,
       tumble: false,
       tumbleSamples: [],
+      pointerType,
     }
   }
 
@@ -976,57 +970,35 @@ export function ProfileOrbitStage({
     if (!drag || drag.pointerId !== event.pointerId) return false
     const p = stagePoint(event)
     if (!p) return false
-    if (drag.pending && !drag.planetId) {
-      if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < DRAG_SLOP_PX) return true
+    if (drag.pending) {
+      const slop = drag.pointerType === 'mouse' ? SPIN_SLOP_PX.mouse : SPIN_SLOP_PX.touch
+      if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < slop) return true
       drag.pending = false
       drag.tumble = true
       drag.lastX = p.x
       drag.lastY = p.y
       drag.tumbleSamples = [{ t: performance.now(), x: p.x, y: p.y }]
-      return true
-    }
-    if (drag.tumble) {
-      const dx = p.x - drag.lastX
-      const dy = p.y - drag.lastY
-      drag.lastX = p.x
-      drag.lastY = p.y
-      applyTumble(dx, dy)
-      drag.tumbleSamples.push({ t: performance.now(), x: p.x, y: p.y })
-      if (drag.tumbleSamples.length > 12) drag.tumbleSamples.shift()
-      if (paused || !pageVisible) frameRef.current()
-      return true
-    }
-    if (drag.pending) {
-      if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < DRAG_SLOP_PX) return true
-      drag.pending = false
-      drag.lastTheta = nearestOnRing(basesNow(), drag.ring, p.x, p.y).theta
-      drag.lastX = p.x
-      drag.lastY = p.y
-      drag.samples = [{ t: performance.now(), a: spinsRef.current[drag.ring] }]
-      extraRef.current[drag.ring] = 0
+      // Grabbing the orbit catches a coast so it follows the pointer.
+      omegaRef.current = [0, 0, 0]
       if (drag.planetId) {
         skipClickRef.current = drag.planetId
-        // A planet being dragged is not being hovered: no highlight, no slow drift.
         onPlanetHover(null)
       }
-      setActiveRing(drag.ring)
+      setSpinning(true)
+      logInfo('profile', 'profile.orbit_turned', 'The Profile orbit was turned.', {
+        pointerType: drag.pointerType,
+      })
       return true
     }
-    const bases = basesNow()
-    const radius = (ringsSize * ringRatio[drag.ring]!) / 2
-    const tangent = ringScreenTangent(bases[drag.ring]!, radius, drag.lastTheta, ringsSize / 2)
-    const dx = p.x - drag.lastX
-    const dy = p.y - drag.lastY
+    if (!drag.tumble) return true
+    const x0 = drag.lastX
+    const y0 = drag.lastY
     drag.lastX = p.x
     drag.lastY = p.y
-    const along = dx * tangent.x + dy * tangent.y
-    const delta = tangent.perRad > 1 ? along / tangent.perRad : 0
-    drag.lastTheta += delta
-    spinsRef.current[drag.ring] += delta
-    const now = performance.now()
-    drag.samples.push({ t: now, a: spinsRef.current[drag.ring] })
-    if (drag.samples.length > 12) drag.samples.shift()
-    if (paused || !pageVisible) frameRef.current()
+    poseRef.current = quatNormalize(quatMul(arcballDelta(x0, y0, p.x, p.y, ringsSize / 2), poseRef.current))
+    drag.tumbleSamples.push({ t: performance.now(), x: p.x, y: p.y })
+    if (drag.tumbleSamples.length > 12) drag.tumbleSamples.shift()
+    frameRef.current()
     return true
   }
 
@@ -1035,16 +1007,11 @@ export function ProfileOrbitStage({
     if (!drag || drag.pointerId !== event.pointerId) return
     dragRef.current = null
     if (drag.pending) return
-    if (drag.tumble) {
-      omegaRef.current = releaseTrackball(drag.tumbleSamples, performance.now(), ringsSize / 2)
-      return
-    }
-    const ring = drag.ring
-    const v = cancelled ? 0 : releaseVelocity(drag.samples, performance.now())
-    // What the flick adds on top of the ring's own pace; friction takes it back.
-    const base = BASE_OMEGA[ring] * orbitSpeedRef.current
-    extraRef.current[ring] = cancelled ? 0 : Math.max(-SPIN_MAX_EXTRA, Math.min(SPIN_MAX_EXTRA, v - base))
-    setActiveRing(-1)
+    setSpinning(false)
+    omegaRef.current =
+      cancelled || reducedMotion
+        ? [0, 0, 0]
+        : releaseArcball(drag.tumbleSamples, performance.now(), ringsSize / 2)
   }
 
   const ringNames = ['inner', 'middle', 'outer'] as const
@@ -1058,37 +1025,19 @@ export function ProfileOrbitStage({
       data-slowed={slowed ? 'true' : undefined}
       data-ring-hover={hoverRing >= 0 ? 'true' : undefined}
       data-ring-drag={activeRing >= 0 ? 'true' : undefined}
+      data-spinning={spinning ? 'true' : undefined}
       style={{ width: stageW, height: stageH, '--orbit-cy': `${centerY}px` } as CSSProperties}
       onPointerDown={event => {
         const target = event.target as Element | null
         if (target?.closest('.sx-profile-avatar-slot, .sx-orbit-planet-btn')) return
         const p = stagePoint(event)
         if (!p) return
-        const hit = ringAt(p.x, p.y, event.pointerType !== 'mouse')
-        if (!hit) {
-          beginTumble(event.pointerId, p.x, p.y)
-          try {
-            event.currentTarget.setPointerCapture(event.pointerId)
-          } catch {
-            // A synthetic pointer cannot be captured; the drag still works while the pointer stays on the stage.
-          }
-          logInfo('profile', 'profile.orbit_turned', 'The Profile orbit was turned.', {
-            pointerType: event.pointerType,
-          })
-          return
-        }
-        beginDrag(hit.ring, hit.theta, event.pointerId, null, false, p.x, p.y)
-        extraRef.current[hit.ring] = 0
-        setActiveRing(hit.ring)
+        beginSpin(event.pointerId, p.x, p.y, null, event.pointerType)
         try {
           event.currentTarget.setPointerCapture(event.pointerId)
         } catch {
           // A synthetic pointer cannot be captured; the drag still works while the pointer stays on the stage.
         }
-        logInfo('profile', 'profile.ring_grabbed', 'A ring of the Profile orbit was grabbed.', {
-          ring: ringNames[hit.ring],
-          pointerType: event.pointerType,
-        })
       }}
       onPointerMove={event => {
         if (moveDrag(event)) return
@@ -1200,8 +1149,8 @@ export function ProfileOrbitStage({
                       if (event.button !== 0 && event.pointerType === 'mouse') return
                       const p = stagePoint(event)
                       if (!p) return
-                      // A press on a planet may become a drag along its ring.
-                      beginDrag(planet.ringIndex, 0, event.pointerId, planet.categoryId, true, p.x, p.y)
+                      // A press on a planet is a tap until it moves, then it turns the whole orbit.
+                      beginSpin(event.pointerId, p.x, p.y, planet.categoryId, event.pointerType)
                       try {
                         event.currentTarget.setPointerCapture(event.pointerId)
                       } catch {
