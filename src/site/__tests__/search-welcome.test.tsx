@@ -158,7 +158,7 @@ describe('Search model grouping, accents, case, and See all capping', () => {
 })
 
 describe('Search panel interaction, keyboard movement, Escape, and states', () => {
-  it('opens under the field without changing the page behind, supports arrows, Enter, and two-step Escape', () => {
+  it('opens under the field without changing the page behind, supports arrows, Enter, and one Escape', () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
@@ -198,10 +198,8 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
 
     fireEvent.keyDown(searchInput, { key: 'Escape' })
     expect(searchInput.value).toBe('')
-    expect(within(deskBar).getByTestId('search-results-panel')).toBeTruthy()
-
-    fireEvent.keyDown(searchInput, { key: 'Escape' })
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
+    expect(screen.getByTestId('page-home')).toBeTruthy()
   })
 
   it('shows Recent before typing when history exists', () => {

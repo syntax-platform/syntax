@@ -168,3 +168,31 @@ What is deliberately left out of `src/site/slots/` in slice 1: manifest loading,
 2. Phone (`390x844`): floating bottom bar shows below 640px and hides on a lesson route (`/course/mpm2d-analytic-geometry/lesson/slope-basics`).
 3. Channel builds / query overrides: Dev mark shows `"Dev"` + rainbow class; Beta mark shows `"Beta"` + rainbow class; Stable shows plain mark; `prefers-reduced-motion: reduce` stops the rainbow animation (`animationName === 'none'` or `animationPlayState === 'paused'`).
 4. Screenshots saved to `/home/tjninja/syntax-web-work/D1/` at `1280x800` and `390x844`, light and dark, for Home, Library, Settings, and Dev and Beta marks.
+
+## Top-bar polish (B1)
+
+The desktop header and phone header share a dark acrylic surface with a visible
+rim. Only the surface samples the page underneath. Its blur is bounded by the
+header, and its tint and inset edge provide the fallback and preserve readable
+controls over the brightest covers. Menus, search results, the phone dock and
+the Sonner notices keep their page palette. No scroll listener drives the glass.
+
+Keep the mark link and both words. Compose and press the two words together so
+the rainbow keeps flowing during the press and the focus outline stays put.
+A route can mark the standalone signed-out Profile link for assistive
+technology. The dropdown trigger's surface follows its expanded state.
+
+A tab press records the requested destination immediately. Once the route
+changes, it owns the highlight again. Repeated presses consult the latest
+request, including before the first route commits. The app tracks its own
+scroll positions for the three kept pages. Global Search closes with one Escape
+and returns focus without moving the page. With Library or Add filtering in
+place, Escape retains the field's clear action.
+
+These changes extend the existing frame, mark, tab intent and search modules
+without adding public APIs or third-party assets. A single surface keeps menus
+outside the bounded blur. A layered treatment on every control would multiply
+the compositing cost, and a rewritten router would discard the existing hash
+history and kept pages. Tests cover repeat taps, history, focus and menu state.
+Compare the existing and new bars and mark frames in both themes on desktop
+and phone, and measure scrolling at four times CPU slowdown.

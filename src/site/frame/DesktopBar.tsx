@@ -39,7 +39,7 @@ export interface DesktopBarProps {
   /** Signed in or in the demo, the profile button opens this dropdown (D1); without it the button is a link. */
   profileMenu?: ProfileMenuModel
   pendingPath?: string | null
-  onTabGo?: (path: string) => void
+  onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
@@ -126,7 +126,7 @@ function DesktopSettingsNav({
   route: RouteState
   settingsOrigin: SettingsOrigin
   onNavigate: (path: string) => void
-  onTabClick: (path: string, isCurrent: boolean) => void
+  onTabClick: (path: string) => void
   reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
@@ -194,7 +194,7 @@ function DesktopSettingsNav({
                     return
                   }
                   event.preventDefault()
-                  onTabClick(tab.path, active)
+                  onTabClick(tab.path)
                 }}
               >
                 <span className="sx-capsule-label">{tab.label}</span>
@@ -286,7 +286,7 @@ function DesktopMainNav({
 }: {
   route: RouteState
   pendingPath: string | null
-  onTabClick: (path: string, isCurrent: boolean) => void
+  onTabClick: (path: string) => void
   onTabScrollTop: () => void
   reducedMotion: boolean
 }) {
@@ -343,7 +343,7 @@ function DesktopMainNav({
                   return
                 }
                 event.preventDefault()
-                onTabClick(tab.path, active)
+                onTabClick(tab.path)
               }}
             >
               <span className="sx-capsule-label">{tab.label}</span>
@@ -356,8 +356,8 @@ function DesktopMainNav({
             ref={pill.register('course')}
             href={`#/course/${encodeURIComponent(route.courseId)}`}
             data-nav-tab="course"
-            data-active="true"
-            aria-current="page"
+            data-active={activeKey === 'course' || undefined}
+            aria-current={activeKey === 'course' ? 'page' : undefined}
             title={route.courseName}
             className="sx-capsule-item sx-tab-item-course"
             onClick={event => {
@@ -476,16 +476,12 @@ function DesktopBarBody({
     return <User size={18} strokeWidth={1.85} aria-hidden="true" />
   }
 
-  function handleTabClick(path: string, isCurrent: boolean) {
-    if (isCurrent) {
-      onTabScrollTop()
-      return
-    }
-    go(path)
+  function handleTabClick(path: string) {
+    go(path, onTabScrollTop)
   }
 
   return (
-    <header className="sx-desk-bar" data-testid="desktop-bar" data-room={barRoom}>
+    <header className="sx-top-bar sx-desk-bar" data-testid="desktop-bar" data-room={barRoom}>
       <div className="sx-desk-bar-inner" ref={innerRef}>
         <div className="sx-desk-bar-left" ref={leftRef}>
           <SyntaxMark
@@ -550,7 +546,6 @@ function DesktopBarBody({
               {...profileMenu}
               account={account}
               isDemo={isDemo}
-              isProfile={isProfile}
               path={route.cleanPath}
               onNavigate={onNavigate}
               reducedMotion={reducedMotion}
@@ -566,12 +561,11 @@ function DesktopBarBody({
               aria-label={profileLabel}
               data-demo={isDemo || undefined}
               aria-current={isProfile ? 'page' : undefined}
-              data-active={isProfile || undefined}
               data-testid="profile-button"
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()
-                handleTabClick('/profile', isProfile)
+                handleTabClick('/profile')
               }}
             >
               {renderProfileContent({})}
