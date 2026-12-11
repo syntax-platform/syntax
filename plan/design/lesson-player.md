@@ -20,11 +20,24 @@ Two changes so it builds here. Import paths no longer end in `.ts` or `.tsx`. Th
 
 `src/site/lesson/LessonPlayer.tsx` mounts that player and follows the site's light or dark theme. The lesson page keeps Close, the bar, and Sounds.
 
+## The other two kinds
+
+Also copied, still from `d8938c1`, and still without the maths library:
+
+- `components/build-from-tiles/` except `authoring.ts`, `solve.ts` and `marking.ts`
+- `components/keypad/` except `authoring.ts`
+
+`build-from-tiles/declaration.ts` names the trouble type itself, so it does not import `core/maths.ts`.
+
+The questions a lesson plays for those two kinds were worked out by the study's own checker (`authoring.ts`) at that commit, and saved in `src/site/lesson/parts/worked/`. The page plays those results. It does not carry `@cortex-js/compute-engine`.
+
+Lessons take turns through the three kinds. The first lesson of a course is still choose-one.
+
 ## What was not copied
 
-`core/maths.ts`, build-from-tiles, the keypad, and the workbench. Those need the maths library. They are not on the lesson page. The page does not draw the workbench's "what a program can read" panel. The player still keeps that reading; a program takes it through the same `read` the workbench uses.
+`core/maths.ts`, the workbench, and the two authoring doors. The page does not draw the workbench's "what a program can read" panel. The player still keeps that reading; a program takes it through the same `read` the workbench uses.
 
-The question on the page is one of the study's own choose-one examples. It is not a question of the course.
+The questions are the study's own. They are not the course's.
 
 ## Dependencies
 
