@@ -302,7 +302,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                       data-testid="sign-in-option-demo"
                       onClick={startTheDemo}
                     >
-                      <span>Start the demo</span>
+                      <span>Start the Demo</span>
                     </button>
                     {demoError && (
                       <p className="sx-sw-demo-error" role="alert" data-testid="sign-in-demo-error">
