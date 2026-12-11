@@ -25,6 +25,16 @@ One package that both Syntax and Canvas import, so a course looks and behaves th
 - **Licence.** Permissive, so the AGPL Canvas and Syntax can both use it. The owner chooses the exact one (ROADMAP, "For the owner").
 - **`syntax-sdks`.** Archived with a README pointing at `syntax-course`. Whatever still earns its place (the draw and maths pieces) moves across with its history noted; the loose v3 authoring layer does not.
 
+### 1a. The primitives under it (owner, 2026-12-11, later the same day)
+
+Courses and extensions are two separate systems. The course core does not import the extension runtime; it only reads the schemas that installed mods declare. The core is a small set of primitives that Syntax, Canvas, the CLI and later the MCP all use the same way, so nothing has to be rebuilt when the MCP comes.
+
+- **The document.** `CourseDoc` (course, levels, lessons, pages, components), plain JSON, versioned, with a stable id on every part so an edit or a progress mark can point at it.
+- **The store.** One interface, `CourseStore`: `list`, `get`, `save`, `remove`, `subscribe`. Syntax backs it with local storage and cloud sync; Canvas with its server; the CLI with files; tests with memory. Progress is a second store of the same shape, keyed by those ids, so it never lives inside the course.
+- **The edits.** Every change is a named, typed operation (`course.create`, `level.add`, `lesson.add`, `lesson.move`, `lesson.rename`, `page.add`, `component.set`, and so on), checked before it is applied, logged, and undoable. Canvas's editor, the CLI and the MCP all call the same operations, so the MCP's tools are this list and nothing else. A weak model cannot write a broken course because every step is checked.
+- **The views.** Rendering is a registry, not one page. A view takes a `CourseDoc` plus progress and returns UI: the path (slice 1), the lesson player, and for managing courses an outline, a table and a card. Each page component kind registers its renderer once, beside its schema; a mod adds a kind by registering both. Syntax, Canvas's preview and a future MCP preview all render through the registry.
+- **Slice 1 already follows this.** `LevelPath` takes plain lessons, a state function and two callbacks, and knows nothing about where the course came from. Slice 3 moves it into the core unchanged.
+
 ### 2. Syntax Canvas (`syntax-canvas`, a new repository)
 
 The Doop fork now on branch `cursor/syntax-canvas-ffa8` on the owner's laptop.
@@ -52,7 +62,7 @@ Each slice ends in something the owner opens.
 
 1. **The course page is the original's path.** Port `DivergingLevelPath` and the course card from the original's course stage, under Syntax's names, onto `next`'s course data (lessons grouped into levels). Keep `next`'s routes, progress and Library. Fix the border that flashes on every click.
 2. **The lesson screen is the original's.** The same, for the screen inside a lesson, around the graph and players already on `next`.
-3. **The course core.** Create `syntax-course` with the schema for the kinds already built, the checker and the path renderer; Syntax reads its courses through it. Archive `syntax-sdks`.
+3. **The course core.** Create `syntax-course` with the primitives of part 1a: the document, the store interface, the checked operations and the view registry, with the schema for the kinds already built, the checker and the path view. Syntax reads and changes its courses only through it. Archive `syntax-sdks`.
 4. **`syntax-canvas`.** Push the fork (licence and credit kept), commit the work in progress, then Clerk and the shared profile menu.
 5. **The connection layer.** The Canvas layer in Syntax, the messages, "Make a course" in the Library and the AI button (three AIs and a plus) in the frame.
 6. **Canvas's UI.** Remove agents; settings; motion; a course opens page by page in the Doop menu.
