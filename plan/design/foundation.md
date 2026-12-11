@@ -41,13 +41,25 @@ The rules:
 - **Course frames change only through the core's operations.** Canvas's server reads the page JSON, applies the operation with the core, writes the frame and broadcasts. Doop's raw HTML tools refuse a course frame with "Change a course page with its operations", logged.
 - **Release.** Publishing a course writes a release from its published pages. Syntax adds a course from a release address and learns of newer releases.
 
-## 3. Canvas: what goes, what stays, what is new
+## 3. Canvas: what goes, what is reworked, what stays, what is new
+
+Each Doop feature is judged by the people Canvas is for: course authors (many of them new to this, working with an AI) and the learners who see the result. A feature that can serve them once it is reshaped is reworked, not removed. Only what has no use for them goes (N61). Every kept or reworked screen is also restyled to Syntax.
 
 Removed, each in small PRs with their tests:
-- the iOS and Android apps, the desktop app, and the plugins (Chrome, VS Code, Cursor, Claude, ChatGPT);
-- Slack, Linear, GitHub repo cards, outbound webhooks, automations, Storybook import, design sync (`/ingest`), live activities, Gemini cloud runs;
-- the design-tool features: components and libraries, design tokens and themes, prototypes, guides, image and icon search, webpage import, font upload, PDF and layer export;
-- custom agents, skills, guidelines, decisions and memory, and local and CLI agent runners. Stripe billing waits for hosting.
+- the iOS, Android and desktop apps, the VS Code and Chrome extensions, and the Cursor and ChatGPT plugin packages (done, syntax-canvas #17);
+- the web code that talks to a desktop shell (the app menu, the update card, shell sign-in);
+- Slack, Linear, GitHub repo cards, outbound webhooks, automations, Storybook import, design sync (`/ingest`), live activities, Gemini cloud runs, webpage import. Stripe billing waits for hosting.
+
+Reworked for courses (kept now, reshaped in F3 or later):
+- clickable prototypes: links and triggers between frames become how a lesson moves between its pages, with branches and interactions;
+- components and libraries: reusable course parts an author drops into a page;
+- design tokens, themes and font upload: a course's own look;
+- image and icon search: pictures for course pages;
+- PDF export: a printable lesson or worksheet;
+- guidelines and skills: the course's style guide and authoring instructions the AI follows;
+- the CLI: the author's command line for courses.
+
+To decide when their area comes up (kept until then): guides, layer export, custom agents, decisions and memory, and the local agent runners.
 
 Kept:
 - auth (Clerk on both, N59);
@@ -111,7 +123,7 @@ What to do then:
 ## Order
 
 1. **F1, prove the heart** (done 2026-12-11, syntax-canvas #16): a course canvas whose page frames are drawn by the core's renderer. An operation sent to Canvas's server changes a page, and every open browser shows it at once. This tests three risky assumptions: the renderer script loads inside the sandboxed frame, the escaping holds, and the update is live.
-2. **F2, prune Canvas,** area by area, each PR leaving tests and the build passing.
+2. **F2, prune Canvas,** area by area, each PR leaving tests and the build passing. Only the Removed list goes; the Reworked list stays for F3 and later.
 3. **F3, the course-first Canvas shell.**
 4. **F4, the AI window in Syntax** (interface only).
 5. **F5, reorganise Syntax and its logs.**

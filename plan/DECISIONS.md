@@ -1103,3 +1103,16 @@ The owner, dictated on the evening of 2026-12-11: the most important thing is Ca
 Blueprint: `plan/design/foundation.md`; the study: `plan/research/doop-system.md`.
 
 Rejected: a separate course store beside Canvas (two places a course lives); courses as plain frame HTML (no checks); the MCP as Canvas's own tools (the owner: the MCP is larger and separate); rebuilding Canvas from an empty repository (loses the working room, versions and roles that are the reason to use Doop).
+
+## N61. Rework what can serve courses, remove only the rest (2026-12-11)
+
+The owner, dictated, as the first prune landed: there are many features to simplify; remember the audience; improve the interface and fit it to Syntax; Doop's clickable prototypes could be reworked to fit the course system.
+
+1. Each Doop feature is judged by course authors and learners. If it can serve them once reshaped, it stays and is reworked; only what has no use for them is removed.
+2. Reworked: prototypes (page flow and interactions inside a lesson), components and libraries (reusable course parts), tokens, themes and fonts (a course's look), image and icon search, PDF export (printable lessons), guidelines and skills (the course's style guide for the AI), the CLI.
+3. Removed: the apps and plugins, the desktop shell's web code, the team integrations, automations, design sync and import tools.
+4. Every kept screen is restyled to Syntax.
+
+Blueprint: `plan/design/foundation.md` section 3.
+
+Rejected: removing every design-tool feature (it throws away working parts a course needs, such as page links and themes).
