@@ -189,6 +189,14 @@
 }
 
 /* C13: 22/400 section heading matching Home and Settings */
+.sx-remake-try {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-3);
+  width: min(180px, 100%);
+}
+
 .sx-remake-lessons-heading {
   font-size: var(--sx-text-title);
   font-weight: 400;
