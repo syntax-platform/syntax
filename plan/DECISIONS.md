@@ -1055,3 +1055,14 @@ The owner, dictated, after using `next`: inside a course it "looks immediately b
 > 4. The order and the shapes are in `plan/design/course-core-and-canvas.md`.
 
 Rejected: Canvas inside Syntax's repository or build (the AGPL would cover Syntax, and Doop needs a server); a separate Canvas website with its own accounts (the owner: it would disconnect people); keeping `next`'s course list and restyling it.
+
+## N57. The course core is primitives: document, store, checked operations, view registry (2026-12-11)
+
+The owner asked for a really extensible way to render and manage courses, with courses and extensions as different systems, and a data layer of good primitives that Canvas shares and the MCP later exposes.
+
+1. The course core (`syntax-course`) is four primitives: the course document, one store interface, a list of named checked operations, and a registry of views. They are written down in `plan/design/course-core-and-canvas.md`, part 1a.
+2. Every change to a course, from Syntax, Canvas, the CLI or the MCP, is one of those operations. The MCP's tools are that list.
+3. The course system does not import the extension runtime. Mods add a page component kind by declaring its schema and registering its renderer.
+4. Progress lives in its own store keyed by the course's ids, never inside the course document.
+
+Rejected: letting Canvas keep its own course model and converting at the edge (two truths); giving the MCP its own write path (it would skip the checks).
