@@ -301,6 +301,10 @@ describe('Pages in each state', () => {
     expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
     expect(tabs.querySelector('[data-choice="demo"]')?.textContent).toBe('Demo')
     expect(tabs.querySelector('[data-choice="demo"]')?.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(tabs.querySelector('[data-choice="sign-in"]')!)
+    expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
+    fireEvent.click(seat!)
+    expect(tabs.querySelector('[data-choice="demo"]')).toBeTruthy()
     act(() => {
       fireEvent.click(within(win).getByTestId('sign-in-option-demo'))
     })

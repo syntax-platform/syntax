@@ -116,8 +116,6 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
   const [dance, setDance] = useState(0)
-  /** The Demo tab stays out of the row until this window's demo is opened. */
-  const [demoOpened, setDemoOpened] = useState(false)
   const portalRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -149,11 +147,6 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     setDemoError(null)
     setGreet(n => n + 1)
   }, [win.open])
-
-  // The Demo tab is only for this opening. The next open starts without it.
-  useEffect(() => {
-    if (!presence.present) setDemoOpened(false)
-  }, [presence.present])
 
   // Signed in (Clerk finished, or another tab did): the window has done its job.
   useEffect(() => {
@@ -203,13 +196,12 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const close = (reason: string) => closeSignInWindow(reason)
   const isSignUp = win.tab === 'sign-up'
   const isDemo = win.tab === 'demo'
-  const showDemoTab = demoAvailable && (demoOpened || isDemo)
+  const showDemoTab = demoAvailable && isDemo
   const tabChoices = showDemoTab ? [...ACCOUNT_TABS, DEMO_TAB] : ACCOUNT_TABS
   const tabValue: SignInTab = isDemo ? 'demo' : isSignUp ? 'sign-up' : 'sign-in'
 
   const offerDemo = () => {
     setDance(n => n + 1)
-    setDemoOpened(true)
     setSignInWindowTab('demo')
   }
 
