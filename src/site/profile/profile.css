@@ -270,9 +270,8 @@
 /* --------------------------------------------------------------------------
    Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
    every frame): back planets 10+, back rings 30, avatar 40, front planets
-   50+, front rings 70, a highlighted planet 90. A drag anywhere on the stage
-   turns the whole orbit, including up and down, so the page does not steal
-   a vertical stroke. Scroll the profile from the page below the hero.
+   50+, front rings 70, a highlighted planet 90. A grab starts on a planet.
+   The rest of the stage still scrolls the page.
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -280,8 +279,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: none;
-  cursor: grab;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -344,7 +342,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
   pointer-events: auto;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
