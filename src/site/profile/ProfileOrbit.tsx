@@ -100,7 +100,7 @@ const RING_SLOTS_DEG: readonly (readonly number[])[] = [
  * profilePlanetSize (steeper than the square root the Library uses).
  */
 export const PLANET_PX = {
-  phone: { min: 44, max: 84 },
+  phone: { min: 36, max: 62 },
   desk: { min: 16, max: 72 },
 } as const
 
@@ -586,6 +586,8 @@ const SPIN_SLOP_PX = { mouse: 8, touch: 22 } as const
  * the speed it had. The finger is no longer on the planet.
  */
 const SPIN_LET_GO_PX = 200
+/** Most short steps a planet walks toward the pointer in one move. */
+const DRAG_WALK_STEPS = 8
 /** Planet press areas (px). On a phone the area is larger than the planet, so a thumb can land it. */
 export const PLANET_HIT = { desk: 64, phone: 112, pad: 36 } as const
 
@@ -1023,15 +1025,24 @@ export function ProfileOrbitStage({
     if (!planet) return true
     const now = performance.now()
     const dt = (now - drag.lastT) / 1000
-    // Walk the planet along its ring toward the pointer. It stays on the
-    // orbit, so the drag cannot carry it off the screen.
-    const theta = planet.angleRad + spinsRef.current[drag.ring]
+    // Walk the planet along its ring to the point nearest the pointer. It
+    // stays on the orbit, so the drag cannot carry it off the screen. One
+    // small step per move left the planet trailing a quick finger (owner,
+    // 2026-12-11: "planet moving is funky"), so the walk repeats until it
+    // reaches the pointer, each step still short so it never jumps across
+    // the ring.
     const basis = basesNow()[drag.ring]
     const radius = (ringsSize * ringRatio[drag.ring]) / 2
-    const tangent = ringScreenTangent(basis, radius, theta, ringsSize / 2)
-    const here = projectRingPoint(basis, radius, theta, ringsSize / 2)
-    const along = (p.x - here.x) * tangent.x + (p.y - here.y) * tangent.y
-    const dTheta = Math.max(-0.28, Math.min(0.28, along / Math.max(tangent.perRad, 12)))
+    let dTheta = 0
+    for (let step = 0; step < DRAG_WALK_STEPS; step += 1) {
+      const theta = planet.angleRad + spinsRef.current[drag.ring] + dTheta
+      const tangent = ringScreenTangent(basis, radius, theta, ringsSize / 2)
+      const here = projectRingPoint(basis, radius, theta, ringsSize / 2)
+      const along = (p.x - here.x) * tangent.x + (p.y - here.y) * tangent.y
+      const move = Math.max(-0.28, Math.min(0.28, along / Math.max(tangent.perRad, 12)))
+      dTheta += move
+      if (Math.abs(move) < 0.002) break
+    }
     spinsRef.current[drag.ring] += dTheta
     drag.lastT = now
     drag.lastX = p.x
