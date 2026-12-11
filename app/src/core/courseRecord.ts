@@ -9,9 +9,9 @@ import { channelStateKey } from './channelState.ts'
  * Opening a course reads it with `readAccountCourse(accountId, courseId)`.
  *
  * A course is the list of filled pieces, public unless set private.
- * The bytes stay with the account record the sync already keeps locally.
- * They are not copied into the prefs payload (`syntaxCloudV1`), which stays under
- * Clerk's metadata ceiling.
+ * The account sync puts these records on the account snapshot it merges into a
+ * second client. They are not copied into the prefs payload, which stays under
+ * Clerk's metadata ceiling and cannot hold a lesson.
  */
 
 const COURSE_ID_MAX = 64
@@ -163,6 +163,17 @@ export function connectCourse(
 export function loadAccountLibrary(accountId: string): CourseRecord[] {
   if (typeof accountId !== 'string' || !accountId.trim()) return []
   return readFile(accountId.trim())?.courses ?? []
+}
+
+/**
+ * A client that only has the synced account courses writes that list and nothing else.
+ * The same file is what the library and an opened course read.
+ */
+export function applySyncedAccountCourses(accountId: string, courses: CourseRecord[]): void {
+  if (typeof accountId !== 'string' || !accountId.trim()) return
+  const parsed = z.array(CourseRecordSchema).safeParse(courses)
+  if (!parsed.success) return
+  writeFile(accountId.trim(), { v: 1, courses: parsed.data })
 }
 
 /** One course from the library load. */

@@ -1,6 +1,12 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { connectCourse, loadAccountLibrary, readAccountCourse } from '../../app/src/core/courseRecord.ts'
+import { clerkPrefsPayload, extractRemoteCloudPayload } from '../../app/src/core/cloudSchema.ts'
+import {
+  applySyncedAccountCourses,
+  connectCourse,
+  loadAccountLibrary,
+  readAccountCourse,
+} from '../../app/src/core/courseRecord.ts'
 
 const accountId = 'user_maker'
 
@@ -30,6 +36,32 @@ function lessonSizedCourse() {
       { id: 'alone', screen: 'Work this one alone.' },
     ],
   }
+}
+
+/** The account snapshot the sync merges. Not the prefs payload Clerk stores. */
+function accountBytes(courses) {
+  return {
+    v: 1,
+    updatedAt: '2026-12-11T00:00:00.000Z',
+    courses,
+  }
+}
+
+/**
+ * A second client that has only those bytes. Its storage starts empty.
+ * The prefs payload is the part that would be written to Clerk, and it does not hold the lesson.
+ */
+function freshClient(accountId, courses) {
+  const synced = accountBytes(courses)
+  const prefs = clerkPrefsPayload(synced)
+  assert.equal(prefs.courses, undefined)
+  assert.ok(JSON.stringify(prefs).length < 7200)
+  assert.equal(JSON.stringify(prefs).includes('point '), false)
+  installMemoryStorage()
+  const remote = extractRemoteCloudPayload({ syntaxCloudV1: synced })
+  assert.ok(remote?.courses)
+  applySyncedAccountCourses(accountId, remote.courses)
+  return remote
 }
 
 function installMemoryStorage() {
@@ -119,18 +151,17 @@ describe('account course record', () => {
     const course = lessonSizedCourse()
     assert.ok(JSON.stringify(course).length > 7200)
     connectCourse(accountId, course, { now: '2026-12-11T00:00:00.000Z' })
+    const carried = loadAccountLibrary(accountId)
+    assert.ok(JSON.stringify(accountBytes(carried)).length > 7200)
 
-    const key = 'syntax.account.v3:user_maker'
-    const persisted = localStorage.getItem(key)
-    installMemoryStorage()
-    localStorage.setItem(key, persisted)
-
+    freshClient(accountId, carried)
     const first = loadAccountLibrary(accountId)
     const second = loadAccountLibrary(accountId)
     assert.equal(second.length, 1)
     assert.deepEqual(second[0], first[0])
     const read = readAccountCourse(accountId, 'lesson-1')
     assert.deepEqual(second[0], read)
+    assert.equal(readAccountCourse('user_other', 'lesson-1'), null)
     assert.equal(read.title, 'Lesson 1')
     assert.equal(read.visibility, 'public')
     assert.equal(read.pieces.length, 4)
@@ -140,17 +171,13 @@ describe('account course record', () => {
     assert.equal(read.pieces[2].screen, course.pieces[2].screen)
     assert.equal(read.pieces[3].screen, 'Work this one alone.')
     assert.ok(JSON.stringify(read.pieces).length > 7200)
-    assert.equal(JSON.parse(localStorage.getItem(key)).courses.length, 1)
+    assert.equal(JSON.parse(localStorage.getItem('syntax.account.v3:user_maker')).courses.length, 1)
   })
 
   it('opening the course reads the connected pieces on a second load', () => {
     const course = lessonSizedCourse()
     connectCourse(accountId, course, { now: '2026-12-11T00:00:00.000Z' })
-
-    const key = 'syntax.account.v3:user_maker'
-    const persisted = localStorage.getItem(key)
-    installMemoryStorage()
-    localStorage.setItem(key, persisted)
+    freshClient(accountId, loadAccountLibrary(accountId))
 
     const opened = readAccountCourse(accountId, 'lesson-1')
     const again = readAccountCourse(accountId, 'lesson-1')
@@ -161,16 +188,12 @@ describe('account course record', () => {
     assert.deepEqual(again, opened)
     assert.deepEqual(again, loadAccountLibrary(accountId).find(item => item.id === 'lesson-1'))
     assert.equal(readAccountCourse('user_other', 'lesson-1'), null)
-    assert.equal(JSON.parse(localStorage.getItem(key)).courses.length, 1)
+    assert.equal(JSON.parse(localStorage.getItem('syntax.account.v3:user_maker')).courses.length, 1)
   })
 
   it('the study library includes the course on a second load of the account', () => {
     connectCourse(accountId, lesson, { now: '2026-12-11T00:00:00.000Z' })
-
-    const key = 'syntax.account.v3:user_maker'
-    const persisted = localStorage.getItem(key)
-    installMemoryStorage()
-    localStorage.setItem(key, persisted)
+    freshClient(accountId, loadAccountLibrary(accountId))
 
     const first = loadAccountLibrary(accountId)
     const second = loadAccountLibrary(accountId)
@@ -184,6 +207,6 @@ describe('account course record', () => {
     assert.deepEqual(second[0], readAccountCourse(accountId, 'slope'))
     assert.deepEqual(second, first)
     assert.deepEqual(loadAccountLibrary('user_other'), [])
-    assert.equal(JSON.parse(persisted).courses.length, 1)
+    assert.equal(JSON.parse(localStorage.getItem('syntax.account.v3:user_maker')).courses.length, 1)
   })
 })

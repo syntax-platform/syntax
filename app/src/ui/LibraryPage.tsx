@@ -32,6 +32,7 @@ import { resolveExtensionAssets } from '../extensions/manifest.ts'
 import { getNativeDevHost, nativeDevMode, useNativeDevStore } from '../extensions/native/devHost.ts'
 import { useExtensionStore } from '../extensions/store.ts'
 import { useAccount } from '../core/account'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../core/clerkSync'
 import { loadAccountLibrary } from '../core/courseRecord.ts'
 import { ExtensionIcon } from './ExtensionIcon'
 
@@ -47,7 +48,17 @@ export function LibraryPage({
   onNavigate,
 }: LibraryPageProps) {
   const account = useAccount()
-  const accountCourses = account ? loadAccountLibrary(account.uid) : []
+  const [accountSyncTick, setAccountSyncTick] = useState(0)
+  useEffect(() => {
+    const refresh = () => setAccountSyncTick(tick => tick + 1)
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, refresh)
+    return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, refresh)
+  }, [])
+  const accountId = account?.uid ?? ''
+  const accountCourses = useMemo(
+    () => (accountId ? loadAccountLibrary(accountId) : []),
+    [accountId, accountSyncTick],
+  )
   const mods = useMods(state => state.active)
   const records = useExtensionStore(s => s.records)
   const runtimeById = useExtensionStore(s => s.runtime)

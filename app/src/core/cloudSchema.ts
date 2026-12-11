@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CourseRecordSchema } from './courseRecord.ts'
 
 export const CloudExtensionEntrySchema = z.object({
   id: z.string().min(3).max(64),
@@ -13,8 +14,13 @@ export const CloudExtensionEntrySchema = z.object({
 export type CloudExtensionEntry = z.infer<typeof CloudExtensionEntrySchema>
 
 /**
- * Compact schema stored inside Clerk `user.unsafeMetadata.syntaxCloudV1`.
- * Strictly kept well under Clerk's 8 KB unsafeMetadata ceiling.
+ * Account snapshot the sync collects and merges.
+ *
+ * Theme, sound, prefs, and extension fields are what Clerk can store in
+ * `user.unsafeMetadata.syntaxCloudV1`. That metadata is 8 KB in total, and the
+ * prefs write stays under 7,200 bytes. A lesson does not fit there.
+ * `courses` is the account's course records on this same snapshot. The Clerk
+ * write uses `clerkPrefsPayload`, which leaves courses off that prefs payload.
  */
 export const SyntaxCloudPayloadSchema = z.object({
   v: z.literal(1),
@@ -41,9 +47,18 @@ export const SyntaxCloudPayloadSchema = z.object({
       ),
     )
     .optional(),
+  /** Course records for this account. Omitted from the prefs payload sent to Clerk. */
+  courses: z.array(CourseRecordSchema).optional(),
 })
 
 export type SyntaxCloudPayload = z.infer<typeof SyntaxCloudPayloadSchema>
+
+/** The prefs payload Clerk can hold. Courses stay on the account snapshot. */
+export function clerkPrefsPayload(payload: SyntaxCloudPayload): SyntaxCloudPayload {
+  if (!payload.courses) return payload
+  const { courses: _courses, ...prefs } = payload
+  return prefs
+}
 
 export function extractRemoteCloudPayload(
   unsafeMetadata: Record<string, unknown> | null | undefined,

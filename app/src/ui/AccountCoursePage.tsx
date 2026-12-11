@@ -1,5 +1,7 @@
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useAccount } from '../core/account'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../core/clerkSync'
 import { readAccountCourse } from '../core/courseRecord.ts'
 
 export interface AccountCoursePageProps {
@@ -20,7 +22,18 @@ function safeDecode(value: string): string {
  */
 export function AccountCoursePage({ courseId, onBackToLibrary }: AccountCoursePageProps) {
   const account = useAccount()
-  const course = account ? readAccountCourse(account.uid, safeDecode(courseId)) : null
+  const [accountSyncTick, setAccountSyncTick] = useState(0)
+  useEffect(() => {
+    const refresh = () => setAccountSyncTick(tick => tick + 1)
+    window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, refresh)
+    return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, refresh)
+  }, [])
+  const accountId = account?.uid ?? ''
+  const decodedId = safeDecode(courseId)
+  const course = useMemo(
+    () => (accountId ? readAccountCourse(accountId, decodedId) : null),
+    [accountId, decodedId, accountSyncTick],
+  )
 
   if (!course) {
     return (
