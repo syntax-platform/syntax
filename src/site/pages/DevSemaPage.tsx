@@ -133,9 +133,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
       <header className="sx-dev-sema-top">
         <div className="sx-dev-sema-heading">
           <h1 className="sx-dev-sema-title">Sema bench</h1>
-          <p className="sx-dev-sema-lead">
-            Restored #103 pixel Sema across sizes, expressions, and the circular face avatar.
-          </p>
+          {view !== 'gallery' && <p className="sx-dev-sema-lead">Try Sema’s expressions, looks, and sizes.</p>}
         </div>
         <div className="sx-dev-sema-top-controls">
           <CapsuleControl
@@ -323,13 +321,8 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
           </Island>
         </>
       ) : view === 'gallery' ? (
-        <Island className="sx-dev-sema-grid-island" data-testid="bench-gallery-island">
-          <IslandHeader title="Every head, size and expression" />
-          <p className="sx-dev-sema-lead">
-            Each Sema is drawn once, settled, at the size and variant it has where it appears on the site. The face must sit
-            whole inside every head with a pixel to spare.
-          </p>
-          <div className="sx-dev-sema-heads-controls">
+        <Island className="sx-dev-sema-grid-island sx-dev-sema-gallery" data-testid="bench-gallery-island">
+          <div className="sx-dev-sema-gallery-controls">
             <CapsuleControl
               choices={GALLERY_MODE_CHOICES}
               value={galleryMode}
@@ -338,44 +331,32 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
               size="small"
               testId="dev-sema-gallery-mode"
             />
-          </div>
-          {galleryMode === 'sizes' ? (
-            <div className="sx-dev-sema-chip-row">
-              {SEMA_EXPRESSIONS.map(item => (
-                <Button
-                  key={item.id}
-                  size="compact"
-                  variant={expression === item.id ? 'primary' : 'outline'}
-                  onClick={() => setExpression(item.id)}
-                  data-testid={`dev-sema-gallery-mood-${item.id}`}
-                >
-                  {item.label}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <div className="sx-dev-sema-chip-row">
-              {SEMA_SITES.map((site, index) => (
-                <Button
-                  key={`${site.size}-${site.variant}`}
-                  size="compact"
-                  variant={gallerySite === index ? 'primary' : 'outline'}
-                  onClick={() => setGallerySite(index)}
-                  data-testid={`dev-sema-gallery-size-${site.size}-${site.variant}`}
-                >
-                  {site.size} {site.variant}
-                </Button>
-              ))}
-            </div>
-          )}
-          <div className="sx-dev-sema-grid-scroll">
             {galleryMode === 'sizes' ? (
-              <table className="sx-dev-sema-grid-table" data-testid="dev-sema-gallery-table">
+              <label>
+                Expression
+                <select value={expression} onChange={event => setExpression(event.currentTarget.value as SemaExpressionName)}>
+                  {SEMA_EXPRESSIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Size
+                <select value={gallerySite} onChange={event => setGallerySite(Number(event.currentTarget.value))}>
+                  {SEMA_SITES.map((site, index) => (
+                    <option key={`${site.size}-${site.variant}`} value={index}>{site.size} px {site.variant}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className="sx-dev-sema-matrix-wrap" role="region" aria-label="Sema gallery samples" tabIndex={0}>
+            {galleryMode === 'sizes' ? (
+              <table className="sx-dev-sema-matrix" data-testid="dev-sema-gallery-table">
                 <thead>
                   <tr>
-                    <th>Head</th>
+                    <th scope="col">Head</th>
                     {SEMA_SITES.map(site => (
-                      <th key={`${site.size}-${site.variant}`} title={site.name}>
+                      <th scope="col" key={`${site.size}-${site.variant}`} title={site.name}>
                         {site.size} {site.variant}
                       </th>
                     ))}
@@ -384,7 +365,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                 <tbody>
                   {ALL_HEAD_SHAPES.map(head => (
                     <tr key={head.id}>
-                      <th>{head.label}</th>
+                      <th scope="row">{head.label}</th>
                       {SEMA_SITES.map(site => (
                         <td key={`${site.size}-${site.variant}`}>
                           <div className="sx-dev-sema-grid-cell">
@@ -408,19 +389,19 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                 </tbody>
               </table>
             ) : (
-              <table className="sx-dev-sema-grid-table" data-testid="dev-sema-gallery-table">
+              <table className="sx-dev-sema-matrix" data-testid="dev-sema-gallery-table">
                 <thead>
                   <tr>
-                    <th>Expression</th>
+                    <th scope="col">Expression</th>
                     {ALL_HEAD_SHAPES.map(head => (
-                      <th key={head.id}>{head.label}</th>
+                      <th scope="col" key={head.id}>{head.label}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {SEMA_EXPRESSIONS.map(item => (
                     <tr key={item.id}>
-                      <th>{item.label}</th>
+                      <th scope="row">{item.label}</th>
                       {ALL_HEAD_SHAPES.map(head => {
                         const site = SEMA_SITES[gallerySite] ?? SEMA_SITES[0]!
                         return (
