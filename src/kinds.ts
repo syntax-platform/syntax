@@ -1,0 +1,117 @@
+// The kinds a page can be. Each kind is declared once: its input schema, one example, and its advice
+// to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
+// come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
+// registering a declaration here (and a renderer in the view registry), and nothing else.
+import { z } from 'zod'
+
+export interface KindDeclaration<Input = unknown> {
+  /** The name a page uses in its `kind` field. */
+  kind: string
+  /** One sentence: what the learner does on this page. */
+  purpose: string
+  /** The page's input. */
+  input: z.ZodType<Input>
+  /** A complete, correct input, used in the reference and as the starting point for a new page. */
+  example: Input
+  /** Short rules an author (or a small model) follows to use this kind well. */
+  advice: readonly string[]
+}
+
+export class KindRegistry {
+  private readonly kinds = new Map<string, KindDeclaration>()
+
+  register<Input>(declaration: KindDeclaration<Input>): this {
+    if (this.kinds.has(declaration.kind)) {
+      throw new Error(`The kind "${declaration.kind}" is already registered. Give the new kind its own name.`)
+    }
+    const parsed = declaration.input.safeParse(declaration.example)
+    if (!parsed.success) {
+      throw new Error(`The example for "${declaration.kind}" does not match its own input schema: ${parsed.error.issues[0]?.message}`)
+    }
+    this.kinds.set(declaration.kind, declaration as KindDeclaration)
+    return this
+  }
+
+  get(kind: string): KindDeclaration | undefined {
+    return this.kinds.get(kind)
+  }
+
+  names(): string[] {
+    return [...this.kinds.keys()].sort()
+  }
+
+  list(): KindDeclaration[] {
+    return this.names().map(name => this.kinds.get(name)!)
+  }
+}
+
+/** Plain reading: a short title and the text. The smallest useful page. */
+export const textKind: KindDeclaration<{ title?: string; body: string }> = {
+  kind: 'text',
+  purpose: 'The learner reads a short piece of explanation.',
+  input: z
+    .object({
+      title: z.string().max(80).optional(),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
+    })
+    .strict(),
+  example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
+  advice: [
+    'One idea per page. If it needs a second paragraph, it is probably a second page.',
+    'Follow a text page with a page where the learner does something.',
+  ],
+}
+
+/** One question, a few answers, exactly one right. */
+export const chooseOneKind: KindDeclaration<{
+  prompt: string
+  choices: { id: string; label: string }[]
+  answer: string
+  why?: string
+}> = {
+  kind: 'choose-one',
+  purpose: 'The learner picks the one right answer from two to five choices.',
+  input: z
+    .object({
+      prompt: z.string().min(1, 'The question cannot be empty.').max(400),
+      choices: z
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(120) }).strict())
+        .min(2, 'Give at least two choices.')
+        .max(5, 'Give at most five choices.'),
+      answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
+      why: z.string().max(400).optional(),
+    })
+    .strict()
+    .superRefine((input, ctx) => {
+      const ids = input.choices.map(choice => choice.id)
+      if (!ids.includes(input.answer)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['answer'],
+          message: `"answer" is "${input.answer}", which is not a choice. Use one of: ${ids.join(', ')}.`,
+        })
+      }
+      if (new Set(ids).size !== ids.length) {
+        ctx.addIssue({ code: 'custom', path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
+      }
+    }),
+  example: {
+    prompt: 'A line rises 2 for every 4 it runs. What is its slope?',
+    choices: [
+      { id: 'half', label: '1/2' },
+      { id: 'two', label: '2' },
+      { id: 'four', label: '4' },
+    ],
+    answer: 'half',
+    why: 'Slope is rise over run: 2 over 4 is 1/2.',
+  },
+  advice: [
+    'Every wrong choice should be a mistake a real learner makes, not a joke.',
+    'Say why in "why"; the learner sees it after answering.',
+  ],
+}
+
+/** The kinds every Syntax install has. */
+export function builtInKinds(): KindRegistry {
+  return new KindRegistry().register(textKind).register(chooseOneKind)
+}

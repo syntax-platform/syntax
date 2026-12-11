@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// syntax-course: the course core from a terminal. The same commands become the MCP's tools later.
+//
+//   syntax-course new <id> "<Name>"          print a new course with one text lesson
+//   syntax-course check <file>               list every problem, exit 1 if there are any
+//   syntax-course apply <file> <ops.json>    apply operations, write the file back, print the undo
+//   syntax-course ops                        list the operations and their arguments
+//   syntax-course schema                     print the course format as JSON Schema
+//   syntax-course kinds                      print the reference for every kind
+import { readFileSync, writeFileSync } from 'node:fs'
+import { checkCourse } from './check.js'
+import { newCourse, type CourseDoc } from './doc.js'
+import { builtInKinds } from './kinds.js'
+import { applyOps, listOps, type OpCall } from './ops.js'
+import { courseJsonSchema, kindReference } from './schema.js'
+import { upgradeCourse } from './upgrade.js'
+
+const kinds = builtInKinds()
+const USAGE = `Usage:
+  syntax-course new <id> "<Name>"
+  syntax-course check <file>
+  syntax-course apply <file> <ops.json>
+  syntax-course ops | schema | kinds`
+
+function readJson(file: string, what: string): unknown {
+  let text: string
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch (error) {
+    fail(`Could not read the ${what} "${file}": ${(error as Error).message}`)
+  }
+  try {
+    return JSON.parse(text)
+  } catch (error) {
+    fail(`The ${what} "${file}" is not valid JSON: ${(error as Error).message}`)
+  }
+}
+
+function fail(message: string): never {
+  process.stderr.write(`${message}\n`)
+  process.exit(1)
+}
+
+const [command, ...args] = process.argv.slice(2)
+
+switch (command) {
+  case 'new': {
+    const [id, name] = args
+    if (!id || !name) fail(`new needs an id and a name.\n${USAGE}`)
+    const course: CourseDoc = {
+      ...newCourse(id, name),
+      lessons: [{ id: 'first-lesson', name: 'First Lesson', pages: [{ id: 'intro', kind: 'text', input: { body: 'Write the first idea here.' } }] }],
+    }
+    const result = checkCourse(course, kinds)
+    if (!result.ok) fail(result.problems.map(p => `${p.at}: ${p.message}`).join('\n'))
+    process.stdout.write(`${JSON.stringify(course, null, 2)}\n`)
+    break
+  }
+  case 'check': {
+    const [file] = args
+    if (!file) fail(`check needs a file.\n${USAGE}`)
+    const upgraded = upgradeCourse(readJson(file, 'course'))
+    for (const note of upgraded.notes) process.stdout.write(`  upgraded: ${note}\n`)
+    const result = checkCourse(upgraded.input, kinds)
+    if (result.ok) {
+      process.stdout.write(`${file}: no problems. ${result.course.lessons.length} lessons.\n`)
+    } else {
+      process.stdout.write(`${file}: ${result.problems.length} ${result.problems.length === 1 ? 'problem' : 'problems'}\n`)
+      for (const problem of result.problems) process.stdout.write(`  ${problem.at}: ${problem.message}\n`)
+      process.exit(1)
+    }
+    break
+  }
+  case 'apply': {
+    const [file, opsFile] = args
+    if (!file || !opsFile) fail(`apply needs a course file and an operations file.\n${USAGE}`)
+    const upgraded = upgradeCourse(readJson(file, 'course'))
+    const checked = checkCourse(upgraded.input, kinds)
+    const course = checked.ok ? checked.course : (upgraded.input as CourseDoc)
+    const calls = readJson(opsFile, 'operations')
+    if (!Array.isArray(calls)) fail('The operations file must be a JSON list of {"op", "args"}.')
+    const result = applyOps(course, calls as OpCall[], kinds)
+    if (!result.ok) fail(result.fix)
+    writeFileSync(file, `${JSON.stringify(result.course, null, 2)}\n`)
+    process.stdout.write(`Applied ${result.applied} ${result.applied === 1 ? 'operation' : 'operations'} to ${file}.\nUndo: ${JSON.stringify(result.undo)}\n`)
+    break
+  }
+  case 'ops':
+    process.stdout.write(`${JSON.stringify(listOps(), null, 2)}\n`)
+    break
+  case 'schema':
+    process.stdout.write(`${JSON.stringify(courseJsonSchema(kinds), null, 2)}\n`)
+    break
+  case 'kinds':
+    process.stdout.write(`${kindReference(kinds)}\n`)
+    break
+  default:
+    fail(command ? `There is no command "${command}".\n${USAGE}` : USAGE)
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@syntax-platform/course",
+  "version": "0.1.0",
+  "description": "The Syntax course core: the course document, its checker, the checked edits, the store and the view registry. Shared by Syntax, Syntax Canvas, the CLI and the MCP.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "bin": { "syntax-course": "./dist/cli.js" },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json --noEmit && vitest run",
+    "prepare": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.8.0",
+    "vitest": "^3.2.0"
+  }
+}
