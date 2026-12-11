@@ -1116,3 +1116,17 @@ The owner, dictated, as the first prune landed: there are many features to simpl
 Blueprint: `plan/design/foundation.md` section 3.
 
 Rejected: removing every design-tool feature (it throws away working parts a course needs, such as page links and themes).
+
+## N62. Canvas and the core move into Syntax; course work only; one data layer (2026-12-11)
+
+The owner, dictated: make this a monorepo within Syntax with just the course work; the other rendering is old; getting in shows only the courses, as the cover with its name, plus the AI button with three icons; redesign the rest in Syntax's look. Then: "this is not what I want at all" (to a from-scratch editor of forms), and "the data layer between is bad... you've been doing this in circles".
+
+1. `canvas/` and `packages/course/` move into the Syntax repository with their history.
+2. Everything that is not course work is cut in big pieces. Page flow, themes and the like come back only when a course needs them, built inside the course system (this narrows N61).
+3. Kept: Clerk sign-in, course pages as windows on the canvas, the AI's edits live, the room, history, people and publishing.
+4. The data layer: one checked course document per course with an ordered change log, served through one endpoint to Canvas, the AI, the CLI, the MCP and Syntax. Frames are views written from it.
+5. Getting in shows only the course cards; the chrome inside a course is redesigned in Syntax's look; the app is made fast.
+
+Blueprint: `plan/design/monorepo.md`.
+
+Rejected: pruning the fork in many small PRs (slow); a from-scratch editor of forms (loses the live windows); keeping course data inside frame HTML (three places to read one course).
