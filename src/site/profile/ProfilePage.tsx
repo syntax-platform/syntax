@@ -28,6 +28,7 @@ import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
+import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
 import { useGlance, usePointerIdle } from '../sema/useGlance'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
@@ -874,19 +875,22 @@ function ProfileAccountPage({
               </div>
             )}
           </div>
-          <Button
-            variant="outline"
-            size="compact"
-            data-testid="profile-download-backup"
-            onClick={() => {
-              if (downloadSyntaxBackup()) {
-                onNotice?.('Backup downloaded')
-              }
-            }}
-          >
-            <Download size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Download Backup</span>
-          </Button>
+          <div className="sx-profile-row-actions">
+            <RestoreBackupButton onNotice={onNotice} />
+            <Button
+              variant="outline"
+              size="compact"
+              data-testid="profile-download-backup"
+              onClick={() => {
+                if (downloadSyntaxBackup()) {
+                  onNotice?.('Backup downloaded')
+                }
+              }}
+            >
+              <Download size={15} strokeWidth={2} aria-hidden="true" />
+              <span>Download Backup</span>
+            </Button>
+          </div>
         </div>
 
         {savedProgressRows.map(row => {

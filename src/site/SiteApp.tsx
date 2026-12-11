@@ -364,6 +364,7 @@ function SiteAppInner({
       setPrefs(loadSitePrefs())
       setSoundOn(readSoundPreference())
       setColorModeRaw(readColorModePreference())
+      setHasEverHadCourse(readHasEverHadCourse())
     }
     window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
     return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)

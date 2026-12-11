@@ -278,6 +278,21 @@ export function leaveDemo(reason: 'menu' | 'sign-in' | 'clerk-user' | 'not-dev' 
   return restored
 }
 
+/**
+ * Reads the demo flag again after this device's saved keys were replaced.
+ * Does not put an older copy back: the keys already are the replacement.
+ * A flag on a build that does not offer the demo is left, using the copy
+ * that came with those keys.
+ */
+export function rereadDemoFlag(): void {
+  demoActive = readDemoFlag()
+  if (demoActive && !isDemoAvailable()) {
+    leaveDemo('not-dev')
+    return
+  }
+  emit()
+}
+
 // A demo flag on a build that does not offer the demo (the flag came from a
 // Dev build on the same origin) is left at once, restoring the device.
 if (demoActive && !isDemoAvailable()) {
