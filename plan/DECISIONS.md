@@ -1006,3 +1006,13 @@ Check stays where it is. A right answer turns that button into Continue. Continu
 ## N51. A lesson choice moves with the arrow keys (2026-12-10)
 
 The choices are one radio group. Arrow keys move the choice and select it. Home and End jump to the ends. Only the chosen choice stays in the tab order, then Check. Nothing is judged until Check. The button keeps one width from Check through Continue and Checked.
+
+## N52. The lesson is not taken (2026-12-11)
+
+The owner, after seeing the lesson that asks a question and is finished by answering it: that is not the system that was planned. There is no taking the lesson.
+
+The lesson page says again that the player is being remade. The question, Check, and the graphs that were only there to be answered are off that page. N49, N50 and N51 described that question. They do not put it back.
+
+The player that stays planned is the one in the product study. One button, and it does not move. Each piece is declared once. An answer is worked out, not typed. A walk of a lesson is a check that the course is right. It is not the page, and it is not a replay of an AI taking a quiz.
+
+Rejected: keeping the question on the lesson page.

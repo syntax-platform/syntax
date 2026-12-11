@@ -87,7 +87,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(screen.queryByText('Back to Library')).toBeNull()
   })
 
-  it('C42 and F2: a lesson has one Close at the left, and the question sits in the stage', () => {
+  it('C42 and F2: a lesson has one Close at the left, and the stage says the player is being remade', () => {
     const course = getSampleCourse()
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
@@ -107,10 +107,11 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(backLink.getAttribute('aria-label')).toBe('Close')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
-    // Close stays in the top row. The question, including Check, sits in the stage.
+    // Close stays in the top row. The stage says the player is being remade. It does not ask a question.
     const stage = screen.getByTestId('page-lesson-remake').querySelector('.sx-remake-stage')!
     expect(stage.querySelector('[data-testid="remake-back-course"]')).toBeNull()
-    expect(stage.querySelector('[data-testid="lesson-check"]')).toBeTruthy()
+    expect(stage.querySelector('[data-testid="lesson-remake-notice"]')).toBeTruthy()
+    expect(stage.querySelector('[data-testid="lesson-check"]')).toBeNull()
 
     fireEvent.click(backLink)
     expect(onNavigate).toHaveBeenCalledWith(`/course/${encodeURIComponent(course.id)}`)

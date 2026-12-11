@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getSiteCourses,
-  installSiteExtension,
   markCourseLessonFinished,
   readCourseProgress,
   readLeftLibrary,
@@ -110,80 +109,21 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('course-subject-author').textContent).toBe('by Ada')
   })
 
-  it('Curves in Motion shows the graph for the lesson that is open', () => {
-    const course = {
-      ...makeCourse(),
-      id: 'sample-curves-and-motion',
-      lessons: [{ id: 'cm-2', name: 'Average speed' }],
-    }
-    const { rerender } = render(
-      <CourseRemakePage courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
-    )
-    expect(screen.getByTestId('lesson-graph').textContent).toContain('average speed 5')
-    rerender(
-      <CourseRemakePage courseId="f2-course" lessonId="l1" course={makeCourse()} onNavigate={vi.fn()} />,
-    )
-    expect(screen.queryByTestId('lesson-graph')).toBeNull()
-  })
-
-  it('a right answer records the lesson and opens the next one', () => {
+  it('a lesson says the player is being remade and does not ask a question', () => {
     const course = makeCourse()
-    const onNavigate = vi.fn()
     render(
-      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />,
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
     )
-    fireEvent.click(screen.getByTestId('lesson-choice-check'))
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    expect(screen.getByTestId('lesson-check').textContent).toBe('Continue')
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
-    expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
+    expect(screen.getByTestId('lesson-remake-notice').textContent).toBe(
+      'The lesson player is being remade. Your place in this course is saved.',
+    )
+    expect(screen.queryByTestId('lesson-ask')).toBeNull()
+    expect(screen.queryByTestId('lesson-check')).toBeNull()
+    expect(screen.queryByTestId('lesson-graph')).toBeNull()
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
   })
 
-  it('the last lesson stays on the course being finished and Review opens the course', () => {
-    const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3', 'l4'] })
-    const onNavigate = vi.fn()
-    render(
-      <CourseRemakePage courseId={course.id} lessonId="l5" course={course} onNavigate={onNavigate} />,
-    )
-    fireEvent.click(screen.getByTestId('lesson-choice-check'))
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    expect(onNavigate).not.toHaveBeenCalled()
-    expect(screen.getByTestId('lesson-course-finished').textContent).toBe('All 5 lessons finished')
-    expect(screen.queryByText('Next lesson')).toBeNull()
-    expect(screen.queryByTestId('lesson-try-next')).toBeNull()
-    fireEvent.click(screen.getByTestId('lesson-review'))
-    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course')
-  })
-
-  it('the end of a course offers one other course under Try next', () => {
-    installSiteExtension({
-      id: 'slopes',
-      kind: 'course',
-      name: 'Slopes',
-      subject: 'Math',
-      author: 'Syntax',
-      quietLine: 'Rise over run.',
-      cover: { hue: 'blue', art: 'slope', description: 'A slope' },
-      lessons: [{ id: 's1', name: 'Rise' }],
-      source: 'device',
-    })
-    const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3', 'l4'] })
-    const onNavigate = vi.fn()
-    render(
-      <CourseRemakePage courseId={course.id} lessonId="l5" course={course} onNavigate={onNavigate} />,
-    )
-    fireEvent.click(screen.getByTestId('lesson-choice-check'))
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    expect(screen.getByRole('heading', { name: 'Try next' })).toBeTruthy()
-    expect(screen.getByTestId('lesson-try-next-course').getAttribute('aria-label')).toBe('Slopes')
-    fireEvent.click(screen.getByTestId('lesson-try-next-course'))
-    expect(onNavigate).toHaveBeenCalledWith('/course/slopes')
-  })
-
-  it('the lesson bar fills when the page is done', () => {
+  it('the lesson bar stays empty until the lesson is already finished', () => {
     const course = makeCourse()
     render(
       <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
@@ -191,9 +131,6 @@ describe('F2: Course page and Add (J2 findings)', () => {
     const bar = screen.getByTestId('lesson-page-bar')
     expect(bar.getAttribute('aria-valuetext')).toBe('Page 1 of 1')
     expect(bar.getAttribute('aria-valuenow')).toBe('0')
-    fireEvent.click(screen.getByTestId('lesson-choice-check'))
-    fireEvent.click(screen.getByTestId('lesson-check'))
-    expect(bar.getAttribute('aria-valuenow')).toBe('1')
   })
 
   it('a finished lesson opens with the bar full', () => {
