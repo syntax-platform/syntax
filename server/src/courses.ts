@@ -12,7 +12,7 @@ import { applyOps, checkCourse, listOps, type CourseDoc, type OpCall } from '@sy
 import { courseKinds } from '@syntax-platform/course/parts'
 import { z } from 'zod'
 import type { Db } from './db/index.ts'
-import { courseChanges, courseMembers, courses } from './db/schema.ts'
+import { courseChanges, courseMembers, courseRuns, courses } from './db/schema.ts'
 import { log } from './log.ts'
 
 export const kinds = courseKinds()
@@ -32,8 +32,10 @@ export interface Actor {
 export interface Change {
   version: number
   kind: 'create' | 'edit' | 'undo' | 'redo'
-  target: number | null
+  /** For undo and redo: the version this change reversed. */
+  undoes: number | null
   actor: Actor
+  summary: string | null
   ops: OpCall[]
   createdAt: number
 }
@@ -43,7 +45,11 @@ export type Done<T> = ({ ok: true } & T) | Fail
 const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, status, error })
 
 /** Changes and access updates, sent after they commit. The live rooms listen here. */
-export const events = new EventEmitter<{ change: [courseId: string, change: Change]; access: [courseId: string] }>()
+export const events = new EventEmitter<{
+  change: [courseId: string, change: Change]
+  access: [courseId: string]
+  published: [courseId: string, version: number]
+}>()
 
 /** One change at a time per course, in the order they arrived. The SQL version check below still
  *  keeps two server processes from losing each other's work: the loser gets a 409. */
@@ -60,8 +66,9 @@ type Row = typeof courseChanges.$inferSelect
 const changeOf = (row: Row): Change => ({
   version: row.version,
   kind: row.kind as Change['kind'],
-  target: row.target,
+  undoes: row.undoes,
   actor: { kind: row.actorKind as Actor['kind'], id: row.actorId, ...(row.runId ? { runId: row.runId } : {}) },
+  summary: row.summary,
   ops: row.ops,
   createdAt: row.createdAt,
 })
@@ -142,7 +149,8 @@ export async function createCourse(db: Db, actor: Actor, input: unknown): Promis
 interface Plan {
   ops: OpCall[]
   kind: Change['kind']
-  target?: number
+  undoes?: number
+  summary?: string
   /** Said before the core's fix when the ops are refused. */
   refusal?: string
 }
@@ -177,10 +185,15 @@ async function commit(
       const [inserted] = await tx
         .insert(courseChanges)
         .values({
-          courseId, version, kind: planned.kind, target: planned.target ?? null, actorKind: actor.kind, actorId: actor.id,
-          runId: actor.runId ?? null, ops: planned.ops, inverseOps: [result.undo], createdAt: now,
+          courseId, version, kind: planned.kind, undoes: planned.undoes ?? null, actorKind: actor.kind, actorId: actor.id,
+          runId: actor.runId ?? null, summary: planned.summary ?? null, ops: planned.ops, inverseOps: [result.undo], createdAt: now,
         })
         .returning()
+      if (actor.runId)
+        await tx
+          .insert(courseRuns)
+          .values({ id: actor.runId, courseId, actorKind: actor.kind, actorId: actor.id, status: 'running', startedAt: now })
+          .onConflictDoNothing()
       return inserted!
     })
     if (!saved) {
@@ -195,7 +208,7 @@ async function commit(
 }
 
 /** The one write: the core's ops, refused with a fix when stale (409) or when the core says no (422). */
-export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number) {
+export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string) {
   return commit(db, courseId, actor, async current => {
     if (!Array.isArray(ops) || ops.length === 0)
       return fail(422, 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].')
@@ -203,7 +216,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
       return fail(409, `The course is at version ${current.version}, not ${baseVersion}. Read GET /api/courses/${courseId}/changes?after=${baseVersion} and send the ops again.`)
     }
-    return { ops: ops as OpCall[], kind: 'edit' }
+    return { ops: ops as OpCall[], kind: 'edit', ...(summary ? { summary: summary.slice(0, 200) } : {}) }
   })
 }
 
@@ -213,18 +226,19 @@ async function allChanges(db: Db, courseId: string): Promise<Row[]> {
 
 /** Which versions are undone now: an undo row whose own undo has not been redone. */
 function undoneVersions(rows: Row[]): { undone: Map<number, Row>; redone: Set<number> } {
-  const redone = new Set(rows.filter(r => r.kind === 'redo').map(r => r.target!))
+  const redone = new Set(rows.filter(r => r.kind === 'redo').map(r => r.undoes!))
   const undone = new Map<number, Row>()
-  for (const r of rows) if (r.kind === 'undo' && !redone.has(r.version)) undone.set(r.target!, r)
+  for (const r of rows) if (r.kind === 'undo' && !redone.has(r.version)) undone.set(r.undoes!, r)
   return { undone, redone }
 }
 
 /** Undo a change by applying its stored inverse as a new change. Without `version`, the caller's
- *  latest change that is not undone. Refused with a plain reason when it no longer applies. */
+ *  latest change that is not undone. Undoing an undo is a redo. Refused with a plain reason when
+ *  it no longer applies. */
 export function undoChange(db: Db, courseId: string, actor: Actor, version?: number) {
   return commit(db, courseId, actor, async () => {
     const rows = await allChanges(db, courseId)
-    const { undone } = undoneVersions(rows)
+    const { undone, redone } = undoneVersions(rows)
     const canUndo = (r: Row) => (r.kind === 'edit' || r.kind === 'redo') && !undone.has(r.version)
     const target =
       version === undefined
@@ -232,12 +246,15 @@ export function undoChange(db: Db, courseId: string, actor: Actor, version?: num
         : rows.find(r => r.version === version)
     if (!target) return fail(409, version === undefined ? 'You have no change left to undo on this course.' : `There is no version ${version}.`)
     if (target.kind === 'create') return fail(422, 'Version 1 made the course; it cannot be undone.')
-    if (target.kind === 'undo') return fail(422, `Version ${target.version} is an undo; use redo to bring that change back.`)
+    if (target.kind === 'undo') {
+      if (redone.has(target.version)) return fail(409, `The undo at version ${target.version} is already redone.`)
+      return redoOf(target)
+    }
     if (undone.has(target.version)) return fail(409, `Version ${target.version} is already undone.`)
     return {
       ops: target.inverseOps,
       kind: 'undo',
-      target: target.version,
+      undoes: target.version,
       refusal: `Version ${target.version} can no longer be undone, because later changes touched the same part:`,
     }
   })
@@ -257,14 +274,16 @@ export function redoChange(db: Db, courseId: string, actor: Actor) {
       }
     }
     if (!target) return fail(409, 'You have nothing to redo on this course.')
-    return {
-      ops: target.inverseOps,
-      kind: 'redo',
-      target: target.version,
-      refusal: `The undo at version ${target.version} can no longer be redone, because later changes touched the same part:`,
-    }
+    return redoOf(target)
   })
 }
+
+const redoOf = (undo: Row): Plan => ({
+  ops: undo.inverseOps,
+  kind: 'redo',
+  undoes: undo.version,
+  refusal: `The undo at version ${undo.version} can no longer be redone, because later changes touched the same part:`,
+})
 
 export async function changesAfter(db: Db, courseId: string, after: number): Promise<Change[]> {
   const rows = await db
@@ -281,6 +300,7 @@ export async function publishCourse(db: Db, courseId: string): Promise<Done<{ pu
   if (!row) return fail(404, 'There is no course with that id.')
   await db.update(courses).set({ publishedVersion: row.version, publishedDocument: row.document }).where(eq(courses.id, courseId))
   log('info', 'course.published', { courseId, version: row.version })
+  events.emit('published', courseId, row.version)
   return { ok: true, publishedVersion: row.version }
 }
 
@@ -339,3 +359,28 @@ export function reference() {
   })
 }
 let referenceCache: { ops: ReturnType<typeof listOps>; kinds: unknown[] } | undefined
+
+const RUN_STATUS = ['running', 'ended'] as const
+
+/** The AI runs on a course, newest first, for the AI Steps panel. Their steps are the changes
+ *  with the same run id. */
+export async function listRuns(db: Db, courseId: string) {
+  return db.select().from(courseRuns).where(eq(courseRuns.courseId, courseId)).orderBy(desc(courseRuns.startedAt))
+}
+
+/** Open or update a run: its status sentence while running, its summary once ended. Only the one
+ *  who started a run may change it. */
+export async function setRun(db: Db, courseId: string, actor: Actor, runId: string, body: { status?: unknown; summary?: unknown }): Promise<Done<object>> {
+  const status = body.status ?? 'running'
+  if (!RUN_STATUS.includes(status as (typeof RUN_STATUS)[number])) return fail(400, 'status must be running or ended.')
+  if (body.summary !== undefined && typeof body.summary !== 'string') return fail(400, 'summary must be one line of text.')
+  const summary = (body.summary as string | undefined)?.slice(0, 200)
+  const now = Date.now()
+  const [existing] = await db.select().from(courseRuns).where(and(eq(courseRuns.courseId, courseId), eq(courseRuns.id, runId)))
+  if (existing && existing.actorId !== actor.id) return fail(403, 'This run was started by someone else.')
+  const fields = { status: status as string, ...(summary !== undefined ? { summary } : {}), endedAt: status === 'ended' ? now : null }
+  if (existing) await db.update(courseRuns).set(fields).where(and(eq(courseRuns.courseId, courseId), eq(courseRuns.id, runId)))
+  else await db.insert(courseRuns).values({ id: runId, courseId, actorKind: actor.kind, actorId: actor.id, startedAt: now, ...fields })
+  log('info', 'course.run_set', { courseId, runId, status })
+  return { ok: true }
+}

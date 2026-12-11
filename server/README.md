@@ -1,10 +1,10 @@
 # Syntax course server
 
-Syntax's first server. It keeps each course as one checked document with an ordered change log, and it is the one door every writer uses: the website's course editor, the CLI, and later AIs. Every change goes through the course core in `packages/course`, so it is checked the same way whoever sends it.
+Syntax's first server. It keeps each course as one checked document with an ordered change log, and it is the one way in for every writer: the website's course editor, the CLI, and AIs. Every change goes through the course core in `packages/course`, so it is checked the same way whoever sends it.
 
 Decided in N64 (`plan/DECISIONS.md`); the design is `plan/research/editor/doop-server.md`, section 5.
 
-This is the foundation the MCP will sit on. There is no `/mcp` endpoint yet. Each action (read, apply ops, changes after, undo, redo, check a page, publish) is one function in `src/courses.ts`, and the change log already records the actor kind (`person`, `cli`, `ai`) and an AI's run id, so MCP tools can later be thin calls into the same functions.
+This is the foundation the MCP will sit on. There is no `/mcp` endpoint yet. Each action (read, apply ops, changes after, undo, redo, check a page, publish) is one function in `src/courses.ts`. The change log already records the actor kind (`person`, `cli`, `ai`), an AI's run id and a summary, and AIs already connect through OAuth. So the MCP tools can later be thin calls into the same functions.
 
 ## Run it locally
 
@@ -27,6 +27,8 @@ Environment (names only; never commit values):
 | `DATABASE_URL` | A `postgres://` URL for Postgres, or a folder for PGlite. Default `./data/pg`. |
 | `CLERK_JWT_KEY` | Clerk's PEM public key, for checking session tokens with no network call. |
 | `CLERK_SECRET_KEY` | Used instead to fetch Clerk's keys when `CLERK_JWT_KEY` is not set. |
+| `SYNTAX_SERVER_URL` | This server's public address, used in the OAuth metadata. Default `http://localhost:<PORT>`. |
+| `SYNTAX_SITE_URL` | The website, which shows the approval screen at `/#/connect`. Default `http://localhost:5189`. |
 | `SYNTAX_ORIGINS` | Comma-separated website origins a token may be made for (`azp`). Default `http://localhost:5189`. |
 | `SYNTAX_LOG_QUIET` | `1` hides info logs. |
 
@@ -37,7 +39,16 @@ Checks: `npm run typecheck` and `npm test` (in-process with PGlite, a few second
 Every call under `/api` sends `Authorization: Bearer <token>`:
 
 - a Clerk session token from the website (`getToken()`); the user id is its `sub`;
-- or a personal API key (`sk_syntax_...`), made with `POST /api/keys` while signed in. Only its SHA-256 is stored. A key acts as the CLI; with `X-Syntax-Actor: ai` and an optional `X-Syntax-Run: <id>` it acts as an AI, and its changes carry that run id.
+- or the access token of an **AI connection**. Nobody handles a key. An AI app (an MCP client, or the CLI) connects the way a person signs in, with OAuth 2.1 as the MCP spec asks:
+  1. it finds the server from `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` (a 401 also points there in `WWW-Authenticate`);
+  2. it registers itself at `POST /oauth/register` (dynamic client registration);
+  3. it sends the person to `GET /oauth/authorize` with PKCE (S256). The server checks the request and redirects to the website's approval screen, `/#/connect?...`;
+  4. the website, signed in with Clerk, shows "Let Claude work on your courses?" (the app's name comes from `GET /api/connect/app?client_id=`), and sends `POST /api/connect { ...the same params, allow }`. The answer is where to send the browser, back to the app with a one-use code;
+  5. the app exchanges the code at `POST /oauth/token` for an access token (1 hour) and a refresh token (30 days, rotated on use).
+
+  Calls with a connection's token act as `ai`; with `X-Syntax-Run: <id>` the change carries that run id, and with `X-Syntax-Actor: cli` they act as the CLI. Only hashes of codes and tokens are stored. A person sees and removes their connections in Profile: `GET /api/connections` (name, when allowed, last used) and `DELETE /api/connections/:id`, which ends every token of that connection at once.
+
+The website's approval screen is not part of this PR (the website is being reorganised); the server side of it is.
 
 ## HTTP
 
@@ -50,13 +61,16 @@ Every call under `/api` sends `Authorization: Bearer <token>`:
 | `POST /api/courses` | signed in | `{ course }`: checked, saved as version 1. |
 | `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, publishedVersion }` |
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
-| `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion? }`. 409 when stale, 422 with the core's fix when refused. |
-| `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest change. Refused with a plain reason when it no longer applies. |
+| `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
+| `POST /api/courses/:id/ops` summary | | An optional `summary` (one line) is kept on the change. |
+| `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest change. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
 | `POST /api/courses/:id/redo` | editor | Redoes my latest undo, if I made no edit since. |
 | `POST /api/courses/:id/publish` | owner | Publishes the current version. |
-| `GET /api/courses/:id/members`, `PUT /api/courses/:id/members/:userId` | viewer, owner | `{ role }`: editor, commenter, viewer, or null to remove. |
+| `GET /api/courses/:id/members`, `PUT /api/courses/:id/members` | viewer, owner | `{ userId, role }`: editor, commenter, viewer, or null to remove. |
+| `GET /api/courses/:id/runs` | viewer | The AI runs, newest first, for the AI Steps panel; their steps are the changes with the same run id. |
+| `PUT /api/courses/:id/runs/:runId` | editor | `{ status: running or ended, summary }`, by whoever started the run. A run also opens on its first change. |
 | `PUT /api/courses/:id/link` | owner | `{ access }`: none, viewer, commenter or editor. |
-| `POST /api/keys`, `GET /api/keys`, `DELETE /api/keys/:id` | signed in | API keys. |
+| `GET /api/connections`, `DELETE /api/connections/:id` | signed in person | The AI apps I allowed; remove one. |
 
 A course you may not see answers 404, not 403.
 
@@ -65,7 +79,7 @@ A course you may not see answers 404, not 403.
 One room per course. Edits never go over the socket; it only announces what committed.
 
 - Client: `hello { token, courseId, since? }`, `here { lessonId?, pageId? }`, `reauth { token }` (before the token expires, or the room closes the socket with 4001).
-- Server: `ready { clientId, version, role, people }`, then any changes after `since`; `change { version, kind, target, actor, ops, createdAt }`; `people { joined | moved | left }`; `role { role }` (null, then close 4003, when access is removed).
+- Server: `ready { clientId, version, role, people }`, then any changes after `since`; `change { version, kind, undoes, actor, summary, ops, createdAt }`; `published { version }`; `people { joined | moved | left }`; `role { role }` (null, then close 4003, when access is removed).
 
 A tab whose version is not `change.version - 1` reads `changes?after=` to catch up.
 
@@ -75,4 +89,4 @@ One JSON line per event on stdout (warnings and errors on stderr): `time`, `leve
 
 ## Where the code came from
 
-Ported from files Syntax wrote in the old Canvas fork (commit `113ec4a5`): the data layer from `canvas/server/courses.ts`, `courseRoutes.ts` and `db/courseDocs.ts`, and the Clerk token check from `canvas/server/clerkToken.ts`. Everything else (roles, the live room, API keys) is written new; no Doop code is copied.
+Ported from files Syntax wrote in the old Canvas fork (commit `113ec4a5`): the data layer from `canvas/server/courses.ts`, `courseRoutes.ts` and `db/courseDocs.ts`, and the Clerk token check from `canvas/server/clerkToken.ts`. Everything else (roles, the live room, OAuth for AI connections) is written new from the idea and the specs; no Doop code is copied.

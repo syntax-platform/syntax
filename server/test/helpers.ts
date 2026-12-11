@@ -1,5 +1,6 @@
 // Test helpers: an in-memory PGlite database, the app, and Clerk-shaped tokens signed by a key
 // made for the test run, so the real token check runs with no network.
+import { createHash, randomBytes } from 'node:crypto'
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose'
 import { createApp } from '../src/app.ts'
 import { openDb } from '../src/db/index.ts'
@@ -7,6 +8,7 @@ import { setQuiet } from '../src/log.ts'
 
 setQuiet(true)
 export const ORIGIN = 'http://localhost:5189'
+export const URLS = { server: 'http://localhost:8787', site: ORIGIN }
 const keys = await generateKeyPair('RS256')
 export const auth = { jwtKey: await exportSPKI(keys.publicKey), origins: [ORIGIN] }
 
@@ -25,10 +27,10 @@ export async function token(sub: string, options: { azp?: string; expiresIn?: nu
 
 export async function setup() {
   const { db, close } = await openDb()
-  const app = createApp(db, auth)
+  const app = createApp(db, auth, URLS)
   /** Calls the app in-process. `as` is a user id (a Clerk token is made) or a raw bearer value. */
   const call = async (method: string, path: string, as?: string, body?: unknown, headers: Record<string, string> = {}) => {
-    const bearer = as === undefined ? undefined : as.startsWith('sk_') || as.split('.').length === 3 ? as : await token(as)
+    const bearer = as === undefined ? undefined : as.startsWith('sat_') || as.split('.').length === 3 ? as : await token(as)
     const res = await app.request(path, {
       method,
       headers: { 'content-type': 'application/json', ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...headers },
@@ -36,7 +38,22 @@ export async function setup() {
     })
     return { status: res.status, body: (await res.json()) as any }
   }
-  return { db, app, call, close }
+  /** Connects an AI app for `userId` the way an MCP client does: register, approve, exchange. */
+  const connect = async (userId: string, name = 'Claude') => {
+    const redirect = 'http://localhost:3999/callback'
+    const registered = await (await app.request('/oauth/register', { method: 'POST', body: JSON.stringify({ client_name: name, redirect_uris: [redirect] }) })).json() as any
+    const verifier = randomBytes(32).toString('base64url')
+    const params = {
+      client_id: registered.client_id, redirect_uri: redirect, response_type: 'code', state: 'xyz',
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
+    }
+    const approved = await call('POST', '/api/connect', userId, { ...params, allow: true })
+    const back = new URL(approved.body.redirect)
+    const form = new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code')!, code_verifier: verifier, client_id: registered.client_id, redirect_uri: redirect })
+    const res = await app.request('/oauth/token', { method: 'POST', body: form })
+    return { clientId: registered.client_id as string, params, verifier, back, status: res.status, tokens: (await res.json()) as any }
+  }
+  return { db, app, call, connect, close }
 }
 
 export function sampleCourse(id = 'slopes') {

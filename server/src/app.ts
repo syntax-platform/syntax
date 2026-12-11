@@ -3,18 +3,19 @@
 // and announced the same way.
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
-import { authenticate, createApiKey, deleteApiKey, listApiKeys, type AuthConfig, type Caller } from './auth.ts'
+import { authenticate, type AuthConfig, type Caller } from './auth.ts'
 import * as courses from './courses.ts'
 import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
+import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
 
 /** A run is one AI's session of work: its changes share a run id so the steps panel can group them. */
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-export function createApp(db: Db, auth: AuthConfig) {
+export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   const app = new Hono<Env>()
 
   app.use(async (c, next) => {
@@ -35,6 +36,7 @@ export function createApp(db: Db, auth: AuthConfig) {
   })
 
   app.get('/health', c => c.json({ ok: true }))
+  app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', c => c.json(courses.reference()))
   app.post('/api/check-page', async c => {
     const body = await json(c)
@@ -52,15 +54,16 @@ export function createApp(db: Db, auth: AuthConfig) {
     const checked = await authenticate(db, auth, bearer)
     if (!checked.ok) {
       log('warn', 'auth.refused', { path: c.req.path, reason: checked.reason })
+      c.header('www-authenticate', `Bearer resource_metadata="${urls.server}/.well-known/oauth-protected-resource"`)
       return c.json({ error: `Not signed in: ${checked.reason}.` }, 401)
     }
     const { caller } = checked
-    /* A person is a person. A key is the CLI unless it says it is an AI, with an optional run id. */
+    /* A person is a person. A connection is an AI, with an optional run id, unless it says it is the CLI. */
     let actor: Actor = { kind: 'person', id: caller.userId }
-    if (caller.via === 'key') {
+    if (caller.via === 'connection') {
       const run = c.req.header('x-syntax-run')
       if (run !== undefined && !RUN_ID.test(run)) return c.json({ error: 'X-Syntax-Run is letters, digits, - and _, at most 64.' }, 400)
-      actor = c.req.header('x-syntax-actor') === 'ai' ? { kind: 'ai', id: caller.userId, ...(run ? { runId: run } : {}) } : { kind: 'cli', id: caller.userId }
+      actor = c.req.header('x-syntax-actor') === 'cli' ? { kind: 'cli', id: caller.userId } : { kind: 'ai', id: caller.userId, ...(run ? { runId: run } : {}) }
     }
     c.set('caller', caller)
     c.set('actor', actor)
@@ -97,7 +100,9 @@ export function createApp(db: Db, auth: AuthConfig) {
     const body = await json(c)
     if (body.baseVersion !== undefined && !Number.isSafeInteger(body.baseVersion))
       return c.json({ error: 'baseVersion must be a whole number: the version the ops were made against.' }, 400)
-    return reply(c, await courses.applyCourseOps(db, c.req.param('id'), c.get('actor'), body.ops, body.baseVersion as number | undefined))
+    if (body.summary !== undefined && typeof body.summary !== 'string') return c.json({ error: 'summary must be one line of text.' }, 400)
+    const id = c.req.param('id')
+    return reply(c, await courses.applyCourseOps(db, id, c.get('actor'), body.ops, body.baseVersion as number | undefined, body.summary as string | undefined))
   })
 
   app.post('/api/courses/:id/undo', async c => {
@@ -123,11 +128,24 @@ export function createApp(db: Db, auth: AuthConfig) {
     return refused ?? c.json({ members: await courses.listMembers(db, c.req.param('id')) })
   })
 
-  app.put('/api/courses/:id/members/:userId', async c => {
+  app.put('/api/courses/:id/members', async c => {
     const refused = await gate(c, 'owner')
     if (refused) return refused
-    const { role } = await json(c)
-    return reply(c, await courses.setMember(db, c.req.param('id'), c.req.param('userId'), role ?? null))
+    const { userId, role } = await json(c)
+    if (typeof userId !== 'string' || !userId) return c.json({ error: 'Send { userId, role }: the Clerk user id and editor, commenter, viewer or null.' }, 400)
+    return reply(c, await courses.setMember(db, c.req.param('id'), userId, role ?? null))
+  })
+
+  app.get('/api/courses/:id/runs', async c => {
+    const refused = await gate(c, 'viewer')
+    return refused ?? c.json({ runs: await courses.listRuns(db, c.req.param('id')) })
+  })
+
+  app.put('/api/courses/:id/runs/:runId', async c => {
+    const refused = await gate(c, 'editor')
+    if (refused) return refused
+    if (!RUN_ID.test(c.req.param('runId'))) return c.json({ error: 'A run id is letters, digits, - and _, at most 64.' }, 400)
+    return reply(c, await courses.setRun(db, c.req.param('id'), c.get('actor'), c.req.param('runId'), await json(c)))
   })
 
   app.put('/api/courses/:id/link', async c => {
@@ -135,18 +153,27 @@ export function createApp(db: Db, auth: AuthConfig) {
     return refused ?? reply(c, await courses.setLinkAccess(db, c.req.param('id'), (await json(c)).access))
   })
 
-  /* API keys are made by a signed-in person, never by another key */
-  app.post('/api/keys', async c => {
-    if (c.get('caller').via !== 'clerk') return c.json({ error: 'Make API keys while signed in on Syntax, not with another key.' }, 403)
-    const name = String((await json(c)).name ?? 'Key').slice(0, 80)
-    const made = await createApiKey(db, c.get('caller').userId, name)
-    log('info', 'key.created', { userId: c.get('caller').userId, keyId: made.id })
-    return c.json({ ...made, note: 'This key is shown once. Store it now.' }, 201)
+  /* Connecting an AI: the website's approval screen and Profile's list. Only a signed-in person,
+     never a connection, may allow or remove connections. */
+  const personOnly = (c: Context<Env>) =>
+    c.get('caller').via === 'clerk' ? null : c.json({ error: 'Only a person signed in on Syntax can do this.' }, 403)
+
+  app.get('/api/connect/app', async c => {
+    const client = await clientOf(db, c.req.query('client_id'))
+    return client ? c.json({ name: client.name }) : c.json({ error: 'This AI app is not registered with Syntax.' }, 404)
   })
-  app.get('/api/keys', async c => c.json({ keys: await listApiKeys(db, c.get('caller').userId) }))
-  app.delete('/api/keys/:id', async c => {
-    if (!(await deleteApiKey(db, c.get('caller').userId, c.req.param('id')))) return c.json({ error: 'There is no key with that id.' }, 404)
-    log('info', 'key.deleted', { userId: c.get('caller').userId, keyId: c.req.param('id') })
+  app.post('/api/connect', async c => {
+    const refused = personOnly(c)
+    if (refused) return refused
+    const body = await json(c)
+    const done = await approve(db, c.get('caller').userId, body, body.allow === true)
+    return done.ok ? c.json({ redirect: done.redirect }) : c.json({ error: done.description }, done.status)
+  })
+  app.get('/api/connections', async c => personOnly(c) ?? c.json({ connections: await listConnections(db, c.get('caller').userId) }))
+  app.delete('/api/connections/:id', async c => {
+    const refused = personOnly(c)
+    if (refused) return refused
+    if (!(await revokeConnection(db, c.get('caller').userId, c.req.param('id')))) return c.json({ error: 'There is no such connection.' }, 404)
     return c.json({ ok: true })
   })
 

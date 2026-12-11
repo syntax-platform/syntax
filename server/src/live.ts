@@ -47,6 +47,7 @@ export class Live {
     this.auth = auth
     events.on('change', (courseId, change) => this.broadcast(courseId, { type: 'change', ...change } satisfies { type: 'change' } & Change))
     events.on('access', courseId => void this.recheck(courseId))
+    events.on('published', (courseId, version) => this.broadcast(courseId, { type: 'published', version }))
   }
 
   /** Attach a socket. Returns the handlers its transport calls. */
@@ -76,7 +77,7 @@ export class Live {
             log('warn', 'live.reauth_refused', { courseId: client.courseId, reason: checked.ok ? 'another person' : checked.reason })
             return this.drop(client, 4001, 'The new token was refused.')
           }
-          this.expireAt(client, checked.caller.expiresAt)
+          this.expireAt(client, checked.ok && checked.caller.via === 'clerk' ? checked.caller.expiresAt : undefined)
         }
       },
       closed: () => client && this.leave(client),
@@ -102,7 +103,7 @@ export class Live {
     this.rooms.set(hello.courseId, room)
     this.broadcast(hello.courseId, { type: 'people', joined: client.person })
     room.add(client)
-    this.expireAt(client, checked.caller.expiresAt)
+    this.expireAt(client, checked.ok && checked.caller.via === 'clerk' ? checked.caller.expiresAt : undefined)
     const people = [...room].map(c => c.person)
     socket.send(JSON.stringify({ type: 'ready', clientId: client.person.clientId, version: course.version, role, people }))
     if (hello.since !== undefined && hello.since < course.version)
