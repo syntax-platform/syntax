@@ -82,13 +82,13 @@ export function useCrtPresence(open: boolean, onGone: () => void): CrtPresence {
 
 export interface FollowHeightRefs {
   /** Centred in the viewport: slides so the window's top edge does not jump. */
-  stage: RefObject<HTMLElement>
+  stage: RefObject<HTMLElement | null>
   /** The window: its height is measured, and it clips content while it grows. */
-  surface: RefObject<HTMLElement>
+  surface: RefObject<HTMLElement | null>
   /** The frame's straight sides: stretched in height. */
-  mid: RefObject<HTMLElement>
+  mid: RefObject<HTMLElement | null>
   /** The frame's bottom edge with its two corners: slid up or down. */
-  bottom: RefObject<HTMLElement>
+  bottom: RefObject<HTMLElement | null>
 }
 
 /** The frame's corner pieces are this tall; the sides fill the rest. */
