@@ -14,6 +14,7 @@ import {
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
+import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from '../SiteApp'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
@@ -167,13 +168,14 @@ describe('the identity piece and its main button', () => {
   })
   afterEach(() => {
     cleanup()
+    resetSignInWindowForTest()
     if (isDemoActive()) leaveDemo('test')
     resetAccountStoreForTest()
     resetAccountStateForTest()
     vi.restoreAllMocks()
   })
 
-  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the sign-in dialog here', async () => {
+  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the Sign In window on its Sign Up side', async () => {
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     const block = await screen.findByTestId('profile-sign-in-block')
@@ -182,7 +184,7 @@ describe('the identity piece and its main button', () => {
     expect(block.contains(up) && block.contains(inBtn)).toBe(true)
     expect(up.textContent).toContain('Sign Up')
     fireEvent.click(up)
-    expect(screen.getByTestId('sign-in-dialog')).toBeTruthy()
+    expect(screen.getByTestId('sign-in-window').getAttribute('data-tab')).toBe('sign-up')
   })
 
   it('in the demo: the status capsule says Demo Account and leads with Leave the Demo, which works', async () => {

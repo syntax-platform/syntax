@@ -1,0 +1,445 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { SignIn, SignUp } from '@clerk/react'
+import { FlaskConical, RefreshCw, X } from 'lucide-react'
+import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { Sema, type SemaShapeName } from '../sema/Sema'
+import { lockBodyScroll } from '../ui/dialog/scrollLock'
+import { resolveBaseRedirectUrl, useAuthActions } from '../clerkAuth'
+import { clerkEmbedAppearance } from '../clerkTheme'
+import { logInfo, logWarn } from '../log'
+import { signInProblem, startDemo, type SignInAvailability } from './accountState'
+import {
+  closeSignInWindow,
+  finishSignInWindowClose,
+  setSignInWindowTab,
+  useSignInWindow,
+  type SignInTab,
+} from './signInWindowStore'
+import { FRAME_CAP_PX, useCrtPresence, useFollowHeight } from './windowMotion'
+import './signInWindow.css'
+
+/**
+ * The Sign In window (owner, 2026-12-09: "a massive rework", "an old-CRT-style
+ * opening: a flash that spreads open into the window").
+ *
+ * One window for every way in. Its bar holds Sema, the Sign In / Sign Up
+ * capsule and Close; below it Clerk's own sign-in or sign-up form, mounted
+ * flat inside the window and styled through Clerk's appearance classes (see
+ * plan/DECISIONS.md N48). When signing in cannot start (no account service
+ * here, blocked, offline) the form's place says why, with a next step. On the
+ * Dev site the demo account sits under a rule at the bottom.
+ *
+ * It opens like an old CRT turning on: a point of light flashes, stretches
+ * into a line across the window's width, and the line opens into the window;
+ * the content fades in last. It closes in reverse. Only transform, opacity
+ * and clip-path move (signInWindow.css). The window's height follows its
+ * content without a jump (windowMotion.ts).
+ */
+export interface SignInWindowProps {
+  signIn: SignInAvailability
+  demoAvailable: boolean
+  semaShape?: SemaShapeName
+  /** The demo started: the caller says so on screen. */
+  onDemoStarted: () => void
+}
+
+const TAB_CHOICES: readonly CapsuleChoice<SignInTab>[] = [
+  { value: 'sign-in', label: 'Sign In' },
+  { value: 'sign-up', label: 'Sign Up' },
+]
+
+/** How long Clerk's form may take to appear before the window says it is not loading. */
+export const CLERK_MOUNT_TIMEOUT_MS = 12_000
+const HEIGHT_KEY = 'syntax.sign-in.form-height.v1'
+const DEFAULT_FORM_HEIGHT = { 'sign-in': 392, 'sign-up': 452 } as const
+
+function readFormHeight(tab: SignInTab): number {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Partial<Record<SignInTab, number>>
+    const value = raw[tab]
+    if (typeof value === 'number' && value >= 200 && value <= 900) return Math.round(value)
+  } catch {
+    // Fall back to the usual height.
+  }
+  return DEFAULT_FORM_HEIGHT[tab]
+}
+
+function writeFormHeight(tab: SignInTab, height: number): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Record<string, number>
+    raw[tab] = Math.round(height)
+    localStorage.setItem(HEIGHT_KEY, JSON.stringify(raw))
+  } catch {
+    // The next open reserves the usual height instead.
+  }
+}
+
+function isCoarsePointer(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+  )
+}
+
+/** Everything else on the page stops taking focus and is hidden from screen readers. */
+function setBackgroundInert(keep: HTMLElement): () => void {
+  const siblings = Array.from(document.body.children).filter(
+    (node): node is HTMLElement => node instanceof HTMLElement && node !== keep,
+  )
+  const snapshots = siblings.map(el => ({
+    el,
+    hadInert: el.hasAttribute('inert'),
+    prevAriaHidden: el.getAttribute('aria-hidden'),
+  }))
+  for (const { el } of snapshots) {
+    el.setAttribute('inert', '')
+    el.setAttribute('aria-hidden', 'true')
+  }
+  return () => {
+    for (const { el, hadInert, prevAriaHidden } of snapshots) {
+      if (!hadInert) el.removeAttribute('inert')
+      if (prevAriaHidden === null) el.removeAttribute('aria-hidden')
+      else el.setAttribute('aria-hidden', prevAriaHidden)
+    }
+  }
+}
+
+export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }: SignInWindowProps) {
+  const win = useSignInWindow()
+  const auth = useAuthActions()
+  const presence = useCrtPresence(win.open, finishSignInWindowClose)
+  const [mountFailed, setMountFailed] = useState(false)
+  const [demoError, setDemoError] = useState<string | null>(null)
+  const [greet, setGreet] = useState(0)
+  const portalRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const midRef = useRef<HTMLSpanElement>(null)
+  const bottomRef = useRef<HTMLSpanElement>(null)
+  const titleId = useId()
+
+  // Clerk's form shows when the account service is here and not known to be broken.
+  const clerkUsable =
+    auth.isClerkActive && (signIn === 'ready' || signIn === 'loading') && !mountFailed
+  const problem = mountFailed ? signInProblem('unavailable') : signInProblem(signIn)
+  const problemKind: SignInAvailability | null = mountFailed ? 'unavailable' : problem ? signIn : null
+
+  useFollowHeight(
+    { stage: stageRef, surface: surfaceRef, mid: midRef, bottom: bottomRef },
+    presence.present,
+  )
+
+  // Each opening starts clean, and Sema blinks hello.
+  useEffect(() => {
+    if (!win.open) return
+    setMountFailed(false)
+    setDemoError(null)
+    setGreet(n => n + 1)
+  }, [win.open])
+
+  // Signed in (Clerk finished, or another tab did): the window has done its job.
+  useEffect(() => {
+    if (win.open && auth.isSignedIn) closeSignInWindow('signed-in')
+  }, [win.open, auth.isSignedIn])
+
+  // A problem shown is a problem logged, with the step offered.
+  useEffect(() => {
+    if (!win.open || !problemKind) return
+    logWarn('auth', 'auth.sign_in_problem_shown', 'The Sign In window explained why sign-in cannot start.', {
+      kind: problemKind,
+    })
+  }, [win.open, problemKind])
+
+  // While open: page behind inert, scroll locked, Escape closes, focus comes back after.
+  useEffect(() => {
+    if (!win.open) return
+    const portal = portalRef.current
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const unlockScroll = lockBodyScroll()
+    const restoreInert = portal ? setBackgroundInert(portal) : () => {}
+    surfaceRef.current?.focus({ preventScroll: true })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      closeSignInWindow('escape')
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      restoreInert()
+      unlockScroll()
+      if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true })
+    }
+  }, [win.open])
+
+  const onMountTimeout = useCallback(() => {
+    logWarn('auth', 'auth.sign_in_form_timeout', "Clerk's sign-in form did not appear in time.", {
+      timeoutMs: CLERK_MOUNT_TIMEOUT_MS,
+      offline: typeof navigator !== 'undefined' && navigator.onLine === false,
+    })
+    setMountFailed(true)
+  }, [])
+
+  if (!presence.present || typeof document === 'undefined') return null
+
+  const close = (reason: string) => closeSignInWindow(reason)
+  const isSignUp = win.tab === 'sign-up'
+
+  const startTheDemo = () => {
+    const result = startDemo('sign-in-window')
+    if (result.ok) {
+      close('demo')
+      onDemoStarted()
+      return
+    }
+    setDemoError(
+      result.reason === 'storage'
+        ? 'This browser would not save a copy of your progress, so the demo did not start. Nothing was changed.'
+        : result.reason === 'signed-in'
+          ? 'Sign out first to try the demo account.'
+          : 'The demo account is only on the Dev site.',
+    )
+  }
+
+  return createPortal(
+    <div
+      ref={portalRef}
+      className="sx-sw-backdrop"
+      data-state={presence.state}
+      data-sx-portal="true"
+      data-testid="sign-in-window-backdrop"
+      onMouseDown={event => {
+        if (event.target === event.currentTarget && win.open) close('backdrop')
+      }}
+    >
+      <div ref={stageRef} className="sx-sw-stage" data-state={presence.state}>
+        <span className="sx-sw-beam" aria-hidden="true" />
+        <div ref={presence.setNode} className="sx-sw-crt" data-state={presence.state}>
+          <div
+            ref={surfaceRef}
+            className="sx-sw-surface"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            data-state={presence.state}
+            data-tab={win.tab}
+            data-testid="sign-in-window"
+          >
+            <span className="sx-sw-frame" aria-hidden="true" style={{ ['--sw-cap' as string]: `${FRAME_CAP_PX}px` }}>
+              <span className="sx-sw-frame-top" />
+              <span ref={midRef} className="sx-sw-frame-mid" />
+              <span ref={bottomRef} className="sx-sw-frame-bottom" />
+            </span>
+            <span className="sx-sw-flash" aria-hidden="true" />
+            <div className="sx-sw-body">
+              <div className="sx-sw-bar">
+                <span className="sx-sw-sema" aria-hidden="true">
+                  <Sema
+                    variant="full"
+                    size={46}
+                    shape={semaShape}
+                    expression={problemKind ? 'curious' : isSignUp ? 'excited' : 'happy'}
+                    blinkKey={greet}
+                    followCursor={false}
+                    interactive={false}
+                    decorative={true}
+                  />
+                </span>
+                <h2 id={titleId} className="sx-sw-visually-hidden">
+                  {isSignUp ? 'Sign Up for Syntax' : 'Sign In to Syntax'}
+                </h2>
+                {clerkUsable ? (
+                  <CapsuleControl
+                    className="sx-sw-tabs"
+                    choices={TAB_CHOICES}
+                    value={win.tab}
+                    onChange={next => setSignInWindowTab(next)}
+                    ariaLabel="Sign In or Sign Up"
+                    testId="sign-in-tabs"
+                  />
+                ) : (
+                  <span className="sx-sw-bar-title" aria-hidden="true">
+                    {isSignUp ? 'Sign Up' : 'Sign In'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="sx-sw-close"
+                  aria-label="Close"
+                  data-testid="sign-in-close"
+                  onClick={() => close('close-button')}
+                >
+                  <X size={18} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="sx-sw-main">
+                {clerkUsable ? (
+                  <ClerkForm key={win.tab} tab={win.tab} onTimeout={onMountTimeout} />
+                ) : problem && problemKind ? (
+                  <ProblemPanel
+                    kind={problemKind}
+                    title={problem.title}
+                    body={problem.body}
+                    onClose={() => close('problem-close')}
+                  />
+                ) : null}
+              </div>
+
+              {demoAvailable && (
+                <div className="sx-sw-demo" data-testid="sign-in-demo">
+                  <span className="sx-sw-demo-copy">
+                    <span className="sx-sw-demo-title">Just Looking?</span>
+                    <span className="sx-sw-demo-detail">Sample courses and progress. Nothing is kept.</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="sx-sw-pill"
+                    data-testid="sign-in-option-demo"
+                    onClick={startTheDemo}
+                  >
+                    <FlaskConical size={16} strokeWidth={2} aria-hidden="true" />
+                    <span>Try the Demo</span>
+                  </button>
+                  {demoError && (
+                    <p className="sx-sw-demo-error" role="alert" data-testid="sign-in-demo-error">
+                      {demoError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+interface ProblemPanelProps {
+  kind: SignInAvailability
+  title: string
+  body: string
+  onClose: () => void
+}
+
+/** Why signing in cannot start, and the one thing to do about it. */
+function ProblemPanel({ kind, title, body, onClose }: ProblemPanelProps) {
+  const next: { label: string; icon?: ReactNode; testId: string; onPress: () => void } =
+    kind === 'unavailable'
+      ? {
+          label: 'Try Again',
+          icon: <RefreshCw size={16} strokeWidth={2} aria-hidden="true" />,
+          testId: 'sign-in-retry',
+          onPress: () => {
+            logInfo('auth', 'auth.sign_in_retry', 'Reloading to try sign-in again.')
+            window.location.reload()
+          },
+        }
+      : {
+          label: kind === 'offline' ? 'Close' : 'Keep Learning',
+          testId: 'sign-in-problem-close',
+          onPress: onClose,
+        }
+  return (
+    <div className="sx-sw-problem" data-testid="sign-in-problem" data-kind={kind} role="status">
+      <p className="sx-sw-problem-title">{title}</p>
+      <p className="sx-sw-problem-body">{body}</p>
+      {kind === 'offline' && (
+        <p className="sx-sw-problem-body">This window carries on by itself when you're back online.</p>
+      )}
+      <button type="button" className="sx-sw-pill is-raised" data-testid={next.testId} onClick={next.onPress}>
+        {next.icon}
+        <span>{next.label}</span>
+      </button>
+    </div>
+  )
+}
+
+interface ClerkFormProps {
+  tab: SignInTab
+  onTimeout: () => void
+}
+
+/**
+ * Clerk's own form, mounted flat in the window. Until Clerk has drawn it, a
+ * placeholder of the height it had last time holds its place, so nothing jumps
+ * and no unstyled frame shows; the form then fades in.
+ */
+function ClerkForm({ tab, onTimeout }: ClerkFormProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [mounted, setMounted] = useState(false)
+  const reserved = useMemo(() => readFormHeight(tab), [tab])
+  const redirectUrl = useMemo(() => resolveBaseRedirectUrl(), [])
+  const appearance = useMemo(() => clerkEmbedAppearance({ autoFocus: !isCoarsePointer() }), [])
+  const onTimeoutRef = useRef(onTimeout)
+  onTimeoutRef.current = onTimeout
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    const startedAt = performance.now()
+    let done = false
+    const check = () => {
+      if (done) return
+      const root = host.querySelector<HTMLElement>('.sx-ck-root')
+      if (!root || root.offsetParent === null) return
+      done = true
+      setMounted(true)
+      logInfo('auth', 'auth.sign_in_form_shown', "Clerk's form is in the window.", {
+        tab,
+        ms: Math.round(performance.now() - startedAt),
+      })
+      window.requestAnimationFrame(() => writeFormHeight(tab, root.offsetHeight))
+    }
+    const observer = new MutationObserver(check)
+    observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+    check()
+    const timer = window.setTimeout(() => {
+      if (!done) onTimeoutRef.current()
+    }, CLERK_MOUNT_TIMEOUT_MS)
+    return () => {
+      done = true
+      observer.disconnect()
+      window.clearTimeout(timer)
+    }
+  }, [tab])
+
+  const fallback = (
+    <div className="sx-sw-placeholder" style={{ height: reserved }} data-testid="sign-in-form-loading" role="status" aria-label="Loading sign-in">
+      <span className="sx-sw-ph-line is-title" />
+      <span className="sx-sw-ph-line is-sub" />
+      <span className="sx-sw-ph-block" />
+      <span className="sx-sw-ph-rule" />
+      <span className="sx-sw-ph-block" />
+      <span className="sx-sw-ph-block is-accent" />
+    </div>
+  )
+
+  return (
+    <div ref={hostRef} className="sx-sw-clerk" data-mounted={mounted || undefined} data-testid="sign-in-clerk">
+      {tab === 'sign-up' ? (
+        <SignUp
+          routing="hash"
+          fallbackRedirectUrl={redirectUrl}
+          signInFallbackRedirectUrl={redirectUrl}
+          appearance={appearance}
+          fallback={fallback}
+        />
+      ) : (
+        <SignIn
+          routing="hash"
+          withSignUp={false}
+          fallbackRedirectUrl={redirectUrl}
+          signUpFallbackRedirectUrl={redirectUrl}
+          appearance={appearance}
+          fallback={fallback}
+        />
+      )}
+    </div>
+  )
+}
