@@ -163,8 +163,6 @@ export class FaceQuantizer {
   private morph = 0
   private eyeCells = [0, 1].map(() => ({ hw: new GridCell(1), hh: new GridCell(1) }))
   private eyeShapes: string[] = []
-  private meanCell = new GridCell(4)
-  private leastCell = new GridCell(4)
   private rigCells = Object.fromEntries(RIG_NAMES.map(n => [n, new GridCell(RIG_STEP[n])])) as Record<RigName, GridCell>
   private lastStateId = ''
 
@@ -215,11 +213,6 @@ export class FaceQuantizer {
       dragging: inp.dragging,
       talk: this.talkCell.idx === null ? 0 : this.talkCell.idx * 0.05,
     }
-  }
-
-  /** The head silhouette's mean and least radius as cells (they change with the head shape, never with breathing). */
-  shape(mean: number, least: number): { mean: number; least: number } {
-    return { mean: this.meanCell.next(mean) * 4, least: Number.isFinite(least) ? this.leastCell.next(least) * 4 : mean }
   }
 
   /** The mouth, lid and cheek springs as cells sitting on each spring's target. */

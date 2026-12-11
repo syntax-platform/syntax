@@ -146,38 +146,7 @@ export function chooseArtPixelSize(heightPx: number): number {
   return 2
 }
 
-/**
- * Sema, the pixel-art companion. Import it as `Sema` from `src/site/sema/Sema` (that wrapper adds the tail chosen in
- * Settings); this is the component underneath. It drives bloub's BotEngine and draws three crisp pixel-art canvas
- * layers: the ground shadow, the semicolon tail and the lit head.
- *
- * Props
- * - `variant`: 'full' (head, tail and shadow on a stage 1.28 times `size` tall) or 'face' (the head alone in a round
- *   `size` px frame, eyes kept level, no tail).
- * - `size`: CSS px, at least MIN_SEMA_SIZE (24). Art pixels are 2 CSS px below a 135 px stage, then 3, 4 and 5 (the #103
- *   sizes, `chooseArtPixelSize`). Where each size is used: `SEMA_SITES` in src/site/sema/semaSizes.ts.
- * - `shape`, `tail`, `expression`, `skin`: what Sema looks like (bloub names; 'blueberry', 'cream' or 'ink').
- * - `state`: an engine state or a choreography ('speaking', 'guiding', 'nodding', 'bobbing', 'nudge', 'celebrate',
- *   'focus', 'spinner').
- * - `edge`: 'pixel' (one-pixel outline, default) or 'smooth' (an anti-aliased silhouette, for the round top bar button).
- * - `interactive`: press to poke, drag to stretch, pull the tail; `onPoke`, and `onDragLaunch` past `dragLaunchThresholdPx`.
- * - `speakLevel` (0..1, with state 'speaking'), `blinkKey` (each new value blinks once), `showTail`, `ariaLabel`,
- *   `decorative` (hidden from assistive technology), `className`.
- *
- * Modes of looking (one at a time, first match wins)
- * - Dragged or tail pulled: Sema looks along the pull.
- * - `lookAt` {x, y} in -1..1: Sema looks there and does not follow the pointer (Home at rest, glances, profile cues).
- * - `followCursor` with no `lookAt`: Sema follows the pointer, once it has moved the look FOLLOW_DEAD_ZONE degrees.
- * - Otherwise Sema looks ahead and lets its idle drift wander.
- *
- * Motion
- * - `animationPaused`: one settled frame, no animation (reduced motion, off screen, galleries). Otherwise Sema draws on
- *   every animation frame at the display's own rate (60, 120 or 144 Hz) with no cap, and stops while off screen or in a
- *   hidden tab.
- * - The face is a pure function of a discrete face state (faceState.ts): eyes glide on fine cells, mouth and cheeks turn
- *   on coarse cells, and the face never flickers a pixel back and forth. The body (breathing, drift, the head turning,
- *   the tail) moves every frame.
- */
+/** Canvas implementation of the Sema component. */
 export function PixelSema({
   variant = 'full',
   state = 'idle',

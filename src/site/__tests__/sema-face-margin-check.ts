@@ -6,7 +6,7 @@
 // sema-face-check.ts); `npm run test:full` runs them all.
 import { describe, expect, it } from 'vitest'
 import { BotEngine, RAYON_BOULE, SEMA_EXPRESSIONS, resolveExpression, resolveShapeRadii, resolveTailProfile } from '../sema/bloub'
-import { FACE_MARGIN_DIAMETER, SMOOTH_RIM_CELLS, type Extras, type HeadEdge, type RigFrame } from '../sema/pixel/renderer'
+import { SMOOTH_RIM_CELLS, type Extras, type RigFrame } from '../sema/pixel/renderer'
 import { SEMA_SITES } from '../sema/semaSizes'
 import { ALL_SHAPES, keep, probeRenderer, viewFor } from './sema-face-check'
 
@@ -22,14 +22,16 @@ const SETTLE = 40
 type Cell = [number, number]
 
 /** Why one drawn frame's face is not wholly inside the head, or nothing. */
-function faults(renderer: ReturnType<typeof probeRenderer>['renderer'], diameter: number, smooth: boolean): string[] {
+function faults(renderer: ReturnType<typeof probeRenderer>['renderer'], smooth: boolean): string[] {
   const out: string[] = []
   const b = renderer.lastBody
   if (!b) return ['no body']
   const { W, H, body } = b
   const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && body[y * W + x] === 1
-  const ring = diameter >= FACE_MARGIN_DIAMETER ? 1 : 0
+  const ring = 1
   const outline = renderer.lastOutline
+  if (renderer.faceParts.eyes.length !== 2) out.push('one or both eyes are missing')
+  if (!renderer.faceParts.mouth.length) out.push('the mouth is missing')
   const parts: [string, Cell[]][] = [
     ...renderer.faceParts.eyes.map((cells, n) => [`eye ${n}`, cells] as [string, Cell[]]),
     ['mouth', renderer.faceParts.mouth], ['cheek', renderer.cheekCells],
@@ -77,7 +79,6 @@ export function marginScene(site: (typeof EVERY_SIZE)[number], shape: (typeof AL
   engine.setShape(resolveShapeRadii(shape), 0)
   engine.setTail(resolveTailProfile('jenson'), 0)
   const { renderer } = probeRenderer()
-  const diameter = 200 / (view.px / view.scale)
   const found: string[] = []
   const perLook = 30
   for (let i = 0; i < SETTLE + LOOKS.length * perLook; i++) {
@@ -95,7 +96,7 @@ export function marginScene(site: (typeof EVERY_SIZE)[number], shape: (typeof AL
     renderer.draw(rig, extras, view)
     // Checked once the look has had a few frames to arrive (and through the whole blink).
     if (i < SETTLE - 2 || (i >= SETTLE && within < 8)) continue
-    for (const f of faults(renderer, diameter, site.edge === 'smooth')) found.push(`${site.name} ${site.size} ${site.variant} ${shape} ${mood} look ${look.yaw},${look.pitch} frame ${i}: ${f}`)
+    for (const f of faults(renderer, site.edge === 'smooth')) found.push(`${site.name} ${site.size} ${site.variant} ${shape} ${mood} look ${look.yaw},${look.pitch} frame ${i}: ${f}`)
   }
   return found
 }

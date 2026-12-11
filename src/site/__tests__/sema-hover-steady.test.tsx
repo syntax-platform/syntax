@@ -10,6 +10,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { liveliness } from '../sema/bloub/face'
 import { PixelSema } from '../sema/pixel/PixelSema'
+import { LitRenderer } from '../sema/pixel/renderer'
 import { SKINS } from '../sema/pixel/shade'
 import { ALL_SHAPES, keep } from './sema-face-check'
 
@@ -98,7 +99,7 @@ function faceOf(host: HTMLElement): Face {
 }
 
 /** Runs PixelSema as Home has it while hovered, moving the pointer along `path` before each frame. */
-function run(props: Parameters<typeof PixelSema>[0], frames: number, path: (i: number, centre: { x: number; y: number }, w: number) => { x: number; y: number }) {
+function run(props: Parameters<typeof PixelSema>[0], frames: number, path: (i: number, centre: { x: number; y: number }, w: number) => { x: number; y: number }, frameMs = FRAME_MS) {
   const { container } = render(<PixelSema skin="blueberry" decorative={true} {...props} />)
   const host = container.querySelector('.sx-pixel-sema') as HTMLElement
   const w = parseFloat(host.style.width), h = parseFloat(host.style.height)
@@ -107,7 +108,7 @@ function run(props: Parameters<typeof PixelSema>[0], frames: number, path: (i: n
   for (let i = 0; i < frames; i++) {
     const p = path(i, centre, w)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: p.x, clientY: p.y }))
-    now += FRAME_MS
+    now += frameMs
     const due = queue
     queue = []
     act(() => { for (const cb of due) cb(now) })
@@ -136,6 +137,12 @@ function changes(faces: Face[], part: keyof Face) {
 }
 
 describe('Home Sema with the pointer on it (S11)', () => {
+  it.each([60, 120, 144])('draws on every frame at %i Hz', hz => {
+    const draw = vi.spyOn(LitRenderer.prototype, 'draw')
+    run({ size: 88, expression: 'curious', followCursor: true }, hz, (_, centre) => centre, 1000 / hz)
+    expect(draw).toHaveBeenCalledTimes(hz + 1) // Mount paints once before the first animation frame.
+  })
+
   for (const [siteIndex, site] of HOME.entries()) {
     it(`${site.name}: circling on Sema moves the eyes a little and never the mouth or cheeks`, () => {
       const bad: string[] = []
