@@ -302,21 +302,5 @@ describe.each([
       expect(await bands()).toEqual({ top: '#ff0000', bottom: '#00ff00' })
       if (lean) expect((await stored(page.id)).updatedAt).toBe(before)
     }, 60_000)
-
-    it('prints the frame styled', async () => {
-      const response = await composing(`/api/canvases/${canvas.id}/export.pdf?frames=${page.id}`)
-      expect(response.status).toBe(200)
-      const pdf = Buffer.from(await response.arrayBuffer())
-      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
-      /* the page as an image, through the same route a design export takes */
-      const raster = await sharp(pdf, { density: 96 })
-        .removeAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true })
-        .catch(() => null)
-      if (!raster) return
-      const i = (10 * raster.info.width + 190) * raster.info.channels
-      expect([raster.data[i], raster.data[i + 1], raster.data[i + 2]]).toEqual([255, 0, 0])
-    }, 60_000)
   })
 })

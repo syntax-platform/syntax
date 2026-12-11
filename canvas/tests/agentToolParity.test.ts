@@ -40,18 +40,6 @@ const BY_CONTEXT = [
   'move_canvas',
   'delete_canvas',
   'get_profile',
-  /* repo import cards queued for a person's own MCP agent; the resident runs
-     its repo cards itself (runRepoCards), reading the repo the same way */
-  'take_repo_cards',
-  'read_repo_files',
-  'finish_repo_card',
-  /* outbound webhooks are set up only when the person asks their own agent;
-     the resident is started by comments, the very text a hook must not be
-     talked into by (server/mcpWebhooks.ts) */
-  'create_webhook',
-  'list_webhooks',
-  'test_webhook',
-  'delete_webhook',
 ]
 
 /** Real gaps: MCP agents can do these and resident agents cannot yet. */
@@ -62,13 +50,6 @@ const MISSING = [
   'set_page_background',
   'export_frame',
   'upload_asset',
-  'list_linear_issues', // integration tools, registered by their connections
-  'get_linear_issue',
-  /* a Storybook import is a job a person or a connected agent starts (and the CLI, with an agent
-     key); the resident composes from the components it brought */
-  'list_storybook_components',
-  'import_storybook',
-  'sync_storybook',
 ]
 
 /* A tool both surfaces have takes the same parameters on both, compared by their top-level
@@ -80,15 +61,9 @@ const MCP_CALL_CONTEXT = ['canvas_id', 'agent_name']
 
 /** Parameters of a shared tool that one surface takes on purpose, and why. */
 const PARAM_DIFFERENCES: Record<string, { mcp?: string[]; resident?: string[] }> = {
-  /* an MCP agent may hold the font file on its own machine, to upload or send as base64; the
-     resident runs on the server with no files of its own, so it uploads from a public URL only */
-  upload_font: { mcp: ['local_file', 'data'] },
   /* the resident answers a comment it cannot act on yet and hands the request back to the
      person (a run state of its own); an MCP agent asks the person in its own chat */
   reply_to_comment: { resident: ['awaiting_answer'] },
-  /* the resident keeps reference snapshots apart from its deliverables and reuses them across
-     pipeline stages; an MCP import is always a source frame to compare against */
-  import_webpage: { resident: ['as_reference'] },
   /* a run works on its own canvas and names one only to read another (READS_ELSEWHERE in
      server/resident.ts); MCP names its canvas on every call */
   get_canvas: { resident: ['canvas_id'] },
@@ -99,7 +74,6 @@ const PARAM_DIFFERENCES: Record<string, { mcp?: string[]; resident?: string[] }>
 /** Parameters optional over MCP that a resident run must pass. */
 const REQUIRED_BY_RESIDENT: Record<string, string[]> = {
   create_frame: ['width', 'height'], // a run sizes every frame it makes; an MCP call falls back to 640x480
-  upload_font: ['source_url'], // its only source, with the file and base64 ones left out (above)
 }
 
 async function mcpTools() {
