@@ -1146,3 +1146,19 @@ The owner, dictated, after opening a course in the preview: "the interface is no
 Blueprint: `plan/design/editor-rewrite.md`.
 
 Rejected: restyling and cutting the old Canvas (slow, and it stays an HTML design tool underneath); a separate editor app beside the website (two apps to keep in step).
+
+## N64. The course editor's stack, and the questions the research left open (2026-12-11)
+
+From the five studies in `plan/research/editor/` (N63). The owner is not asked; these are decided here and can be overturned.
+
+1. **Server:** one small Node 26 service in `server/` at the repo root, written with Hono, Postgres through drizzle, PGlite in tests. It is Syntax's first server. It runs as a plain Node service (the preview runs it on the review machine); Hono keeps a later move to Workers a deployment change. No Durable Objects and no paid hosted service now.
+2. **Data:** the N62 data layer carries over: `courses` (with link access and the published version), `course_changes` (with the inverse operations stored, so undo works after a reload and for anyone), `course_members`, `api_keys`. Our own change log over one websocket room per course; the server has the final say and the core may refuse a change with a fix. No CRDT.
+3. **Auth:** Syntax's Clerk only. The server checks the Clerk token on every request, websocket and MCP call; Better Auth and the bridge are not carried over.
+4. **AIs:** an MCP endpoint on the same server with the eight tools of `doop-server.md` and `ai-and-look.md`. WebMCP (`navigator.modelContext`) is registered too, only where the browser has it.
+5. **Editor:** inside the website, a lazy `/edit/*` route with its code in its own folder; learners download none of it, checked in CI. A small custom viewport with CSS transforms; page windows are real React components drawn by the website's own player pieces, no iframes. Zustand for the editor's state. The page inspector builds its fields from the core's schemas.
+6. **Look:** the website's tokens and `ui` parts, with the editor parts proposed in `ai-and-look.md` added to the same set. Publish is the one filled button.
+7. **React 19** for the whole website first, as its own PR.
+8. **Undo of an AI's run** after someone else edited the same page: allowed when the inverse still applies; otherwise refused with a plain reason. History only grows.
+9. **No offline editing** for now.
+10. **Licence:** only files Syntax wrote inside the fork (the course files, the Clerk token check) are ported. Everything else of Doop's is rewritten from the idea, never copied.
+11. **Speed budget:** zero editor bytes on learner pages; under 150 KB compressed for the editor's course list; under 300 KB for a course open in the editor. A build check fails when one is broken.
