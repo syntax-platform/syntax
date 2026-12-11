@@ -33,7 +33,7 @@ const PARAMS: Record<string, RegExp> = {
 }
 
 /** Where a frame loads the icon `<prefix>:<name>` from. */
-export function iconUrl(prefix: string, name: string): string {
+function iconUrl(prefix: string, name: string): string {
   return `${env.BETTER_AUTH_URL}/icons/iconify/${prefix}/${name}.svg`
 }
 
@@ -57,7 +57,7 @@ export function upstreamFor(prefix: string, file: string, query: Record<string, 
  * public API limits requests per IP, and every agent's search and every new icon leaves from this
  * server's one address, so a busy instance drew 429s that agents saw as Doop's.
  */
-export function iconifyFetch(
+function iconifyFetch(
   pathAndQuery: string,
   timeoutMs: number,
   init: Omit<RequestInit, 'signal'> = {},

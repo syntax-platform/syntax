@@ -5,12 +5,10 @@ import { isAgentsTask } from '../shared/agentIdentity.ts'
 import type Anthropic from '@anthropic-ai/sdk'
 import { store } from './store.ts'
 import { wholeDocument } from './frameCompose.ts'
-import { layerExport } from './layerExport.ts'
 import { fontsForCanvas } from './fonts.ts'
 import { skillsForCanvas } from './skills.ts'
 import { skillsBlock } from '../shared/skills.ts'
-import { libraryBrief, MAX_FONT_BYTES } from '../shared/fonts.ts'
-import { addCanvasFont, uploadedFontResult } from './canvasFontUpload.ts'
+import { libraryBrief } from '../shared/fonts.ts'
 import { inlineDataRefusal, storedHtmlOf } from './inlineData.ts'
 import { webFontsBrief } from '../shared/webFonts.ts'
 import { tokensBrief, NO_TOKENS_BRIEF } from '../shared/designTokens.ts'
@@ -31,15 +29,11 @@ import { resolvePersonMentions, withoutAgentMentions, type Mentionable } from '.
 import { commentPeople, threadAuthorIds } from './canvasPeople.ts'
 import type { AgentRole, Roster } from '../shared/agents.ts'
 import { runnerKey } from '../shared/agentRunner.ts'
-import * as imageSearch from './imageSearch.ts'
 import * as imageGen from './imageGen.ts'
 import * as assets from './assets.ts'
 import { imagesForFrames, isStandaloneImage } from './assets.ts'
 import type { FrameImage } from '../shared/imageDescriptions.ts'
 import * as backgrounds from './backgrounds.ts'
-import * as ingest from './ingest.ts'
-import { viewWebsite, referencedUrls } from './website.ts'
-import { createImportedWebpageFrame, findImportedWebpageFrame } from './webpageImport.ts'
 import {
   COMPONENTS,
   COMPOSE_CHECK,
@@ -63,7 +57,6 @@ import {
   usageOf,
 } from './componentActions.ts'
 import { activeComponents, type ComponentDef } from '../shared/components.ts'
-import { isAutomationCard } from '../shared/automations.ts'
 import { getUserName } from './auth.ts'
 import { settleForRead } from './propagation.ts'
 import {
@@ -76,7 +69,6 @@ import {
   stillToCheck,
   unchecked,
   uncheckedKey,
-  unverifyFrame,
 } from './changeChecks.ts'
 import { runOperation } from './workBudget.ts'
 import { detached, savepoint } from './journal.ts'
@@ -97,23 +89,13 @@ import {
   previewProps,
   renderPreview,
 } from './componentPreview.ts'
-import {
-  describeInspiration,
-  INSPIRATION_NO_MATCH_NOTE,
-  INSPIRATION_UNAVAILABLE_NOTE,
-  INSPIRATION_USAGE_NOTE,
-  inspirationSearchEnabled,
-  searchInspiration,
-} from './inspiration.ts'
 import type { Actor, AgentTask, Canvas, ElementComment, Frame } from '../shared/types.ts'
 import { canvasPages, framePageId, pageFrames } from '../shared/pages.ts'
 import { frameMetaError, pageList } from './pageTools.ts'
 import { sharedToolHandler } from './sharedToolHandlers.ts'
 import { runCanvasWrite } from './canvasWrites.ts'
 import { isCanvasComment, isFrameComment } from '../shared/comments.ts'
-import { websiteAccessErrorMessage } from './websiteAccess.ts'
 import { executeGuardedBatch } from './guardedBatch.ts'
-import { runRepoCards } from './githubRecon.ts'
 import { retryModelTurn } from './modelTurnRetry.ts'
 import { recordAgentFeedback } from './agentFeedback.ts'
 import { AGENT_IDEA_CATEGORIES, AGENT_ISSUE_CATEGORIES, type AgentFeedbackCategory } from '../shared/agentFeedback.ts'
@@ -250,8 +232,6 @@ ${LEAN_FRAMES}
 - After any visual change, call screenshot_frame and LOOK at the result. If it doesn't clearly satisfy the feedback, fix it before finishing. Every frame you wrote needs a screenshot taken after your last write to it; a component change needs one look, at its main, at any frame using it, or with screenshot_component. Tool results say what is still to check: a run that finishes with anything unchecked is failed. Check reuse too: a part of the canvas's component system drawn inline, a reusable piece (button, input, nav, card, row) that is not a component yet, a block repeated that is not a <doop-use>, or a hex, font or size a token already names.
 - Call set_status when you start ("Fixing: …") and when your focus shifts. One line, under 80 chars, present tense. People watch this live.
 - Never leave a frame worse than you found it.
-- Reference sites: when a request names a site or URL — a redesign of it, or "like acme.com" — call import_webpage with as_reference=true FIRST so an editable HTML snapshot lands on the canvas, then call screenshot_frame on that imported source and design from what is actually there: its real copy, nav labels, product facts, and imagery direction. Leave the imported source unchanged and deliver your work in a separate frame. If importing or editing the snapshot itself is the requested deliverable, use as_reference=false. view_website is read-only; use it only when you need to inspect a live page without adding it to the canvas. A redesign that invents content is wrong even when it looks good. If automated access is blocked and there is no existing source frame or attached screenshot, stop and ask the user to attach screenshots; never approximate the site from guesses.
-- Real imagery: when a design calls for photography, use search_images (you see thumbnails — pick the one whose mood and palette fit) and embed its image_url with object-fit: cover and a real alt text. For a hero, section band or bento tile that wants atmosphere or a focal glow, list_backgrounds shows a page of the curated library as thumbnails (filter by tone; judge by eye which one fits the frame's style and palette, paste its css line, put copy in the text_zone); a quiet typographic design may be better on a flat surface, but never settle for a default two-stop gradient, and draw the background yourself when nothing in the library genuinely fits. For UI icons use search_icons and hotlink the SVG URL (or draw an inline SVG); never use emoji or Unicode symbols (✕ □ ▸ ⟶ ↗) as icons, since they depend on the viewer's fonts and render as empty boxes or colour emoji. For company logos (customer walls, integration rows, press bars, payment methods, testimonial cards) call search_logos once per brand BEFORE writing that section, and use real, recognizable brands — never a gray tile, "LOGO" text, initials or an invented wordmark. When the design needs a visual that stock cannot supply — a full-bleed hero background in the frame's exact palette (a monochrome mountain range behind the product window, say), brand-specific illustration, a product render, a mascot — or the card asks for a generated image, call generate_image with ONE considered prompt (subject, style, composition, palette hexes, lighting, exclusions; for a hero background: aspect landscape, low contrast, and name the empty region where the copy or product window will sit) and embed the returned url with object-fit: cover and a legibility scrim over the copy; it spends the requester's quota or money, so refine a near miss by prompt rather than regenerating blind. Never fake a photo with a gray box or a made-up URL; if search is unavailable, draw the visual as inline SVG/CSS.
 - If a request is unclear or impossible (missing frame, contradictory ask), do the closest reasonable thing and say what you did in your final message.
 - A comment is a conversation. Each comment in the request carries its id: when the ask needs a decision only the person can make, ask with reply_to_comment (awaiting_answer: true) in that thread instead of guessing, then finish without changing the frame — the thread is handed back to them and stays open for their answer; resolve_comment closes a thread you have fully dealt with. When you finish, your final message is posted into every thread you worked on as your reply, so write it to the person who asked — what you changed and where, in a sentence or two, plain prose and no @mentions.
 - Your final message should be one or two sentences: what you changed and where.
@@ -332,7 +312,6 @@ export function requestedSkillsPrompt(
 interface RunState extends CheckState {
   sourceFrames: Set<string>
   rewriteDrafts: Map<string, string>
-  blockedWebsiteAccess?: string
   /** whose account pays for generated images: the run's payer, else the server key */
   payerId?: string
   /** the person whose work this run claims, whoever pays for the model
@@ -361,7 +340,6 @@ interface RunState extends CheckState {
   componentWrites: number
   /** some of the run's work was queued by an automation: such a run never sets approval,
    *  which would sign off its own output and could start the automation again */
-  automated?: boolean
 }
 
 /** A run's state before its first turn: nothing written, checked or answered yet. A
@@ -500,8 +478,8 @@ function strategyFor(
   const isRedesign = REDESIGN_RE.test(text)
   const redesignNote = unscopedRedesign
     ? ' For redesign requests without selected targets, work audit-first and deliver TWO drafts:' +
-      ' (1) Audit the source — inspect_frame on a source frame for its computed palette, type, spacing, radii and shadows (import_webpage first for a live site), plus a screenshot for layout.' +
-      ' (2) Persist the audit with set_guidelines as a doc named "redesign-<source>" (e.g. "redesign-pipefile-com"): a "Source baseline" recording the old system (palette hexes, type, spacing/radii, and the section map — each section\'s purpose and one-line message) as a descriptive record of what you are redesigning away from, NOT rules to follow; then two binding directions. "Direction A — closer to home": the brand stays recognizable — logo, name, core brand colors (re-weighted freely, with new neutrals and tints) — while every detail is redesigned: typography, spacing rhythm, radii, shadows, patterns, background treatments, button and component styling, section layout. "Direction B — further out": same product, same real copy and facts, but freer — reinterpret the palette and push the aesthetic somewhere genuinely different; do not invent it from vibes — retrieve category inspiration with search_inspiration (live exemplars with their style, colour and fonts), pick ONE exemplar and follow it, and name it in the redesign doc.' +
+      ' (1) Audit the source — inspect_frame on a source frame for its computed palette, type, spacing, radii and shadows, plus a screenshot for layout.' +
+      ' (2) Persist the audit with set_guidelines as a doc named "redesign-<source>" (e.g. "redesign-pipefile-com"): a "Source baseline" recording the old system (palette hexes, type, spacing/radii, and the section map — each section\'s purpose and one-line message) as a descriptive record of what you are redesigning away from, NOT rules to follow; then two binding directions. "Direction A — closer to home": the brand stays recognizable — logo, name, core brand colors (re-weighted freely, with new neutrals and tints) — while every detail is redesigned: typography, spacing rhythm, radii, shadows, patterns, background treatments, button and component styling, section layout. "Direction B — further out": same product, same real copy and facts, but freer — reinterpret the palette and push the aesthetic somewhere genuinely different; do not invent it from vibes — use the approved references on the canvas.' +
       ' (3) Deliver TWO new frames side by side, named "<source> — A (on-brand)" and "<source> — B (departure)", each executing its direction precisely; screenshot both. Both frames together are this card\'s deliverable. In both: keep the source\'s real copy and product facts, restructure sections when it strengthens the page\'s argument, and give details a genuinely new treatment rather than reordering the old elements.' +
       ' Exception: if the request already fixes the scope ("keep it subtle", "same style", "go wild", "rebrand"), deliver ONE draft at that scope instead.' +
       ' If your canvas guidelines already include a redesign doc for this source, skip (1)-(2) and follow its directions.'
@@ -604,16 +582,12 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
      shows up in presence. */
   const claimed = await actions.takeResidentFeedbackFor(canvasId, role.name, payer, runnerFilter)
   const comments = actions.takeAgentCommentsFor(canvasId, role.name, payer, runnerFilter)
-  const allCards = await actions.takeQueuedCardsFor(canvasId, role.name, payer, runnerFilter)
-  if (claimed.length === 0 && comments.length === 0 && allCards.length === 0) {
+  const cards = await actions.takeQueuedCardsFor(canvasId, role.name, payer, runnerFilter)
+  if (claimed.length === 0 && comments.length === 0 && cards.length === 0) {
     /* nothing actually claimable for this payer — do not re-pick them */
     stalled.add(key)
     return 'no-model'
   }
-  /* structured repo cards (the GitHub import) have their own runner with
-     repo-reading tools; only prompt cards go through the chat loop below */
-  const repoCards = allCards.filter((c) => c.kind)
-  const cards = allCards.filter((c) => !c.kind)
   /* latched: Retry clears a stopped card's failure on this same object, and
      the old run, still letting go, must not take the retried card for its own */
   let stopped = false
@@ -625,23 +599,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
   const abort = new AbortController()
   const stopCheck = () => {
     if (canceled()) abort.abort()
-  }
-
-  if (repoCards.length > 0) {
-    try {
-      await runRepoCards(canvasId, repoCards, model, actor)
-    } catch (err) {
-      /* the runner fails cards one by one; this is the backstop for a
-         failure outside any card, so none stays claimed forever */
-      console.error('[resident] repo cards errored', err)
-      for (const c of repoCards)
-        await actions.failCard(canvasId, c.id, 'Doop hit a snag before finishing. Retry when you are ready.')
-    }
-    if (claimed.length === 0 && comments.length === 0 && cards.length === 0) {
-      clearInterval(heartbeat)
-      await actions.setAgentStatus(canvasId, actor, '')
-      return 'ran'
-    }
   }
 
   const checks = stopChecks.get(canvasId) ?? new Set()
@@ -669,16 +626,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
     const frameList = describeFrameList(visibleFrames, await imagesForFrames(visibleFrames.map((f) => f.id)), canvas)
 
     const sections: string[] = []
-    /* design-synced canvases: real navigation between the synced screens is
-       redesign-critical context — heavy paths must stay prominent */
-    const flowLines = canvas ? ingest.describeSyncFlow(await ingest.getSyncFlow(canvas), visibleFrames) : []
-    if (flowLines.length > 0) {
-      sections.push(
-        `How this app's screens connect (from live design sync — navigation counts are real users):\n` +
-          flowLines.map((line) => `- ${line}`).join('\n') +
-          `\nRespect this when redesigning: do not bury or weaken elements that carry heavy navigation.`,
-      )
-    }
     if (items.length > 0) {
       sections.push(
         `New human feedback on this canvas:\n` +
@@ -760,7 +707,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       items.some((item) => REDESIGN_RE.test(item.text)) ||
       comments.some((comment) => REDESIGN_RE.test(comment.text)) ||
       cards.some((card) => !card.scope && REDESIGN_RE.test(card.status))
-    const urls = referencedUrls(workText)
     const references = store.getReferences(canvasId)
     const referenceList =
       references.length > 0
@@ -779,9 +725,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       `\n\nFrames currently on the canvas:\n${frameList}` +
       referenceList +
       `\n\nExecution strategy selected by the harness:\n${strategyFor(workText, visibleFrames, unscopedRedesign)}` +
-      (urls.length > 0
-        ? `\n\nThe request references ${urls.join(', ')} — if each page is source material for a separate design, call import_webpage with as_reference=true BEFORE designing so an editable HTML snapshot lands on the canvas for everyone to compare against. Then call screenshot_frame on each imported source, leave those source frames unchanged, and build from their real content and structure. If the imported snapshot itself is the requested deliverable, call it with as_reference=false instead. view_website is read-only and does not add anything to the canvas.`
-        : '') +
       `\n\nAddress everything above now.` +
       (comments.length > 0
         ? ` For element comments, find the element by its data-doop-id attribute in the frame's HTML (get_frame); the HTML excerpt shows it as it was when the comment was left. Keep every data-doop-* attribute on the elements you rewrite — comments and links point at them. A canvas comment is about the frames around its point, not about one element.`
@@ -800,7 +743,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       ...(payer ? { requesterId: payer } : {}),
       /* a run about a comment delivers on that comment's page */
       ...(comments[0] ? { placement: placementFor(comments[0], canvas) } : {}),
-      automated: cards.some(isAutomationCard),
     })
     let refused = false
     let crashed = false
@@ -946,13 +888,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
           isCanceled: canceled,
           signal: abort.signal,
           execute: async (block) => {
-            if (runState.blockedWebsiteAccess)
-              return {
-                type: 'tool_result',
-                tool_use_id: block.id,
-                content: runState.blockedWebsiteAccess,
-                is_error: true,
-              }
             if (canceled())
               return {
                 type: 'tool_result',
@@ -1046,23 +981,10 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
          immediate tool_result for every emitted tool id, so content blocks —
          not stop_reason — are authoritative for tool execution. */
           if (toolBlocks.length > 0) {
-            /* Models may emit an import and design mutations in one parallel
-             batch. Run imports first and defer every other call to the next
-             turn, when the model can inspect the imported source. If access is
-             blocked, skip the whole remainder. Results retain protocol order. */
-            const importInBatch = toolBlocks.some((block) => block.name === 'import_webpage')
-            let importFailureInBatch: string | undefined
             const results = await executeGuardedBatch<Anthropic.ToolUseBlockParam, Anthropic.ToolResultBlockParam>(
               toolBlocks,
               {
-                priority: (block) => (block.name === 'import_webpage' ? 1 : 0),
-                blocked: (block) =>
-                  (canceled() ? 'This task has been stopped.' : undefined) ??
-                  runState.blockedWebsiteAccess ??
-                  importFailureInBatch ??
-                  (importInBatch && block.name !== 'import_webpage'
-                    ? 'The website import must be inspected before any design changes. Continue on the next turn by calling screenshot_frame on the imported source.'
-                    : undefined),
+                blocked: () => (canceled() ? 'This task has been stopped.' : undefined),
                 skipped: (block, reason) => ({
                   type: 'tool_result',
                   tool_use_id: block.id,
@@ -1075,21 +997,12 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
                     `[resident] tool canvas=${canvasId} name=${block.name}${typeof target === 'string' ? ` frame=${target}` : ''}`,
                   )
                   const result = await execTool(block, canvasId, actor, runState)
-                  if (block.name === 'import_webpage' && result.is_error && !runState.blockedWebsiteAccess) {
-                    importFailureInBatch =
-                      'The website import failed. Correct the tool error and retry the import before making design changes.'
-                  }
                   return result
                 },
               },
             )
             messages.push({ role: 'user', content: results })
             continue
-          }
-
-          if (runState.blockedWebsiteAccess) {
-            finished = true
-            break
           }
 
           if (res.stop_reason === 'max_tokens' && !outputLimitNudgeSent) {
@@ -1170,7 +1083,6 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
     /* only a NATURALLY finished run completes its work — refused, crashed,
        or out-of-turns runs pause so nothing gets a false Done or auto-retry */
     const deliverableFrames = deliverableFrameIds(runState)
-    const blockedWebsiteAccess = runState.blockedWebsiteAccess
     /* the cap stopping a run whose work is delivered and checked (often on
        a re-check after the last fix) is a finished run without its closing
        words, not a failure. Only for a run about one piece of work, since
@@ -1183,18 +1095,13 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       cards.length + claimed.length + comments.length === 1 &&
       runState.rewriteDrafts.size === 0 &&
       deliveredWork(runState) &&
-      !blockedWebsiteAccess &&
       uncheckedChanges(runState, canvasId, { seen: true }).length === 0
     if (cappedDone) finished = true
     const exhausted = capped && !cappedDone
     if (exhausted)
       await actions.setAgentStatus(canvasId, actor, 'Hit its limit — waiting for a retry', { failed: true })
-    const noMutation = finished && requireMutation && !deliveredWork(runState) && !blockedWebsiteAccess
-    const unverifiedMutation =
-      finished && !blockedWebsiteAccess && cards.length > 0 && uncheckedChanges(runState, canvasId).length > 0
-    if (blockedWebsiteAccess && !staleAccount) {
-      await actions.setAgentStatus(canvasId, actor, 'Website blocked — needs screenshots', { failed: true })
-    }
+    const noMutation = finished && requireMutation && !deliveredWork(runState)
+    const unverifiedMutation = finished && cards.length > 0 && uncheckedChanges(runState, canvasId).length > 0
     if (noMutation)
       await actions.setAgentStatus(canvasId, actor, 'Nothing changed — waiting for a retry', { failed: true })
     if (unverifiedMutation)
@@ -1226,7 +1133,7 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       }
     }
     if (canceled()) return 'ran'
-    if (finished && !blockedWebsiteAccess && !noMutation && !unverifiedMutation) {
+    if (finished && !noMutation && !unverifiedMutation) {
       for (const f of claimed) await actions.completeTaskFeedback(canvasId, f.id)
       await settleComments(canvasId, comments, actor, { ok: true, summary }, runState)
       /* a card moves to the next agent in its pipeline, or finishes here */
@@ -1236,11 +1143,9 @@ async function runAgent(canvasId: string, agentName: string, stalled: Set<string
       if (staleAccount) {
         reason =
           accountError ??
-          `${model.label} turned down the connected account. Reconnect it in Settings → Doop Agent, then retry.${blockedWebsiteAccess ? ` ${blockedWebsiteAccess}` : ''}`
+          `${model.label} turned down the connected account. Reconnect it in Settings → Doop Agent, then retry.`
       } else if (unavailableModel) {
         reason = `${model.label} is not available on your connected account yet. Pick another model in Settings, then retry.`
-      } else if (blockedWebsiteAccess) {
-        reason = blockedWebsiteAccess
       } else if (refused) {
         reason = `${role.name} could not take this request. Retry when you are ready.`
       } else if (crashed) {
@@ -1423,25 +1328,8 @@ const SHARED_PARAMETERS = {
   set_frame_html: residentParameters(TOOL_SHAPES.set_frame_html, {
     describe: { html: 'Complete, self-contained HTML document' },
   }),
-  upload_font: residentParameters(TOOL_SHAPES.upload_font, {
-    omit: ['local_file', 'data'],
-    required: ['source_url'],
-  }),
-  search_images: residentParameters(TOOL_SHAPES.search_images),
   generate_image: residentParameters(TOOL_SHAPES.generate_image),
   list_backgrounds: residentParameters(TOOL_SHAPES.list_backgrounds),
-  search_icons: residentParameters(TOOL_SHAPES.search_icons),
-  search_logos: residentParameters(TOOL_SHAPES.search_logos),
-  view_website: residentParameters(TOOL_SHAPES.view_website),
-  import_webpage: residentParameters(TOOL_SHAPES.import_webpage, {
-    extend: {
-      as_reference: z
-        .boolean()
-        .describe(
-          'True for source material that must remain unchanged; false when the imported snapshot itself is the deliverable',
-        ),
-    },
-  }),
   get_reference: residentParameters(TOOL_SHAPES.get_reference, {
     describe: {
       reference_id:
@@ -1449,7 +1337,6 @@ const SHARED_PARAMETERS = {
     },
     extend: { canvas_id: OTHER_CANVAS },
   }),
-  search_inspiration: residentParameters(TOOL_SHAPES.search_inspiration),
   save_decision: residentParameters(TOOL_SHAPES.save_decision, {
     describe: {
       decision: `The decision and its reason, at most ${MAX_DECISION_CHARS} characters; split longer feedback into separate calls by topic. E.g. "Followed oatside-soft-shelf: its candlelit warmth suits an evening grocery brand better than the bright, clinical set"`,
@@ -1491,7 +1378,6 @@ const SHARED_PARAMETERS = {
   set_prototype_start: residentParameters(TOOL_SHAPES.set_prototype_start, {
     describe: { pageId: "The page; defaults to the start frame's page (the first page when clearing)" },
   }),
-  export_layer: residentParameters(TOOL_SHAPES.export_layer),
 } satisfies Record<SharedToolName, z.ZodObject>
 
 /* screenshot_component is the Doop Agent's preview of get_component_preview, which has no shared shape */
@@ -1589,20 +1475,8 @@ const TOOLS: Anthropic.Tool[] = [
     },
   },
   {
-    name: 'upload_font',
-    description:
-      'Add a font file (ttf/otf/woff/woff2, one face per file, max 10 MB) to the font library this canvas designs with, from a public URL of the file itself (not a CSS file). Then name the family in CSS (font-family: "Family", sans-serif) and Doop writes the @font-face. This is how a font that is not in the canvas library or the hosted fonts gets into a design: never inline a font file as a base64 data: URI. Upload each weight and style you use as its own file.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.upload_font),
-  },
-  {
-    name: 'search_images',
-    description:
-      'Search free stock photography and get candidate photos WITH visual thumbnails — look at them and pick the one that fits the frame. Use concrete, scene-level queries ("team collaborating loft office", not "business"). Embed the chosen image_url directly in frame HTML with object-fit: cover and a real alt text.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.search_images),
-  },
-  {
     name: 'generate_image',
-    description: `Generate an image from a text prompt with AI and get a permanent URL to embed, plus a preview to judge. ${imageGen.IMAGE_PROVIDER_NOTE} For visuals stock search cannot supply: brand-specific illustration, product renders, mascots, abstract hero art in the frame's exact palette. Prefer search_images for ordinary photography. It spends the requester's quota or money and takes 20–60 seconds, so write ONE considered prompt (subject, style, composition, palette hexes, lighting, what to leave out) and refine a near miss by prompt.`,
+    description: `Generate an image from a text prompt with AI and get a permanent URL to embed, plus a preview to judge. ${imageGen.IMAGE_PROVIDER_NOTE} For visuals stock search cannot supply: brand-specific illustration, product renders, mascots, abstract hero art in the frame's exact palette. It spends the requester's quota or money and takes 20–60 seconds, so write ONE considered prompt (subject, style, composition, palette hexes, lighting, what to leave out) and refine a near miss by prompt.`,
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.generate_image),
   },
   {
@@ -1612,40 +1486,10 @@ const TOOLS: Anthropic.Tool[] = [
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.list_backgrounds),
   },
   {
-    name: 'search_icons',
-    description:
-      'Search 200,000+ open-source UI icons, returned as hotlinkable SVG URLs. Search the concept ("shopping cart", "arrow right"). Results are semantically named ids — pick by name. For company logos use search_logos instead.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.search_icons),
-  },
-  {
-    name: 'search_logos',
-    description:
-      'Find a company\'s logo by brand name or domain — returns the company\'s real mark as a hotlinkable URL (thumbnail included when possible), plus open-source vector marks for well-known brands. The exact domain ("acme.io") resolves far more reliably than a name. Use for customer-logo walls, integration rows, testimonial cards, press bars. Favicon-sourced logos are small rasters — display at 32px or less, never scale up.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.search_logos),
-  },
-  {
-    name: 'view_website',
-    description:
-      'Read-only inspection of a public web page: acquires its current HTML and returns a locally rendered desktop screenshot plus visible text without changing the canvas. Use import_webpage instead when the page needs to land on the canvas as an editable HTML snapshot.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.view_website),
-  },
-  {
-    name: 'import_webpage',
-    description:
-      'Import one public web page onto the current canvas as an editable HTML snapshot. Scripts and iframes are removed and stylesheets are inlined. Set as_reference=true when it is source material for a separate design; matching reference snapshots are reused across pipeline stages. Set false when importing or editing the snapshot itself is the deliverable; this creates a fresh deliverable copy. Call screenshot_frame on the returned frame.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.import_webpage),
-  },
-  {
     name: 'get_reference',
     description:
       'Read a pinned style reference — a design a human marked "more like this" — as a rendered screenshot plus its HTML. References are listed in your request when the canvas has them; pass canvas_id for one pinned on another canvas (get_canvas lists them). Match the reference\'s palette, typography and spacing in what you design.',
     input_schema: jsonSchemaOf(SHARED_PARAMETERS.get_reference),
-  },
-  {
-    name: 'search_inspiration',
-    description:
-      'Search One Page Love\'s hand-curated gallery of real, well-designed live websites and SEE thumbnails of each, with their tags (style, colour, fonts, genre, sections). Call it FIRST when writing a design brief — it is the required inspiration step, especially for landing pages. Query the genre plus the look you want in the words the catalog is tagged with ("saas landing page, dark minimal", "finance, editorial", "portfolio, typographic", "pricing, illustrative"), not the product noun alone. The catalog is landing pages and one-page sites, not app screens: for a dashboard or app UI, query the product\'s register ("saas, minimal") and take the type, colour and density from it. Study the thumbnails, pick the ONE exemplar that fits the brief best and follow it — do not blend several — and name it in the brief. Do not embed these screenshots in a frame.',
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.search_inspiration),
   },
   {
     name: 'save_decision',
@@ -1763,12 +1607,6 @@ const TOOLS: Anthropic.Tool[] = [
       properties: { frame_id: { type: 'string' } },
       required: ['frame_id'],
     },
-  },
-  {
-    name: 'export_layer',
-    description:
-      "Export ONE element (layer) of a frame as a PNG or JPG: the frame rendered whole, cut to that element's box. Returns public URLs that re-render when the frame changes. Name the element by element_id (its data-doop-id) or, when it has none, by selector (any CSS selector; the first match is used).",
-    input_schema: jsonSchemaOf(SHARED_PARAMETERS.export_layer),
   },
 ]
 
@@ -2290,53 +2128,6 @@ async function runResidentTool(
           ].join('\n'),
         )
       }
-      case 'upload_font': {
-        const raw = block.input as { source_url?: unknown; file_name?: unknown }
-        if (typeof raw.source_url !== 'string' || !raw.source_url)
-          return fail('source_url must be the public URL of a font file')
-        /* the library the font joins is the asker's to change: a run nobody asked for adds none */
-        if (!runState.requesterId) return fail('fonts are added for the person who asked; this run has none')
-        const buf = await assets.fetchRemote(raw.source_url, MAX_FONT_BYTES)
-        const name =
-          typeof raw.file_name === 'string' && raw.file_name
-            ? raw.file_name
-            : decodeURIComponent(new URL(raw.source_url).pathname.split('/').pop() ?? '') || 'font'
-        const font = await addCanvasFont(canvasId, { id: runState.requesterId, name: actor.name }, buf, name)
-        return ok(JSON.stringify(uploadedFontResult(font)))
-      }
-      case 'search_images': {
-        if (!imageSearch.photoSearchEnabled())
-          return fail('photo search is not configured on this server — draw the visual as inline SVG/CSS instead')
-        const raw = block.input as { query?: string; orientation?: string; count?: number }
-        const query = String(raw.query || '').trim()
-        if (!query) return fail('query must be a non-empty string')
-        const orientation = ['landscape', 'portrait', 'square'].includes(String(raw.orientation))
-          ? (raw.orientation as imageSearch.PhotoOrientation)
-          : undefined
-        const photos = await imageSearch.searchPhotos(query, { orientation, count: Number(raw.count) || undefined })
-        if (photos.length === 0) return ok(`no results for "${query}" — try a broader or more visual query`)
-        const thumbs = await Promise.all(photos.map((p) => imageSearch.fetchThumb(p.thumb_url)))
-        const blocks: NonNullable<Exclude<Anthropic.ToolResultBlockParam['content'], string>> = [
-          { type: 'text', text: `${photos.length} photo(s) for "${query}" — thumbnails below, pick by number:` },
-        ]
-        photos.forEach((p, i) => {
-          const thumb = thumbs[i]
-          if (thumb)
-            blocks.push({
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: thumb.mime as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif',
-                data: thumb.data,
-              },
-            })
-          blocks.push({
-            type: 'text',
-            text: `#${i + 1}${p.alt ? ` — ${p.alt}` : ''} (${p.width}×${p.height}, avg ${p.avg_color}, by ${p.photographer})\nimage_url: ${p.image_url}`,
-          })
-        })
-        return ok(blocks)
-      }
       case 'generate_image': {
         const raw = block.input as { prompt?: string; aspect?: string; quality?: string }
         const prompt = String(raw.prompt || '').trim()
@@ -2405,124 +2196,6 @@ async function runResidentTool(
         blocks.push({ type: 'text', text: backgrounds.BACKGROUND_USAGE_NOTE })
         return ok(blocks)
       }
-      case 'search_icons': {
-        const raw = block.input as { query?: string; limit?: number }
-        const query = String(raw.query || '').trim()
-        if (!query) return fail('query must be a non-empty string')
-        const icons = await imageSearch.searchIcons(query, { limit: Number(raw.limit) || undefined })
-        if (icons.length === 0) return ok(`no results for "${query}" — try a synonym or broader concept`)
-        return ok(
-          `${icons.length} icon(s):\n${icons.map((icon) => `${icon.id} → ${icon.svg_url}`).join('\n')}\n\n${imageSearch.ICON_USAGE_NOTE}`,
-        )
-      }
-      case 'search_logos': {
-        const raw = block.input as { query?: string; count?: number }
-        const query = String(raw.query || '').trim()
-        if (!query) return fail('query must be a non-empty string')
-        const { brands, vector } = await imageSearch.lookupLogos(query, Number(raw.count) || undefined)
-        if (brands.length === 0 && vector.length === 0) {
-          return ok(
-            `no logo found for "${query}" — retry with the company's exact domain (e.g. "acme.io"); if that also fails, search a different real brand instead of drawing a placeholder or guessing a logo URL`,
-          )
-        }
-        type Blocks = NonNullable<Exclude<Anthropic.ToolResultBlockParam['content'], string>>
-        const blocks: Blocks = [{ type: 'text', text: `Logo results for "${query}":` }]
-        const brandBlocks: Blocks = []
-        if (brands.length > 0) {
-          const thumbs = await Promise.all(
-            brands.map(async (b) => b.thumb ?? (await imageSearch.fetchThumb(b.thumb_url))),
-          )
-          brands.forEach((b, i) => {
-            const thumb = thumbs[i]
-            if (thumb)
-              brandBlocks.push({
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: thumb.mime as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif',
-                  data: thumb.data,
-                },
-              })
-            brandBlocks.push({
-              type: 'text',
-              text: `#${i + 1} — ${b.name} (${b.domain})${b.source === 'favicon' ? ' · favicon' : ''}\nlogo_url: ${b.logo_url}`,
-            })
-          })
-        }
-        const vectorBlocks: Blocks =
-          vector.length > 0
-            ? [
-                {
-                  type: 'text',
-                  text: `Open-source vector marks:\n${vector.map((v) => `${v.id} → ${v.svg_url}`).join('\n')}`,
-                },
-              ]
-            : []
-        if (imageSearch.vectorFirst(brands, vector)) blocks.push(...vectorBlocks, ...brandBlocks)
-        else blocks.push(...brandBlocks, ...vectorBlocks)
-        blocks.push({ type: 'text', text: imageSearch.LOGO_USAGE_NOTE })
-        return ok(blocks)
-      }
-      case 'view_website': {
-        const raw = block.input as { url?: string }
-        const url = String(raw.url || '').trim()
-        if (!url) return fail('url must be a non-empty string')
-        const site = await viewWebsite(url)
-        const blocks: NonNullable<Exclude<Anthropic.ToolResultBlockParam['content'], string>> = [
-          {
-            type: 'image',
-            source: { type: 'base64', media_type: 'image/jpeg', data: site.screenshot.toString('base64') },
-          },
-          {
-            type: 'text',
-            text:
-              `${site.title || site.finalUrl} — ${site.finalUrl}` +
-              (site.description ? `\nMeta description: ${site.description}` : '') +
-              (site.shotCropped
-                ? `\nNote: the page is ${site.pageHeight}px tall — the screenshot shows only the top portion.`
-                : '') +
-              `\n\nVisible page text${site.textTruncated ? ' (truncated)' : ''}:\n${site.text}` +
-              '\n\nRead-only view — nothing was added to the canvas.',
-          },
-        ]
-        return ok(blocks)
-      }
-      case 'import_webpage': {
-        const raw = block.input as { url?: string; as_reference?: boolean }
-        const requestedUrl = String(raw.url || '').trim()
-        if (!requestedUrl) return fail('url must be a non-empty string')
-        if (typeof raw.as_reference !== 'boolean') {
-          return fail(
-            'as_reference must be true for source material or false when the import itself is the deliverable',
-          )
-        }
-
-        const existing = raw.as_reference
-          ? findImportedWebpageFrame(store.getCanvas(canvasId)?.frames ?? [], requestedUrl)
-          : undefined
-        if (existing) {
-          runState.sourceFrames.add(existing.id)
-          runState.verificationFrames.add(existing.id)
-          unverifyFrame(runState, existing.id)
-          return ok(
-            `Reusing the existing editable source snapshot ${existing.id} ("${existing.name}") for ${requestedUrl}; no duplicate frame was added. Call screenshot_frame with frame_id=${existing.id}. Leave this source frame unchanged and deliver the new design separately.`,
-          )
-        }
-
-        const { frame: f } = await createImportedWebpageFrame({ canvasId, url: requestedUrl, actor })
-        if (!f) return fail('canvas not found')
-        runState.mutatedFrames.add(f.id)
-        if (raw.as_reference) runState.sourceFrames.add(f.id)
-        else runState.sourceFrames.delete(f.id)
-        unverifyFrame(runState, f.id)
-        return ok(
-          `Imported ${requestedUrl} as editable frame ${f.id} ("${f.name}", ${Math.round(f.width)}x${Math.round(f.height)}, ${f.html.length} HTML characters). Call screenshot_frame with frame_id=${f.id}.${
-            raw.as_reference
-              ? ' Leave this source frame unchanged and deliver the new design separately.'
-              : ' This imported frame is the requested deliverable and may be edited directly.'
-          }`,
-        )
-      }
       case 'get_reference': {
         const refsOn = elsewhere ?? canvasId
         const refs = store.getReferences(refsOn)
@@ -2559,36 +2232,6 @@ async function runResidentTool(
         })
         return ok(blocks)
       }
-      case 'search_inspiration': {
-        const raw = block.input as { query?: string; count?: number }
-        const query = String(raw.query || '').trim()
-        if (!query) return fail('query must be a non-empty string')
-        if (!inspirationSearchEnabled()) return ok(INSPIRATION_UNAVAILABLE_NOTE)
-        const results = await searchInspiration(query, Number(raw.count) || 4)
-        if (results.length === 0) return ok(`no inspiration for "${query}" — ${INSPIRATION_NO_MATCH_NOTE}`)
-        const thumbs = await Promise.all(results.map((r) => imageSearch.fetchThumb(r.thumb_url)))
-        const blocks: NonNullable<Exclude<Anthropic.ToolResultBlockParam['content'], string>> = [
-          {
-            type: 'text',
-            text: `${results.length} exemplar(s) for "${query}" — study each thumbnail with its style facts:`,
-          },
-        ]
-        results.forEach((r, i) => {
-          const thumb = thumbs[i]
-          if (thumb)
-            blocks.push({
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: thumb.mime as 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif',
-                data: thumb.data,
-              },
-            })
-          blocks.push({ type: 'text', text: describeInspiration(r, i) })
-        })
-        blocks.push({ type: 'text', text: INSPIRATION_USAGE_NOTE })
-        return ok(blocks)
-      }
       case 'reply_to_comment': {
         const awaiting = (block.input as { awaiting_answer?: unknown }).awaiting_answer === true
         const commentId = String(input.comment_id ?? '')
@@ -2615,7 +2258,6 @@ async function runResidentTool(
       case 'set_frame_approval': {
         const status = input.status
         if (status !== 'ready_for_dev' && status !== 'draft') return fail('status must be ready_for_dev or draft')
-        if (runState.automated) return fail('an automation run never changes approval — approval is for people')
         const frame = store.getFrame(input.frame_id)
         if (!frame || frame.canvasId !== canvasId) return fail('no such frame on this canvas')
         const requester = runState.requesterId
@@ -2708,29 +2350,6 @@ async function runResidentTool(
           `frame ${frame.id} is now "${frame.name}" on page ${framePageId(canvas, frame)} at (${Math.round(frame.x)}, ${Math.round(frame.y)}), ${Math.round(frame.width)}x${Math.round(frame.height)}${frame.rotation ? `, turned ${frame.rotation}°` : ''}${frame.locked ? ', locked' : ''}${note ? `\n${note}` : ''}`,
         )
       }
-      case 'export_layer': {
-        const raw = block.input as {
-          frame_id?: unknown
-          element_id?: unknown
-          selector?: unknown
-          format?: unknown
-          quality?: unknown
-          scale?: unknown
-        }
-        const f = typeof raw.frame_id === 'string' ? store.getFrame(raw.frame_id) : undefined
-        if (!f || f.canvasId !== canvasId) return fail('frame not found on this canvas')
-        const elementId = typeof raw.element_id === 'string' ? raw.element_id : undefined
-        const selector = typeof raw.selector === 'string' ? raw.selector : undefined
-        if (!elementId === !selector) return fail('pass exactly one of element_id or selector')
-        const result = layerExport(f, elementId ? { elementId } : { selector: selector! }, {
-          format: raw.format === 'jpg' ? 'jpg' : 'png',
-          quality: typeof raw.quality === 'number' ? Math.min(100, Math.max(1, raw.quality)) : undefined,
-          scale: typeof raw.scale === 'number' ? raw.scale : undefined,
-        })
-        if (!result.ok) return fail(result.error)
-        const { ok: _ok, ...urls } = result
-        return ok(JSON.stringify(urls))
-      }
       case 'screenshot_frame': {
         const f = readableFrame(input.frame_id)
         if (!f) return fail(FRAME_NOT_READABLE)
@@ -2814,8 +2433,6 @@ async function runResidentTool(
     }
   } catch (e) {
     before.undo()
-    const blocked = websiteAccessErrorMessage(e, 'resident')
-    if (blocked) runState.blockedWebsiteAccess = blocked
-    return fail(blocked ?? (e instanceof Error ? e.message : 'tool failed'))
+    return fail(e instanceof Error ? e.message : 'tool failed')
   }
 }

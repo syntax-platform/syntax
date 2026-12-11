@@ -1828,14 +1828,6 @@ export async function readTaskSummaries(canvasIds: readonly string[]): Promise<{
 }
 
 /** Canvases with an unfinished task: the ones a Live Activity can follow. */
-export async function canvasesWithOpenTasks(): Promise<Set<string>> {
-  const rows = await db
-    .selectDistinct({ canvasId: t.tasks.canvasId })
-    .from(t.tasks)
-    .where(and(isNull(t.tasks.endedAt), isNull(t.tasks.failedAt)))
-  return new Set(rows.map((row) => row.canvasId))
-}
-
 /** Of these canvases (every canvas, when not given), the ones with a board card no agent has
  *  claimed yet that a resident agent may pick up: not a repo card queued for the person's own
  *  agent (`payload.outside`). */
@@ -1853,9 +1845,7 @@ export async function canvasesWithWaitingCards(canvasIds?: readonly string[]): P
         canvasIds ? inArray(t.tasks.canvasId, [...canvasIds]) : undefined,
       ),
     )
-  return new Set(
-    rows.filter((row) => !repoCardFields(row.kind, row.payload).payload?.outside).map((row) => row.canvasId),
-  )
+  return new Set(rows.filter((row) => row.kind == null).map((row) => row.canvasId))
 }
 
 /** Of these canvases, the ones with a comment asking an agent for work that no agent took yet. */

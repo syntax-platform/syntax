@@ -1,14 +1,7 @@
 import { getTableColumns, getTableName, isNotNull, sql } from 'drizzle-orm'
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core'
 import type { Db } from './db/index.ts'
-import {
-  githubConnections,
-  integrations,
-  linearInstallations,
-  modelAccounts,
-  slackInstallations,
-  webhooks,
-} from './db/schema.ts'
+import { modelAccounts } from './db/schema.ts'
 import { needsReseal, open } from './secretBox.ts'
 
 /** Every sealed column (`sealedText` in server/db/schema.ts), with its table's key. */
@@ -18,15 +11,6 @@ const SEALED: { table: PgTable; key: AnyPgColumn; columns: AnyPgColumn[] }[] = [
     key: modelAccounts.userId,
     columns: [modelAccounts.accessToken, modelAccounts.refreshToken, modelAccounts.apiKey, modelAccounts.customHeaders],
   },
-  { table: integrations, key: integrations.id, columns: [integrations.accessToken] },
-  { table: githubConnections, key: githubConnections.id, columns: [githubConnections.token] },
-  { table: webhooks, key: webhooks.id, columns: [webhooks.secret] },
-  {
-    table: linearInstallations,
-    key: linearInstallations.organizationId,
-    columns: [linearInstallations.accessToken, linearInstallations.refreshToken],
-  },
-  { table: slackInstallations, key: slackInstallations.teamId, columns: [slackInstallations.botToken] },
 ]
 
 /** The table's property name for a column, which is what `.set()` is keyed by. */

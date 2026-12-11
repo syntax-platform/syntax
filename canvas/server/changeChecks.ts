@@ -50,7 +50,7 @@ export function noteFrameChange(state: CheckState, frameId: string) {
 }
 
 /** A change to a frame undoes every check of it, seen or not. */
-export function unverifyFrame(state: Pick<CheckState, 'verifiedFrames' | 'seenVerified'>, frameId: string) {
+function unverifyFrame(state: Pick<CheckState, 'verifiedFrames' | 'seenVerified'>, frameId: string) {
   state.verifiedFrames.delete(frameId)
   state.seenVerified.delete(frameId)
 }

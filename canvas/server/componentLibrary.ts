@@ -15,7 +15,7 @@ import * as persist from './db/persist.ts'
 import { afterCommit, recordUndo } from './journal.ts'
 import * as folders from './folders.ts'
 import { store } from './store.ts'
-import { getWorkspace, isActive } from './workspaces.ts'
+import { getWorkspace } from './workspaces.ts'
 
 /**
  * Workspace component libraries: what each library canvas has published, and
@@ -79,13 +79,11 @@ export function landingPageOf(canvas: Canvas): string | undefined {
 
 /** Why a canvas cannot publish or use a library, or null when it can: libraries
  *  belong to a workspace whose plan is live (every workspace, with billing off). */
-export function libraryBlock(
-  canvas: Pick<Canvas, 'workspaceId'>,
-): { reason: 'no_workspace' } | { reason: 'plan_required'; workspaceId: string } | null {
+export function libraryBlock(canvas: Pick<Canvas, 'workspaceId'>): { reason: 'no_workspace' } | null {
   if (!canvas.workspaceId) return { reason: 'no_workspace' }
   const workspace = getWorkspace(canvas.workspaceId)
   if (!workspace) return { reason: 'no_workspace' }
-  return isActive(workspace) ? null : { reason: 'plan_required', workspaceId: workspace.id }
+  return null
 }
 
 export interface Library {

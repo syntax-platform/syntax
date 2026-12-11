@@ -152,7 +152,6 @@ adminRouter.get('/workspaces', (_req, res) => {
 adminRouter.post('/workspaces/:id/members', async (req, res) => {
   const ws = workspaces.getWorkspace(req.params.id)
   if (!ws) return res.status(404).json({ error: 'workspace not found' })
-  if (!workspaces.isActive(ws)) return workspaces.planRequired(res, ws)
   const userId = typeof req.body?.userId === 'string' ? req.body.userId : ''
   const role = req.body?.role === 'admin' ? 'admin' : 'member'
   const [user] = userId

@@ -143,8 +143,6 @@ const schema = {
   MICROSOFT_CLIENT_ID: str({ default: undefined }),
   MICROSOFT_CLIENT_SECRET: str({ default: undefined }),
   MICROSOFT_TENANT_ID: str({ default: 'common' }),
-  GITHUB_CLIENT_ID: str({ default: undefined }),
-  GITHUB_CLIENT_SECRET: str({ default: undefined }),
   APPLE_CLIENT_ID: str({ default: undefined }),
   APPLE_CLIENT_SECRET: str({ default: undefined }),
   APPLE_APP_BUNDLE_IDENTIFIER: str({ default: undefined }),
@@ -223,9 +221,6 @@ const schema = {
   DOOP_AGENT_KIMI_MODEL: str({ default: DEFAULT_KIMI_MODEL }),
   DOOP_AGENT_KIMI_CODE_MODEL: str({ default: DEFAULT_KIMI_CODE_MODEL }),
   DOOP_AGENT_MISTRAL_MODEL: str({ default: DEFAULT_MISTRAL_MODEL }),
-  /* JSON; parsed and shape-checked where it is used so a parse error never
-     echoes the worker secrets it contains */
-  DOOP_GEMINI_CLOUD_WORKERS: str({ default: undefined }),
   CHATGPT_CONNECT_DISABLED: bool({ default: false }),
   CHATGPT_OAUTH_ISSUER: origin({ default: 'https://auth.openai.com' }),
   CHATGPT_OAUTH_CLIENT_ID: str({ default: 'app_EMoamEEZ73f0CkXaXp7hrann' }),
@@ -286,33 +281,6 @@ const schema = {
   DOOP_IMAGE_MODEL: str({ default: 'gpt-image-2' }),
   DOOP_IMAGE_ROUTER_MODEL: str({ default: undefined }),
 
-  /* ------------------------------------------------------ integrations */
-  META_APP_ID: str({ default: undefined }),
-  META_APP_SECRET: str({ default: undefined }),
-  LINEAR_CLIENT_ID: str({ default: undefined }),
-  LINEAR_CLIENT_SECRET: str({ default: undefined }),
-  LINEAR_WEBHOOK_SECRET: str({ default: undefined }),
-  LINEAR_API_URL: str({ default: 'https://api.linear.app/graphql' }),
-  LINEAR_TOKEN_URL: str({ default: 'https://api.linear.app/oauth/token' }),
-  SLACK_CLIENT_ID: str({ default: undefined }),
-  SLACK_CLIENT_SECRET: str({ default: undefined }),
-  SLACK_SIGNING_SECRET: str({ default: undefined }),
-  SLACK_API_URL: str({ default: 'https://slack.com/api' }),
-  GITHUB_APP_ID: str({ default: undefined }),
-  GITHUB_APP_SLUG: str({ default: undefined }),
-  GITHUB_APP_CLIENT_ID: str({ default: undefined }),
-  GITHUB_APP_CLIENT_SECRET: str({ default: undefined }),
-  GITHUB_APP_PRIVATE_KEY: str({ default: undefined }),
-  GITHUB_API_URL: origin({ default: 'https://api.github.com' }),
-  GITHUB_OAUTH_TOKEN_URL: str({ default: 'https://github.com/login/oauth/access_token' }),
-  PEXELS_API_KEY: str({ default: undefined }),
-  /* an Iconify API of our own (github.com/iconify/api), asked in place of api.iconify.design */
-  ICONIFY_API_URL: origin({ default: undefined }),
-  /* sent to ICONIFY_API_URL as `Authorization: Bearer …`, for a proxy in front of it that admits only Doop */
-  ICONIFY_API_KEY: str({ default: undefined }),
-  BRANDFETCH_CLIENT_ID: str({ default: undefined }),
-  ONEPAGELOVE_API_KEY: str({ default: undefined }),
-  CONTEXT_DEV_API_KEY: str({ default: undefined }),
 
   /* ------------------------------------------------- object storage */
   BUCKET: str({ default: undefined }),
@@ -320,12 +288,8 @@ const schema = {
   SECRET_ACCESS_KEY: str({ default: undefined }),
   ENDPOINT: str({ default: undefined }),
   REGION: str({ default: 'auto' }),
-
-  /* -------------------------------------------------------- billing */
-  STRIPE_SECRET_KEY: str({ default: undefined }),
-  STRIPE_WEBHOOK_SECRET: str({ default: undefined }),
-  STRIPE_PRICE_TEAM_MONTHLY: str({ default: undefined }),
-  STRIPE_PRICE_TEAM_YEARLY: str({ default: undefined }),
+  ICONIFY_API_URL: origin({ default: undefined }),
+  ICONIFY_API_KEY: str({ default: undefined }),
 
   /* ---------------------------------------------------- screenshots */
   CHROME_PATH: str({ default: undefined }),
@@ -355,10 +319,7 @@ const schema = {
 
   /* ---------------------------------------------------- rate limits */
   MCP_UPLOADS_PER_MIN: perMinute({ default: 15 }),
-  MCP_SEARCHES_PER_MIN: perMinute({ default: 12 }),
   MCP_GENERATIONS_PER_MIN: perMinute({ default: 6 }),
-  MCP_IMPORTS_PER_MIN: perMinute({ default: 5 }),
-  SYNC_INGESTS_PER_MIN: perMinute({ default: 30 }),
   PREVIEW_RENDERS_PER_MIN: perMinute({ default: 12 }),
   /* image descriptions (server/imageDescriptions.ts): a day's budget per
      canvas, and how many describe calls run at once */
@@ -370,14 +331,6 @@ const schema = {
   /* how often the server logs its memory and what it has loaded (server/memoryLog.ts); 0 never,
      the default outside production */
   MEMORY_LOG_MS: nonNegativeInt({ default: 5 * 60_000, devDefault: 0 }),
-  SYNC_PAGE_INTERVAL_MS: nonNegativeInt({ default: 30_000 }),
-  SYNC_FREEZE_MS: nonNegativeInt({ default: 15 * 60_000 }),
-
-  /* ------------------------------------------------------- iOS push */
-  DOOP_APNS_TEAM_ID: str({ default: undefined }),
-  DOOP_APNS_KEY_ID: str({ default: undefined }),
-  DOOP_APNS_PRIVATE_KEY: str({ default: undefined }),
-  DOOP_APNS_BUNDLE_ID: str({ default: 'design.doop.ios' }),
 }
 
 /** Every declared variable name, for the .env.example coverage test. */

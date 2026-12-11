@@ -1,17 +1,10 @@
-import { AGENT_ROLES, DEFAULT_ROLE_ID, normalizePipeline, roleById, type Roster } from './agents.ts'
+import { AGENT_ROLES, DEFAULT_ROLE_ID, roleById } from './agents.ts'
 import { isAgentHandle } from './customAgents.ts'
 import type { FrameApproval } from './types.ts'
 
 /** Scheduled or approval-triggered workflows. Every step names a canvas;
  * approval workflows use the watched canvas and carry only the signed-off sources.
  * Design tasks finish before the following step starts. */
-
-/** The `queuedBy` an automation's agent step puts on its board card: how a run tells work an
- *  automation queued from work a person asked for. */
-export const automationQueuedBy = (name: string): string => `Automation · ${name}`
-
-export const isAutomationCard = (card: { queuedBy?: string }): boolean =>
-  card.queuedBy?.startsWith(automationQueuedBy('')) ?? false
 
 type ScheduleKind = 'daily' | 'weekdays' | 'weekly'
 
@@ -26,7 +19,7 @@ export interface Schedule {
   tz: string
 }
 
-export type PullFilter = 'active' | 'all'
+type PullFilter = 'active' | 'all'
 
 export interface PullStep {
   id: string
@@ -71,7 +64,7 @@ export interface AgentStep {
 export type Step = PullStep | AgentStep | SlackStep | LinearStep
 
 /** A durable run keeps the approved sources and the steps as they were at dispatch. */
-export interface ApprovedSource {
+interface ApprovedSource {
   id: string
   canvasId: string
   name: string
@@ -127,162 +120,6 @@ export const MAX_NAME = 80
 export const MAX_PROMPT = 4_000
 
 const DEFAULT_SCHEDULE: Schedule = { kind: 'weekly', weekday: 1, hour: 9, minute: 0, tz: 'UTC' }
-
-export function normalizeTrigger(raw: unknown): AutomationTrigger | string {
-  if (raw === undefined) return { type: 'schedule' }
-  if (!raw || typeof raw !== 'object') return 'Choose a schedule or approval trigger'
-  const r = raw as Record<string, unknown>
-  if (r.type === 'schedule') return { type: 'schedule' }
-  if (r.type === 'approval' && typeof r.canvasId === 'string') return { type: 'approval', canvasId: r.canvasId.trim() }
-  return 'Choose a schedule or approval trigger'
-}
-
-/* ------------------------------------------------------------------ */
-/* Schedule math                                                       */
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
-function isValidTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz })
-    return true
-  } catch {
-    return false
-  }
-}
-
-interface WallClock {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  second: number
-  weekday: number
-}
-
-const partsCache = new Map<string, Intl.DateTimeFormat>()
-
-function formatter(tz: string): Intl.DateTimeFormat {
-  let f = partsCache.get(tz)
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-      weekday: 'short',
-    })
-    partsCache.set(tz, f)
-  }
-  return f
-}
-
-/** The wall clock in `tz` at the instant `at`. */
-export function wallClock(at: number, tz: string): WallClock {
-  const parts: Record<string, string> = {}
-  for (const p of formatter(tz).formatToParts(new Date(at))) parts[p.type] = p.value
-  return {
-    year: Number(parts.year),
-    month: Number(parts.month),
-    day: Number(parts.day),
-    hour: Number(parts.hour),
-    minute: Number(parts.minute),
-    second: Number(parts.second),
-    weekday: WEEKDAYS_SHORT.indexOf(parts.weekday as (typeof WEEKDAYS_SHORT)[number]),
-  }
-}
-
-/** The zone's UTC offset (ms) at the instant `at`. */
-function offsetAt(at: number, tz: string): number {
-  const w = wallClock(at, tz)
-  const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second)
-  return asUtc - Math.floor(at / 1000) * 1000
-}
-
-/** The instant a wall-clock time in `tz` happens. Around a DST jump a
- *  nonexistent time resolves to the instant an hour later; an ambiguous one
- *  to its first occurrence. */
-function zonedTime(tz: string, year: number, month: number, day: number, hour: number, minute: number): number {
-  const guess = Date.UTC(year, month - 1, day, hour, minute)
-  const offset = offsetAt(guess, tz)
-  const result = guess - offset
-  /* the offset can differ at the resolved instant when a DST change sits
-     between the guess and the answer — one correction settles it */
-  const settled = offsetAt(result, tz)
-  return settled === offset ? result : guess - settled
-}
-
-/** The next instant strictly after `after` that the schedule fires. */
-export function nextRunAt(schedule: Schedule, after: number): number {
-  const tz = isValidTimeZone(schedule.tz) ? schedule.tz : 'UTC'
-  const now = wallClock(after, tz)
-  /* walk day by day from today; a weekly schedule fires within 7 days */
-  for (let ahead = 0; ahead <= 8; ahead++) {
-    const dayStart = Date.UTC(now.year, now.month - 1, now.day + ahead)
-    const d = new Date(dayStart)
-    const candidate = zonedTime(
-      tz,
-      d.getUTCFullYear(),
-      d.getUTCMonth() + 1,
-      d.getUTCDate(),
-      schedule.hour,
-      schedule.minute,
-    )
-    if (candidate <= after) continue
-    const weekday = wallClock(candidate, tz).weekday
-    if (schedule.kind === 'weekly' && weekday !== schedule.weekday) continue
-    if (schedule.kind === 'weekdays' && (weekday === 0 || weekday === 6)) continue
-    return candidate
-  }
-  /* unreachable: 8 days always contain every weekday */
-  return after + 7 * 86_400_000
-}
-
-/** The clock as the viewer's locale shows it; falls back to 24h where Intl is missing. */
-function clockTime(hour: number, minute: number): string {
-  try {
-    return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  } catch {
-    return `${pad(hour)}:${pad(minute)}`
-  }
-}
-
-export function describeSchedule(s: Schedule): string {
-  const time = clockTime(s.hour, s.minute)
-  if (s.kind === 'daily') return `Every day at ${time}`
-  if (s.kind === 'weekdays') return `Weekdays at ${time}`
-  return `Every ${WEEKDAYS[s.weekday] ?? 'Monday'} at ${time}`
-}
-
-/* ------------------------------------------------------------------ */
-/* Validation                                                          */
-
-function asInt(v: unknown, min: number, max: number, fallback: number): number {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
-  if (!Number.isInteger(n) || n < min || n > max) return fallback
-  return n
-}
-
-export function normalizeSchedule(raw: unknown): Schedule {
-  const r = (raw ?? {}) as Partial<Record<keyof Schedule, unknown>>
-  const kind: ScheduleKind = r.kind === 'daily' || r.kind === 'weekdays' ? r.kind : 'weekly'
-  const tz = typeof r.tz === 'string' && isValidTimeZone(r.tz) ? r.tz : DEFAULT_SCHEDULE.tz
-  return {
-    kind,
-    weekday: asInt(r.weekday, 0, 6, DEFAULT_SCHEDULE.weekday),
-    hour: asInt(r.hour, 0, 23, DEFAULT_SCHEDULE.hour),
-    minute: asInt(r.minute, 0, 59, DEFAULT_SCHEDULE.minute),
-    tz,
-  }
-}
-
 /** how many ids a step keeps for the server to choose from */
 const MAX_ROLE_CANDIDATES = 8
 
@@ -294,14 +131,6 @@ function stepRoles(roles: unknown): string[] {
 
 /** One agent per task: the first of a step's candidate ids the step's canvas
  *  has (built-in or custom) wins, else the default agent. */
-export function narrowStepRoles(steps: Step[], rosterOf: (canvasId: string) => Roster): Step[] {
-  return steps.map((step) =>
-    step.type === 'agent'
-      ? { ...step, roles: normalizePipeline(step.roles, rosterOf(step.canvasId)).slice(0, 1) }
-      : step,
-  )
-}
-
 function stepId(raw: unknown, index: number): string {
   return typeof raw === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(raw) ? raw : `s${index + 1}`
 }
