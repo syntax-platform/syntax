@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   installSiteExtension,
@@ -141,6 +141,25 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('lesson-try-next-course').getAttribute('aria-label')).toBe('Slopes')
     fireEvent.click(screen.getByTestId('lesson-try-next-course'))
     expect(onNavigate).toHaveBeenCalledWith('/course/slopes')
+  })
+
+  it('a lesson can turn sounds off without leaving', () => {
+    const onSoundChange = vi.fn()
+    render(
+      <CourseRemakePage
+        courseId="f2-course"
+        lessonId="l1"
+        course={makeCourse()}
+        soundOn={true}
+        onSoundChange={onSoundChange}
+        onNavigate={vi.fn()}
+      />,
+    )
+    const sounds = screen.getByTestId('lesson-sounds')
+    expect(sounds.getAttribute('aria-label')).toBe('Sounds')
+    fireEvent.click(within(sounds).getByRole('button', { name: 'Off' }))
+    expect(onSoundChange).toHaveBeenCalledWith(false)
+    expect(screen.queryByTestId('page-course-remake')).toBeNull()
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {

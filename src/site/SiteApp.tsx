@@ -1105,6 +1105,16 @@ function SiteAppInner({
                       onNotice={pushActionNotice}
                       isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
                       showSema={prefs.showSema}
+                      soundOn={soundOn}
+                      onSoundChange={next => {
+                        const prev = soundOn
+                        updateSound(next)
+                        logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, {
+                          soundOn: next,
+                          source: 'lesson',
+                        })
+                        pushNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(prev))
+                      }}
                     />
                   )
                 }}

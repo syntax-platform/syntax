@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { MoreHorizontal, X } from 'lucide-react'
+import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
   getNextLessonForCourse,
@@ -42,10 +43,18 @@ export interface CourseRemakePageProps {
   onNotice?: (message: string, action?: CourseNoticeAction) => void
   /** Read only by the route's loading screen; Sema no longer stands on the Course or Lesson page (UI-FINAL SM1, 2026-12-08). */
   showSema?: boolean
+  /** The lesson's top row can turn sounds off. Settings cannot be reached from inside a lesson. */
+  soundOn?: boolean
+  onSoundChange?: (next: boolean) => void
 }
 
 /** The four marks of a lesson in a list (map 8 "On a lesson in a list"). */
 export type LessonMarkState = 'finished' | 'in-progress' | 'next' | 'not-started'
+
+const SOUND_CHOICES: readonly CapsuleChoice<'on' | 'off'>[] = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
 
 const LESSON_MARK_SPOKEN: Record<LessonMarkState, string> = {
   finished: 'Finished',
@@ -193,6 +202,8 @@ export function CourseRemakePage({
   onGoBack,
   onNavigate,
   onNotice,
+  soundOn = true,
+  onSoundChange,
 }: CourseRemakePageProps) {
   const matchedLesson = lessonId
     ? course?.lessons.find(item => item.id === lessonId) ?? null
@@ -464,6 +475,14 @@ export function CourseRemakePage({
           >
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </a>
+          <CapsuleControl
+            choices={SOUND_CHOICES}
+            value={soundOn ? 'on' : 'off'}
+            onChange={next => onSoundChange?.(next === 'on')}
+            ariaLabel="Sounds"
+            size="small"
+            testId="lesson-sounds"
+          />
         </div>
 
         <Island as="div" className="sx-remake-stage">
