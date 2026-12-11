@@ -111,9 +111,10 @@ export function marginSuite(share: number, shares: number) {
         const found: string[] = []
         ALL_SHAPES.forEach((shape, a) => MOODS.forEach((mood, b) => {
           if (!keep(8, a, b, s)) return
-          found.push(...marginScene(site, shape, mood))
+          const [fault] = marginScene(site, shape, mood)
+          if (fault) found.push(fault)
         }))
-        expect(found.slice(0, 10)).toEqual([])
+        expect(found).toEqual([])
       }, 600000)
     }
   })

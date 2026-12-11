@@ -599,7 +599,7 @@ export class LitRenderer {
   private drawHead(r: RigFrame, e: Extras, v: View, skin: Skin, M: Deform, inv: Deform, stageUnit: number) {
     const f = r.f
     // At the minimum full size, give the head room for the face without changing the two-CSS-pixel grid.
-    const unit = e.faceOnly ? stageUnit : Math.min(stageUnit, 200 / 10)
+    const unit = e.faceOnly ? stageUnit : Math.min(stageUnit, 200 / 11)
     const headScale = stageUnit / unit
     const anchor = { x: f.face.rest.x * 100, y: f.face.rest.y * 100 }
     const centre = apply(M, anchor.x, anchor.y)
@@ -955,7 +955,7 @@ export class LitRenderer {
     const pullSin = Math.abs(Math.sin(s.angle))
     const eyeScaleX = clamp(s.pokeX * (1 + stretchExcess * (0.28 * pullCos - 0.12 * pullSin)), 0.85, 1.18)
     const eyeScaleY = clamp(s.pokeY * (1 + stretchExcess * (0.28 * pullSin - 0.12 * pullCos)), 0.85, 1.18)
-    const seat = (n: number, dim: number) => (dim % 2 ? Math.floor(n) + .5 : Math.round(n))
+    const tiny = 200 / unit < SMALL_FACE_DIAMETER
     let maxEyeLow = -Infinity
     const target = art, drawn: Art[] = []
     for (const [index, eye] of eyes.entries()) {
@@ -974,18 +974,26 @@ export class LitRenderer {
       const sx = Math.hypot(A, B), sy = Math.hypot(C, D)
       // Every input here is a cell centre from the face state, so no rounding below can flip on a creeping value.
       const at = toArt(ex, ey), raw = { x: at.x, y: at.y - lift }
+      const smallestEye = (): [number, number][] => {
+        if (!tiny) return []
+        const dot: [number, number][] = [[Math.floor(raw.x), Math.min(maxLow, Math.floor(raw.y))]]
+        const other = drawn.at(-2)?.cells
+        const free = (x: number, y: number) => y <= maxLow && fit(x, y) && !other?.[y * target.w + x]
+        return fitWhole(dot, free) ?? stepToward(dot, free, ax, ay) ?? []
+      }
       const rawHalf = eyeSize.hh * sy / unit * open * shrink
       const rawHalfWide = eyeSize.hw * sx / unit * shrink
       const closing = lid > .55 || open < .45
       // Shrinking to fit never shuts an open eye: the open or closed choice is made at full size.
       if (closing && rawHalf / shrink < 1.45 || (!closing && rawHalf / shrink < .85 && baseHh / shrink < 12)) {
         // Closed: one drawn lash, bowed up when happy and down when resting, symmetric on the grid.
-        const minHalfWidth = 200 / unit < SMALL_FACE_DIAMETER ? 1.5 : 2.4
+        const minHalfWidth = tiny ? 1.5 : 2.4
         let cells = lashCells(raw.x, raw.y, Math.max(minHalfWidth, rawHalfWide * 1.15), happy)
         const over = Math.max(...cells.map(c => c[1])) - maxLow
         if (over > 0) cells = cells.map(([x, y]) => [x, y - over] as [number, number])
         const lashFit = (x: number, y: number) => y <= maxLow && fit(x, y)
-        for (const [x, y] of fitWhole(cells, lashFit) ?? stepToward(cells, lashFit, ax, ay) ?? fitFeature(cells, lashFit)) {
+        const placed = fitWhole(cells, lashFit) ?? stepToward(cells, lashFit, ax, ay) ?? fitFeature(cells, lashFit)
+        for (const [x, y] of placed.length ? placed : smallestEye()) {
           art.set(x, y, skin.eye)
           if (y > maxEyeLow) maxEyeLow = y
         }
@@ -1006,10 +1014,16 @@ export class LitRenderer {
         const stepX = toward(x0 + w / 2, ax), stepY = toward(y0 + h / 2, ay)
         const tries: [number, number][] = [[0, 0]]
         for (let k = 1; k <= 4; k++) tries.push([stepX * k, stepY * k], [stepX * k, 0], [0, stepY * k], [stepX * k, stepY * (k - 1)], [stepX * (k - 1), stepY * k])
+        if (w === 2 && h === 2 && tiny) {
+          // A cheek can block the last inward seat on a shallow head. Try a whole eye farther to its own side.
+          const outward = index === 0 ? -1 : 1
+          for (let k = 1; k <= 3; k++) tries.push([outward * k, 0], [outward * k, stepY], [outward * k, stepY * 2])
+        }
         const move = tries.find(([mx, my]) => fitsAt(mx, my))
         if (move) cells = sprite.cells.map(([x, y]) => [x0 + move[0] + x, y0 + move[1] + y] as [number, number])
         else if (w === 2 && h === 2) { cells = sprite.cells.map(([x, y]) => [x0 + x, y0 + y] as [number, number]).filter(([x, y]) => fit(x, y)); break }
       }
+      if (!cells.length) cells = smallestEye()
       if (!cells.length) continue
       const key = (x: number, y: number) => y * art.w + x
       const taken = new Set(cells.map(([x, y]) => key(x, y)))
