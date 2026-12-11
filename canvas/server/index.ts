@@ -53,6 +53,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import express from 'express'
+import { cacheControlFor, precompressed } from './precompressed.ts'
 import { emptyBodyByDefault, routeErrorAnswer } from './http.ts'
 import { eq, inArray, sql } from 'drizzle-orm'
 import { toNodeHandler, fromNodeHeaders } from 'better-auth/node'
@@ -4270,7 +4271,13 @@ app.get('/sitemap.xml', (_req, res) => {
 /* production: serve the built client */
 if (env.isProduction) {
   const dist = path.join(process.cwd(), 'dist')
-  app.use(express.static(dist))
+  app.use(precompressed(dist))
+  app.use(
+    express.static(dist, {
+      setHeaders: (res, file) =>
+        res.setHeader('Cache-Control', cacheControlFor('/' + path.relative(dist, file).split(path.sep).join('/'))),
+    }),
+  )
   /* a missing bundle or source map is a 404, not the app shell: HTML served
      as a .js or .map breaks module loads and source map resolution */
   app.get('/assets/{*splat}', (_req, res) => res.sendStatus(404))
