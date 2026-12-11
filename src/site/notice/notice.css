@@ -35,13 +35,42 @@
 }
 
 .sx-toaster [data-sonner-toast].sx-toast [data-button] {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: var(--sx-radius-pill);
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--sx-radius-md);
   background: var(--sx-ink);
   color: var(--sx-bg);
   font-family: inherit;
   font-weight: 600;
+}
+
+/* Sonner's own close is a 20px circle hanging off the corner. Sit it in the row,
+   the same shape as the window's close. */
+.sx-toaster [data-sonner-toast][data-styled='true'] [data-close-button] {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  order: 2;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: 4px;
+  transform: none;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-toaster [data-sonner-toast][data-styled='true'] [data-close-button] svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sx-toaster [data-sonner-toast][data-styled='true']:hover [data-close-button]:hover {
+  background: var(--sx-tint-1);
+  border-color: var(--sx-border);
 }
 
 .sx-toaster [data-sonner-toast].sx-toast [data-button]:focus-visible {
