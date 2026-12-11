@@ -1002,3 +1002,7 @@ Rejected: leaving the notice in place; revealing the answer on the first miss; a
 ## N50. A right answer continues from the same button (2026-12-10)
 
 Check stays where it is. A right answer turns that button into Continue. Continue records the lesson as finished and opens the next unfinished lesson in the course, or the course page when it was the last one. A miss still does not move on: the first wrong try is a hint, and the second says why with the button left as Checked.
+
+## N51. A lesson choice moves with the arrow keys (2026-12-10)
+
+The choices are one radio group. Arrow keys move the choice and select it. Home and End jump to the ends. Only the chosen choice stays in the tab order, then Check. Nothing is judged until Check. The button keeps one width from Check through Continue and Checked.

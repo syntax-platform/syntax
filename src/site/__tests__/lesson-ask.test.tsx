@@ -26,6 +26,21 @@ describe('the first lesson question', () => {
     expect(onContinue).toHaveBeenCalledOnce()
   })
 
+  it('moves the choice with the arrow keys and still says nothing until Check', () => {
+    render(<LessonAsk lessonId="cm-4" lessonName="Turning points" />)
+    const group = screen.getByRole('radiogroup')
+    fireEvent.keyDown(group, { key: 'ArrowDown' })
+    expect(screen.getByTestId('lesson-choice-peak').getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement).toBe(screen.getByTestId('lesson-choice-peak'))
+    fireEvent.keyDown(group, { key: 'ArrowDown' })
+    expect(screen.getByTestId('lesson-choice-flat').getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByTestId('lesson-choice-flat').tabIndex).toBe(0)
+    expect(screen.getByTestId('lesson-choice-peak').tabIndex).toBe(-1)
+    expect(screen.getByTestId('lesson-verdict').textContent).toBe('')
+    fireEvent.keyDown(group, { key: 'End' })
+    expect(screen.getByTestId('lesson-choice-climb').getAttribute('aria-checked')).toBe('true')
+  })
+
   it('a second miss says why and does not offer Continue', () => {
     const onContinue = vi.fn()
     render(<LessonAsk lessonId="cm-4" lessonName="Turning points" onContinue={onContinue} />)
