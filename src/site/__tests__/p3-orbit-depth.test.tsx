@@ -223,7 +223,7 @@ describe('the identity piece and its main button', () => {
     expect(block.contains(up) && block.contains(inBtn)).toBe(true)
     expect(up.textContent).toContain('Sign Up')
     fireEvent.click(up)
-    expect(screen.getByTestId('sign-in-dialog')).toBeTruthy()
+    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
   })
 
   it('in the demo: the status capsule says Demo Account and leads with Leave the Demo, which works', async () => {

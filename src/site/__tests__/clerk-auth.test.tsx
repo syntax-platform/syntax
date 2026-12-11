@@ -19,6 +19,7 @@ const clerkMock = vi.hoisted(() => ({
   isLoaded: true,
   isSignedIn: false,
   providerProps: vi.fn(),
+  formProps: vi.fn(),
   openSignIn: vi.fn(),
   openUserProfile: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
@@ -31,6 +32,14 @@ vi.mock('@clerk/react', () => ({
   },
   useUser: () => ({ user: clerkMock.user, isLoaded: clerkMock.isLoaded }),
   useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn }),
+  SignIn: (props: Record<string, unknown>) => {
+    clerkMock.formProps('sign-in', props)
+    return <div className="sx-ck-root" data-testid="clerk-sign-in-form" />
+  },
+  SignUp: (props: Record<string, unknown>) => {
+    clerkMock.formProps('sign-up', props)
+    return <div className="sx-ck-root" data-testid="clerk-sign-up-form" />
+  },
   useClerk: () => ({
     loaded: clerkMock.isLoaded,
     user: clerkMock.user,
@@ -61,6 +70,7 @@ import {
   readInstalledExtensions,
 } from '../courses'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../log'
+import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from '../SiteApp'
 
 function mockMatchMedia() {
@@ -94,13 +104,16 @@ beforeEach(() => {
   clerkMock.isLoaded = true
   clerkMock.isSignedIn = false
   clerkMock.providerProps.mockClear()
+  clerkMock.formProps.mockClear()
   clerkMock.openSignIn.mockClear()
+  resetSignInWindowForTest()
   clerkMock.openUserProfile.mockClear()
   clerkMock.signOut.mockClear()
   window.scrollTo = vi.fn()
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   cleanup()
   clearLogEntries()
   resetAccountStoreForTest()
@@ -160,46 +173,41 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
           colorRing: 'var(--sx-accent)',
         }),
         elements: expect.objectContaining({
-          modalBackdrop: 'sx-clerk-backdrop',
-          modalContent: 'sx-clerk-modal',
-          modalCloseButton: 'sx-icon-btn sx-clerk-close',
-          cardBox: 'sx-clerk-card-box',
-          header: 'sx-clerk-heading',
-          formFieldInput: 'sx-input sx-clerk-input',
-          otpCodeFieldInput: 'sx-clerk-code',
-          formButtonPrimary: 'sx-action-btn is-primary sx-clerk-primary',
-          navbar: 'sx-clerk-navbar',
-          profilePage: 'sx-clerk-profile',
-          userButtonPopoverCard: 'sx-clerk-popover',
+          modalBackdrop: 'sx-ck-backdrop',
+          modalContent: 'sx-ck-modal',
+          modalCloseButton: 'sx-ck-close',
+          cardBox: 'sx-ck-card-box',
+          header: 'sx-ck-header',
+          formFieldInput: 'sx-ck-input',
+          otpCodeFieldInput: 'sx-ck-code',
+          formButtonPrimary: 'sx-ck-primary',
+          navbar: 'sx-ck-navbar',
+          profilePage: 'sx-ck-profile',
+          userButtonPopoverCard: 'sx-ck-popover',
         }),
         options: expect.objectContaining({ animations: false, shimmer: false }),
       }),
       localization: expect.objectContaining({
         signIn: expect.objectContaining({
-          start: expect.objectContaining({ title: 'Sign In to Syntax' }),
-          forgotPassword: expect.objectContaining({ title: 'Reset your password' }),
+          start: expect.objectContaining({ title: 'Welcome Back' }),
+          forgotPassword: expect.objectContaining({ title: 'Reset Your Password' }),
         }),
         signUp: expect.objectContaining({
-          start: expect.objectContaining({ title: 'Create a Syntax account' }),
+          start: expect.objectContaining({ title: 'Create Your Account' }),
         }),
         userProfile: expect.objectContaining({
-          navbar: expect.objectContaining({ title: 'Your account' }),
+          navbar: expect.objectContaining({ title: 'Your Account' }),
         }),
       }),
     }))
-    // Signed out, Sign in sits at the top middle of Profile and not in the
-    // top bar (owner, 2026-12-09). On Dev it opens the Sign in dialog with
-    // three ways in; "Sign In" goes on to the account service.
     expect(screen.queryByTestId('bar-sign-in')).toBeNull()
     fireEvent.click(screen.getByTestId('profile-sign-in'))
-    expect(screen.getByTestId('sign-in-option-demo')).toBeTruthy()
-    expect(screen.getByTestId('sign-in-option-create')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('sign-in-option-account'))
-    expect(clerkMock.openSignIn).toHaveBeenCalledOnce()
-    expect(clerkMock.openSignIn).toHaveBeenCalledWith(expect.objectContaining({
-      fallbackRedirectUrl: expect.any(String),
-      signUpFallbackRedirectUrl: expect.any(String),
-    }))
+    const win = screen.getByTestId('sign-in-window')
+    expect(within(win).getByTestId('clerk-sign-in-form')).toBeTruthy()
+    expect(clerkMock.openSignIn).not.toHaveBeenCalled()
+    fireEvent.click(within(win).getByTestId('sign-in-bubble'))
+    expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
+    expect(within(win).getByTestId('sign-in-option-demo')).toBeTruthy()
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
@@ -444,7 +452,7 @@ describe('Account states with Clerk: edge cases', () => {
   })
 
   it('Clerk script blocked: after the timeout Sign in shows and explains, with Try again', () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     clerkMock.isLoaded = false
     const loc = memoryLocation({ path: '/profile', record: true })
     render(

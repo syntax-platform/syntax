@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-09, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-10, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -34,9 +34,9 @@ What landed, in short:
 
 ## Running now
 
-- S11: Sema follows the machine's frame rate again, no mouth or cheek flicker on hover, no mouth cut off on any head or size, and Sema as a proper library with its gallery at `#/dev/sema`.
-- C1: the sign-in window reworked: clearer choices, Clerk styled much further, the live Sema instead of an old picture, and an old-screen entrance that flashes in and spreads open.
-- B1: the top bar: the "Syntax Dev" mark moves as one, tab switching bugs, an acrylic bar with a glassy rim, clean scrolling under it, the profile button highlighted only while its menu is open. The top bar Sema's finer ball waits for S11.
+- The Sign In window from the first pass is the slice on `next` (N48): the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside, Demo as its own tab on the Dev site, and a bubble on the bottom rim whose touch rises and meets the window. Preview `web-next`.
+- The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc stay off. The pixel planets stay.
+- Next after this window holds on a desk and a phone: the website screens, then the lesson, then the extension system. The MCP waits until the owner says the website is right.
 
 Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak off Home, bigger Welcome, Title Case, flat back arrow, signed-out profile icon), #203 (tests 5.4 times faster), #204 (tabs keep their width, Dev opens in the demo), #205 (E1: the eye glitch class ended; drawing 1.6 to 2.2 times faster), #207 (D1: the profile button opens a designed dropdown; the account rows left the Menu), #208 (P3: Profile with a right-hand column, a centred orbit with real depth that shrinks on scroll, planets you can drag and rings you can spin), #209 (L1: round glass arrows on the Library strip), #210 (notices on Sonner, top right, swipe to dismiss).
 

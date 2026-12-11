@@ -1,12 +1,404 @@
-.sx-clerk-backdrop.cl-modalBackdrop {
-  background-color: var(--sx-backdrop);
-  backdrop-filter: none;
+/* ==========================================================================
+   Clerk's screens in Syntax's look (clerkTheme.ts, plan/DECISIONS.md N48)
+
+   Every selector here is one of our own classes, given to a Clerk element
+   through `appearance.elements`. None names a `cl-` class and none reaches
+   into Clerk's markup, so Clerk's updates cannot break it and Clerk raises no
+   "structural CSS" warning. Clerk inserts its own styles at the start of the
+   document head, so one class of ours outranks its base styles; a state
+   (`:hover`, `[aria-invalid]`) is written on our class too.
+
+   The look: 1px borders, the outlined capsule for every other way in, the
+   raised pill for the main action, Title Case, the site's type scale.
+   Text sizes used: title, item, body, meta (rule 5).
+   ========================================================================== */
+
+/* --- The card ------------------------------------------------------------- */
+
+.sx-ck-root {
+  width: 100%;
+}
+
+.sx-ck-card-box,
+.sx-ck-popover {
+  width: 100%;
+  background: var(--sx-bg);
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+  box-shadow: none;
+}
+
+.sx-ck-card {
+  gap: 24px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Inside the Sign In window the window is the card. */
+.sx-ck-card-box.sx-ck-flat,
+.sx-ck-card.sx-ck-flat {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sx-ck-hidden {
+  display: none;
+}
+
+/* --- Heading -------------------------------------------------------------- */
+
+.sx-ck-header {
+  gap: 6px;
+}
+
+.sx-ck-title {
+  color: var(--sx-ink);
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
+}
+
+.sx-ck-subtitle {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-ck-main {
+  gap: 20px;
+}
+
+/* --- Other ways in: the outlined capsule ---------------------------------- */
+
+.sx-ck-social {
+  gap: 10px;
+}
+
+.sx-ck-capsule {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--sx-control-border);
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  box-shadow: none;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-ck-capsule-text {
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-ck-capsule-icon {
+  padding: 0;
+}
+
+@media (hover: hover) {
+  .sx-ck-capsule:hover {
+    background: var(--sx-tint-1);
+    border-color: var(--sx-control-border-hover);
+  }
+}
+
+.sx-ck-capsule:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sx-ck-capsule:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.sx-ck-badge {
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+/* --- "or" ------------------------------------------------------------------ */
+
+.sx-ck-divider {
+  gap: 12px;
+}
+
+.sx-ck-divider-line {
+  height: 1px;
+  background: var(--sx-border);
+}
+
+.sx-ck-divider-text {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+/* --- Fields ------------------------------------------------------------------ */
+
+.sx-ck-form {
+  gap: 18px;
+}
+
+.sx-ck-label {
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+}
+
+.sx-ck-input {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--sx-control-border);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+  box-shadow: none;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-item);
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-ck-input:hover {
+    border-color: var(--sx-control-border-hover);
+  }
+}
+
+.sx-ck-input:focus,
+.sx-ck-input:focus-visible {
+  border-color: var(--sx-accent);
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+.sx-ck-input[aria-invalid='true'] {
+  border-color: var(--sx-danger-line);
+}
+
+.sx-ck-input[aria-invalid='true']:focus {
+  outline-color: var(--sx-danger-line);
+}
+
+.sx-ck-code {
+  min-height: 48px;
+  border: 1px solid var(--sx-control-border);
+  border-radius: var(--sx-radius-sm);
+  background: var(--sx-bg);
+  box-shadow: none;
+  color: var(--sx-ink);
+  font-family: var(--sx-font-mono);
+  font-size: var(--sx-text-title);
+  font-weight: 500;
+}
+
+.sx-ck-code[data-focus-within='true'] {
+  border-color: var(--sx-accent);
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+.sx-ck-code[aria-invalid='true'] {
+  border-color: var(--sx-danger-line);
+}
+
+.sx-ck-eye {
+  color: var(--sx-ink-muted);
+}
+
+@media (hover: hover) {
+  .sx-ck-eye:hover {
+    color: var(--sx-ink);
+  }
+}
+
+.sx-ck-check {
+  accent-color: var(--sx-accent);
+}
+
+.sx-ck-error {
+  color: var(--sx-danger-ink);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+}
+
+.sx-ck-hint {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+}
+
+/* --- The main action: the raised pill ---------------------------------------- */
+
+.sx-ck-primary {
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-accent);
+  box-shadow: var(--sx-shadow-pill);
+  color: var(--sx-accent-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  text-transform: none;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-ck-primary::before,
+.sx-ck-primary::after {
+  display: none;
+}
+
+@media (hover: hover) {
+  .sx-ck-primary:hover:not(:disabled) {
+    background: var(--sx-accent-hover);
+    box-shadow: var(--sx-shadow-pill);
+  }
+}
+
+.sx-ck-primary:focus,
+.sx-ck-primary:active {
+  box-shadow: var(--sx-shadow-pill);
+}
+
+.sx-ck-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.sx-ck-primary:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-ck-primary:disabled {
+  background: var(--sx-disabled-bg);
+  color: var(--sx-disabled-ink);
+  box-shadow: none;
+}
+
+.sx-ck-quiet {
+  min-height: 44px;
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .sx-ck-quiet:hover {
+    background: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+/* --- Links, the account being signed in, problems --------------------------- */
+
+.sx-ck-link {
+  color: var(--sx-accent);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .sx-ck-link:hover {
+    color: var(--sx-accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.sx-ck-link:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.sx-ck-identity {
+  min-height: 40px;
+  padding: 4px 6px 4px 14px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-1);
+}
+
+.sx-ck-identity-text {
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+}
+
+.sx-ck-alert {
+  padding: 12px 14px;
+  border: 1px solid var(--sx-danger-line);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-danger-tint);
+  box-shadow: none;
+}
+
+.sx-ck-alert-text {
+  color: var(--sx-danger-ink);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-body);
+}
+
+.sx-ck-alert-icon {
+  color: var(--sx-danger-ink);
+}
+
+/* --- Footer: "Secured by Clerk" and the development mark --------------------- */
+
+.sx-ck-footer {
+  margin: 0;
+  background: transparent;
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-ck-footer.sx-ck-flat {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 0;
+}
+
+.sx-ck-footer-action {
+  padding: 12px 24px;
+  background: transparent;
+}
+
+.sx-ck-footer-text {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+/* --- The account window (Clerk's own modal, from the profile menu) ----------- */
+
+.sx-ck-backdrop {
   align-items: center;
   justify-content: center;
   padding: var(--sx-space-4);
+  background-color: var(--sx-backdrop);
+  backdrop-filter: none;
 }
 
-.sx-clerk-modal.cl-modalContent {
+.sx-ck-modal {
   max-width: 100%;
   max-height: 100%;
   margin: 0;
@@ -15,374 +407,117 @@
   border-radius: var(--sx-radius-tab);
 }
 
-.sx-clerk-card-box.cl-cardBox,
-.sx-clerk-popover.cl-userButtonPopoverCard {
-  background: var(--sx-bg);
-  border: 2px solid var(--sx-tab-line);
-  border-radius: var(--sx-radius-tab);
-  box-shadow: none;
-}
-
-.sx-clerk-modal :is(.cl-signIn-root, .cl-signUp-root) .sx-clerk-card-box {
-  width: min(28rem, calc(100vw - 2 * var(--sx-space-4)));
-}
-
-.sx-clerk-card.cl-card {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  margin: 0;
-  padding: var(--sx-space-6);
-}
-
-.sx-clerk-heading.cl-header,
-.sx-clerk-navbar .cl-navbarTitle {
-  position: relative;
-  padding-inline-start: 44px;
-  min-height: 36px;
-  text-align: start;
-  align-items: start;
-}
-
-.sx-clerk-heading::before,
-.sx-clerk-navbar .cl-navbarTitle::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  width: 32px;
-  height: 36px;
-  background: url('./sema/pixel/clerk-sema.png') center / contain no-repeat;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-
-.sx-clerk-heading.cl-header {
-  padding-inline-end: 44px;
-  gap: var(--sx-space-1);
-}
-
-.sx-clerk-title {
-  color: var(--sx-ink);
-  font-size: var(--sx-text-title);
-  line-height: var(--sx-leading-tight);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.sx-clerk-title.cl-headerTitle {
-  font-size: var(--sx-text-display);
-}
-
-.sx-clerk-subtitle {
+.sx-ck-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-body);
-}
-
-.sx-clerk-close.cl-modalCloseButton {
-  position: absolute;
-  z-index: 2;
-  inset: auto;
-  inset-block-start: var(--sx-space-3);
-  inset-inline-end: var(--sx-space-3);
-  margin: 0;
-}
-
-.sx-clerk-modal .cl-dividerLine {
-  background: var(--sx-border);
-}
-
-.sx-clerk-modal .cl-dividerText {
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-}
-
-.sx-clerk-modal .cl-formFieldLabel {
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-}
-
-.sx-clerk-modal .cl-formFieldAction,
-.sx-clerk-modal .cl-backLink,
-.sx-clerk-modal .cl-formResendCodeLink,
-.sx-clerk-modal .cl-identityPreviewEditButton {
-  color: var(--sx-accent);
-  font-weight: 600;
-}
-
-.sx-clerk-modal .cl-formFieldInputShowPasswordButton {
-  color: var(--sx-ink-muted);
-}
-
-.sx-clerk-modal .cl-identityPreview {
-  background: var(--sx-tint-1);
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-md);
-}
-
-.sx-clerk-modal .cl-identityPreviewText {
-  color: var(--sx-ink);
-}
-
-.sx-clerk-footer.cl-footer {
-  margin: 0;
-  background: var(--sx-bg);
-  border-block-start: 1px solid var(--sx-border);
-}
-
-.sx-clerk-footer .cl-footerAction {
-  background: transparent;
-  padding: var(--sx-space-3) var(--sx-space-6);
-}
-
-.sx-clerk-link.cl-footerActionLink {
-  color: var(--sx-accent);
-  font-weight: 600;
-}
-
-.sx-clerk-modal :is(button, a, input):focus-visible,
-.sx-clerk-popover :is(button, a):focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-.sx-clerk-input.cl-formFieldInput,
-.sx-clerk-code.cl-otpCodeFieldInput {
-  min-height: 44px;
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font-size: var(--sx-text-item);
-  border: 1px solid var(--sx-control-border);
-  box-shadow: none;
-}
-
-.sx-clerk-code.cl-otpCodeFieldInput {
-  border-radius: var(--sx-radius-sm);
-  font-family: var(--sx-font-mono);
-  font-weight: 600;
-}
-
-.sx-clerk-input.cl-formFieldInput:focus,
-.sx-clerk-code.cl-otpCodeFieldInput[data-focus-within="true"] {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 0;
-  border-color: var(--sx-accent);
-  box-shadow: none;
-}
-
-.sx-clerk-input.cl-formFieldInput[aria-invalid='true'],
-.sx-clerk-code.cl-otpCodeFieldInput[aria-invalid='true'] {
-  border-color: var(--sx-danger-line);
-}
-
-.sx-clerk-code.cl-otpCodeFieldInput[aria-invalid='true'][data-focus-within='true'] {
-  outline-color: var(--sx-danger-line);
-}
-
-.sx-clerk-primary.cl-formButtonPrimary {
-  min-height: 44px;
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  transition: transform var(--sx-dur-press) var(--sx-ease-out);
-}
-
-.sx-clerk-primary.cl-formButtonPrimary,
-.sx-clerk-primary.cl-formButtonPrimary:is(:hover, :focus, :active) {
-  box-shadow: none;
-}
-
-.sx-clerk-primary.cl-formButtonPrimary:active:not(:disabled),
-.sx-clerk-outline:is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):active:not(:disabled) {
-  transform: translateY(1px) scale(0.98);
-}
-
-.sx-clerk-primary.cl-formButtonPrimary:disabled {
-  background: var(--sx-disabled-bg);
-  color: var(--sx-disabled-ink);
-}
-
-.sx-clerk-primary.cl-formButtonPrimary::before,
-.sx-clerk-primary .cl-buttonArrowIcon {
-  display: none;
-}
-
-.sx-clerk-outline:is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
-  min-height: 44px;
-  background: transparent;
-  border: 1px solid var(--sx-control-border);
-  box-shadow: none;
-  transition: transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
-  .sx-clerk-primary.cl-formButtonPrimary:is(:hover, :active):not(:disabled) {
-    background: var(--sx-accent-hover);
-  }
-
-  .sx-clerk-outline:is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):hover {
+  .sx-ck-close:hover {
     background: var(--sx-tint-1);
-    border-color: var(--sx-control-border-hover);
-  }
-
-  .sx-clerk-modal .cl-formFieldInputShowPasswordButton:hover {
     color: var(--sx-ink);
   }
-
-  .sx-clerk-popover .cl-userButtonPopoverActionButton:hover {
-    background: var(--sx-tint-1);
-  }
 }
 
-.sx-clerk-error.cl-formFieldErrorText {
-  color: var(--sx-danger-ink);
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-body);
+.sx-ck-close:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
-.sx-clerk-alert.cl-alert {
-  color: var(--sx-danger-ink);
-  background: var(--sx-danger-tint);
-  border: 1px solid var(--sx-danger-line);
-  border-radius: var(--sx-radius-md);
-  padding: var(--sx-space-3);
-}
-
-.sx-clerk-alert .cl-alertText {
-  color: var(--sx-danger-ink);
-}
-
-.sx-clerk-navbar.cl-navbar {
+.sx-ck-navbar {
   background: var(--sx-tint-1);
   border-inline-end: 1px solid var(--sx-border);
   color: var(--sx-ink);
 }
 
-.sx-clerk-navbar .cl-navbarButton {
-  color: var(--sx-ink-muted);
-  border-radius: var(--sx-radius-sm);
+.sx-ck-nav-button {
   min-height: 40px;
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink-muted);
 }
 
-.sx-clerk-navbar .cl-navbarButton[data-active='true'] {
+.sx-ck-nav-button[data-active='true'] {
+  background: var(--sx-bg);
+  box-shadow: var(--sx-shadow-pill);
+  color: var(--sx-ink);
+  font-weight: 500;
+}
+
+.sx-ck-nav-mobile {
+  background: var(--sx-bg);
+  border-bottom: 1px solid var(--sx-border);
+  padding-inline-end: 56px;
+}
+
+.sx-ck-scroll,
+.sx-ck-profile {
   background: var(--sx-bg);
   color: var(--sx-ink);
-  font-weight: 600;
 }
 
-.sx-clerk-profile.cl-profilePage,
-.sx-clerk-modal .cl-scrollBox {
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-}
-
-.sx-clerk-modal .cl-profileSection {
+.sx-ck-section {
   border-color: var(--sx-border);
 }
 
-.sx-clerk-modal .cl-profileSectionTitleText {
+.sx-ck-section-title {
   color: var(--sx-ink);
   font-weight: 600;
 }
 
-.sx-clerk-modal .cl-profileSectionPrimaryButton {
-  color: var(--sx-accent);
-  border-radius: var(--sx-radius-sm);
-}
-
-.sx-clerk-modal .cl-accordionTriggerButton {
-  color: var(--sx-ink);
-  border-radius: var(--sx-radius-sm);
-}
-
-.sx-clerk-modal .cl-badge {
-  background: var(--sx-tint-2);
-  color: var(--sx-ink-muted);
-  border-radius: var(--sx-radius-pill);
-}
-
-.sx-clerk-popover .cl-userButtonPopoverActionButton {
-  color: var(--sx-ink);
-  min-height: 40px;
-}
-
-.sx-clerk-popover .cl-userButtonPopoverFooter {
+.sx-ck-menu {
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
   background: var(--sx-bg);
-  border-block-start: 1px solid var(--sx-border);
+  box-shadow: var(--sx-shadow-float);
+}
+
+.sx-ck-menu-item {
+  min-height: 40px;
+  color: var(--sx-ink);
+}
+
+@media (hover: hover) {
+  .sx-ck-menu-item:hover {
+    background: var(--sx-tint-1);
+  }
 }
 
 @media (max-width: 639px) {
-  .sx-clerk-backdrop.cl-modalBackdrop {
+  .sx-ck-backdrop {
     padding: 0;
     align-items: stretch;
     justify-content: flex-start;
-    overflow: hidden;
   }
 
-  .sx-clerk-modal.cl-modalContent {
+  .sx-ck-modal {
     width: 100%;
-    height: 100%;
     height: 100dvh;
     max-height: 100dvh;
-    margin: 0;
     border-radius: 0;
     background: var(--sx-bg);
   }
 
-  .sx-clerk-modal :is(.cl-signIn-root, .cl-signUp-root, .cl-userProfile-root),
-  .sx-clerk-modal :is(.cl-signIn-root, .cl-signUp-root, .cl-userProfile-root) .sx-clerk-card-box {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    margin: 0;
-  }
-
-  .sx-clerk-modal .sx-clerk-card-box {
-    min-height: 100%;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .sx-clerk-modal :is(.cl-signIn-root, .cl-signUp-root, .cl-userProfile-root) {
-    min-height: 100%;
-    display: flex;
-  }
-
-  .sx-clerk-card.cl-card {
-    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
-      18px max(18px, env(safe-area-inset-left));
-  }
-
-  .sx-clerk-navbar.cl-navbar {
+  .sx-ck-navbar {
     border-inline-end: 0;
   }
 
-  .sx-clerk-modal .cl-navbarMobileMenuRow {
-    background: var(--sx-bg);
-    border-block-end: 1px solid var(--sx-border);
-    padding-inline-end: 56px;
-  }
-
-  .sx-clerk-title.cl-headerTitle {
+  .sx-ck-title {
     font-size: var(--sx-text-title);
-  }
-
-  .sx-clerk-close.cl-modalCloseButton {
-    inset-block-start: max(var(--sx-space-2), env(safe-area-inset-top));
-    inset-inline-end: max(var(--sx-space-2), env(safe-area-inset-right));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-clerk-primary.cl-formButtonPrimary,
-  .sx-clerk-outline:is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
+  .sx-ck-capsule,
+  .sx-ck-primary,
+  .sx-ck-input {
     transition: none;
   }
 
-  .sx-clerk-primary.cl-formButtonPrimary:active:not(:disabled),
-  .sx-clerk-outline:is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):active:not(:disabled) {
+  .sx-ck-capsule:active:not(:disabled),
+  .sx-ck-primary:active:not(:disabled) {
     transform: none;
   }
 }

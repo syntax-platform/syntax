@@ -13,7 +13,8 @@ import {
   useAccountState,
   type AccountMode,
 } from './account/accountState'
-import { SignInDialog } from './account/SignInDialog'
+import { SignInWindow } from './account/SignInWindow'
+import { openSignInWindow, recoverSignInHistory, useFrozenSiteRoute } from './account/signInWindowStore'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
 import { AgentationHost } from './dev/AgentationHost'
@@ -126,7 +127,9 @@ function RouteLoadingFallback() {
 }
 
 const useSiteHashLocation: BaseLocationHook = () => {
-  const [rawLocation, setLocation] = useHashLocation()
+  const [hashLocation, setLocation] = useHashLocation()
+  const frozen = useFrozenSiteRoute()
+  const rawLocation = frozen ?? hashLocation
   const qIdx = rawLocation.indexOf('?')
   const cleanLocation = qIdx >= 0 ? rawLocation.slice(0, qIdx) || '/' : rawLocation
   return [cleanLocation, setLocation]
@@ -134,7 +137,9 @@ const useSiteHashLocation: BaseLocationHook = () => {
 
 const useSiteHashSearch: BaseSearchHook = () => {
   const browserSearch = useBrowserSearch()
-  const [rawHash] = useHashLocation()
+  const [hashLocation] = useHashLocation()
+  const frozen = useFrozenSiteRoute()
+  const rawHash = frozen ?? hashLocation
   if (browserSearch) return browserSearch
   const qIdx = rawHash.indexOf('?')
   return qIdx >= 0 ? rawHash.slice(qIdx + 1) : ''
@@ -606,22 +611,14 @@ function SiteAppInner({
     markCloudSyncDirty()
   }, [])
 
-  const [signInDialogOpen, setSignInDialogOpen] = useState(false)
+  useState(() => {
+    recoverSignInHistory()
+    return null
+  })
 
-  // Sign in: straight to the account service when it is ready and there is no
-  // demo to offer; otherwise the Sign in dialog, which holds the demo (Dev)
-  // or says why signing in cannot start and what to do.
   const handleOpenSignIn = useCallback(() => {
-    if (accountState.signIn === 'ready' && !accountState.demoAvailable) {
-      auth.openSignIn()
-      return
-    }
-    logInfo('auth', 'auth.sign_in_dialog_opened', 'Opened the Sign in dialog.', {
-      signIn: accountState.signIn,
-      demoAvailable: accountState.demoAvailable,
-    })
-    setSignInDialogOpen(true)
-  }, [accountState.signIn, accountState.demoAvailable, auth])
+    openSignInWindow('sign-in', 'profile')
+  }, [])
 
   const handleLeaveDemo = useCallback(() => {
     leaveDemo('menu')
@@ -1138,13 +1135,10 @@ function SiteAppInner({
         </div>
       )}
       <AgentationHost channel={channel} />
-      <SignInDialog
-        open={signInDialogOpen}
-        onClose={() => setSignInDialogOpen(false)}
+      <SignInWindow
         signIn={accountState.signIn}
         demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
-        onSignIn={() => auth.openSignIn()}
-        onCreateAccount={() => auth.openSignUp()}
+        semaShape={prefs.semaShape}
         onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
       />
     </SiteFrame>

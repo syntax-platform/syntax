@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Settings2, UserPlus } from 'lucide-react'
 import { SignInButton } from '../account/SignInButton'
+import { openSignInWindow } from '../account/signInWindowStore'
 import { signInProblem, useAccountState } from '../account/accountState'
-import { useAuthActions } from '../clerkAuth'
 import {
   finishedLessonCount,
   useSiteCourses,
@@ -75,7 +75,6 @@ export function ProfileSignedOut({
   onRequestSignIn,
 }: ProfileSignedOutProps) {
   const accountState = useAccountState()
-  const auth = useAuthActions()
   const { courses } = useSiteCourses()
   const isPhone = usePhone()
   const [viewportHeight, setViewportHeight] = useState(() =>
@@ -154,11 +153,7 @@ export function ProfileSignedOut({
               logInfo('auth', 'auth.sign_up_pressed', 'Sign up pressed on Profile.', {
                 signIn: accountState.signIn,
               })
-              if (auth.isClerkActive && accountState.signIn === 'ready' && !accountState.demoAvailable) {
-                auth.openSignUp()
-                return
-              }
-              onRequestSignIn?.()
+              openSignInWindow('sign-up', 'profile')
             }}
           >
             <UserPlus size={20} strokeWidth={2.2} aria-hidden="true" />
