@@ -28,12 +28,25 @@ import {
   CAMERA_DISTANCE,
   projectRingPoint,
   ringBasis,
+  ringScreenTangent,
   type RingBasis,
   RING_PERIODS_SEC,
   RING_RATIO,
   sceneReach,
   TAU,
 } from './orbitGeometry'
+import {
+  decayOmega,
+  integratePose,
+  poseBasis,
+  QUAT_ID,
+  quatMul,
+  quatNormalize,
+  releaseTrackball,
+  trackballDelta,
+  type Quat,
+  type Vec3,
+} from './orbitPose'
 import {
   depthHaze,
   hazeArt,
@@ -606,6 +619,11 @@ interface DragState {
   pending: boolean
   startX: number
   startY: number
+  lastX: number
+  lastY: number
+  /** The pointer is turning the whole orbit, not one ring. */
+  tumble: boolean
+  tumbleSamples: { t: number; x: number; y: number }[]
 }
 
 /** Even whole number of px at least `n`. */
@@ -650,6 +668,8 @@ export function ProfileOrbitStage({
   const spinsRef = useRef<[number, number, number]>([0, 0, 0])
   const extraRef = useRef<[number, number, number]>([0, 0, 0])
   const dragRef = useRef<DragState | null>(null)
+  const poseRef = useRef<Quat>(QUAT_ID)
+  const omegaRef = useRef<Vec3>([0, 0, 0])
   const skipClickRef = useRef<string | null>(null)
   const lastPointerTypeRef = useRef<string | null>(null)
   const highlightedRef = useRef<ReadonlySet<string> | null>(highlightedCategoryIds)
@@ -736,8 +756,11 @@ export function ProfileOrbitStage({
     return { theta: best, dist: bestD }
   }
 
-  const basesNow = () =>
-    [ringBasis(0, orbitElapsedRef.current), ringBasis(1, orbitElapsedRef.current), ringBasis(2, orbitElapsedRef.current)] as const
+  const basesNow = () => {
+    const pose = poseRef.current
+    const t = orbitElapsedRef.current
+    return [poseBasis(ringBasis(0, t), pose), poseBasis(ringBasis(1, t), pose), poseBasis(ringBasis(2, t), pose)] as const
+  }
 
   /** Draws one frame: planets placed, lit, hazed and sorted; rings with beads and occlusion. */
   const renderFrame = (ink: RingInk) => {
@@ -864,6 +887,8 @@ export function ProfileOrbitStage({
       orbitSpeedRef.current += (target - orbitSpeedRef.current) * ease
       const speed = orbitSpeedRef.current
       orbitElapsedRef.current += dtSec * speed
+      poseRef.current = integratePose(poseRef.current, omegaRef.current, dtSec)
+      omegaRef.current = decayOmega(omegaRef.current, dtSec)
       const drag = dragRef.current
       for (const ring of [0, 1, 2] as const) {
         const held = drag !== null && !drag.pending && drag.ring === ring
@@ -906,6 +931,11 @@ export function ProfileOrbitStage({
     return best ? { ring: best.ring, theta: best.theta } : null
   }
 
+  const applyTumble = (dx: number, dy: number) => {
+    poseRef.current = quatNormalize(quatMul(trackballDelta(dx, dy, ringsSize / 2), poseRef.current))
+    omegaRef.current = [0, 0, 0]
+  }
+
   const beginDrag = (ring: 0 | 1 | 2, theta: number, pointerId: number, planetId: string | null, pending: boolean, x: number, y: number) => {
     dragRef.current = {
       ring,
@@ -916,6 +946,28 @@ export function ProfileOrbitStage({
       pending,
       startX: x,
       startY: y,
+      lastX: x,
+      lastY: y,
+      tumble: false,
+      tumbleSamples: [],
+    }
+  }
+
+  const beginTumble = (pointerId: number, x: number, y: number) => {
+    omegaRef.current = [0, 0, 0]
+    dragRef.current = {
+      ring: 0,
+      pointerId,
+      lastTheta: 0,
+      samples: [],
+      planetId: null,
+      pending: false,
+      startX: x,
+      startY: y,
+      lastX: x,
+      lastY: y,
+      tumble: true,
+      tumbleSamples: [{ t: performance.now(), x, y }],
     }
   }
 
@@ -924,10 +976,23 @@ export function ProfileOrbitStage({
     if (!drag || drag.pointerId !== event.pointerId) return false
     const p = stagePoint(event)
     if (!p) return false
+    if (drag.tumble) {
+      const dx = p.x - drag.lastX
+      const dy = p.y - drag.lastY
+      drag.lastX = p.x
+      drag.lastY = p.y
+      applyTumble(dx, dy)
+      drag.tumbleSamples.push({ t: performance.now(), x: p.x, y: p.y })
+      if (drag.tumbleSamples.length > 12) drag.tumbleSamples.shift()
+      if (paused || !pageVisible) frameRef.current()
+      return true
+    }
     if (drag.pending) {
       if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < DRAG_SLOP_PX) return true
       drag.pending = false
       drag.lastTheta = nearestOnRing(basesNow(), drag.ring, p.x, p.y).theta
+      drag.lastX = p.x
+      drag.lastY = p.y
       drag.samples = [{ t: performance.now(), a: spinsRef.current[drag.ring] }]
       extraRef.current[drag.ring] = 0
       if (drag.planetId) {
@@ -938,12 +1003,18 @@ export function ProfileOrbitStage({
       setActiveRing(drag.ring)
       return true
     }
-    const theta = nearestOnRing(basesNow(), drag.ring, p.x, p.y).theta
-    // Never a jump: one move turns the ring at most a little, whatever the
-    // nearest point did (a pointer crossing the ring's middle).
-    const delta = Math.max(-0.6, Math.min(0.6, wrapAngle(theta - drag.lastTheta)))
-    drag.lastTheta = theta
+    const bases = basesNow()
+    const radius = (ringsSize * ringRatio[drag.ring]!) / 2
+    const tangent = ringScreenTangent(bases[drag.ring]!, radius, drag.lastTheta, ringsSize / 2)
+    const dx = p.x - drag.lastX
+    const dy = p.y - drag.lastY
+    drag.lastX = p.x
+    drag.lastY = p.y
+    const along = dx * tangent.x + dy * tangent.y
+    const delta = tangent.perRad > 1 ? along / tangent.perRad : 0
+    drag.lastTheta += delta
     spinsRef.current[drag.ring] += delta
+    applyTumble(dx - along * tangent.x, dy - along * tangent.y)
     const now = performance.now()
     drag.samples.push({ t: now, a: spinsRef.current[drag.ring] })
     if (drag.samples.length > 12) drag.samples.shift()
@@ -956,6 +1027,10 @@ export function ProfileOrbitStage({
     if (!drag || drag.pointerId !== event.pointerId) return
     dragRef.current = null
     if (drag.pending) return
+    if (drag.tumble) {
+      omegaRef.current = releaseTrackball(drag.tumbleSamples, performance.now(), ringsSize / 2)
+      return
+    }
     const ring = drag.ring
     const v = cancelled ? 0 : releaseVelocity(drag.samples, performance.now())
     // What the flick adds on top of the ring's own pace; friction takes it back.
@@ -982,7 +1057,18 @@ export function ProfileOrbitStage({
         const p = stagePoint(event)
         if (!p) return
         const hit = ringAt(p.x, p.y, event.pointerType !== 'mouse')
-        if (!hit) return
+        if (!hit) {
+          beginTumble(event.pointerId, p.x, p.y)
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId)
+          } catch {
+            // A synthetic pointer cannot be captured; the drag still works while the pointer stays on the stage.
+          }
+          logInfo('profile', 'profile.orbit_turned', 'The Profile orbit was turned.', {
+            pointerType: event.pointerType,
+          })
+          return
+        }
         beginDrag(hit.ring, hit.theta, event.pointerId, null, false, p.x, p.y)
         extraRef.current[hit.ring] = 0
         setActiveRing(hit.ring)
