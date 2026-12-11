@@ -192,6 +192,43 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
     setSamplesEnabledForTest(null)
   })
+
+  it('asks once before a backup replaces what is saved on this device', async () => {
+    localStorage.setItem('syntax.site.progress.v1', 'before')
+    localStorage.setItem('keep-me', 'yes')
+    syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+
+    const input = document.querySelector('[data-testid="profile-restore-file"]') as HTMLInputElement
+    expect(input).toBeTruthy()
+    const backup = new File(
+      [JSON.stringify({ version: 1, data: { 'syntax.site.progress.v1': 'after' } })],
+      'syntax-backup.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(input, { target: { files: [backup] } })
+
+    expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
+    expect(screen.getByText('This replaces what is saved on this device.')).toBeTruthy()
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+
+    fireEvent.click(screen.getByTestId('profile-restore-dialog-cancel'))
+    await waitFor(() => expect(screen.queryByTestId('profile-restore-dialog')).toBeNull())
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+
+    fireEvent.change(input, { target: { files: [backup] } })
+    expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('profile-restore-dialog-confirm'))
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    expect(localStorage.getItem('keep-me')).toBe('yes')
+
+    const bad = new File(['{"version":2,"data":{}}'], 'notes.json', { type: 'application/json' })
+    fireEvent.change(input, { target: { files: [bad] } })
+    expect(await screen.findByText("This file isn't a Syntax backup. Choose another file.")).toBeTruthy()
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    resetAccountStoreForTest()
+  })
 })
 
 describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScreen report, and Dev/Beta LogViewer', () => {
