@@ -162,6 +162,23 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
   })
 
+  it('Finish fills the bar, marks the lesson finished and returns to the course', async () => {
+    vi.useFakeTimers()
+    try {
+      const course = makeCourse()
+      const onNavigate = vi.fn()
+      render(<CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />)
+      fireEvent.click(screen.getByTestId('lesson-finish'))
+      expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
+      expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
+      expect(onNavigate).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(400)
+      expect(onNavigate).toHaveBeenCalledWith('/course/f2-course')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a lesson can turn sounds off without leaving', () => {
     const onSoundChange = vi.fn()
     render(

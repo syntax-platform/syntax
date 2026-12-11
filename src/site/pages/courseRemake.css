@@ -17,88 +17,13 @@
 
 /* The lesson is one screen: the row, the name, and the graph. It fills the
    space under the bar and does not grow the page. */
-.sx-remake-fullscreen {
-  flex: 1;
-  height: 100%;
-  min-height: 0;
-  max-width: none;
-  margin: 0;
-  padding: 8px var(--sx-gutter) 12px;
-  gap: 8px;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.sx-remake-back-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sx-space-3);
-}
 
 /* Map 5: the lesson's way out, a Close drawn as a cross at the left. */
-.sx-remake-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-left: calc(var(--sx-space-3) * -1);
-  border-radius: var(--sx-radius-pill);
-  color: var(--sx-ink);
-  transition:
-    transform var(--sx-dur-press) var(--sx-ease-out),
-    background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-remake-close:hover {
-    background: var(--sx-tint-1);
-  }
-}
-
-.sx-remake-close:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-.sx-remake-close:active {
-  transform: scale(0.94);
-}
 
 /* Map: one bar in the lesson's top row, filling as the page is done. */
-.sx-remake-page-bar {
-  flex: 1;
-  min-width: 48px;
-  height: 4px;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-tint-2);
-  overflow: hidden;
-}
-
-.sx-remake-page-bar-fill {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--sx-ink);
-  border-radius: inherit;
-}
-
-.sx-remake-page-bar[data-done='true'] .sx-remake-page-bar-fill {
-  width: 100%;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .sx-remake-page-bar-fill {
-    transition: width var(--sx-dur-fast) var(--sx-ease-out);
-  }
-}
 
 /* Thick tab (Island) owns border, radius, background, and 24/18px padding (C5).
    When the whole lead is one link the Island is flush and the link carries the padding. */
-.sx-remake-lead-tab {
-  position: relative;
-}
 
 .sx-remake-stage {
   display: flex;
@@ -118,18 +43,6 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
-
-.sx-remake-lesson-name-line {
-  margin: 0;
-  width: 100%;
-  max-width: 36ch;
-  text-align: center;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  line-height: var(--sx-leading-snug);
-  letter-spacing: -0.02em;
-  color: var(--sx-ink);
 }
 
 .sx-remake-lesson-stage .sx-lesson-graph {
@@ -157,43 +70,7 @@
   max-height: calc(100% - 28px);
 }
 
-.sx-remake-lead {
-  padding: 24px;
-  border-radius: inherit;
-  color: inherit;
-  text-decoration: none;
-}
-
-.sx-remake-lead:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-.sx-remake-lead .sx-remake-cover {
-  transition: transform var(--sx-dur-press) var(--sx-ease-out);
-}
-
-.sx-remake-lead:active .sx-remake-cover {
-  transform: scale(0.99);
-}
-
-@media (hover: hover) {
-  .sx-remake-lead:hover .sx-remake-title {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-
-  .sx-remake-lead:hover .sx-remake-lead-word {
-    background-color: var(--sx-accent-hover);
-  }
-}
-
 /* The filled word labels the lead and has no press of its own (map 8 "Lead"). */
-.sx-remake-lead-word {
-  pointer-events: none;
-  margin-top: var(--sx-space-2);
-}
 
 .sx-remake-more {
   position: absolute;
@@ -275,12 +152,6 @@
   margin-top: var(--sx-space-2);
 }
 
-.sx-remake-lessons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-3);
-}
-
 .sx-remake-course-facts {
   margin: 0;
   font-size: var(--sx-text-meta);
@@ -290,83 +161,10 @@
 }
 
 /* C13: 22/400 section heading matching Home and Settings */
-.sx-remake-try {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-3);
-  width: min(180px, 100%);
-}
-
-.sx-remake-lessons-heading {
-  font-size: var(--sx-text-title);
-  font-weight: 400;
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink);
-}
 
 /* Rule 2: one list, hairlines between rows, never a box around each row. */
-.sx-remake-lessons-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.sx-remake-lessons-list > li + li {
-  border-top: 1px solid var(--sx-border);
-}
 
 /* C64: Unified row pattern with hover tint, 2px focus ring, 90ms press token */
-.sx-remake-lesson-link {
-  display: flex;
-  align-items: center;
-  gap: var(--sx-space-3);
-  min-height: 52px;
-  padding: var(--sx-space-2) var(--sx-space-3);
-  margin-inline: calc(var(--sx-space-3) * -1);
-  border-radius: var(--sx-radius-md);
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  line-height: var(--sx-leading-snug);
-  transition:
-    transform var(--sx-dur-press) var(--sx-ease-out),
-    background-color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-remake-lesson-link:hover {
-    background: var(--sx-tint-1);
-  }
-}
-
-.sx-remake-lesson-link:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
-}
-
-.sx-remake-lesson-link:active {
-  transform: scale(0.99);
-}
-
-.sx-remake-lesson-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sx-remake-lesson-page {
-  margin-left: auto;
-  flex-shrink: 0;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-}
-
-li[data-mark='finished'] .sx-remake-lesson-name {
-  color: var(--sx-ink-muted);
-}
 
 /* The four lesson marks (map 8): tick, half-filled circle, accent ring, empty circle. */
 .sx-lesson-mark {
@@ -396,33 +194,10 @@ li[data-mark='finished'] .sx-remake-lesson-name {
   stroke: var(--sx-accent);
 }
 
-.sx-remake-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 @media (max-width: 639px) {
   .sx-remake-page {
     padding-top: var(--sx-space-6);
     gap: var(--sx-space-4);
-  }
-
-  .sx-remake-fullscreen {
-    padding: 4px var(--sx-gutter) calc(72px + env(safe-area-inset-bottom, 0px));
-    gap: 4px;
-  }
-}
-
-@media (max-width: 639px) {
-  .sx-remake-lead {
-    padding: 18px;
   }
 }
 
@@ -430,20 +205,6 @@ li[data-mark='finished'] .sx-remake-lesson-name {
   .sx-remake-cover {
     width: 164px;
     max-width: 52vw;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-remake-lesson-link,
-  .sx-remake-close,
-  .sx-remake-lead .sx-remake-cover {
-    transition: none;
-  }
-
-  .sx-remake-lesson-link:active,
-  .sx-remake-close:active,
-  .sx-remake-lead:active .sx-remake-cover {
-    transform: none;
   }
 }
 
