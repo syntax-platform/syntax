@@ -24,6 +24,7 @@ import {
   readAllCourseProgress,
 } from '../courses'
 import { clearLogEntries, getLogEntries } from '../log'
+import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from '../SiteApp'
 
 function mockMatchMedia() {
@@ -87,6 +88,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  resetSignInWindowForTest()
   cleanup()
   if (isDemoActive()) leaveDemo('test')
   resetAccountStoreForTest()
@@ -280,20 +282,24 @@ describe('Pages in each state', () => {
     expect(page.textContent).not.toMatch(/days in a row/i)
   })
 
-  it('the Sign in dialog on Dev offers the demo; starting it shows the samples and says so', async () => {
+  it('the Sign In window on Dev offers the demo; starting it shows the samples and says so', async () => {
     skipWelcome()
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     // Sign in lives on Profile, not in the top bar (owner, 2026-12-09).
     expect(within(screen.getByTestId('desktop-bar')).queryByTestId('bar-sign-in')).toBeNull()
     fireEvent.click(await screen.findByTestId('profile-sign-in'))
-    const dialog = screen.getByTestId('sign-in-dialog')
-    // No Clerk key in tests: the dialog says so, and the demo still works.
+    const dialog = screen.getByTestId('sign-in-window')
+    // No Clerk key in tests: the window says so, with a next step, and the demo still works.
     expect(within(dialog).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
+    expect(within(dialog).getByTestId('sign-in-problem-close').textContent).toBe('Keep Learning')
+    expect(within(dialog).queryByTestId('sign-in-tabs')).toBeNull()
+    expect(getLogEntries().some(e => e.event === 'auth.sign_in_problem_shown')).toBe(true)
     act(() => {
       fireEvent.click(within(dialog).getByTestId('sign-in-option-demo'))
     })
     expect(isDemoActive()).toBe(true)
+    expect(screen.queryByTestId('sign-in-window')).toBeNull()
     // The notice comes from Sonner, which shows it on the next frame.
     expect((await screen.findByTestId('site-notice')).textContent).toContain("You're in the demo account")
 

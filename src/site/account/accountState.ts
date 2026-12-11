@@ -194,7 +194,7 @@ export function demoWasLeft(): boolean {
   }
 }
 
-export function startDemo(source: 'sign-in-dialog' | 'link' | 'dev-default' | 'test' = 'sign-in-dialog'): DemoResult {
+export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 'test' = 'sign-in-window'): DemoResult {
   if (demoActive) return { ok: true }
   if (!isDemoAvailable()) {
     logWarn('account', 'account.demo_refused', 'The demo account is only on the Dev site.', {

@@ -10,3 +10,9 @@ Profile keeps the layout from #132 and uses the shared controls and type scale. 
 The Profile route tests cover notch geometry inputs, both layouts, keyboard and pointer highlighting, all categories in a populated orbit, and account confirmation. Chromium captures and 4x scroll traces cover Home and Profile at phone and desktop sizes, with the original Profile screenshots as a visual reference for the outline and spacing.
 
 Moving progress into the hero would change the owner's desktop arrangement. A separate category list would add a second place to learn about the same progress. Keeping the existing structure and shared parts avoids both. The changes draw on the existing Syntax implementation and UI final plan.
+
+## Free-spinning rings and resize follow-up
+
+Use the same orbit and planet art with a quaternion trackball, depth sorting, a short entrance, and scroll-linked scaling. Keep the learner and courses in the main column, with summary numbers and account controls on the side. Keep the desktop frame's hooks inside a component that mounts only at its own breakpoint.
+
+Hover or tap a planet to see its subject, a course and its progress, and an action. Keyboard focus highlights the planet. Activation opens the card and moves focus to its action. Escape returns focus to the planet. Keep the existing activity grid's day interactions. If the grid was showing its newest week, keep it visible as the column resizes. Leave the scroll position alone while the learner is exploring earlier weeks.

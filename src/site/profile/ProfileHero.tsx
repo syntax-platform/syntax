@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
 import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
+import type { PlanetCardData } from './ProfilePlanetCard'
 import { heroRingsSize, orbitLayout, ringRatioForAvatar } from './orbitGeometry'
 import { useHeroShrink } from './useHeroShrink'
 
@@ -34,6 +35,9 @@ export interface ProfileHeroProps {
   onPlanetHover?: (id: string | null) => void
   onPlanetFocus?: (id: string | null) => void
   onPlanetToggle?: (id: string) => void
+  /** What each planet's card shows, and what its action does. */
+  planetCards?: ReadonlyMap<string, PlanetCardData>
+  onPlanetOpen?: (data: PlanetCardData) => void
   /** Reports whether the hero is on screen (and the tab visible). */
   onVisibleChange?: (visible: boolean) => void
   above?: ReactNode
@@ -66,6 +70,8 @@ export function ProfileHero({
   onPlanetHover = noop,
   onPlanetFocus = noop,
   onPlanetToggle = noop,
+  planetCards,
+  onPlanetOpen,
   onVisibleChange,
   above,
   children,
@@ -163,6 +169,9 @@ export function ProfileHero({
             onPlanetHover={onPlanetHover}
             onPlanetFocus={onPlanetFocus}
             onPlanetToggle={onPlanetToggle}
+            planetCards={planetCards}
+            onPlanetOpen={onPlanetOpen}
+            viewW={width}
           />
         </div>
       </div>

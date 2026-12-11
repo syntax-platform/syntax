@@ -54,6 +54,7 @@ import {
 import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
 import { ProfileIdentity } from './ProfileIdentity'
+import type { PlanetCardData } from './ProfilePlanetCard'
 import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
 
@@ -89,14 +90,38 @@ function useMediaQuery(query: string): boolean {
   return matches
 }
 
-/** The window's height, kept current on resize (0 where there is no window). */
+/**
+ * The window's height with the browser's own bars shown (CSS `100svh`),
+ * kept current on resize (0 where there is no window). On a phone the
+ * address bar hides and shows as the page scrolls, which changes
+ * `innerHeight` and fires resize mid-scroll; the small viewport height holds
+ * still, so the orbit never resizes in steps while scrolling.
+ */
+export function stableViewportHeight(): number {
+  if (typeof window === 'undefined') return 0
+  const fallback = window.innerHeight
+  if (typeof document === 'undefined' || !document.body) return fallback
+  try {
+    if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || !CSS.supports('height: 100svh')) return fallback
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'
+    document.body.appendChild(probe)
+    const h = probe.getBoundingClientRect().height
+    probe.remove()
+    return h > 0 ? Math.round(h) : fallback
+  } catch {
+    return fallback
+  }
+}
+
 function useViewportHeight(): number {
-  const [height, setHeight] = useState<number>(() =>
-    typeof window === 'undefined' ? 0 : window.innerHeight,
-  )
+  const [height, setHeight] = useState<number>(stableViewportHeight)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const update = () => setHeight(prev => (prev === window.innerHeight ? prev : window.innerHeight))
+    const update = () => {
+      const next = stableViewportHeight()
+      setHeight(prev => (prev === next ? prev : next))
+    }
     update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
@@ -229,6 +254,71 @@ function ProfileAccountPage({
     return Array.from(byCat, ([categoryId, { name, lessons }]) => ({ categoryId, name, lessons }))
   }, [courses])
 
+  // What each planet's card shows: the subject, its lessons, and the course
+  // to carry on with (the last opened, else the furthest along that is not
+  // finished, else the furthest along).
+  const planetCards = useMemo(() => {
+    const groups = new Map<string, { name: string; lessons: number; courses: typeof courses }>()
+    for (const course of courses) {
+      if (course.enabled === false) continue
+      const done = finishedLessonCount(course)
+      if (done <= 0) continue
+      const resolved = resolveCategory(course.subject?.trim() || 'General')
+      const g = groups.get(resolved.id) ?? { name: resolved.name, lessons: 0, courses: [] }
+      g.lessons += done
+      g.courses.push(course)
+      groups.set(resolved.id, g)
+    }
+    const cards = new Map<string, PlanetCardData>()
+    for (const [categoryId, g] of groups) {
+      const ranked = [...g.courses].sort((a, b) => {
+        const la = a.progress?.lastOpenedAt ?? 0
+        const lb = b.progress?.lastOpenedAt ?? 0
+        if (la !== lb) return lb - la
+        const fa = finishedLessonCount(a) >= a.lessons.length ? 1 : 0
+        const fb = finishedLessonCount(b) >= b.lessons.length ? 1 : 0
+        if (fa !== fb) return fa - fb
+        return finishedLessonCount(b) - finishedLessonCount(a) || a.name.localeCompare(b.name)
+      })
+      const top = ranked[0]
+      cards.set(categoryId, {
+        categoryId,
+        name: g.name,
+        lessons: g.lessons,
+        courseCount: g.courses.length,
+        lead: top
+          ? {
+              id: top.id,
+              name: top.name,
+              done: finishedLessonCount(top),
+              total: top.lessons.length,
+              cover: siteCourseToLibraryCourse(top),
+              path: `/course/${encodeURIComponent(top.id)}`,
+            }
+          : null,
+      })
+    }
+    return cards
+  }, [courses])
+
+  const handlePlanetOpen = useCallback(
+    (data: PlanetCardData) => {
+      setPinnedPlanetCategory(null)
+      setHoveredPlanetCategory(null)
+      if (data.lead) {
+        logInfo('course', 'course.opened', `Opened course "${data.lead.name}" from Profile.`, {
+          courseId: data.lead.id,
+          courseName: data.lead.name,
+          source: 'profile-planet',
+        })
+        onNavigate(data.lead.path)
+      } else {
+        onNavigate('/library')
+      }
+    },
+    [onNavigate],
+  )
+
   // Bidirectional mapping between Planet categoryId and ProgressDonut sliceId
   const courseCategoryById = useMemo(() => {
     const map = new Map<string, string>()
@@ -296,7 +386,7 @@ function ProfileAccountPage({
     }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target
-      if (target instanceof Element && target.closest('.sx-orbit-planet-btn')) return
+      if (target instanceof Element && target.closest('.sx-orbit-planet-btn, .sx-orbit-card-pos')) return
       setPinnedPlanetCategory(null)
     }
     document.addEventListener('keydown', onKeyDown)
@@ -533,11 +623,13 @@ function ProfileAccountPage({
       heightReserve={isPhone ? 300 : 290}
       highlightedCategoryIds={highlightedCategoryIds}
       pinnedCategoryId={pinnedPlanetCategory}
-      activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
+      activeTooltipCategoryId={pinnedPlanetCategory ?? hoveredPlanetCategory}
       slowed={isOrbitSlowed}
       onPlanetHover={setHoveredPlanetCategory}
       onPlanetFocus={setFocusedPlanetCategory}
       onPlanetToggle={handlePlanetToggle}
+      planetCards={planetCards}
+      onPlanetOpen={handlePlanetOpen}
       onVisibleChange={setHeroVisible}
     >
       <div className="sx-profile-hero-identity">
@@ -990,32 +1082,37 @@ function ProfileAccountPage({
         fixtureRecords={activityRecords}
       >
         {isDesktopTwoCol ? (
-          // The layout of #132 to #170 (owner, 2026-12-09: "the layout where
-          // I have the data all on the right-hand side"): the person and
-          // their activity on the left, every number on the right.
+          // The layout of #132 (owner, 2026-12-09 13:10: "the data all on the
+          // right-hand side"), in the original Profile's order of importance
+          // (owner, 19:30: "the wrong things on the side compared to the
+          // original"): the person, then their courses, then their activity
+          // in the main column; the numbers and the account's housekeeping,
+          // secondary, in the side column.
           <div className="sx-profile-columns" data-testid="profile-columns">
             <div className="sx-profile-main-col">
               {heroSection}
+              {installedIsland}
               {activityIsland}
               {chartPair}
-              {installedIsland}
-              {accountIsland}
             </div>
             <aside className="sx-profile-side-col" aria-label="Your Numbers" data-testid="profile-side-col">
               {progressIsland}
               {rhythmIsland}
               {byCourseIsland}
+              {accountIsland}
             </aside>
           </div>
         ) : (
+          // One column: the original's order. The person, their progress,
+          // their courses, then the detail, then the account.
           <>
             {heroSection}
             {progressIsland}
             {rhythmIsland}
+            {installedIsland}
             {activityIsland}
             {chartPair}
             {byCourseIsland}
-            {installedIsland}
             {accountIsland}
           </>
         )}

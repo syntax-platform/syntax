@@ -7,7 +7,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react'
-import { ClerkProvider, useAuth, useClerk, useUser, type ClerkProviderProps } from '@clerk/react'
+import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -36,6 +36,8 @@ import {
   readLocalLessonActivityRecords,
 } from './courses'
 import { isDemoActive, leaveDemo } from './account/accountState'
+import { openSignInWindow } from './account/signInWindowStore'
+import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { logInfo, logWarn } from './log'
 import './clerkAppearance.css'
@@ -56,9 +58,10 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isClerkActive: false,
   isLoaded: true,
   isSignedIn: false,
-  openSignIn: () => {},
-  openSignUp: () => {},
-  openAccount: () => {},
+  // No account service here: the window says so, with the demo on Dev.
+  openSignIn: () => openSignInWindow('sign-in', 'auth'),
+  openSignUp: () => openSignInWindow('sign-up', 'auth'),
+  openAccount: () => openSignInWindow('sign-in', 'account'),
   signOut: async () => {},
   syncNow: async () => {},
   deleteAccountData: async () => {
@@ -135,7 +138,8 @@ function hasPendingClerkHandshake(): boolean {
   return q.includes('__clerk_') || window.location.hash.includes('__clerk_')
 }
 
-function resolveBaseRedirectUrl(): string {
+/** Where Clerk sends the person after signing in or up: this page, without its hash route. */
+export function resolveBaseRedirectUrl(): string {
   const basePath = import.meta.env.BASE_URL || '/'
   if (typeof window === 'undefined') return basePath
   try {
@@ -366,41 +370,23 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       isClerkActive: true,
       isLoaded,
       isSignedIn: Boolean(isSignedIn || user),
+      // Sign In and Sign Up open the Sign In window, which holds Clerk's own
+      // form (and says why when it cannot load).
       openSignIn: () => {
-        if (!clerk.loaded) {
-          logWarn('auth', 'auth.sign_in_unavailable', 'Sign in was pressed before sign-in loaded.')
-          return
-        }
         if (isDemoActive()) leaveDemo('sign-in')
-        const redirectUrl = resolveBaseRedirectUrl()
-        clerk.openSignIn({
-          fallbackRedirectUrl: redirectUrl,
-          signUpFallbackRedirectUrl: redirectUrl,
-        })
+        openSignInWindow('sign-in', 'auth')
       },
       openSignUp: () => {
-        if (!clerk.loaded) {
-          logWarn('auth', 'auth.sign_in_unavailable', 'Create an account was pressed before sign-in loaded.')
-          return
-        }
         if (isDemoActive()) leaveDemo('sign-in')
-        const redirectUrl = resolveBaseRedirectUrl()
-        clerk.openSignUp({
-          fallbackRedirectUrl: redirectUrl,
-          signInFallbackRedirectUrl: redirectUrl,
-        })
+        openSignInWindow('sign-up', 'auth')
       },
       openAccount: () => {
-        if (!clerk.loaded) return
         if (user || clerk.user) {
+          if (!clerk.loaded) return
           clerk.openUserProfile()
-        } else {
-          const redirectUrl = resolveBaseRedirectUrl()
-          clerk.openSignIn({
-            fallbackRedirectUrl: redirectUrl,
-            signUpFallbackRedirectUrl: redirectUrl,
-          })
+          return
         }
+        openSignInWindow('sign-in', 'account')
       },
       signOut: async () => {
         explicitSignOutRef.current = true
@@ -451,98 +437,6 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   )
 
   return <AuthActionsContext.Provider value={actions}>{children}</AuthActionsContext.Provider>
-}
-
-const clerkAppearance: ClerkProviderProps['appearance'] = {
-  options: { animations: false, shimmer: false },
-  variables: {
-    colorPrimary: 'var(--sx-accent)',
-    colorPrimaryForeground: 'var(--sx-accent-ink)',
-    colorBackground: 'var(--sx-bg)',
-    colorForeground: 'var(--sx-ink)',
-    colorInput: 'var(--sx-bg)',
-    colorInputForeground: 'var(--sx-ink)',
-    colorMuted: 'var(--sx-tint-1)',
-    colorMutedForeground: 'var(--sx-ink-muted)',
-    colorNeutral: 'var(--sx-ink)',
-    colorBorder: 'var(--sx-border)',
-    colorDanger: 'var(--sx-danger-ink)',
-    colorRing: 'var(--sx-accent)',
-    colorModalBackdrop: 'var(--sx-backdrop)',
-    colorShadow: 'transparent',
-    borderRadius: 'var(--sx-radius-md)',
-    fontFamily: 'var(--sx-font-sans)',
-    fontFamilyMono: 'var(--sx-font-mono)',
-    fontSize: {
-      xs: 'var(--sx-text-meta)',
-      sm: 'var(--sx-text-meta)',
-      md: 'var(--sx-text-body)',
-      lg: 'var(--sx-text-item)',
-      xl: 'var(--sx-text-title)',
-    },
-  },
-  elements: {
-    modalBackdrop: 'sx-clerk-backdrop',
-    modalContent: 'sx-clerk-modal',
-    modalCloseButton: 'sx-icon-btn sx-clerk-close',
-    cardBox: 'sx-clerk-card-box',
-    card: 'sx-clerk-card',
-    header: 'sx-clerk-heading',
-    headerTitle: 'sx-clerk-title',
-    headerSubtitle: 'sx-clerk-subtitle',
-    footer: 'sx-clerk-footer',
-    formFieldInput: 'sx-input sx-clerk-input',
-    otpCodeFieldInput: 'sx-clerk-code',
-    formButtonPrimary: 'sx-action-btn is-primary sx-clerk-primary',
-    socialButtonsBlockButton: 'sx-action-btn is-outline sx-clerk-outline',
-    alternativeMethodsBlockButton: 'sx-action-btn is-outline sx-clerk-outline',
-    footerActionLink: 'sx-clerk-link',
-    formFieldErrorText: 'sx-clerk-error',
-    alert: 'sx-clerk-alert',
-    navbar: 'sx-clerk-navbar',
-    navbarTitle: 'sx-clerk-title',
-    navbarDescription: 'sx-clerk-subtitle',
-    profilePage: 'sx-clerk-profile',
-    userButtonPopoverCard: 'sx-clerk-popover',
-  },
-}
-
-const clerkLocalization: ClerkProviderProps['localization'] = {
-  signIn: {
-    start: {
-      title: 'Sign In to Syntax',
-      subtitle: 'Your progress follows you to every device.',
-    },
-    password: {
-      title: 'Enter your password',
-      subtitle: 'Enter the password for your Syntax account.',
-    },
-    emailCode: {
-      title: 'Check your email',
-      subtitle: 'Enter the code we sent to finish signing in.',
-    },
-    forgotPassword: {
-      title: 'Reset your password',
-      subtitle_email: 'Enter the code we sent to your email to choose a new password.',
-    },
-    resetPassword: { title: 'Choose a new password' },
-  },
-  signUp: {
-    start: {
-      title: 'Create a Syntax account',
-      subtitle: 'Save your progress and pick up on any device.',
-    },
-    emailCode: {
-      title: 'Check your email',
-      subtitle: 'Enter the code we sent to verify your email address.',
-    },
-  },
-  userProfile: {
-    navbar: { title: 'Your account', description: 'Manage how you sign in to Syntax.' },
-  },
-  unstable__errors: {
-    form_code_incorrect: 'That code did not match. Try again or request a new code.',
-  },
 }
 
 export interface SyntaxAuthProviderProps {

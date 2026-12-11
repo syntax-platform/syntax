@@ -1,15 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import {
-  createRingCells,
-  decaySpin,
-  rasterRings,
-  releaseVelocity,
-  SPIN_FRICTION_SEC,
-  SPIN_KEY_IMPULSE,
-  SPIN_MAX_EXTRA,
-} from '../profile/ProfileOrbit'
+import { createRingCells, rasterRings } from '../profile/ProfileOrbit'
 import { orbitLayout, projectRingPoint, ringBasis, RING_RATIO } from '../profile/orbitGeometry'
 import {
   depthHaze,
@@ -22,6 +14,7 @@ import {
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
+import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from '../SiteApp'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
@@ -145,40 +138,7 @@ describe('3D planets: light from the centre, a turning surface, depth haze', () 
   })
 })
 
-describe('spinning rings: inertia with friction', () => {
-  it('a flick slows back toward the base speed without stopping dead or snapping', () => {
-    let extra = SPIN_MAX_EXTRA
-    const seen: number[] = []
-    for (let i = 0; i < 60; i += 1) {
-      extra = decaySpin(extra, 0.1)
-      seen.push(extra)
-    }
-    for (let i = 1; i < seen.length; i += 1) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]!)
-    // After one friction time about 37% remains; after a few it is gone.
-    expect(decaySpin(1, SPIN_FRICTION_SEC)).toBeCloseTo(Math.exp(-1), 3)
-    expect(seen[seen.length - 1]).toBeLessThan(0.2)
-    expect(decaySpin(0.0005, 0.016)).toBe(0)
-  })
-
-  it('release speed comes from the last 90 ms; a drag held still throws nothing', () => {
-    const samples = [
-      { t: 0, a: 0 },
-      { t: 200, a: 0.1 },
-      { t: 250, a: 0.3 },
-      { t: 300, a: 0.5 },
-    ]
-    expect(releaseVelocity(samples, 300)).toBeCloseTo(4, 5)
-    expect(releaseVelocity(samples, 500)).toBe(0)
-    expect(releaseVelocity([{ t: 0, a: 0 }], 0)).toBe(0)
-  })
-
-  it('an arrow key gives a nudge that coasts, not a jump', () => {
-    // One press coasts about SPIN_KEY_IMPULSE * friction radians (an eighth of a turn or so).
-    const coast = SPIN_KEY_IMPULSE * SPIN_FRICTION_SEC
-    expect(coast).toBeGreaterThan(0.6)
-    expect(coast).toBeLessThan(2)
-  })
-})
+// The one-axis ring spin of P3 became the free trackball of P4: see p4-orbit-trackball.test.ts.
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -208,13 +168,14 @@ describe('the identity piece and its main button', () => {
   })
   afterEach(() => {
     cleanup()
+    resetSignInWindowForTest()
     if (isDemoActive()) leaveDemo('test')
     resetAccountStoreForTest()
     resetAccountStateForTest()
     vi.restoreAllMocks()
   })
 
-  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the sign-in dialog here', async () => {
+  it('signed out: Sign Up and Sign In sit side by side at the top; Sign Up opens the Sign In window on its Sign Up side', async () => {
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     const block = await screen.findByTestId('profile-sign-in-block')
@@ -223,7 +184,7 @@ describe('the identity piece and its main button', () => {
     expect(block.contains(up) && block.contains(inBtn)).toBe(true)
     expect(up.textContent).toContain('Sign Up')
     fireEvent.click(up)
-    expect(screen.getByTestId('sign-in-dialog')).toBeTruthy()
+    expect(screen.getByTestId('sign-in-window').getAttribute('data-tab')).toBe('sign-up')
   })
 
   it('in the demo: the status capsule says Demo Account and leads with Leave the Demo, which works', async () => {
