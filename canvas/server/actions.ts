@@ -93,9 +93,6 @@ import type {
   GuidelineDoc,
   MemoryProposal,
   MemoryReference,
-  RepoCardKind,
-  RepoCardPayload,
-  RepoScreenRef,
   ServerMessage,
   TaskFeedback,
 } from '../shared/types.ts'
@@ -330,8 +327,7 @@ function pendingWorkAgentsNow(canvasId: string): string[] {
   const roster = canvasRoster(canvasId)
   /* oldest first so a queue is worked in the order humans filled it */
   for (const card of [...(taskLog.get(canvasId) ?? [])].reverse()) {
-    if (card.queuedBy && !card.agentName && !card.failedAt && !card.endedAt && !isOutsideCard(card))
-      add(stageAgent(card, roster))
+    if (card.queuedBy && !card.agentName && !card.failedAt && !card.endedAt && !card.kind) add(stageAgent(card, roster))
   }
   const now = Date.now()
   for (const f of [...(feedbackLog.get(canvasId) ?? [])].reverse()) {
@@ -356,14 +352,6 @@ export async function canvasesWithWaitingWork(canvasIds: readonly string[]): Pro
     persist.canvasesWithWaitingComments(canvasIds),
   ])
   return canvasIds.filter((id) => waiting.some((set) => set.has(id)) || pendingWorkAgentsNow(id).length > 0)
-}
-
-/** Canvases with an unfinished task, in the table or in memory: what a Live Activity follows. */
-export async function canvasesWithOpenTasks(): Promise<Set<string>> {
-  const open = await persist.canvasesWithOpenTasks()
-  for (const [canvasId, list] of taskLog)
-    if (list.some((t) => t.endedAt == null && t.failedAt == null)) open.add(canvasId)
-  return open
 }
 
 /** The oldest claimable item's requester and the connection it asked for. */
@@ -422,7 +410,7 @@ function oldestWork(canvasId: string, agentName: string, passOver: (work: NextWo
       !card.agentName &&
       !card.failedAt &&
       !card.endedAt &&
-      !isOutsideCard(card) &&
+      !card.kind &&
       stageAgent(card, roster) === agentName
     ) {
       consider(card.startedAt, card.queuedByUserId, card.runner)
@@ -596,19 +584,6 @@ export async function agentWorkOf(
   return work
 }
 
-/** A canvas's tasks, newest first, read from the table when the canvas is not open, without
- *  opening it: for a look from outside the canvas (a Live Activity). */
-export async function tasksOf(canvasId: string): Promise<AgentTask[]> {
-  return tasksIfLoaded(canvasId) ?? (await persist.readTasks(canvasId)).tasks
-}
-
-/** Say what an agent is doing next to its face, without logging a task: for
- *  work whose board cards already are the tasks (a repo import), so a failed
- *  card never leaves a narration behind that reads as finished work. */
-export function narrateAgent(canvasId: string, actor: Actor, status: string) {
-  agentTouch(canvasId, actor, undefined, status.trim() || null)
-}
-
 /** Agent announces what it is working on right now (empty string clears it).
  *  `failed` is a status saying why a run stopped ("Hit a snag — waiting for
  *  a retry"): its row closes as a failure at once, so the clear at the end
@@ -655,80 +630,6 @@ function setAgentStatusNow(canvasId: string, actor: Actor, status: string, optio
     broadcast(canvasId, { type: 'task', task })
     logActivity(canvasId, actor, failure ? `stopped: ${clean}` : `is working on: ${clean}`)
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* Progress tasks: a server-side job (an import) shown the way an      */
-/* agent's work is — a named worker in the Agents panel, one task, a   */
-/* status that changes in place and a bar that fills.                  */
-/* ------------------------------------------------------------------ */
-
-/** Open a task with `total` countable steps for `actor`. Unlike
- *  setAgentStatus, later updates rewrite this one task instead of closing it
- *  and opening another — forty steps are one job, not forty tasks. */
-function startProgressTaskNow(canvasId: string, actor: Actor, status: string, total: number): AgentTask {
-  const task: AgentTask = {
-    id: nanoid(8),
-    agentName: actor.name,
-    ...(actor.agentKey ? { agentKey: actor.agentKey } : {}),
-    owner: actor.owner,
-    color: actor.color,
-    status,
-    startedAt: Date.now(),
-    progress: { done: 0, total: Math.max(1, total) },
-  }
-  prepend(taskLog, canvasId, task)
-  stored.saveTask(canvasId, task)
-  broadcast(canvasId, { type: 'task', task })
-  agentTouch(canvasId, actor, undefined, status)
-  logActivity(canvasId, actor, `started: ${status}`)
-  return task
-}
-
-/** Move a progress task along: new wording, more steps done, or both. Also
- *  the job's heartbeat — presence would otherwise expire mid-import and fail
- *  the task as "disconnected". */
-function advanceProgressTaskNow(
-  canvasId: string,
-  taskId: string,
-  patch: { status?: string; done?: number; total?: number; frameId?: string },
-) {
-  const task = (taskLog.get(canvasId) ?? []).find((t) => t.id === taskId)
-  if (!task || task.endedAt || !task.progress) return
-  edit(task)
-  if (patch.status) task.status = patch.status
-  const total = Math.max(1, patch.total ?? task.progress.total)
-  /* A job learns its size as it goes, so the total can grow. The bar must not
-     go backwards when it does: hold the fraction already shown, and let the
-     newly discovered work slow the bar instead of rewinding it. */
-  const shown = task.progress.done / task.progress.total
-  const done = Math.max(patch.done ?? 0, Math.ceil(shown * total - 1e-9))
-  task.progress = { done: Math.min(total, done), total }
-  if (patch.frameId) task.frameIds = [...(task.frameIds ?? []), patch.frameId].slice(-TASK_FRAMES_CAP)
-  broadcast(canvasId, { type: 'task', task })
-  agentTouch(canvasId, progressAgent(task), patch.frameId, task.status)
-}
-
-/** The worker a progress task belongs to, as its presence knows it. */
-function progressAgent(task: AgentTask) {
-  return { name: task.agentName, owner: task.owner, ...(task.agentKey ? { agentKey: task.agentKey } : {}) }
-}
-
-/** Close a progress task: done, or failed with the reason as its last word. */
-function finishProgressTaskNow(canvasId: string, taskId: string, outcome: { status: string; failed?: boolean }) {
-  const task = (taskLog.get(canvasId) ?? []).find((t) => t.id === taskId)
-  if (!task || task.endedAt) return
-  const now = Date.now()
-  edit(task).status = outcome.status
-  if (outcome.failed) {
-    task.failedAt = now
-    task.failureReason = outcome.status
-  } else if (task.progress) task.progress = { ...task.progress, done: task.progress.total }
-  task.endedAt = now
-  stored.saveTask(canvasId, task)
-  broadcast(canvasId, { type: 'task', task })
-  agentTouch(canvasId, progressAgent(task), undefined, null)
-  logActivity(canvasId, resolveActor({ ...progressAgent(task), kind: 'agent' }), outcome.status)
 }
 
 /* ------------------------------------------------------------------ */
@@ -1866,14 +1767,6 @@ function addQueuedCardNow(
   return card
 }
 
-/** Publish a board card already committed by a durable integration job. */
-function publishQueuedCardNow(canvasId: string, card: AgentTask): void {
-  const list = taskLog.get(canvasId) ?? []
-  if (list.some((task) => task.id === card.id)) return
-  enqueueCards(canvasId, [card])
-  broadcast(canvasId, { type: 'task', task: card })
-}
-
 /** Put new cards at the head of the canvas's task log (the last given ends up first) and
  *  trim it; undone, the log holds what it held before, in the list it already was. */
 function enqueueCards(canvasId: string, cards: AgentTask[]) {
@@ -1894,7 +1787,7 @@ const TASK_LOG_CAP = 100
 /** Keep the task log at its cap without losing open work: the oldest FINISHED
  *  tasks go first, so a bulk import can never push a queued, claimed or
  *  failed card off the board. Open cards past the cap are kept as well. */
-export function trimTaskLog(list: AgentTask[]): AgentTask[] {
+function trimTaskLog(list: AgentTask[]): AgentTask[] {
   if (list.length <= TASK_LOG_CAP) return list
   const isOpen = (t: AgentTask) => !!t.queuedBy && !t.endedAt
   let room = TASK_LOG_CAP - list.filter(isOpen).length
@@ -1911,186 +1804,6 @@ export function trimTaskLog(list: AgentTask[]): AgentTask[] {
   return list
 }
 
-/** One repo import as board cards: the design-system extraction first (it
- *  becomes the guide the sketches follow), then one sketch card per selected
- *  screen. Structured cards — the resident runner dispatches them straight to
- *  the GitHub sketch runner (server/githubRecon.ts) instead of the chat agent.
- *  A screen already queued or in flight from the same connection is not
- *  queued twice. Returns the cards, oldest first. */
-export interface RepoImportInput {
-  connectionId: string
-  repo: string
-  screens: RepoScreenRef[]
-  designSystem: boolean
-  /** queue for the requester's own MCP agent, not the Doop Agent */
-  outside?: boolean
-}
-
-/** What an import would queue, after removing screens already waiting or in
- *  flight from the same connection. Pure — the route checks this BEFORE
- *  spending the requester's allowance, so a no-op re-import costs nothing. */
-function planRepoCardsNow(
-  canvasId: string,
-  input: RepoImportInput,
-): { kind: RepoCardKind; title: string; payload: RepoCardPayload }[] {
-  if (!store.getCanvas(canvasId)) return []
-  const list = taskLog.get(canvasId) ?? []
-  const open = list.filter((t) => t.queuedBy && !t.endedAt && t.payload?.connectionId === input.connectionId)
-  const importId = nanoid(8)
-  const base: RepoCardPayload = {
-    connectionId: input.connectionId,
-    repo: input.repo,
-    importId,
-    ...(input.outside ? { outside: true as const } : {}),
-  }
-  const wanted: { kind: RepoCardKind; title: string; payload: RepoCardPayload }[] = []
-  if (input.designSystem && !open.some((t) => t.kind === 'design-system'))
-    wanted.push({ kind: 'design-system', title: `Design system of ${input.repo}`, payload: base })
-  for (const screen of input.screens) {
-    const queued = open.some(
-      (t) =>
-        t.kind === 'sketch' &&
-        t.payload?.screen?.sourcePath === screen.sourcePath &&
-        t.payload.screen.kind === screen.kind,
-    )
-    if (!queued) wanted.push({ kind: 'sketch', title: screen.title, payload: { ...base, screen } })
-  }
-  return wanted
-}
-
-function addRepoCardsNow(canvasId: string, input: RepoImportInput, from: string, fromUserId: string): AgentTask[] {
-  const wanted = planRepoCardsNow(canvasId, input)
-  if (!wanted.length) return []
-  const actor = resolveActor({ name: from, kind: 'user' })
-  const cards: AgentTask[] = []
-  /* startedAt orders the queue (oldest first); a shared timestamp would leave
-     the order to Map iteration, so each card sits one tick after the last */
-  const at = Date.now()
-  wanted.forEach((w, i) => {
-    const card: AgentTask = {
-      id: nanoid(8),
-      agentName: '',
-      color: colorFor(from),
-      status: w.title.slice(0, MAX_CARD_CHARS),
-      startedAt: at + i,
-      queuedBy: from,
-      queuedByUserId: fromUserId,
-      pipeline: [DEFAULT_ROLE_ID],
-      stage: 0,
-      kind: w.kind,
-      payload: w.payload,
-    }
-    stored.saveTask(canvasId, card)
-    broadcast(canvasId, { type: 'task', task: card })
-    cards.push(card)
-  })
-  enqueueCards(canvasId, cards)
-  if (cards.length) {
-    const sketches = cards.filter((c) => c.kind === 'sketch').length
-    const what = [
-      cards.some((c) => c.kind === 'design-system') ? 'the design system' : '',
-      sketches ? `${sketches} ${sketches === 1 ? 'screen' : 'screens'}` : '',
-    ]
-      .filter(Boolean)
-      .join(' and ')
-    logActivity(
-      canvasId,
-      actor,
-      `queued ${what} from ${input.repo} for ${input.outside ? 'their own agent' : roleName(DEFAULT_ROLE_ID)}`,
-    )
-    if (!input.outside) kickResident(canvasId)
-  }
-  return cards
-}
-
-/** A repo card queued for the requester's own MCP agent: no resident claims it. */
-export function isOutsideCard(card: AgentTask): boolean {
-  return !!card.payload?.outside
-}
-
-/** The outside repo cards `userId` queued on a canvas that still wait for an
- *  agent, oldest first: they are that person's, for their own agent alone. */
-function waitingOutsideCardsNow(canvasId: string, userId: string | undefined): AgentTask[] {
-  if (!userId) return []
-  return (taskLog.get(canvasId) ?? [])
-    .filter(
-      (t) => t.queuedBy && isOutsideCard(t) && t.queuedByUserId === userId && !t.agentName && !t.failedAt && !t.endedAt,
-    )
-    .reverse()
-}
-
-/** The outside repo card `cardId`, when `agent` (connected by `userId`)
- *  holds it open. */
-function outsideCardOfNow(
-  canvasId: string,
-  cardId: string,
-  agent: Actor,
-  userId: string | undefined,
-): AgentTask | undefined {
-  const card = (taskLog.get(canvasId) ?? []).find((t) => t.id === cardId && t.queuedBy && isOutsideCard(t))
-  if (!card || card.endedAt || card.failedAt || !userId || card.queuedByUserId !== userId) return undefined
-  return card.agentName && isAgentsTask(card, agent) ? card : undefined
-}
-
-/**
- * An MCP agent connected by `userId` takes the outside repo cards that person
- * queued: the ones it already holds and has not finished, then up to `limit`
- * more from the queue, design systems first (each one grounds the screens of
- * its repo). Oldest first otherwise.
- */
-function takeOutsideRepoCardsNow(
-  canvasId: string,
-  agent: Actor,
-  userId: string | undefined,
-  limit: number,
-): AgentTask[] {
-  if (!userId) return []
-  const list = taskLog.get(canvasId) ?? []
-  const held = list
-    .filter(
-      (t) =>
-        t.queuedBy &&
-        isOutsideCard(t) &&
-        t.queuedByUserId === userId &&
-        !t.endedAt &&
-        !t.failedAt &&
-        t.agentName &&
-        isAgentsTask(t, agent),
-    )
-    .reverse()
-  const waiting = waitingOutsideCardsNow(canvasId, userId).sort(
-    (a, b) => Number(b.kind === 'design-system') - Number(a.kind === 'design-system') || a.startedAt - b.startedAt,
-  )
-  const claimed = waiting.slice(0, Math.max(0, limit - held.length))
-  for (const c of claimed) {
-    edit(c).agentName = agent.name
-    if (agent.agentKey) c.agentKey = agent.agentKey
-    else delete c.agentKey
-    c.color = colorFor(agent.name)
-    c.claimedAt = Date.now()
-    stored.saveTask(canvasId, c)
-    broadcast(canvasId, { type: 'task', task: c })
-  }
-  if (claimed.length)
-    logActivity(canvasId, agent, `took ${claimed.length} repo import card${claimed.length === 1 ? '' : 's'}`)
-  return [...held, ...claimed]
-}
-
-/** `userId` connected a Doop Agent plan and imported again: the cards they
- *  queued that still wait for their own agent go to the Doop Agent instead.
- *  Cards an agent already holds, and other people's, stay. Returns how many moved. */
-function handRepoCardsToDoopNow(canvasId: string, connectionId: string, userId: string): number {
-  const moved = waitingOutsideCardsNow(canvasId, userId).filter((c) => c.payload?.connectionId === connectionId)
-  for (const c of moved) {
-    const { outside: _outside, ...payload } = c.payload!
-    edit(c).payload = payload
-    stored.saveTask(canvasId, c)
-    broadcast(canvasId, { type: 'task', task: c })
-  }
-  if (moved.length) kickResident(canvasId)
-  return moved.length
-}
-
 /** Cards waiting on THIS agent's stage, claimed by it. A card at another
  *  stage is invisible here — that is what keeps a pipeline in order. */
 /** `runner` (a `runnerKey`) narrows the claim to cards sent to one
@@ -2103,7 +1816,7 @@ function takeQueuedCardsForNow(canvasId: string, agentName: string, payer?: stri
       !t.agentName &&
       !t.failedAt &&
       !t.endedAt &&
-      !isOutsideCard(t) &&
+      !t.kind &&
       stageAgent(t, roster) === agentName &&
       (payer === undefined || (t.queuedByUserId ?? '') === payer) &&
       (runner === undefined || runnerKey(t.runner) === runner),
@@ -4167,9 +3880,6 @@ export const pendingWorkAgents = onTasks(pendingWorkAgentsNow)
 export const nextWork = onTasks(nextWorkNow)
 export const nextWorkPayer = onTasks(nextWorkPayerNow)
 export const setAgentStatus = onTasks(setAgentStatusNow)
-export const startProgressTask = onTasks(startProgressTaskNow)
-export const advanceProgressTask = onTasks(advanceProgressTaskNow)
-export const finishProgressTask = onTasks(finishProgressTaskNow)
 export const addTaskFeedback = onTasks(addTaskFeedbackNow)
 export const openFeedbackFor = onTasks(openFeedbackForNow)
 export const takeFeedbackFor = onTasks(takeFeedbackForNow)
@@ -4181,13 +3891,6 @@ export const recordWorkReply = onTasks(recordWorkReplyNow)
 export const hasAnnouncedTask = onTasks(hasAnnouncedTaskNow)
 export const endAgentTasks = onTasks(endAgentTasksNow)
 export const addQueuedCard = onTasks(addQueuedCardNow)
-export const publishQueuedCard = onTasks(publishQueuedCardNow)
-export const planRepoCards = onTasks(planRepoCardsNow)
-export const addRepoCards = onTasks(addRepoCardsNow)
-export const waitingOutsideCards = onTasks(waitingOutsideCardsNow)
-export const outsideCardOf = onTasks(outsideCardOfNow)
-export const takeOutsideRepoCards = onTasks(takeOutsideRepoCardsNow)
-export const handRepoCardsToDoop = onTasks(handRepoCardsToDoopNow)
 export const takeQueuedCardsFor = onTasks(takeQueuedCardsForNow)
 export const advanceCard = onTasks(advanceCardNow)
 export const completeCard = onTasks(completeCardNow)

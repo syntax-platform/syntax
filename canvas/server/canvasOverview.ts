@@ -8,7 +8,6 @@ import { customAgentsForCanvas } from './customAgents.ts'
 import { env } from './env.ts'
 import { existingStyle, existingStyleBrief } from './existingStyle.ts'
 import { fontsForCanvas } from './fonts.ts'
-import { describeSyncFlow, getSyncFlow } from './ingest.ts'
 import { store } from './store.ts'
 import { activeComponents } from '../shared/components.ts'
 import { describeTokens, NO_TOKENS_BRIEF, tokensBrief } from '../shared/designTokens.ts'
@@ -128,9 +127,6 @@ export async function canvasOverview(
   const tokenThemes = store.getTokenThemes(c.id)
   /* a canvas that already has a look: what its frames share, so new work reuses it */
   const established = existingStyle(c)
-  /* design-synced canvases carry a flow map: real user navigation between
-     the synced screens — context a redesign must respect */
-  const flow = describeSyncFlow(await getSyncFlow(c), c.frames)
   const images = await imagesForFrames(shown.map((f) => f.id))
   const notes = reference
     ? [
@@ -144,11 +140,6 @@ export async function canvasOverview(
       ]
     : [
         ...(images.size ? [imagesNote(surface)] : []),
-        ...(flow.length
-          ? [
-              'This canvas is synced from a live app and `flow` shows how its screens connect — including how often real users take each path. Do not bury or weaken elements that carry heavy navigation.',
-            ]
-          : []),
         /* a run reads its own canvas's guides in its instructions and has no get_guidelines */
         ...(docs.length && surface === 'mcp'
           ? [
@@ -217,7 +208,6 @@ export async function canvasOverview(
       ...(tokens.length ? { tokens: describeTokens(tokens) } : {}),
       ...(tokenThemes.length ? { tokenThemes } : {}),
       ...(established ? { existingStyle: established } : {}),
-      ...(flow.length ? { flow } : {}),
       ...(notes.length ? { note: notes.join(' ') } : {}),
     },
   }

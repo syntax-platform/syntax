@@ -17,7 +17,6 @@ export const GUIDE_TOPICS = [
   'redesigns',
   'comments-and-agents',
   'export',
-  'imported-frames',
 ] as const
 
 export type GuideTopic = (typeof GUIDE_TOPICS)[number]
@@ -28,10 +27,9 @@ export const GUIDE_TOPIC_SUMMARIES: Record<GuideTopic, string> = {
   images: 'photos, backgrounds, icons, logos, generated images and uploads in full',
   components: 'nesting, variants, overrides, deleting, other canvases and workspace libraries',
   prototypes: 'wiring screens into a clickable flow',
-  redesigns: 'redesigning an existing site or page: import, audit, two directions',
+  redesigns: 'redesigning an existing frame: audit and two directions',
   'comments-and-agents': "comment threads, and the built-in Doop Agent's roles",
-  export: 'images and PDF of a frame or one element',
-  'imported-frames': 'frames imported from a GitHub repo or synced from a live app',
+  export: 'PNG and JPG frame renders',
 }
 
 /** The check a frame-writing tool's description asks for, at the moment the HTML is written:
@@ -85,29 +83,15 @@ export const DESIGN_QUALITY = `- Commit to ONE clear aesthetic direction per fra
 - Logos are real, never placeholders. Every slot that shows a company mark — "trusted by"
   walls, integration and "works with" rows, payment methods, press bars, app-store
   badges, the company beside a testimonial — gets that company's actual logo fetched
-  with search_logos (one call per brand, by domain). Choose real, recognizable brands
+  from the supplied assets. Choose real, recognizable brands
   that fit the product's audience instead of inventing "Acme" or "Globex". No gray
   tiles, no "LOGO" text, no initials-in-a-circle, no hand-drawn brand marks.`
 
-/** The brief-first ritual with its inspiration-retrieval mandate. Shared by the
- *  MCP guide and the resident system prompt (both toolsets expose
- *  search_inspiration, set_status and save_decision) so the ritual cannot drift. */
 export const DESIGN_BRIEF = `Before creating frames on a canvas whose style is not already established, commit to a
 brief. It is part of the deliverable, not private scratch work:
 
-1. **Look at real pages first.** Call search_inspiration with the genre plus the look
-   you are aiming for, in the words the catalog is tagged with — "saas landing page,
-   editorial", "finance, dark minimal", "app, illustrative" — not the product noun on
-   its own ("AI meeting notes" matches nothing useful). You SEE real, curated live
-   pages as thumbnails, each tagged with its style, colour, fonts and sections; read
-   the palette off the thumbnail. Read them like a
-   designer reads a moodboard: what carries the hero (product shot, type, illustration,
-   photography), how the ground and the one accent are disciplined, how much work the
-   type does, how dense the page is. If the set all looks alike, run a second query in a
-   different register before deciding. Then pick ONE exemplar — the single page whose
-   direction fits the brief best — and follow it. Do not blend several pages into a
-   composite: a design that commits to one reference reads as intentional; a mix of
-   four reads as generic.
+1. **Review existing examples.** Use the approved references and course material on the canvas.
+
 2. **Write the brief**: mood candidates → the mood chosen (not your first instinct,
    and say why) → palette with roles (5–6 hexes) → type (faces, weights, scale) →
    hero device → one-line direction. NAME the one exemplar you are following and say
@@ -222,10 +206,7 @@ export const LEAN_FRAMES = `- Frames carry markup, never files. A frame is sent 
   kind is refused and nothing is written, and so is a long block of base64 text in a script or
   anywhere else (a packed bundle, a compressed data file). Put each heavy thing where it belongs:
   - Fonts: a family the canvas library or the hosted fonts already have is used by name alone.
-    Any other font file goes into the library with upload_font, then is named in CSS: never an
-    @font-face with the file inlined.
-  - Pictures: a URL from search_images, search_icons, search_logos, generate_image or
-    upload_asset. A vector is an inline <svg> element, or a URL-encoded data:image/svg+xml,…
+  - Pictures: a URL from generate_image or upload_asset. A vector is an inline <svg> element, or a URL-encoded data:image/svg+xml,…
     (no base64) for a small CSS background.
   - Large vector art (a traced illustration, a map, a detailed logo, anything over ~20 KB of
     path data): upload the .svg and use it as <img>. Keep inline <svg> for icons and shapes
@@ -235,7 +216,7 @@ export const LEAN_FRAMES = `- Frames carry markup, never files. A frame is sent 
     <script src> or <link>, never pasted in. Better still, write only the CSS the design uses.
   - Data: a chart or table needs a few representative rows, not the dataset. Keep inline JSON to a
     few KB.
-  - Icon sets: hotlink each icon you use from search_icons, not a sprite sheet of the whole set.
+  - Icons: use provided assets or small inline SVGs.
   - An application: a frame is one screen. Never pack an app's bundles and pages into a frame to
     make it clickable; put each screen in its own frame and wire them as a prototype.`
 
@@ -452,13 +433,10 @@ Viewers watch designs assemble live. Stream with append_frame_html:
   work. Hosted fonts: name a family get_canvas lists under \`webFonts\` in CSS and nothing
   more — Doop adds one <link data-doop-webfonts> for the families the frame uses (keep it,
   never add your own for those). Another Google Fonts family works with your own <link>.
-- Imported frames: a frame from a GitHub repo or synced from a team's live app has rules of
-  its own (get_guide imported-frames).
 ${FRAME_STYLES}
 - Custom fonts: when get_canvas lists \`fonts\`, the team uploaded them — prefer them. Name the
   family in CSS (font-family: "Family", sans-serif) and nothing more: Doop adds the @font-face
   rules in a <style data-doop-fonts> block, which you keep. Never fetch them from Google Fonts.
-  A font that is neither in the library nor on Google Fonts goes in with upload_font first.
 - Pictures on the canvas: a frame listed with \`images\` references raster images people
   uploaded or pasted, each with a \`description\` of what it shows, written by a vision model
   (null while pending). Read them before designing, and call get_frame_screenshot on the
@@ -485,9 +463,6 @@ ${FRAME_STYLES}
 
 ## Images — real imagery, never placeholders
 
-- Photos: search_images (you SEE the thumbnails; hotlink the image_url). Atmosphere for a
-  hero or section: list_backgrounds. Icons: search_icons (hotlink the svg_url). Logos:
-  search_logos, once per brand and by its domain, BEFORE writing the section that shows it.
 - Your own file: upload_asset (local_file=true for a file on your machine). A visual no stock
   image can be (a hero scene in the frame's palette, a product render): generate_image, which
   costs your human quota, so one considered prompt.
@@ -560,9 +535,6 @@ never one-off content edits like typos or copy tweaks.
 ## Design quality
 
 ${DESIGN_QUALITY}
-- Reference sites: when a request names a site or URL (a redesign of it, or "like acme.com"),
-  import_webpage that page FIRST and design from what is actually there, never invented
-  content (get_guide redesigns).
 
 ## Components — design once, use everywhere
 
@@ -593,7 +565,7 @@ them; the rest is open to you. get_guide({ topic: "comments-and-agents" }) has b
 ## Exports
 
 Every frame result carries image_url, a public render of its current HTML. export_frame
-gives PNG, JPG or PDF, export_layer one element (get_guide export).
+gives PNG and JPG URLs.
 
 ## Multiplayer etiquette
 
@@ -608,8 +580,7 @@ gives PNG, JPG or PDF, export_layer one element (get_guide export).
   comment link reads and comments, and only edit access writes. A refused write means asking
   the human for access, not retrying.
 - Rate limits, per account and per minute unless the server raised them: uploads 15
-  (upload_asset and upload_font together), searches 12 (images, logos, inspiration,
-  view_website), image generation 6, imports 5; report_issue and share_feedback 20 an hour;
+  (upload_asset), image generation 6; report_issue and share_feedback 20 an hour;
   save_decision 500 characters a decision. Work one after another rather than in bursts.
 
 ## Problems with Doop itself — report_issue and share_feedback
@@ -643,13 +614,6 @@ const TOPIC_TEXT: Record<Exclude<GuideTopic, 'doop-instructions'>, string> = {
 Real imagery is what separates an appealing design from a wireframe. Frames can load
 any public image URL. Source images in this order:
 
-- **Photography — search_images.** Free stock photo search with visual thumbnails:
-  you SEE the candidates and pick the one whose mood, palette and crop fit the frame.
-  Query at scene level ("team collaborating loft office", not "business"), set
-  orientation to match the slot, embed the returned image_url (hotlinking is
-  license-safe) with object-fit: cover and a real alt text. For an image the design
-  will depend on long-term, pass image_url to upload_asset source_url for a permanent
-  copy on this origin.
 - **Backgrounds — list_backgrounds.** A curated library of premium backgrounds for
   hero sections, section bands and bento tiles: soft glows, grainy meshes, aurora
   ribbons, neon, painterly landscapes. It shows a page of thumbnails (filter by tone to
@@ -666,19 +630,6 @@ any public image URL. Source images in this order:
   wants a real scene in the frame's exact palette — a monochrome mountain range behind
   a product window, a desert at dusk in the brand's two colors — the library will not
   have it: generate it (next section, "hero backgrounds").
-- **UI icons — search_icons.** 200k+ open-source icons (Material, Lucide, Tabler,
-  Phosphor, …). Search the concept ("shopping cart"). Hotlink the svg_url; recolor
-  monochrome icons with ?color=%23<hex> and size with &height=<px>.
-- **Company logos — search_logos.** Search a brand name or, far more reliably, its
-  exact domain ("acme.io") and get the company's real mark as a hotlinkable URL, plus
-  open-source vector marks for well-known brands. Call it the moment a design needs a
-  logo — customer-logo walls, integration rows, testimonial cards, press bars, payment
-  methods — once per brand, BEFORE writing that section's HTML, so the real URLs go in
-  on the first pass instead of placeholders you would have to swap later. Never guess a
-  logo URL, redraw a brand mark by hand, or ship a placeholder tile. If a brand returns
-  nothing, retry with its exact domain, then pick a different real brand rather than
-  inventing one. Follow the size guidance in the result: favicon-sourced logos are
-  small rasters (fine at ≤32px, ugly scaled up); vector marks scale to any size.
 - **Generated imagery — generate_image.** When no stock photo can be the visual — a
   full-bleed hero background in the frame's exact palette, a brand-specific
   illustration, a product render, a mascot — or your human asks for a
@@ -701,7 +652,7 @@ any public image URL. Source images in this order:
     center" for a product screenshot on top. Then treat it like a library background:
     object-fit: cover, a legibility scrim over the copy zone, and the headline in the
     space you asked for. Monochrome or duotone scenes read as brand rather than stock.
-- **Your own file — upload_asset** (png/jpg/webp/gif/svg, max 5 MB), with the
+- **Your own file — upload_asset** (png/jpg/webp/gif/svg, max 100 MB), with the
   canvas_id it belongs to and ONE input, chosen by where the file lives:
   - Remote (it has a public URL): pass source_url — the server fetches it directly.
   - Local (a file on your machine): pass local_file=true. You get a one-time upload URL
@@ -713,13 +664,11 @@ any public image URL. Source images in this order:
   Either way you get a permanent URL on this origin (/a/<id>.<ext>) to use in <img> or
   CSS.
 - **When to use them.** Enumerated content — feature cards, step lists, capability
-  grids, value rows — needs a visual anchor per item: an icon (search_icons), a big
+  grids, value rows — needs a visual anchor per item: an icon, a big
   number, or a mono label. Naked text lists read as drafts. Pick ONE anchor style per
   section and never use emoji or Unicode symbols (✕ □ ▸ ⟶ ↗) as icons: they draw from
   whatever fonts the viewer has, so they show up as empty boxes or colour emoji in
-  screenshots and exports — use search_icons or an inline SVG. Logos: always real marks
-  from search_logos — integrations, platforms, payment methods, and the customer walls
-  and testimonial cards too. Pick real brands the product's audience would recognize; invented quotes
+  screenshots and exports. Use inline SVG for icons and approved image assets for logos. Pick real brands the product's audience would recognize; invented quotes
   can sit beside a real company mark, but a placeholder mark is never acceptable.
 - **Nothing fits — draw it.** Inline SVG or pure CSS (gradients, patterns, shapes) in
   the frame. Never ship a gray "image goes here" box, and never guess an image URL
@@ -739,10 +688,6 @@ ${PROTOTYPES}
 When a request redesigns an existing page or site, do not restyle from vibes — audit,
 commit to directions, then deliver a choice:
 
-- Audit the source: import_webpage for a live page so its editable HTML snapshot lands
-  on the canvas, or get_frame_screenshot (and a bounded get_frame read of the <style>
-  head) for a frame already on the canvas. Use view_website only for read-only inspection
-  when the page should not be added to the canvas.
 - Persist the audit with set_guidelines as a doc named "redesign-<source>"
   (e.g. "redesign-pipefile-com"): a "Source baseline" recording the old system
   (palette hexes, type, spacing/radii, and the section map — each section's purpose
@@ -753,9 +698,6 @@ commit to directions, then deliver a choice:
   rhythm, radii, shadows, patterns, backgrounds, component styling, section layout.
   "Direction B — further out": same product, same real copy and facts, but freer —
   reinterpret the palette and push the aesthetic somewhere genuinely different.
-  Direction B must NOT be invented from vibes: retrieve category inspiration with
-  search_inspiration (live exemplars with their style, colour and fonts), pick ONE
-  exemplar and follow it, and name it in the redesign doc so the direction is traceable.
 - Deliver TWO new frames side by side, named "<source> — A (on-brand)" and
   "<source> — B (departure)", each executing its direction precisely; screenshot both.
   In both: keep the source's real copy and product facts, restructure sections when it
@@ -766,19 +708,6 @@ commit to directions, then deliver a choice:
 - If the canvas already carries a redesign doc for the source, read it with
   get_guidelines and follow its directions instead of re-auditing.
 
-## Reference sites
-
-- Reference sites: when a request names a site or URL — a redesign of it, or "like
-  acme.com" — call import_webpage on the relevant public page FIRST. It imports that
-  one URL as an editable HTML snapshot/frame on the canvas. Design from what is actually
-  there: its real copy, nav labels, product facts and imagery direction. A redesign that
-  invents content is wrong even when it looks good. Leave the imported source frame as
-  is so humans can compare against it; design in your own frame. Use view_website only
-  when you need a screenshot and visible text for read-only inspection without adding
-  anything to the canvas. If Doop cannot capture the site, do not retry it
-  through view_website. Use your own browser or web-access tool and work only from content
-  you actually observe; otherwise ask the user for screenshots or an HTML export instead
-  of inventing the page.
 `,
   'comments-and-agents': `# Comments and the Doop Agent
 
@@ -816,55 +745,16 @@ like a comment left in the browser. To tag a person, write @ and their name as a
 \`from\` spells it ("@Ana Souza"): they are emailed at once. Reading does not claim work or
 resolve it; task feedback is separate (get_feedback).
 `,
-  export: `# Exporting frames (images, PDF)
+  export: `# Exporting frame images
 
 Every frame response includes an image_url — a public, hotlinkable render of the frame's
 CURRENT html (/i/<frameId>.png?scale=2; use .jpg?quality=90 for JPEG, append &download
 for an attachment). The export_frame tool returns the same URLs on demand. Use it when a human asks to publish a design elsewhere: download the
 image and upload it wherever they need (a CMS media library, a social post, an og:image).
 The URL re-renders on change, so an embedded link stays current as the frame iterates.
-For print, a client handoff or a deck, export_frame with format "pdf" returns the PDF file itself
-(an embedded application/pdf resource, not a URL): vector, text selectable, one page per frame
-at the frame's own size. Pass frame_ids to bind several frames of one canvas into one multi-page
-PDF; pages follow the order given (frame_id first, then frame_ids as listed).
-For one element of a frame (a card, a logo, a chart) use export_layer: the frame renders whole and is
-cut to that element's box. Name it by element_id (its data-doop-id) or a CSS selector.
-`,
-  'imported-frames': `# Imported frames\n\n## From a GitHub repo — the repo is the source of truth
-
-Frames whose HTML carries a "doop-github-screen" marker meta were imported from a
-connected GitHub repository: repo HTML as-is, or a screen that exists in that repo only
-as code (a Next.js page, a Storybook story, a component) sketched by Doop from its
-source. The marker records the repo, the route and the source file path.
-
-If you have that repository available (checked out locally, or reachable through your
-own tools), you are the best agent to improve such a frame: read the screen's source
-file and the components it imports, then set_frame_html a complete self-contained
-document that faithfully renders it — real CSS derived from its actual classes and
-design tokens, realistic placeholder data, no scripts. Design at the frame's width and
-resize the frame to the content. Keep the marker meta so the frame stays traceable.
-
-A person without a Doop Agent plan who imports a repo queues the import for you: tool
-results then carry a REPO IMPORT notice. take_repo_cards hands you the cards (a design
-system, then screens) with the repository tree; read_repo_files reads source through
-Doop's GitHub connection, so you need no checkout; finish_repo_card lands each screen
-as a placed, marked frame, or pins the design system as the canvas guideline. Review
-every landed screen with get_frame_screenshot and fix it in place.
-
-## Synced from a live app
-
-Frames a team's live app sends through the design-sync snippet are captures of real
-screens. One stops updating 15 minutes after it was first captured, and the browser that
-captured it remembers that and stops sending that screen, reloads included. To capture it
-again, delete the frame, then on that page in the app run window.doopSync.capture() in the
-browser console (a plain revisit sends nothing). Content marked data-doop-mask arrives
-masked and data-doop-sync-ignore never arrives. Design changes in a separate frame.
 `,
 }
 
-/** One topic's text; the main guide takes the integrations this server has as a closing section. */
-export function guideFor(topic: GuideTopic, integrationLines: readonly string[] = []): string {
-  if (topic !== 'doop-instructions') return TOPIC_TEXT[topic]
-  if (!integrationLines.length) return DOOP_GUIDE
-  return `${DOOP_GUIDE}\n## Integrations on this server\n\n${integrationLines.join('\n')}\n`
+export function guideFor(topic: GuideTopic): string {
+  return topic === 'doop-instructions' ? DOOP_GUIDE : TOPIC_TEXT[topic]
 }

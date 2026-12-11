@@ -19,11 +19,6 @@
    Pure functions, shared by the page and the server. */
 
 export const EDITOR_CONNECT_PATH = '/editor/connect'
-export const EDITOR_EXCHANGE_PATH = '/editor/exchange'
-export const EDITOR_EMBED_TICKET_PATH = '/editor/embed-ticket'
-export const EDITOR_WHOAMI_PATH = '/editor/whoami'
-export const EDITOR_SIGN_OUT_PATH = '/editor/sign-out'
-export const EDITOR_EMBED_PATH = '/editor/embed'
 
 /** The extension's id (`publisher.name` in vscode-extension/package.json), as an editor's deep link names it. */
 const EDITOR_EXTENSION_ID = 'doop.doop'
@@ -80,23 +75,3 @@ export function parseEditorConnectQuery(search: string): EditorConnectRequest | 
 
 /** The deep link the browser follows once the code is minted: the editor's own,
  *  whatever query it carries (VS Code's `windowId`) kept, plus `code` and `state`. */
-export function editorCallbackURL(request: EditorConnectRequest, code: string): string {
-  const target = editorRedirect(request.redirect)
-  if (!target) throw new Error('not an editor redirect')
-  const url = new URL(target.url.href)
-  url.searchParams.set('code', code)
-  url.searchParams.set('state', request.state)
-  return url.href
-}
-
-/** A same-origin path to land on after the embed, or null. */
-export function embedTarget(raw: unknown): string | null {
-  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return null
-  try {
-    const base = 'http://doop.invalid'
-    const url = new URL(raw, base)
-    return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : null
-  } catch {
-    return null
-  }
-}

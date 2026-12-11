@@ -34,7 +34,6 @@ export interface WebhookInfo {
 }
 
 /** Hooks an MCP agent may keep on one canvas (within the account's cap). */
-export const MAX_AGENT_WEBHOOKS_PER_CANVAS = 3
 
 export interface WebhookDeliveryResult {
   ok: boolean

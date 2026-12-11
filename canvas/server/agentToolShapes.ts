@@ -3,8 +3,6 @@ import { keyed } from '../shared/schemaFields.ts'
 import { AGENT_IDEA_CATEGORIES, AGENT_ISSUE_CATEGORIES, MAX_AGENT_FEEDBACK_CHARS } from '../shared/agentFeedback.ts'
 import { MAX_DECISION_CHARS } from '../shared/designDecisions.ts'
 import { MAX_TOKEN_DESCRIPTION, TOKEN_TYPES } from '../shared/designTokens.ts'
-import { MAX_LAYER_SELECTOR_CHARS } from '../shared/elementId.ts'
-import { DEFAULT_EXPORT_SCALE, MAX_EXPORT_SCALE, MIN_EXPORT_SCALE } from '../shared/exportScale.ts'
 import { MAX_CANVAS_NAME, MAX_PAGE_NAME } from '../shared/pages.ts'
 import { MAX_GUIDELINE_CHARS, MAX_GUIDELINE_TITLE_CHARS } from './actions.ts'
 import { BACKGROUND_SLOTS, BACKGROUND_STYLES, BACKGROUND_TONES } from './backgrounds.ts'
@@ -33,12 +31,6 @@ const messageToTheTeam = (description: string) => z.string().min(1).max(MAX_AGEN
 const toolInvolved = z.string().max(80).optional().describe('The Doop tool involved, if any (e.g. "edit_frame_html").')
 
 export const TOOL_SHAPES = {
-  search_inspiration: {
-    query: z
-      .string()
-      .describe('Genre + look, e.g. "saas landing page, dark minimal", "restaurant, retro", "finance, editorial"'),
-    count: z.number().min(1).max(6).optional().describe('Exemplars to return, default 4'),
-  },
   get_canvas: {
     page_id: z.string().optional().describe("Only this page's frames (a page id from a previous get_canvas)"),
     approval_status: z.enum(['draft', 'ready_for_dev', 'needs_review']).optional(),
@@ -202,27 +194,6 @@ export const TOOL_SHAPES = {
     html: z.string(),
     fit_to_content: z.enum(FIT_AXES).optional().describe(FIT_ON.set),
   },
-  export_layer: {
-    frame_id: z.string(),
-    element_id: z.string().optional().describe("the element's data-doop-id; preferred, it survives edits"),
-    selector: z
-      .string()
-      .max(MAX_LAYER_SELECTOR_CHARS)
-      .optional()
-      .describe('a CSS selector for an element without a data-doop-id, e.g. "#pricing .card:nth-of-type(2)"'),
-    format: z.enum(['png', 'jpg']).optional().describe('default png'),
-    quality: z.number().min(1).max(100).optional().describe('jpg only, default 90'),
-    scale: exportScale(`pixel density, default ${DEFAULT_EXPORT_SCALE}`),
-  },
-  upload_font: {
-    source_url: z.string().optional().describe('Public http(s) URL of the font file'),
-    local_file: z
-      .boolean()
-      .optional()
-      .describe('true = the file is on YOUR machine: returns a one-time upload URL + curl command to run'),
-    data: z.string().optional().describe('The file as base64 (raw or a data: URL). Last resort, small files only.'),
-    file_name: z.string().optional().describe('The file name the library shows, e.g. "Oxanium-Light.ttf"'),
-  },
   generate_image: {
     prompt: z.string().describe('What to draw: subject, style, composition, palette, lighting, mood'),
     aspect: z
@@ -230,11 +201,6 @@ export const TOOL_SHAPES = {
       .optional()
       .describe('square 1024×1024 (default), landscape 1536×1024, portrait 1024×1536 — match the slot'),
     quality: z.enum(IMAGE_QUALITIES).optional().describe('low is fast and cheap; default medium'),
-  },
-  search_images: {
-    query: z.string().describe('Scene-level description of the photo you want'),
-    orientation: z.enum(['landscape', 'portrait', 'square']).optional().describe('Match the slot the photo will fill'),
-    count: z.number().min(1).max(8).optional().describe('Candidates to return, default 5'),
   },
   list_backgrounds: {
     query: z
@@ -245,20 +211,6 @@ export const TOOL_SHAPES = {
     style: z.enum(BACKGROUND_STYLES).optional().describe('Restrict to one look'),
     slot: z.enum(BACKGROUND_SLOTS).optional().describe('Where it goes: hero, section band, or card/bento tile'),
     count: z.number().min(1).max(24).optional().describe('Thumbnails to return, default 12'),
-  },
-  search_icons: {
-    query: z.string().describe('A single icon concept, e.g. "light bulb"'),
-    limit: z.number().min(1).max(48).optional().describe('Max results, default 24'),
-  },
-  search_logos: {
-    query: z.string().describe('A single company name or domain, e.g. "vercel.com"'),
-    count: z.number().min(1).max(8).optional().describe('Candidates to return, default 5'),
-  },
-  view_website: {
-    url: z.string().describe('The page URL — a bare domain like "acme.io" is loaded over https'),
-  },
-  import_webpage: {
-    url: z.string().describe('The page URL — a bare domain like "acme.io" is loaded over https'),
   },
   inspect_frame: {
     frame_id: z.string(),

@@ -17,23 +17,4 @@
 
    Pure functions, shared by the server, the browser page and the app. */
 
-export const DESKTOP_STATE_PREFIX = 'desktop~'
 export const DESKTOP_CONNECT_PATH = '/desktop/connect'
-
-/** Mark the state of a provider's authorize URL as begun in the desktop app.
- *  Only the state parameter changes: re-serialising the whole query could
- *  re-encode a provider's scopes. */
-export function markDesktopState(authorizeUrl: string): string {
-  const marked = authorizeUrl.replace(/([?&]state=)/, `$1${DESKTOP_STATE_PREFIX}`)
-  if (marked === authorizeUrl) throw new Error('the authorize URL carries no state')
-  return marked
-}
-
-export function isDesktopState(state: unknown): state is string {
-  return typeof state === 'string' && state.startsWith(DESKTOP_STATE_PREFIX)
-}
-
-/** The provider's own state, with the desktop mark removed if present. */
-export function unmarkDesktopState(state: string): string {
-  return isDesktopState(state) ? state.slice(DESKTOP_STATE_PREFIX.length) : state
-}

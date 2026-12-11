@@ -58,8 +58,6 @@ export interface StorybookOffer {
   codePath?: string
 }
 
-export const STORYBOOK_WORKER = 'Storybook Import'
-
 /** Below this share of matching pixels the import says the component draws unlike its story. */
 export const FIDELITY_WARNING = 0.9
 export const MAX_STORYBOOK_COMPONENTS = 60
