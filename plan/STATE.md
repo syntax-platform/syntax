@@ -38,7 +38,7 @@ What landed, in short:
 - Notices stay Sonner's toasts (the owner likes that card). The close and the action sit in the row at 40px, in the site's button shape, instead of Sonner's 20px corner circle.
 - Resizing the window no longer throws while the profile rings repaint. The ring pixels are read from the view the browser returns, and the hero measures a width probe instead of the orbit box it is sizing.
 - Pressing the Syntax Dev mark dims the whole word. Syntax and Dev no longer move apart.
-- A grab starts on a planet and turns only that planet's ring. The other rings keep their own drift. The grab lets go, and that ring keeps spinning, when the finger lifts, hits the screen or the orbit's edge, or leaves the planet.
+- A grab starts on a planet. The planet stays under the finger and only its ring turns. Letting go keeps that swing. The rings are not highlighted. A planet shows a small gray outline while the pointer is on it or holding it, and a dragged planet comes in front.
 - On a wide desk the Profile's right column is Your Progress and the account again, as in #132 to #170. The activity and its charts stay on the left. On a phone the orbit sits to the left, the planets are larger, and a click pins a planet. A short press does not throw the orbit off its axes.
 - The Syntax Dev seat starts the demo at once. It does not open a Demo tab, and Sema does not smile for it. Sema smiles when a real sign-in finishes.
 - A tap still pins a planet. On a phone the rings stay at least 360px across so they stay apart, and the line is a little stronger. The picture is still drawn every frame.
