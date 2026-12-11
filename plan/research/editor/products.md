@@ -156,3 +156,12 @@ Sharing and people
 - Share dialog with three roles: can edit, can comment, can view. Presence avatars and the page each person is on. Comments pinned to a page. Version history per course. Publish is one button that runs all checks first and lists any problems.
 
 Not needed: free layout, layers panel, timeline, triggers, themes per page, branching logic beyond what a lesson already does.
+
+## 4. The editor lives inside the Syntax site (owner ruling, 2026-12-11)
+
+The course maker is part of the learning app, not a separate app. That changes the recommendation above in these ways:
+- One route family: a course page shows "Edit" to people who can edit it; editing opens the three-column layout at the lesson and page the author was on, and "Done" returns to learning at the same place.
+- Preview is not a separate window: it is the site's own lesson page playing the draft, so what the author sees is exactly what learners get. A small "Draft" bar on top offers "Back to editing".
+- The outline mirrors the course page the learner sees (same lesson order, same names), so authors move between the two without relearning.
+- Sign-in, people, sharing and comments use the site's account, not a separate one. The site's header stays; the editor takes the space under it.
+- On a phone the site stays a learning app; editing asks for a wider screen except for small fixes (typo in a page, a hint).
