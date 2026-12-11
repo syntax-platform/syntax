@@ -705,7 +705,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--sx-space-3);
-  padding: 8px 22px 28px;
+  padding: 8px 22px 52px;
 }
 
 .sx-sw-bubble {
@@ -735,7 +735,7 @@
 .sx-sw-bubble-born {
   position: absolute;
   left: 50%;
-  bottom: 22px;
+  bottom: 2px;
   width: 48px;
   height: 48px;
   margin-left: -24px;
@@ -758,6 +758,6 @@
   }
   100% {
     opacity: 1;
-    transform: translateY(-6px) scale(1.04);
+    transform: translateY(14px) scale(1.08);
   }
 }
