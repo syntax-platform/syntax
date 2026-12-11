@@ -1,6 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readCourseProgress, resetSiteExtensionsForTest, type SiteCourse } from '../courses'
+import {
+  installSiteExtension,
+  readCourseProgress,
+  resetSiteExtensionsForTest,
+  type SiteCourse,
+} from '../courses'
 import { CourseRemakePage, getLessonMarks } from '../pages/CourseRemakePage'
 import { buildAddCatalogEntries, formatAddCount, getSampleAvailableTools } from '../settings/addData'
 
@@ -93,6 +98,49 @@ describe('F2: Course page and Add (J2 findings)', () => {
     fireEvent.click(screen.getByTestId('lesson-check'))
     expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
     expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
+  })
+
+  it('the last lesson stays on the course being finished and Review opens the course', () => {
+    const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3', 'l4'] })
+    const onNavigate = vi.fn()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l5" course={course} onNavigate={onNavigate} />,
+    )
+    fireEvent.click(screen.getByTestId('lesson-choice-check'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(onNavigate).not.toHaveBeenCalled()
+    expect(screen.getByTestId('lesson-course-finished').textContent).toBe('All 5 lessons finished')
+    expect(screen.queryByText('Next lesson')).toBeNull()
+    expect(screen.queryByTestId('lesson-try-next')).toBeNull()
+    fireEvent.click(screen.getByTestId('lesson-review'))
+    expect(onNavigate).toHaveBeenCalledWith('/course/f2-course')
+  })
+
+  it('the end of a course offers one other course under Try next', () => {
+    installSiteExtension({
+      id: 'slopes',
+      kind: 'course',
+      name: 'Slopes',
+      subject: 'Math',
+      author: 'Syntax',
+      quietLine: 'Rise over run.',
+      cover: { hue: 'blue', art: 'slope', description: 'A slope' },
+      lessons: [{ id: 's1', name: 'Rise' }],
+      source: 'device',
+    })
+    const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3', 'l4'] })
+    const onNavigate = vi.fn()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l5" course={course} onNavigate={onNavigate} />,
+    )
+    fireEvent.click(screen.getByTestId('lesson-choice-check'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    fireEvent.click(screen.getByTestId('lesson-check'))
+    expect(screen.getByRole('heading', { name: 'Try next' })).toBeTruthy()
+    expect(screen.getByTestId('lesson-try-next-course').getAttribute('aria-label')).toBe('Slopes')
+    fireEvent.click(screen.getByTestId('lesson-try-next-course'))
+    expect(onNavigate).toHaveBeenCalledWith('/course/slopes')
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
