@@ -156,3 +156,136 @@
     transform: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Sizes. Small sits inside cards, regular is the frame's tabs, large is a
+   screen's own choice row.
+   -------------------------------------------------------------------------- */
+.sx-capsule[data-size='large'] .sx-capsule-item {
+  block-size: 44px;
+  padding: 0 var(--sx-space-6);
+  font-size: var(--sx-text-item);
+}
+
+/* --------------------------------------------------------------------------
+   Overflow (owner, 2026-12-11: acrylic arrows when tabs overflow). A capsule
+   with data-overflow holds a scroller; a round glass arrow shows at each end
+   that has more, and the words fade out under it instead of being cut.
+   The glass: a translucent fill, a top sheen, a bright inner edge and one
+   backdrop blur, dense enough to read where a browser skips the blur.
+   -------------------------------------------------------------------------- */
+:root {
+  --sx-glass-bg: rgba(255, 255, 255, 0.84);
+  --sx-glass-bg-hover: rgba(255, 255, 255, 0.96);
+  --sx-glass-sheen: rgba(255, 255, 255, 0.75);
+  --sx-glass-edge: rgba(255, 255, 255, 0.95);
+  --sx-glass-line: rgba(17, 19, 24, 0.08);
+  --sx-glass-shadow: rgba(17, 19, 24, 0.14);
+  --sx-glass-blur: blur(10px) saturate(1.8);
+}
+
+:root[data-theme='dark'] {
+  --sx-glass-bg: rgba(38, 41, 49, 0.84);
+  --sx-glass-bg-hover: rgba(50, 54, 64, 0.94);
+  --sx-glass-sheen: rgba(255, 255, 255, 0.09);
+  --sx-glass-edge: rgba(255, 255, 255, 0.12);
+  --sx-glass-line: rgba(244, 245, 247, 0.1);
+  --sx-glass-shadow: rgba(0, 0, 0, 0.45);
+}
+
+.sx-capsule[data-overflow='true'] {
+  min-inline-size: 0;
+  padding: 0;
+  overflow: hidden;
+  /* The scroller is composited, and Chrome then clips it to a plain rectangle;
+     a rounded clip keeps the words inside the outline. */
+  clip-path: inset(0 round var(--sx-radius-pill));
+}
+
+.sx-capsule-scroll {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.sx-capsule-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sx-capsule-arrow {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--sx-glass-line);
+  border-radius: 50%;
+  background-color: var(--sx-glass-bg);
+  background-image: linear-gradient(180deg, var(--sx-glass-sheen), transparent 70%);
+  -webkit-backdrop-filter: var(--sx-glass-blur);
+  backdrop-filter: var(--sx-glass-blur);
+  box-shadow:
+    inset 0 1px 0 var(--sx-glass-edge),
+    0 1px 2px var(--sx-glass-shadow),
+    0 4px 12px -6px var(--sx-glass-shadow);
+  color: var(--sx-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 3;
+  opacity: 0;
+  transform: scale(0.85);
+  pointer-events: none;
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-fast) var(--sx-ease-out),
+    background-color var(--sx-dur-fast) var(--sx-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sx-capsule-arrow > svg {
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-capsule-arrow.is-prev { left: 3px; }
+.sx-capsule-arrow.is-next { right: 3px; }
+
+.sx-capsule-arrow[data-visible='true'] {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.sx-capsule[data-left='true'] .sx-capsule-scroll {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px);
+  mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px);
+}
+
+.sx-capsule[data-right='true'] .sx-capsule-scroll {
+  -webkit-mask-image: linear-gradient(270deg, transparent 0, transparent 40px, #000 72px);
+  mask-image: linear-gradient(270deg, transparent 0, transparent 40px, #000 72px);
+}
+
+.sx-capsule[data-left='true'][data-right='true'] .sx-capsule-scroll {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px, #000 calc(100% - 72px), transparent calc(100% - 40px));
+  mask-image: linear-gradient(90deg, transparent 0, transparent 40px, #000 72px, #000 calc(100% - 72px), transparent calc(100% - 40px));
+}
+
+.sx-capsule-arrow:active > svg { transform: scale(0.86); }
+.sx-capsule-arrow:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 1px; }
+.sx-capsule:not([data-ready='true']) .sx-capsule-arrow { transition: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-capsule-arrow:hover { background-color: var(--sx-glass-bg-hover); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-capsule-arrow,
+  .sx-capsule-arrow > svg { transition: none !important; }
+  .sx-capsule-arrow:active > svg { transform: none; }
+}
