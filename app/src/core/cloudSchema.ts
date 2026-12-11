@@ -15,7 +15,6 @@ export type CloudExtensionEntry = z.infer<typeof CloudExtensionEntrySchema>
 /**
  * Compact schema stored inside Clerk `user.unsafeMetadata.syntaxCloudV1`.
  * Strictly kept well under Clerk's 8 KB unsafeMetadata ceiling.
- * Course records are the sibling `syntaxCoursesV1` value on this same account.
  */
 export const SyntaxCloudPayloadSchema = z.object({
   v: z.literal(1),

@@ -14,17 +14,13 @@ import { isClerkConfigured, sanitizeHandle, useAccountStore } from './account'
 import { channelStatePrefix } from './channelState'
 import {
   CLOUD_SYNC_DIRTY_EVENT,
-  applyRemoteAccountCourses,
   collectLocalCloudSnapshot,
   extractRemoteCloudPayload,
   fingerprintCloudPayload,
-  fingerprintSignedInAccount,
   mergeCloudIntoLocal,
   pushCloudSnapshotToClerk,
-  readStoredAccountCourses,
   useCloudSyncStore,
 } from './clerkSync'
-import { extractRemoteAccountCourses } from './courseRecord'
 import { syntaxLog } from './logger'
 
 export interface SwitchableSession {
@@ -215,37 +211,18 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     async (force = false) => {
       if (!user || channelStatePrefix) return
       const snapshot = collectLocalCloudSnapshot()
-      const courses = readStoredAccountCourses(user.id)
-      const fp = fingerprintSignedInAccount(snapshot, courses)
+      const fp = fingerprintCloudPayload(snapshot)
       if (!force && fp === lastPushedFingerprintRef.current) return
 
       setSyncState({ status: 'syncing', lastError: null })
       try {
-        const result = await pushCloudSnapshotToClerk(user, snapshot)
-        const prefsFp = fingerprintCloudPayload(snapshot)
-        if (!result.prefsWritten) {
-          lastPushedFingerprintRef.current = prefsFp
-          setSyncState({
-            status: 'synced',
-            lastSyncedAt: snapshot.updatedAt,
-            lastError: null,
-          })
-          return
-        }
-        lastPushedFingerprintRef.current = result.coursesWritten ? fp : prefsFp
-        if (result.coursesWritten || !courses) {
-          setSyncState({
-            status: 'synced',
-            lastSyncedAt: snapshot.updatedAt,
-            lastError: null,
-          })
-        } else {
-          setSyncState({
-            status: 'error',
-            lastSyncedAt: snapshot.updatedAt,
-            lastError: 'This course does not fit on the Syntax account.',
-          })
-        }
+        await pushCloudSnapshotToClerk(user, snapshot)
+        lastPushedFingerprintRef.current = fp
+        setSyncState({
+          status: 'synced',
+          lastSyncedAt: snapshot.updatedAt,
+          lastError: null,
+        })
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
         syntaxLog.warn('clerk-sync', 'Cloud sync push failed', { error: msg })
@@ -265,15 +242,11 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     if (hydratedUserIdRef.current === user.id) return
     hydratedUserIdRef.current = user.id
 
-    const courses = applyRemoteAccountCourses(user.id, user.unsafeMetadata)
     const remote = extractRemoteCloudPayload(user.unsafeMetadata)
     if (remote) {
       const merged = mergeCloudIntoLocal(remote)
-      const remoteFp = fingerprintSignedInAccount(
-        remote,
-        extractRemoteAccountCourses(user.unsafeMetadata),
-      )
-      const mergedFp = fingerprintSignedInAccount(merged, courses)
+      const remoteFp = fingerprintCloudPayload(remote)
+      const mergedFp = fingerprintCloudPayload(merged)
       setSyncState({
         status: 'synced',
         lastSyncedAt: remote.updatedAt,

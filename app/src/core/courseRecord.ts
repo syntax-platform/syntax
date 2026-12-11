@@ -3,14 +3,15 @@ import { channelStateKey } from './channelState.ts'
 
 /**
  * One course on the maker's Syntax account.
- * Connect attaches this record. The study app and Syntax Canvas both read it
- * from the account (`unsafeMetadata.syntaxCoursesV1`), beside the existing
- * cloud payload. A course is the list of filled pieces, public unless set private.
+ *
+ * Canvas calls `connectCourse(accountId, course)`.
+ * The study app reads that same record with `readAccountCourse(accountId, courseId)`.
+ *
+ * A course is the list of filled pieces, public unless set private.
+ * The bytes stay with the account record the sync already keeps locally.
+ * They are not copied into the prefs payload (`syntaxCloudV1`), which stays under
+ * Clerk's metadata ceiling.
  */
-export const SYNTAX_COURSES_METADATA_KEY = 'syntaxCoursesV1'
-
-/** Same ceiling Clerk sync already uses for the account metadata object. */
-export const ACCOUNT_METADATA_LIMIT = 7200
 
 const COURSE_ID_MAX = 64
 const TITLE_MAX = 120
@@ -33,61 +34,42 @@ export const CourseRecordSchema = z.object({
 
 export type CourseRecord = z.infer<typeof CourseRecordSchema>
 
-export const AccountCoursesSchema = z.object({
+const AccountCourseFileSchema = z.object({
   v: z.literal(1),
   courses: z.array(CourseRecordSchema),
 })
 
-export type AccountCourses = z.infer<typeof AccountCoursesSchema>
+type AccountCourseFile = z.infer<typeof AccountCourseFileSchema>
 
-export interface AttachCourseInput {
+export interface CourseInput {
   id: string
   title: string
   pieces: Array<{ id: string; screen: string }>
-  /** Omitted means public on a new course, and leaves the current visibility on a re-attach. */
+  /** Omitted means public on a new course, and leaves the current visibility on a later connect. */
   visibility?: 'public' | 'private'
 }
 
-export function extractRemoteAccountCourses(
-  unsafeMetadata: Record<string, unknown> | null | undefined,
-): AccountCourses | null {
-  if (!unsafeMetadata || typeof unsafeMetadata !== 'object') return null
-  const raw = unsafeMetadata[SYNTAX_COURSES_METADATA_KEY]
-  if (raw == null) return null
-  const parsed = AccountCoursesSchema.safeParse(raw)
-  return parsed.success ? parsed.data : null
-}
-
-export function fingerprintAccountCourses(records: AccountCourses | null): string {
-  if (!records) return ''
-  return JSON.stringify(records)
-}
-
-export function accountCoursesBytes(records: AccountCourses, occupiedBytes: number): number {
-  return occupiedBytes + JSON.stringify({ [SYNTAX_COURSES_METADATA_KEY]: records }).length
-}
-
 function storageKey(accountId: string): string {
-  return channelStateKey(`syntax.account-courses.v1:${accountId}`)
+  return channelStateKey(`syntax.account.v3:${accountId}`)
 }
 
-export function readStoredAccountCourses(accountId: string): AccountCourses | null {
+function readFile(accountId: string): AccountCourseFile | null {
   if (!accountId || typeof localStorage === 'undefined') return null
   try {
     const raw = localStorage.getItem(storageKey(accountId))
     if (!raw) return null
-    const parsed = AccountCoursesSchema.safeParse(JSON.parse(raw))
+    const parsed = AccountCourseFileSchema.safeParse(JSON.parse(raw))
     return parsed.success ? parsed.data : null
   } catch {
     return null
   }
 }
 
-export function writeStoredAccountCourses(accountId: string, records: AccountCourses): void {
+function writeFile(accountId: string, file: AccountCourseFile): void {
   if (!accountId || typeof localStorage === 'undefined') {
     throw new Error('This course cannot be saved on this account.')
   }
-  localStorage.setItem(storageKey(accountId), JSON.stringify(records))
+  localStorage.setItem(storageKey(accountId), JSON.stringify(file))
 }
 
 function requireText(value: unknown, missing: string, max: number, tooLong: string): string {
@@ -98,23 +80,19 @@ function requireText(value: unknown, missing: string, max: number, tooLong: stri
   return text
 }
 
-/**
- * Put one course on the account record. The same id replaces that record.
- * Public unless `visibility` is set to private.
- */
-export function attachCourse(
-  existing: AccountCourses | null,
-  input: AttachCourseInput,
-  options?: { now?: string; occupiedBytes?: number },
-): AccountCourses {
-  const id = requireText(input.id, 'A course needs an id.', COURSE_ID_MAX, 'A course id is too long.')
+function courseFromInput(
+  existing: CourseRecord | undefined,
+  input: CourseInput,
+  now: string,
+): CourseRecord {
+  const id = requireText(input?.id, 'A course needs an id.', COURSE_ID_MAX, 'A course id is too long.')
   const title = requireText(
-    input.title,
+    input?.title,
     'A course needs a title.',
     TITLE_MAX,
     'A course title must be 120 characters or fewer.',
   )
-  if (!Array.isArray(input.pieces) || input.pieces.length === 0) {
+  if (!input || !Array.isArray(input.pieces) || input.pieces.length === 0) {
     throw new Error('A course is a list of filled pieces.')
   }
   if (
@@ -139,78 +117,47 @@ export function attachCourse(
     return { id: pieceId, screen: piece.screen.trim() }
   })
 
-  const previous = existing?.courses.find(course => course.id === id)
-  const visibility = input.visibility ?? previous?.visibility ?? 'public'
-  const record = CourseRecordSchema.parse({
+  const visibility = input.visibility ?? existing?.visibility ?? 'public'
+  return CourseRecordSchema.parse({
     id,
     title,
     visibility,
     pieces,
-    updatedAt: options?.now ?? new Date().toISOString(),
+    updatedAt: now,
   })
-
-  const courses = [...(existing?.courses ?? [])]
-  const index = courses.findIndex(course => course.id === id)
-  if (index === -1) courses.push(record)
-  else courses[index] = record
-
-  const next: AccountCourses = { v: 1, courses }
-  if (accountCoursesBytes(next, options?.occupiedBytes ?? 0) > ACCOUNT_METADATA_LIMIT) {
-    throw new Error('This course does not fit on the Syntax account.')
-  }
-  return next
 }
 
 /**
- * Attach a course onto one account id and store that record.
- * Connect calls this once it knows who is signed in.
+ * Connect. Writes one course onto the account.
+ * The same id replaces that record. Public unless `visibility` is `'private'`.
  */
-export function saveCourseOnAccount(
+export function connectCourse(
   accountId: string,
-  input: AttachCourseInput,
-  options?: { now?: string; occupiedBytes?: number },
-): AccountCourses {
-  if (!accountId.trim()) {
+  course: CourseInput,
+  options?: { now?: string },
+): CourseRecord {
+  if (typeof accountId !== 'string' || !accountId.trim()) {
     throw new Error('Sign in to attach this course to your Syntax account.')
   }
-  const next = attachCourse(readStoredAccountCourses(accountId), input, options)
-  writeStoredAccountCourses(accountId, next)
-  return next
-}
-
-/** Read the account course record and keep the newer copy of each course. */
-export function applyRemoteAccountCourses(
-  accountId: string,
-  unsafeMetadata: Record<string, unknown> | null | undefined,
-): AccountCourses | null {
-  const merged = mergeAccountCourses(
-    readStoredAccountCourses(accountId),
-    extractRemoteAccountCourses(unsafeMetadata),
+  const id = accountId.trim()
+  const file = readFile(id) ?? { v: 1 as const, courses: [] }
+  const index = file.courses.findIndex(item => item.id === (typeof course?.id === 'string' ? course.id.trim() : ''))
+  const record = courseFromInput(
+    index >= 0 ? file.courses[index] : undefined,
+    course,
+    options?.now ?? new Date().toISOString(),
   )
-  if (merged) writeStoredAccountCourses(accountId, merged)
-  return merged
+  const courses = [...file.courses]
+  const at = courses.findIndex(item => item.id === record.id)
+  if (at === -1) courses.push(record)
+  else courses[at] = record
+  writeFile(id, { v: 1, courses })
+  return record
 }
 
-/** Newer `updatedAt` wins per course id. One record per id. */
-export function mergeAccountCourses(
-  local: AccountCourses | null,
-  remote: AccountCourses | null,
-): AccountCourses | null {
-  if (!local?.courses.length && !remote?.courses.length) return null
-  const byId = new Map<string, CourseRecord>()
-  const order: string[] = []
-  const take = (records: AccountCourses | null) => {
-    for (const course of records?.courses ?? []) {
-      const prev = byId.get(course.id)
-      if (!prev) {
-        order.push(course.id)
-        byId.set(course.id, course)
-        continue
-      }
-      if (course.updatedAt > prev.updatedAt) byId.set(course.id, course)
-    }
-  }
-  take(remote)
-  take(local)
-  return { v: 1, courses: order.map(id => byId.get(id)!) }
+/** The study app reads the course Connect wrote. */
+export function readAccountCourse(accountId: string, courseId: string): CourseRecord | null {
+  if (!accountId?.trim() || !courseId?.trim()) return null
+  const file = readFile(accountId.trim())
+  return file?.courses.find(course => course.id === courseId.trim()) ?? null
 }
