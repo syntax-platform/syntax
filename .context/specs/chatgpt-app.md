@@ -150,16 +150,6 @@ see no difference.
   these forms, including public/private IPv4-mapped IPv6. A hostname passing the filter is not
   proof of public reachability; ChatGPT checks the real connection.
 
-## The plugin package (`chatgpt-plugin/`)
-
-ChatGPT directory submissions are a ZIP ("plugin package"): `plugin.json` (Agent Plugins manifest
-with the listing, review test cases and release notes under `extensions.com.openai`), `mcp.json`
-(the one remote server, `https://doop.design/mcp`, OAuth with dynamic client registration) and
-`assets/logo.png`. `node scripts/build-chatgpt-plugin.mjs` checks the dashboard's field limits
-(30-char name and subtitle, 4000-char description, 3 prompts of 128, five positive and three
-negative test cases) and writes `chatgpt-plugin/dist/doop.zip`. Reviewer credentials never go in
-the package; the dashboard rejects them.
-
 ## Submitting to the ChatGPT app directory (manual, needs the OpenAI account owner)
 
 1. Verify the organisation in the OpenAI Platform dashboard (general settings).

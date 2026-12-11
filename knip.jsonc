@@ -14,8 +14,6 @@
     // bundled by scripts/build-*.mjs
     "cli/doop.ts",
     "cli/doop-storybook.ts",
-    "vscode-extension/src/extension.ts",
-    "chrome-extension/*.js",
     "scripts/**/*.{ts,mts,mjs}",
     // the browser tests' fixture pages, built by tests/browser.ts through this config
     "tests/fixtures.vite.config.ts",
@@ -28,16 +26,12 @@
     "cli/**/*.ts",
     "tests/**/*.{ts,tsx}",
     "scripts/**/*.{ts,mts,mjs}",
-    "vscode-extension/src/**/*.ts",
-    "chrome-extension/*.js",
   ],
   // An export only its own module uses is reported too: drop the `export` keyword instead.
   "ignoreExportsUsedInFile": false,
   "ignoreDependencies": [
     // run by the pre-commit hook through `bunx`, which the husky plugin does not read
     "lint-staged",
-    // the VS Code extension host provides it at run time (types from @types/vscode)
-    "vscode",
     // doop-storybook drives whichever of these the user's own project has installed
     "playwright",
     "puppeteer",
