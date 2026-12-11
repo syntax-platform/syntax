@@ -1,5 +1,6 @@
-import { build } from 'esbuild'
-import { resolve } from 'node:path'
+import { build, type Plugin as EsbuildPlugin } from 'esbuild'
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizePath, type Plugin } from 'vite'
 import { COURSE_RENDER_SRC } from '../../shared/coursePages.ts'
@@ -15,8 +16,42 @@ import { COURSE_RENDER_SRC } from '../../shared/coursePages.ts'
  */
 const ENTRY = fileURLToPath(new URL('./main.tsx', import.meta.url))
 const FILE = COURSE_RENDER_SRC.slice(1)
+const CSS_REGISTRY = fileURLToPath(new URL('./css.ts', import.meta.url))
 
-async function buildCourseRender({ minify = false } = {}): Promise<{ code: string; inputs: string[] }> {
+/** Each url() of a font in the CSS: a woff2 becomes a data: URL, its older formats are dropped. */
+function inlineFonts(css: string, from: string): string {
+  return css
+    .replace(/,\s*url\([^)]*\.(?:woff|ttf)\)\s*format\([^)]*\)/g, '')
+    .replace(/url\((['"]?)([^)'"]+\.woff2)\1\)/g, (_all, _quote: string, path: string) => {
+      const bytes = readFileSync(resolve(dirname(from), path))
+      return `url(data:font/woff2;base64,${bytes.toString('base64')})`
+    })
+}
+
+/** The page lives in a shadow root, where `:root`, `html` and `body` match nothing: aim them at `.root`. */
+function forShadowRoot(css: string): string {
+  return css.replace(/:root\b/g, '.root').replace(/(^|[\s,}])(?:html|body)(?=\s*[{,.[:\s])/g, '$1.root')
+}
+
+/**
+ * Every imported .css file (Syntax's site styles, KaTeX, the font) as text handed to css.ts, so the
+ * renderer stays one classic script and can put the styles in its shadow root.
+ */
+const cssAsText: EsbuildPlugin = {
+  name: 'course-render-css',
+  setup(build) {
+    build.onLoad({ filter: /\.css$/ }, ({ path }) => {
+      const css = forShadowRoot(inlineFonts(readFileSync(path, 'utf8'), path))
+      return {
+        contents: `import { addCss } from ${JSON.stringify(normalizePath(CSS_REGISTRY))}\naddCss(${JSON.stringify(css)})\n`,
+        loader: 'js',
+        resolveDir: dirname(path),
+      }
+    })
+  },
+}
+
+export async function buildCourseRender({ minify = false } = {}): Promise<{ code: string; inputs: string[] }> {
   const result = await build({
     entryPoints: [ENTRY],
     bundle: true,
@@ -29,6 +64,7 @@ async function buildCourseRender({ minify = false } = {}): Promise<{ code: strin
     legalComments: 'none',
     minify,
     logLevel: 'silent',
+    plugins: [cssAsText],
     define: { 'process.env.NODE_ENV': JSON.stringify(minify ? 'production' : 'development') },
   })
   const code = result.outputFiles[0]?.text ?? ''

@@ -1,0 +1,68 @@
+/* Copied from syntax src/site/lesson/parts/keypad/keypad.css for the Canvas course renderer. Keep it identical to its source. */
+/* Type an answer on a keypad. The slot is where the answer is written; the keys are things to press.
+   Nothing here changes size while the learner types or when the answer is judged: the slot has one
+   height, a long entry scrolls inside it and a tall one is drawn smaller, and the keypad never moves. */
+.sx-keypad { display: grid; gap: 16px; }
+
+/* The line that holds the slot, with any maths either side of it. */
+.sx-answer-line { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; font-size: 20px; line-height: 28px; }
+.sx-answer-side { flex: none; white-space: nowrap; }
+.sx-answer-side .katex { font-size: 1.1em; }
+
+/* The slot. Room for the verdict mark is kept at its right end from the start. */
+.sx-slot { position: relative; flex: 1 1 auto; min-width: 0; max-width: 360px; height: 72px; display: flex; align-items: center; padding: 0 40px 0 14px; border: 2px solid var(--edge); border-radius: 14px; background: var(--tile); cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+.sx-slot-scroll { display: flex; align-items: center; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.sx-slot-scroll::-webkit-scrollbar { display: none; }
+.sx-slot-maths { flex: none; margin: 0 auto; padding: 0 2px; transform-origin: center; white-space: nowrap; }
+.sx-slot-maths .katex { font-size: 1.3em; }
+/* At work, the slot that has the keyboard shows the focus ring. */
+.sx-keypad[data-mark="none"] .sx-slot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* The cursor: a bar of no width, so the maths never shifts round it. It blinks only while the slot has the keyboard. */
+.sx-slot .sx-caret { display: inline-block; position: relative; width: 0; }
+.sx-slot .sx-caret::after { content: ""; position: absolute; left: -1px; top: -.05em; bottom: -.12em; width: 2px; border-radius: 1px; background: var(--accent); }
+.sx-slot:focus .sx-caret::after { animation: sx-blink 1.06s steps(1) infinite; }
+@keyframes sx-blink { 50% { opacity: 0; } }
+
+/* An empty place in a fraction, power or root: a dashed box, like a space in "Build an answer from tiles". */
+.sx-slot .sx-hole { display: inline-block; min-width: .62em; border: 1.5px dashed var(--edge); border-radius: 3px; background: var(--step-1); }
+.sx-slot[data-unfilled] .sx-slot-maths { margin-left: 0; }
+
+/* Judged. The whole slot is marked; the mark sits inside it, in the room kept for it. */
+.sx-slot-mark { position: absolute; top: calc(50% - 11px); right: 10px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; animation: sx-arrive 200ms ease-out both; }
+.sx-keypad[data-mark="wrong"] .sx-slot { border-color: var(--wrong); background: var(--wrong-wash); }
+.sx-keypad[data-mark="wrong"] .sx-slot-mark { background: var(--wrong); color: var(--on-wrong); }
+.sx-keypad[data-mark="tried"] .sx-slot { border-color: var(--wrong); border-style: dashed; }
+.sx-keypad[data-mark="right"] .sx-slot { border-color: var(--good); background: var(--good-wash); }
+.sx-keypad[data-mark="right"] .sx-slot-mark { background: var(--good); color: var(--on-good); }
+.sx-keypad[data-mark="answer"] .sx-slot { border-color: var(--ink); background: var(--step-1); }
+.sx-keypad[data-mark="answer"] .sx-slot-mark { background: var(--ink); color: var(--on-ink); }
+.sx-keypad[data-mark="right"] .sx-slot, .sx-keypad[data-mark="wrong"] .sx-slot, .sx-keypad[data-mark="answer"] .sx-slot { cursor: default; }
+
+/* The keypad: a grid of keys, as wide as it needs and no wider. */
+/* The digits take the first three columns; an empty column of no width after them doubles the gap, so
+   digits and the other keys read as two groups without counting places (KeypadView puts it there). */
+.sx-pad { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)) 0 repeat(var(--sx-pad-rest), minmax(44px, 1fr)); gap: 8px; width: 100%; max-width: calc(var(--sx-pad-columns) * 72px + 8px); margin: 0 auto; }
+.sx-keypad[data-pad="numbers"] .sx-pad { max-width: 328px; }
+.sx-key { display: flex; align-items: center; justify-content: center; min-width: 44px; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--tile); box-shadow: inset 0 0 0 1.5px var(--edge), 0 1.5px 0 var(--edge); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), box-shadow var(--mid) var(--ease), color var(--mid) var(--ease); }
+.sx-key .katex { font-size: 1.15em; }
+.sx-key-sign { font-size: 22px; line-height: 1; }
+/* Signs and boxes on a tinted ground, a different face from the digits', so the two groups read apart. */
+.sx-key[data-sort="sign"], .sx-key[data-sort="letter"] { background: var(--step-2); }
+/* The keys that move and delete: no face, only an edge. */
+.sx-key[data-sort="move"] { background: none; box-shadow: inset 0 0 0 1.5px var(--edge); }
+.sx-key:active:not(:disabled) { background: var(--step-3); }
+@media (hover: hover) {
+  .sx-key:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-3), 0 1.5px 0 var(--ink-3); }
+  .sx-key[data-sort="move"]:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-3); background: var(--step-1); }
+}
+/* Finished: nothing can be pressed, and it looks that way. */
+.sx-key:disabled { background: none; box-shadow: inset 0 0 0 1.5px var(--edge-closed); color: var(--ink-2); opacity: var(--closed-fade); cursor: default; }
+
+@container (max-width: 480px) {
+  .sx-keypad { gap: 14px; }
+  .sx-pad { gap: 6px; }
+  .sx-key { height: 48px; border-radius: 10px; }
+  .sx-answer-line { gap: 8px; font-size: 18px; }
+  .sx-slot { height: 68px; padding-left: 12px; }
+}

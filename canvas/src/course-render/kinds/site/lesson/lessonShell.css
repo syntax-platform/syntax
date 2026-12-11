@@ -1,0 +1,124 @@
+/* Copied from syntax src/site/lesson/lessonShell.css for the Canvas course renderer. Keep it identical to its source. */
+/* The screen inside a lesson, as on the original (N56 ruling 2): a top row
+   with Close, the page arrows and the progress track, then one bordered
+   surface holding the page, with the action button floating at its foot.
+   Rules are the original's lesson.css, renamed to sx-lesson- and fitted
+   under the site bar. The colours are the original's own. */
+
+.sx-lesson-shell {
+  /* A lesson hides the frame's bars and has the whole screen. */
+  height: 100dvh;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  color: #000;
+  background: #fff;
+}
+
+.sx-lesson-navigation { height: 64px; flex: none; margin: 0 32px; display: flex; align-items: center; gap: 48px; }
+.sx-lesson-close { width: 48px; height: 48px; display: grid; place-items: center; color: #666; flex: none; border-radius: 12px; }
+.sx-lesson-close:hover { background: #f5f5f5; }
+.sx-lesson-close:focus-visible,
+.sx-lesson-page-arrow:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+.sx-lesson-progress-navigation { display: flex; align-items: center; justify-content: center; gap: 12px; flex: 1; min-width: 0; }
+.sx-lesson-page-arrow { width: 52px; height: 52px; flex: none; display: grid; place-items: center; background: transparent; color: #666; border: 0; border-radius: 50%; cursor: pointer; }
+.sx-lesson-page-arrow:disabled { visibility: hidden; }
+.sx-lesson-page-arrow:hover { background: #f5f5f5; }
+.sx-lesson-progress-track { max-width: 592px; width: 100%; height: 12px; border-radius: 12px; background: #e5e5e5; overflow: hidden; }
+.sx-lesson-progress-track > div { height: 100%; min-width: 16px; border-radius: inherit; background: #20c852; transition: width 200ms; }
+.sx-lesson-nav-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+.sx-lesson-sema { display: grid; place-items: center; width: 32px; height: 32px; }
+
+.sx-lesson-surface { position: relative; min-height: 0; flex: 1; margin: 0 32px 32px; border: 2px solid #e5e5e5; border-radius: 24px; overflow: hidden; }
+.sx-lesson-surface[data-evaluation='correct'] { border-color: #20c852; }
+.sx-lesson-surface-inner { height: 100%; min-height: 0; position: relative; overflow: hidden; border-radius: inherit; background: #fff; z-index: 1; }
+.sx-lesson-page { height: 100%; padding: 20px 20px 100px; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; outline: none; box-sizing: border-box; }
+.sx-lesson-content { width: 100%; max-width: 540px; margin: auto; flex: none; display: flex; flex-direction: column; gap: 16px; }
+.sx-lesson-kicker-line { font-family: var(--sx-font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #7f56d9; }
+.sx-lesson-copy { display: flex; flex-direction: column; gap: 16px; padding-block: 8px 0; font-size: 16px; line-height: 26px; }
+.sx-lesson-copy h1 { font-size: 32px; line-height: 40px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+
+/* The lesson's graph sits in the page, full width of the column. */
+.sx-lesson-content .sx-remake-lesson-stage { flex: none; display: block; }
+.sx-lesson-content .sx-lesson-graph { width: 100%; max-width: 540px; margin: 0; }
+.sx-lesson-content .bg-graph-svg { width: 100%; height: auto; max-height: none; }
+
+.sx-lesson-footer { position: absolute; bottom: 16px; left: 0; width: 100%; padding-inline: 20px; pointer-events: none; box-sizing: border-box; z-index: 2; }
+.sx-lesson-footer-buttons { max-width: 367px; width: 100%; display: flex; gap: 8px; margin: auto; pointer-events: auto; }
+.sx-lesson-action { height: 48px; min-width: 100px; flex: 1; padding: 0; border: 0; border-radius: 48px; background: var(--lesson-action-shadow, #000); font: inherit; font-weight: 700; line-height: 24px; cursor: pointer; }
+.sx-lesson-action > span { display: flex; align-items: center; justify-content: center; height: 100%; padding: 12px 24px; border-radius: inherit; color: var(--lesson-action-text, white); background: var(--lesson-action-face, #383838); transform: translateY(-4px); transition: transform 100ms; box-sizing: border-box; }
+.sx-lesson-action:active:enabled > span { transform: translateY(0); }
+.sx-lesson-action:hover:enabled { opacity: .85; }
+.sx-lesson-action:focus-visible { outline: none; box-shadow: 0 0 0 3px #456dff; }
+.sx-lesson-footer[data-evaluation='correct'] .sx-lesson-action { background: #15b441; }
+.sx-lesson-footer[data-evaluation='correct'] .sx-lesson-action > span { color: white; background: #29cc57; }
+.sx-lesson-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 769px) {
+  .sx-lesson-surface { overflow: visible; border-color: rgba(0,0,0,.1); transition: border-color 300ms ease; }
+  .sx-lesson-surface[data-evaluation='correct'] { border-color: #5ed981; }
+  .sx-lesson-footer { bottom: 0; padding: 16px 20px; }
+  .sx-lesson-action { background: transparent; border-radius: 56px; font-weight: 400; position: relative; }
+  .sx-lesson-action > span { border-radius: 60px; padding: 14px 24px; font-weight: 500; line-height: 20px; box-shadow: 0 4px 0 var(--lesson-action-shadow, #000); transition: transform 100ms ease-out, box-shadow 100ms ease-out; }
+  .sx-lesson-footer[data-evaluation='correct'] .sx-lesson-action > span { box-shadow: 0 4px 0 #15b441; }
+  .sx-lesson-action:active:enabled > span { transform: none; box-shadow: none; }
+}
+
+@media (max-width: 768px) {
+  .sx-lesson-navigation { height: 56px; margin-inline: 12px; gap: 8px; }
+  .sx-lesson-close { width: 40px; height: 40px; }
+  .sx-lesson-progress-navigation { gap: 8px; }
+  .sx-lesson-page-arrow { width: 28px; height: 40px; }
+  .sx-lesson-surface { margin: 0 12px 12px; border-radius: 16px; }
+  .sx-lesson-page { padding: 16px 18px 116px; }
+  .sx-lesson-footer-buttons { max-width: none; }
+  .sx-lesson-copy h1 { font-size: 26px; line-height: 32px; }
+}
+
+@media (max-width: 639px) {
+  .sx-lesson-surface { margin-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+
+:root[data-theme='dark'] .sx-lesson-shell,
+:root[data-theme='dark'] .sx-lesson-surface-inner { background: #141414; color: #fff; }
+:root[data-theme='dark'] .sx-lesson-shell { --lesson-action-face: #e5e5e5; --lesson-action-text: #000; --lesson-action-shadow: #b3b3b3; }
+:root[data-theme='dark'] .sx-lesson-close,
+:root[data-theme='dark'] .sx-lesson-page-arrow { color: #ffffff80; }
+:root[data-theme='dark'] .sx-lesson-close:hover,
+:root[data-theme='dark'] .sx-lesson-page-arrow:hover { background: #4c4c4c; }
+:root[data-theme='dark'] .sx-lesson-progress-track { background: #fff3; }
+:root[data-theme='dark'] .sx-lesson-progress-track > div { background: #29cc57; }
+:root[data-theme='dark'] .sx-lesson-surface { border-color: rgba(255,255,255,.2); }
+:root[data-theme='dark'] .sx-lesson-surface[data-evaluation='correct'] { border-color: #009b2b; }
+:root[data-theme='dark'] .sx-lesson-kicker-line { color: #b692f6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lesson-progress-track > div,
+  .sx-lesson-action > span,
+  .sx-lesson-surface { transition: none; }
+}
+
+/* A wrong answer that can be tried again, as on the original. */
+.sx-lesson-surface[data-evaluation='incorrect-retry'] { border-color: #f9d25c; }
+.sx-lesson-footer[data-evaluation='incorrect-retry'] .sx-lesson-action { background: #b78900; }
+.sx-lesson-footer[data-evaluation='incorrect-retry'] .sx-lesson-action > span { color: #5c4400; background: #f7c325; }
+@media (min-width: 769px) {
+  .sx-lesson-footer[data-evaluation='incorrect-retry'] .sx-lesson-action > span { box-shadow: 0 4px 0 #b78900; }
+}
+:root[data-theme='dark'] .sx-lesson-surface[data-evaluation='incorrect-retry'] { border-color: #b78900; }
+.sx-lesson-action:disabled { cursor: not-allowed; }
+.sx-lesson-action:disabled > span { color: var(--lesson-disabled-text, rgba(0,0,0,.2)); background: var(--lesson-disabled-face, rgba(0,0,0,.05)); transform: none; box-shadow: none; }
+:root[data-theme='dark'] .sx-lesson-shell { --lesson-disabled-face: #ffffff0d; --lesson-disabled-text: #fff3; }
+
+/* The lesson menu: a pancake button at the right of the top row, as the original's icon buttons. */
+.sx-lesson-menu-wrap { position: relative; }
+.sx-lesson-menu-btn { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #666; cursor: pointer; }
+.sx-lesson-menu-btn:hover,
+.sx-lesson-menu-btn[aria-expanded='true'] { background: #f5f5f5; color: #000; }
+.sx-lesson-menu-btn:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+:root[data-theme='dark'] .sx-lesson-menu-btn { color: #ffffff80; }
+:root[data-theme='dark'] .sx-lesson-menu-btn:hover,
+:root[data-theme='dark'] .sx-lesson-menu-btn[aria-expanded='true'] { background: #4c4c4c; color: #fff; }
+@media (max-width: 768px) {
+  .sx-lesson-menu-btn { width: 40px; height: 40px; }
+}
