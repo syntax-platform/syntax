@@ -2,6 +2,7 @@ import { startLocalAgent } from './lib/localAgent'
 import { navigate } from './lib/navigate'
 import { useEffect, useRef, useState } from 'react'
 import { Home } from './pages/Home'
+import { CourseHome } from './syntax/home/CourseHome'
 import { Community } from './pages/Community'
 import { Settings } from './pages/Settings'
 import { CanvasPage } from './pages/CanvasPage'
@@ -262,8 +263,10 @@ export function App() {
     <AutomationEditor automationId={path.match(/^\/automations\/([^/]+)/)![1]!} key={path} />
   ) : path.startsWith('/automations') ? (
     <Automations />
-  ) : (
+  ) : path.startsWith('/canvases') ? (
     <Home />
+  ) : (
+    <CourseHome />
   )
   const page = (
     <>

@@ -1,0 +1,183 @@
+/* Copied from syntax-platform/syntax src/site/components/courseCover.css. Keep the two in step. */
+/* ==========================================================================
+   Shared Course Cover Styles (Home + Library)
+   Pale full-bleed tinted covers with drawn line artwork and frosted progress
+   plate in the reserved bottom band, shared identically across Home and Library.
+   ========================================================================== */
+
+:root {
+  --sx-lib-prog-plate: rgba(255, 255, 255, 0.78);
+
+  /* 12 course cover palettes (light) + neutral fallback */
+  --sx-cov-blue-bg: #e8efff;    --sx-cov-blue-md: #c7d8ff;    --sx-cov-blue-ln: #2656e8;
+  --sx-cov-violet-bg: #efeafd;  --sx-cov-violet-md: #d8c8fb;  --sx-cov-violet-ln: #6c3ce5;
+  --sx-cov-amber-bg: #fbf1d8;   --sx-cov-amber-md: #efd99f;   --sx-cov-amber-ln: #9c6b09;
+  --sx-cov-rose-bg: #fde9ee;    --sx-cov-rose-md: #f8c6d2;    --sx-cov-rose-ln: #ca2a56;
+  --sx-cov-green-bg: #e3f5e9;   --sx-cov-green-md: #bce4ca;   --sx-cov-green-ln: #177f46;
+  --sx-cov-teal-bg: #dff4f3;    --sx-cov-teal-md: #b2e2e0;    --sx-cov-teal-ln: #0c7e7a;
+  --sx-cov-indigo-bg: #eaeafd;  --sx-cov-indigo-md: #c9cbf9;  --sx-cov-indigo-ln: #4348d6;
+  --sx-cov-emerald-bg: #e2f5ee; --sx-cov-emerald-md: #b8e4d4; --sx-cov-emerald-ln: #117c5b;
+  --sx-cov-sky-bg: #e4f2fe;     --sx-cov-sky-md: #bdddfa;     --sx-cov-sky-ln: #146ec2;
+  --sx-cov-orange-bg: #fdeed9;  --sx-cov-orange-md: #f7d2a3;  --sx-cov-orange-ln: #be5b08;
+  --sx-cov-coral-bg: #fcebe6;   --sx-cov-coral-md: #f6cabd;   --sx-cov-coral-ln: #c84426;
+  --sx-cov-plum-bg: #f4eaf8;    --sx-cov-plum-md: #dfc6ec;    --sx-cov-plum-ln: #8632ae;
+  --sx-cov-neutral-bg: #eef0f4; --sx-cov-neutral-md: #d6dae2; --sx-cov-neutral-ln: #4a5160;
+}
+
+:root[data-theme='dark'] {
+  --sx-lib-prog-plate: rgba(17, 18, 21, 0.62);
+
+  /* 12 course cover palettes (dark) + neutral fallback */
+  --sx-cov-blue-bg: #152038;    --sx-cov-blue-md: #243968;    --sx-cov-blue-ln: #7fa6ff;
+  --sx-cov-violet-bg: #201936;  --sx-cov-violet-md: #392b66;  --sx-cov-violet-ln: #b799ff;
+  --sx-cov-amber-bg: #292211;   --sx-cov-amber-md: #54431a;   --sx-cov-amber-ln: #e8c35b;
+  --sx-cov-rose-bg: #2d161d;    --sx-cov-rose-md: #592434;    --sx-cov-rose-ln: #ff8aa8;
+  --sx-cov-green-bg: #13281d;   --sx-cov-green-md: #215239;   --sx-cov-green-ln: #63d799;
+  --sx-cov-teal-bg: #102727;    --sx-cov-teal-md: #1c4d4c;    --sx-cov-teal-ln: #54d4cc;
+  --sx-cov-indigo-bg: #1a1c39;  --sx-cov-indigo-md: #2e326a;  --sx-cov-indigo-ln: #9197ff;
+  --sx-cov-emerald-bg: #112822; --sx-cov-emerald-md: #1d5142; --sx-cov-emerald-ln: #5cd6b1;
+  --sx-cov-sky-bg: #122336;     --sx-cov-sky-md: #1e4266;     --sx-cov-sky-ln: #6dc0ff;
+  --sx-cov-orange-bg: #2c1e10;  --sx-cov-orange-md: #5a3a18;  --sx-cov-orange-ln: #f4a85d;
+  --sx-cov-coral-bg: #2e1915;   --sx-cov-coral-md: #5c2e25;   --sx-cov-coral-ln: #ff947a;
+  --sx-cov-plum-bg: #271930;    --sx-cov-plum-md: #4b2b5e;    --sx-cov-plum-ln: #d694f5;
+  --sx-cov-neutral-bg: #1d2027; --sx-cov-neutral-md: #2e3340; --sx-cov-neutral-ln: #a4acb9;
+}
+
+.sx-lib-hue-blue    { --sx-cov-bg: var(--sx-cov-blue-bg);    --sx-cov-md: var(--sx-cov-blue-md);    --sx-cov-ln: var(--sx-cov-blue-ln); }
+.sx-lib-hue-violet  { --sx-cov-bg: var(--sx-cov-violet-bg);  --sx-cov-md: var(--sx-cov-violet-md);  --sx-cov-ln: var(--sx-cov-violet-ln); }
+.sx-lib-hue-amber   { --sx-cov-bg: var(--sx-cov-amber-bg);   --sx-cov-md: var(--sx-cov-amber-md);   --sx-cov-ln: var(--sx-cov-amber-ln); }
+.sx-lib-hue-rose    { --sx-cov-bg: var(--sx-cov-rose-bg);    --sx-cov-md: var(--sx-cov-rose-md);    --sx-cov-ln: var(--sx-cov-rose-ln); }
+.sx-lib-hue-green   { --sx-cov-bg: var(--sx-cov-green-bg);   --sx-cov-md: var(--sx-cov-green-md);   --sx-cov-ln: var(--sx-cov-green-ln); }
+.sx-lib-hue-teal    { --sx-cov-bg: var(--sx-cov-teal-bg);    --sx-cov-md: var(--sx-cov-teal-md);    --sx-cov-ln: var(--sx-cov-teal-ln); }
+.sx-lib-hue-indigo  { --sx-cov-bg: var(--sx-cov-indigo-bg);  --sx-cov-md: var(--sx-cov-indigo-md);  --sx-cov-ln: var(--sx-cov-indigo-ln); }
+.sx-lib-hue-emerald { --sx-cov-bg: var(--sx-cov-emerald-bg); --sx-cov-md: var(--sx-cov-emerald-md); --sx-cov-ln: var(--sx-cov-emerald-ln); }
+.sx-lib-hue-sky     { --sx-cov-bg: var(--sx-cov-sky-bg);     --sx-cov-md: var(--sx-cov-sky-md);     --sx-cov-ln: var(--sx-cov-sky-ln); }
+.sx-lib-hue-orange  { --sx-cov-bg: var(--sx-cov-orange-bg);  --sx-cov-md: var(--sx-cov-orange-md);  --sx-cov-ln: var(--sx-cov-orange-ln); }
+.sx-lib-hue-coral   { --sx-cov-bg: var(--sx-cov-coral-bg);   --sx-cov-md: var(--sx-cov-coral-md);   --sx-cov-ln: var(--sx-cov-coral-ln); }
+.sx-lib-hue-plum    { --sx-cov-bg: var(--sx-cov-plum-bg);    --sx-cov-md: var(--sx-cov-plum-md);    --sx-cov-ln: var(--sx-cov-plum-ln); }
+.sx-lib-hue-neutral { --sx-cov-bg: var(--sx-cov-neutral-bg); --sx-cov-md: var(--sx-cov-neutral-md); --sx-cov-ln: var(--sx-cov-neutral-ln); }
+
+.sx-lib-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--sx-radius-md);
+  overflow: hidden;
+  background-color: var(--sx-cov-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-cov-ln) 16%, transparent);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-lib-cover.is-just-added {
+  animation: sx-lib-added-outline 1.6s var(--sx-ease-out) forwards;
+}
+
+@keyframes sx-lib-added-outline {
+  0% {
+    outline-color: transparent;
+  }
+  18% {
+    outline-color: var(--sx-ink);
+  }
+  75% {
+    outline-color: var(--sx-ink);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
+.sx-lib-cover-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sx-lib-cover-art.is-muted {
+  opacity: 0.5;
+}
+
+.sx-lib-card-badge-anchor {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  max-width: calc(100% - 44px);
+}
+
+.sx-lib-card-badge-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Frosted backing plate behind the progress track inside the reserved bottom band */
+.sx-lib-prog-plate {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 8px;
+  padding: 4px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-lib-prog-plate);
+  z-index: 2;
+}
+
+.sx-lib-cover-lead .sx-lib-prog-plate {
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  padding: 5px;
+}
+
+.sx-lib-prog-track {
+  height: 5px;
+  border-radius: var(--sx-radius-pill);
+  background-color: color-mix(in srgb, var(--sx-cov-ln) 24%, transparent);
+  overflow: hidden;
+}
+
+.sx-lib-cover-lead .sx-lib-prog-track {
+  height: 6px;
+}
+
+.sx-lib-prog-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-cov-ln);
+  transform-origin: left center;
+  transition: transform var(--sx-dur-slow) var(--sx-ease-out);
+}
+
+/* Top-right round finished tick */
+.sx-lib-done-badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-cov-ln);
+  color: var(--sx-cov-bg);
+  box-shadow: 0 0 0 2px var(--sx-cov-bg);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-lib-cover,
+  .sx-lib-prog-fill {
+    transition: none;
+  }
+
+  .sx-lib-cover.is-just-added {
+    animation: none;
+  }
+}

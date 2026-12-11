@@ -269,3 +269,20 @@ describe('Syntax courses in Canvas', () => {
     expect((await res.json()).error).toMatch(/lowercase/)
   })
 })
+
+describe('the course list', () => {
+  it('lists only the signed-in person\'s courses, not their design canvases or anyone else\'s', async () => {
+    const mine = new Client(server)
+    await mine.signUp('lister@test.dev', 'Lister')
+    const other = new Client(server)
+    await other.signUp('stranger@test.dev', 'Stranger')
+    const made = await (await mine.post('/api/courses', { course: { ...COURSE, id: 'listed' } })).json()
+    await mine.post('/api/canvases', { name: 'A design' })
+    await other.post('/api/courses', { course: { ...COURSE, id: 'theirs' } })
+    const res = await mine.get('/api/courses')
+    expect(res.status).toBe(200)
+    const { courses } = await res.json()
+    expect(courses.map((c: { canvasId: string }) => c.canvasId)).toEqual([made.canvasId])
+    expect(courses[0].course.id).toBe('listed')
+  })
+})

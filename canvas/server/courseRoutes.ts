@@ -6,6 +6,8 @@ import { listOps } from '@syntax-platform/course'
 import type { Actor, Canvas } from '../shared/types.ts'
 import type { CanvasRole } from '../shared/canvasRole.ts'
 import { applyCourseOps, courseChangesAfter, createCourse, kinds, readCourse } from './courses.ts'
+import { listedCanvasesFor } from './access.ts'
+import { store } from './store.ts'
 
 export interface CourseRouteHelpers {
   requireCanvas(req: express.Request, res: express.Response, canvasId: string, need: CanvasRole): Promise<Canvas | null>
@@ -58,5 +60,16 @@ export function mountCourseRoutes(app: express.Express, helpers: CourseRouteHelp
     const done = await applyCourseOps(req.params.id, req.body?.ops, helpers.userActor(req), base)
     if (!done.ok) return res.status(done.status).json({ error: done.fix })
     res.json({ version: done.version, course: done.course, undo: done.undo })
+  })
+
+  /* the signed-in person's courses, newest change first: the Canvas home's covers */
+  app.get('/api/courses', async (req, res) => {
+    const courses = []
+    for (const { meta } of await listedCanvasesFor(req.user!.id)) {
+      const canvas = store.getCanvas(meta.id) ?? (await store.loadPages(meta.id, []))
+      if (!canvas?.course) continue
+      courses.push({ canvasId: meta.id, name: meta.name, course: canvas.course, updatedAt: meta.updatedAt })
+    }
+    res.json({ courses })
   })
 }
