@@ -79,23 +79,25 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(screen.getByTestId('profile-orbit-rings')).toBeTruthy()
     expect(screen.getByTestId('profile-orbit')).toBeTruthy()
 
-    // The right-hand column: Your Progress, Study Rhythm, Finishes by Course.
+    // The right-hand column, as in #132 to #170: Your Progress, then the account.
     const side = screen.getByTestId('profile-side-col')
     const sideCards = Array.from(side.children).map(el => el.getAttribute('data-testid'))
-    expect(sideCards).toEqual(['profile-stats-island', 'profile-rhythm-island', 'profile-summary-island'])
+    expect(sideCards).toEqual(['profile-stats-island', 'profile-storage-section'])
 
-    // The main column: the hero, Learning Activity, the two charts, courses and account.
+    // The main column: the hero, the activity and its charts, then courses.
     const main = page.querySelector('.sx-profile-main-col')!
     expect(main.contains(hero)).toBe(true)
     for (const id of [
       'profile-activity-island',
       'profile-lessons-over-time-island',
       'profile-sessions-island',
+      'profile-rhythm-island',
+      'profile-summary-island',
       'profile-installed-section',
-      'profile-storage-section',
     ]) {
       expect(main.contains(screen.getByTestId(id))).toBe(true)
     }
+    expect(main.contains(screen.getByTestId('profile-storage-section'))).toBe(false)
     expect(screen.getByTestId('profile-danger-zone')).toBeTruthy()
     expect(screen.getByTestId('profile-open-extensions')).toBeTruthy()
     expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()

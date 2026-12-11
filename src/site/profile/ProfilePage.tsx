@@ -619,9 +619,9 @@ function ProfileAccountPage({
     </ProfileHero>
   )
 
-  // The data cards. On a wide desk they fill the right-hand column; stacked,
-  // they follow the hero. Each card says one thing: what is finished, how
-  // steady the rhythm is, and where the finishes went.
+  // Your Progress is the number card. On a wide desk it sits in the
+  // right-hand column with the account, which is where #132 to #170 put
+  // them. The activity and its charts stay with the person, on the left.
   const progressIsland = (
     <Island
       as="section"
@@ -989,22 +989,24 @@ function ProfileAccountPage({
         todayKey={todayKey}
         fixtureRecords={activityRecords}
       >
+        {/* #132 to #170, which the owner liked: the person, their activity
+            and the charts on the left. The right column is Your Progress
+            and the account. Rhythm and finishes had been put on the right
+            in place of the account (owner, 2026-12-09: the wrong things
+            were on the side). */}
         {isDesktopTwoCol ? (
-          // The layout of #132 to #170 (owner, 2026-12-09: "the layout where
-          // I have the data all on the right-hand side"): the person and
-          // their activity on the left, every number on the right.
           <div className="sx-profile-columns" data-testid="profile-columns">
             <div className="sx-profile-main-col">
               {heroSection}
               {activityIsland}
               {chartPair}
-              {installedIsland}
-              {accountIsland}
-            </div>
-            <aside className="sx-profile-side-col" aria-label="Your Numbers" data-testid="profile-side-col">
-              {progressIsland}
               {rhythmIsland}
               {byCourseIsland}
+              {installedIsland}
+            </div>
+            <aside className="sx-profile-side-col" aria-label="Progress and account" data-testid="profile-side-col">
+              {progressIsland}
+              {accountIsland}
             </aside>
           </div>
         ) : (
