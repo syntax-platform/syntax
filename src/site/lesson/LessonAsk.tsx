@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { Button } from '../ui/action'
 
 /**
@@ -123,6 +123,30 @@ export function LessonAsk({
   const [note, setNote] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const [passed, setPassed] = useState(false)
+  const choicesRef = useRef<HTMLDivElement>(null)
+
+  function moveChoice(key: string) {
+    const ids = ask.choices.map(choice => choice.id)
+    if (ids.length === 0) return
+    const current = picked == null ? -1 : ids.indexOf(picked)
+    let next = current
+    if (key === 'ArrowDown' || key === 'ArrowRight') next = current < 0 ? 0 : (current + 1) % ids.length
+    else if (key === 'ArrowUp' || key === 'ArrowLeft') next = current < 0 ? ids.length - 1 : (current - 1 + ids.length) % ids.length
+    else if (key === 'Home') next = 0
+    else if (key === 'End') next = ids.length - 1
+    else return
+    const id = ids[next]
+    if (!id) return
+    setPicked(id)
+    choicesRef.current?.querySelector<HTMLButtonElement>(`[data-choice="${id}"]`)?.focus()
+  }
+
+  function onChoiceKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (done) return
+    if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    moveChoice(event.key)
+  }
 
   function check() {
     if (!picked || done) return
@@ -141,23 +165,34 @@ export function LessonAsk({
   return (
     <div className="sx-lesson-ask" data-testid="lesson-ask">
       <p className="sx-remake-notice">{ask.prompt}</p>
-      <div className="sx-lesson-choices" role="radiogroup" aria-label={ask.prompt}>
-        {ask.choices.map(choice => (
-          <button
-            key={choice.id}
-            type="button"
-            role="radio"
-            aria-checked={picked === choice.id}
-            className="sx-lesson-choice"
-            data-testid={`lesson-choice-${choice.id}`}
-            disabled={done}
-            onClick={() => setPicked(choice.id)}
-          >
-            {choice.label}
-          </button>
-        ))}
+      <div
+        ref={choicesRef}
+        className="sx-lesson-choices"
+        role="radiogroup"
+        aria-label={ask.prompt}
+        onKeyDown={onChoiceKeyDown}
+      >
+        {ask.choices.map(choice => {
+          const tabbable = (picked ?? ask.choices[0]?.id) === choice.id
+          return (
+            <button
+              key={choice.id}
+              type="button"
+              role="radio"
+              aria-checked={picked === choice.id}
+              className="sx-lesson-choice"
+              data-choice={choice.id}
+              data-testid={`lesson-choice-${choice.id}`}
+              tabIndex={done || !tabbable ? -1 : 0}
+              disabled={done}
+              onClick={() => setPicked(choice.id)}
+            >
+              {choice.label}
+            </button>
+          )
+        })}
       </div>
-      <p className="sx-lesson-verdict" aria-live="polite" data-testid="lesson-verdict">
+      <p className="sx-lesson-verdict" role="status" data-testid="lesson-verdict">
         {note ?? ''}
       </p>
       <div className="sx-lesson-check">
