@@ -1,33 +1,26 @@
-/* The renderer's styles, inside the page's shadow root. Syntax's tokens (syntax-platform/syntax
-   src/site/theme/tokens.css), light only for now: a course page is drawn as a learner sees it. */
+/* The renderer's own rules, after Syntax's stylesheets (kinds/site/). Those are rewritten for the
+   shadow root as they are bundled (vitePlugin.ts): `:root`, `html` and `body` become `.root`, the
+   element the page is drawn in, so the website's light and dark tokens apply as they do there. */
+
+/** In the page's shadow root. */
 export const PAGE_CSS = `
-:host { all: initial; }
-.root {
-  --ink: #111318; --muted: #525866; --bg: #ffffff; --tint: #f4f5f7; --border: rgba(17, 19, 24, 0.12);
-  --accent: #1d55ee; --accent-ink: #ffffff; --right: #15803d; --wrong: #b91c1c;
-  font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: var(--ink); background: var(--bg); min-height: 100vh; box-sizing: border-box;
-  padding: 48px 24px 32px; line-height: 1.5; -webkit-font-smoothing: antialiased;
-}
-.page { display: flex; flex-direction: column; gap: 16px; }
-h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
-.body, .prompt { margin: 0; font-size: 1.0625rem; }
-.prompt { font-weight: 600; }
-.kind { margin: 0; font-size: 0.8125rem; color: var(--muted); }
-.note { margin: 0; font-size: 0.8125rem; color: var(--muted); }
-.choices { display: flex; flex-direction: column; gap: 8px; }
-.choice {
-  font: inherit; text-align: left; padding: 14px 16px; border-radius: 14px; cursor: pointer;
-  border: 2px solid var(--border); background: var(--bg); color: var(--ink);
-}
-.choice[aria-checked='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
-.primary {
-  font: inherit; font-weight: 600; margin-top: 8px; padding: 14px 20px; border: 0; border-radius: 9999px;
-  background: var(--accent); color: var(--accent-ink); cursor: pointer;
-}
-.primary:disabled { opacity: 0.45; cursor: default; }
-.verdict { margin: 0; font-weight: 600; }
-.verdict.right { color: var(--right); }
-.verdict.wrong { color: var(--wrong); }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:host { all: initial; display: block; }
+.root { min-height: 100vh; }
+/* A frame is one page of a phone screen: the lesson surface fills it, under no top row. */
+.sx-course-preview { height: 100vh; min-height: 0; }
+.sx-course-preview .sx-lesson-surface { margin-top: 12px; }
+.sx-course-preview > .sx-page-note { margin: 24px; }
+/* The site's phone-width disabled button lays its 5% face over the black base and reads as a black
+   bar with no words; here the base is clear, so a disabled Check reads as it does on wide screens. */
+.sx-course-preview .sx-lesson-action:disabled { background: transparent; }
+.root[data-theme='dark'] .sx-course-preview .sx-lesson-action:disabled > span { background: #ffffff0d; color: #fff3; }
+/* From src/site/pages/courseRemake.css: the designed graph's stage */
+.sx-remake-lesson-stage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sx-remake-lesson-stage .sx-lesson-graph { width: min(396px, 100%); max-width: 396px; margin: 0; }
+`
+
+/** In the frame's document: font faces (a shadow root ignores them) and the frame's own edges. */
+export const DOCUMENT_CSS = `
+html, body { margin: 0; padding: 0; background: #fff; }
+html[data-theme='dark'], html[data-theme='dark'] body { background: #141414; }
 `
