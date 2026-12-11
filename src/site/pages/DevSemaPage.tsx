@@ -9,6 +9,7 @@ import {
   type SemaVariant,
 } from '../sema/Sema'
 import { SEMA_EXPRESSIONS, SEMA_TAILS, type SemaShapeName } from '../sema/bloub'
+import { SEMA_SITES } from '../sema/semaSizes'
 import type { ColorModePreference } from '../theme/colorMode'
 import { Button } from '../ui/action'
 import { Island, IslandHeader } from '../ui/island'
@@ -19,13 +20,20 @@ export interface DevSemaPageProps {
   onChangeColorMode?: (next: ColorModePreference) => void
 }
 
-type BenchView = 'stage' | 'grid' | 'heads'
+type BenchView = 'stage' | 'grid' | 'heads' | 'gallery'
+type GalleryMode = 'sizes' | 'moods'
 type LookMode = 'cursor' | 'pad'
 
 const VIEW_CHOICES: readonly CapsuleChoice<BenchView>[] = [
   { value: 'stage', label: 'Stage' },
   { value: 'grid', label: 'Grid' },
   { value: 'heads', label: 'Heads and tails' },
+  { value: 'gallery', label: 'Gallery' },
+]
+
+const GALLERY_MODE_CHOICES: readonly CapsuleChoice<GalleryMode>[] = [
+  { value: 'sizes', label: 'Shapes by size' },
+  { value: 'moods', label: 'Expressions by shape' },
 ]
 
 /** All ten head shapes, as the renderer knows them (the same ten Settings offers). */
@@ -89,6 +97,8 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
   const [padPoint, setPadPoint] = useState<SemaLookPoint>({ x: 0, y: 0 })
   const [paused, setPaused] = useState<boolean>(false)
   const [headsSize, setHeadsSize] = useState<number>(88)
+  const [galleryMode, setGalleryMode] = useState<GalleryMode>('sizes')
+  const [gallerySite, setGallerySite] = useState<number>(SEMA_SITES.findIndex(site => site.size === 88))
 
   const padRef = useRef<HTMLDivElement | null>(null)
   const padDraggingRef = useRef(false)
@@ -123,9 +133,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
       <header className="sx-dev-sema-top">
         <div className="sx-dev-sema-heading">
           <h1 className="sx-dev-sema-title">Sema bench</h1>
-          <p className="sx-dev-sema-lead">
-            Restored #103 pixel Sema across sizes, expressions, and the circular face avatar.
-          </p>
+          {view !== 'gallery' && <p className="sx-dev-sema-lead">Try Sema’s expressions, looks, and sizes.</p>}
         </div>
         <div className="sx-dev-sema-top-controls">
           <CapsuleControl
@@ -312,6 +320,116 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
             </div>
           </Island>
         </>
+      ) : view === 'gallery' ? (
+        <Island className="sx-dev-sema-grid-island sx-dev-sema-gallery" data-testid="bench-gallery-island">
+          <div className="sx-dev-sema-gallery-controls">
+            <CapsuleControl
+              choices={GALLERY_MODE_CHOICES}
+              value={galleryMode}
+              onChange={setGalleryMode}
+              ariaLabel="Gallery layout"
+              size="small"
+              testId="dev-sema-gallery-mode"
+            />
+            {galleryMode === 'sizes' ? (
+              <label>
+                Expression
+                <select value={expression} onChange={event => setExpression(event.currentTarget.value as SemaExpressionName)}>
+                  {SEMA_EXPRESSIONS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Size
+                <select value={gallerySite} onChange={event => setGallerySite(Number(event.currentTarget.value))}>
+                  {SEMA_SITES.map((site, index) => (
+                    <option key={`${site.size}-${site.variant}`} value={index}>{site.size} px {site.variant}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className="sx-dev-sema-matrix-wrap" role="region" aria-label="Sema gallery samples" tabIndex={0}>
+            {galleryMode === 'sizes' ? (
+              <table className="sx-dev-sema-matrix" data-testid="dev-sema-gallery-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Head</th>
+                    {SEMA_SITES.map(site => (
+                      <th scope="col" key={`${site.size}-${site.variant}`} title={site.name}>
+                        {site.size} {site.variant}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {ALL_HEAD_SHAPES.map(head => (
+                    <tr key={head.id}>
+                      <th scope="row">{head.label}</th>
+                      {SEMA_SITES.map(site => (
+                        <td key={`${site.size}-${site.variant}`}>
+                          <div className="sx-dev-sema-grid-cell">
+                            <Sema
+                              key={`${head.id}-${expression}`}
+                              size={site.size}
+                              variant={site.variant}
+                              edge={site.edge}
+                              skin={skin}
+                              shape={head.id}
+                              expression={expression}
+                              animationPaused={true}
+                              followCursor={false}
+                              decorative={true}
+                            />
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <table className="sx-dev-sema-matrix" data-testid="dev-sema-gallery-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Expression</th>
+                    {ALL_HEAD_SHAPES.map(head => (
+                      <th scope="col" key={head.id}>{head.label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {SEMA_EXPRESSIONS.map(item => (
+                    <tr key={item.id}>
+                      <th scope="row">{item.label}</th>
+                      {ALL_HEAD_SHAPES.map(head => {
+                        const site = SEMA_SITES[gallerySite] ?? SEMA_SITES[0]!
+                        return (
+                          <td key={head.id}>
+                            <div className="sx-dev-sema-grid-cell">
+                              <Sema
+                                key={`${site.size}-${site.variant}`}
+                                size={site.size}
+                                variant={site.variant}
+                                edge={site.edge}
+                                skin={skin}
+                                shape={head.id}
+                                expression={item.id}
+                                animationPaused={true}
+                                followCursor={false}
+                                decorative={true}
+                              />
+                            </div>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </Island>
       ) : view === 'heads' ? (
         <Island className="sx-dev-sema-grid-island" data-testid="bench-heads-island">
           <IslandHeader title="Every head shape with every tail" />

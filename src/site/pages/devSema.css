@@ -82,13 +82,46 @@
   width: 100%;
 }
 
-.sx-dev-sema-turn-controls select {
+.sx-dev-sema-turn-controls select,
+.sx-dev-sema-gallery-controls select {
   font: inherit;
   color: var(--sx-ink);
   background: var(--sx-bg);
   border: 1px solid var(--sx-border);
   border-radius: 6px;
   padding: 5px 8px;
+}
+
+.sx-dev-sema-gallery-controls,
+.sx-dev-sema-gallery-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-dev-sema-gallery-controls {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: var(--sx-text-body);
+}
+
+.sx-dev-sema-gallery .sx-dev-sema-matrix th:first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  text-align: start;
+  background: var(--sx-bg);
+  white-space: nowrap;
+}
+
+.sx-dev-sema-gallery .sx-dev-sema-matrix td {
+  padding: 10px 12px;
+}
+
+.sx-dev-sema-gallery .sx-dev-sema-grid-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .sx-dev-sema-turn-controls output {

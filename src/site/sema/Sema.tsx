@@ -37,9 +37,16 @@ export const SEMA_JENSON_HEAD_PATH = closedPath(
 )
 
 /**
- * Sema companion rendered with the approved lit pixel-art Sema
- * (origin/trial/sema-pixel commit 75abcc9, trial/sema/lit-before/).
- * The legacy smooth SVG Sema renderer is deprecated.
+ * Sema is the site companion. Pass `size` in CSS pixels (minimum 24). `variant="full"` draws head, tail, and shadow;
+ * `variant="face"` draws a round head portrait. `edge="smooth"` softens the portrait outline. See `SEMA_SITES` for
+ * the sizes in use and `#/dev/sema` for the gallery.
+ *
+ * Use `state` and `expression` for reactions, and `shape`, `skin`, `tail`, and `showTail` for appearance. The tail
+ * defaults to the one selected in Settings. `blinkKey` cues one blink, and `speakLevel` drives the speaking state.
+ *
+ * `lookAt` aims at a point with each axis from -1 to 1. Without a target, `followCursor` enables pointer tracking.
+ * `interactive` enables poking and pulling, with `onPoke` and `onDragLaunch` at `dragLaunchThresholdPx`.
+ * `animationPaused` shows a settled frame. `ariaLabel`, `decorative`, and `className` configure the rendered element.
  */
 export function Sema(props: SemaProps) {
   const look = useSemaLook()
