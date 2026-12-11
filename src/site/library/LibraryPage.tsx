@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { PenLine, Plus } from 'lucide-react'
+import { openCanvas } from '../canvas/canvasState'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../log'
@@ -601,6 +602,26 @@ export function LibraryPage({
               ))}
             </ul>
           </Part>
+
+          {searchValue.trim().length === 0 && (
+            <aside className="sx-lib-make" data-testid="library-make-course">
+              <span className="sx-lib-make-mark" aria-hidden="true">
+                <PenLine size={18} strokeWidth={2} />
+              </span>
+              <span className="sx-lib-make-text">
+                <strong>Make Your Own Course</strong>
+                <span>Write lessons and questions in Syntax Canvas, then learn them here.</span>
+              </span>
+              <button
+                type="button"
+                className="sx-lib-make-btn sx-pressable"
+                data-testid="library-make-course-open"
+                onClick={() => openCanvas({ kind: 'new-course' })}
+              >
+                Open Syntax Canvas
+              </button>
+            </aside>
+          )}
 
           {searchValue.trim().length > 0 && (
             <button

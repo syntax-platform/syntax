@@ -484,3 +484,45 @@
     transform: none;
   }
 }
+
+/* N56: a small, quiet way to make a course, under the grid. It opens Syntax Canvas over Syntax. */
+.sx-lib-make {
+  margin-top: var(--sx-space-8);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--sx-border);
+  border-radius: 18px;
+}
+.sx-lib-make-mark {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+.sx-lib-make-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
+.sx-lib-make-text strong { color: var(--sx-ink); font-size: 15px; font-weight: 600; }
+.sx-lib-make-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--sx-border);
+  border-radius: 999px;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sx-lib-make-btn:hover { background: var(--sx-tint-1); }
+.sx-lib-make-btn:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+@media (max-width: 639px) {
+  .sx-lib-make { flex-wrap: wrap; }
+  .sx-lib-make-btn { width: 100%; }
+}
