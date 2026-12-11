@@ -4,14 +4,14 @@ import { channelStateKey } from './channelState.ts'
 /**
  * One course on the maker's Syntax account.
  *
- * Canvas calls `connectCourse(accountId, course)`.
+ * `connectCourse(accountId, course)` writes one course onto the account record
+ * the sync stores at `syntaxCloudV1`, when that write can hold it.
+ * Canvas Connect is not this call.
  * The study library loads that same record with `loadAccountLibrary(accountId)`.
  * Opening a course reads it with `readAccountCourse(accountId, courseId)`.
  *
  * A course is the list of filled pieces, public unless set private.
- * The account sync puts these records on the account snapshot it merges into a
- * second client. They are not copied into the prefs payload, which stays under
- * Clerk's metadata ceiling and cannot hold a lesson.
+ * A 38,869-byte lesson does not fit in the account write and is not compressed.
  */
 
 const COURSE_ID_MAX = 64

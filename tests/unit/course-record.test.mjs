@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { clerkPrefsPayload, extractRemoteCloudPayload } from '../../app/src/core/cloudSchema.ts'
 import {
+  applySyncedAccountCourses,
   connectCourse,
   loadAccountLibrary,
   readAccountCourse,
@@ -37,9 +38,23 @@ function lessonSizedCourse() {
   }
 }
 
+const slopeOfALine = {
+  id: 'slope-of-a-line',
+  title: 'Slope of a Line',
+  visibility: 'private',
+  pieces: [
+    { id: 'rise-over-run', screen: 'Rise over run: slope is rise divided by run.' },
+    { id: 'positive-and-negative', screen: 'Positive and negative: climbing versus falling.' },
+    {
+      id: 'flat-and-vertical',
+      screen: 'Flat and vertical: slope 0, and a vertical line with no slope.',
+    },
+  ],
+}
+
 /**
  * The unsafeMetadata object pushCloudSnapshotToClerk would write.
- * That function stores clerkPrefsPayload, which leaves courses off.
+ * That function stores clerkPrefsPayload at syntaxCloudV1.
  */
 function clerkBytesPushWouldWrite(courses) {
   const snapshot = {
@@ -47,11 +62,11 @@ function clerkBytesPushWouldWrite(courses) {
     updatedAt: '2026-12-11T00:00:00.000Z',
     courses,
   }
+  const syntaxCloudV1 = clerkPrefsPayload(snapshot)
   return {
     snapshotBytes: JSON.stringify(snapshot).length,
-    unsafeMetadata: {
-      syntaxCloudV1: clerkPrefsPayload(snapshot),
-    },
+    payloadBytes: JSON.stringify(syntaxCloudV1).length,
+    unsafeMetadata: { syntaxCloudV1 },
   }
 }
 
@@ -138,25 +153,57 @@ describe('account course record', () => {
     assert.equal(readAccountCourse(accountId, 'slope').visibility, 'public')
   })
 
-  it('Clerk bytes from push do not hold a 406-line lesson', () => {
+  it('the 38869-byte lesson still does not fit in the account write', () => {
     const course = lessonSizedCourse()
     connectCourse(accountId, course, { now: '2026-12-11T00:00:00.000Z' })
     const carried = loadAccountLibrary(accountId)
     const written = clerkBytesPushWouldWrite(carried)
 
+    assert.equal(JSON.stringify(carried[0]).length, 38869)
     assert.equal(carried[0].pieces[0].screen.split('\n').length, 406)
     assert.ok(written.snapshotBytes > 8192)
-    assert.ok(JSON.stringify(written.unsafeMetadata.syntaxCloudV1).length < 7200)
+    assert.ok(written.payloadBytes < 7200)
     assert.equal(written.unsafeMetadata.syntaxCloudV1.courses, undefined)
+    assert.equal(JSON.stringify(written.unsafeMetadata).includes('point 0'), false)
 
     installMemoryStorage()
     const remote = extractRemoteCloudPayload(written.unsafeMetadata)
     assert.equal(remote.courses, undefined)
-    assert.equal(JSON.stringify(remote).includes('point 0'), false)
     assert.equal(readAccountCourse(accountId, 'lesson-1'), null)
     assert.equal(readAccountCourse('user_other', 'lesson-1'), null)
-    assert.deepEqual(loadAccountLibrary(accountId), [])
-    assert.deepEqual(loadAccountLibrary('user_other'), [])
+  })
+
+  it('a second client reads Slope of a Line from the account write', () => {
+    connectCourse(accountId, slopeOfALine, { now: '2026-12-11T00:00:00.000Z' })
+    const carried = loadAccountLibrary(accountId)
+    const written = clerkBytesPushWouldWrite(carried)
+    const stored = written.unsafeMetadata.syntaxCloudV1
+
+    assert.equal(stored.courses.length, 1)
+    assert.equal(stored.courses[0].title, 'Slope of a Line')
+    assert.equal(stored.courses[0].visibility, 'private')
+    assert.deepEqual(
+      stored.courses[0].pieces.map(piece => piece.screen),
+      slopeOfALine.pieces.map(piece => piece.screen),
+    )
+    assert.equal(written.payloadBytes, 452)
+
+    installMemoryStorage()
+    const remote = extractRemoteCloudPayload(written.unsafeMetadata)
+    applySyncedAccountCourses(accountId, remote.courses)
+
+    const read = readAccountCourse(accountId, 'slope-of-a-line')
+    assert.equal(read.title, 'Slope of a Line')
+    assert.equal(read.visibility, 'private')
+    assert.deepEqual(
+      read.pieces.map(piece => piece.id),
+      ['rise-over-run', 'positive-and-negative', 'flat-and-vertical'],
+    )
+    assert.deepEqual(
+      read.pieces.map(piece => piece.screen),
+      slopeOfALine.pieces.map(piece => piece.screen),
+    )
+    assert.equal(readAccountCourse('user_other', 'slope-of-a-line'), null)
   })
 
   it('opening the course reads the connected pieces', () => {

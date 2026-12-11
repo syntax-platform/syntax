@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { getSyntaxAccount } from './account'
 import {
+  CLERK_PREFS_PAYLOAD_LIMIT,
   CloudExtensionEntrySchema,
   SyntaxCloudPayloadSchema,
   clerkPrefsPayload,
@@ -249,7 +250,7 @@ export async function pushCloudSnapshotToClerk(
 ): Promise<void> {
   const prefsPayload = clerkPrefsPayload(payload)
   const serializedSize = JSON.stringify(prefsPayload).length
-  if (serializedSize > 7200) {
+  if (serializedSize > CLERK_PREFS_PAYLOAD_LIMIT) {
     syntaxLog.warn(
       'clerk-sync',
       `Skipping cloud sync push: payload ${serializedSize}B exceeds safe 7.2KB limit`,
