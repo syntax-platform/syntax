@@ -1,13 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { MoreHorizontal, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
   areSamplesEnabled,
   getNextLessonForCourse,
-  getSiteCourses,
   installSiteExtension,
-  markCourseLessonFinished,
   markLeftLibrary,
   recordCourseProgressOpened,
   removeSiteExtension,
@@ -19,13 +17,10 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo, logWarn } from '../log'
 import { Button } from '../ui/action'
 import { ConfirmDialog } from '../ui/dialog'
-import { CourseCard } from '../ui/card/CourseCard'
 import { Island } from '../ui/island'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import { StateBlock } from '../ui/state'
 import { markHasHadCourse } from '../welcome/welcomeRule'
-import { LessonAsk } from '../lesson/LessonAsk'
-import { LessonMotion } from '../lesson/LessonMotion'
 import { NotHerePage } from './Placeholders'
 import './courseRemake.css'
 
@@ -141,72 +136,6 @@ function isModifiedClick(event: { metaKey: boolean; ctrlKey: boolean; shiftKey: 
   return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
 }
 
-function LessonFinished({
-  course,
-  courseName,
-  finishedLine,
-  cover,
-  onReview,
-  onOpenCourse,
-}: {
-  course: SiteCourse
-  courseName: string
-  finishedLine: string
-  cover: ReactNode
-  onReview: () => void
-  onOpenCourse: (path: string) => void
-}) {
-  const offer = oneCourseToTry(course.id)
-  const offerPath = offer ? `/course/${encodeURIComponent(offer.course.id)}` : null
-  return (
-    <>
-      {cover}
-      <div className="sx-remake-copy">
-        <p className="sx-remake-kicker">{courseName}</p>
-        <h1 className="sx-remake-title">{courseName}</h1>
-        <p className="sx-remake-notice" data-testid="lesson-course-finished">
-          {finishedLine}
-        </p>
-        <div className="sx-remake-actions">
-          <Button variant="primary" data-testid="lesson-review" onClick={onReview}>
-            Review
-          </Button>
-        </div>
-      </div>
-      {offer && offerPath ? (
-        <div className="sx-remake-try" data-testid="lesson-try-next">
-          <h2 className="sx-remake-lessons-heading">Try next</h2>
-          <CourseCard
-            course={siteCourseToLibraryCourse(offer.course)}
-            href={`#${offerPath}`}
-            showProgressLine={false}
-            showBadgeSlot={false}
-            ariaLabel={
-              offer.inLibrary ? offer.course.name : `${offer.course.name}. Not in your Library yet.`
-            }
-            testId="lesson-try-next-course"
-            onClick={event => {
-              if (isModifiedClick(event)) return
-              event.preventDefault()
-              onOpenCourse(offerPath)
-            }}
-          />
-        </div>
-      ) : null}
-    </>
-  )
-}
-
-/** One other course to offer at the end of a course. A course already on this device comes first. */
-function oneCourseToTry(currentId: string): { course: SiteCourse; inLibrary: boolean } | null {
-  const { courses, available } = getSiteCourses()
-  const owned = courses.find(item => item.id !== currentId)
-  if (owned) return { course: owned, inLibrary: true }
-  const other = available.find(item => item.id !== currentId)
-  if (other) return { course: other, inLibrary: false }
-  return null
-}
-
 export function CourseRemakePage({
   courseId,
   lessonId,
@@ -228,13 +157,11 @@ export function CourseRemakePage({
   const coursePath = `/course/${encodeURIComponent(courseId)}`
   const [moreOpen, setMoreOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
-  const [finishedHere, setFinishedHere] = useState(false)
   const [pageDone, setPageDone] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
 
   useEffect(() => {
-    setFinishedHere(false)
     setPageDone(Boolean(lessonId && course?.progress.completedLessonIds.includes(lessonId)))
     // Only when the lesson changes. A later render of the same lesson must not empty a bar that just filled.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -317,28 +244,6 @@ export function CourseRemakePage({
         : doneCount >= totalCount
           ? `All ${lessonsWord(totalCount)} finished`
           : `${doneCount} of ${lessonsWord(totalCount)} finished`
-
-  const handleLessonPassed = () => {
-    if (!lessonId) return
-    markCourseLessonFinished(course.id, lessonId, course.lessons.length)
-    const completed = new Set(course.progress.completedLessonIds)
-    completed.add(lessonId)
-    const next = course.lessons.find(item => !completed.has(item.id))
-    const target = next
-      ? `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(next.id)}`
-      : coursePath
-    logInfo('navigation', 'navigation.lesson_continued', `Finished lesson "${lessonName ?? lessonId}".`, {
-      courseId,
-      lessonId,
-      targetPath: target,
-    })
-    if (!next) {
-      setPageDone(true)
-      setFinishedHere(true)
-      return
-    }
-    onNavigate(target)
-  }
 
   const handleCloseLesson = () => {
     const target = openedLessonFromCourse ? coursePath : origin.path
@@ -534,32 +439,14 @@ export function CourseRemakePage({
         </div>
 
         <Island as="div" className="sx-remake-stage">
-          {finishedHere ? (
-            <LessonFinished
-              course={course}
-              courseName={courseName}
-              finishedLine={`All ${lessonsWord(totalCount)} finished`}
-              cover={cover}
-              onReview={() => onNavigate(coursePath)}
-              onOpenCourse={path => onNavigate(path)}
-            />
-          ) : (
-            <>
-              {cover}
-              <div className="sx-remake-copy">
-                <p className="sx-remake-kicker">{courseName}</p>
-                <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-                {course.id === 'sample-curves-and-motion' ? <LessonMotion lessonId={lessonId} /> : null}
-                <LessonAsk
-                  key={lessonId ?? 'lesson'}
-                  lessonId={lessonId}
-                  lessonName={lessonName ?? courseName}
-                  onPassed={() => setPageDone(true)}
-                  onContinue={handleLessonPassed}
-                />
-              </div>
-            </>
-          )}
+          {cover}
+          <div className="sx-remake-copy">
+            <p className="sx-remake-kicker">{courseName}</p>
+            <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
+            <p className="sx-remake-notice" data-testid="lesson-remake-notice">
+              The lesson player is being remade. Your place in this course is saved.
+            </p>
+          </div>
         </Island>
       </section>
     )
