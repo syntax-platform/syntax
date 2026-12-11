@@ -57,7 +57,7 @@ export function ProfileHero({
   isPhone,
   viewportHeight,
   heightReserve,
-  maxRings = { desk: 660, phone: 360 },
+  maxRings = { desk: 660, phone: 480 },
   grey = false,
   highlightedCategoryIds = null,
   pinnedCategoryId = null,

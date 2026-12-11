@@ -298,21 +298,8 @@ describe('Pages in each state', () => {
     const tabs = within(win).getByTestId('sign-in-tabs')
     expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
     fireEvent.click(seat!)
-    expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
-    expect(tabs.querySelector('[data-choice="demo"]')?.textContent).toBe('Demo')
-    expect(tabs.querySelector('[data-choice="demo"]')?.getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(tabs.querySelector('[data-choice="sign-in"]')!)
-    expect(tabs.querySelector('[data-choice="sign-in"]')?.getAttribute('aria-pressed')).toBe('true')
-    expect(tabs.querySelector('[data-choice="demo"]')).toBeTruthy()
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 320))
-    })
     expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
-    fireEvent.click(seat!)
-    expect(tabs.querySelector('[data-choice="demo"]')).toBeTruthy()
-    act(() => {
-      fireEvent.click(within(win).getByTestId('sign-in-option-demo'))
-    })
+    expect(screen.queryByTestId('sign-in-demo-tab')).toBeNull()
     expect(isDemoActive()).toBe(true)
     // The notice comes from Sonner, which shows it on the next frame.
     expect((await screen.findByTestId('site-notice')).textContent).toContain("You're in the demo account")

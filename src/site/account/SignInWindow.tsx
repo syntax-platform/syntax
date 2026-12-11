@@ -115,7 +115,9 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [mountFailed, setMountFailed] = useState(false)
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
-  const [dance, setDance] = useState(0)
+  /** Sema smiles after a real sign-in, then the window closes. Not for the demo. */
+  const [smile, setSmile] = useState(false)
+  const openedSignedOut = useRef(false)
   /** The Demo tab stays in the row only while it is shrinking away with the highlight. */
   const demoHeldRef = useRef(false)
   const [demoHeld, setDemoHeld] = useState(false)
@@ -141,12 +143,6 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     presence.present,
   )
 
-  useEffect(() => {
-    if (!dance) return
-    const timer = window.setTimeout(() => setDance(0), 1200)
-    return () => window.clearTimeout(timer)
-  }, [dance])
-
   useEffect(
     () => () => {
       window.clearTimeout(leaveTimer.current)
@@ -163,9 +159,28 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     setGreet(n => n + 1)
   }, [win.open])
 
-  // Signed in (Clerk finished, or another tab did): the window has done its job.
+  // Signed in: Sema smiles, then the window closes. Opening while already
+  // signed in just closes. The demo does not smile.
   useEffect(() => {
-    if (win.open && auth.isSignedIn) closeSignInWindow('signed-in')
+    if (!win.open) {
+      setSmile(false)
+      openedSignedOut.current = false
+      return
+    }
+    if (!auth.isSignedIn) {
+      openedSignedOut.current = true
+      return
+    }
+    if (!openedSignedOut.current) {
+      closeSignInWindow('signed-in')
+      return
+    }
+    setSmile(true)
+    const reduce =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => closeSignInWindow('signed-in'), reduce ? 0 : 900)
+    return () => window.clearTimeout(timer)
   }, [win.open, auth.isSignedIn])
 
   // A problem shown is a problem logged, with the step offered.
@@ -257,8 +272,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   }
 
   const offerDemo = () => {
-    setDance(n => n + 1)
-    chooseTab('demo')
+    startTheDemo()
   }
 
   const startTheDemo = () => {
@@ -315,9 +329,9 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                     variant="full"
                     size={40}
                     shape={semaShape}
-                    state={dance ? 'bobbing' : undefined}
-                    expression={dance ? 'excited' : problemKind && !isDemo ? 'curious' : isSignUp ? 'excited' : 'happy'}
-                    blinkKey={greet + dance}
+                    state={smile ? 'bobbing' : undefined}
+                    expression={smile ? 'excited' : problemKind && !isDemo ? 'curious' : isSignUp ? 'excited' : 'happy'}
+                    blinkKey={greet + (smile ? 1 : 0)}
                     followCursor={false}
                     interactive={false}
                     decorative={true}
@@ -369,11 +383,6 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                     >
                       <span>Start the Demo</span>
                     </button>
-                    {demoError && (
-                      <p className="sx-sw-demo-error" role="alert" data-testid="sign-in-demo-error">
-                        {demoError}
-                      </p>
-                    )}
                   </div>
                 ) : clerkUsable && win.tab !== 'demo' ? (
                   <ClerkForm key={win.tab} tab={win.tab === 'sign-up' ? 'sign-up' : 'sign-in'} onTimeout={onMountTimeout} />
@@ -384,6 +393,11 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                     body={problem.body}
                     onClose={() => close('problem-close')}
                   />
+                ) : null}
+                {demoError ? (
+                  <p className="sx-sw-demo-error" role="alert" data-testid="sign-in-demo-error">
+                    {demoError}
+                  </p>
                 ) : null}
               </div>
             </div>

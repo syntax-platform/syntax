@@ -206,8 +206,8 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     expect(within(win).getByTestId('clerk-sign-in-form')).toBeTruthy()
     expect(clerkMock.openSignIn).not.toHaveBeenCalled()
     fireEvent.click(document.querySelector('[data-testid="sign-in-bubble"]')!)
-    expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
-    expect(within(win).getByTestId('sign-in-option-demo')).toBeTruthy()
+    expect(screen.queryByTestId('sign-in-demo-tab')).toBeNull()
+    expect(isDemoActive()).toBe(true)
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
