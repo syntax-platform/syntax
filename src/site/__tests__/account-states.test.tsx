@@ -295,8 +295,12 @@ describe('Pages in each state', () => {
     expect(seat?.textContent).toContain('Syntax')
     expect(seat?.textContent).toContain('Dev')
     expect(seat?.textContent).toContain('Demo')
+    const tabs = within(win).getByTestId('sign-in-tabs')
+    expect(tabs.querySelector('[data-choice="demo"]')).toBeNull()
     fireEvent.click(seat!)
     expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
+    expect(tabs.querySelector('[data-choice="demo"]')?.textContent).toBe('Demo')
+    expect(tabs.querySelector('[data-choice="demo"]')?.getAttribute('aria-pressed')).toBe('true')
     act(() => {
       fireEvent.click(within(win).getByTestId('sign-in-option-demo'))
     })

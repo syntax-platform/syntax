@@ -44,10 +44,12 @@ export interface SignInWindowProps {
   onDemoStarted: () => void
 }
 
-const TAB_CHOICES: readonly CapsuleChoice<'sign-in' | 'sign-up'>[] = [
+const ACCOUNT_TABS: readonly CapsuleChoice<SignInTab>[] = [
   { value: 'sign-in', label: 'Sign In' },
   { value: 'sign-up', label: 'Sign Up' },
 ]
+
+const DEMO_TAB: CapsuleChoice<SignInTab> = { value: 'demo', label: 'Demo' }
 
 /** How long Clerk's form may take to appear before the window says it is not loading. */
 export const CLERK_MOUNT_TIMEOUT_MS = 12_000
@@ -114,6 +116,8 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
   const [dance, setDance] = useState(0)
+  /** The Demo tab stays out of the row until this window's demo is opened. */
+  const [demoOpened, setDemoOpened] = useState(false)
   const portalRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -145,6 +149,11 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     setDemoError(null)
     setGreet(n => n + 1)
   }, [win.open])
+
+  // The Demo tab is only for this opening. The next open starts without it.
+  useEffect(() => {
+    if (!presence.present) setDemoOpened(false)
+  }, [presence.present])
 
   // Signed in (Clerk finished, or another tab did): the window has done its job.
   useEffect(() => {
@@ -194,10 +203,13 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const close = (reason: string) => closeSignInWindow(reason)
   const isSignUp = win.tab === 'sign-up'
   const isDemo = win.tab === 'demo'
-  const tabValue = win.tab === 'sign-up' ? 'sign-up' : 'sign-in'
+  const showDemoTab = demoAvailable && (demoOpened || isDemo)
+  const tabChoices = showDemoTab ? [...ACCOUNT_TABS, DEMO_TAB] : ACCOUNT_TABS
+  const tabValue: SignInTab = isDemo ? 'demo' : isSignUp ? 'sign-up' : 'sign-in'
 
   const offerDemo = () => {
     setDance(n => n + 1)
+    setDemoOpened(true)
     setSignInWindowTab('demo')
   }
 
@@ -270,10 +282,10 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                   {clerkUsable || demoAvailable ? (
                     <CapsuleControl
                       className="sx-sw-tabs"
-                      choices={TAB_CHOICES}
+                      choices={tabChoices}
                       value={tabValue}
                       onChange={next => setSignInWindowTab(next)}
-                      ariaLabel="Sign In or Sign Up"
+                      ariaLabel={showDemoTab ? 'Sign In, Sign Up, or Demo' : 'Sign In or Sign Up'}
                       testId="sign-in-tabs"
                     />
                   ) : (
