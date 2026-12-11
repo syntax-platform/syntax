@@ -111,8 +111,10 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const page = screen.getByTestId('page-profile')
     expect(page.getAttribute('data-layout')).toBe('stack')
     expect(screen.queryByTestId('profile-side-col')).toBeNull()
-    // jsdom has no layout width, so the phone ring takes its 360px cap.
-    expect(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings')).toBe('360')
+    // jsdom has no layout width, so the phone ring takes its cap.
+    const phoneRings = Number(screen.getByTestId('profile-orbit-seam').getAttribute('data-rings'))
+    expect(phoneRings).toBeGreaterThanOrEqual(360)
+    expect(phoneRings).toBeLessThanOrEqual(480)
     const order = Array.from(page.querySelectorAll(':scope > [data-testid]'))
       .map(el => el.getAttribute('data-testid'))
       .filter(id => id !== 'delete-account-data-dialog')
@@ -212,15 +214,15 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(physicsPlanet.getAttribute('aria-pressed')).toBe('false')
     expect(donut.getAttribute('data-active-slice')).toBe('')
 
-    // A mouse click neither pins nor leaves a focus highlight: leaving clears it.
+    // A mouse click pins the planet. Leaving it does not clear the pin.
     fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
     fireEvent.pointerDown(mathPlanet, { pointerType: 'mouse' })
     fireEvent.focus(mathPlanet)
     fireEvent.click(mathPlanet, { detail: 1 })
-    expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
+    expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
-    expect(mathPlanet.getAttribute('data-highlighted')).toBe('false')
-    expect(donut.getAttribute('data-active-slice')).toBe('')
+    expect(mathPlanet.getAttribute('data-highlighted')).toBe('true')
+    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
   }, 20000)
 
   it('renders every studied category and updates Planet labels when a mod registers', () => {

@@ -39,7 +39,8 @@ What landed, in short:
 - Resizing the window no longer throws while the profile rings repaint. The ring pixels are read from the view the browser returns, and the hero measures a width probe instead of the orbit box it is sizing.
 - Pressing the Syntax Dev mark dims the whole word. Syntax and Dev no longer move apart.
 - A drag on the Profile orbit turns it in the direction of the pointer, and a flick keeps turning until friction stops it. A drag along a ring still spins that ring, following the pointer instead of jumping across the ring.
-- On a wide desk the Profile's right column is Your Progress and the account again, as in #132 to #170. The activity and its charts stay on the left. Smaller screens stay one column.
+- On a wide desk the Profile's right column is Your Progress and the account again, as in #132 to #170. The activity and its charts stay on the left. On a phone the orbit sits to the left, the planets are larger, and a click pins a planet. A short press does not throw the orbit off its axes.
+- The Syntax Dev seat starts the demo at once. It does not open a Demo tab, and Sema does not smile for it. Sema smiles when a real sign-in finishes.
 - A lesson opens on one question (N49, N50, N51). Check stays put. Arrow keys move the choice. The first miss is a hint. A right answer turns that same button into Continue, records the lesson, and opens the next one. Curves in Motion has a question for each lesson, and the original graph with its slider: a point that slides along the distance. Preview `web-next`.
 - The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc stay off. The pixel planets stay.
 - Next after this window holds on a desk and a phone: the website screens, then the lesson, then the extension system. The MCP waits until the owner says the website is right.

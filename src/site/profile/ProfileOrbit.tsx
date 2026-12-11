@@ -100,7 +100,7 @@ const RING_SLOTS_DEG: readonly (readonly number[])[] = [
  * profilePlanetSize (steeper than the square root the Library uses).
  */
 export const PLANET_PX = {
-  phone: { min: 16, max: 52 },
+  phone: { min: 44, max: 84 },
   desk: { min: 16, max: 72 },
 } as const
 
@@ -572,12 +572,12 @@ export const SPIN_FRICTION_SEC = 1.1
 export const SPIN_MAX_EXTRA = 9
 /** Extra spin one arrow key press gives a focused ring. */
 export const SPIN_KEY_IMPULSE = 1.2
-/** A press on a planet that moves less than this (px) is a click, not a drag. */
-const DRAG_SLOP_PX = 5
+/** A press that moves less than this (px) is a click, not a spin. A finger jitters more than a mouse. */
+const DRAG_SLOP_PX = 18
 /** How close (px) a press must be to a ring's line to grab it (mouse, touch). */
-const RING_GRAB_PX = { mouse: 16, touch: 26 } as const
-/** Planet press areas (px): much larger than the drawn planet, so planets are easy to catch. */
-export const PLANET_HIT = { desk: 64, phone: 72, pad: 28 } as const
+const RING_GRAB_PX = { mouse: 16, touch: 44 } as const
+/** Planet press areas (px). On a phone the area is larger than the planet, so a thumb can land it. */
+export const PLANET_HIT = { desk: 64, phone: 112, pad: 36 } as const
 
 /** Base angular speed of each ring's planets (radians a second). */
 const BASE_OMEGA = RING_PERIODS_SEC.map(p => TAU / p) as [number, number, number]
@@ -961,13 +961,13 @@ export function ProfileOrbitStage({
       lastTheta: 0,
       samples: [],
       planetId: null,
-      pending: false,
+      pending: true,
       startX: x,
       startY: y,
       lastX: x,
       lastY: y,
-      tumble: true,
-      tumbleSamples: [{ t: performance.now(), x, y }],
+      tumble: false,
+      tumbleSamples: [],
     }
   }
 
@@ -976,6 +976,15 @@ export function ProfileOrbitStage({
     if (!drag || drag.pointerId !== event.pointerId) return false
     const p = stagePoint(event)
     if (!p) return false
+    if (drag.pending && !drag.planetId) {
+      if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < DRAG_SLOP_PX) return true
+      drag.pending = false
+      drag.tumble = true
+      drag.lastX = p.x
+      drag.lastY = p.y
+      drag.tumbleSamples = [{ t: performance.now(), x: p.x, y: p.y }]
+      return true
+    }
     if (drag.tumble) {
       const dx = p.x - drag.lastX
       const dy = p.y - drag.lastY
@@ -1014,7 +1023,6 @@ export function ProfileOrbitStage({
     const delta = tangent.perRad > 1 ? along / tangent.perRad : 0
     drag.lastTheta += delta
     spinsRef.current[drag.ring] += delta
-    applyTumble(dx - along * tangent.x, dy - along * tangent.y)
     const now = performance.now()
     drag.samples.push({ t: now, a: spinsRef.current[drag.ring] })
     if (drag.samples.length > 12) drag.samples.shift()
@@ -1219,17 +1227,13 @@ export function ProfileOrbitStage({
                       onPlanetFocus(planet.categoryId)
                     }}
                     onBlur={() => onPlanetFocus(null)}
-                    onClick={event => {
-                      const pointerType = lastPointerTypeRef.current
+                    onClick={() => {
                       lastPointerTypeRef.current = null
                       // A drag that started on the planet is not a click.
                       if (skipClickRef.current === planet.categoryId) {
                         skipClickRef.current = null
                         return
                       }
-                      // With a mouse, hovering already highlights; a click
-                      // keeps that (today's behaviour). Touch and keyboard pin.
-                      if (pointerType === 'mouse' && event.detail > 0) return
                       onPlanetToggle(planet.categoryId)
                     }}
                   >

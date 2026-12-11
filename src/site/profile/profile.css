@@ -78,6 +78,18 @@
   height: var(--sx-hero-stage, 560px);
 }
 
+/* On a phone the orbit sits to the left, where a thumb can reach it. */
+@media (max-width: 767px) {
+  .sx-profile-hero-stage {
+    justify-content: flex-start;
+  }
+
+  .sx-profile-hero-identity {
+    align-items: flex-start;
+    text-align: start;
+  }
+}
+
 .sx-profile-hero-orbit {
   display: flex;
   align-items: center;
