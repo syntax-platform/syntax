@@ -1,0 +1,258 @@
+// The edits. Every change to a course, from Syntax, Canvas, the CLI or the MCP, is one of these named
+// operations. Each checks its arguments, applies to a copy, and returns the new course with the call
+// that undoes it. An edit that would leave the course with a problem it did not already have is
+// refused with what to do instead, so a small model cannot write a broken course one step at a time.
+import { z } from 'zod'
+import { Id, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
+import { checkCourse, type Problem } from './check.js'
+import type { KindRegistry } from './kinds.js'
+
+export interface OpCall {
+  op: string
+  args: Record<string, unknown>
+}
+
+export type OpResult = { ok: true; course: CourseDoc; undo: OpCall } | { ok: false; fix: string }
+
+interface OpDefinition<Args> {
+  op: string
+  purpose: string
+  args: z.ZodType<Args>
+  apply(course: CourseDoc, args: Args, kinds: KindRegistry): OpResult
+}
+
+const refuse = (fix: string): OpResult => ({ ok: false, fix })
+
+function lessonIndex(course: CourseDoc, lessonId: string): number {
+  return course.lessons.findIndex(lesson => lesson.id === lessonId)
+}
+
+function noLesson(course: CourseDoc, lessonId: string): OpResult {
+  const ids = course.lessons.map(lesson => lesson.id)
+  return refuse(`There is no lesson "${lessonId}". ${ids.length ? `Lessons are: ${ids.join(', ')}.` : 'The course has no lessons yet; add one with lesson.add.'}`)
+}
+
+function withLessons(course: CourseDoc, lessons: LessonDoc[]): CourseDoc {
+  return { ...course, lessons }
+}
+
+function replaceLesson(course: CourseDoc, index: number, lesson: LessonDoc): CourseDoc {
+  return withLessons(course, course.lessons.map((item, i) => (i === index ? lesson : item)))
+}
+
+const Position = z.number().int().min(0).optional()
+
+function define<Args>(definition: OpDefinition<Args>): OpDefinition<Args> {
+  return definition
+}
+
+const OPS = [
+  define({
+    op: 'course.rename',
+    purpose: 'Change the course name.',
+    args: z.object({ name: z.string().trim().min(1).max(80) }).strict(),
+    apply(course, { name }) {
+      return { ok: true, course: { ...course, name }, undo: { op: 'course.rename', args: { name: course.name } } }
+    },
+  }),
+  define({
+    op: 'course.describe',
+    purpose: 'Set the one-line description shown on the course card.',
+    args: z.object({ description: z.string().max(280) }).strict(),
+    apply(course, { description }) {
+      return {
+        ok: true,
+        course: { ...course, description },
+        undo: { op: 'course.describe', args: { description: course.description ?? '' } },
+      }
+    },
+  }),
+  define({
+    op: 'lesson.add',
+    purpose: 'Add a lesson with its first page. Without "at" it goes last.',
+    args: z
+      .object({
+        id: Id,
+        name: z.string().trim().min(1).max(80),
+        at: Position,
+        firstPage: z.object({ id: Id, kind: z.string().min(1), input: z.unknown() }).strict(),
+      })
+      .strict(),
+    apply(course, { id, name, at, firstPage }) {
+      if (lessonIndex(course, id) >= 0) return refuse(`A lesson "${id}" already exists. Choose another id.`)
+      const lessons = [...course.lessons]
+      const index = Math.min(at ?? lessons.length, lessons.length)
+      lessons.splice(index, 0, { id, name, pages: [firstPage as PageDoc] })
+      return { ok: true, course: withLessons(course, lessons), undo: { op: 'lesson.remove', args: { lessonId: id } } }
+    },
+  }),
+  define({
+    op: 'lesson.remove',
+    purpose: 'Remove a lesson and its pages.',
+    args: z.object({ lessonId: z.string() }).strict(),
+    apply(course, { lessonId }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      const [firstPage, ...rest] = lesson.pages
+      return {
+        ok: true,
+        course: withLessons(course, course.lessons.filter((_, i) => i !== index)),
+        undo: {
+          op: 'lesson.restore',
+          args: { lesson: { ...lesson, pages: firstPage ? [firstPage, ...rest] : [] }, at: index },
+        },
+      }
+    },
+  }),
+  define({
+    op: 'lesson.restore',
+    purpose: 'Put back a removed lesson exactly as it was. Used by undo.',
+    args: z.object({ lesson: z.object({ id: Id, name: z.string(), pages: z.array(z.any()) }).strict(), at: z.number().int().min(0) }).strict(),
+    apply(course, { lesson, at }) {
+      if (lessonIndex(course, lesson.id) >= 0) return refuse(`A lesson "${lesson.id}" already exists.`)
+      const lessons = [...course.lessons]
+      lessons.splice(Math.min(at, lessons.length), 0, lesson as LessonDoc)
+      return { ok: true, course: withLessons(course, lessons), undo: { op: 'lesson.remove', args: { lessonId: lesson.id } } }
+    },
+  }),
+  define({
+    op: 'lesson.move',
+    purpose: 'Move a lesson to a new position (0 is first).',
+    args: z.object({ lessonId: z.string(), to: z.number().int().min(0) }).strict(),
+    apply(course, { lessonId, to }) {
+      const from = lessonIndex(course, lessonId)
+      if (from < 0) return noLesson(course, lessonId)
+      if (to >= course.lessons.length) return refuse(`"to" is ${to}, but the last position is ${course.lessons.length - 1}.`)
+      const lessons = [...course.lessons]
+      const [lesson] = lessons.splice(from, 1)
+      lessons.splice(to, 0, lesson!)
+      return { ok: true, course: withLessons(course, lessons), undo: { op: 'lesson.move', args: { lessonId, to: from } } }
+    },
+  }),
+  define({
+    op: 'lesson.rename',
+    purpose: 'Change a lesson name.',
+    args: z.object({ lessonId: z.string(), name: z.string().trim().min(1).max(80) }).strict(),
+    apply(course, { lessonId, name }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      return {
+        ok: true,
+        course: replaceLesson(course, index, { ...lesson, name }),
+        undo: { op: 'lesson.rename', args: { lessonId, name: lesson.name } },
+      }
+    },
+  }),
+  define({
+    op: 'page.add',
+    purpose: 'Add a page to a lesson. Without "at" it goes last.',
+    args: z.object({ lessonId: z.string(), page: z.object({ id: Id, kind: z.string().min(1), input: z.unknown() }).strict(), at: Position }).strict(),
+    apply(course, { lessonId, page, at }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      if (lesson.pages.some(item => item.id === page.id)) return refuse(`"${lesson.name}" already has a page "${page.id}". Choose another id.`)
+      const pages = [...lesson.pages]
+      pages.splice(Math.min(at ?? pages.length, pages.length), 0, page as PageDoc)
+      return {
+        ok: true,
+        course: replaceLesson(course, index, { ...lesson, pages }),
+        undo: { op: 'page.remove', args: { lessonId, pageId: page.id } },
+      }
+    },
+  }),
+  define({
+    op: 'page.remove',
+    purpose: 'Remove a page from a lesson. A lesson keeps at least one page.',
+    args: z.object({ lessonId: z.string(), pageId: z.string() }).strict(),
+    apply(course, { lessonId, pageId }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      const at = lesson.pages.findIndex(page => page.id === pageId)
+      if (at < 0) return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
+      return {
+        ok: true,
+        course: replaceLesson(course, index, { ...lesson, pages: lesson.pages.filter((_, i) => i !== at) }),
+        undo: { op: 'page.add', args: { lessonId, page: lesson.pages[at], at } },
+      }
+    },
+  }),
+  define({
+    op: 'page.set',
+    purpose: "Replace a page's input (and, if given, its kind).",
+    args: z.object({ lessonId: z.string(), pageId: z.string(), kind: z.string().min(1).optional(), input: z.unknown() }).strict(),
+    apply(course, { lessonId, pageId, kind, input }) {
+      const index = lessonIndex(course, lessonId)
+      if (index < 0) return noLesson(course, lessonId)
+      const lesson = course.lessons[index]!
+      const at = lesson.pages.findIndex(page => page.id === pageId)
+      if (at < 0) return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
+      const before = lesson.pages[at]!
+      const pages = lesson.pages.map((page, i) => (i === at ? { ...page, kind: kind ?? page.kind, input } : page))
+      return {
+        ok: true,
+        course: replaceLesson(course, index, { ...lesson, pages }),
+        undo: { op: 'page.set', args: { lessonId, pageId, kind: before.kind, input: before.input } },
+      }
+    },
+  }),
+] as const
+
+const BY_NAME = new Map<string, OpDefinition<unknown>>(OPS.map(op => [op.op, op as OpDefinition<unknown>]))
+
+/** Every operation, with its purpose and its arguments as JSON Schema. This list is the MCP's tool list. */
+export function listOps(): { op: string; purpose: string; args: unknown }[] {
+  return OPS.map(op => ({ op: op.op, purpose: op.purpose, args: z.toJSONSchema(op.args as z.ZodType, { unrepresentable: 'any' }) }))
+}
+
+function problemKey(problem: Problem): string {
+  return `${problem.at}\u0000${problem.message}`
+}
+
+/**
+ * Apply one operation. Refuses an unknown op, bad arguments, or an edit that adds a problem the course
+ * did not have before. Problems the course already had do not block unrelated edits, so a half-built
+ * course can still be finished one step at a time.
+ */
+export function applyOp(course: CourseDoc, call: OpCall, kinds: KindRegistry): OpResult {
+  if (call.op === 'batch') {
+    const calls = (call.args as { calls?: unknown }).calls
+    if (!Array.isArray(calls)) return refuse('A batch needs "calls", a list of operations.')
+    return applyOps(course, calls as OpCall[], kinds)
+  }
+  const definition = BY_NAME.get(call.op)
+  if (!definition) return refuse(`There is no operation "${call.op}". Operations are: ${[...BY_NAME.keys()].join(', ')}.`)
+  const args = definition.args.safeParse(call.args ?? {})
+  if (!args.success) {
+    const issue = args.error.issues[0]
+    const where = issue?.path.length ? ` (at ${issue.path.join('.')})` : ''
+    return refuse(`The arguments for ${call.op} do not fit${where}: ${issue?.message ?? 'unknown problem'}.`)
+  }
+  const result = definition.apply(course, args.data, kinds)
+  if (!result.ok) return result
+
+  const before = checkCourse(course, kinds)
+  const after = checkCourse(result.course, kinds)
+  if (!after.ok) {
+    const known = new Set(before.ok ? [] : before.problems.map(problemKey))
+    const added = after.problems.filter(problem => !known.has(problemKey(problem)))
+    if (added.length) return refuse(`${call.op} would leave a problem at ${added[0]!.at}: ${added[0]!.message}`)
+  }
+  return result
+}
+
+/** Apply several operations in order. Stops at the first refusal and says which step it was. */
+export function applyOps(course: CourseDoc, calls: readonly OpCall[], kinds: KindRegistry): OpResult & { applied?: number } {
+  let current = course
+  const undos: OpCall[] = []
+  for (const [index, call] of calls.entries()) {
+    const result = applyOp(current, call, kinds)
+    if (!result.ok) return { ok: false, fix: `Step ${index + 1} (${call.op}): ${result.fix}`, applied: index }
+    current = result.course
+    undos.unshift(result.undo)
+  }
+  return { ok: true, course: current, undo: { op: 'batch', args: { calls: undos } }, applied: calls.length }
+}
