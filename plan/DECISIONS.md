@@ -992,3 +992,9 @@ On the Dev site, Demo is a third tab. It is not a row under the form. A bubble s
 The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc from the merged preview of 2026-12-10 stay off. The pixel planets stay.
 
 Rejected: the old three-row dialog wearing the CRT; a "Just Looking?" strip; a flask button in the form.
+
+## N49. A lesson opens on a question, not a notice (2026-12-10)
+
+The lesson page no longer says the player is being remade. It asks one question. Check stays where it is. A wrong try shows a hint and does not give the answer. A second wrong try, or a right one, says why. Nothing is judged before Check. Curves in Motion has a question for each of its eight lessons. Any other lesson asks what you press when you want the work checked, which is Check.
+
+Rejected: leaving the notice in place; revealing the answer on the first miss; a button that moves when the hint appears.

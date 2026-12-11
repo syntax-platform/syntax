@@ -197,7 +197,8 @@ describe('Samples appear only with the flag and every sample is marked', () => {
       .querySelector('.sx-remake-lesson-link')!
     fireEvent.click(firstLessonLink)
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    expect(screen.getByText(/lesson player is being remade/)).toBeTruthy()
+    expect(screen.getByTestId('lesson-ask')).toBeTruthy()
+    expect(screen.getByTestId('lesson-check')).toBeTruthy()
     expect(screen.getByTestId('remake-back-course')).toBeTruthy()
 
     // Close returns to the course; the frame's Library tab returns to Library cleanly
