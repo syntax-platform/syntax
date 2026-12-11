@@ -108,7 +108,7 @@ export const PREVIEW_MAX_HEIGHT = 1200
 
 /* ---- community gallery ---- */
 
-export const COMMUNITY_CATEGORIES = ['website', 'app', 'dashboard', 'mobile', 'marketing', 'other'] as const
+export const COMMUNITY_CATEGORIES = ['school', 'grade', 'subject'] as const
 export type CommunityCategory = (typeof COMMUNITY_CATEGORIES)[number]
 
 export function isCommunityCategory(value: unknown): value is CommunityCategory {

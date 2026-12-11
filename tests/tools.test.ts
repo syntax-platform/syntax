@@ -90,8 +90,9 @@ describe('toolForKey', () => {
     expect(toolForKey('Escape')).toBeNull()
   })
 
-  it('maps the drawing shortcuts without conflicts', () => {
-    expect(['f', 'R', 'o', 'P', 't'].map(toolForKey)).toEqual(['frame', 'rectangle', 'circle', 'path', 'text'])
+  it('maps Frame and leaves the drawing keys unused', () => {
+    expect(toolForKey('f')).toBe('frame')
+    expect(['r', 'o', 'p', 't'].map(toolForKey)).toEqual([null, null, null, null])
     expect(new Set(TOOLS.map((t) => t.key)).size).toBe(TOOLS.length)
   })
 })

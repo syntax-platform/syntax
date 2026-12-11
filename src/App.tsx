@@ -5,6 +5,7 @@ import { Home } from './pages/Home'
 import { Community } from './pages/Community'
 import { Settings } from './pages/Settings'
 import { CanvasPage } from './pages/CanvasPage'
+import { CoursePage } from './pages/CoursePage'
 import { PrototypePage } from './pages/PrototypePage'
 import { AuthPage } from './pages/AuthPage'
 import { DesktopHandoff } from './pages/DesktopHandoff'
@@ -28,7 +29,6 @@ import { AutomationEditor } from './pages/AutomationEditor'
 import { Integrations } from './pages/Integrations'
 import { Workspace } from './pages/Workspace'
 import { UpgradeHost } from './components/UpgradeHost'
-import { FeedbackHost } from './components/FeedbackModal'
 import { authClient } from './lib/auth'
 import { useStore } from './lib/store'
 import { setName } from './lib/identity'
@@ -87,6 +87,7 @@ export function App() {
      the page would show its not-found screen. End the impersonation and
      arrive as the admin instead. */
   const canvasId = path.match(/^\/c\/([^/]+)/)?.[1]
+  const courseMatch = path.match(/^\/course\/([^/]+)(?:\/([^/]+))?\/?$/)
   /* /c/<id>/proto: the prototype player, full page */
   const prototypeOf = path.match(/^\/c\/([^/]+)\/proto\/?$/)?.[1]
   /* the support chat bubble stays off the editor, where it would cover the
@@ -218,6 +219,8 @@ export function App() {
 
   const screen = prototypeOf ? (
     <PrototypePage canvasId={prototypeOf} key={prototypeOf} />
+  ) : courseMatch ? (
+    <CoursePage courseId={courseMatch[1]!} lessonId={courseMatch[2] ?? null} key={path} />
   ) : canvasId ? (
     <CanvasPage canvasId={canvasId} key={canvasId} />
   ) : path === CODEX_SETUP_PATH ? (
@@ -255,7 +258,6 @@ export function App() {
     <>
       {screen}
       <UpgradeHost />
-      <FeedbackHost />
     </>
   )
 

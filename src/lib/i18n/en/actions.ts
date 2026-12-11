@@ -10,6 +10,7 @@ export const actions = {
   menuArrange: 'Arrange',
   menuHelp: 'Help',
   mainMenu: 'Main menu',
+  menuButton: 'Menu',
 
   /* the palette */
   palette: 'Actions…',
@@ -20,7 +21,7 @@ export const actions = {
   goToFiles: 'Go to files',
 
   /* File */
-  newCanvas: 'New canvas',
+  newCanvas: 'New course',
   duplicateCanvas: 'Duplicate canvas',
   placeImage: 'Place image…',
   import: 'Import…',

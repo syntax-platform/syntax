@@ -62,9 +62,7 @@ import {
   PanelBody,
   PanelClose,
   PanelHeader,
-  PanelIconTab,
   PanelSearch,
-  PanelTabs,
   PanelTabsRoot,
   type PanelResize,
   type PanelSurface,
@@ -87,7 +85,6 @@ import {
   LayersIcon,
   ComponentIcon,
   InstanceIcon,
-  BracesIcon,
   LockIcon,
   LockOpenIcon,
   PanelCollapseIcon,
@@ -95,9 +92,6 @@ import {
   PlusIcon,
 } from './ui/icons'
 import { useT } from '@/lib/i18n'
-import { libraryAttention, useLibraryStatus } from '../lib/library'
-import { Dot } from './ui/dot'
-
 /* the tree indents 16px per level; frame rows sit at depth 0 */
 const INDENT = 16
 
@@ -260,9 +254,6 @@ export function LayersPanel({
   /* the Components tab wears a dot while its library waits on someone: changes
      not yet published, or published updates not yet taken */
   const canvasId = useStore((s) => s.canvas?.id)
-  const libraryStatus = useLibraryStatus(canvasId)
-  const attention = libraryAttention(libraryStatus)
-  const libraryWaits = !readOnly && attention.unpublished + attention.updates > 0
   /* the rows show no frame's box, so a drag or a resize does not draw the rail again */
   const frames = usePageFramesIgnoringBoxes()
   const selectedId = useStore((s) => s.selectedId)
@@ -773,26 +764,21 @@ export function LayersPanel({
       {/* the panel's two faces as icon tabs, the collapse control at the far end */}
       <PanelTabsRoot value={tab} onValueChange={(next) => setTab(next as typeof tab)} className="flex-none">
         <PanelHeader className="h-10 pl-2">
-          <PanelTabs aria-label={t('panels.layersTabsAria')}>
-            <PanelIconTab value="layers" icon={<LayersIcon />} title={t('panels.layersTitle')}>
+          {tab === 'layers' ? (
+            <span className="flex min-w-0 items-center gap-2 px-2 text-body font-medium text-ink">
+              <LayersIcon />
               {t('panels.layersTitle')}
-            </PanelIconTab>
-            <PanelIconTab
-              value="components"
-              icon={<ComponentIcon />}
-              title={libraryWaits ? t('components.libraryTabWaiting') : t('components.title')}
-              badge={
-                libraryWaits ? (
-                  <Dot size="sm" className="absolute top-0.5 right-0.5 text-brand" data-library-dot />
-                ) : undefined
-              }
+            </span>
+          ) : (
+            <Button
+              variant="bare"
+              className="h-8 gap-2 px-2 text-body font-medium text-ink"
+              onClick={() => setTab('layers')}
             >
-              {t('components.title')}
-            </PanelIconTab>
-            <PanelIconTab value="tokens" icon={<BracesIcon />} title={t('panels.layersTabTokens')}>
-              {t('panels.layersTabTokens')}
-            </PanelIconTab>
-          </PanelTabs>
+              <LayersIcon />
+              {t('panels.layersTitle')}
+            </Button>
+          )}
           {surface === 'inline' ? (
             <PanelClose label={t('common.close')} onClick={onClose} />
           ) : (
@@ -926,7 +912,7 @@ export function LayersRailToggle({ docked = false }: { docked?: boolean }) {
       className={cn(
         'pointer-events-auto absolute z-[35]',
         docked
-          ? 'inset-y-0 left-0 w-10 items-center rounded-none border-r border-line-soft shadow-none'
+          ? 'inset-y-0 left-0 w-12 items-center rounded-none border-r border-line-soft shadow-none'
           : 'top-2.5 left-3.5',
       )}
     >
@@ -942,26 +928,6 @@ export function LayersRailToggle({ docked = false }: { docked?: boolean }) {
         }}
       >
         <LayersIcon />
-      </ToolbarControl>
-      <ToolbarControl
-        label={t('components.title')}
-        side="right"
-        onClick={() => {
-          useStore.getState().setLayersTab('components')
-          setLayersOpen(true)
-        }}
-      >
-        <ComponentIcon />
-      </ToolbarControl>
-      <ToolbarControl
-        label={t('panels.layersTabTokens')}
-        side="right"
-        onClick={() => {
-          useStore.getState().setLayersTab('tokens')
-          setLayersOpen(true)
-        }}
-      >
-        <BracesIcon />
       </ToolbarControl>
     </Toolbar>
   )
@@ -1342,7 +1308,7 @@ function Row({
       role="treeitem"
       aria-selected={selected}
       className={cn(
-        'group relative flex h-7 cursor-default select-none items-center gap-[5px] whitespace-nowrap rounded-row pr-1.5 text-label text-ink-soft hover:bg-sub',
+        'group relative flex h-8 cursor-default select-none items-center gap-[5px] whitespace-nowrap rounded-row pr-1.5 text-lead text-ink-soft transition-colors duration-normal ease-out-quad hover:bg-sub motion-reduce:transition-none',
         selected && 'bg-paper-deep font-medium text-ink hover:bg-paper-deep [&_[data-icon]]:text-ink',
         /* room under the floating eye and lock, the strip's whole width, so
            neither the name nor a trailing badge runs beneath them: the strip

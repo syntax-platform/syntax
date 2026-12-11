@@ -16,10 +16,6 @@ export const TOOLS: { id: Tool; label: PlainMessageKey; key: string }[] = [
   { id: 'select', label: 'canvas.toolSelect', key: 'V' },
   { id: 'hand', label: 'canvas.toolHand', key: 'H' },
   { id: 'frame', label: 'canvas.toolFrame', key: 'F' },
-  { id: 'rectangle', label: 'canvas.toolRectangle', key: 'R' },
-  { id: 'circle', label: 'canvas.toolCircle', key: 'O' },
-  { id: 'path', label: 'canvas.toolPath', key: 'P' },
-  { id: 'text', label: 'canvas.toolText', key: 'T' },
   { id: 'comment', label: 'canvas.toolComment', key: 'C' },
   /* only while Z is held, no rail button (Stage.tsx) */
   { id: 'zoom', label: 'canvas.toolZoom', key: 'Z' },

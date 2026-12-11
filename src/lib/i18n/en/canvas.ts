@@ -27,8 +27,8 @@ export const canvas = {
   copyId: 'Copy ID',
   idCopied: 'Canvas id copied',
   copyFailed: 'Could not copy',
-  autoSaved: '— Auto-saved',
-  reconnecting: '— Reconnecting…',
+  autoSaved: 'Auto-saved',
+  reconnecting: 'Reconnecting…',
   justYou: 'Just you here',
   importTitle: 'Import a live web page as a frame',
   import: 'Import',
@@ -39,8 +39,8 @@ export const canvas = {
   presentPrototype: 'Present the prototype',
   addFrameToPresent: 'Add a frame to present',
   presentPrototypeLabel: 'Present prototype',
-  connectAi: 'Connect AI',
-  connectAiShort: 'AI',
+  connectAi: 'Connect an AI to make a course',
+  connectAiShort: 'Connect',
   canvasActions: 'Canvas actions',
 
   /* page toasts and notices */
@@ -75,7 +75,7 @@ export const canvas = {
   /* canvas not found */
   notFoundTitle: 'Canvas not found',
   notFoundBody: '“{id}” doesn’t match a canvas we know about. It may have been deleted, or the link may be wrong.',
-  backToCanvases: 'Back to your canvases',
+  backToCanvases: 'Back to your courses',
 
   /* panels */
   resizeLayers: 'Resize Layers panel',
@@ -98,8 +98,12 @@ export const canvas = {
   docs: 'Docs',
   contactSupport: 'Contact support',
   youAre: 'You are “{name}” — click to change your name',
-  agents: 'Agents · ⌘/ to ask the Doop Agent',
-  agentsWorking: 'Agents · {working} working · ⌘/ to ask the Doop Agent',
+  ai: 'AI',
+  backToSyntax: 'Back to Syntax',
+  tabsBack: 'Earlier tabs',
+  tabsForward: 'Later tabs',
+  agents: 'AI',
+  agentsWorking: 'Course · {working} working · ⌘/ to ask',
   comments: 'Comments',
   commentsOpen: 'Comments · {open} open',
   activity: 'Activity',
@@ -109,7 +113,7 @@ export const canvas = {
   /* desktop tab strip */
   openCanvases: 'Open canvases',
   closeTab: 'Close tab',
-  newCanvas: 'New canvas',
+  newCanvas: 'New course',
   copyLink: 'Copy link',
   openInBrowser: 'Open in browser',
   closeOtherTabs: 'Close other tabs',

@@ -1,3 +1,11 @@
+# Syntax Canvas
+
+Syntax Canvas is where courses for [Syntax](https://github.com/syntax-platform/syntax) are made. It opens over Syntax in the same window, with the same sign-in, and saves courses in the format of [syntax-course](https://github.com/syntax-platform/syntax-course).
+
+**Syntax Canvas is a fork of [Doop](https://github.com/doop-design/doop)** by its authors, and like Doop it is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). The upstream history is kept so changes can be merged from Doop. Everything below this section is Doop's own README.
+
+---
+
 <p align="center">
   <img src=".github/assets/banner.png" alt="Doop, the open-source alternative to Paper.design: a live canvas where Claude Code streams a pricing section while ChatGPT and Claude Code cursors move across the frames" width="100%">
 </p>

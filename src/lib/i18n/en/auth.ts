@@ -15,11 +15,11 @@ export const auth = {
   resetBlurb: 'Choose a new password for your account.',
   /* "A shared canvas for humans & agents. Sign in to your canvases." —
      "& agents" is set in the brand colour */
-  taglineBefore: 'A shared canvas for humans',
-  taglineEmphasis: '& agents',
+  taglineBefore: 'This is where a course is made',
+  taglineEmphasis: '',
   taglineAfter: '.',
-  taglineSignin: 'Sign in to your canvases.',
-  taglineSignup: 'Sign up to start designing.',
+  taglineSignin: 'Sign in to your courses.',
+  taglineSignup: 'Sign up to make a course.',
 
   signInWith: 'Sign in with {provider}',
   signUpWith: 'Sign up with {provider}',

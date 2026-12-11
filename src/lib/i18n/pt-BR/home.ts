@@ -3,7 +3,7 @@ import type { Catalog } from '..'
 export const home: Catalog['home'] = {
   /* header */
   import: 'Importar',
-  newCanvas: 'Novo canvas',
+  newCanvas: 'Novo curso',
   newShort: 'Novo',
   hidePromptBox: 'Ocultar a caixa de prompt',
   hidePromptBoxTitle: 'Ocultar a caixa de prompt?',
@@ -28,9 +28,9 @@ export const home: Catalog['home'] = {
   reasonWorkspaceReady: '"{name}" está pronto — escolha um plano para começar a usá-lo.',
 
   /* scopes */
-  ownedByMe: 'Meus canvases',
-  sharedWithMe: 'Compartilhados comigo',
-  allCanvases: 'Todos os canvases',
+  ownedByMe: 'Seus',
+  sharedWithMe: 'Compartilhados',
+  allCanvases: 'Cursos',
 
   /* a workspace without a plan */
   noPlanTitle: '{name} ainda não tem plano.',
@@ -52,11 +52,19 @@ export const home: Catalog['home'] = {
   listView: 'Visualização em lista',
 
   /* list body */
-  emptyTitle: 'Comece seu primeiro canvas',
-  emptyDescription:
-    'Um canvas é um espaço compartilhado de frames HTML ao vivo — você desenha no navegador, seus agentes de IA desenham via MCP e todos acompanham tudo acontecer em tempo real.',
-  createCanvas: '+ Criar um canvas',
-  nothingHere: 'Nada aqui ainda — tente outro filtro.',
+  emptyTitle: 'Nenhum curso ainda',
+  emptyDescription: 'Conecte, e o curso é feito pelo MCP. Ele aparece aqui.',
+  courseCount: { one: '{count} curso', other: '{count} cursos' },
+  lessonCount: { one: '{count} lição', other: '{count} lições' },
+  courseClose: 'Fechar',
+  courseLessons: 'Lições neste curso',
+  courseOpen: 'Abrir',
+  lessonPlace: '{course}, lição {lesson} de {count}',
+  lessonPage: 'Página {page} de {count}',
+  courseMissing: 'Esse curso não está nesta conta.',
+  courseAddLesson: 'Adicionar uma lição',
+  createCanvas: '+ Criar um curso',
+  nothingHere: 'Nada nesta lista ainda.',
   createNewCanvasAria: 'Criar um novo canvas',
   frames: { one: '{count} frame', other: '{count} frames' },
 
@@ -88,17 +96,17 @@ export const home: Catalog['home'] = {
   moveToWorkspace: 'Mover para um workspace…',
 
   /* hero */
-  greeting: 'Me diga o que desenhar',
-  chipLanding: 'Criar uma landing page',
-  chipLandingPrompt: 'Crie uma landing page para ',
+  greeting: 'O que este curso deve ensinar?',
+  chipLanding: 'Começar uma lição',
+  chipLandingPrompt: 'Escreva uma lição curta sobre ',
   chipAutomation: 'Rodar uma automação',
   chipAgents: 'Conectar seus agentes',
-  chipImport: 'Importar um design',
+  chipImport: 'Trazer um arquivo',
   chipIntegrations: 'Explorar integrações',
-  chipTemplates: 'Explorar modelos',
-  composerPlaceholder: 'Descreva uma tela, um fluxo ou um site inteiro…',
-  composerAria: 'Diga ao Doop o que desenhar',
-  attachTitle: 'Anexe um design para começar',
+  chipTemplates: 'Ver os cursos',
+  composerPlaceholder: 'Descreva uma lição, uma checagem ou um curso inteiro…',
+  composerAria: 'Descreva o curso',
+  attachTitle: 'Anexe um arquivo para começar',
   files: 'Arquivos',
   draftsAria: 'Rascunhos por prompt: {count}',
   drafts: { one: '{count} rascunho', other: '{count} rascunhos' },
@@ -110,7 +118,7 @@ export const home: Catalog['home'] = {
   draftsMore: 'Mais rascunhos',
   draftsCustomAria: 'Número personalizado de rascunhos',
   send: 'Enviar',
-  connectDesigns: 'Conecte seus designs existentes para resultados melhores',
+  connectDesigns: 'Cursos nas prateleiras',
 
   /* agent allowance */
   meterGeminiCloud: 'Doop Agent na sua conexão do Gemini na nuvem',
@@ -128,7 +136,7 @@ export const home: Catalog['home'] = {
     other: '{left} de {count} tarefas gratuitas do Doop Agent restantes',
   },
   wallUsedUpTitle: 'Suas tarefas gratuitas do Doop Agent acabaram',
-  wallConnectTitle: 'Conecte um plano para usar o Doop Agent',
+  wallConnectTitle: 'Conecte uma IA para fazer um curso',
   wallUsedUpBefore: 'Essas foram por nossa conta. Conecte sua',
   wallUsedUpBold: 'assinatura do ChatGPT',
   wallUsedUpAfter:

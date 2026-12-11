@@ -80,7 +80,7 @@ describe('workspace link sharing', () => {
     const summary = await json<{ linkSharing: string }>(await owner.get(`/api/workspaces/${workspaceId}`))
     expect(summary.linkSharing).toBe('allowed')
     await json(await owner.patch(`/api/canvases/${canvasId}`, { linkAccess: 'view' }))
-    await json(await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'website' }))
+    await json(await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'school' }))
     expect((await visitor.get(`/api/canvases/${canvasId}`)).status).toBe(200)
     expect(await communityIds()).toContain(canvasId)
   })
@@ -118,7 +118,7 @@ describe('workspace link sharing', () => {
     const link = await owner.patch(`/api/canvases/${canvasId}`, { linkAccess: 'edit' })
     expect(link.status).toBe(403)
     expect(((await link.json()) as { code?: string }).code).toBe('link_sharing_off')
-    const listing = await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'website' })
+    const listing = await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'school' })
     expect(listing.status).toBe(403)
     /* making it private is always fine */
     await json(await owner.patch(`/api/canvases/${canvasId}`, { linkAccess: 'none' }))

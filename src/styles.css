@@ -507,6 +507,446 @@ body[data-panel-resizing] * {
   }
 }
 
+/* Course pages sit on Syntax's secondary ground. White cards need that step. */
+.syntax-courses [data-slot='dash-main'] {
+  position: relative;
+  background: #f8f8f8 !important;
+}
+
+.syntax-lockup {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  gap: 0.28em;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.syntax-mark,
+.syntax-canvas-word {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.syntax-bar .syntax-mark,
+.syntax-bar .syntax-canvas-word {
+  font-size: 27px;
+}
+
+.syntax-editor .syntax-mark,
+.syntax-editor .syntax-canvas-word {
+  font-size: 16px;
+}
+
+.syntax-mark {
+  color: #000;
+}
+
+.syntax-canvas-word {
+  background: linear-gradient(
+    90deg,
+    #ff3b5c 0%,
+    #ff8c00 18%,
+    #facc15 36%,
+    #22c55e 54%,
+    #3b82f6 72%,
+    #a855f7 88%,
+    #ff3b5c 100%
+  );
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  animation: syntax-dev-shift 5.5s linear infinite;
+}
+
+@keyframes syntax-dev-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .syntax-canvas-word,
+  .syntax-tab-slider { animation: none; transition: none; }
+}
+
+.syntax-auth {
+  background: #f8f8f8;
+  color: #000;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.syntax-auth .syntax-new,
+.syntax-editor .syntax-new,
+.syntax-courses .syntax-new {
+  background: #456dff !important;
+  color: #fff !important;
+}
+
+.syntax-auth .syntax-new:hover,
+.syntax-editor .syntax-new:hover,
+.syntax-courses .syntax-new:hover {
+  background: #3454e0 !important;
+  color: #fff !important;
+}
+
+.syntax-courses {
+  --brand: #456dff;
+  --paper: #ffffff;
+  --paper-deep: #f8f8f8;
+  --surface: #ffffff;
+  --sub: #f8f8f8;
+  --ink: #000000;
+  --ink-soft: rgb(0 0 0 / 0.62);
+  --ink-faint: rgb(0 0 0 / 0.56);
+  --line: rgb(0 0 0 / 0.1);
+  background: #fff;
+  color: #000;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.syntax-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  min-width: 0;
+  padding: 0 16px;
+  overflow: hidden;
+  background: color-mix(in srgb, #fff 90%, transparent);
+  border-bottom: 1px solid rgb(0 0 0 / 0.1);
+  backdrop-filter: blur(14px);
+}
+
+.syntax-title {
+  margin: 0 0 20px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #000;
+}
+
+.syntax-editor {
+  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.syntax-bar .syntax-lockup,
+.syntax-bar .syntax-back {
+  flex: none;
+}
+
+.syntax-bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.syntax-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.42);
+  color: #000;
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.1);
+}
+
+.syntax-tab-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 1 auto;
+  height: 36px;
+}
+
+.syntax-tab-scroller {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.syntax-tab-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.syntax-tab-arrow {
+  position: absolute;
+  z-index: 3;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #000;
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
+  cursor: pointer;
+}
+
+.syntax-tab-arrow.is-left {
+  left: 4px;
+}
+
+.syntax-tab-arrow.is-right {
+  right: 4px;
+}
+
+.syntax-tab-slot:has(.is-left) .syntax-tab-scroller {
+  mask-image: linear-gradient(to right, transparent, #000 26px);
+}
+
+.syntax-tab-slot:has(.is-right) .syntax-tab-scroller {
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+}
+
+.syntax-tab-slot:has(.is-left):has(.is-right) .syntax-tab-scroller {
+  mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+}
+
+.syntax-tabs {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: max-content;
+  height: 36px;
+  margin: 0;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 11px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  background: #f8f8f8;
+}
+
+.syntax-tab-slider {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 28px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid rgb(0 0 0 / 0.07);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.04);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.syntax-tab-slider.is-instant {
+  transition: none;
+}
+
+.syntax-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgb(0 0 0 / 0.62);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+
+.syntax-tab:hover,
+.syntax-tab[aria-current='page'],
+.syntax-tab[aria-checked='true'] {
+  color: #000;
+}
+
+.syntax-library {
+  position: relative;
+  margin: 28px 0 80px;
+  padding: 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.syntax-connect {
+  flex: none;
+  height: 32px;
+  padding: 0 6px 0 10px;
+  color: #111;
+}
+
+.syntax-connect:hover {
+  background: var(--paper-deep);
+}
+
+.syntax-connect-stack {
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.syntax-connect-stack img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.syntax-connect-stack > :nth-child(2),
+.syntax-connect-stack > :nth-child(3) {
+  margin-left: -3px;
+}
+
+.syntax-connect-plus {
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: #111;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  transform: translateY(-50%);
+}
+
+.syntax-connect:hover .syntax-connect-plus {
+  background: var(--paper-deep);
+}
+
+.syntax-ai-mark {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  background: linear-gradient(100deg, #ff3b5c, #ff8c00, #22c55e, #3b82f6, #a855f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.syntax-library-head h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.syntax-library-count {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: rgb(0 0 0 / 0.56);
+}
+
+.syntax-library-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 28px 24px;
+  border: 1.5px solid rgb(0 0 0 / 0.1);
+  border-radius: 16px;
+}
+
+.syntax-library-empty p {
+  margin: 0;
+  max-width: 36rem;
+  color: rgb(0 0 0 / 0.62);
+}
+
+.syntax-shelf {
+  margin: 28px 0 12px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.syntax-shelves {
+  display: grid;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+@media (min-width: 960px) {
+  .syntax-shelves {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.syntax-shelf-card {
+  min-height: 240px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  background: #f7f7f7;
+}
+
+.syntax-shelf-card h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.syntax-shelf-card p {
+  margin: 8px 0 0;
+}
+
+/* Teacher surfaces (home, community, settings, the prompt) read at Syntax's
+   size. The canvas stage keeps the dense scale. */
+.teacher-type {
+  --text-body: 16px;
+  --text-body--line-height: 1.45;
+  --text-copy: 17px;
+  --text-copy--line-height: 1.5;
+  --text-label: 14px;
+  --text-label--line-height: 1.4;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.4;
+  --text-lead: 18px;
+  --text-lead--line-height: 1.45;
+  --text-heading: 22px;
+  --text-heading--line-height: 1.25;
+}
+
 @keyframes chip-in {
   from {
     transform: translateY(4px);
@@ -1245,6 +1685,77 @@ body[data-panel-resizing] * {
   40% {
     transform: translateX(2px);
   }
+}
+
+/* The colours and measures the lesson layout reads. The layout itself is the Syntax page. */
+.syntax-lesson {
+  --sx-bg: #ffffff;
+  --sx-tint-1: #f4f5f7;
+  --sx-tint-2: #eaecef;
+  --sx-tint-3: #dfe3e8;
+  --sx-ink: #111318;
+  --sx-ink-muted: #525866;
+  --sx-ink-subtle: #5a6170;
+  --sx-accent: #1d55ee;
+  --sx-accent-hover: #1546cc;
+  --sx-accent-ink: #ffffff;
+  --sx-border: rgb(17 19 24 / 0.12);
+  --sx-border-strong: rgb(17 19 24 / 0.22);
+  --sx-tab-line: rgb(0 0 0 / 0.1);
+  --sx-gutter: 24px;
+  --sx-space-1: 4px;
+  --sx-space-2: 8px;
+  --sx-space-3: 12px;
+  --sx-space-4: 16px;
+  --sx-space-6: 24px;
+  --sx-space-8: 32px;
+  --sx-space-12: 48px;
+  --sx-text-display: 1.75rem;
+  --sx-text-title: 1.375rem;
+  --sx-text-body: 0.9375rem;
+  --sx-text-meta: 0.8125rem;
+  --sx-leading-tight: 1.2;
+  --sx-leading-snug: 1.35;
+  --sx-leading-body: 1.5;
+  --sx-radius-md: 14px;
+  --sx-radius-tab: 22px;
+  --sx-radius-pill: 9999px;
+  --sx-dur-press: 90ms;
+  --sx-dur-fast: 160ms;
+  --sx-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.dark .syntax-lesson {
+  --sx-bg: #111215;
+  --sx-tint-1: #1a1c21;
+  --sx-tint-2: #24272e;
+  --sx-tint-3: #2e323b;
+  --sx-ink: #f4f5f7;
+  --sx-ink-muted: #a0a7b5;
+  --sx-ink-subtle: #939aa8;
+  --sx-border: rgb(244 245 247 / 0.13);
+  --sx-border-strong: rgb(244 245 247 / 0.24);
+  --sx-tab-line: rgb(244 245 247 / 0.13);
+}
+
+.syntax-lesson-missing {
+  margin: 48px auto;
+  max-width: 28rem;
+  padding: 0 24px;
+  font-size: 18px;
+}
+
+.syntax-course-cover {
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(#1d55ee, #1d55ee) 16% 72% / 62% 4px no-repeat,
+    linear-gradient(#111318, #111318) 18% 22% / 2px 64% no-repeat,
+    linear-gradient(#111318, #111318) 18% 84% / 70% 2px no-repeat,
+    #f4f5f7;
 }
 
 @media (prefers-reduced-motion: reduce) {

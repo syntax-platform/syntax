@@ -18,7 +18,7 @@ describe.skipIf(!findBrowserPath())('the Tokens tab on a pan', () => {
     await page.setViewport({ width: 1400, height: 900 })
     await countRenders(page, { TokensSection: '[role="radiogroup"][aria-label="Theme"]' })
     await openCanvasPage(page, [canvasFrame({ id: 'board', name: 'Board', x: 0, y: 0, width: 800, height: 600 })])
-    await page.click('[role="tab"][title="Tokens"]')
+    await page.evaluate(() => window.canvasPageHarness.setLayersTab('tokens'))
     await page.waitForSelector('[role="radiogroup"][aria-label="Theme"]')
   })
 

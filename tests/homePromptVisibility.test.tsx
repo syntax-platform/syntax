@@ -16,8 +16,6 @@ const actions = {
   onPrompt: vi.fn(),
   onImport: vi.fn(),
   onConnectAgents: vi.fn(),
-  onAutomations: vi.fn(),
-  onIntegrations: vi.fn(),
   onCommunity: vi.fn(),
 }
 
@@ -89,6 +87,17 @@ it('persists hiding and lets settings restore the prompt box', async () => {
   expect(localStorage.getItem(PROMPT_BOX_STORAGE_KEY)).toBe('false')
   await render()
   expect(container.querySelector('textarea')).not.toBeNull()
+})
+
+it('offers a lesson and the shelves, not automations or design apps', async () => {
+  await render()
+  const text = container.textContent ?? ''
+  expect(text).toContain('What should this course teach?')
+  expect(text).toContain('Start a lesson')
+  expect(text).toContain('Courses on the shelves')
+  expect(text).not.toContain('Run an automation')
+  expect(text).not.toContain('Explore integrations')
+  expect(text).not.toContain('Connect your existing designs')
 })
 
 it('cannot hide a prompt while it is being submitted', async () => {

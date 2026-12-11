@@ -2,7 +2,6 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 import { DashTitle } from './dash'
-import { Wordmark } from './wordmark'
 
 /* Full-viewport shell for the signed-out screens: a centred card on paper with
    the brand's warm glow in the top-right. dvh (not vh) so mobile browser chrome
@@ -16,7 +15,10 @@ function AuthScreen({ className, children, ...props }: React.ComponentProps<'div
   return (
     <div
       data-slot="auth-screen"
-      className={cn('flex h-dvh min-h-dvh flex-col overflow-y-auto bg-paper px-4 py-5 sm:p-8 [&>*]:m-auto', className)}
+      className={cn(
+        'syntax-auth flex h-dvh min-h-dvh flex-col overflow-y-auto px-4 py-5 sm:p-8 [&>*]:m-auto',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -57,7 +59,12 @@ function AuthCard({
       )}
       {...props}
     >
-      {!inSheet && <Wordmark className={cn('mb-1.5', align === 'center' && 'self-center')} />}
+      {!inSheet && (
+        <span className={cn('syntax-lockup mb-1.5', align === 'center' && 'self-center')}>
+          <span className="syntax-mark">Syntax</span>
+          <span className="syntax-canvas-word">Canvas</span>
+        </span>
+      )}
       <DashTitle className={cn('break-words', inSheet && 'pr-9')}>{title}</DashTitle>
       {children}
     </Element>

@@ -99,7 +99,7 @@ export const plans = {
 
   /* Settings → Plan */
   settingsTitle: 'Plan',
-  settingsBlurb: 'What you’re on, and what Pro adds.',
+  settingsBlurb: 'The same person, on the study app or this course door.',
   currentPlan: 'Current plan',
   freeSummary: 'Unlimited canvases and agents. Uploads up to {size}, {fonts} in your font library.',
   proSummary: 'Through {name}. Uploads up to {size} and unlimited fonts.',
@@ -110,5 +110,9 @@ export const plans = {
   supportLine: 'Write to us and a person answers first thing, ahead of the queue.',
   emailSupport: 'Email support',
   billingIncluded: 'Billing isn’t set up on this server, so everything is included.',
+  courseDoorTitle: 'This door',
+  courseStudy: 'Syntax is where a course is studied.',
+  courseMake: 'This door is where a course is made.',
+  courseShelves: 'A shared course sits on a shelf by school, grade, or subject. A private course stays off the shelves.',
   fontLimitAction: 'Upgrade for unlimited fonts',
 } as const

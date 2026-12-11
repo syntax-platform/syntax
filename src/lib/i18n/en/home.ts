@@ -2,7 +2,7 @@
 export const home = {
   /* header */
   import: 'Import',
-  newCanvas: 'New canvas',
+  newCanvas: 'New course',
   newShort: 'New',
   hidePromptBox: 'Hide Prompt Box',
   hidePromptBoxTitle: 'Hide Prompt Box?',
@@ -27,9 +27,9 @@ export const home = {
   reasonWorkspaceReady: '"{name}" is ready — pick a plan to start using it.',
 
   /* scopes */
-  ownedByMe: 'Owned by me',
-  sharedWithMe: 'Shared with me',
-  allCanvases: 'All canvases',
+  ownedByMe: 'Yours',
+  sharedWithMe: 'Shared',
+  allCanvases: 'Courses',
 
   /* a workspace without a plan */
   noPlanTitle: '{name} has no plan yet.',
@@ -51,11 +51,19 @@ export const home = {
   listView: 'List view',
 
   /* list body */
-  emptyTitle: 'Start your first canvas',
-  emptyDescription:
-    'A canvas is a shared space of live HTML frames — you design in the browser, your AI agents design through MCP, and everyone watches everything happen in real time.',
-  createCanvas: '+ Create a canvas',
-  nothingHere: 'Nothing here yet — try another scope.',
+  emptyTitle: 'No courses yet',
+  emptyDescription: 'Connect, and the course is made through MCP. It shows up here.',
+  courseCount: { one: '{count} course', other: '{count} courses' },
+  lessonCount: { one: '{count} lesson', other: '{count} lessons' },
+  courseClose: 'Close',
+  courseLessons: 'Lessons in this course',
+  courseOpen: 'Open',
+  lessonPlace: '{course}, lesson {lesson} of {count}',
+  lessonPage: 'Page {page} of {count}',
+  courseMissing: 'That course is not on this account.',
+  courseAddLesson: 'Add a lesson',
+  createCanvas: '+ Create a course',
+  nothingHere: 'Nothing in this list yet.',
   createNewCanvasAria: 'Create a new canvas',
   frames: { one: '{count} frame', other: '{count} frames' },
 
@@ -87,17 +95,17 @@ export const home = {
   moveToWorkspace: 'Move to workspace…',
 
   /* hero */
-  greeting: 'Ask me what to design',
-  chipLanding: 'Draft a landing page',
-  chipLandingPrompt: 'Draft a landing page for ',
+  greeting: 'What should this course teach?',
+  chipLanding: 'Start a lesson',
+  chipLandingPrompt: 'Write a short lesson on ',
   chipAutomation: 'Run an automation',
   chipAgents: 'Connect your agents',
-  chipImport: 'Import a design',
+  chipImport: 'Bring in a file',
   chipIntegrations: 'Explore integrations',
-  chipTemplates: 'Explore templates',
-  composerPlaceholder: 'Describe a screen, a flow or a whole site…',
-  composerAria: 'Ask Doop what to design',
-  attachTitle: 'Attach a design to start from',
+  chipTemplates: 'Browse courses',
+  composerPlaceholder: 'Describe a lesson, a check, or a whole course…',
+  composerAria: 'Describe the course',
+  attachTitle: 'Attach a file to start from',
   files: 'Files',
   draftsAria: 'Drafts per prompt: {count}',
   drafts: { one: '{count} draft', other: '{count} drafts' },
@@ -109,7 +117,7 @@ export const home = {
   draftsMore: 'More drafts',
   draftsCustomAria: 'Custom number of drafts',
   send: 'Send',
-  connectDesigns: 'Connect your existing designs for better results',
+  connectDesigns: 'Courses on the shelves',
 
   /* agent allowance */
   meterGeminiCloud: 'Doop Agent on your Gemini cloud connection',
@@ -127,7 +135,7 @@ export const home = {
     other: '{left} of {count} free Doop Agent tasks left',
   },
   wallUsedUpTitle: 'Your free Doop Agent tasks are used up',
-  wallConnectTitle: 'Connect a plan to use the Doop Agent',
+  wallConnectTitle: 'Connect an AI to make a course',
   wallUsedUpBefore: 'Those were on the house. Connect your',
   wallUsedUpBold: 'ChatGPT subscription',
   wallUsedUpAfter:

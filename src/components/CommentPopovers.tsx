@@ -2,7 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNod
 import { createPortal } from 'react-dom'
 import type { ElementComment } from '../../shared/types'
 import { colorFor } from '../../shared/types'
-import { DEFAULT_ROLE_NAME } from '../../shared/agents'
+import { DEFAULT_ROLE_NAME, teacherRoster } from '../../shared/agents'
 import { useRoster } from '../hooks/use-roster'
 import { cn } from '@/lib/utils'
 import { canCommentOpenCanvas, canEditOpenCanvas, useStore } from '../lib/store'
@@ -304,7 +304,7 @@ export function CommentComposer({
       {!mentioned && canAskAgents && (
         /* Leave room inside the scrollport for the pills' shadow outlines and focus rings. */
         <div className="-mx-1 mb-2 flex max-h-[124px] flex-wrap gap-1 overflow-y-auto p-1">
-          {roster.map((role) => (
+          {teacherRoster(roster).map((role) => (
             <Button
               key={role.id}
               variant="ghost"

@@ -87,13 +87,13 @@ export function TopBarTitle({
   const shownPlaceholder = placeholder ?? t('canvas.untitled')
   const [draft, setDraft] = useState<string | null>(null)
   const pillCls =
-    'h-7 rounded-row px-1.5 font-sans text-body font-medium hover:border-transparent hover:bg-paper-deep focus:border-transparent focus:bg-surface focus:shadow-elevation-1-focus md:text-body'
+    'h-8 rounded-row px-1.5 font-sans text-lead font-medium transition-colors duration-normal ease-out-quad hover:border-transparent hover:bg-paper-deep focus:border-transparent focus:bg-surface focus:shadow-elevation-1-focus motion-reduce:transition-none md:text-lead'
   if (loading)
     return (
       <span
         className={cn(
           titleCls,
-          pill ? 'px-1.5 text-body font-medium' : 'px-2 py-[5px] font-display text-lead font-semibold',
+          pill ? 'px-1.5 text-lead font-medium' : 'px-2 py-[5px] font-display text-lead font-semibold',
         )}
       >
         …
@@ -105,7 +105,7 @@ export function TopBarTitle({
         className={cn(
           titleCls,
           'truncate',
-          pill ? 'px-1.5 text-body font-medium' : 'px-2 py-[5px] font-display text-lead font-semibold',
+          pill ? 'px-1.5 text-lead font-medium' : 'px-2 py-[5px] font-display text-lead font-semibold',
         )}
       >
         {value || shownPlaceholder}
@@ -162,7 +162,7 @@ export function BarPill({ className, ...props }: React.ComponentProps<'div'>) {
 
 /** A quiet text-and-icon action inside a BarPill. */
 export const barPillBtn =
-  'h-[30px] gap-[7px] rounded-control px-2.5 text-label font-medium text-ink hover:bg-paper-deep hover:text-ink [&_svg]:text-ink-soft'
+  'h-8 gap-[7px] rounded-control px-2.5 text-copy font-medium text-ink transition-colors duration-normal ease-out-quad hover:bg-paper-deep hover:text-ink motion-reduce:transition-none [&_svg]:text-ink-soft'
 /** An icon-only action inside a BarPill. */
 export const barPillIconBtn =
   'size-[30px] rounded-control p-0 text-ink-soft hover:bg-paper-deep hover:text-ink disabled:opacity-40'

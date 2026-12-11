@@ -13,11 +13,11 @@ export const auth: Catalog['auth'] = {
 
   forgotBlurb: 'Informe o e-mail da sua conta e enviaremos um link para redefinir a senha.',
   resetBlurb: 'Escolha uma nova senha para a sua conta.',
-  taglineBefore: 'Um canvas compartilhado para humanos',
-  taglineEmphasis: 'e agentes',
+  taglineBefore: 'Aqui é onde um curso é feito',
+  taglineEmphasis: '',
   taglineAfter: '.',
-  taglineSignin: 'Entre para acessar seus canvases.',
-  taglineSignup: 'Crie sua conta para começar a desenhar.',
+  taglineSignin: 'Entre para acessar seus cursos.',
+  taglineSignup: 'Crie sua conta para fazer um curso.',
 
   signInWith: 'Entrar com {provider}',
   signUpWith: 'Criar conta com {provider}',

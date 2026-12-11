@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { mentionedRole, type AgentRole, type Roster } from '../../shared/agents'
+import { mentionedRole, teacherRoster, type AgentRole, type Roster } from '../../shared/agents'
 import {
   AGENT_PICK,
   activeMentionQuery,
@@ -36,7 +36,7 @@ const keyOf = (o: MentionOption) => (o.kind === 'person' ? `p:${o.person.id}` : 
 function optionsFor(query: string, people: CanvasPerson[], roster: Roster): MentionOption[] {
   const found: MentionOption[] = [
     ...people.filter((p) => nameMatches(p.name, query)).map((person) => ({ kind: 'person' as const, person })),
-    ...roster
+    ...teacherRoster(roster)
       .filter((role) => nameMatches(role.id, query) || nameMatches(role.name, query))
       .map((role) => ({ kind: 'agent' as const, role })),
   ]

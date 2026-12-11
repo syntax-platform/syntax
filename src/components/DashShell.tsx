@@ -33,12 +33,10 @@ import {
   HelpIcon,
   LogOutIcon,
   MailIcon,
-  MegaphoneIcon,
   RocketIcon,
   ShieldIcon,
 } from './ui/icons'
 import { openUpgrade } from '../lib/upgrade'
-import { offersFeedback, openFeedback } from '../lib/feedback'
 import { PRIORITY_SUPPORT } from '../../shared/billing'
 import { DOWNLOAD_URL, WEBSITE_URL } from '../lib/siteLinks'
 
@@ -50,6 +48,8 @@ export function AccountMenu({
   named = false,
   side,
   align,
+  menuClassName,
+  course = false,
 }: {
   /** the round presence face the editor's rail wears, instead of the ink square */
   face?: boolean
@@ -58,6 +58,10 @@ export function AccountMenu({
   named?: boolean
   side?: React.ComponentProps<typeof DropdownMenuContent>['side']
   align?: React.ComponentProps<typeof DropdownMenuContent>['align']
+  /** extra classes on the menu panel, for the course door's Syntax menu */
+  menuClassName?: string
+  /** the course door: name, settings, appearance, sign out. No product map. */
+  course?: boolean
 } = {}) {
   const { data: session } = authClient.useSession()
   const me = useMe(session?.user.id)
@@ -116,7 +120,7 @@ export function AccountMenu({
           </Pressable>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align={align} width="lg">
+      <DropdownMenuContent side={side} align={align} width="lg" className={menuClassName}>
         <DropdownMenuLabel className="px-2.5 pb-2.5 pt-2">
           <PersonRow
             avatar={
@@ -133,24 +137,27 @@ export function AccountMenu({
           />
         </DropdownMenuLabel>
         {/* the plan is a workspace thing; this line says which side of it the
-            account is on — a member of a live paid workspace is on Pro */}
-        <div className="mx-2.5 mb-2 flex items-center gap-[7px] text-caption text-ink-soft">
-          {me?.plan === 'team' ? (
-            <>
-              <Badge tone="accent">pro</Badge> {t('plans.proPlan')}
-            </>
-          ) : (
-            <>
-              <Badge>free</Badge> {t('plans.freePlan')}
-            </>
-          )}
-        </div>
-        {offersUpgrade(me) && (
+            account is on — a member of a live paid workspace is on Pro.
+            The course door does not sell a plan from this menu. */}
+        {!course && (
+          <div className="mx-2.5 mb-2 flex items-center gap-[7px] text-caption text-ink-soft">
+            {me?.plan === 'team' ? (
+              <>
+                <Badge tone="accent">pro</Badge> {t('plans.proPlan')}
+              </>
+            ) : (
+              <>
+                <Badge>free</Badge> {t('plans.freePlan')}
+              </>
+            )}
+          </div>
+        )}
+        {!course && offersUpgrade(me) && (
           <DropdownMenuItem onSelect={() => openUpgrade({ source: 'account-menu' })}>
             <RocketIcon size="rail" /> {t('plans.upgradeToPro')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
+        {!course && <DropdownMenuSeparator />}
         <DropdownMenuItem onSelect={() => navigate('/settings')}>
           <GearIcon size="rail" /> {t('shell.settings')}
         </DropdownMenuItem>
@@ -159,37 +166,36 @@ export function AccountMenu({
             <ShieldIcon size="rail" /> {t('shell.admin')}
           </DropdownMenuItem>
         )}
-        {me?.billing && me.plan === 'team' && (
+        {!course && me?.billing && me.plan === 'team' && (
           <DropdownMenuItem asChild>
             <a href={PRIORITY_SUPPORT}>
               <MailIcon size="rail" /> {t('plans.prioritySupport')}
             </a>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <a href="/docs" target="_blank" rel="noopener noreferrer">
-            <HelpIcon size="rail" /> {t('shell.helpDocs')}
-          </a>
-        </DropdownMenuItem>
-        {offersFeedback(me) && (
-          <DropdownMenuItem onSelect={openFeedback}>
-            <MegaphoneIcon size="rail" /> {t('shell.sendFeedback')}
+        {!course && (
+          <DropdownMenuItem asChild>
+            <a href="/docs" target="_blank" rel="noopener noreferrer">
+              <HelpIcon size="rail" /> {t('shell.helpDocs')}
+            </a>
           </DropdownMenuItem>
         )}
         {/* new tabs, which the desktop shell hands to the system browser
             (initDesktopShell); the desktop app has nothing to download */}
-        {!isDesktopShell() && (
+        {!course && !isDesktopShell() && (
           <DropdownMenuItem asChild>
             <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
               <DesktopIcon size="rail" /> {t('shell.desktopApp')}
             </a>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer">
-            <ExportIcon size="rail" /> {t('shell.website')}
-          </a>
-        </DropdownMenuItem>
+        {!course && (
+          <DropdownMenuItem asChild>
+            <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer">
+              <ExportIcon size="rail" /> {t('shell.website')}
+            </a>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         {/* the theme is one click from every page; picking one keeps the menu
             open so the change can be seen, and judged, before it closes */}

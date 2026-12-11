@@ -13,7 +13,7 @@ export interface Me {
   plan: 'free' | 'team'
   /** whether this server sells plans; without it nothing offers an upgrade */
   billing: boolean
-  /** whether this server takes feedback notes; without it no Feedback button */
+  /** leftover server flag. The shell no longer offers a feedback button. */
   feedback?: boolean
   /** whether the sign-in email can be changed here (server/emailChange.ts):
    *  false on a production server with no SMTP, where its links reach nobody */

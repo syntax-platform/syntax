@@ -327,6 +327,20 @@
           }
         ]
       }
+    },
+    {
+      // The lesson graph is the Syntax lesson from the next branch, including the handle physics that reads its
+      // refs while drawing. It is kept as that lesson draws it, so this app's React Compiler rules and the ban on
+      // @ts-nocheck do not apply to it.
+      "files": ["src/course/lesson/**/*.{ts,tsx}"],
+      "plugins": ["react"],
+      "rules": {
+        "react/refs": "off",
+        "react/purity": "off",
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off",
+        "typescript/ban-ts-comment": "off"
+      }
     }
   ]
 }

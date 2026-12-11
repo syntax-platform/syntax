@@ -8,37 +8,37 @@ import {
 import { api } from '../lib/api'
 import { navigate } from '../App'
 import { timeAgo } from '../lib/time'
-import { AppRail, railLayout } from '../components/AppRail'
+import { CourseBar, SyntaxWord } from '../components/CourseBar'
+import { AccountMenu } from '../components/DashShell'
 import { FramePreview } from '../components/FramePreview'
 import { posthog } from '../lib/posthog'
 import { openCanvasTab } from '../lib/desktop'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
-import { Kbd } from '../components/ui/kbd'
 import { Pressable } from '../components/ui/pressable'
 import { SearchField } from '../components/ui/search-field'
 import { MetaLine, Tile, TileBody, TileCover } from '../components/ui/tile'
-import { EmptyState } from '../components/ui/empty-state'
 import { Skeleton } from '../components/ui/skeleton'
 import { Segmented, SegmentedItem } from '../components/ui/segmented'
-import { ToggleChipGroup, ToggleChipItem } from '../components/ui/toggle-chip'
 import { Modal, ModalEyebrow, ModalTitle } from '../components/ui/modal'
 import { CopyIcon } from '../components/ui/icons'
 import { Toast } from '../components/ui/toast'
-import { DashContent, DashHeader, DashLayout, DashMain, DashSubtitle, DashTitle } from '../components/ui/dash'
+import { DashContent, DashLayout, DashMain } from '../components/ui/dash'
 import { useT, type PlainMessageKey } from '../lib/i18n'
 import { pressedKey } from '../lib/keys'
 
-type Shelf = 'all' | CommunityCategory
 type Sort = 'trending' | 'newest'
 
 const CATEGORY_LABEL = {
-  website: 'community.categoryWebsite',
-  app: 'community.categoryApp',
-  dashboard: 'community.categoryDashboard',
-  mobile: 'community.categoryMobile',
-  marketing: 'community.categoryMarketing',
-  other: 'community.categoryOther',
+  school: 'community.categorySchool',
+  grade: 'community.categoryGrade',
+  subject: 'community.categorySubject',
+} as const satisfies Record<CommunityCategory, PlainMessageKey>
+
+const SHELF_LINE = {
+  school: 'community.shelfSchool',
+  grade: 'community.shelfGrade',
+  subject: 'community.shelfSubject',
 } as const satisfies Record<CommunityCategory, PlainMessageKey>
 
 /** The community gallery: designs people have published for others to
@@ -47,7 +47,6 @@ const CATEGORY_LABEL = {
 export function Community() {
   const t = useT()
   const [items, setItems] = useState<CommunityItem[] | null>(null)
-  const [shelf, setShelf] = useState<Shelf>('all')
   const [sort, setSort] = useState<Sort>('trending')
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<CommunityItem | null>(null)
@@ -97,16 +96,9 @@ export function Community() {
     window.setTimeout(() => setToast(null), 2400)
   }
 
-  const counts = useMemo(() => {
-    const map = new Map<Shelf, number>([['all', items?.length ?? 0]])
-    for (const item of items ?? []) map.set(item.category, (map.get(item.category) ?? 0) + 1)
-    return map
-  }, [items])
-
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     return (items ?? [])
-      .filter((item) => shelf === 'all' || item.category === shelf)
       .filter(
         (item) =>
           !q ||
@@ -119,39 +111,38 @@ export function Community() {
           ? b.copyCount - a.copyCount || b.publishedAt - a.publishedAt
           : b.publishedAt - a.publishedAt,
       )
-  }, [items, shelf, query, sort])
-
-  /* shelves with nothing on them stay out of the rail — an empty gallery
-     should read as one quiet invitation, not six */
-  const shelves = COMMUNITY_CATEGORIES.filter((c) => (counts.get(c) ?? 0) > 0)
-  const empty = items !== null && items.length === 0
+  }, [items, query, sort])
 
   return (
-    <DashLayout className={railLayout}>
-      <AppRail active="community" searchShortcut={false} />
+    <DashLayout className="syntax-courses teacher-type md:grid-cols-1">
+      <DashMain>
+        <header className="syntax-bar">
+          <SyntaxWord onClick={() => navigate('/')} />
+          <CourseBar active="community" />
+          <div className="syntax-bar-end">
+            <AccountMenu face side="bottom" align="end" course />
+          </div>
+        </header>
 
-      <DashMain className="[background:var(--paper)]">
-        <DashHeader variant="bare" className="max-md:min-h-[104px]">
-          <SearchField
-            ref={searchRef}
-            size="header"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('community.searchGallery')}
-            aria-label={t('community.searchGallery')}
-            trailing={<Kbd className="hidden md:inline-flex">⌘K</Kbd>}
-          />
-          <span className="flex-1" />
-        </DashHeader>
-
-        <DashContent>
-          <div className="flex items-start gap-4 md:items-end">
-            <div>
-              <DashTitle>{t('community.title')}</DashTitle>
-              <DashSubtitle>{items === null ? '…' : t('community.subtitle', { count: items.length })}</DashSubtitle>
-            </div>
+        <DashContent className="px-0 pt-0 md:px-0 md:pt-0">
+          <div className="syntax-library">
+          <header className="syntax-library-head">
+            <h1>{t('community.title')}</h1>
+            <p className="syntax-library-count">
+              {items === null ? '…' : t('community.subtitle', { count: items.length })}
+            </p>
+          </header>
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchField
+              ref={searchRef}
+              className="min-w-0 max-w-[360px] flex-1"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('community.searchGallery')}
+              aria-label={t('community.searchGallery')}
+            />
             <Segmented
-              className="ml-auto flex-none"
+              className="flex-none"
               aria-label={t('community.sort')}
               value={sort}
               onValueChange={(next) => setSort(next as Sort)}
@@ -161,61 +152,37 @@ export function Community() {
             </Segmented>
           </div>
 
-          {shelves.length > 0 && (
-            <ToggleChipGroup
-              className="mt-4 gap-1.5 md:hidden"
-              aria-label={t('community.shelf')}
-              value={shelf}
-              onValueChange={(next) => setShelf(next as Shelf)}
-            >
-              <ToggleChipItem value="all" size="sm">
-                {t('community.allCount', { count: counts.get('all') ?? 0 })}
-              </ToggleChipItem>
-              {shelves.map((c) => (
-                <ToggleChipItem key={c} value={c} size="sm">
-                  {t('community.shelfCount', { shelf: t(CATEGORY_LABEL[c]), count: counts.get(c) ?? 0 })}
-                </ToggleChipItem>
-              ))}
-            </ToggleChipGroup>
-          )}
-
-          {empty ? (
-            <EmptyState
-              className="mt-7"
-              title={t('community.emptyTitle')}
-              description={t('community.emptyDescription')}
-              action={
-                <Button variant="primary" onClick={() => navigate('/')}>
-                  {t('community.pickCanvas')}
-                </Button>
-              }
-            />
-          ) : (
-            <>
-              {items !== null && (query.trim() || shelf !== 'all') && (
-                <div className="mt-[18px] text-caption text-ink-faint">
-                  {t('community.visibleOf', { visible: visible.length, total: items.length })}
-                </div>
-              )}
-              {items !== null && visible.length === 0 ? (
-                <p className="mt-7 text-copy text-ink-soft">{t('community.noMatch')}</p>
-              ) : (
-                <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3.5 xs:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] md:gap-4">
-                  {items === null &&
-                    [0, 1, 2, 3].map((i) => <Skeleton key={i} index={i} shape="tile" aspect="16/10" />)}
-                  {visible.map((item) => (
-                    <GalleryCard
-                      key={item.id}
-                      item={item}
-                      copying={copyingId === item.id}
-                      onOpen={() => setOpen(item)}
-                      onCopy={() => copy(item)}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+          <div className="flex flex-col gap-8">
+            {COMMUNITY_CATEGORIES.map((cat) => {
+              const onShelf = visible.filter((item) => item.category === cat)
+              return (
+                <section key={cat} aria-label={t(CATEGORY_LABEL[cat])}>
+                  <h2 className="syntax-shelf">{t(CATEGORY_LABEL[cat])}</h2>
+                  <p className="syntax-library-count">{t(SHELF_LINE[cat])}</p>
+                  {items === null ? (
+                    <div className="mt-4">
+                      <Skeleton index={0} shape="tile" aspect="16/10" />
+                    </div>
+                  ) : onShelf.length === 0 ? (
+                    <p className="text-copy text-ink-faint">{t('community.shelfEmpty')}</p>
+                  ) : (
+                    <div className="mt-4 grid gap-3.5">
+                      {onShelf.map((item) => (
+                        <GalleryCard
+                          key={item.id}
+                          item={item}
+                          copying={copyingId === item.id}
+                          onOpen={() => setOpen(item)}
+                          onCopy={() => copy(item)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+          </div>
         </DashContent>
       </DashMain>
 

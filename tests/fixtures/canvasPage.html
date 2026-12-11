@@ -27,6 +27,7 @@
         setPages: (pages) => useStore.getState().setPages(pages, canvasId),
         /* the canvas's shared styles as the room would send them after a change */
         setTokens: (tokens, themes) => useStore.getState().setTokensLocal(tokens, themes),
+        setLayersTab: (tab) => useStore.getState().setLayersTab(tab),
         setComponent: (component) => useStore.getState().setComponentLocal(component.id, component),
         /* the agents' tasks as the room's init would carry them */
         setTasks: (tasks) => useStore.getState().setTasks(tasks),

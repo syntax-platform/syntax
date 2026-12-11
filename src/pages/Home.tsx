@@ -4,16 +4,12 @@ import { folderRoleAllows, type FolderSummary } from '../../shared/folders'
 import { colorFor } from '../../shared/types'
 import { MAX_CANVAS_NAME } from '../../shared/pages'
 import { api, errorMessage, paywalledWorkspace } from '../lib/api'
-import { authClient } from '../lib/auth'
 import { useUserEvents } from '../hooks/use-user-events'
 import { navigate } from '../App'
 import { timeAgo } from '../lib/time'
-import { useStore } from '../lib/store'
-import { isResidentLimit } from '../components/TeamAllowance'
-import { canvasNameFromPrompt, draftsCardTitle, type DraftCount } from '../lib/homePrompt'
-import { currentRunnerPick } from '../lib/runnerPick'
-import { AgentTile } from '../components/AgentIcon'
-import { AppRail, railLayout, scopeParts, type HomeScope } from '../components/AppRail'
+import { scopeParts, type HomeScope } from '../components/AppRail'
+import { ConnectAiButton, CourseBar, SyntaxWord } from '../components/CourseBar'
+import { createCourse, listCourses } from '../course/courses'
 import {
   FolderNameModal,
   FolderShareModal,
@@ -23,9 +19,7 @@ import {
 } from '../components/FolderModals'
 import { ConnectModal } from '../components/ConnectModal'
 import { FramePreview, FrameThumb } from '../components/FramePreview'
-import { HomeHero } from '../components/HomeHero'
-import { IosAppPrompt } from '../components/NativeAppPromo'
-import { StarCard } from '../components/StarCard'
+import { AccountMenu } from '../components/DashShell'
 import { SourcePicker } from '../components/ImportSources'
 import { importSources } from '../components/importSourceList'
 import { Modal, ModalActions, ModalTitle } from '../components/ui/modal'
@@ -68,15 +62,13 @@ import {
   PlusIcon,
   ShareIcon,
   TrashIcon,
-  UploadIcon,
 } from '../components/ui/icons'
 import { ConfirmDialog } from '../components/ui/alert-dialog'
 import { Toast } from '../components/ui/toast'
-import { DashContent, DashHeader, DashLayout, DashMain } from '../components/ui/dash'
+import { DashContent, DashLayout, DashMain } from '../components/ui/dash'
 import { useT, type PlainMessageKey } from '../lib/i18n'
+import { hrefForScope, scopeFromSearch } from '../lib/courseScope'
 import { prefetchWorkspace } from '../lib/workspaceCache'
-import { pressedKey } from '../lib/keys'
-
 /** the three fixed views, one workspace (`ws:<id>`), or one of its folders (`ws:<id>/<folderId>`) */
 type Scope = HomeScope
 
@@ -98,10 +90,7 @@ export function Home() {
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([])
   /* an empty list is an answer too: someone removed from their last workspace */
   const [workspacesLoaded, setWorkspacesLoaded] = useState(false)
-  const [scope, setScope] = useState<Scope>(() => {
-    const wanted = new URLSearchParams(location.search).get('scope')
-    return wanted === 'mine' || wanted === 'shared' || wanted?.startsWith('ws:') ? (wanted as Scope) : 'all'
-  })
+  const [scope, setScope] = useState<Scope>(() => scopeFromSearch(location.search))
   const [sort, setSort] = useState<Sort>('updated')
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [shareCanvas, setShareCanvas] = useState<ClientCanvas | null>(null)
@@ -126,22 +115,35 @@ export function Home() {
   /* a prompt or import on its way to a fresh canvas */
   const [starting, setStarting] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  /* the rail's "Ask Doop" and ⌘/ hand the keyboard to the composer */
-  const [composerFocusAt, setComposerFocusAt] = useState(0)
-  const { data: session } = authClient.useSession()
   const t = useT()
 
   useEffect(() => {
-    /* the rail on another page sends people here with a scope or a request
-       in the URL; it comes off once read so a reload does not replay it */
-    const url = new URL(location.href)
-    if (url.searchParams.has('scope') || url.searchParams.has('workspace')) {
-      url.searchParams.delete('scope')
-      url.searchParams.delete('workspace')
-      history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`)
-    }
     reload()
   }, [])
+
+  /* Back and Forward restore the course tab. The address is already updated
+     when this fires, so the writer below sees a match and does not push again. */
+  useEffect(() => {
+    function onPop() {
+      setScope(scopeFromSearch(location.search))
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  /* The top bar is the course list. The first alignment replaces the address
+     (a reload, or dropping workspace=new) so it does not add a history entry.
+     A later tab change pushes, so Back returns to the previous tab. */
+  const scopeAligned = useRef(false)
+  useEffect(() => {
+    const next = hrefForScope(location.href, scope)
+    const here = `${location.pathname}${location.search}${location.hash}`
+    if (next !== here) {
+      if (scopeAligned.current) history.pushState(history.state, '', next)
+      else history.replaceState(history.state, '', next)
+    }
+    scopeAligned.current = true
+  }, [scope])
 
   /* a canvas shared with (or taken from) this account, elsewhere: refetch so
      "Shared with me" follows without a reload */
@@ -153,24 +155,12 @@ export function Home() {
     if (workspaceId) loadFolders(workspaceId)
   })
 
-  /* ⌘/ hands the keyboard to the composer; ⌘K opens the rail's search */
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (pressedKey(e) === '/' && (e.metaKey || e.ctrlKey) && !e.altKey) {
-        e.preventDefault()
-        setComposerFocusAt(Date.now())
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
   /* inside a workspace view the new canvas is filed there — and a workspace
      without a plan answers with the wall instead */
   async function createCanvas() {
     const workspaceId = workspaceOf(scope)
     try {
-      const canvas = await api.createCanvas('Untitled canvas', workspaceId, addingTo())
+      const canvas = await api.createCanvas('Untitled course', workspaceId, addingTo())
       posthog.capture('canvas_created', { workspace: !!workspaceId })
       open(canvas.id, canvas.name)
     } catch (error) {
@@ -180,50 +170,15 @@ export function Home() {
     }
   }
 
+  /* a course is lessons drawn as graphs, on this account */
+  function startCourse() {
+    const course = createCourse()
+    navigate(`/course/${course.id}`)
+  }
+
   /* ⌘N in the desktop app is the New canvas button; claimed again on every
      render, so the key files the canvas in the scope on screen */
   useEffect(() => claimNewCanvas(createCanvas))
-
-  /** The composer: a fresh canvas named after the brief, the brief queued as
-   *  its first card, and the canvas opened so the drafts stream in on-screen.
-   *  A card that will not queue (an allowance that ran out) still opens the
-   *  canvas — the brief is not lost, the wall there explains. */
-  async function promptCanvas(text: string, drafts: DraftCount) {
-    if (starting) return
-    setStarting(true)
-    const workspaceId = workspaceOf(scope)
-    try {
-      const canvas = await api.createCanvas(canvasNameFromPrompt(text), workspaceId, addingTo())
-      try {
-        await api.addCard(canvas.id, draftsCardTitle(text, drafts), ['doop'], undefined, undefined, currentRunnerPick())
-        posthog.capture('home_prompt_submitted', { drafts, workspace: !!workspaceId })
-      } catch (error) {
-        /* the brief — with its draft count — rides along as the canvas
-           composer's draft so a retry is one click; a toast here would vanish
-           with the navigation. An exhausted allowance raises the wall there,
-           any other failure shows as the composer's error. */
-        const store = useStore.getState()
-        store.setComposerDraft(canvas.id, draftsCardTitle(text, drafts))
-        if (isResidentLimit(error)) store.setLimitWall(true)
-        else {
-          console.error(error)
-          store.setComposerSend({
-            canvasId: canvas.id,
-            status: 'error',
-            message: errorMessage(error, t('home.briefNotQueued')),
-            at: Date.now(),
-          })
-        }
-      }
-      open(canvas.id, canvas.name)
-    } catch (error) {
-      const walled = paywalledWorkspace(error)
-      if (walled) setUpgrade({ workspaceId: walled, reason: t('home.reasonAddCanvas') })
-      else showToast(errorMessage(error, t('home.startCanvasFailed')))
-    } finally {
-      setStarting(false)
-    }
-  }
 
   /** Import: the picker opens here; the chosen source lands on a fresh canvas,
    *  which opens straight on that source's screen. */
@@ -362,7 +317,6 @@ export function Home() {
       .catch(console.error)
   }
 
-  const first = session?.user.name?.split(' ')[0]
   const scopedWorkspace = workspaceOf(scope)
   const scopedFolder = scopeParts(scope).folderId
   const currentWorkspace = scopedWorkspace ? workspaces.find((w) => w.id === scopedWorkspace) : undefined
@@ -425,7 +379,9 @@ export function Home() {
   /* a new folder goes where the person is, if they may add there */
   const mayAddFolder = !!currentWorkspace && (!currentFolder || folderRoleAllows(currentFolder.role, 'edit'))
 
-  const empty = canvases !== null && canvases.length === 0
+  const library = scope === 'all' || scope === 'mine' || scope === 'shared'
+  const graphCourses = library && scope !== 'shared' ? listCourses() : []
+  const empty = canvases !== null && canvases.length === 0 && graphCourses.length === 0
   const listTitle = currentWorkspace
     ? currentWorkspace.name
     : scope === 'mine'
@@ -435,45 +391,114 @@ export function Home() {
         : t('home.allCanvases')
 
   return (
-    <DashLayout className={railLayout}>
-      <AppRail
-        active={scope}
-        canvases={canvases}
-        workspaces={workspacesLoaded ? workspaces : null}
-        folders={scopedWorkspace ? folderList : undefined}
-        onScope={setScope}
-        onCreateWorkspace={() => setCreatingWorkspace(true)}
-      />
-      <DashMain className="[background:var(--paper)]">
-        <DashHeader variant="bare">
-          <span className="flex-1" />
-          <Button variant="default" size="bar" disabled={starting} onClick={() => setImporting(true)}>
-            <UploadIcon width={15} height={15} className="text-ink-soft" /> {t('home.import')}
-          </Button>
-          <Button variant="primary" size="bar" onClick={createCanvas}>
-            <PlusIcon width={15} height={15} strokeWidth={1.75} />
-            <span className="max-md:hidden">{t('home.newCanvas')}</span>
-            <span className="hidden max-md:inline">{t('home.newShort')}</span>
-          </Button>
-        </DashHeader>
-
-        <DashContent className="px-0 pt-0 md:px-0 md:pt-0">
-          <HomeHero
-            firstName={first}
-            busy={starting}
-            focusAt={composerFocusAt}
-            skillScope={scopedWorkspace ? { workspaceId: scopedWorkspace } : { personal: true }}
-            actions={{
-              onPrompt: promptCanvas,
-              onImport: () => setImporting(true),
-              onConnectAgents: () => setShowConnect(true),
-              onAutomations: () => navigate('/automations'),
-              onIntegrations: () => navigate('/integrations'),
-              onCommunity: () => navigate('/community'),
-            }}
+    <DashLayout className="syntax-courses teacher-type md:grid-cols-1">
+      <DashMain>
+        <header className="syntax-bar">
+          <SyntaxWord onClick={() => navigate('/')} />
+          <CourseBar
+            active={scope === 'all' || scope === 'mine' || scope === 'shared' ? scope : null}
+            onScope={setScope}
           />
+          <div className="syntax-bar-end">
+          {library ? (
+            <ConnectAiButton onClick={() => setShowConnect(true)} />
+          ) : (
+            <Button variant="primary" size="bar" className="syntax-new" onClick={createCanvas}>
+              <PlusIcon width={15} height={15} strokeWidth={1.75} />
+              {t('home.newCanvas')}
+            </Button>
+          )}
+          <AccountMenu face side="bottom" align="end" course />
+          </div>
+        </header>
 
-          <div className="px-4 pt-8 md:px-8 md:pt-10">
+        <DashContent className={library ? 'px-0 pt-0 md:px-0 md:pt-0' : undefined}>
+          {library ? (
+            <div className="syntax-library">
+              <header className="syntax-library-head flex items-end justify-between gap-4">
+                <div>
+                  <h1>{t('settings.canvases')}</h1>
+                  <p className="syntax-library-count">
+                    {canvases === null
+                      ? '…'
+                      : t('home.courseCount', { count: graphCourses.length + visible.length })}
+                  </p>
+                </div>
+                <Button type="button" variant="primary" size="bar" className="syntax-new" onClick={startCourse}>
+                  <PlusIcon width={15} height={15} strokeWidth={1.75} />
+                  {t('home.newCanvas')}
+                </Button>
+              </header>
+              {empty ? (
+                <div className="syntax-library-empty">
+                  <p className="font-medium text-ink">{t('home.emptyTitle')}</p>
+                  <p>{t('home.emptyDescription')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="primary" className="syntax-new" onClick={startCourse}>
+                      {t('home.newCanvas')}
+                    </Button>
+                    <Button type="button" variant="default" onClick={() => setShowConnect(true)}>
+                      {t('canvas.connectAi')}
+                    </Button>
+                  </div>
+                </div>
+              ) : canvases !== null && visible.length === 0 && graphCourses.length === 0 ? (
+                <p className="text-copy text-ink-soft">{t('home.nothingHere')}</p>
+              ) : (
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 xs:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-[18px]">
+                  {graphCourses.map((course) => (
+                    <Tile key={course.id}>
+                      <Pressable onClick={() => navigate(`/course/${course.id}`)}>
+                        <TileCover aspect="5/3">
+                          <div className="syntax-course-cover" />
+                        </TileCover>
+                        <TileBody className="flex items-center gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-lead font-medium">{course.name}</div>
+                            <MetaLine>{t('home.lessonCount', { count: course.lessons.length })}</MetaLine>
+                          </div>
+                        </TileBody>
+                      </Pressable>
+                    </Tile>
+                  ))}
+                  {canvases === null &&
+                    [0, 1, 2, 3].map((i) => <Skeleton key={i} index={i} shape="tile" aspect="5/3" />)}
+                  {visible.map((c) => (
+                    <Tile key={c.id}>
+                      <Pressable onClick={() => open(c.id, c.name)}>
+                        <TileCover aspect="5/3">
+                          <FramePreview frameId={c.previewFrameId} empty={t('community.noPreview')} />
+                        </TileCover>
+                        <TileBody className="flex items-center gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-lead font-medium">{c.name}</div>
+                            <Meta
+                              canvas={c}
+                              onClaim={reload}
+                              workspace={scopedWorkspace ? undefined : workspaceName(c.workspaceId)}
+                            />
+                          </div>
+                          <PeopleStack canvas={c} />
+                        </TileBody>
+                      </Pressable>
+                      <CanvasActions
+                        canvas={c}
+                        duplicating={duplicatingId === c.id}
+                        onShare={() => share(c)}
+                        onDuplicate={() => duplicate(c)}
+                        onRename={() => setRenameCanvas(c)}
+                        onMove={workspaces.length && canManage(c) ? () => setMoveCanvas(c) : undefined}
+                        onMoveToFolder={c.workspaceId && canManage(c) ? () => setFolderMove(c) : undefined}
+                        onDelete={canManage(c) ? () => setDeleteCanvas(c) : undefined}
+                      />
+                    </Tile>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+          <div className="px-6 pt-8 md:px-8">
+            <h1 className="syntax-title">{t('settings.canvases')}</h1>
             {currentWorkspace && !currentWorkspace.active && (
               <Callout className="mb-5 flex max-w-[760px] flex-col gap-2 sm:flex-row sm:items-center">
                 <span className="flex-1">
@@ -652,12 +677,11 @@ export function Home() {
                   <Tile key={c.id}>
                     <Pressable onClick={() => open(c.id, c.name)}>
                       <TileCover aspect="5/3">
-                        <FramePreview frameId={c.previewFrameId} />
-                        <AgentStack canvas={c} />
+                        <FramePreview frameId={c.previewFrameId} empty={t('community.noPreview')} />
                       </TileCover>
                       <TileBody className="flex items-center gap-2.5">
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-body font-medium">{c.name}</div>
+                          <div className="truncate text-lead font-medium">{c.name}</div>
                           <Meta
                             canvas={c}
                             onClaim={reload}
@@ -681,7 +705,7 @@ export function Home() {
                 ))}
                 {canvases !== null && (
                   <Pressable
-                    className="grid min-h-[132px] place-items-center content-center gap-2.5 rounded-panel border border-dashed border-line p-6 text-body text-ink-faint transition-colors hover:border-ink-faint hover:text-ink xs:min-h-full"
+                    className="grid min-h-[132px] place-items-center content-center gap-2.5 rounded-panel border border-dashed border-line p-6 text-lead text-ink-faint transition-colors duration-normal ease-out-quad hover:border-ink-faint hover:text-ink motion-reduce:transition-none xs:min-h-full"
                     aria-label={t('home.createNewCanvasAria')}
                     onClick={createCanvas}
                   >
@@ -704,17 +728,12 @@ export function Home() {
                       onClick={() => open(c.id, c.name)}
                     >
                       <FrameThumb frameId={c.previewFrameId} />
-                      <span className="min-w-0 flex-1 truncate text-body font-medium">{c.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-lead font-medium">{c.name}</span>
                       <span className="hidden w-[82px] flex-none text-caption text-ink-faint sm:block">
                         {t('home.frames', { count: c.frameCount })}
                       </span>
                       <span className="hidden w-[72px] flex-none xs:flex">
                         <PeopleStack canvas={c} />
-                      </span>
-                      <span className="hidden w-[62px] flex-none gap-[3px] xs:flex">
-                        {(c.agents ?? []).slice(0, 3).map((a) => (
-                          <AgentTile key={a.name} name={a.name} size={14} />
-                        ))}
                       </span>
                       <span className="w-auto flex-none text-right text-caption text-ink-faint md:w-[66px]">
                         {timeAgo(c.updatedAt)}
@@ -738,6 +757,7 @@ export function Home() {
               </div>
             )}
           </div>
+          )}
         </DashContent>
       </DashMain>
       {showConnect && <ConnectModal onClose={() => setShowConnect(false)} />}
@@ -882,8 +902,6 @@ export function Home() {
         }}
       />
       {toast && <Toast>{toast}</Toast>}
-      <IosAppPrompt />
-      <StarCard />
     </DashLayout>
   )
 }
@@ -898,21 +916,6 @@ function remove(id: string, done: () => void) {
     })
     .catch(console.error)
     .finally(done)
-}
-
-/** who has worked here, over the preview — the canvas's multiplayer at a glance */
-function AgentStack({ canvas }: { canvas: CanvasMeta }) {
-  const agents = (canvas.agents ?? []).slice(0, 3)
-  if (!agents.length) return null
-  return (
-    <span className="absolute left-2 top-2 flex gap-1">
-      {agents.map((a) => (
-        <i key={a.name} className="flex" title={a.name}>
-          <AgentTile name={a.name} size={20} />
-        </i>
-      ))}
-    </span>
-  )
 }
 
 /** the people on a canvas — owner first — as overlapping initial discs */

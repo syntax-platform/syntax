@@ -51,10 +51,8 @@ import {
   CircleIcon,
   CommentIcon,
   CursorIcon,
-  EditModeIcon,
   FrameIcon,
   HandIcon,
-  PrototypeModeIcon,
   TextIcon,
   VectorIcon,
   ZoomInIcon,
@@ -1388,7 +1386,7 @@ export function Stage({
           <Toolbar
             aria-label={t('stage.canvasTools')}
             className={cn(
-              'md:w-10 md:flex-col',
+              'md:w-12 md:flex-col',
               docked && 'md:h-full md:rounded-none md:border-r md:border-line-soft md:shadow-none',
             )}
           >
@@ -1413,8 +1411,12 @@ export function Stage({
                 </Tooltip>
               ),
             )}
-            <ToolbarDivider className="md:mx-0 md:my-1 md:h-px md:w-[18px]" />
-            <ModeSwitch canComment={toolAllowed('comment', role)} />
+            {toolAllowed('comment', role) && (
+              <>
+                <ToolbarDivider className="md:mx-0 md:my-1 md:h-px md:w-[18px]" />
+                <ModeSwitch canComment />
+              </>
+            )}
           </Toolbar>
         </div>
 
@@ -1448,19 +1450,12 @@ export function Stage({
 type Mode = 'edit' | 'prototype' | 'comment'
 
 const MODES: { id: Mode; label: PlainMessageKey; icon: React.ReactNode }[] = [
-  { id: 'edit', label: 'stage.modeEdit', icon: <EditModeIcon /> },
-  { id: 'prototype', label: 'stage.modePrototype', icon: <PrototypeModeIcon /> },
   { id: 'comment', label: 'stage.modeComment', icon: <CommentIcon /> },
 ]
 
-/** The rail's foot: Edit, Prototype or Comment mode. Comment mode is the
- *  Comment tool (C picks it, Esc drops it back to Select); the other two are
- *  `prototypeMode` with any other tool. Radios, not pressed buttons, so the
- *  tool highlight (which follows `aria-pressed`) never lands on them; the
- *  chosen mode wears a ring instead of the sliding fill. Like any radio
- *  group it is one tab stop, and the arrow keys move and pick. The phone
- *  strip has no room for all three at touch size, so it keeps Comment only
- *  (any tool leaves it; Prototype mode moves to the canvas actions sheet). */
+/** The rail's foot: a note on a piece. Comment mode is the Comment tool
+ *  (C picks it, Esc drops it back to Select). A radio, not a pressed button,
+ *  so the tool highlight never lands on it. */
 function ModeSwitch({ canComment }: { canComment: boolean }) {
   const t = useT()
   const mode = useStore((s): Mode => (s.tool === 'comment' ? 'comment' : s.prototypeMode ? 'prototype' : 'edit'))

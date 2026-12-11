@@ -324,7 +324,7 @@ function SliderDemo() {
 
 export const Sliders: Story = { name: 'Slider', render: () => <SliderDemo /> }
 
-/** The canvas editor's floating toolbar. `vertical` is the 40px column pinned
+/** The canvas editor's floating toolbar. `vertical` is the 48px column pinned
  *  to the editor's sides (and the automation editor's collapsed Runs panel);
  *  `ToolbarControl` names each glyph by its tooltip, and `ToolbarDot` marks
  *  live state on a button's corner. */

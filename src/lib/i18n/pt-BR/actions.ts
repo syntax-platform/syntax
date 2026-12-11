@@ -10,6 +10,7 @@ export const actions: Catalog['actions'] = {
   menuArrange: 'Organizar',
   menuHelp: 'Ajuda',
   mainMenu: 'Menu principal',
+  menuButton: 'Menu',
 
   /* the palette */
   palette: 'Ações…',
@@ -20,7 +21,7 @@ export const actions: Catalog['actions'] = {
   goToFiles: 'Ir para os arquivos',
 
   /* File */
-  newCanvas: 'Novo canvas',
+  newCanvas: 'Novo curso',
   duplicateCanvas: 'Duplicar canvas',
   placeImage: 'Inserir imagem…',
   import: 'Importar…',

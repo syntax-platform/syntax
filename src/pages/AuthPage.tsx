@@ -484,7 +484,13 @@ export function AuthPage({
               t('auth.resetBlurb')
             ) : (
               <>
-                {t('auth.taglineBefore')} <em className="not-italic text-brand">{t('auth.taglineEmphasis')}</em>
+                {t('auth.taglineBefore')}
+                {t('auth.taglineEmphasis') && (
+                  <>
+                    {' '}
+                    <em className="not-italic text-brand">{t('auth.taglineEmphasis')}</em>
+                  </>
+                )}
                 {t('auth.taglineAfter')} {mode === 'signin' ? t('auth.taglineSignin') : t('auth.taglineSignup')}
               </>
             )}
@@ -646,7 +652,7 @@ export function AuthPage({
             )}
           </Callout>
         )}
-        <Button variant="primary" size="lg" block className="mt-2" type="submit" disabled={busy}>
+        <Button variant="primary" size="lg" block className="syntax-new mt-2" type="submit" disabled={busy}>
           {busy
             ? '…'
             : mode === 'signin'

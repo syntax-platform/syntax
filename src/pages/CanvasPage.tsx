@@ -12,17 +12,14 @@ import { canHideUi, hideUiHinted } from '../lib/hideUi'
 import { connect, disconnect, sendWs } from '../lib/ws'
 import { api, createCanvasBeside } from '../lib/api'
 import { navigate } from '../App'
-import { DoopMark } from '../components/Logo'
+import { ConnectAiButton, SyntaxWord } from '../components/CourseBar'
 import {
-  BarDivider,
   BarPill,
   TopBar,
   TopBarTitle,
   barIconBtn,
   barPillBtn,
   barPillIconBtn,
-  barPrimaryBtn,
-  barPrimaryCompactBtn,
 } from '../components/TopBar'
 import { LivePresence } from '../components/LivePresence'
 import { claimNewCanvas, ensureTab, openExternal } from '../lib/desktop'
@@ -46,7 +43,6 @@ import { LayersPanel, LayersRailToggle } from '../components/LayersPanel'
 import { MobileGuestSheet } from '../components/MobileGuestSheet'
 import { useCanvasAppBanner } from '../lib/nativeApp'
 import { noteActiveDay } from '../lib/githubStar'
-import { Onboarding } from '../components/Onboarding'
 import { ErrorBoundary } from '../components/ui/error-boundary'
 import { AccessBanner } from '../components/AccessBanner'
 import { ShareModal } from '../components/ShareModal'
@@ -87,28 +83,17 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '../components
 import { AuthCard, AuthCardText, AuthScreen } from '../components/ui/screen'
 import {
   BrainIcon,
-  CopyIcon,
-  ExportIcon,
   GearIcon,
   ImportIcon,
   LayersIcon,
-  LinkIcon,
   MoreHorizontalIcon,
   PlayIcon,
-  PlusIcon,
   PrototypeModeIcon,
   ShareIcon,
   ShareUpIcon,
   XIcon,
 } from '../components/ui/icons'
-import { Badge, badgeVariants } from '../components/ui/badge'
-import { Pressable } from '../components/ui/pressable'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../components/ui/dropdown-menu'
+import { Badge } from '../components/ui/badge'
 import { Input } from '../components/ui/input'
 import { Field } from '../components/ui/field'
 import { Toast, ToastAction, ToastSpinner } from '../components/ui/toast'
@@ -127,8 +112,8 @@ import { ImportModal } from '../components/import/ImportModal'
 /* The floating chrome's geometry, in px from the canvas area's edges. The
    panels sit 14px in from the edge; on the right the resizable Agents panel
    always hugs the edge, the Inspector (244) opens to its left, and the icon
-   islands (40) sit left of whatever is open. On the left the tool rail follows the Layers
-   panel, or its collapsed 40px island. --chrome-left/--chrome-right
+   islands (48) sit left of whatever is open. On the left the tool rail follows the Layers
+   panel, or its collapsed 48px island. --chrome-left/--chrome-right
    mark where the open canvas begins and ends, for the zoom pill and toasts.
    With rulers on, the chrome layer starts RULER_PX further in on the top
    and left; --chrome-top and --rail-left include that, these offsets do not.
@@ -143,7 +128,7 @@ const ARROW_NUDGE: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 const LAYERS_W = 264
-const RAIL_W = 40
+const RAIL_W = 48
 const INSPECTOR_W = 244
 /* the bar's height on desktop */
 const BAR_H = 50
@@ -275,7 +260,7 @@ export function CanvasPage({
   /* open on desktop for anyone signed in: an editor gets the Agents panel,
      a viewer or commenter its Comments tab alone (ActivityPanel). A guest has
      no panel at all — the team's conversation is not sent to them. */
-  const [showActivity, setShowActivity] = useState(() => !guest && !window.matchMedia('(max-width: 900px)').matches)
+  const [showActivity, setShowActivity] = useState(false)
   /* ?connect=1 (the "connect your agent" email) lands on the Connect AI
      modal; the flag comes off the URL once the page is up so a reload or a
      copied link does not reopen it */
@@ -895,7 +880,10 @@ export function CanvasPage({
     /* --app-inset is 0 normally; the impersonation shell raises it so this
        fixed layer starts below the banner instead of under it */
     <div
-      className={cn('fixed inset-x-0 bottom-0 top-[var(--app-inset,0px)] bg-canvas', mobileGuest && 'flex flex-col')}
+      className={cn(
+        'syntax-editor fixed inset-x-0 bottom-0 top-[var(--app-inset,0px)] bg-canvas',
+        mobileGuest && 'flex flex-col',
+      )}
     >
       {/* Floating pills over the canvas, which shows through the transparent
           bar: the title pill on the left, live presence centred, sharing on
@@ -908,21 +896,18 @@ export function CanvasPage({
           bar's pills float below it */}
       <TopBar
         variant={docked ? 'docked' : 'canvas'}
-        className={cn(uiHidden && 'hidden')}
+        className={cn('syntax-editor-bar', uiHidden && 'hidden')}
         style={rulerInset ? { top: rulerInset, left: rulerInset } : undefined}
       >
         <div className="flex min-w-0 items-center gap-2">
+          <BarPill className="gap-1.5 px-1.5">
+            <SyntaxWord onClick={() => navigate('/')} />
+          </BarPill>
           <BarPill className="min-w-0 gap-1 pr-3 pl-1">
             <MainMenu
               trigger={
-                <Button
-                  variant="bare"
-                  size="icon-sm"
-                  className={barPillIconBtn}
-                  aria-label={t('actions.mainMenu')}
-                  title={t('actions.mainMenu')}
-                >
-                  <DoopMark size={14} />
+                <Button variant="bare" className={barPillBtn} aria-label={t('actions.mainMenu')}>
+                  {t('actions.menuButton')}
                 </Button>
               }
             />
@@ -932,16 +917,10 @@ export function CanvasPage({
                 {role === 'comment' ? t('canvas.canComment') : t('canvas.viewOnly')}
               </Badge>
             )}
-            <CanvasIdMenu canvasId={canvasId} onCopied={showToast} />
-            {connected ? (
-              /* nothing to save for someone who can only look */
-              !readOnly && (
-                <span className="ml-1 whitespace-nowrap text-ink-faint max-lg:hidden">{t('canvas.autoSaved')}</span>
-              )
-            ) : (
-              <span className="ml-1 whitespace-nowrap text-accent-ink">{t('canvas.reconnecting')}</span>
-            )}
           </BarPill>
+          {!connected && (
+            <span className="whitespace-nowrap text-accent-ink">{t('canvas.reconnecting')}</span>
+          )}
         </div>
         {/* the presence pill takes the bar's true centre from 1180px; below
             that the actions need it, so the pill sits in the room between the
@@ -955,28 +934,6 @@ export function CanvasPage({
           <LivePresence me={meFace} others={others} onRenameSelf={() => setRenaming(true)} />
         </div>
         <div className="ml-auto flex flex-none items-center gap-2 max-md:hidden">
-          {!guest && (
-            <BarPill>
-              {!readOnly && (
-                <>
-                  <Button
-                    variant="bare"
-                    className={barPillBtn}
-                    onClick={() => setShowImport(true)}
-                    title={t('canvas.importTitle')}
-                  >
-                    <ImportIcon className="size-3.5" />
-                    {t('canvas.import')}
-                  </Button>
-                  <BarDivider className="mx-0.5" />
-                </>
-              )}
-              <Button variant="bare" className={barPillBtn} onClick={openExport} title={t('canvas.exportTitle')}>
-                <ExportIcon className="size-3.5" />
-                {t('canvas.export')}
-              </Button>
-            </BarPill>
-          )}
           <BarPill>
             {!guest && (
               <Button variant="bare" className={barPillBtn} onClick={() => setShowShare(true)}>
@@ -1003,27 +960,12 @@ export function CanvasPage({
               an agent connected through a view or comment link could not
               change anything, so readers are not offered it */}
           {!readOnly && (
-            <Button
-              variant="primary"
-              className={cn(docked ? barPrimaryCompactBtn : barPrimaryBtn, 'shadow-ring')}
-              onClick={openConnect}
-            >
-              <PlusIcon className="size-3.5" strokeWidth={1.4} />
-              {t('canvas.connectAi')}
-            </Button>
+            <ConnectAiButton onClick={openConnect} />
           )}
         </div>
         <div className="ml-auto hidden shrink-0 items-center gap-1.5 max-md:flex">
           {!readOnly && (
-            <Button
-              variant="primary"
-              className={cn(docked ? barPrimaryCompactBtn : barPrimaryBtn, 'shadow-ring')}
-              onClick={openConnect}
-            >
-              <PlusIcon className="size-3.5" strokeWidth={1.4} />
-              <span className="max-sm:hidden">{t('canvas.connectAi')}</span>
-              <span className="sm:hidden">{t('canvas.connectAiShort')}</span>
-            </Button>
+            <ConnectAiButton onClick={openConnect} />
           )}
           <Tooltip label={t('canvas.canvasActions')} side="bottom" align="end">
             <Button
@@ -1077,7 +1019,7 @@ export function CanvasPage({
                       setShowActivity(true)
                     }}
                   >
-                    <DoopMark size={12} /> {t('canvas.memorySuggestionReview')}
+                    {t('canvas.memorySuggestionReview')}
                   </Button>
                   <Button
                     variant="bare"
@@ -1113,11 +1055,6 @@ export function CanvasPage({
             {/* the presence pill in the bar already carries each agent's status
                 line; this per-agent stack is only for windows too narrow for it */}
             <WorkingNow style={{ left: chrome.left }} className="min-[1180px]:hidden" />
-            {!readOnly && (
-              <ErrorBoundary>
-                <Onboarding canvasId={canvasId} />
-              </ErrorBoundary>
-            )}
             {!mobileGuest && <AccessBanner guest={guest} onSignUp={onSignUp} onSignIn={onSignIn} />}
             {!isMobile &&
               (layersOpen ? (
@@ -1530,47 +1467,6 @@ function RenameSelfModal({ current, onClose }: { current: string; onClose: () =>
         </ModalActions>
       </>
     </Modal>
-  )
-}
-
-/* The id badge in the bar opens a menu that copies the id (what agents hand
-   the MCP tools) or the canvas link. */
-function CanvasIdMenu({ canvasId, onCopied }: { canvasId: string; onCopied: (msg: string) => void }) {
-  const t = useT()
-  async function copy(text: string, msg: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      onCopied(msg)
-    } catch {
-      onCopied(t('canvas.copyFailed'))
-    }
-  }
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {/* Pressable forwards the trigger's ref (Badge does not), so the menu
-            anchors to the badge and focus returns to it on close */}
-        <Pressable
-          layout="inline"
-          focus="ring"
-          aria-label={t('canvas.canvasIdMenu')}
-          title={t('canvas.canvasIdTitle')}
-          className={cn(badgeVariants({ interactive: true }), 'max-md:hidden data-[state=open]:bg-current/10')}
-        >
-          {canvasId}
-        </Pressable>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="start" width="sm">
-        <DropdownMenuItem onSelect={() => void copy(canvasId, t('canvas.idCopied'))}>
-          <CopyIcon size="rail" />
-          {t('canvas.copyId')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void copy(`${location.origin}/c/${canvasId}`, t('canvas.linkCopied'))}>
-          <LinkIcon size="rail" />
-          {t('canvas.copyLink')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

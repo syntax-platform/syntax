@@ -11,9 +11,8 @@ export const connect = {
   blurbHeadless: 'n8n, Mastra, CI and scripts, with an agent key',
   blurbOtherClient: 'Use a manual connection',
 
-  chooseTitle: 'Choose your agent',
-  chooseLede:
-    'Let an agent you already use work on this canvas via MCP. Choose yours to see its connection instructions.',
+  chooseTitle: 'Connect an AI to make a course',
+  chooseLede: 'ChatGPT, Gemini, or Claude. Pick one, and it can make this course.',
 
   pointAtTitle: 'Point it at this canvas',
   pointAtWithPrompt: 'Paste this as your first message. Everything else the agent needs comes from the server.',

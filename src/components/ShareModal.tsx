@@ -56,12 +56,9 @@ const LINK_ACCESS_SUMMARY: Record<LinkAccess, PlainMessageKey> = {
 
 /* the gallery shelves; the ids are what the server stores */
 const CATEGORY_LABELS: Record<CommunityCategory, PlainMessageKey> = {
-  website: 'panels.shareCategoryWebsite',
-  app: 'panels.shareCategoryApp',
-  dashboard: 'panels.shareCategoryDashboard',
-  mobile: 'panels.shareCategoryMobile',
-  marketing: 'panels.shareCategoryMarketing',
-  other: 'panels.shareCategoryOther',
+  school: 'panels.shareCategorySchool',
+  grade: 'panels.shareCategoryGrade',
+  subject: 'panels.shareCategorySubject',
 }
 
 const LINK_ACCESS_ORDER: readonly LinkAccess[] = ['none', 'view', 'comment', 'edit']
@@ -473,7 +470,7 @@ function CommunityListing({
 }) {
   const published = canvas.publishedAt !== undefined
   const [description, setDescription] = useState(canvas.description ?? '')
-  const [category, setCategory] = useState<CommunityCategory>(canvas.category ?? 'website')
+  const [category, setCategory] = useState<CommunityCategory>(canvas.category ?? 'subject')
   const dirty = published && (description.trim() !== (canvas.description ?? '') || category !== canvas.category)
   const t = useT()
 

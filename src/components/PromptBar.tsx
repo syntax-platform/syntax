@@ -10,9 +10,7 @@ import { Input } from './ui/input'
 import { Textarea } from './ui/textarea'
 import { Note } from './ui/note'
 import { Tooltip } from './ui/tooltip'
-import { DoopMark } from './Logo'
 import { ArrowUpIcon, AttachmentIcon, BookOpenIcon, FrameIcon, XIcon } from './ui/icons'
-import { ModelPicker } from './ModelPicker'
 import { navigate } from '../App'
 import { useSkillMenu } from './SkillMenu'
 import { currentRunnerPick, useRunnerPick } from '../lib/runnerPick'
@@ -25,6 +23,7 @@ import { exceedsCardTargetLimit, MAX_CARD_TARGETS, scopeFromTargets } from '../.
 import type { LayerKind } from '../lib/layers'
 import { t as translate, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { selectedPieceName, simplifyBrief } from '../lib/simplify'
 
 /**
  * The canvas's front door to the resident team: the prompt composer
@@ -193,6 +192,46 @@ async function sendPrompt(args: {
     /* every meter on screen re-reads the allowance, mounted or not */
     useStore.getState().allowanceChanged()
   }
+}
+
+/** One brief for the selected piece. A typed draft is put back if the send cleared it. */
+export async function sendSimplify(
+  canvasId: string,
+  name: string,
+  scope: CardScope | undefined,
+  allowance: Allowance | null,
+): Promise<void> {
+  const draft = useStore.getState().composerDrafts[canvasId] ?? ''
+  await sendPrompt({ canvasId, text: simplifyBrief(name), files: [], scope, allowance })
+  if (draft.trim() && useStore.getState().composerDrafts[canvasId] === '') {
+    useStore.getState().setComposerDraft(canvasId, draft)
+  }
+}
+
+/** The simplify action on the board, so it is there when the agent panel is closed. */
+export function SimplifyPiece({ canvasId }: { canvasId: string }) {
+  const t = useT()
+  const frames = useStore((s) => s.canvas?.frames)
+  const selectedIds = useStore((s) => s.selectedIds)
+  const selectedId = useStore((s) => s.selectedId)
+  const frameId = useStore((s) => s.selectedElement?.frameId)
+  const { allowance } = useAllowance()
+  const pieceName = selectedPieceName(frames ?? [], selectedIds, { frameId, selectedId })
+  if (!pieceName) return null
+  const pieceId = frameId ?? selectedId
+  const scope = pieceId ? scopeFromTargets([{ frameId: pieceId }]) : undefined
+  return (
+    <div className="pointer-events-auto absolute inset-x-0 bottom-4 z-30 flex justify-center px-4 max-md:bottom-20">
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-9 max-w-[min(420px,80vw)] rounded-pill bg-surface px-3.5 text-body font-medium shadow-ring"
+        onClick={() => void sendSimplify(canvasId, pieceName, scope, allowance)}
+      >
+        <span className="truncate">{t('panels.promptSimplifyPiece', { name: pieceName })}</span>
+      </Button>
+    </div>
+  )
 }
 
 /** Size the field to its draft, up to MAX_COMPOSER_LINES. */
@@ -445,7 +484,7 @@ export function PromptBar({ canvasId }: { canvasId: string }) {
         </div>
       )}
       <form
-        className="relative rounded-pill"
+        className="teacher-type relative rounded-pill"
         onSubmit={(e) => {
           e.preventDefault()
           void submit(text)
@@ -516,7 +555,6 @@ export function PromptBar({ canvasId }: { canvasId: string }) {
             <BookOpenIcon className="size-3.5" />
           </Button>
           <span className="flex-1" />
-          <ModelPicker disabled={busy} />
           {/* the meter rides on the send button; a disabled button takes no
               pointer events, so the span under it is what the tooltip hangs on */}
           <Tooltip label={meter ?? t('panels.promptSendTooltip')} side="top" align="end">
@@ -565,7 +603,7 @@ export function PromptBar({ canvasId }: { canvasId: string }) {
             </Note>
           ) : (
             <Note size="sm" className="text-caption text-ink-soft">
-              <DoopMark size={11} /> {t('panels.promptSent')}
+              {t('panels.promptSent')}
             </Note>
           )}
         </div>

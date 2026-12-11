@@ -152,7 +152,7 @@ const dashNavItemVariants = cva(
         rail: 'h-[31px] gap-[11px] rounded-row px-[11px] py-0 font-normal',
       },
       interactive: {
-        true: 'border-0 bg-transparent transition-colors hover:text-ink data-[active]:bg-paper-deep data-[active]:text-ink',
+        true: 'border-0 bg-transparent transition-colors duration-normal ease-out-quad motion-reduce:transition-none hover:text-ink data-[active]:bg-paper-deep data-[active]:text-ink',
         false: '',
       },
     },

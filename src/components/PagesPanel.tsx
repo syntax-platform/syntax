@@ -222,7 +222,7 @@ export function PagesPanel({ canvasId }: { canvasId: string }) {
             <div
               data-page-id={page.id}
               className={cn(
-                'group relative flex h-[27px] items-center gap-1 rounded-row pr-2.5 text-label text-ink-soft hover:bg-sub',
+                'group relative flex h-9 items-center gap-1 rounded-row pr-2.5 text-lead text-ink-soft transition-colors duration-normal ease-out-quad hover:bg-sub motion-reduce:transition-none',
                 page.id === activePageId && 'bg-paper-deep text-ink hover:bg-paper-deep',
                 drag?.id === page.id && 'opacity-40',
               )}

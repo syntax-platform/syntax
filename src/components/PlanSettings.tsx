@@ -38,22 +38,38 @@ export function PlanSettings() {
   const unlimited = pro || !me.billing
   const through = workspaces?.find((w) => w.active && w.plan === 'team')
 
+  if (!me.billing) {
+    return (
+      <SettingsCard>
+        <CardHeader>
+          <CardTitle>{t('plans.courseDoorTitle')}</CardTitle>
+          <CardDescription>{t('plans.courseShelves')}</CardDescription>
+        </CardHeader>
+        <CardRow>
+          <p className="text-body text-ink">{t('plans.courseStudy')}</p>
+        </CardRow>
+        <CardRow>
+          <p className="text-body text-ink">{t('plans.courseMake')}</p>
+        </CardRow>
+      </SettingsCard>
+    )
+  }
+
   return (
     <>
       <SettingsCard>
         <CardHeader>
           <CardTitle>{t('plans.currentPlan')}</CardTitle>
-          {!me.billing && <CardDescription>{t('plans.billingIncluded')}</CardDescription>}
         </CardHeader>
         <CardRow
           label={
             <span className="flex items-center gap-2">
               {unlimited ? <Badge tone="accent">pro</Badge> : <Badge>free</Badge>}
-              {!me.billing ? t('plans.selfHostedName') : pro ? t('plans.proName') : t('plans.freeName')}
+              {pro ? t('plans.proName') : t('plans.freeName')}
             </span>
           }
           action={
-            !me.billing ? null : pro ? (
+            pro ? (
               through &&
               through.role !== 'member' && (
                 <Button size="sm" onClick={() => navigate(`/w/${through.id}?pane=billing`)}>
@@ -68,17 +84,15 @@ export function PlanSettings() {
           }
         >
           <p className="text-body text-ink-soft">
-            {!me.billing
-              ? t('plans.selfHostedSummary', { size: formatMegabytes(PRO_UPLOAD_BYTES) })
-              : pro
-                ? t('plans.proSummary', {
-                    name: through?.name ?? '…',
-                    size: formatMegabytes(PRO_UPLOAD_BYTES),
-                  })
-                : t('plans.freeSummary', {
-                    size: formatMegabytes(FREE_UPLOAD_BYTES),
-                    fonts: t('plans.fontFamilies', { count: FREE_FONT_FAMILIES }),
-                  })}
+            {pro
+              ? t('plans.proSummary', {
+                  name: through?.name ?? '…',
+                  size: formatMegabytes(PRO_UPLOAD_BYTES),
+                })
+              : t('plans.freeSummary', {
+                  size: formatMegabytes(FREE_UPLOAD_BYTES),
+                  fonts: t('plans.fontFamilies', { count: FREE_FONT_FAMILIES }),
+                })}
           </p>
         </CardRow>
       </SettingsCard>

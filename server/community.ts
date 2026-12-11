@@ -10,7 +10,8 @@ import { readPublishedCanvases, type PublishedRow } from './canvasRows.ts'
 /**
  * The community gallery, mounted at /api/community (behind the session gate
  * in index.ts). Owners opt a canvas in from the share modal; everyone
- * signed in can browse the listings and copy one into their own account.
+ * signed in can browse the listings and copy one onto their account.
+ * That copy is their course, and it stays on the shelves until they take it off.
  *
  * Deliberately NOT a change to canAccessCanvas: a published canvas is still
  * private to its collaborators. The gallery hands out frame ids (which the
@@ -64,7 +65,7 @@ async function toItem(listing: PublishedRow): Promise<CommunityItem> {
     id: listing.id,
     name: listing.name,
     ...(listing.description ? { description: listing.description } : {}),
-    category: listing.category ?? 'other',
+    category: listing.category ?? 'subject',
     authorName: (listing.ownerId && (await getUserName(listing.ownerId))) || 'Unknown',
     publishedAt: listing.publishedAt,
     updatedAt: listing.updatedAt,
@@ -110,9 +111,21 @@ communityRouter.post('/:id/copy', async (req, res) => {
     })
     if (!copy) return res.status(404).json({ error: 'not in the gallery' })
     store.recordCommunityCopy(source.id)
-    res.json(withWireComponents(copy))
+    /* public on the same shelf until its owner takes it off. A workspace that
+       already keeps sharing inside the team cannot list it, so the course
+       still lands on the account and stays off the shelves. */
+    let course = copy
+    if (linkSharingAllowed(copy.workspaceId)) {
+      const shelf = isCommunityCategory(source.category) ? source.category : 'subject'
+      const listed = await store.listCanvas(copy.id, {
+        description: source.description ?? '',
+        category: shelf,
+      })
+      if (listed) course = listed
+    }
+    res.json(withWireComponents(course))
   } catch (error) {
     reportError(error, { where: 'community.copy', req })
-    res.status(500).json({ error: 'could not copy this design' })
+    res.status(500).json({ error: 'could not add this course' })
   }
 })

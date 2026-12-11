@@ -12,6 +12,7 @@ declare global {
       setPages: (pages: CanvasPageInfo[]) => void
       /** the canvas's tokens as the room's `tokens` message would set them */
       setTokens: (tokens: DesignToken[], themes: string[]) => void
+      setLayersTab: (tab: 'layers' | 'components' | 'tokens') => void
       /** a component as the room's `component` message would set it */
       setComponent: (component: WireComponentDef) => void
       /** the agents' tasks as the room's init would carry them */

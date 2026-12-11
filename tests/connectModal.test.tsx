@@ -68,7 +68,7 @@ afterEach(() => {
 
 it('opens on the agent picker and walks to an agent’s own steps and back', async () => {
   await mount('c1')
-  expect(text()).toContain('Choose your agent')
+  expect(text()).toContain('Connect an AI to make a course')
   expect(text()).not.toContain('Connect your plan')
   expect(buttons().filter((b) => b.dataset.slot === 'choice-row')).toHaveLength(8)
 
@@ -80,7 +80,7 @@ it('opens on the agent picker and walks to an agent’s own steps and back', asy
   expect(text()).toContain('listening for Codex')
 
   await click('Back')
-  expect(text()).toContain('Choose your agent')
+  expect(text()).toContain('Connect an AI to make a course')
 
   await pickAgent('Mistral Vibe')
   expect(mocks.capture).toHaveBeenCalledWith('connect_ai_agent_chosen', { agent: 'vibe' })
@@ -90,7 +90,7 @@ it('opens on the agent picker and walks to an agent’s own steps and back', asy
   expect(text()).toContain('listening for Mistral Vibe')
 
   await click('Back')
-  expect(text()).toContain('Choose your agent')
+  expect(text()).toContain('Connect an AI to make a course')
 })
 
 it('shows Claude Code’s command plus the sign-in step', async () => {

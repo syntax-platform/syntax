@@ -12,7 +12,6 @@ import type { AgentScope } from '../../shared/customAgents'
 import { useSkillMenu } from './SkillMenu'
 import { DoopMark } from './Logo'
 import { ModelPicker } from './ModelPicker'
-import { BrandMark } from './ui/brand-mark'
 import { IconButton } from './ui/icon-button'
 import { Chip } from './ui/chip'
 import { MenuButton } from './ui/menu-button'
@@ -33,7 +32,6 @@ import {
 import {
   ArrowUpIcon,
   AttachmentIcon,
-  BlocksIcon,
   ChevronLeftIcon,
   CheckIcon,
   ChevronRightIcon,
@@ -50,8 +48,8 @@ import { useT, type PlainMessageKey } from '../lib/i18n'
 
 /**
  * The home page's front door: the hopping Disc-D, a greeting, a strip of
- * suggestion chips, the composer that starts a canvas from a prompt, and the
- * "connect your designs" bar under it — all over the brand's gradient wave.
+ * course chips, the composer that starts a course from a prompt, and the
+ * shelves bar under it — all over the brand's gradient wave.
  *
  * The composer does not design on this page. A send makes a new canvas, queues
  * the brief as its first board card and opens it, where the agent's work
@@ -62,8 +60,6 @@ export interface HeroActions {
   onPrompt: (text: string, drafts: DraftCount) => Promise<void> | void
   onImport: () => void
   onConnectAgents: () => void
-  onAutomations: () => void
-  onIntegrations: () => void
   onCommunity: () => void
 }
 
@@ -80,26 +76,14 @@ const chipIcon = { width: 13, height: 13 } as const
 
 const CHIPS: Chip[] = [
   {
-    id: 'landing',
+    id: 'lesson',
     label: 'home.chipLanding',
     icon: <LayoutTemplateIcon {...chipIcon} />,
     prompt: 'home.chipLandingPrompt',
   },
-  {
-    id: 'automation',
-    label: 'home.chipAutomation',
-    icon: <span className="font-mono text-caption">/</span>,
-    action: 'onAutomations',
-  },
   { id: 'agents', label: 'home.chipAgents', icon: <CirclePlusIcon {...chipIcon} />, action: 'onConnectAgents' },
   { id: 'import', label: 'home.chipImport', icon: <UploadIcon {...chipIcon} />, action: 'onImport' },
-  {
-    id: 'integrations',
-    label: 'home.chipIntegrations',
-    icon: <BlocksIcon {...chipIcon} />,
-    action: 'onIntegrations',
-  },
-  { id: 'templates', label: 'home.chipTemplates', icon: <WebIcon {...chipIcon} />, action: 'onCommunity' },
+  { id: 'courses', label: 'home.chipTemplates', icon: <WebIcon {...chipIcon} />, action: 'onCommunity' },
 ]
 
 /** the beam walks the strip while nobody hovers, like a slow carousel */
@@ -141,7 +125,7 @@ export function HomeHero({
   const [drafts, setDrafts] = useState<DraftCount>(() =>
     readStoredDrafts(typeof localStorage === 'undefined' ? undefined : localStorage),
   )
-  const [beamAt, setBeamAt] = useState(3)
+  const [beamAt, setBeamAt] = useState(0)
   const [hovered, setHovered] = useState<number | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   /* no "New skill" here, because this page holds the box's text and leaving it loses the text */
@@ -344,29 +328,16 @@ export function HomeHero({
         </div>
         <Pressable
           focus="ring"
-          onClick={actions.onIntegrations}
-          className="group mx-[14px] flex w-[calc(100%-28px)] items-center rounded-b-card bg-sub px-5 pb-2.5 pt-3 text-body text-ink-soft transition-colors hover:text-ink"
+          onClick={actions.onCommunity}
+          className="group mx-[14px] flex w-[calc(100%-28px)] items-center rounded-b-card bg-sub px-5 pb-2.5 pt-3 text-body text-ink-soft transition-colors duration-normal ease-out-quad hover:text-ink motion-reduce:transition-none"
         >
           {t('home.connectDesigns')}
           <ChevronRightIcon
             width={12}
             height={12}
-            className="ml-1.5 -translate-x-0.5 text-ink-faint opacity-0 blur-[2px] transition-[opacity,transform,filter] duration-fast ease-out-quad group-hover:translate-x-0 group-hover:opacity-100 group-hover:blur-none motion-reduce:transition-none"
+            className="ml-1.5 -translate-x-0.5 text-ink-faint opacity-0 blur-[2px] transition-[opacity,transform,filter] duration-normal ease-out-quad group-hover:translate-x-0 group-hover:opacity-100 group-hover:blur-none motion-reduce:transition-none"
             aria-hidden
           />
-          {/* the marks rest a little faded and desaturated; the bar's hover wakes the
-              row, and the mark under the pointer comes fully to life and lifts */}
-          <span
-            className="marks ml-auto flex flex-none items-center gap-[9px] [&>*]:opacity-75 [&>*]:saturate-[.8] [&>*]:transition-[opacity,filter,transform] [&>*]:duration-fast [&>*]:ease-out-quad group-hover:[&>*]:opacity-90 group-hover:[&>*]:saturate-[.95] [&>*:hover]:-translate-y-px [&>*:hover]:!opacity-100 [&>*:hover]:!saturate-100 motion-reduce:[&>*]:transition-none"
-            aria-hidden
-          >
-            <span className="grid size-4 flex-none place-items-center rounded-tag bg-surface shadow-ring">
-              <BrandMark brand="figma" size={12} />
-            </span>
-            <BrandMark brand="github" size={16} className="text-ink" />
-            <BrandMark brand="canva" size={16} />
-            <BrandMark brand="photoshop" size={16} />
-          </span>
         </Pressable>
       </div>
     </section>

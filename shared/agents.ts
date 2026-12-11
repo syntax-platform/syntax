@@ -90,6 +90,13 @@ export const AGENT_ROLES: AgentRole[] = [
 export const DEFAULT_ROLE_ID = 'doop'
 export const DEFAULT_ROLE_NAME = 'Doop'
 
+/** A teacher does not pick a design crew. These stay in the data for old cards. */
+const HIDDEN_FROM_TEACHER = new Set(['ux', 'copy', 'brand', 'a11y'])
+
+export function teacherRoster(roster: Roster): Roster {
+  return roster.filter((role) => !HIDDEN_FROM_TEACHER.has(role.id))
+}
+
 /** The built-in team plus a canvas's custom agents. */
 export function rosterWith(custom: readonly AgentRole[] | undefined): Roster {
   return custom?.length ? [...AGENT_ROLES, ...custom] : AGENT_ROLES

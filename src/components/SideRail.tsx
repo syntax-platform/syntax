@@ -3,22 +3,8 @@ import { canEditOpenCanvas, useStore, type PanelTab } from '../lib/store'
 import { useOpenThreadCount } from '../lib/comments'
 import { navigate } from '../App'
 import { cn } from '@/lib/utils'
-import { Tooltip } from './ui/tooltip'
-import { Toolbar, ToolbarButton, ToolbarControl, ToolbarDot } from './ui/toolbar'
-import { offersFeedback, openFeedback } from '../lib/feedback'
-import { currentMe } from '../lib/me'
-import {
-  BookOpenIcon,
-  CommentIcon,
-  GearIcon,
-  HelpIcon,
-  MegaphoneIcon,
-  PulseIcon,
-  SlidersIcon,
-  SparkIcon,
-} from './ui/icons'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu'
-import { openSupportChat } from '../lib/posthog'
+import { Toolbar, ToolbarControl, ToolbarDot } from './ui/toolbar'
+import { CommentIcon, GearIcon, SlidersIcon } from './ui/icons'
 import { AccountMenu } from './DashShell'
 import { useT } from '../lib/i18n'
 
@@ -104,44 +90,14 @@ export function SideRail({
             <GearIcon />
           </ToolbarControl>
         )}
-        <DropdownMenu>
-          <Tooltip label={t('canvas.help')} side="left">
-            <DropdownMenuTrigger asChild>
-              <ToolbarButton
-                aria-label={t('canvas.help')}
-                className="data-[state=open]:bg-paper-deep data-[state=open]:text-ink"
-              >
-                <HelpIcon />
-              </ToolbarButton>
-            </DropdownMenuTrigger>
-          </Tooltip>
-          <DropdownMenuContent side="left" align="end" width="sm">
-            <DropdownMenuItem asChild>
-              <a href="/docs" target="_blank" rel="noopener noreferrer">
-                <BookOpenIcon /> {t('canvas.docs')}
-              </a>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openSupportChat()}>
-              <CommentIcon /> {t('canvas.contactSupport')}
-            </DropdownMenuItem>
-            {/* read when the menu opens, by which time /api/me has answered */}
-            {!guest && offersFeedback(currentMe()) && (
-              <DropdownMenuItem onSelect={openFeedback}>
-                <MegaphoneIcon /> {t('shell.sendFeedback')}
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {/* the same account menu the dashboard rail opens, rather than
-            jumping straight into renaming */}
-        {!guest && <AccountMenu face side="left" align="end" />}
+        {!guest && <AccountMenu face side="left" align="end" course />}
       </Toolbar>
     </>
   )
   if (!docked) return islands
   return (
     <div
-      className="pointer-events-auto absolute inset-y-0 z-[38] flex w-10 flex-col items-center border-l border-line-soft bg-surface pb-3"
+      className="pointer-events-auto absolute inset-y-0 z-[38] flex w-12 flex-col items-center border-l border-line-soft bg-surface pb-3"
       style={style}
     >
       {islands}
@@ -163,7 +119,6 @@ function PanelTabButtons({
 }) {
   const t = useT()
   const working = useStore((s) => s.tasks.filter((t) => t.agentName && !t.endedAt && !t.failedAt).length)
-  const proposalPending = useStore((s) => s.proposals.some((p) => p.status === 'pending'))
   const openThreads = useOpenThreadCount()
   const canEdit = useStore(canEditOpenCanvas)
   const comments = (
@@ -181,24 +136,13 @@ function PanelTabButtons({
     <>
       <ToolbarControl
         side={tooltipSide}
-        label={working ? t('canvas.agentsWorking', { working }) : t('canvas.agents')}
+        label={working ? t('canvas.agentsWorking', { working }) : t('canvas.ai')}
         onClick={() => onOpen('tasks')}
       >
-        <SparkIcon />
+        <span className="syntax-ai-mark">AI</span>
         {working > 0 && <ToolbarDot className="bg-success" />}
       </ToolbarControl>
       {comments}
-      <ToolbarControl side={tooltipSide} label={t('canvas.activity')} onClick={() => onOpen('activity')}>
-        <PulseIcon />
-      </ToolbarControl>
-      <ToolbarControl
-        side={tooltipSide}
-        label={proposalPending ? t('canvas.memorySuggestion') : t('canvas.memory')}
-        onClick={() => onOpen('memory')}
-      >
-        <BookOpenIcon />
-        {proposalPending && <ToolbarDot className="bg-brand" />}
-      </ToolbarControl>
     </>
   )
 }
