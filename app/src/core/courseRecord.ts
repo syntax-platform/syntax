@@ -6,7 +6,7 @@ import { channelStateKey } from './channelState.ts'
  *
  * Canvas calls `connectCourse(accountId, course)`.
  * The study library loads that same record with `loadAccountLibrary(accountId)`.
- * `readAccountCourse(accountId, courseId)` reads one course from that load.
+ * Opening a course reads it with `readAccountCourse(accountId, courseId)`.
  *
  * A course is the list of filled pieces, public unless set private.
  * The bytes stay with the account record the sync already keeps locally.

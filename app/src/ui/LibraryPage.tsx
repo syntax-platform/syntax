@@ -349,10 +349,12 @@ export function LibraryPage({
                   const pieceLabel = course.pieces.length === 1 ? '1 piece' : `${course.pieces.length} pieces`
                   const detail = course.visibility === 'private' ? `Private · ${pieceLabel}` : pieceLabel
                   return (
-                    <article
+                    <button
                       key={course.id}
+                      type="button"
                       className="sx-ext-launch-card"
                       data-account-course-id={course.id}
+                      onClick={() => onNavigate(`/course/${encodeURIComponent(course.id)}`)}
                     >
                       <span className="sx-ext-launch-head">
                         <ExtensionIcon
@@ -364,11 +366,12 @@ export function LibraryPage({
                         <span className="sx-ext-launch-copy">
                           <span className="sx-ext-launch-title">
                             <strong>{course.title}</strong>
+                            <ExternalLink size={14} aria-hidden="true" />
                           </span>
                           <small>{detail}</small>
                         </span>
                       </span>
-                    </article>
+                    </button>
                   )
                 })}
                 {nativeCourseScreens.map(({ ownerId, ownerName, screen, progress }) => {

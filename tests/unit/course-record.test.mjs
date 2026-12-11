@@ -143,6 +143,27 @@ describe('account course record', () => {
     assert.equal(JSON.parse(localStorage.getItem(key)).courses.length, 1)
   })
 
+  it('opening the course reads the connected pieces on a second load', () => {
+    const course = lessonSizedCourse()
+    connectCourse(accountId, course, { now: '2026-12-11T00:00:00.000Z' })
+
+    const key = 'syntax.account.v3:user_maker'
+    const persisted = localStorage.getItem(key)
+    installMemoryStorage()
+    localStorage.setItem(key, persisted)
+
+    const opened = readAccountCourse(accountId, 'lesson-1')
+    const again = readAccountCourse(accountId, 'lesson-1')
+    assert.equal(again.pieces.length, 4)
+    assert.equal(again.pieces[0].screen.split('\n').length, 406)
+    assert.equal(again.pieces[0].screen, course.pieces[0].screen)
+    assert.equal(again.pieces[3].screen, 'Work this one alone.')
+    assert.deepEqual(again, opened)
+    assert.deepEqual(again, loadAccountLibrary(accountId).find(item => item.id === 'lesson-1'))
+    assert.equal(readAccountCourse('user_other', 'lesson-1'), null)
+    assert.equal(JSON.parse(localStorage.getItem(key)).courses.length, 1)
+  })
+
   it('the study library includes the course on a second load of the account', () => {
     connectCourse(accountId, lesson, { now: '2026-12-11T00:00:00.000Z' })
 

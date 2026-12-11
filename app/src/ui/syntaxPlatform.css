@@ -1133,6 +1133,30 @@
   color: var(--muted);
 }
 
+.sx-account-course-pieces {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-account-piece {
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 20px 22px;
+}
+
+.sx-account-piece-screen {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
 /* Settings Rhythm & Spacing */
 .syntax-settings-article {
   gap: 28px;

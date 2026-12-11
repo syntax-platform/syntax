@@ -20,6 +20,7 @@ import { extensionManager } from '../extensions/manager.ts'
 import { bootNativeDev, nativeDevMode, setNativeDevNavigator } from '../extensions/native/devHost.ts'
 import { isSafeMode, useExtensionStore } from '../extensions/store.ts'
 import { playUiSound, type UiSound } from '../services/uiSounds'
+import { AccountCoursePage } from '../ui/AccountCoursePage'
 import { HomePage } from '../ui/HomePage'
 import { LibraryPage } from '../ui/LibraryPage'
 import { AppHeader, type ActiveNavRoute } from './AppHeader'
@@ -449,6 +450,17 @@ function AppShellInner({ hideToaster = false }: AppShellProps) {
                   onNavigate={navigate}
                 />
               </Suspense>
+            </SyntaxErrorBoundary>
+          )}
+        </Route>
+
+        <Route path="/course/:courseId">
+          {params => (
+            <SyntaxErrorBoundary scope="page:account-course" onExitScope={() => navigate('/library')}>
+              <AccountCoursePage
+                courseId={params.courseId}
+                onBackToLibrary={() => navigate('/library')}
+              />
             </SyntaxErrorBoundary>
           )}
         </Route>
