@@ -197,6 +197,28 @@
   padding-inline: 14px;
 }
 
+/* Demo shrinks on the same 220ms glide as the highlight, then leaves the row. */
+.sx-sw-tabs.is-demo-held .sx-capsule-item[data-choice='demo'],
+.sx-sw-tabs.is-demo-leaving .sx-capsule-item[data-choice='demo'] {
+  box-sizing: border-box;
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  min-inline-size: 0;
+  width: var(--sw-demo-w);
+  transition:
+    width var(--sx-dur-base) var(--sx-ease-out),
+    padding-inline var(--sx-dur-base) var(--sx-ease-out),
+    opacity var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-sw-tabs.is-demo-leaving .sx-capsule-item[data-choice='demo'] {
+  width: 0;
+  padding-inline: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .sx-sw-bar-title {
   justify-self: center;
   font-size: var(--sx-text-body);
