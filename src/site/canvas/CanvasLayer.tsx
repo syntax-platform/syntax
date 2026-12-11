@@ -7,7 +7,7 @@ import { installSiteExtension, validateExtensionPayload } from '../courses'
 import { logInfo, logWarn } from '../log'
 import { notify } from '../notice/notify'
 import { Sema } from '../sema/Sema'
-import { canvasUrl, readCanvasMessage, CANVAS_PROTOCOL, type CanvasIntent, type ToCanvasMessage } from './canvasLink'
+import { canvasUrl, newOpeningId, readCanvasMessage, CANVAS_PROTOCOL, type CanvasIntent, type ToCanvasMessage } from './canvasLink'
 import { closeCanvas, useCanvasIntent } from './canvasState'
 import './canvasLayer.css'
 
@@ -25,6 +25,7 @@ function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null
   const [attempt, setAttempt] = useState(0)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const backRef = useRef<HTMLButtonElement>(null)
+  const [opening] = useState(newOpeningId)
   const origin = url ? new URL(url).origin : ''
 
   useEffect(() => {
@@ -66,7 +67,7 @@ function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null
       if (message.type === 'canvas.ready') {
         window.clearTimeout(timer)
         setPhase('ready')
-        send({ type: 'syntax.hello', protocol: CANVAS_PROTOCOL, theme: currentTheme(), intent })
+        send({ type: 'syntax.hello', protocol: CANVAS_PROTOCOL, theme: currentTheme(), intent, opening })
         logInfo('canvas', 'canvas.ready', 'Syntax Canvas is ready.')
       } else if (message.type === 'canvas.back') {
         closeCanvas()
@@ -110,7 +111,7 @@ function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null
       window.removeEventListener('message', onMessage)
       observer.disconnect()
     }
-  }, [url, origin, intent, attempt])
+  }, [url, origin, intent, opening, attempt])
 
   return (
     <>
