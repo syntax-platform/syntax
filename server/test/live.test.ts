@@ -62,8 +62,10 @@ it('sends ready, people, and every committed change with its actor; catches up a
   const change = await ann.next('change')
   assert.deepEqual([change.version, change.kind, change.actor.kind, change.actor.id], [2, 'edit', 'person', 'user_ann'])
   assert.equal(change.ops[0].op, 'page.set')
+  await t.call('POST', `/api/courses/${id}/publish`, 'user_ann')
+  assert.equal((await ann.next('published')).version, 2)
 
-  await t.call('PUT', `/api/courses/${id}/members/user_bob`, 'user_ann', { role: 'viewer' })
+  await t.call('PUT', `/api/courses/${id}/members`, 'user_ann', { userId: 'user_bob', role: 'viewer' })
   const late = socket()
   await late.send({ type: 'hello', token: await token('user_bob'), courseId: id, since: 0 })
   assert.equal((await late.next('ready')).role, 'viewer')
@@ -74,9 +76,9 @@ it('sends ready, people, and every committed change with its actor; catches up a
   const moved = (await ann.next('people')).moved
   assert.deepEqual([moved.userId, moved.pageId], ['user_bob', 'compare'])
 
-  await t.call('PUT', `/api/courses/${id}/members/user_bob`, 'user_ann', { role: 'editor' })
+  await t.call('PUT', `/api/courses/${id}/members`, 'user_ann', { userId: 'user_bob', role: 'editor' })
   assert.equal((await late.next('role')).role, 'editor')
-  await t.call('PUT', `/api/courses/${id}/members/user_bob`, 'user_ann', { role: null })
+  await t.call('PUT', `/api/courses/${id}/members`, 'user_ann', { userId: 'user_bob', role: null })
   assert.equal((await late.next('role')).role, null)
   assert.equal(late.closed()?.code, 4003)
   assert.ok((await ann.next('people')).left)
