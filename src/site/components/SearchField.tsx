@@ -31,7 +31,7 @@ export interface SiteSearchContext {
 }
 
 export interface SearchFieldProps {
-  inputRef: RefObject<HTMLInputElement>
+  inputRef: RefObject<HTMLInputElement | null>
   value: string
   onChange: (next: string) => void
   mode: 'global' | 'library' | 'add'
