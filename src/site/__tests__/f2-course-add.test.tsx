@@ -96,6 +96,22 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
   })
 
+  it('Curves in Motion shows the graph for the lesson that is open', () => {
+    const course = {
+      ...makeCourse(),
+      id: 'sample-curves-and-motion',
+      lessons: [{ id: 'cm-2', name: 'Average speed' }],
+    }
+    const { rerender } = render(
+      <CourseRemakePage courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
+    )
+    expect(screen.getByTestId('lesson-graph').textContent).toContain('average speed 5')
+    rerender(
+      <CourseRemakePage courseId="f2-course" lessonId="l1" course={makeCourse()} onNavigate={vi.fn()} />,
+    )
+    expect(screen.queryByTestId('lesson-graph')).toBeNull()
+  })
+
   it('a right answer records the lesson and opens the next one', () => {
     const course = makeCourse()
     const onNavigate = vi.fn()

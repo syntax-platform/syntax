@@ -21,7 +21,7 @@ import { MenuItem, MenuPanel } from '../ui/menu'
 import { StateBlock } from '../ui/state'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import { LessonAsk } from '../lesson/LessonAsk'
-import { LessonDistanceGraph } from '../lesson/LessonDistance'
+import { LessonMotion } from '../lesson/LessonMotion'
 import { NotHerePage } from './Placeholders'
 import './courseRemake.css'
 
@@ -521,7 +521,7 @@ export function CourseRemakePage({
               <div className="sx-remake-copy">
                 <p className="sx-remake-kicker">{courseName}</p>
                 <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-                {course.id === 'sample-curves-and-motion' ? <LessonDistanceGraph /> : null}
+                {course.id === 'sample-curves-and-motion' ? <LessonMotion lessonId={lessonId} /> : null}
                 <LessonAsk
                   key={lessonId ?? 'lesson'}
                   lessonId={lessonId}
