@@ -127,3 +127,272 @@
     animation: none !important;
   }
 }
+
+/* Sign In only. The first CRT pass: a point of light stretches to a line,
+   the line opens into the existing dialog, and the content fades in last.
+   Close is the same motion backwards. Fonts, buttons, and the dialog itself
+   stay as they are. */
+.sx-dialog-crt-backdrop {
+  --sx-crt-open: 640ms;
+  --sx-crt-close: 400ms;
+  --sx-crt-r: var(--sx-radius-md);
+  --sx-crt-beam: #ffffff;
+  --sx-crt-glow: color-mix(in srgb, var(--sx-accent) 70%, #ffffff);
+  --sx-crt-flash: color-mix(in srgb, var(--sx-accent) 14%, #ffffff);
+  animation: sx-crt-backdrop-in 280ms var(--sx-ease-out) both;
+}
+
+:root[data-theme='dark'] .sx-dialog-crt-backdrop {
+  --sx-crt-flash: color-mix(in srgb, var(--sx-accent) 30%, #ffffff);
+}
+
+.sx-dialog-crt-backdrop[data-state='closed'] {
+  animation: sx-crt-backdrop-out var(--sx-crt-close) linear both;
+}
+
+.sx-dialog-crt-stage {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+.sx-dialog-crt-beam {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background-color: var(--sx-crt-beam);
+  box-shadow:
+    0 0 6px 1px var(--sx-crt-beam),
+    0 0 18px 4px var(--sx-crt-glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-crt-beam-in var(--sx-crt-open) linear both;
+}
+
+.sx-dialog-crt-stage:has(.sx-dialog-crt[data-state='closed']) .sx-dialog-crt-beam {
+  animation: sx-crt-beam-out var(--sx-crt-close) linear both;
+}
+
+.sx-dialog.sx-dialog-crt {
+  max-width: none;
+  animation: sx-crt-in var(--sx-crt-open) linear both;
+}
+
+.sx-dialog.sx-dialog-crt[data-state='closed'] {
+  animation: sx-crt-out var(--sx-crt-close) linear both;
+}
+
+.sx-dialog-crt-flash {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--sx-crt-flash);
+  opacity: 0;
+  pointer-events: none;
+  animation: sx-crt-flash-in var(--sx-crt-open) linear both;
+}
+
+.sx-dialog-crt[data-state='closed'] .sx-dialog-crt-flash {
+  animation: sx-crt-flash-out var(--sx-crt-close) linear both;
+}
+
+.sx-dialog-crt .sx-dialog-inner {
+  animation: sx-crt-body-in var(--sx-crt-open) linear both;
+}
+
+.sx-dialog-crt[data-state='closed'] .sx-dialog-inner {
+  animation: sx-crt-body-out var(--sx-crt-close) linear both;
+}
+
+@keyframes sx-crt-beam-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.006) scaleY(1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  9% {
+    opacity: 1;
+    transform: scaleX(0.014) scaleY(3);
+    animation-timing-function: ease-out;
+  }
+  16% {
+    opacity: 1;
+    transform: scaleX(0.03) scaleY(1.4);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    animation-timing-function: ease-in;
+  }
+  68% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes sx-crt-in {
+  0% {
+    clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50% round var(--sx-crt-r));
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  40% {
+    clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round var(--sx-crt-r));
+    transform: scaleY(1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  72% {
+    clip-path: inset(0 0 0 0 round var(--sx-crt-r));
+    transform: scaleY(1.012);
+    animation-timing-function: ease-in-out;
+  }
+  86% {
+    clip-path: inset(0 0 0 0 round var(--sx-crt-r));
+    transform: scaleY(1);
+  }
+  100% {
+    clip-path: inset(0 0 0 0 round var(--sx-crt-r));
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sx-crt-flash-in {
+  0%,
+  42% {
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  88% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-crt-body-in {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(6px);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sx-crt-body-out {
+  0% {
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  24%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-crt-flash-out {
+  0% {
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  26%,
+  100% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes sx-crt-out {
+  0%,
+  16% {
+    clip-path: inset(0 0 0 0 round var(--sx-crt-r));
+    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.4);
+  }
+  52% {
+    clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0 round var(--sx-crt-r));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  80%,
+  100% {
+    clip-path: inset(calc(50% - 1px) 50% calc(50% - 1px) 50% round var(--sx-crt-r));
+  }
+}
+
+@keyframes sx-crt-beam-out {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scaleX(1) scaleY(1);
+  }
+  52% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+  }
+  80% {
+    opacity: 1;
+    transform: scaleX(0.014) scaleY(2.4);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.006) scaleY(1);
+  }
+}
+
+@keyframes sx-crt-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sx-crt-backdrop-out {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-dialog-crt-stage {
+    max-width: none;
+  }
+
+  .sx-dialog-crt-backdrop {
+    --sx-crt-r: var(--sx-radius-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-dialog-crt-beam,
+  .sx-dialog-crt-flash {
+    display: none;
+  }
+
+  .sx-dialog-crt .sx-dialog-inner {
+    animation: none;
+  }
+}

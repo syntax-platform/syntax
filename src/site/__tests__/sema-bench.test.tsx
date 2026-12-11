@@ -91,7 +91,7 @@ describe('DevSemaPage bench', () => {
       expect(capsule.querySelector('[data-sema-size="24"]')?.getAttribute('data-sema-expression')).toBe('happy')
 
       fireEvent.click(getByRole('button', { name: 'Expressions by shape' }))
-      fireEvent.change(getByLabelText('Size'), { target: { value: '1' } })
+      fireEvent.change(getByLabelText('Size'), { target: { value: '2' } })
       expect(getByTestId('dev-sema-gallery-table').querySelector('[data-sema-size="42"][data-sema-variant="face"]')).not.toBeNull()
     } finally {
       draw.mockRestore()

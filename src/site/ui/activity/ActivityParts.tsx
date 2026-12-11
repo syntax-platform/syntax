@@ -532,7 +532,6 @@ export function ActivityDailyPart() {
     : null
   const rootRef = useRef<HTMLDivElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
-  const showingLatestWeek = useRef(true)
   const gridRef = useRef<HTMLDivElement | null>(null)
   const dayButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [focusedDayIndex, setFocusedDayIndex] = useState(calendar.defaultFocusIndex)
@@ -557,18 +556,14 @@ export function ActivityDailyPart() {
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller) return
-    showingLatestWeek.current = true
-    scroller.scrollLeft = scroller.scrollWidth
+    scroller.scrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
     updateFades()
   }, [calendar.yearChoice, calendar.weeks, updateFades])
 
   useEffect(() => {
     const scroller = scrollerRef.current
     if (!scroller || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => {
-      if (showingLatestWeek.current) scroller.scrollLeft = scroller.scrollWidth
-      updateFades()
-    })
+    const ro = new ResizeObserver(() => updateFades())
     ro.observe(scroller)
     return () => ro.disconnect()
   }, [updateFades])
@@ -776,9 +771,7 @@ export function ActivityDailyPart() {
             ref={scrollerRef}
             className="sx-activity-scroll-window"
             data-testid="activity-scroll-window"
-            onScroll={event => {
-              const { scrollWidth, clientWidth, scrollLeft } = event.currentTarget
-              showingLatestWeek.current = scrollWidth - clientWidth - scrollLeft <= 2
+            onScroll={() => {
               if (popup && !popup.keyboard) hide()
               updateFades()
             }}

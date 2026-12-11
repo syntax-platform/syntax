@@ -11,7 +11,7 @@ import {
   resetPartsRegistry,
 } from '../slots/registry'
 import { clearRecentSearches, recordRecentSearch } from '../search/searchData'
-import { buildSearchGroups, buildSettingsEntries } from '../search/searchModel'
+import { buildSearchGroups, buildSettingsEntries, lessonMarkLine } from '../search/searchModel'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import type { LibraryCourse } from '../library/libraryModel'
 import { WelcomePage } from '../welcome/WelcomePage'
@@ -126,6 +126,14 @@ describe('Search model grouping, accents, case, and See all capping', () => {
       catalogStatus: 'ready',
     })
     expect(curvesRes.groups.map(g => g.label)).toEqual(['Your Courses', 'Lessons', 'More to Add'])
+    const lessonRow = curvesRes.groups.find(group => group.id === 'lessons')?.rows[0]
+    expect(lessonRow?.kind).toBe('lesson')
+    expect(lessonRow && lessonRow.kind === 'lesson' ? lessonRow.meta : '').toBe(
+      'Next. Curves in Motion, lesson 1',
+    )
+    expect(lessonMarkLine('in-progress')).toBe('In progress, Page 1 of 1')
+    expect(lessonMarkLine('finished')).toBe('Finished')
+    expect(lessonMarkLine('not-started')).toBe('Not started')
   })
 
   it('caps groups at 4 rows and appends a See all row with exact count', () => {

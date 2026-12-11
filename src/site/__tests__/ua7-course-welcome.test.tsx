@@ -71,7 +71,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     const primary = screen.getByTestId('course-primary-action')
     expect(primary.tagName).toBe('A')
     expect(primary.querySelector('.sx-action-btn.is-primary')?.textContent).toMatch(/^(Start|Continue|Review)$/)
-    expect(stage!.querySelectorAll('a, button')).toHaveLength(1)
+    expect(primary.querySelectorAll('button')).toHaveLength(0)
+    expect(stage!.querySelector('[data-testid="course-more"]')).toBeTruthy()
+    expect(primary.contains(stage!.querySelector('[data-testid="course-more"]'))).toBe(false)
     expect(primary.getAttribute('href')).toContain(`/course/${encodeURIComponent(course.id)}/lesson/`)
 
     fireEvent.click(primary)
@@ -85,7 +87,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(screen.queryByText('Back to Library')).toBeNull()
   })
 
-  it('C42 and F2: Lesson stub has one Close at the left and no buttons inside the stage', () => {
+  it('C42 and F2: a lesson has one Close at the left, and the stage is the graph', () => {
     const course = getSampleCourse()
     const firstLesson = course.lessons[0]!
     const onNavigate = vi.fn()
@@ -105,9 +107,14 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(backLink.getAttribute('aria-label')).toBe('Close')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
-    // No duplicate back buttons inside the stage Island
-    const stage = screen.getByTestId('page-lesson-remake').querySelector('.sx-remake-stage')!
-    expect(stage.querySelectorAll('a, button')).toHaveLength(0)
+    // Close stays in the top row. The lesson is the graph, with no course cover.
+    const page = screen.getByTestId('page-lesson-remake')
+    const stage = page.querySelector('.sx-remake-lesson-stage')!
+    expect(stage.querySelector('[data-testid="remake-back-course"]')).toBeNull()
+    expect(stage.querySelector('[data-testid="lesson-graph"]')).toBeTruthy()
+    expect(page.querySelector('.sx-remake-cover')).toBeNull()
+    expect(stage.querySelector('[data-testid="lesson-remake-notice"]')).toBeNull()
+    expect(stage.querySelector('[data-testid="lesson-check"]')).toBeNull()
 
     fireEvent.click(backLink)
     expect(onNavigate).toHaveBeenCalledWith(`/course/${encodeURIComponent(course.id)}`)

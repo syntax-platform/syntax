@@ -1,0 +1,93 @@
+/* Build an answer from tiles. A tile is a thing you can pick up; a space is where one can be put.
+   A tile in a space looks exactly like a tile in the tray, so it reads as "that tile, there". */
+.sx-tiles { position: relative; display: grid; gap: 14px; }
+
+/* The line of maths, with its spaces. It wraps where it has to and never scrolls sideways. */
+.sx-tiles-line { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 6px; min-height: 48px; padding: 10px 36px; border: 2px solid transparent; border-radius: 16px; font-size: 18px; line-height: 28px; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+/* A group that is kept together. Only a group too long for a whole row wraps inside itself. */
+.sx-tiles-step { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 6px; min-width: 0; max-width: 100%; }
+.sx-tiles-fixed { min-width: 0; white-space: nowrap; }
+
+/* One face for a tile wherever it is. */
+.sx-tile-face { display: flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 10px; white-space: nowrap; }
+.sx-tile-face .katex { font-size: 1.15em; }
+
+.sx-tile, .sx-space { position: relative; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 18px; line-height: 28px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sx-tile { flex: none; display: inline-flex; cursor: grab; }
+.sx-tile > .sx-tile-face, .sx-space > .sx-tile-face[data-live] { background: var(--tile); box-shadow: inset 0 0 0 1.5px var(--edge), 0 1.5px 0 var(--edge); transition: background-color var(--fast) var(--ease), box-shadow var(--mid) var(--ease), color var(--mid) var(--ease); }
+
+/* A space: a well with a dashed rim, as wide as the widest tile. */
+.sx-space { display: inline-grid; cursor: pointer; }
+.sx-space > * { grid-area: 1 / 1; }
+.sx-space-room { display: grid; visibility: hidden; }
+.sx-space-room > * { grid-area: 1 / 1; }
+.sx-space::before { content: ""; grid-area: 1 / 1; border-radius: 10px; background: var(--step-1); border: 1.5px dashed var(--edge); transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
+.sx-space[data-holds] { cursor: grab; }
+.sx-space[data-holds]::before { visibility: hidden; }
+/* Where the next pressed tile will go. */
+.sx-space[data-next]::before { border: 2px solid var(--ring); background: var(--accent-wash); }
+.sx-space[data-over]::before { visibility: visible; border: 2px solid var(--ring); background: var(--accent-wash); }
+.sx-space[data-over] > .sx-tile-face[data-live] { opacity: .35; }
+
+/* The tray. A tile that is in the line leaves its outline behind, so the tray never reflows. */
+.sx-tiles-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
+.sx-tile[data-away] { cursor: pointer; }
+/* The place it left is dashed, like a space: it reads as "a tile goes here", not as a blank tile. It can
+   still be pressed (the tile comes back), so its edge is a control's edge. */
+.sx-tile[data-away] > .sx-tile-face { background: none; box-shadow: none; outline: 1.5px dashed var(--edge); outline-offset: -1.5px; color: transparent; }
+.sx-tile[data-away]:disabled > .sx-tile-face { outline-color: var(--edge-closed); }
+
+.sx-tile:active:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:active:not(:disabled) > .sx-tile-face[data-live] { background: var(--step-2); }
+@media (hover: hover) {
+  .sx-tile:hover:not(:disabled):not([data-away]) > .sx-tile-face, .sx-space[data-holds]:hover:not(:disabled) > .sx-tile-face[data-live] { box-shadow: inset 0 0 0 1.5px var(--ink-3), 0 1.5px 0 var(--ink-3); }
+  .sx-space:hover:not(:disabled):not([data-holds]):not([data-next])::before { border-color: var(--ink-3); background: var(--step-2); }
+  .sx-tile[data-away]:hover:not(:disabled) > .sx-tile-face { outline-color: var(--ink-3); background: var(--step-1); }
+}
+
+/* A tile in the hand. */
+.sx-tile-carried { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; cursor: grabbing; }
+.sx-tile-carried > .sx-tile-face { width: 100%; height: 100%; box-shadow: inset 0 0 0 1.5px var(--ink-3), 0 8px 20px rgb(0 0 0 / .22); }
+.sx-tiles[data-carrying], .sx-tiles[data-carrying] * { cursor: grabbing; }
+
+/* Once checked. The whole line is marked, never one tile: it is the line that is right or not, and
+   which tile to change is the learner's to work out. The room for the band is kept from the start. */
+/* The mark sits inside the band at its right end, in room the line keeps free on both sides from the
+   start, so it never meets a tile and nothing moves when it arrives. */
+.sx-tiles-mark { position: absolute; top: calc(50% - 11px); right: 10px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; animation: sx-arrive 200ms ease-out both; }
+.sx-tiles[data-mark="wrong"] .sx-tiles-mark { background: var(--wrong); color: var(--on-wrong); }
+.sx-tiles[data-mark="right"] .sx-tiles-mark { background: var(--good); color: var(--on-good); }
+.sx-tiles[data-mark="answer"] .sx-tiles-mark { background: var(--ink); color: var(--on-ink); }
+.sx-tiles[data-mark="wrong"] .sx-tiles-line { border-color: var(--wrong); background: var(--wrong-wash); }
+.sx-tiles[data-mark="tried"] .sx-tiles-line { border-color: var(--wrong); border-style: dashed; }
+.sx-tiles[data-mark="right"] .sx-tiles-line { border-color: var(--good); background: var(--good-wash); }
+.sx-tiles[data-mark="answer"] .sx-tiles-line { border-color: var(--ink); background: var(--step-1); }
+.sx-space:disabled > .sx-tile-face[data-live] { box-shadow: inset 0 0 0 1.5px var(--edge); }
+
+/* Finished: nothing can be picked up, and it looks that way. */
+.sx-tile:disabled, .sx-space:disabled { cursor: default; }
+.sx-tile:disabled:not([data-away]) > .sx-tile-face { background: none; box-shadow: inset 0 0 0 1.5px var(--edge-closed); color: var(--ink-2); }
+.sx-space:disabled:not([data-holds])::before { border-color: var(--edge-closed); }
+
+.sx-tiles-foot { display: flex; justify-content: center; margin-top: -8px; }
+.sx-tiles-clear { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color var(--mid) var(--ease), color var(--mid) var(--ease); }
+.sx-tiles-clear[aria-disabled="true"], .sx-tiles-clear:disabled { color: var(--ink-3); cursor: default; }
+.sx-tiles-clear:disabled { visibility: hidden; }
+.sx-tiles-clear:active:not([aria-disabled="true"]) { background: var(--step-3); }
+@media (hover: hover) {
+  .sx-tiles-clear:hover:not([aria-disabled="true"]) { background: var(--step-2); }
+}
+
+/* At desk width the tray sits on a faint band, so the line and the tray read as two things. */
+@container (min-width: 500px) {
+  .sx-tiles-tray { padding: 16px; border-radius: 16px; background: var(--step-1); }
+}
+/* On a phone the maths of the line is set larger (the tiles keep the size they have in the tray). */
+@container (max-width: 499px) {
+  .sx-tiles-line { font-size: 20px; }
+}
+
+@container (max-width: 480px) {
+  .sx-tiles-line { gap: 8px 4px; padding: 10px 32px; }
+  .sx-tiles-mark { right: 6px; }
+  .sx-tiles-step { gap: 8px 4px; }
+}

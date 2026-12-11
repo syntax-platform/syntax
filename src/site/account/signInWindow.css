@@ -165,25 +165,58 @@
 
 .sx-sw-bar {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: var(--sx-space-2);
   padding: 14px 14px 0;
 }
 
+.sx-sw-tabrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .sx-sw-sema {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
 }
 
 .sx-sw-tabs {
-  justify-self: center;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .sx-sw-tabs .sx-capsule-item {
-  min-inline-size: 96px;
+  min-inline-size: 0;
+  padding-inline: 14px;
+}
+
+/* Demo shrinks on the same 220ms glide as the highlight, then leaves the row. */
+.sx-sw-tabs.is-demo-held .sx-capsule-item[data-choice='demo'],
+.sx-sw-tabs.is-demo-leaving .sx-capsule-item[data-choice='demo'] {
+  box-sizing: border-box;
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  min-inline-size: 0;
+  width: var(--sw-demo-w);
+  transition:
+    width var(--sx-dur-base) var(--sx-ease-out),
+    padding-inline var(--sx-dur-base) var(--sx-ease-out),
+    opacity var(--sx-dur-base) var(--sx-ease-out);
+}
+
+.sx-sw-tabs.is-demo-leaving .sx-capsule-item[data-choice='demo'] {
+  width: 0;
+  padding-inline: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sx-sw-bar-title {
@@ -194,16 +227,16 @@
 }
 
 .sx-sw-close {
-  justify-self: end;
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  flex: none;
+  width: 42px;
+  height: 42px;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--sx-ink-muted);
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
   cursor: pointer;
   transition:
     background-color var(--sx-dur-fast) var(--sx-ease-out),
@@ -432,7 +465,7 @@
   }
 
   .sx-sw-tabs .sx-capsule-item {
-    min-inline-size: 84px;
+    padding-inline: 12px;
   }
 
   .sx-sw-main {
@@ -519,10 +552,10 @@
 @keyframes sx-sw-flash-in {
   0%,
   42% {
-    opacity: 0.8;
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity: 1;
+    animation-timing-function: ease-out;
   }
-  76% {
+  88% {
     opacity: 0;
   }
   100% {
@@ -582,7 +615,7 @@
   }
   26%,
   100% {
-    opacity: 0.8;
+    opacity: 0.92;
   }
 }
 
@@ -666,8 +699,10 @@
   }
 
   .sx-sw-close,
-  .sx-sw-pill {
+  .sx-sw-pill,
+  .sx-sw-demo-seat {
     transition: none;
+    animation: none;
   }
 
   .sx-sw-close:active,
@@ -691,5 +726,87 @@
   }
   to {
     opacity: 0;
+  }
+}
+
+/* The demo sits a little below the window, the small size that was kept,
+   made of the window's surface and line. */
+.sx-sw-demo-land {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-3);
+  padding: 8px 22px 22px;
+}
+
+.sx-sw-demo-seat {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 100%;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 2px solid var(--sw-line);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  animation: sx-sw-demo-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 420ms both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-sw-demo-seat:hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.sx-sw-demo-mark {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.sx-sw-demo-start {
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-sw-demo-mini {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--sx-accent);
+}
+
+.sx-sw-stage[data-state='closed'] .sx-sw-demo-seat {
+  animation: sx-sw-demo-out var(--sw-close) ease-in both;
+}
+
+@keyframes sx-sw-demo-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-18px) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(1px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes sx-sw-demo-out {
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-16px) scale(0.4);
   }
 }

@@ -10,6 +10,7 @@ import {
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../log'
 import { downloadSyntaxBackup } from '../search/searchData'
+import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
@@ -246,6 +247,7 @@ export function ProfileSignedOut({
         )}
 
         <div className="sx-so-device-actions">
+          <RestoreBackupButton onNotice={onNotice} />
           {courses.length > 0 && (
             <Button
               variant="outline"

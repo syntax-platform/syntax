@@ -302,6 +302,7 @@ export function SiteFrame({
   }
 
   const isLegacyCourse = route.area === 'course'
+  const isFullLesson = route.area === 'lesson'
 
   return (
     <div
@@ -390,7 +391,13 @@ export function SiteFrame({
       <main
         id="site-main-content"
         tabIndex={-1}
-        className={isLegacyCourse ? 'sx-site-main sx-site-main-course' : 'sx-site-main'}
+        className={
+          isFullLesson
+            ? 'sx-site-main sx-site-main-lesson'
+            : isLegacyCourse
+              ? 'sx-site-main sx-site-main-course'
+              : 'sx-site-main'
+        }
       >
         <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />
         <SitePageErrorBoundary

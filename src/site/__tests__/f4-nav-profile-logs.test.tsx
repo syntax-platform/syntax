@@ -5,7 +5,9 @@ import { ErrorScreen, formatErrorReport } from '../components/ErrorScreen'
 import {
   installSiteExtension,
   markCourseLessonFinished,
+  markLeftLibrary,
   readCourseProgress,
+  setSamplesEnabledForTest,
 } from '../courses'
 import { LogViewer, shouldShowLogViewer } from '../dev/LogViewer'
 import { openLogViewer } from '../dev/logViewerControl'
@@ -122,7 +124,7 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
 })
 
 describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local stores', () => {
-  it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', () => {
+  it('renders hero, summary stats, reused ProgressDonut, ActivityTimeline, installed items, and clears local progress', async () => {
     installSiteExtension({
       id: 'profile-test-course',
       kind: 'course',
@@ -167,11 +169,70 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
 
-    // 2-step local progress delete works on device store
+    // Delete progress asks once, and Cancel leaves the lessons finished.
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
-    fireEvent.click(screen.getByTestId('profile-clear-profile-test-course'))
-    fireEvent.click(screen.getByTestId('profile-confirm-clear-profile-test-course'))
+    fireEvent.click(screen.getByTestId('profile-delete-profile-test-course'))
+    expect(screen.getByRole('dialog', { name: 'Delete progress?' })).toBeTruthy()
+    expect(screen.getByText('Saved progress for Linear Algebra is deleted for good.')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('profile-delete-progress-dialog-cancel'))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete progress?' })).toBeNull())
+    expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
+    fireEvent.click(screen.getByTestId('profile-delete-profile-test-course'))
+    fireEvent.click(screen.getByTestId('profile-delete-progress-dialog-confirm'))
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual([])
+    resetAccountStoreForTest()
+  })
+
+  it('lists a course that left the Library under Saved on this device and opens it', () => {
+    setSamplesEnabledForTest(true)
+    markLeftLibrary('sample-curves-and-motion')
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
+
+    const row = screen.getByTestId('profile-saved-course-sample-curves-and-motion')
+    expect(row.textContent).toContain('Curves in Motion')
+    expect(row.textContent).toContain('Not in your Library yet.')
+    expect(row.textContent).toContain('lessons finished')
+    fireEvent.click(screen.getByTestId('profile-saved-open-sample-curves-and-motion'))
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
+    setSamplesEnabledForTest(null)
+  })
+
+  it('asks once before a backup replaces what is saved on this device', async () => {
+    localStorage.setItem('syntax.site.progress.v1', 'before')
+    localStorage.setItem('keep-me', 'yes')
+    syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
+    const loc = memoryLocation({ path: '/profile', record: true })
+    render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
+
+    const input = document.querySelector('[data-testid="profile-restore-file"]') as HTMLInputElement
+    expect(input).toBeTruthy()
+    const backup = new File(
+      [JSON.stringify({ version: 1, data: { 'syntax.site.progress.v1': 'after' } })],
+      'syntax-backup.json',
+      { type: 'application/json' },
+    )
+    fireEvent.change(input, { target: { files: [backup] } })
+
+    expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
+    expect(screen.getByText('This replaces what is saved on this device.')).toBeTruthy()
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+
+    fireEvent.click(screen.getByTestId('profile-restore-dialog-cancel'))
+    await waitFor(() => expect(screen.queryByTestId('profile-restore-dialog')).toBeNull())
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+
+    fireEvent.change(input, { target: { files: [backup] } })
+    expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('profile-restore-dialog-confirm'))
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    expect(localStorage.getItem('keep-me')).toBe('yes')
+
+    const bad = new File(['{"version":2,"data":{}}'], 'notes.json', { type: 'application/json' })
+    fireEvent.change(input, { target: { files: [bad] } })
+    expect(await screen.findByText("This file isn't a Syntax backup. Choose another file.")).toBeTruthy()
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
     resetAccountStoreForTest()
   })
 })

@@ -1,6 +1,14 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetSiteExtensionsForTest, type SiteCourse } from '../courses'
+import {
+  getSiteCourses,
+  markCourseLessonFinished,
+  readCourseProgress,
+  readLeftLibrary,
+  resetSiteExtensionsForTest,
+  setSamplesEnabledForTest,
+  type SiteCourse,
+} from '../courses'
 import { CourseRemakePage, getLessonMarks } from '../pages/CourseRemakePage'
 import { buildAddCatalogEntries, formatAddCount, getSampleAvailableTools } from '../settings/addData'
 
@@ -41,6 +49,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   afterEach(() => {
     cleanup()
+    setSamplesEnabledForTest(null)
     vi.restoreAllMocks()
   })
 
@@ -63,6 +72,15 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect([...getLessonMarks(makeCourse(), { owned: false }).values()].every(m => m === 'not-started')).toBe(true)
   })
 
+  it('an in-progress lesson says the page it is on', () => {
+    const course = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
+    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    const row = screen.getByTestId('course-lesson-l2')
+    expect(row.textContent).toContain('Page 1 of 1')
+    expect(row.textContent).toContain('In progress')
+    expect(row.textContent).not.toContain('In Progress')
+  })
+
   it('renders the lesson list as one list with marks and spoken states, no boxed rows and no Sema', () => {
     const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
     render(
@@ -75,10 +93,124 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(rows[3]!.querySelector('[data-mark="next"]')).toBeTruthy()
     expect(rows[0]!.textContent).toContain('Distance over time, Finished')
     expect(list.textContent).not.toMatch(/Lesson \d/)
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('3 of 5 lessons finished')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Turning points')
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('Curves in Motion, lesson 4 of 5')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     expect(screen.queryByText('Back to Library')).toBeNull()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
+    const made = screen.getByTestId('course-subject-author')
+    expect(made.textContent).toBe('Math, by Syntax')
+    expect(screen.getByTestId('course-primary-action').contains(made)).toBe(false)
+  })
+
+  it('names who made a course when it has no subject', () => {
+    const course = { ...makeCourse(), subject: null, author: 'Ada' }
+    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('course-subject-author').textContent).toBe('by Ada')
+  })
+
+  it('a lesson is the graph, centered, with no course cover', () => {
+    const course = makeCourse()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+    )
+    const page = screen.getByTestId('page-lesson-remake')
+    expect(screen.queryByTestId('lesson-remake-notice')).toBeNull()
+    expect(screen.queryByTestId('lesson-ask')).toBeNull()
+    expect(screen.queryByTestId('lesson-player')).toBeNull()
+    expect(page.querySelector('.sx-remake-cover')).toBeNull()
+    const stage = page.querySelector('.sx-remake-lesson-stage')
+    const graph = screen.getByTestId('lesson-graph')
+    expect(stage?.contains(graph)).toBe(true)
+    expect(graph.textContent).toContain('4 along the line')
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual([])
+  })
+
+  it('each Curves in Motion lesson has its own graph', () => {
+    const course = makeCourse()
+    course.lessons = [
+      { id: 'cm-1', name: 'Distance over time' },
+      { id: 'cm-2', name: 'Average speed' },
+    ]
+    const { rerender } = render(
+      <CourseRemakePage courseId={course.id} lessonId="cm-1" course={course} onNavigate={vi.fn()} />,
+    )
+    expect(screen.getByTestId('lesson-graph').textContent).toContain('4 along the line')
+
+    rerender(
+      <CourseRemakePage courseId={course.id} lessonId="cm-2" course={course} onNavigate={vi.fn()} />,
+    )
+    expect(screen.getByTestId('lesson-graph').textContent).toContain('10 in 2, average speed 5')
+  })
+
+  it('the lesson bar stays empty until the lesson is already finished', () => {
+    const course = makeCourse()
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+    )
+    const bar = screen.getByTestId('lesson-page-bar')
+    expect(bar.getAttribute('aria-valuetext')).toBe('Page 1 of 1')
+    expect(bar.getAttribute('aria-valuenow')).toBe('0')
+  })
+
+  it('a finished lesson opens with the bar full', () => {
+    const course = makeCourse({ completedLessonIds: ['l1'] })
+    render(
+      <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
+    )
+    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
+  })
+
+  it('a lesson can turn sounds off without leaving', () => {
+    const onSoundChange = vi.fn()
+    render(
+      <CourseRemakePage
+        courseId="f2-course"
+        lessonId="l1"
+        course={makeCourse()}
+        soundOn={true}
+        onSoundChange={onSoundChange}
+        onNavigate={vi.fn()}
+      />,
+    )
+    const sounds = screen.getByTestId('lesson-sounds')
+    expect(sounds.getAttribute('aria-label')).toBe('Sounds')
+    fireEvent.click(within(sounds).getByRole('button', { name: 'Off' }))
+    expect(onSoundChange).toHaveBeenCalledWith(false)
+    expect(screen.queryByTestId('page-course-remake')).toBeNull()
+  })
+
+  it('removes a course from the Library and keeps its progress', () => {
+    setSamplesEnabledForTest(true)
+    markCourseLessonFinished('sample-curves-and-motion', 'cm-8', 8)
+    const before = getSiteCourses({ samples: true })
+    const course = before.courses.find(item => item.id === 'sample-curves-and-motion')
+    expect(course).toBeTruthy()
+    const onNotice = vi.fn()
+    const onNavigate = vi.fn()
+    render(
+      <CourseRemakePage
+        courseId={course!.id}
+        lessonId={null}
+        course={course!}
+        onNotice={onNotice}
+        onNavigate={onNavigate}
+      />,
+    )
+    fireEvent.click(screen.getByTestId('course-more'))
+    fireEvent.click(screen.getByTestId('course-remove-from-library'))
+    expect(screen.getByTestId('course-remove-dialog').textContent).toContain(
+      'Removing keeps your progress. You can add it again later.',
+    )
+    fireEvent.click(screen.getByTestId('course-remove-dialog-confirm'))
+    expect(onNotice).toHaveBeenCalledWith('Curves in Motion removed')
+    expect(onNavigate).not.toHaveBeenCalled()
+    expect(readLeftLibrary().has('sample-curves-and-motion')).toBe(true)
+    const after = getSiteCourses({ samples: true })
+    expect(after.courses.some(item => item.id === 'sample-curves-and-motion')).toBe(false)
+    const again = after.available.find(item => item.id === 'sample-curves-and-motion')
+    expect(again?.progress.completedLessonIds).toContain('cm-8')
+    expect(readCourseProgress('sample-curves-and-motion').completedLessonIds).toContain('cm-8')
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
@@ -93,7 +225,8 @@ describe('F2: Course page and Add (J2 findings)', () => {
       />,
     )
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('5 lessons')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Distance over time')
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('Curves in Motion, lesson 1 of 5')
     expect(screen.getByTestId('course-more').getAttribute('aria-label')).toBe('More')
   })
 

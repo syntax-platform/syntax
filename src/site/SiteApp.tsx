@@ -128,8 +128,6 @@ function RouteLoadingFallback() {
 
 const useSiteHashLocation: BaseLocationHook = () => {
   const [hashLocation, setLocation] = useHashLocation()
-  // While the Sign In window lends the address to Clerk's steps, the page
-  // behind it stays on the route it showed (account/signInWindow.ts).
   const frozen = useFrozenSiteRoute()
   const rawLocation = frozen ?? hashLocation
   const qIdx = rawLocation.indexOf('?')
@@ -366,6 +364,7 @@ function SiteAppInner({
       setPrefs(loadSitePrefs())
       setSoundOn(readSoundPreference())
       setColorModeRaw(readColorModePreference())
+      setHasEverHadCourse(readHasEverHadCourse())
     }
     window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
     return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
@@ -613,15 +612,11 @@ function SiteAppInner({
     markCloudSyncDirty()
   }, [])
 
-  // A page load on one of Clerk's return addresses reopens the Sign In window
-  // there; a reload in the middle of a sign-in puts the page address back.
   useState(() => {
     recoverSignInHistory()
     return null
   })
 
-  // Sign In always opens the Sign In window: Clerk's form inside it, the demo
-  // on Dev, or why signing in cannot start and what to do.
   const handleOpenSignIn = useCallback(() => {
     openSignInWindow('sign-in', 'profile')
   }, [])
@@ -1111,6 +1106,16 @@ function SiteAppInner({
                       onNotice={pushActionNotice}
                       isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
                       showSema={prefs.showSema}
+                      soundOn={soundOn}
+                      onSoundChange={next => {
+                        const prev = soundOn
+                        updateSound(next)
+                        logInfo('settings', 'settings.sound_changed', `Sounds turned ${next ? 'on' : 'off'}.`, {
+                          soundOn: next,
+                          source: 'lesson',
+                        })
+                        pushNotice(next ? 'Sounds are on' : 'Sounds are off', () => updateSound(prev))
+                      }}
                     />
                   )
                 }}

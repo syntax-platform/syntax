@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-09, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-10, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -34,9 +34,23 @@ What landed, in short:
 
 ## Running now
 
-- S11: Sema follows the machine's frame rate again, no mouth or cheek flicker on hover, no mouth cut off on any head or size, and Sema as a proper library with its gallery at `#/dev/sema`.
-- C1: the sign-in window reworked: clearer choices, Clerk styled much further, the live Sema instead of an old picture, and an old-screen entrance that flashes in and spreads open.
-- B1: the top bar: the "Syntax Dev" mark moves as one, tab switching bugs, an acrylic bar with a glassy rim, clean scrolling under it, the profile button highlighted only while its menu is open. The top bar Sema's finer ball waits for S11.
+- The Sign In window is on `next`: the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside. On Dev, a small centered Syntax Dev seat sits under the window. Clicking it shows a Demo tab. Choosing Sign In or Sign Up shrinks that tab away with the highlight. The seat stays that size.
+- Notices stay Sonner's toasts (the owner likes that card). The close and the action sit in the row at 40px, in the site's button shape, instead of Sonner's 20px corner circle.
+- Resizing the window no longer throws while the profile rings repaint. The ring pixels are read from the view the browser returns, and the hero measures a width probe instead of the orbit box it is sizing.
+- Pressing the Syntax Dev mark dims the whole word. Syntax and Dev no longer move apart.
+- A grab starts on a planet and slides it along its own ring, so the drag stays on the orbit. Letting go keeps that flick as a prepared spin: a slow glide, a middle orbit, or a fast globe, and it winds down. The planet does not leave the screen to chase the pointer. The rings are not highlighted. A planet shows a small gray outline while the pointer is on it or holding it, and a dragged planet comes in front.
+- On a wide desk the Profile's right column is Your Progress and the account again, as in #132 to #170. The activity and its charts stay on the left. On a phone the orbit sits to the left, the planets are larger, and a click pins a planet. A short press does not throw the orbit off its axes.
+- The Syntax Dev seat starts the demo at once. It does not open a Demo tab, and Sema does not smile for it. Sema smiles when a real sign-in finishes.
+- A tap still pins a planet. On a phone the rings stay at least 360px across so they stay apart, and the line is a little stronger. The picture is still drawn every frame.
+- A course's More menu can take it out of the Library. The progress stays, and a sample course can be added again. Under Saved on This Device, that course's row says it is not in the Library yet, and pressing the row opens the course so it can be added back with that progress. Copy link stays off until a link to a course that is on no list is decided.
+- Profile can restore a backup. The file is checked first. A Syntax backup asks once, then replaces what is saved on this device and reloads. Any other file is refused and nothing is changed.
+- Delete on a saved-progress row asks once. The dialog says the progress is deleted for good. Cancel leaves it.
+- The Course page lead is the next lesson: its name, then the course and its place, and one word (Start, Continue, Review, or Add and start). Under that, one quiet line says the subject and who made it ("Math, by Syntax"). A lesson in progress in that list says Page 1 of 1, because a lesson is one page until the player has more.
+- A lesson in Search uses the same four marks as the course list: Finished, In progress with Page 1 of 1, Next, and Not started. The old "Next up" line is gone.
+- On a phone, Add's search is the one field in the top bar, in the place of the screen name. Typing narrows that list where it stands. Settings and Extensions keep the name.
+- A lesson is the graph that was designed (N55). Curves in Motion has one graph per lesson, starting with the distance slider. The course cover is not on the lesson. The graph is centered and the page is one screen. The study player is not the page. Milestone 6 is not done. Preview `web-next`.
+- The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc stay off. The pixel planets stay.
+- Next after this window holds on a desk and a phone: the website screens, then the lesson, then the extension system. The MCP waits until the owner says the website is right.
 
 Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak off Home, bigger Welcome, Title Case, flat back arrow, signed-out profile icon), #203 (tests 5.4 times faster), #204 (tabs keep their width, Dev opens in the demo), #205 (E1: the eye glitch class ended; drawing 1.6 to 2.2 times faster), #207 (D1: the profile button opens a designed dropdown; the account rows left the Menu), #208 (P3: Profile with a right-hand column, a centred orbit with real depth that shrinks on scroll, planets you can drag and rings you can spin), #209 (L1: round glass arrows on the Library strip), #210 (notices on Sonner, top right, swipe to dismiss).
 

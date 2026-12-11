@@ -99,7 +99,9 @@ describe('SyntaxMark channel variants', () => {
     expect(devBadge.textContent).toBe('Dev')
     expect(devBadge.className).toContain('sx-mark-rainbow')
     expect(screen.queryByText(';')).toBeNull()
-    expect(screen.getByTestId('syntax-mark').textContent).toBe('SyntaxDev')
+    const mark = screen.getByTestId('syntax-mark')
+    expect(mark.textContent).toBe('SyntaxDev')
+    expect(mark.contains(devBadge)).toBe(true)
 
     rerender(<SyntaxMark channel="local" onNavigate={vi.fn()} />)
     expect(screen.getByTestId('channel-badge').textContent).toBe('Dev')

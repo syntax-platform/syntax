@@ -157,6 +157,22 @@ export function projectRingPoint(
   }
 }
 
+/** Screen direction a small step along the ring moves, and how many px one radian moves. */
+export function ringScreenTangent(
+  basis: RingBasis,
+  radius: number,
+  theta: number,
+  outerRadius: number = radius,
+): { x: number; y: number; perRad: number } {
+  const step = 0.01
+  const a = projectRingPoint(basis, radius, theta, outerRadius)
+  const b = projectRingPoint(basis, radius, theta + step, outerRadius)
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len = Math.hypot(dx, dy)
+  return { x: dx / (len || 1), y: dy / (len || 1), perRad: len / step }
+}
+
 /**
  * Furthest a point of a ring of radius r (with the camera for outer radius R)
  * can land from the centre on screen, at any orientation, and the

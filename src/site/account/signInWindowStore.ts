@@ -17,7 +17,7 @@ import { logInfo, logWarn } from '../log'
  * puts the page address back.
  */
 
-export type SignInTab = 'sign-in' | 'sign-up'
+export type SignInTab = 'sign-in' | 'sign-up' | 'demo'
 
 export interface SignInWindowState {
   open: boolean
@@ -83,12 +83,14 @@ function addressWithHash(hash: string): string {
   return `${window.location.pathname}${window.location.search}${hash}`
 }
 
-/** The page's own entry, tagged while the window holds the address so Back to it is told apart. */
-const PAGE_ENTRY = -1
-let pageEntryState: unknown = null
-
-/** A new entry from one of Clerk's steps: tag it so Back can count it. */
-function tagNewStep(): void {
+function onHashChange(): void {
+  if (!historyHeld) return
+  const tag = readTag(window.history.state)
+  if (tag) {
+    entryCount = tag.n
+    return
+  }
+  // A new entry from one of Clerk's steps: tag it so Back can count it.
   entryCount += 1
   try {
     window.history.replaceState({ sxSignIn: { from: fromHash, n: entryCount } }, '', window.location.href)
@@ -97,36 +99,19 @@ function tagNewStep(): void {
   }
 }
 
-function onHashChange(): void {
-  if (!historyHeld) return
-  const tag = readTag(window.history.state)
-  if (tag) {
-    if (tag.n >= 0) entryCount = tag.n
-    return
-  }
-  tagNewStep()
-}
-
-/**
- * Browsers fire popstate for a step of Clerk's too (a fragment navigation), so
- * an entry without our tag is a new step; the page's own entry carries
- * PAGE_ENTRY, and reaching it means Back went past the window's first entry.
- */
 function onPopState(event: PopStateEvent): void {
-  const tag = readTag(event.state)
   if (!historyHeld) {
     // Forward into a finished sign-in's entries: step back out of them.
-    if (tag && tag.n >= 0 && !state.open) window.history.go(-(tag.n + 1))
+    const stale = readTag(event.state)
+    if (stale && !state.open) window.history.go(-(stale.n + 1))
     return
   }
-  if (!tag) {
-    tagNewStep()
-    return
-  }
-  if (tag.n >= 0) {
+  const tag = readTag(event.state)
+  if (tag) {
     entryCount = tag.n
     return
   }
+  // Back past the window's first entry: the page is current again.
   releaseHistory('back')
   if (state.open) {
     logInfo('auth', 'auth.sign_in_window_closed', 'Closed the Sign In window.', { reason: 'back' })
@@ -147,9 +132,7 @@ function holdHistory(): void {
   listen()
   fromHash = window.location.hash
   entryCount = 0
-  pageEntryState = window.history.state
   try {
-    window.history.replaceState({ sxSignIn: { from: fromHash, n: PAGE_ENTRY } }, '', window.location.href)
     window.history.pushState({ sxSignIn: { from: fromHash, n: 0 } }, '', addressWithHash('#/'))
     historyHeld = true
   } catch (err) {
@@ -164,15 +147,6 @@ function releaseHistory(reason: string): void {
   window.clearTimeout(thawTimer)
   historyHeld = false
   resumed = false
-  // Back on the page's own entry: take our tag off it.
-  if (readTag(window.history.state)?.n === PAGE_ENTRY) {
-    try {
-      window.history.replaceState(pageEntryState, '', window.location.href)
-    } catch {
-      // A leftover tag is ignored by every handler here.
-    }
-  }
-  pageEntryState = null
   entryCount = 0
   if (state.frozenRoute !== null) setState({ frozenRoute: null })
   logInfo('auth', 'auth.sign_in_history_released', 'The page address is back.', { reason })
@@ -201,7 +175,9 @@ function rememberTab(tab: SignInTab): void {
 
 function rememberedTab(): SignInTab {
   try {
-    return sessionStorage.getItem(TAB_KEY) === 'sign-up' ? 'sign-up' : 'sign-in'
+    const stored = sessionStorage.getItem(TAB_KEY)
+    if (stored === 'sign-up' || stored === 'demo') return stored
+    return 'sign-in'
   } catch {
     return 'sign-in'
   }
@@ -209,7 +185,12 @@ function rememberedTab(): SignInTab {
 
 export function setSignInWindowTab(tab: SignInTab): void {
   if (!state.open || state.tab === tab) return
-  logInfo('auth', 'auth.sign_in_tab', tab === 'sign-up' ? 'Switched to Sign Up.' : 'Switched to Sign In.', { tab })
+  logInfo(
+    'auth',
+    'auth.sign_in_tab',
+    tab === 'sign-up' ? 'Switched to Sign Up.' : tab === 'demo' ? 'Switched to Demo.' : 'Switched to Sign In.',
+    { tab },
+  )
   // The other form starts at its first step.
   if (historyHeld) {
     try {
@@ -294,10 +275,6 @@ export function recoverSignInHistory(): void {
   }
   const tag = readTag(window.history.state)
   if (!tag) return
-  if (tag.n === PAGE_ENTRY) {
-    window.history.replaceState(null, '', window.location.href)
-    return
-  }
   try {
     window.history.replaceState(null, '', addressWithHash(tag.from))
     logInfo('auth', 'auth.sign_in_history_recovered', 'Restored the page address after a reload during sign-in.')

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SignIn, SignUp } from '@clerk/react'
-import { FlaskConical, RefreshCw, X } from 'lucide-react'
+import { RefreshCw, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { Sema, type SemaShapeName } from '../sema/Sema'
 import { lockBodyScroll } from '../ui/dialog/scrollLock'
@@ -44,17 +44,19 @@ export interface SignInWindowProps {
   onDemoStarted: () => void
 }
 
-const TAB_CHOICES: readonly CapsuleChoice<SignInTab>[] = [
+const ACCOUNT_TABS: readonly CapsuleChoice<SignInTab>[] = [
   { value: 'sign-in', label: 'Sign In' },
   { value: 'sign-up', label: 'Sign Up' },
 ]
+
+const DEMO_TAB: CapsuleChoice<SignInTab> = { value: 'demo', label: 'Demo' }
 
 /** How long Clerk's form may take to appear before the window says it is not loading. */
 export const CLERK_MOUNT_TIMEOUT_MS = 12_000
 const HEIGHT_KEY = 'syntax.sign-in.form-height.v1'
 const DEFAULT_FORM_HEIGHT = { 'sign-in': 392, 'sign-up': 452 } as const
 
-function readFormHeight(tab: SignInTab): number {
+function readFormHeight(tab: 'sign-in' | 'sign-up'): number {
   try {
     const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Partial<Record<SignInTab, number>>
     const value = raw[tab]
@@ -65,7 +67,7 @@ function readFormHeight(tab: SignInTab): number {
   return DEFAULT_FORM_HEIGHT[tab]
 }
 
-function writeFormHeight(tab: SignInTab, height: number): void {
+function writeFormHeight(tab: 'sign-in' | 'sign-up', height: number): void {
   try {
     const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Record<string, number>
     raw[tab] = Math.round(height)
@@ -113,6 +115,16 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const [mountFailed, setMountFailed] = useState(false)
   const [demoError, setDemoError] = useState<string | null>(null)
   const [greet, setGreet] = useState(0)
+  /** Sema smiles after a real sign-in, then the window closes. Not for the demo. */
+  const [smile, setSmile] = useState(false)
+  const openedSignedOut = useRef(false)
+  /** The Demo tab stays in the row only while it is shrinking away with the highlight. */
+  const demoHeldRef = useRef(false)
+  const [demoHeld, setDemoHeld] = useState(false)
+  const [demoWidth, setDemoWidth] = useState<number | null>(null)
+  const [demoLeaving, setDemoLeaving] = useState(false)
+  const leaveTimer = useRef(0)
+  const leaveFrame = useRef(0)
   const portalRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const surfaceRef = useRef<HTMLDivElement>(null)
@@ -131,6 +143,14 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     presence.present,
   )
 
+  useEffect(
+    () => () => {
+      window.clearTimeout(leaveTimer.current)
+      window.cancelAnimationFrame(leaveFrame.current)
+    },
+    [],
+  )
+
   // Each opening starts clean, and Sema blinks hello.
   useEffect(() => {
     if (!win.open) return
@@ -139,9 +159,28 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     setGreet(n => n + 1)
   }, [win.open])
 
-  // Signed in (Clerk finished, or another tab did): the window has done its job.
+  // Signed in: Sema smiles, then the window closes. Opening while already
+  // signed in just closes. The demo does not smile.
   useEffect(() => {
-    if (win.open && auth.isSignedIn) closeSignInWindow('signed-in')
+    if (!win.open) {
+      setSmile(false)
+      openedSignedOut.current = false
+      return
+    }
+    if (!auth.isSignedIn) {
+      openedSignedOut.current = true
+      return
+    }
+    if (!openedSignedOut.current) {
+      closeSignInWindow('signed-in')
+      return
+    }
+    setSmile(true)
+    const reduce =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(() => closeSignInWindow('signed-in'), reduce ? 0 : 900)
+    return () => window.clearTimeout(timer)
   }, [win.open, auth.isSignedIn])
 
   // A problem shown is a problem logged, with the step offered.
@@ -186,6 +225,55 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
 
   const close = (reason: string) => closeSignInWindow(reason)
   const isSignUp = win.tab === 'sign-up'
+  const isDemo = win.tab === 'demo'
+  const showDemoTab = demoAvailable && (isDemo || demoHeld || demoHeldRef.current)
+  const tabChoices = showDemoTab ? [...ACCOUNT_TABS, DEMO_TAB] : ACCOUNT_TABS
+  const tabValue: SignInTab = isDemo ? 'demo' : isSignUp ? 'sign-up' : 'sign-in'
+
+  const clearDemoLeave = () => {
+    window.clearTimeout(leaveTimer.current)
+    window.cancelAnimationFrame(leaveFrame.current)
+    demoHeldRef.current = false
+    setDemoHeld(false)
+    setDemoLeaving(false)
+    setDemoWidth(null)
+  }
+
+  const chooseTab = (next: SignInTab) => {
+    if (next === 'demo') {
+      clearDemoLeave()
+      setSignInWindowTab(next)
+      return
+    }
+    if (isDemo) {
+      const el = document.querySelector<HTMLElement>('[data-testid="sign-in-tabs"] [data-choice="demo"]')
+      const reduce =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (!reduce && el) {
+        demoHeldRef.current = true
+        setDemoHeld(true)
+        setDemoWidth(el.offsetWidth)
+        setDemoLeaving(false)
+        window.clearTimeout(leaveTimer.current)
+        window.cancelAnimationFrame(leaveFrame.current)
+        leaveFrame.current = window.requestAnimationFrame(() => {
+          setDemoLeaving(true)
+          leaveTimer.current = window.setTimeout(() => {
+            demoHeldRef.current = false
+            setDemoHeld(false)
+            setDemoLeaving(false)
+            setDemoWidth(null)
+          }, 220)
+        })
+      }
+    }
+    setSignInWindowTab(next)
+  }
+
+  const offerDemo = () => {
+    startTheDemo()
+  }
 
   const startTheDemo = () => {
     const result = startDemo('sign-in-window')
@@ -239,46 +327,65 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                 <span className="sx-sw-sema" aria-hidden="true">
                   <Sema
                     variant="full"
-                    size={46}
+                    size={40}
                     shape={semaShape}
-                    expression={problemKind ? 'curious' : isSignUp ? 'excited' : 'happy'}
-                    blinkKey={greet}
+                    state={smile ? 'bobbing' : undefined}
+                    expression={smile ? 'excited' : problemKind && !isDemo ? 'curious' : isSignUp ? 'excited' : 'happy'}
+                    blinkKey={greet + (smile ? 1 : 0)}
                     followCursor={false}
                     interactive={false}
                     decorative={true}
                   />
                 </span>
                 <h2 id={titleId} className="sx-sw-visually-hidden">
-                  {isSignUp ? 'Sign Up for Syntax' : 'Sign In to Syntax'}
+                  {isDemo ? 'Try the demo' : isSignUp ? 'Sign Up for Syntax' : 'Sign In to Syntax'}
                 </h2>
-                {clerkUsable ? (
-                  <CapsuleControl
-                    className="sx-sw-tabs"
-                    choices={TAB_CHOICES}
-                    value={win.tab}
-                    onChange={next => setSignInWindowTab(next)}
-                    ariaLabel="Sign In or Sign Up"
-                    testId="sign-in-tabs"
-                  />
-                ) : (
-                  <span className="sx-sw-bar-title" aria-hidden="true">
-                    {isSignUp ? 'Sign Up' : 'Sign In'}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="sx-sw-close"
-                  aria-label="Close"
-                  data-testid="sign-in-close"
-                  onClick={() => close('close-button')}
+                <div
+                  className="sx-sw-tabrow"
+                  style={demoWidth != null ? { ['--sw-demo-w' as string]: `${demoWidth}px` } : undefined}
                 >
-                  <X size={18} strokeWidth={2} aria-hidden="true" />
-                </button>
+                  {clerkUsable || demoAvailable ? (
+                    <CapsuleControl
+                      className={demoLeaving ? 'sx-sw-tabs is-demo-leaving' : demoWidth != null ? 'sx-sw-tabs is-demo-held' : 'sx-sw-tabs'}
+                      choices={tabChoices}
+                      value={tabValue}
+                      onChange={chooseTab}
+                      ariaLabel={showDemoTab ? 'Sign In, Sign Up, or Demo' : 'Sign In or Sign Up'}
+                      testId="sign-in-tabs"
+                    />
+                  ) : (
+                    <span className="sx-sw-bar-title" aria-hidden="true">
+                      {isSignUp ? 'Sign Up' : 'Sign In'}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="sx-sw-close"
+                    aria-label="Close"
+                    data-testid="sign-in-close"
+                    onClick={() => close('close-button')}
+                  >
+                    <X size={22} strokeWidth={2.25} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
               <div className="sx-sw-main">
-                {clerkUsable ? (
-                  <ClerkForm key={win.tab} tab={win.tab} onTimeout={onMountTimeout} />
+                {isDemo && demoAvailable ? (
+                  <div className="sx-sw-demo-land" data-testid="sign-in-demo-tab">
+                    <p className="sx-sw-problem-title">Sample courses and progress.</p>
+                    <p className="sx-sw-problem-body">Nothing you do is kept.</p>
+                    <button
+                      type="button"
+                      className="sx-sw-pill is-raised sx-sw-demo-start"
+                      data-testid="sign-in-option-demo"
+                      onClick={startTheDemo}
+                    >
+                      <span>Start the Demo</span>
+                    </button>
+                  </div>
+                ) : clerkUsable && win.tab !== 'demo' ? (
+                  <ClerkForm key={win.tab} tab={win.tab === 'sign-up' ? 'sign-up' : 'sign-in'} onTimeout={onMountTimeout} />
                 ) : problem && problemKind ? (
                   <ProblemPanel
                     kind={problemKind}
@@ -287,33 +394,27 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                     onClose={() => close('problem-close')}
                   />
                 ) : null}
+                {demoError ? (
+                  <p className="sx-sw-demo-error" role="alert" data-testid="sign-in-demo-error">
+                    {demoError}
+                  </p>
+                ) : null}
               </div>
-
-              {demoAvailable && (
-                <div className="sx-sw-demo" data-testid="sign-in-demo">
-                  <span className="sx-sw-demo-copy">
-                    <span className="sx-sw-demo-title">Just Looking?</span>
-                    <span className="sx-sw-demo-detail">Sample courses and progress. Nothing is kept.</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="sx-sw-pill"
-                    data-testid="sign-in-option-demo"
-                    onClick={startTheDemo}
-                  >
-                    <FlaskConical size={16} strokeWidth={2} aria-hidden="true" />
-                    <span>Try the Demo</span>
-                  </button>
-                  {demoError && (
-                    <p className="sx-sw-demo-error" role="alert" data-testid="sign-in-demo-error">
-                      {demoError}
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
           </div>
         </div>
+        {demoAvailable && (
+          <button
+            type="button"
+            className="sx-sw-demo-seat"
+            data-testid="sign-in-bubble"
+            aria-label="Syntax Dev Demo"
+            onClick={offerDemo}
+          >
+            <span className="sx-sw-demo-mark">Syntax Dev</span>
+            <span className="sx-sw-demo-mini">Demo</span>
+          </button>
+        )}
       </div>
     </div>,
     document.body,
@@ -361,7 +462,7 @@ function ProblemPanel({ kind, title, body, onClose }: ProblemPanelProps) {
 }
 
 interface ClerkFormProps {
-  tab: SignInTab
+  tab: 'sign-in' | 'sign-up'
   onTimeout: () => void
 }
 

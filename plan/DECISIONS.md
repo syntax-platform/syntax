@@ -983,19 +983,64 @@ The owner, dictated, after seeing the night's work: "way too much usage", revert
 
 Rejected: an error or console warning when the tabs lack room; keeping Sign in in the bar centre; restyling the streak tile.
 
-## N48. The Sign In window: Clerk's own forms, deeply themed, inside our window (2026-12-09)
+## N48. The Sign In window returns, with Demo as a tab and a bubble (2026-12-10)
 
-The owner, 2026-12-09 about 13:50: the sign-in dialog "needs a massive rework", "the multiple-choice options are terrible", "our customisation of Clerk has to be much deeper", it "uses old images, Sema", and it should open like an old CRT: "a flash that spreads open into the window", "artistically cool, but it really does need to be perfect".
+The Sign In window from the first pass (`e191a80`) is the one that stays. Sema sits in the bar as it did there. Sign In and Sign Up are tabs, and Clerk's own form sits inside the window. The window's height follows the form. The CRT is that first pass: a point of light at full opacity, gone by 88 percent, stretching into a line that opens into the window, and the same motion backwards to close.
 
-Studied: Clerk's appearance docs (overview, options, bring your own CSS), the SignIn reference, the custom-flow overview and the email and password flow for `@clerk/react` 6, and the installed packages (`@clerk/react` 6.20.1 and the `@clerk/ui` 1.47.2 bundle it loads).
+On the Dev site, Demo is a third tab. It is not a row under the form. A bubble sits on the bottom rim. Touching it grows a bubble that rises and meets the window, and the Demo tab is where that touch lands. A press on that tab starts the demo.
 
-Decided:
+The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc from the merged preview of 2026-12-10 stay off. The pixel planets stay.
 
-1. **Clerk's prebuilt `<SignIn>` and `<SignUp>`, themed through `appearance`, not our own UI on Clerk's hooks.** Clerk's docs say custom flows "are considered advanced and are generally not recommended", need "more development effort" and that support "cannot guarantee a resolution". A custom flow means writing and keeping up sign-up verification, MFA, device trust, password reset, OAuth returns and bot protection ourselves, and none of it can be tested end to end here without signing in to a real account. Functionality and reliability rank first.
-2. **The depth comes from owning everything around the form.** The window, its opening and closing, Sema, the Sign In / Sign Up capsule, Close, the problem states and the demo are ours. Clerk's form is mounted inside with `options.elevation: 'flush'`, and every element we style gets one of our classes as a string in `appearance.elements`. The stylesheet names only our classes. Clerk's `@clerk/ui` warns about "Structural CSS detected that may break on updates" for any stylesheet rule with a `cl-` class and for nested `&` selectors in element styles; we use neither, and a test checks that every element style is a plain string. Clerk's styles cannot go in a CSS layer (`cssLayerName`), because the site's unlayered `* { border: 0 solid }` would then strip Clerk's own borders.
-3. **The mounted form routes by the hash, which Syntax also routes by.** Clerk's mounted components support only hash or path routing (its `virtual` router is for its own modals, and its modal marks everything outside itself inert, which would disable our window's controls). So while the window is open the site's router is frozen on the page behind it, the window keeps its own tagged history entries, Back walks Clerk's steps and then closes the window, and closing returns to the page's own entry before the router thaws. OAuth and email-link returns land on `#/sso-callback` or `#/verify`; the window reopens there so Clerk can finish.
-4. **The choice is one capsule.** Sign In and Sign Up are the site's outlined capsule with the raised pill in the window's bar; Clerk's "Don't have an account?" line is hidden, because its link would leave the site. Other ways in (Google, Apple) are outlined capsules, the main action is a raised pill, labels are Title Case, sizes come from the type scale. The demo (Dev only) sits under a 1px rule at the bottom, not as a peer of signing in.
-5. **The live Sema.** `clerk-sema.png` is deleted; the bar shows the pixel Sema wearing the head and tail from Settings, at 46px, with an expression for each side and a blink on opening.
-6. **The opening.** A point of light flashes, stretches into a line as wide as the window, the line opens into the window, an overexposed glow settles, and the content fades in last; closing runs it backwards. Transform, opacity and clip-path only; a plain fade under reduced motion. The window waits for its closing animations to finish before it unmounts. Height changes slide the frame's bottom edge and stretch only its straight sides, so corners never distort and the window never jumps; a placeholder of the last measured height holds the space until Clerk has drawn its form.
+Rejected: the old three-row dialog wearing the CRT; a "Just Looking?" strip; a flask button in the form.
 
-Rejected: custom flows on Clerk's hooks (above); Clerk's own modal with an animation class (no closing animation, no place for Sema or the capsule, and its focus trap makes outside controls inert); `routing="path"` (it changes the page path, which breaks reloads on static hosting); a CSS layer for Clerk (the base reset wins over it); the old list of three option rows.
+## N49. A lesson opens on a question, not a notice (2026-12-10)
+
+The lesson page no longer says the player is being remade. It asks one question. Check stays where it is. A wrong try shows a hint and does not give the answer. A second wrong try, or a right one, says why. Nothing is judged before Check. Curves in Motion has a question for each of its eight lessons. Any other lesson asks what you press when you want the work checked, which is Check.
+
+Rejected: leaving the notice in place; revealing the answer on the first miss; a button that moves when the hint appears.
+
+## N50. A right answer continues from the same button (2026-12-10)
+
+Check stays where it is. A right answer turns that button into Continue. Continue records the lesson as finished and opens the next unfinished lesson in the course, or the course page when it was the last one. A miss still does not move on: the first wrong try is a hint, and the second says why with the button left as Checked.
+
+## N51. A lesson choice moves with the arrow keys (2026-12-10)
+
+The choices are one radio group. Arrow keys move the choice and select it. Home and End jump to the ends. Only the chosen choice stays in the tab order, then Check. Nothing is judged until Check. The button keeps one width from Check through Continue and Checked.
+
+## N52. The lesson is not taken (2026-12-11)
+
+The owner, after seeing the lesson that asks a question and is finished by answering it: that is not the system that was planned. There is no taking the lesson.
+
+The lesson page says again that the player is being remade. The question, Check, and the graphs that were only there to be answered are off that page. N49, N50 and N51 described that question. They do not put it back.
+
+The player that stays planned is the one in the product study. One button, and it does not move. Each piece is declared once. An answer is worked out, not typed. A walk of a lesson is a check that the course is right. It is not the page, and it is not a replay of an AI taking a quiz.
+
+Rejected: keeping the question on the lesson page.
+
+## N53. The lesson page uses the player that was already built (2026-12-11)
+
+The owner asked to see the remade player. The notice is not that player.
+
+The lesson page keeps its frame: Close, the bar, Sounds. Inside it is the study's player. One button, one place. Nothing is judged until Check. A right answer turns that button to Continue, records the lesson, and opens the next lesson, or the course when it was the last. Showing the answer does not record the lesson. A miss does not.
+
+The question on the page is one of the study's own choose-one examples, in the order they were written, skipping the two that exist to show an author's mistake. It is not a question written for the course. Build-from-tiles and the keypad are not on this page. The graph that belongs to the course is not on this page either.
+
+This is a first draft of that player on the site. The five seats have not sat, and the council on the shared shape has not sat. Milestone 6 is not done.
+
+The code is the study's, from commit `d8938c1` (which contains `0855e99`). The blueprint is `plan/design/lesson-player.md`.
+
+Rejected: another question invented for the page; leaving the notice up; calling the milestone done.
+
+## N54. Tiles and the keypad are on the lesson too (2026-12-11)
+
+The other two kinds from the same study commit are on the lesson page. Lessons take turns: choose one, then tiles, then the keypad. Their questions were worked out by the study's checker, and the page does not carry the maths library. They are still the study's own questions, not the course's. The seats have not sat. Milestone 6 is not done.
+
+## N55. The lesson is the graph that was designed (2026-12-11)
+
+The owner, after seeing the study player on the lesson: it is worse than the original lesson, and the graph they designed is not on the page.
+
+The lesson page is that graph. Curves in Motion uses the graph for the lesson: the distance slider, then average speed, steepness, the turning point, area, acceleration, the bend, and one trip. Any other lesson keeps the distance slider. The course cover is not on the lesson. The graph is centered and the page is one screen.
+
+The study player is not the page. N53 and N54 put it there. This replaces that.
+
+Rejected: a question on the lesson; the course icon on the lesson; a page the graph does not fit on.

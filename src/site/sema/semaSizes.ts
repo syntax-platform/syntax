@@ -15,6 +15,7 @@ export interface SemaSite {
  */
 export const SEMA_SITES: readonly SemaSite[] = [
   { name: 'Dev minimum', size: 24, variant: 'full' },
+  { name: 'Sign-in window', size: 40, variant: 'full' },
   { name: 'Top bar button', size: 42, variant: 'face', edge: 'smooth' },
   { name: 'Home, phone', size: 64, variant: 'full' },
   { name: 'Profile menu', size: 72, variant: 'full' },

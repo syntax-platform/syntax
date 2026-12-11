@@ -195,17 +195,17 @@ describe('U4 phone search icon expansion and Add page search', () => {
     expect(document.activeElement).toBe(triggerAfter)
   })
 
-  it('hides the phone top bar search icon on Add while the page search field filters in place', () => {
+  it('filters Add from the phone top bar, where the search takes the place of the name', () => {
     mockMatchMedia({ phone: true })
     const { hook } = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const phoneBar = screen.getByTestId('phone-top-bar')
     expect(within(phoneBar).queryByTestId('phone-search-trigger')).toBeNull()
-    expect(phoneBar.querySelector('input[type="search"]')).toBeNull()
+    expect(phoneBar.querySelector('.sx-phone-top-title')).toBeNull()
+    expect(screen.queryByTestId('add-search-row')).toBeNull()
 
-    const addSearchRow = screen.getByTestId('add-search-row')
-    const input = addSearchRow.querySelector('input[type="search"]') as HTMLInputElement
+    const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
     expect(input).toBeTruthy()
 
     fireEvent.change(input, { target: { value: 'machine' } })
@@ -258,6 +258,12 @@ describe('U4 inside-course empty search panel', () => {
     expect(lessonRows.length).toBeGreaterThan(0)
     const firstStatus = lessonRows[0]?.getAttribute('data-lesson-status')
     expect(firstStatus === 'next' || firstStatus === 'in-progress').toBe(true)
+    expect(lessonRows[0]?.textContent).not.toContain('Next up')
+    if (firstStatus === 'in-progress') {
+      expect(lessonRows[0]?.textContent).toContain('In progress, Page 1 of 1')
+    } else {
+      expect(lessonRows[0]?.textContent).toContain('Next')
+    }
 
     // Recent never lists Curves in Motion while inside it, but still lists Patterns in Sound
     expect(within(recentGroup).queryByText('Curves in Motion')).toBeNull()

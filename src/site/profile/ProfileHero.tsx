@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
 import { PLANET_PX, ProfileOrbitStage, type StudiedCategoryPlanet } from './ProfileOrbit'
-import type { PlanetCardData } from './ProfilePlanetCard'
 import { heroRingsSize, orbitLayout, ringRatioForAvatar } from './orbitGeometry'
 import { useHeroShrink } from './useHeroShrink'
 
@@ -35,9 +34,6 @@ export interface ProfileHeroProps {
   onPlanetHover?: (id: string | null) => void
   onPlanetFocus?: (id: string | null) => void
   onPlanetToggle?: (id: string) => void
-  /** What each planet's card shows, and what its action does. */
-  planetCards?: ReadonlyMap<string, PlanetCardData>
-  onPlanetOpen?: (data: PlanetCardData) => void
   /** Reports whether the hero is on screen (and the tab visible). */
   onVisibleChange?: (visible: boolean) => void
   above?: ReactNode
@@ -61,7 +57,7 @@ export function ProfileHero({
   isPhone,
   viewportHeight,
   heightReserve,
-  maxRings = { desk: 660, phone: 360 },
+  maxRings = { desk: 660, phone: 480 },
   grey = false,
   highlightedCategoryIds = null,
   pinnedCategoryId = null,
@@ -70,22 +66,20 @@ export function ProfileHero({
   onPlanetHover = noop,
   onPlanetFocus = noop,
   onPlanetToggle = noop,
-  planetCards,
-  onPlanetOpen,
   onVisibleChange,
   above,
   children,
   testId = 'profile-hero',
 }: ProfileHeroProps) {
   const heroRef = useRef<HTMLElement | null>(null)
-  const stageWrapRef = useRef<HTMLDivElement | null>(null)
+  const measureRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const [inView, setInView] = useState(true)
   const pageVisible = usePageVisible()
   useHeroShrink(heroRef)
 
   useEffect(() => {
-    const el = stageWrapRef.current
+    const el = measureRef.current
     if (!el) return
     const measure = () => {
       const w = Math.round(el.getBoundingClientRect().width)
@@ -125,7 +119,10 @@ export function ProfileHero({
     heightReserve,
     planetMax,
     clearance,
-    min: isPhone ? 240 : 360,
+    // On a phone, below about 360 the avatar pushes the three rings into a
+    // band a few pixels wide and they stop reading as separate rings. Desk
+    // was already at this floor.
+    min: 360,
     max: isPhone ? maxRings.phone : maxRings.desk,
   })
   const ringRatio = useMemo(
@@ -147,8 +144,9 @@ export function ProfileHero({
       data-hero-visible={visible ? 'true' : 'false'}
       style={{ '--sx-hero-stage': `${orbit.stageH}px` } as CSSProperties}
     >
+      <div ref={measureRef} className="sx-profile-hero-measure" data-testid="profile-hero-measure" aria-hidden="true" />
       {above}
-      <div ref={stageWrapRef} className="sx-profile-hero-stage" data-testid="profile-orbit-seam" data-rings={ringsSize}>
+      <div className="sx-profile-hero-stage" data-testid="profile-orbit-seam" data-rings={ringsSize}>
         <div className="sx-profile-hero-orbit" data-grey={grey ? 'true' : undefined}>
           <ProfileOrbitStage
             ringsSize={ringsSize}
@@ -169,9 +167,6 @@ export function ProfileHero({
             onPlanetHover={onPlanetHover}
             onPlanetFocus={onPlanetFocus}
             onPlanetToggle={onPlanetToggle}
-            planetCards={planetCards}
-            onPlanetOpen={onPlanetOpen}
-            viewW={width}
           />
         </div>
       </div>
