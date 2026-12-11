@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-10, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-11. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -32,6 +32,15 @@ What landed, in short:
 
 - Judge J2 (2026-12-08, private `scratch/J2/REPORT.md`): every page at 1440 and 390, light and dark, keyboard, the five journeys. Top findings fixed in #188 (Add shows covers and opens Course pages, one search, Course page lead is one control, lesson state marks, Sema off the course cover, Close on the lesson page), #189 (Profile's numbers from one list of finished lessons, the orbit centre back to f980f19 as the owner asked, 120 px avatar on phones, progress title instead of "Guest learner", one left edge, a highlighted planet slows the orbit to a quarter speed instead of stopping it) and #190 (five text sizes on Home and Library, neutral "days in a row" tile, Library strip with subjects and glass arrows, Profile marked in the Settings area on phones, Logs in the Menu, build commit shown). Still open from J2: the lesson page is the "being remade" page until milestones 6 and 7.
 
+## 2026-12-11: the owner's new order (N56, N57)
+
+The owner's message of 2026-12-11 set a new order, in `plan/design/course-core-and-canvas.md`. No subagents for now: the owner asked for the work to be done in the main conversation to save usage.
+
+- Slice 1, done (#264): inside a course is the original's path again. Course card on the left, lessons in levels of four, winding medallions with a trophy per level, the docked Start card with rings. The old list and Island lead are gone. Preview `path`.
+- Slice 2, done (#266): a lesson opens in the original's shell (Close, page arrows, progress track, Sema and Sounds, one bordered surface, the raised button). Finish marks the lesson finished and returns to the path; before this a lesson could not be finished. Preview `lesson`.
+- The plan (#263, #265): one course core of four primitives (document, store, checked operations, view registry) shared by Syntax, Syntax Canvas, the CLI and later the MCP. Courses and extensions are separate systems.
+- Next: slice 3, the `syntax-course` repository with those primitives, and archiving `syntax-sdks`. The owner's schema research is still not found locally; slice 3 starts by looking for it.
+
 ## Running now
 
 - The Sign In window is on `next`: the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside. On Dev, a small centered Syntax Dev seat sits under the window. Clicking it shows a Demo tab. Choosing Sign In or Sign Up shrinks that tab away with the highlight. The seat stays that size.
@@ -45,7 +54,7 @@ What landed, in short:
 - A course's More menu can take it out of the Library. The progress stays, and a sample course can be added again. Under Saved on This Device, that course's row says it is not in the Library yet, and pressing the row opens the course so it can be added back with that progress. Copy link stays off until a link to a course that is on no list is decided.
 - Profile can restore a backup. The file is checked first. A Syntax backup asks once, then replaces what is saved on this device and reloads. Any other file is refused and nothing is changed.
 - Delete on a saved-progress row asks once. The dialog says the progress is deleted for good. Cancel leaves it.
-- The Course page lead is the next lesson: its name, then the course and its place, and one word (Start, Continue, Review, or Add and start). Under that, one quiet line says the subject and who made it ("Math, by Syntax"). A lesson in progress in that list says Page 1 of 1, because a lesson is one page until the player has more.
+- The Course page lead is the next lesson: its name, then the course and its place, and one word (Start, Continue, Review, or Add and start). Under that, one quiet line says the subject and who made it ("Math, by Syntax"). (Replaced on 2026-12-11 by the original's path, #264.)
 - A lesson in Search uses the same four marks as the course list: Finished, In progress with Page 1 of 1, Next, and Not started. The old "Next up" line is gone.
 - On a phone, Add's search is the one field in the top bar, in the place of the screen name. Typing narrows that list where it stands. Settings and Extensions keep the name.
 - A lesson is the graph that was designed (N55). Curves in Motion has one graph per lesson, starting with the distance slider. The course cover is not on the lesson. The graph is centered and the page is one screen. The study player is not the page. Milestone 6 is not done. Preview `web-next`.
@@ -56,6 +65,7 @@ Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak 
 
 ## Next
 
+0. The nine slices of `plan/design/course-core-and-canvas.md`, in order, from slice 3. Open PRs #261 (B1 top bar) and #262 (S11 Sema) still wait for review and merge.
 1. Merge S11, C1 and B1 when they report, checking real screenshots; rebuild the snapshot preview.
 2. The top bar Sema: a finer ball with the face unchanged, once S11 is merged.
 3. Milestone 6: the five seats and the council on the shared shape, then the owner's look at the workbench; then 7 and 8.
