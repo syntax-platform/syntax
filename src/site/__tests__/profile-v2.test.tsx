@@ -63,6 +63,9 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     // The hero has no cutouts (owner, 2026-12-09): a plain header holding the
     // orbit, then the name and the account's own actions.
     const hero = screen.getByTestId('profile-hero')
+    const measure = screen.getByTestId('profile-hero-measure')
+    expect(hero.contains(measure)).toBe(true)
+    expect(measure.classList.contains('sx-profile-hero-stage')).toBe(false)
     expect(hero.classList.contains('sx-notched-island')).toBe(false)
     expect(page.querySelector('.sx-notched-island')).toBeNull()
     expect(hero.textContent).toContain('Sign Out')

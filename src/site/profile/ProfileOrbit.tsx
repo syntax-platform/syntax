@@ -233,8 +233,21 @@ interface RingBuffer {
 
 const ringBuffers = new WeakMap<HTMLCanvasElement, RingBuffer>()
 
+/**
+ * The words of an ImageData, even when the browser hands the pixels back as a
+ * view into a larger block. `new Uint32Array(data.buffer)` throws then, which
+ * is what resizing the window did to the rings.
+ */
+export function imagePixels(data: Uint8ClampedArray): Uint32Array {
+  return new Uint32Array(data.buffer, data.byteOffset, data.length >>> 2)
+}
+
 /** A cleared pixel buffer for the canvas, reused across frames. */
 function ringBuffer(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number): RingBuffer {
+  if (w < 1 || h < 1) {
+    w = 1
+    h = 1
+  }
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w
     canvas.height = h
@@ -242,7 +255,7 @@ function ringBuffer(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w:
   let buf = ringBuffers.get(canvas)
   if (!buf || buf.image.width !== w || buf.image.height !== h) {
     const image = ctx.createImageData(w, h)
-    buf = { image, pixels: new Uint32Array(image.data.buffer) }
+    buf = { image, pixels: imagePixels(image.data) }
     ringBuffers.set(canvas, buf)
   } else {
     buf.pixels.fill(0)

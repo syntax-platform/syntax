@@ -36,6 +36,7 @@ What landed, in short:
 
 - The Sign In window is on `next`: the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside. On Dev, a small centered Syntax Dev seat sits under the window. Clicking it shows a Demo tab. Choosing Sign In or Sign Up shrinks that tab away with the highlight. The seat stays that size.
 - Notices stay Sonner's toasts (the owner likes that card). The close and the action sit in the row at 40px, in the site's button shape, instead of Sonner's 20px corner circle.
+- Resizing the window no longer throws while the profile rings repaint. The ring pixels are read from the view the browser returns, and the hero measures a width probe instead of the orbit box it is sizing.
 - A lesson opens on one question (N49, N50, N51). Check stays put. Arrow keys move the choice. The first miss is a hint. A right answer turns that same button into Continue, records the lesson, and opens the next one. Curves in Motion has a question for each lesson. Preview `web-next`.
 - The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc stay off. The pixel planets stay.
 - Next after this window holds on a desk and a phone: the website screens, then the lesson, then the extension system. The MCP waits until the owner says the website is right.

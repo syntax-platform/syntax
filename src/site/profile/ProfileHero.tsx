@@ -72,14 +72,14 @@ export function ProfileHero({
   testId = 'profile-hero',
 }: ProfileHeroProps) {
   const heroRef = useRef<HTMLElement | null>(null)
-  const stageWrapRef = useRef<HTMLDivElement | null>(null)
+  const measureRef = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const [inView, setInView] = useState(true)
   const pageVisible = usePageVisible()
   useHeroShrink(heroRef)
 
   useEffect(() => {
-    const el = stageWrapRef.current
+    const el = measureRef.current
     if (!el) return
     const measure = () => {
       const w = Math.round(el.getBoundingClientRect().width)
@@ -141,8 +141,9 @@ export function ProfileHero({
       data-hero-visible={visible ? 'true' : 'false'}
       style={{ '--sx-hero-stage': `${orbit.stageH}px` } as CSSProperties}
     >
+      <div ref={measureRef} className="sx-profile-hero-measure" data-testid="profile-hero-measure" aria-hidden="true" />
       {above}
-      <div ref={stageWrapRef} className="sx-profile-hero-stage" data-testid="profile-orbit-seam" data-rings={ringsSize}>
+      <div className="sx-profile-hero-stage" data-testid="profile-orbit-seam" data-rings={ringsSize}>
         <div className="sx-profile-hero-orbit" data-grey={grey ? 'true' : undefined}>
           <ProfileOrbitStage
             ringsSize={ringsSize}
