@@ -64,6 +64,7 @@
     "@radix-ui/react-tabs": "^1.2.1",
     "@radix-ui/react-toggle-group": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.4.1",
+    "@syntax-platform/course": "github:syntax-platform/syntax-course#3eedf647ec68994984bec006a119c8ad5b2a1cbe",
     "better-auth": "1.7.29",
     "better-call": "1.4.6",
     "class-variance-authority": "^0.7.1",
@@ -133,5 +134,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "trustedDependencies": [
+    "@syntax-platform/course"
+  ]
 }

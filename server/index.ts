@@ -135,6 +135,8 @@ import * as ingest from './ingest.ts'
 import * as agentKeys from './agentKeys.ts'
 import * as mcpConnections from './mcpConnections.ts'
 import { mountEditorPublicRoutes, mountEditorSessionRoutes } from './editorConnect.ts'
+import { WriteRefusedError } from './writeRefusal.ts'
+import { mountCourseRoutes } from './courseRoutes.ts'
 import { mountClerkSessionRoute } from './clerkSession.ts'
 import { mountCliPublicRoutes, mountCliSessionRoutes } from './cliConnect.ts'
 import * as backgrounds from './backgrounds.ts'
@@ -2016,6 +2018,8 @@ function newCanvasHome(req: express.Request, res: express.Response): { workspace
   return requireGrowableWorkspace(req, res, home.workspaceId) ? home : null
 }
 
+mountCourseRoutes(app, { requireCanvas, userActor, newCanvasHome })
+
 app.post('/api/canvases', async (req, res) => {
   const name = String(req.body?.name || 'Untitled canvas')
   const folderId = typeof req.body?.folderId === 'string' ? req.body.folderId : undefined
@@ -3227,6 +3231,14 @@ const accessNotSaved: express.ErrorRequestHandler = (error, _req, res, next) => 
   res.status(503).json({ error: error.message, code: 'access_not_saved' })
 }
 
+/** A write the server refuses on purpose (server/writeRefusal.ts), a course page written as raw
+ *  HTML among them: nothing was written, and the message says what to do instead. */
+const writeRefusal: express.ErrorRequestHandler = (error, _req, res, next) => {
+  if (!(error instanceof WriteRefusedError) || res.headersSent) return next(error)
+  undoRequestWrites(res)
+  res.status(409).json({ error: error.message, code: 'write_refused' })
+}
+
 /** A request the component engine refused for costing too much: nothing was written. */
 const workBudgetRefusal: express.ErrorRequestHandler = (error, _req, res, next) => {
   if (!(error instanceof WorkBudgetError) || res.headersSent) return next(error)
@@ -4281,6 +4293,7 @@ if (env.isProduction) {
 app.use(undoRequest)
 app.use(accessNotSaved)
 app.use(workBudgetRefusal)
+app.use(writeRefusal)
 app.use(canvasWriteRefusal)
 app.use(routeErrorAnswer)
 

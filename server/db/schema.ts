@@ -14,6 +14,7 @@ import {
 import { sql } from 'drizzle-orm'
 import { open, seal } from '../secretBox.ts'
 import type { CanvasGuide, CanvasPageInfo, FrameApproval } from '../../shared/types.ts'
+import type { CourseInfo } from '../../shared/coursePages.ts'
 import type { AutomationRunState, AutomationTrigger, Schedule, Step } from '../../shared/automations.ts'
 import type { StorybookRunResult, StorybookSourceComponent } from '../../shared/storybookSource.ts'
 import type {
@@ -72,6 +73,8 @@ export const canvases = pgTable('canvases', {
   guides: jsonb('guides').$type<CanvasGuide[]>(),
   /** design token themes (light, dark, …) in display order; null = none */
   tokenThemes: jsonb('token_themes').$type<string[]>(),
+  /** a Syntax course's own fields (shared/coursePages.ts); null = a design canvas */
+  course: jsonb('course').$type<CourseInfo>(),
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   ownerId: text('owner_id'),

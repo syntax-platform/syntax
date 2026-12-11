@@ -144,6 +144,7 @@ function canvasColumns(c: Canvas) {
     pages: c.pages ?? null,
     guides: c.guides?.length ? c.guides : null,
     tokenThemes: c.tokenThemes?.length ? c.tokenThemes : null,
+    course: c.course ?? null,
     copyCount: c.copyCount ?? 0,
     thumbnailFrameId: c.thumbnailFrameId ?? null,
     previewFrameId: c.previewFrameId ?? null,
@@ -2306,6 +2307,7 @@ export async function hydrate(): Promise<Hydrated> {
     pages: c.pages ?? undefined,
     ...(c.guides?.length ? { guides: c.guides } : {}),
     ...(c.tokenThemes?.length ? { tokenThemes: c.tokenThemes } : {}),
+    ...(c.course ? { course: c.course } : {}),
     ownerId: c.ownerId ?? undefined,
     /* 'view' / 'comment' / 'edit'; null and anything unknown read as private */
     linkAccess: storedLinkAccess(c.linkAccess),

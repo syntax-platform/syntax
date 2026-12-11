@@ -28,6 +28,9 @@ import { needsWaking, placeheldHtml, readsKeptRevisions, wakingHtml, type WakeRe
 import { forgetCounts } from './componentUsage.ts'
 import { runOperation } from './workBudget.ts'
 import type { DesignToken } from '../shared/designTokens.ts'
+import { isCoursePageHtml, type CourseInfo } from '../shared/coursePages.ts'
+import { COURSE_FRAME_REFUSAL, isCourseWrite } from './courseWriteGuard.ts'
+import { WriteRefusedError } from './writeRefusal.ts'
 import type {
   Canvas,
   CanvasGuide,
@@ -1385,6 +1388,18 @@ class Store {
     return c
   }
 
+  /** Make the canvas a Syntax course, or change its course fields (shared/coursePages.ts). */
+  setCourse(id: string, course: CourseInfo) {
+    const c = this.canvases.get(id)
+    if (!c) return undefined
+    requireBoundary('store.setCourse')
+    this.remember(c, ['course', 'updatedAt'], true)
+    c.course = { ...course }
+    c.updatedAt = Date.now()
+    this.saveCanvasLater(c)
+    return c
+  }
+
   getComponents(canvasId: string): ComponentDef[] {
     return this.canvases.get(canvasId)?.components ?? []
   }
@@ -1801,6 +1816,17 @@ class Store {
   ): Frame | undefined {
     const frame = this.getFrame(frameId)
     if (!frame) return undefined
+    /* a course page changes only through its course's operations (server/courses.ts) */
+    if (
+      patch.html !== undefined &&
+      patch.html !== frame.html &&
+      !opts.annotation &&
+      !isCourseWrite() &&
+      isCoursePageHtml(frame.html)
+    ) {
+      console.warn(`[courses] refused a raw HTML write to course frame ${frameId} by ${by}`)
+      throw new WriteRefusedError(COURSE_FRAME_REFUSAL)
+    }
     if (
       patch.pageId !== undefined &&
       !canvasPages(this.canvases.get(frame.canvasId)!).some((p) => p.id === patch.pageId)

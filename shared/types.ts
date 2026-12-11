@@ -142,6 +142,8 @@ export interface CanvasPageInfo {
    *  background route or MCP tool; page-list saves keep it, as they keep
    *  the flow start. */
   background?: string
+  /** on a course canvas: the lesson's id in the course (lowercase words joined by hyphens) */
+  lessonId?: string
 }
 
 /** A ruler guide: an infinite line on one page of a canvas, in world px.
@@ -221,6 +223,9 @@ export interface Canvas {
   tokens?: DesignToken[]
   /** the token themes (light, dark, …) in display order; a token may carry a value per theme */
   tokenThemes?: string[]
+  /** set when this canvas is a Syntax course (shared/coursePages.ts): its pages are lessons and
+   *  its frames course pages, changed only through the course's operations (server/courses.ts) */
+  course?: import('./coursePages.ts').CourseInfo
   /** frames pinned to Memory as style exemplars — HTML snapshotted at pin time */
   references?: MemoryReference[]
 }

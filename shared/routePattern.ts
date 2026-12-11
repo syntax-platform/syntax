@@ -116,6 +116,7 @@ const ROUTES = [
   '/api/canvases/:id/tokens',
   '/api/canvases/:id/tokens/:id',
   '/api/canvases/:id/workspace',
+  '/api/clerk/session',
   '/api/cli/connect',
   '/api/cli/device/approve',
   '/api/cli/device/check',
