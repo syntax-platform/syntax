@@ -34,7 +34,8 @@ What landed, in short:
 
 ## Running now
 
-- The Sign In window from the first pass is the slice on `next` (N48): the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside, Demo as its own tab on the Dev site, and a bubble on the bottom rim whose touch rises and meets the window. Preview `web-next`.
+- The Sign In window from the first pass is on `next` (N48): the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside, Demo as its own tab on the Dev site, and a bubble on the bottom rim whose touch rises and meets the window.
+- A lesson opens on one question (N49). Check stays put. The first miss is a hint. Curves in Motion has a question for each lesson. Preview `web-next`.
 - The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc stay off. The pixel planets stay.
 - Next after this window holds on a desk and a phone: the website screens, then the lesson, then the extension system. The MCP waits until the owner says the website is right.
 

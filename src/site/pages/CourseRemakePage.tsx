@@ -16,6 +16,7 @@ import { Island } from '../ui/island'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import { StateBlock } from '../ui/state'
 import { markHasHadCourse } from '../welcome/welcomeRule'
+import { LessonAsk } from '../lesson/LessonAsk'
 import { NotHerePage } from './Placeholders'
 import './courseRemake.css'
 
@@ -374,9 +375,7 @@ export function CourseRemakePage({
           <div className="sx-remake-copy">
             <p className="sx-remake-kicker">{courseName}</p>
             <h1 className="sx-remake-title">{lessonName ?? courseName}</h1>
-            <p className="sx-remake-notice">
-              The lesson player is being remade. Your place in this course is saved.
-            </p>
+            <LessonAsk lessonId={lessonId} lessonName={lessonName ?? courseName} />
           </div>
         </Island>
       </section>
