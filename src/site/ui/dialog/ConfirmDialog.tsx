@@ -67,7 +67,7 @@ export interface DialogProps {
   open: boolean
   title: string
   onClose: () => void
-  initialFocusRef?: RefObject<HTMLElement>
+  initialFocusRef?: RefObject<HTMLElement | null>
   testId?: string
   describedById?: string
   /** Sign In only: the CRT flash that spreads open, and the same motion in reverse. */

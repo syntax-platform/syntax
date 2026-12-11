@@ -15,7 +15,7 @@ export interface PhoneTopBarProps {
   settingsOrigin: SettingsOrigin
   courseOrigin?: CourseOrigin
   onCourseBack?: () => void
-  searchRef: RefObject<HTMLInputElement>
+  searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
