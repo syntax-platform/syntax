@@ -24,6 +24,8 @@
 .sx-remake-back-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
 }
 
 /* Map 5: the lesson's way out, a Close drawn as a cross at the left. */
