@@ -1130,3 +1130,19 @@ The owner, dictated: make this a monorepo within Syntax with just the course wor
 Blueprint: `plan/design/monorepo.md`.
 
 Rejected: pruning the fork in many small PRs (slow); a from-scratch editor of forms (loses the live windows); keeping course data inside frame HTML (three places to read one course).
+
+## N63. Rewrite the course editor inside Syntax; the old Canvas leaves the repo (2026-12-11)
+
+The owner, dictated, after opening a course in the preview: "the interface is not simplified at all, why is there HTML there; the AI button should just show the AI steps, not sending a message to it, because it will be an extension of MCP for AIs in the browser; layers massively simplified; I actually click on the stuff, the system needs to be reworked; the whole UI when you're in one still hasn't been reworked to look like Syntax". Then: "just rewrite it at this point with the original as reference, so we get only the features we want, actually properly, and that it looks good"; "so research completely"; "and Canvas will be in Syntax, so actually fix the codebase and remove it from Syntax, do this properly".
+
+1. The course editor is written new, inside the Syntax website (`src/`), as part of the one app. It is not a separate app and not a fork.
+2. Doop is a reference only. Its ideas are studied; its code is ported only where a piece is small, good and its licence allows it.
+3. Only what a course needs is built: the course outline (lessons, then pages), page windows drawn by Syntax's own player pieces, selecting course things (a page, its prompt, a choice) and editing them in plain fields, live changes from people and AIs, undo from the change log, people and sharing, publishing. No HTML anywhere.
+4. The AI button keeps its three icons and only shows the AI's steps, read-only. AIs make changes through MCP, including AIs in the browser.
+5. It looks like Syntax: the website's tokens and components, with editor parts added to the same set.
+6. The old `canvas/` folder leaves the repository now. It stays in git history and in the archived `syntax-canvas` fork for reference. The course data layer of N62 (one checked document per course and an ordered change log) carries into the rewrite.
+7. Research comes first: five studies in `plan/research/editor/` (Doop's client, Doop's server and data, other products, technology, AI over MCP and Syntax's look). A plan with every screen is written from them before building.
+
+Blueprint: `plan/design/editor-rewrite.md`.
+
+Rejected: restyling and cutting the old Canvas (slow, and it stays an HTML design tool underneath); a separate editor app beside the website (two apps to keep in step).

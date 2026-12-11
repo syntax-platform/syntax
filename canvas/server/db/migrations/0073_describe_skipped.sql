@@ -1,1 +1,0 @@
-ALTER TABLE "assets" ADD COLUMN "describe_skipped" text;

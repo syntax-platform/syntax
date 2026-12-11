@@ -1,1 +1,0 @@
-ALTER TABLE "frames" ADD COLUMN "rotation" double precision;
