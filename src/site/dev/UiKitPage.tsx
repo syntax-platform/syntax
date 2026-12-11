@@ -299,7 +299,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             <TextInput
               id="uikit-link-input"
               type="url"
-              placeholder="https://example.org/course.json"
+              placeholder="https://example.org/course.syntax"
               value={linkInput}
               onChange={e => setLinkInput(e.target.value)}
               data-testid="uikit-text-input"
@@ -459,7 +459,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
       >
         <TextInput
           type="url"
-          placeholder="https://example.org/course.json"
+          placeholder="https://example.org/course.syntax"
           aria-label="Course link"
         />
         <div className="sx-uikit-action-row">
