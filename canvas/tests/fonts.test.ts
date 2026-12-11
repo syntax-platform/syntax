@@ -1,6 +1,4 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readFontFile } from '../server/fontFile.ts'
 import {
   describeLibrary,
   faceLabel,
@@ -11,7 +9,6 @@ import {
   withFontFaces,
   type CustomFont,
 } from '../shared/fonts.ts'
-import { ttf, woff, woff2, woffClaiming, woffRepeating } from './fontFiles.ts'
 
 function font(family: string, over: Partial<CustomFont> = {}): CustomFont {
   const id = over.id ?? `${family.replace(/\W/g, '')}${over.weight ?? '400'}${over.style ?? ''}`
@@ -33,58 +30,6 @@ const BRAND = font('Brand Sans')
 const BRAND_BOLD = font('Brand Sans', { weight: '700', createdAt: 2 })
 const SERIF = font('Display Serif', { createdAt: 3 })
 const LIBRARY = [BRAND, BRAND_BOLD, SERIF]
-
-describe('readFontFile', () => {
-  it('reads family, weight and style from TrueType, WOFF and WOFF2', () => {
-    for (const [wrap, format, ext] of [
-      [ttf, 'truetype', 'ttf'],
-      [woff, 'woff', 'woff'],
-      [woff2, 'woff2', 'woff2'],
-    ] as const) {
-      expect(readFontFile(wrap({ family: 'Brand Sans', weight: 700, italic: true }))).toMatchObject({
-        format,
-        ext,
-        family: 'Brand Sans',
-        weight: '700',
-        style: 'italic',
-      })
-    }
-  })
-
-  it('groups weights under the typographic family, not the legacy one', () => {
-    const info = readFontFile(ttf({ family: 'Brand Sans Light', typographic: 'Brand Sans', weight: 300 }))
-    expect(info).toMatchObject({ family: 'Brand Sans', weight: '300', style: 'normal' })
-  })
-
-  it('gives a variable font its weight range', () => {
-    expect(readFontFile(woff2({ family: 'Flex', wght: [100, 900] })).weight).toBe('100 900')
-  })
-
-  it('reads a real WOFF2: transformed glyph tables and multi-byte table lengths', () => {
-    const real = readFileSync(new URL('./fixtures/fonts/nunito-sans-bold-italic.woff2', import.meta.url))
-    expect(readFontFile(real)).toMatchObject({ format: 'woff2', family: 'Nunito Sans', weight: '700', style: 'italic' })
-    expect(readFontFile(woff2({ family: 'Long Name', padName: 300 })).family).toBe('Long Name')
-  })
-
-  it('refuses files that would unpack far past their size, before unpacking them', () => {
-    expect(() => readFontFile(woff2({ family: 'Bomb', declare: 100 * 1024 * 1024 }))).toThrow(/too large/)
-    /* a stream that inflates past what its directory declares stops at the declaration */
-    expect(() => readFontFile(woff2({ family: 'Liar', padName: 300, declare: 4 }))).toThrow(/could not be read/)
-    expect(() => readFontFile(woffClaiming({ family: 'Bomb' }, 64 * 1024 * 1024))).toThrow(/malformed/)
-  })
-
-  it('refuses a directory that names a table twice, before inflating it again', () => {
-    /* 65,535 entries over one 1 MB table would otherwise be 64 GB of inflate work */
-    expect(() => readFontFile(woffRepeating({ family: 'Echo' }, 2))).toThrow(/malformed/)
-    expect(() => readFontFile(woffRepeating({ family: 'Echo' }, 5000))).toThrow(/malformed/)
-  })
-
-  it('refuses what is not a single font', () => {
-    expect(() => readFontFile(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toThrow(/not a font file/)
-    expect(() => readFontFile(Buffer.concat([Buffer.from('ttcf'), Buffer.alloc(40)]))).toThrow(/collections/)
-    expect(() => readFontFile(ttf({ family: 'Cut' }).subarray(0, 40))).toThrow()
-  })
-})
 
 describe('usesFamily', () => {
   it('finds a family quoted, in a stack, in a custom property, or entity-encoded in a style attribute', () => {

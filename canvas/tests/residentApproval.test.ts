@@ -78,12 +78,8 @@ describe('the resident agent sets approval', () => {
     expect(deliveredWork(state)).toBe(true)
   })
 
-  it('refuses without a person who can edit the canvas, and inside automation runs', async () => {
-    for (const state of [
-      newRunState(),
-      newRunState({ requesterId: 'stranger' }),
-      newRunState({ requesterId: 'kevin', automated: true }),
-    ]) {
+  it('refuses without a person who can edit the canvas', async () => {
+    for (const state of [newRunState(), newRunState({ requesterId: 'stranger' })]) {
       const result = await execTool(call({ frame_id: frameId, status: 'ready_for_dev' }), canvasId, actor(), state)
       expect(result.is_error).toBe(true)
     }

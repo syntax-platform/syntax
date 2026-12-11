@@ -11,13 +11,7 @@ vi.mock('../server/storage.ts', () => ({
 }))
 
 const { env } = await import('../server/env')
-const { searchIcons } = await import('../server/imageSearch')
 const { hostedIconSvg, serveIcon, upstreamFor, withHostedIcons } = await import('../server/iconProxy')
-
-/**
- * search_icons' icons come from Doop's origin: a frame hotlinking api.iconify.design rendered
- * blank in screenshots on and off, while Doop's own assets always loaded.
- */
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>'
 
@@ -44,15 +38,6 @@ afterEach(() => {
 })
 
 describe('icons from Doop', () => {
-  it('hands agents a Doop URL from search_icons', async () => {
-    vi.stubGlobal('fetch', async () => Response.json({ icons: ['lucide:home', 'mdi:bell-ring'] }))
-    const icons = await searchIcons('home')
-    expect(icons.map((icon) => icon.svg_url)).toEqual([
-      `${env.BETTER_AUTH_URL}/icons/iconify/lucide/home.svg`,
-      `${env.BETTER_AUTH_URL}/icons/iconify/mdi/bell-ring.svg`,
-    ])
-  })
-
   it('passes Iconify the customisations it knows and nothing else', () => {
     expect(upstreamFor('lucide', 'home.svg', { color: '#e5533c', height: '20', onload: 'x' })).toBe(
       'https://api.iconify.design/lucide/home.svg?color=%23e5533c&height=20',

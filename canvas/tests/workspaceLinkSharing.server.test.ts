@@ -74,7 +74,7 @@ describe('workspace link sharing', () => {
     await json(await owner.post(`/api/canvases/${canvasId}/frames`, { name: 'Hero' }))
   })
 
-  const communityIds = async () => (await json<{ id: string }[]>(await visitor.get('/api/community'))).map((c) => c.id)
+  const publication = () => visitor.get(`/api/published/canvases/${canvasId}`)
 
   it('is allowed by default, and owners share as before', async () => {
     const summary = await json<{ linkSharing: string }>(await owner.get(`/api/workspaces/${workspaceId}`))
@@ -82,7 +82,9 @@ describe('workspace link sharing', () => {
     await json(await owner.patch(`/api/canvases/${canvasId}`, { linkAccess: 'view' }))
     await json(await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'school' }))
     expect((await visitor.get(`/api/canvases/${canvasId}`)).status).toBe(200)
-    expect(await communityIds()).toContain(canvasId)
+    const published = await json<{ id: string; frames: { name: string }[] }>(await publication())
+    expect(published.id).toBe(canvasId)
+    expect(published.frames.map((frame) => frame.name)).toEqual(['Hero'])
   })
 
   it('only lets owners and admins change it', async () => {
@@ -104,7 +106,7 @@ describe('workspace link sharing', () => {
     await expect.poll(() => ownerRoom.types).toContain('canvas:sharing-closed')
     ownerRoom.close()
     expect((await visitor.get(`/api/canvases/${canvasId}`)).status).toBe(403)
-    expect(await communityIds()).not.toContain(canvasId)
+    expect((await publication()).status).toBe(404)
     /* the team keeps its access */
     expect((await member.get(`/api/canvases/${canvasId}`)).status).toBe(200)
     const canvas = await json<{ linkAccess?: string; publishedAt?: number }>(
@@ -114,12 +116,12 @@ describe('workspace link sharing', () => {
     expect(canvas.publishedAt).toBeUndefined()
   })
 
-  it('refuses a share link or a gallery listing while it is off', async () => {
+  it('refuses a share link or publication while it is off', async () => {
     const link = await owner.patch(`/api/canvases/${canvasId}`, { linkAccess: 'edit' })
     expect(link.status).toBe(403)
     expect(((await link.json()) as { code?: string }).code).toBe('link_sharing_off')
-    const listing = await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'school' })
-    expect(listing.status).toBe(403)
+    const publishing = await owner.put(`/api/canvases/${canvasId}/publish`, { category: 'school' })
+    expect(publishing.status).toBe(403)
     /* making it private is always fine */
     await json(await owner.patch(`/api/canvases/${canvasId}`, { linkAccess: 'none' }))
   })
