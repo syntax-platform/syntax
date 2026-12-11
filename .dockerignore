@@ -1,0 +1,13 @@
+*
+!canvas/
+!canvas/**
+!packages/
+!packages/course/
+!packages/course/**
+**/node_modules/
+**/dist/
+**/.git
+**/.env
+**/.env.local
+canvas/data/
+canvas/data.*/
