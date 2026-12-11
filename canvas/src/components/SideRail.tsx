@@ -1,0 +1,158 @@
+import type { CSSProperties } from 'react'
+import { canEditOpenCanvas, useStore, type PanelTab } from '../lib/store'
+import { useOpenThreadCount } from '../lib/comments'
+import { navigate } from '../App'
+import { cn } from '@/lib/utils'
+import { Toolbar, ToolbarControl, ToolbarDot } from './ui/toolbar'
+import { CommentIcon, GearIcon, SlidersIcon } from './ui/icons'
+import { AccountMenu } from './DashShell'
+import { useT } from '../lib/i18n'
+
+const island = 'pointer-events-auto absolute z-[38]'
+/* docked, both islands share one full-height column instead */
+const dockedIsland = 'rounded-none bg-transparent shadow-none'
+
+/** The right-hand icon islands, sitting just left of the open panels. The top
+ *  island offers what is hidden: the Inspector for a selected frame, and one
+ *  button per tab of the Agents panel (agents, comments, activity, memory),
+ *  each opening the panel on that tab, with a live dot while an agent works or
+ *  a message waits. Open panels close from their own header. The bottom
+ *  island holds Settings, Help (docs, support chat) and your account menu. Docked, the two
+ *  share one column at full height, the second at its foot. */
+export function SideRail({
+  style,
+  agentsOpen,
+  onToggleAgents,
+  inspectorOpen,
+  inspectorAvailable,
+  inspectTarget = 'frame',
+  onToggleInspector,
+  docked = false,
+  guest = false,
+}: {
+  /** carries `right`, so the islands follow the panels as they open */
+  style: CSSProperties
+  docked?: boolean
+  /** a signed-out visitor: no panels to open, no settings, no name to change */
+  guest?: boolean
+  agentsOpen: boolean
+  onToggleAgents: () => void
+  inspectorOpen: boolean
+  /** the properties slot has something to show: a frame, or the page itself */
+  inspectorAvailable: boolean
+  /** what the slot would open: the picked element, the selected frame, or the page's settings */
+  inspectTarget?: 'element' | 'frame' | 'page'
+  onToggleInspector: () => void
+}) {
+  const t = useT()
+  const setPanelTab = useStore((s) => s.setPanelTab)
+  const openTab = (tab: PanelTab) => {
+    setPanelTab(tab)
+    onToggleAgents()
+  }
+  const showInspector = inspectorAvailable && !inspectorOpen
+
+  const islandStyle = docked ? undefined : style
+  const islands = (
+    <>
+      {(showInspector || (!agentsOpen && !guest)) && (
+        <Toolbar
+          aria-label={t('canvas.canvasPanels')}
+          orientation="vertical"
+          className={docked ? dockedIsland : cn(island, 'top-2.5')}
+          style={islandStyle}
+        >
+          {showInspector && (
+            <ToolbarControl
+              label={
+                inspectTarget === 'element'
+                  ? t('canvas.inspectElement')
+                  : inspectTarget === 'frame'
+                    ? t('canvas.inspectFrame')
+                    : t('canvas.pageSettings')
+              }
+              onClick={onToggleInspector}
+            >
+              <SlidersIcon />
+            </ToolbarControl>
+          )}
+          {!agentsOpen && !guest && <PanelTabButtons onOpen={openTab} />}
+        </Toolbar>
+      )}
+      <Toolbar
+        aria-label={t('shell.account')}
+        orientation="vertical"
+        className={cn(docked ? cn(dockedIsland, 'mt-auto') : cn(island, 'bottom-3.5'), 'gap-1.5')}
+        style={islandStyle}
+      >
+        {!guest && (
+          <ToolbarControl label={t('shell.settings')} onClick={() => navigate('/settings')}>
+            <GearIcon />
+          </ToolbarControl>
+        )}
+        {!guest && <AccountMenu face side="left" align="end" course />}
+      </Toolbar>
+    </>
+  )
+  if (!docked) return islands
+  return (
+    <div
+      className="pointer-events-auto absolute inset-y-0 z-[38] flex w-12 flex-col items-center border-l border-line-soft bg-surface pb-3"
+      style={style}
+    >
+      {islands}
+    </div>
+  )
+}
+
+/** One button per tab of the Agents panel — agents, comments, activity,
+ *  memory — each opening the panel on that tab, with a live dot while an
+ *  agent works or a message waits. Someone who cannot edit gets comments
+ *  only: the agents, the activity feed and memory are the editors' tools. The desktop island stacks them; on phones
+ *  they run along the top-right corner as their own island. */
+function PanelTabButtons({
+  onOpen,
+  tooltipSide = 'left',
+}: {
+  onOpen: (tab: PanelTab) => void
+  tooltipSide?: 'left' | 'bottom'
+}) {
+  const t = useT()
+  const working = useStore((s) => s.tasks.filter((t) => t.agentName && !t.endedAt && !t.failedAt).length)
+  const openThreads = useOpenThreadCount()
+  const canEdit = useStore(canEditOpenCanvas)
+  const comments = (
+    <ToolbarControl
+      side={tooltipSide}
+      label={openThreads ? t('canvas.commentsOpen', { open: openThreads }) : t('canvas.comments')}
+      onClick={() => onOpen('comments')}
+    >
+      <CommentIcon />
+      {openThreads > 0 && <ToolbarDot className="bg-brand" />}
+    </ToolbarControl>
+  )
+  if (!canEdit) return comments
+  return (
+    <>
+      <ToolbarControl
+        side={tooltipSide}
+        label={working ? t('canvas.agentsWorking', { working }) : t('canvas.ai')}
+        onClick={() => onOpen('tasks')}
+      >
+        <span className="syntax-ai-mark">AI</span>
+        {working > 0 && <ToolbarDot className="bg-success" />}
+      </ToolbarControl>
+      {comments}
+    </>
+  )
+}
+
+/** The phone-sized island of those buttons, in the top-right corner under the bar. */
+export function MobilePanelTabs({ onOpen }: { onOpen: (tab: PanelTab) => void }) {
+  const t = useT()
+  return (
+    <Toolbar aria-label={t('canvas.canvasPanels')} className={cn(island, 'top-2 right-2')}>
+      <PanelTabButtons onOpen={onOpen} tooltipSide="bottom" />
+    </Toolbar>
+  )
+}
