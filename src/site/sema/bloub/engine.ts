@@ -338,6 +338,7 @@ export class BotEngine {
 
   /** Regard effectif a l'instant `now`, rattrapage en cours compris. */
   private lookAtTime(now: number): Look {
+    if (this.lookMorph === 0) return now < this.lookAt ? this.lookPrev : this.look
     const k = (now - this.lookAt) / this.lookMorph
     if (k >= 1) return this.look
     return lerpLook(this.lookPrev, this.look, easings.easeOutQuint(clamp(k)))

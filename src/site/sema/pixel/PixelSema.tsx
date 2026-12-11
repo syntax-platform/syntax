@@ -539,7 +539,7 @@ export function PixelSema({
         if (!(followRef.current && !lookAtRef.current && p.hasCursor)) followYaw = followPitch = Number.NaN
         const look: Look | null = lookMix > 0.01 ? { yaw: lookYaw, pitch: lookPitch, mix: lookMix, spin: 0, wander: lookWander, levelRoll } : null
         if (lastLook === undefined || !sameLook(look, lastLook)) {
-          engine.setLook(look, clock)
+          engine.setLook(look, clock, animationPaused ? 0 : undefined)
           lastLook = look
         }
       }

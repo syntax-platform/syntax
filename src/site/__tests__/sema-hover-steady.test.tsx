@@ -99,13 +99,14 @@ function faceOf(host: HTMLElement): Face {
 }
 
 /** Runs PixelSema as Home has it while hovered, moving the pointer along `path` before each frame. */
-function run(props: Parameters<typeof PixelSema>[0], frames: number, path: (i: number, centre: { x: number; y: number }, w: number) => { x: number; y: number }, frameMs = FRAME_MS) {
-  const { container } = render(<PixelSema skin="blueberry" decorative={true} {...props} />)
+function run(props: Parameters<typeof PixelSema>[0], frames: number, path: (i: number, centre: { x: number; y: number }, w: number) => { x: number; y: number }, frameMs = FRAME_MS, hoverAfter?: number) {
+  const { container, rerender } = render(<PixelSema skin="blueberry" decorative={true} {...props} />)
   const host = container.querySelector('.sx-pixel-sema') as HTMLElement
   const w = parseFloat(host.style.width), h = parseFloat(host.style.height)
   const centre = { x: HOST.left + w / 2, y: HOST.top + h * 0.37 }
   const faces: Face[] = []
   for (let i = 0; i < frames; i++) {
+    if (i === hoverAfter) rerender(<PixelSema skin="blueberry" decorative={true} {...props} expression="curious" lookAt={null} />)
     const p = path(i, centre, w)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: p.x, clientY: p.y }))
     now += frameMs
@@ -143,12 +144,25 @@ describe('Home Sema with the pointer on it (S11)', () => {
     expect(draw).toHaveBeenCalledTimes(hz + 1) // Mount paints once before the first animation frame.
   })
 
+  it('settles the mouth and cheeks on hover before the pointer starts circling', () => {
+    const circleAt = 112
+    const { faces } = run({ size: 88, expression: 'attentive', followCursor: true, lookAt: { x: 0.22, y: 0.28 } }, 360,
+      (i, centre, w) => {
+        const angle = (i - circleAt) / 60 * Math.PI
+        const radius = i < circleAt ? 0 : w * 0.22
+        return { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) }
+      }, FRAME_MS, 58)
+    const duringCircle = faces.slice(circleAt)
+    expect(new Set(duringCircle.map(face => face.mouth)).size).toBe(1)
+    expect(new Set(duringCircle.map(face => face.cheeks)).size).toBe(1)
+  })
+
   for (const [siteIndex, site] of HOME.entries()) {
     it(`${site.name}: circling on Sema moves the eyes a little and never the mouth or cheeks`, () => {
       const bad: string[] = []
       let followed = 0
       for (const [shapeIndex, shape] of ALL_SHAPES.entries()) {
-        if (!keep(3, siteIndex, shapeIndex)) continue
+        if (shape !== 'jenson' && !keep(3, siteIndex, shapeIndex)) continue
         // Home while hovered: curious, following, no look target. The pointer circles on Sema's head.
         const { faces } = run({ size: site.size, shape, expression: 'curious', followCursor: true, lookAt: null }, FRAMES,
           (i, c, w) => ({ x: c.x + w * 0.22 * Math.cos(i / 60 * Math.PI), y: c.y + w * 0.22 * Math.sin(i / 60 * Math.PI) }))

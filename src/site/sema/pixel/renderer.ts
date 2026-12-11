@@ -831,11 +831,26 @@ export class LitRenderer {
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!inSafe(x + i, y + j)) return false
       return true
     }
+    // Cheeks face with the coarse turn. Reserve their cells before the eyes move on the finer gaze grid.
+    let cheeks: [number, number][] = []
+    if (rig.blush > .4) {
+      const edge = rig.blush - .04, iq = invert(Mq)
+      const cheekFits = s.stretch > 1 ? inSafe : clear
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (!inSafe(x, y)) continue
+        const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
+        const X = rest.x + iq.a * dx + iq.c * dy - restHead.cx, Y = rest.y + iq.b * dx + iq.d * dy - restHead.cy
+        const R = radius(X, Y), q = (X * X + Y * Y) / (R * R || 1)
+        if (q >= 1) continue
+        const d: V3 = [X / R, Y / R, Math.sqrt(1 - q)]
+        if (dot(d, turn.f) <= 0) continue
+        const a = dot(d, turn.right), b = dot(d, turn.down)
+        if ([-1, 1].some(side => ((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < edge) && cheekFits(x, y)) cheeks.push([x, y])
+      }
+    }
     const sheet = new Art(W, H)
     let parts: FaceDrawn['parts']
     let seatOut: FaceSeat | null = null
-    let shift: [number, number] = [0, 0]
-    let cheekOk = clear
     let mouthWhole = true
     if (s.stretch > 1) {
       // Stretched: draw the face unclipped on its own sheet, then seat it inside the body as one piece.
@@ -866,9 +881,9 @@ export class LitRenderer {
       seatOut = { W, H, margin, body, dx: seat.dx, dy: seat.dy, dropped: seat.dropped, face: seat.placed,
         eyes: this.eyeCells.map(cells => cells.map(([x, y]) => [x + seat.dx, y + seat.dy] as [number, number])) }
       // The cheeks move with the seated face and stay on the stretched body.
-      shift = [seat.dx, seat.dy]
       const inner = innerMask(body, W, H, 1)
-      cheekOk = (x: number, y: number) => inGrid(x + shift[0], y + shift[1]) && inner[(y + shift[1]) * W + x + shift[0]] === 1
+      cheeks = cheeks.map(([x, y]): [number, number] => [x + seat.dx, y + seat.dy])
+        .filter(([x, y]) => inGrid(x, y) && inner[y * W + x] === 1)
     } else {
       // The mouth faces where the head turns (the coarse turn cell) and sits below the eyes as they are at that turn; the
       // eyes then look on their fine cells but never come down to the mouth: a small look moves the eyes alone.
@@ -903,27 +918,11 @@ export class LitRenderer {
       const mouth: [number, number][] = []
       mouthSheet.cells.forEach((c, i) => { if (c) mouth.push([i % W, Math.floor(i / W)]) })
       const mouthTop = mouth.length ? Math.min(...mouth.map(c => c[1])) : Infinity
-      this.drawEyes(sheet, s, rig, eyes, unit, ax, ay, faceArt, clear, skin, lid, false, eyeFit.shrink, mouthTop - 2, eyeFit.lift)
+      const cheekKeys = new Set(cheeks.map(([x, y]) => y * W + x))
+      const eyeFits = (x: number, y: number) => clear(x, y) && !cheekKeys.has(y * W + x)
+      this.drawEyes(sheet, s, rig, eyes, unit, ax, ay, faceArt, eyeFits, skin, lid, false, eyeFit.shrink, mouthTop - 2, eyeFit.lift)
       mouthSheet.cells.forEach((c, i) => { if (c) sheet.cells[i] = c })
       parts = { eyes: this.eyeCells.filter(c => c.length), mouth }
-    }
-    // Cheeks live on the head's sphere, facing where the face turns, so they foreshorten and squash with it; they are
-    // worked out in the face's frame, so they move only when the face state does.
-    const cheeks: [number, number][] = []
-    if (rig.blush > .4) {
-      const edge = rig.blush - .04, iq = invert(Mq)
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        if (!inSafe(x, y)) continue
-        const dx = (x + .5 - ax) * unit, dy = (y + .5 - ay) * unit
-        const X = rest.x + iq.a * dx + iq.c * dy - restHead.cx, Y = rest.y + iq.b * dx + iq.d * dy - restHead.cy
-        const R = radius(X, Y), q = (X * X + Y * Y) / (R * R || 1)
-        if (q >= 1) continue
-        const d: V3 = [X / R, Y / R, Math.sqrt(1 - q)]
-        if (dot(d, turn.f) <= 0) continue
-        const a = dot(d, turn.right), b = dot(d, turn.down)
-        if (![-1, 1].some(side => ((a - side * .5) / .125) ** 2 + ((b - .3) / .075) ** 2 < edge)) continue
-        if (cheekOk(x, y)) cheeks.push([x + shift[0], y + shift[1]])
-      }
     }
     const cells: [number, number, string][] = []
     sheet.cells.forEach((c, i) => { if (c) cells.push([i % W, Math.floor(i / W), c]) })

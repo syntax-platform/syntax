@@ -37,6 +37,8 @@ export const GAZE_CELL = 4
 export const EYE_CELL = 1
 /** Degrees per face turn cell: the grid the mouth and cheeks turn on. Wider than any hover look on Home (about 6 degrees). */
 export const TURN_CELL = 8
+/** The mouth and cheeks return to centre as a small look settles, before the next motion inside the centre cell. */
+const centreTurn = (degrees: number) => Math.abs(degrees) < TURN_CELL / 2 ? 0 : degrees
 /** How far past a cell's edge (as a part of a cell) an input must go before the cell changes. */
 export const BAND = 0.3
 /** The gaze never goes back into the cell it just left within this many seconds. */
@@ -185,8 +187,8 @@ export class FaceQuantizer {
       roll: this.roll.next(inp.gaze.roll) * EYE_CELL,
     }
     const turn = {
-      yaw: this.turnYaw.next(inp.gaze.yaw, now) * TURN_CELL,
-      pitch: this.turnPitch.next(inp.gaze.pitch, now) * TURN_CELL,
+      yaw: this.turnYaw.next(centreTurn(inp.gaze.yaw), now) * TURN_CELL,
+      pitch: this.turnPitch.next(centreTurn(inp.gaze.pitch), now) * TURN_CELL,
       // The head's lean (roll) does not follow a look; it changes only with the state, so it keeps the fine cell.
       roll: gaze.roll,
     }

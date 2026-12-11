@@ -370,7 +370,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                         <td key={`${site.size}-${site.variant}`}>
                           <div className="sx-dev-sema-grid-cell">
                             <Sema
-                              key={`${head.id}-${expression}`}
+                              key={`${head.id}-${expression}-${skin}`}
                               size={site.size}
                               variant={site.variant}
                               edge={site.edge}
@@ -408,7 +408,7 @@ export function DevSemaPage({ colorMode, onChangeColorMode }: DevSemaPageProps) 
                           <td key={head.id}>
                             <div className="sx-dev-sema-grid-cell">
                               <Sema
-                                key={`${site.size}-${site.variant}`}
+                                key={`${site.size}-${site.variant}-${skin}`}
                                 size={site.size}
                                 variant={site.variant}
                                 edge={site.edge}
