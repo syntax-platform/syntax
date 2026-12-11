@@ -1066,3 +1066,13 @@ The owner asked for a really extensible way to render and manage courses, with c
 4. Progress lives in its own store keyed by the course's ids, never inside the course document.
 
 Rejected: letting Canvas keep its own course model and converting at the edge (two truths); giving the MCP its own write path (it would skip the checks).
+
+## N58. A course file ends in `.syntax` (2026-12-11)
+
+The owner, dictated, on seeing a course file named `parts.syntaxcourse`: "no it should be .syntax" (heard as ".sytax"; read for sense).
+
+1. A Syntax course file is named `<course-id>.syntax`. It is the JSON course document of the course core (`syntax-course`).
+2. Add from a file offers `.syntax` first. `.syntaxcourse` and `.json` files still open, so nothing already saved stops working.
+3. The core's README and examples use `.syntax`.
+
+Rejected: dropping `.syntaxcourse` at once (files people already have would stop opening); a different extension per kind of file (the owner named one).

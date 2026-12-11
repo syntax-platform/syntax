@@ -302,6 +302,26 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })
 
+  it('offers .syntax first and opens a course saved as .syntax (N58)', async () => {
+    const loc = memoryLocation({ path: '/add' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    fireEvent.click(screen.getByTestId('add-from-file-trigger'))
+    const input = screen.getByTestId('add-file-input') as HTMLInputElement
+    expect(input.accept.split(',')[0]).toBe('.syntax')
+    const text = JSON.stringify({
+      schemaVersion: 1,
+      kind: 'course',
+      id: 'dot-syntax',
+      name: 'Dot Syntax',
+      lessons: [{ id: 'a', name: 'A', pages: [{ id: 'p', kind: 'text', input: { body: 'Hello.' } }] }],
+    })
+    const file = new File([text], 'dot-syntax.syntax', { type: '' })
+    Object.defineProperty(file, 'text', { value: async () => text })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(await screen.findByTestId('add-import-preview')).toBeTruthy()
+    expect(screen.getByTestId('add-import-preview').textContent).toContain('Dot Syntax')
+  })
+
   it('opens From a file and From a link panels and reports plain errors for invalid input', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const loc = memoryLocation({ path: '/add' })
@@ -310,7 +330,7 @@ describe('Add screen (/add)', () => {
     fireEvent.click(screen.getByTestId('add-from-file-trigger'))
     expect(screen.getByTestId('add-panel-file')).toBeTruthy()
 
-    const badFile = new File(['not json'], 'broken.syntaxcourse', { type: 'application/json' })
+    const badFile = new File(['not json'], 'broken.syntax', { type: 'application/json' })
     Object.defineProperty(badFile, 'text', { value: async () => 'not json' })
     fireEvent.change(screen.getByTestId('add-file-input'), { target: { files: [badFile] } })
 

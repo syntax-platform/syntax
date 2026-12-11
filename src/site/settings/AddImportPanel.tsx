@@ -147,7 +147,7 @@ export function AddImportPanel({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".syntaxcourse,.json"
+              accept=".syntax,.syntaxcourse,.json"
               className="sx-import-file-input"
               tabIndex={-1}
               aria-hidden="true"
