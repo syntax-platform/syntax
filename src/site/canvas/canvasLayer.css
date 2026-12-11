@@ -1,0 +1,82 @@
+/* The Syntax Canvas layer: the whole window, over Syntax, with a back arrow at the top. Solid, with no
+   blur over content (N41). */
+
+.sx-canvas-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+.sx-canvas-bar {
+  height: var(--sx-bar-height);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 var(--sx-gutter);
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.sx-canvas-back {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+.sx-canvas-back:hover { background: var(--sx-tint-1); color: var(--sx-ink); }
+.sx-canvas-back:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+
+.sx-canvas-title { font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+
+.sx-canvas-body { position: relative; flex: 1; min-height: 0; }
+
+.sx-canvas-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--sx-bg); }
+.sx-canvas-frame[data-phase='loading'] { visibility: hidden; }
+
+.sx-canvas-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: var(--sx-bg);
+}
+.sx-canvas-cover-title { margin: 8px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.sx-canvas-cover-line { margin: 0; max-width: 36ch; color: var(--sx-ink-muted); font-size: 15px; line-height: 22px; }
+.sx-canvas-cover[data-phase='loading'] .sx-canvas-cover-title { animation: sx-canvas-breathe 1.6s ease-in-out infinite; }
+@keyframes sx-canvas-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+.sx-canvas-retry {
+  margin-top: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sx-canvas-retry:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+
+@media (max-width: 639px) {
+  .sx-canvas-bar { height: var(--sx-phone-bar-height); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-canvas-cover[data-phase='loading'] .sx-canvas-cover-title { animation: none; }
+}

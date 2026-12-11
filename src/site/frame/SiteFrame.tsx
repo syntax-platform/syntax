@@ -13,6 +13,7 @@ import { logError, logInfo, logWarn } from '../log'
 import { ErrorScreen } from '../components/ErrorScreen'
 import type { SiteSearchContext } from '../components/SearchField'
 import { SiteToaster } from '../notice/SiteToaster'
+import { CanvasLayer } from '../canvas/CanvasLayer'
 import { ModStatusBar } from '../slots/Part'
 import { shouldLoadAgentation } from '../dev/AgentationHost'
 import { DesktopBar } from './DesktopBar'
@@ -413,6 +414,7 @@ export function SiteFrame({
       </main>
 
       <SiteToaster />
+      <CanvasLayer />
 
       <PhoneBottomBar
         route={route}
