@@ -211,6 +211,8 @@ export interface MenuRadioItemProps {
   disabled?: boolean
   onSelect: () => void
   testId?: string
+  /** A smaller row, for long lists such as the Library's subjects. */
+  compact?: boolean
   children: ReactNode
 }
 
@@ -219,6 +221,7 @@ export function MenuRadioItem({
   disabled,
   onSelect,
   testId,
+  compact = false,
   children,
 }: MenuRadioItemProps) {
   return (
@@ -227,7 +230,7 @@ export function MenuRadioItem({
       role="menuitemradio"
       aria-checked={checked}
       disabled={disabled}
-      className="sx-menu-item"
+      className={`sx-menu-item${compact ? ' is-compact' : ''}`}
       data-testid={testId}
       onClick={() => {
         if (!disabled) onSelect()

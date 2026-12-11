@@ -223,3 +223,97 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A named group of rows inside a filter menu. A compact group (the Library's
+   subjects) sets its rows two to a line, a little smaller than the rest. */
+.sx-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-filter-group.is-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.sx-menu-item.is-compact {
+  min-height: 32px;
+  padding: 5px 8px;
+  gap: 8px;
+  font-size: var(--sx-text-meta);
+}
+
+.sx-menu-item.is-compact .sx-menu-item-icon,
+.sx-menu-item.is-compact .sx-menu-item-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 639px) {
+  .sx-menu-item.is-compact {
+    min-height: 40px;
+  }
+}
+
+/* While the trigger narrows the view and can be cleared, trigger and "x"
+   read as one tinted control. */
+.sx-filter-menu.has-clear {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+}
+
+.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+  height: 38px;
+  padding-right: var(--sx-space-1);
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.sx-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.sx-filter-clear:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-filter-menu.has-clear .sx-filter-trigger:not(:disabled):hover {
+    background-color: transparent;
+  }
+
+  .sx-filter-clear:hover {
+    background-color: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+    height: 42px;
+  }
+
+  .sx-filter-clear {
+    width: 36px;
+    height: 36px;
+    margin-right: 3px;
+  }
+}

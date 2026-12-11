@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Notices: Sonner's own toast design, themed with the site's tokens through
+   Sonner's variables, so it follows light and dark mode and the site's font.
+   ========================================================================== */
+
+[data-sonner-toaster].sx-toaster {
+  z-index: calc(var(--sx-z-popover) + 10);
+  font-family: inherit;
+  --border-radius: var(--sx-radius-md);
+}
+
+/* Sonner sets its colours per theme on [data-sonner-theme]; these win in both. */
+[data-sonner-toaster][data-sonner-theme].sx-toaster {
+  --normal-bg: var(--sx-bg);
+  --normal-bg-hover: var(--sx-tint-1);
+  --normal-border: var(--sx-border);
+  --normal-border-hover: var(--sx-border-strong, var(--sx-border));
+  --normal-text: var(--sx-ink);
+}
+
+.sx-toaster [data-sonner-toast].sx-toast {
+  /* A drag must swipe, not select: Sonner ignores the swipe while any text is selected. */
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  box-shadow: var(--sx-shadow-overlay);
+}
+
+.sx-toaster [data-sonner-toast].sx-toast [data-title] {
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-toaster [data-sonner-toast].sx-toast [data-button] {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.sx-toaster [data-sonner-toast].sx-toast [data-button]:focus-visible {
+  box-shadow: 0 0 0 2px var(--sx-bg), 0 0 0 4px var(--sx-accent);
+}
+
+.sx-toaster [data-sonner-toast].sx-toast[data-swiping='true'] {
+  cursor: grabbing;
+}

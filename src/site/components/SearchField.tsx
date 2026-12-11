@@ -603,7 +603,7 @@ export function SearchField({
             courseLessons={courseLessons}
             courseLessonsLabel={courseLessonsLabel}
             recent={suggestions}
-            recentLabel={hasRecent ? 'Recent' : 'Your courses'}
+            recentLabel={hasRecent ? 'Recent' : 'Your Courses'}
             groups={groups}
             totalMatches={totalMatches}
             expandedGroupId={expandedGroupId}

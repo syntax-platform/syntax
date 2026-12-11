@@ -148,12 +148,14 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('page-profile')).toBeTruthy()
     expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
-    // The hero's top tab carries data: days in a row, days active and
-    // lessons this week, under the account line.
+    // The rhythm numbers have their own card, Study Rhythm, after the hero
+    // (owner, 2026-12-09: the data in its own place, clean and simple).
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
     const rhythm = screen.getByTestId('profile-hero-rhythm')
-    expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(true)
+    expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(false)
+    expect(screen.getByTestId('profile-rhythm-island').contains(rhythm)).toBe(true)
     expect(rhythm.textContent).toContain('Days Active')
+    expect(rhythm.textContent).toContain('Longest Run')
     expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
     const syncLine = screen.getByTestId('profile-sync-line')
     expect(syncLine.compareDocumentPosition(rhythm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -218,6 +220,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
     expect(report).toContain('Tick 274')
 
     const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },
@@ -292,6 +295,7 @@ describe('F4 item 5: Structured logging, ring buffer, debounced search, ErrorScr
 
     // Copy filtered logs
     const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText },

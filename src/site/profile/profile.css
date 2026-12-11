@@ -1,5 +1,8 @@
 /* ==========================================================================
-   Profile Page (U2b: 3D spinning planets, tilted turning rings, split tabs)
+   Profile Page (owner, 2026-12-09): one clean, huge orbit at the top, no
+   cutout tabs; on a wide desk the data sits in a right-hand column (the
+   layout of #132 to #170), on smaller screens one normal column.
+   Text sizes: display (name), title (numbers), item, body, meta.
    ========================================================================== */
 
 .sx-profile-page {
@@ -11,32 +14,67 @@
   overflow-x: clip;
 }
 
-.sx-profile-hero-and-top {
+/* Wide desk: the person and their activity on the left, every number on the
+   right. The side column starts level with the top of the orbit. */
+.sx-profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  column-gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+
+/* The widths of #132 (04f696d): 360px, 320px below 1180px. */
+@media (max-width: 1180px) {
+  .sx-profile-columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+.sx-profile-main-col,
+.sx-profile-side-col {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  position: relative;
+  gap: 24px;
+  min-width: 0;
 }
 
 /* --------------------------------------------------------------------------
-   Hero: a Thick tab (name, account actions) with a half-circle cutout on its
-   bottom edge, the orbit centred in the gap below it, and the tabs below
-   cutting the other half. Together the cutouts make one round hole.
+   Hero: the orbit on the page's own background, the name under it. As the
+   page scrolls, --sx-hero-shrink goes from 0 to 1 (useHeroShrink) and the
+   orbit gets smaller toward the name, which stays put under it.
    -------------------------------------------------------------------------- */
-.sx-profile-hero-tab {
+.sx-profile-hero {
+  --sx-hero-shrink: 0;
   position: relative;
-  z-index: 1;
-}
-
-.sx-profile-hero-tab .sx-notched-island-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding-bottom: var(--sx-hero-notch-room, 240px);
+  gap: 4px;
+  min-width: 0;
+}
+
+.sx-profile-hero-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: var(--sx-hero-stage, 560px);
+}
+
+.sx-profile-hero-orbit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(calc(1 - (1 - 0.55) * var(--sx-hero-shrink)));
+  transform-origin: 50% 100%;
+  will-change: transform;
 }
 
 .sx-profile-hero-identity {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -45,11 +83,104 @@
   max-width: 100%;
 }
 
-.sx-profile-hero-identity h1 {
-  margin: 0;
+/* --------------------------------------------------------------------------
+   The piece under the orbit (ProfileIdentity.tsx): status capsule with the
+   main action, the name, one line, three numbers, quiet actions. Text sizes:
+   display (name), body (line, button), meta (status, stats).
+   -------------------------------------------------------------------------- */
+.sx-profile-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sx-profile-id-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 5px 5px 5px 16px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+}
+
+.sx-profile-id-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--sx-text-meta);
+  line-height: 1;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-profile-id-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--sx-ink-subtle);
+}
+
+.sx-profile-id-status[data-tone='ok'] .sx-profile-id-dot {
+  background-color: var(--sx-success, #1f9d55);
+}
+
+.sx-profile-id-status[data-tone='note'] .sx-profile-id-dot {
+  background-color: var(--sx-warning, #d08a00);
+}
+
+/* The main action: a filled ink pill, the strongest thing in the piece. */
+.sx-profile-id-cta,
+.sx-profile-signup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-profile-id-cta:hover,
+  .sx-profile-signup-btn:hover {
+    background-color: color-mix(in srgb, var(--sx-ink) 86%, var(--sx-bg));
+  }
+}
+
+.sx-profile-id-cta:active,
+.sx-profile-signup-btn:active {
+  transform: scale(0.97);
+}
+
+.sx-profile-id-cta:focus-visible,
+.sx-profile-signup-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.sx-profile-id-name {
+  margin: 18px 0 0;
   font-size: var(--sx-text-display);
   line-height: var(--sx-leading-tight);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--sx-ink);
   max-width: 100%;
@@ -61,115 +192,56 @@
   font-size: var(--sx-text-body);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
-  max-width: 360px;
+  max-width: 420px;
+  overflow-wrap: anywhere;
 }
 
-/* Signed in: the account's actions right under the line. */
-.sx-profile-hero-actions {
+.sx-profile-id-stats {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.sx-profile-sign-in-narrow {
-  display: none;
-}
-
-@media (max-width: 359px) {
-  .sx-profile-sign-in-narrow {
-    display: inline-flex;
-    margin-top: 12px;
-  }
-}
-
-/* The top tab's data: days in a row, days active, lessons this week.
-   Stacked, a centred row under the line; desk, the right of the hero. */
-.sx-profile-hero-rhythm {
-  margin: 0;
-  display: flex;
   justify-content: center;
-  gap: 28px;
+  gap: 4px 0;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sx-profile-hero-tab[data-layout='stack'] .sx-profile-hero-rhythm .sx-profile-metric-cell {
-  align-items: center;
-  text-align: center;
+.sx-profile-id-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0 12px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  white-space: nowrap;
 }
 
-/* Desk: name on the left, actions on the right, both beside the hole. */
-@media (min-width: 1024px) {
-  .sx-profile-hero-tab[data-layout='split'] {
-    min-height: var(--sx-hero-tab-min, 260px);
-  }
-
-  .sx-profile-hero-tab[data-layout='split'] .sx-notched-island-body {
-    flex-direction: row;
-    align-items: center;
-    min-height: calc(var(--sx-hero-tab-min, 260px) - 48px);
-    justify-content: space-between;
-    padding-bottom: 0;
-  }
-
-  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-identity {
-    align-items: flex-start;
-    text-align: left;
-    max-width: var(--sx-hero-col-max, 300px);
-  }
-
-  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-actions {
-    justify-content: flex-start;
-  }
-
-  /* Desk: three short rows beside the orbit, the number then its label,
-     so no label ever wraps. */
-  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: baseline;
-    column-gap: 12px;
-    row-gap: 4px;
-    max-width: var(--sx-hero-col-max, 300px);
-  }
-
-  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm .sx-profile-metric-cell {
-    display: contents;
-  }
-
-  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm .sx-profile-metric-value {
-    text-align: right;
-  }
-
-  .sx-profile-hero-tab[data-layout='split'] .sx-profile-hero-rhythm .sx-profile-metric-label {
-    white-space: nowrap;
-  }
+.sx-profile-id-stat + .sx-profile-id-stat {
+  border-left: 1.5px solid var(--sx-tab-line);
 }
 
-/* The gap between the top tab and the tabs below; the orbit is centred in it
-   and overflows both ways into the hole. */
-.sx-profile-orbit-seam {
-  position: relative;
-  z-index: 3;
-  height: var(--sx-seam, 24px);
-  pointer-events: none;
+.sx-profile-id-stat-value {
+  color: var(--sx-ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.sx-profile-hero-orbit-wrap {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+.sx-profile-id-stat-label {
+  color: var(--sx-ink-muted);
+}
+
+.sx-profile-id-quiet {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  pointer-events: none;
+  gap: 4px;
+  margin-top: 10px;
 }
 
 /* --------------------------------------------------------------------------
-   3D Orbit Stage: Back rings (z=1), Back planets (z=2), Avatar (z=3),
-   Front rings (z=4), Front planets (z=5), Highlighted planet (z=6)
+   Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
+   every frame): back planets 10+, back rings 30, avatar 40, front planets
+   50+, front rings 70, a highlighted planet 90. The stage takes presses so a
+   ring can be grabbed and spun; vertical swipes still scroll the page.
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -177,7 +249,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  pointer-events: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sx-orbit-stage[data-ring-hover] {
+  cursor: grab;
+}
+
+.sx-orbit-stage[data-ring-drag],
+.sx-orbit-stage[data-ring-drag] * {
+  cursor: grabbing;
 }
 
 .sx-orbit-rings-layer {
@@ -186,89 +269,78 @@
 
 .sx-orbit-rings-canvas {
   position: absolute;
-  top: 50%;
+  top: var(--orbit-cy, 50%);
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   pointer-events: none;
 }
 
 .sx-orbit-rings-canvas.is-back {
-  z-index: 1;
+  z-index: 30;
 }
 
 .sx-orbit-rings-canvas.is-front {
-  z-index: 4;
+  z-index: 70;
 }
 
 .sx-orbit-planets-layer {
   display: contents;
 }
 
+/* Each planet's anchor is its press area, placed by its top left corner from
+   the stage's centre in whole pixels, so the drawing stays crisp. */
 .sx-orbit-planet-anchor {
   position: absolute;
-  top: 50%;
+  top: var(--orbit-cy, 50%);
   left: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 50;
   pointer-events: none;
-  will-change: transform;
 }
 
 .sx-orbit-planet-btn {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    opacity var(--sx-dur-base) var(--sx-ease-out),
-    filter var(--sx-dur-base) var(--sx-ease-out);
 }
 
-/* Rule 6: at least 40px to press on a phone. A planet at the back of the
-   outer ring is drawn at 0.75 of its size (perspective), so the press area
-   is 54px before that scale; the drawing keeps its own size. */
-@media (max-width: 767px) {
-  .sx-orbit-planet-btn {
-    min-width: 54px;
-    min-height: 54px;
-  }
+.sx-orbit-planet-btn.is-still {
+  cursor: inherit;
+  pointer-events: none;
 }
 
-.sx-orbit-planet-btn .sx-planet {
-  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+.sx-orbit-planet-art {
+  display: contents;
 }
 
-.sx-orbit-planet-btn.is-highlighted {
-  opacity: 1;
-  filter: none;
-}
-
-.sx-orbit-planet-btn.is-highlighted .sx-planet {
-  transform: scale(1.16);
-}
-
-.sx-orbit-planet-btn.is-dimmed {
-  opacity: 0.32;
+.sx-orbit-planet-canvas {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
 }
 
 .sx-orbit-planet-btn:focus-visible {
   outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+  outline-offset: -6px;
 }
 
 .sx-orbit-planet-tooltip {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% - 6px);
   left: 50%;
   transform: translateX(-50%);
   padding: 5px 9px;
@@ -277,7 +349,7 @@
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   font-size: var(--sx-text-meta);
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--sx-leading-snug);
   white-space: nowrap;
   pointer-events: none;
@@ -285,12 +357,36 @@
   z-index: 10;
 }
 
+/* The rings' keyboard handles: no box of their own; the focused ring is
+   drawn in the accent colour on the canvas. */
+.sx-orbit-ring-handles {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 0;
+  overflow: visible;
+}
+
+.sx-orbit-ring-handle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* --------------------------------------------------------------------------
    Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
    -------------------------------------------------------------------------- */
 .sx-profile-avatar-slot {
-  position: relative;
-  z-index: 3;
+  position: absolute;
+  top: var(--orbit-cy, 50%);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
   flex: none;
   pointer-events: auto;
 }
@@ -346,68 +442,61 @@
 }
 
 /* --------------------------------------------------------------------------
-   Two Split Notched Thick Tabs below the Orbit (side by side on desk >= 1024,
-   stacked on phone/narrow where only the first carries the centered notch)
+   Data cards: Your Progress, Study Rhythm, Finishes by Course
    -------------------------------------------------------------------------- */
-.sx-profile-top-tabs {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-}
-
-.sx-profile-top-tabs > .sx-notched-island {
-  margin-top: 0;
-}
-
 .sx-profile-progress-island,
-.sx-profile-summary-island {
+.sx-profile-rhythm-island,
+.sx-profile-by-course-island {
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
 }
 
-.sx-profile-progress-island .sx-notched-island-body,
-.sx-profile-summary-island .sx-notched-island-body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .sx-profile-top-tabs {
+/* One column between 768 and 1119 px: Your Progress on the left, Study
+   Rhythm and Finishes by Course stacked beside it, then the full-width
+   cards. Under 768 px every card follows the one before. */
+@media (min-width: 768px) {
+  .sx-profile-page[data-layout='stack'] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-    align-items: stretch;
+    column-gap: 24px;
+    row-gap: 24px;
+    align-items: start;
   }
 
-  /* Blocks step in beside the round hole (useHoleIndent). Beside the hole
-     the donut stands alone and its legend runs underneath, each indented
-     at its own depth. */
-  .sx-profile-split-left .sx-donut-wrap {
-    flex-direction: column;
-    align-items: stretch;
+  .sx-profile-page[data-layout='stack'] > * {
+    grid-column: 1 / -1;
   }
 
-  .sx-profile-split-left .sx-donut-stage {
-    align-self: flex-start;
+  .sx-profile-page[data-layout='stack'] > .sx-profile-hero {
+    grid-row: 1;
   }
 
-  .sx-profile-split-left .sx-donut-legend {
-    flex: none;
+  .sx-profile-page[data-layout='stack'] > .sx-profile-progress-island {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    align-self: stretch;
+  }
+
+  .sx-profile-page[data-layout='stack'] > .sx-profile-rhythm-island {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .sx-profile-page[data-layout='stack'] > .sx-profile-by-course-island {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: stretch;
   }
 }
 
-/* The two smaller charts share a row on desk; stacked below 1024px. */
+/* The two smaller charts share a row when the page is one wide column; in
+   the main column beside the data they stack, each at full width. */
 .sx-profile-chart-pair {
   display: flex;
   flex-direction: column;
-  gap: inherit;
+  gap: 24px;
   min-width: 0;
 }
 
@@ -415,11 +504,10 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .sx-profile-chart-pair {
+@media (min-width: 768px) {
+  .sx-profile-page[data-layout='stack'] .sx-profile-chart-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
     align-items: stretch;
   }
 }
@@ -472,6 +560,44 @@
 .sx-profile-progress-island .sx-donut-pct {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
+}
+
+/* No label is ever cut short (owner, 2026-12-09): a long name wraps between
+   words, never inside one. */
+.sx-profile-progress-island .sx-donut-label,
+.sx-profile-progress-island .sx-donut-center-label {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* In the right-hand column the donut is a little smaller, so the legend's
+   names fit whole beside it. */
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-wrap {
+  gap: 14px;
+}
+
+.sx-profile-side-col .sx-profile-progress-island .sx-donut-stage {
+  width: 136px;
+  height: 136px;
+  flex: 0 0 136px;
+}
+
+/* The narrower column below 1180px: the donut keeps its size (its centre
+   label must fit the hole), and the legend rows give up a little padding so
+   every name still fits whole on one line. */
+@media (max-width: 1180px) {
+  .sx-profile-side-col .sx-profile-progress-island .sx-donut-wrap {
+    gap: 8px;
+  }
+
+  .sx-profile-side-col .sx-profile-progress-island .sx-donut-legend-row {
+    padding: 3px 4px;
+    gap: 6px;
+  }
 }
 
 .sx-profile-progress-island .sx-donut-segment {
@@ -775,7 +901,7 @@
 
 @media (max-width: 639px) {
   .sx-profile-page,
-  .sx-profile-top-tabs {
+  .sx-profile-chart-pair {
     gap: 16px;
   }
 
@@ -825,11 +951,6 @@
 /* --------------------------------------------------------------------------
    Layout audit fixes (U2e)
    -------------------------------------------------------------------------- */
-
-/* Stacked: the first tab's heading keeps a clear band below the hole. */
-.sx-profile-progress-island[data-notch-align='center'] .sx-notched-island-body {
-  padding-top: calc(var(--sx-notch-depth, 70px) + 8px);
-}
 
 /* Courses header on narrow screens: the count stays beside the title and
    the action drops to its own line instead of squeezing the title. */

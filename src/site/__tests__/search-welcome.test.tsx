@@ -115,7 +115,7 @@ describe('Search model grouping, accents, case, and See all capping', () => {
     expect(accentRes.groups.map(g => g.id)).toEqual(['more-to-add'])
     expect(accentRes.groups[0]?.rows[0]?.title).toBe('Visual Algèbre')
 
-    // Fixed group ordering: Your courses -> Lessons -> More to add
+    // Fixed group ordering: Your Courses -> Lessons -> More to Add
     const curvesRes = buildSearchGroups({
       query: 'cÚrv',
       installedCourses: installed,
@@ -125,7 +125,7 @@ describe('Search model grouping, accents, case, and See all capping', () => {
       isOffline: false,
       catalogStatus: 'ready',
     })
-    expect(curvesRes.groups.map(g => g.label)).toEqual(['Your courses', 'Lessons', 'More to add'])
+    expect(curvesRes.groups.map(g => g.label)).toEqual(['Your Courses', 'Lessons', 'More to Add'])
   })
 
   it('caps groups at 4 rows and appends a See all row with exact count', () => {
@@ -174,7 +174,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const panel = within(deskBar).getByTestId('search-results-panel')
     // With samples installed and no search history, the panel offers the person's own courses.
     expect(within(panel).getByTestId('search-group-recent').getAttribute('aria-label')).toBe(
-      'Your courses',
+      'Your Courses',
     )
     expect(within(panel).getAllByTestId('search-recent-row').length).toBeGreaterThan(0)
     expect(screen.getByTestId('page-home')).toBeTruthy()
@@ -248,7 +248,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     expect(within(deskBar).getByTestId('search-group-lessons')).toBeTruthy()
   })
 
-  it('executes a setting action from Search and shows a notice with Undo', () => {
+  it('executes a setting action from Search and shows a notice with Undo', async () => {
     const { hook } = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
@@ -257,11 +257,11 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     fireEvent.focus(searchInput)
     fireEvent.change(searchInput, { target: { value: 'sounds' } })
 
-    expect(within(deskBar).getByText('Turn sounds off')).toBeTruthy()
+    expect(within(deskBar).getByText('Turn Sounds Off')).toBeTruthy()
     fireEvent.keyDown(searchInput, { key: 'Enter' })
 
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
-    const notice = screen.getByTestId('site-notice')
+    const notice = await screen.findByTestId('site-notice')
     expect(within(notice).getByText('Sounds are off')).toBeTruthy()
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
@@ -289,7 +289,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     expect(screen.getByTestId('page-add')).toBeTruthy()
   })
 
-  it('shows exact offline line and omits More to add when offline', () => {
+  it('shows exact offline line and omits More to Add when offline', () => {
     const { hook } = memoryLocation({ path: '/' })
     render(
       <SiteApp

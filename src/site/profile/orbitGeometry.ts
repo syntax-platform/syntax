@@ -1,5 +1,3 @@
-import { maxNotchRadiusForWidth } from '../ui/island/notchPath'
-
 /**
  * Geometry of the Profile orbit: three rings, each in its own tilted plane,
  * and each plane turning about its own axis, so the rings tumble in
@@ -7,8 +5,7 @@ import { maxNotchRadiusForWidth } from '../ui/island/notchPath'
  * spreads its rings over many tilts the same way). Planets ride the rings.
  *
  * Because every ring turns through every orientation, the space the orbit
- * needs is a circle of the outer ring's radius. The tab above and the tabs
- * below cut one round hole around that circle.
+ * needs is a circle of the outer ring's radius (a square stage on the page).
  *
  * Everything here is pure so the page, the canvas renderer and the tests use
  * one source of truth.
@@ -39,14 +36,16 @@ function rotate(w: Vec3, a: Vec3, angle: number): Vec3 {
 }
 
 interface RingPlane {
-  /** Screen angle of the ring's long axis at rest, degrees. */
-  angleDeg: number
-  /** Flattening b/a at rest (cos of the tilt from face-on). */
-  k: number
-  /** Axis the ring's plane turns about (screen x right, y down, z toward the viewer). */
-  axis: Vec3
-  /** Seconds for the plane to turn once; negative turns the other way. */
-  turnSec: number
+  /** How far the ring is tipped toward the viewer on average, degrees (we see it from a little above). */
+  tiltDeg: number
+  /** How far the ring rocks around that average as it precesses, degrees. */
+  coneDeg: number
+  /** Screen angle of the ring's long axis, degrees. */
+  rollDeg: number
+  /** Seconds for the rocking to come round once; negative turns the other way. */
+  precessSec: number
+  /** Where in its rocking the ring starts, degrees. */
+  phaseDeg: number
 }
 
 /**
@@ -67,30 +66,51 @@ export const RING_PERIODS_SEC: readonly [number, number, number] = [36, -54, 80]
 export const CAMERA_DISTANCE = 3
 
 /**
- * Three planes spread over the screen angles like an atom, each turning
- * about a different axis: the inner ring spins round the view axis, the
- * middle one rolls over sideways, the outer one wobbles on a slant.
+ * The three ring planes (owner, 2026-12-09: "real depth", "more centred").
+ * Each ring is seen from a little above, like an orrery, so its near half
+ * passes in front of the centre and its far half behind it, and the whole
+ * orbit stays a wide band instead of a ball: the hero needs about half the
+ * height the old tumbling rings did. Every ring keeps moving all the time
+ * (N45): its tilt precesses round a cone, so it rocks between more and less
+ * tipped and leans a little left and right, each ring at its own pace.
  */
 const RING_PLANES: readonly [RingPlane, RingPlane, RingPlane] = [
-  { angleDeg: -24, k: 0.36, axis: norm([0.15, 0.2, 1]), turnSec: 30 },
-  { angleDeg: 38, k: 0.28, axis: norm([0.25, 1, 0.1]), turnSec: -42 },
-  { angleDeg: -8, k: 0.42, axis: norm([1, 0.35, 0.45]), turnSec: 64 },
+  { tiltDeg: 25, coneDeg: 10, rollDeg: -14, precessSec: 23, phaseDeg: 0 },
+  { tiltDeg: 19, coneDeg: 8, rollDeg: 10, precessSec: -31, phaseDeg: 130 },
+  { tiltDeg: 20, coneDeg: 7, rollDeg: -5, precessSec: 43, phaseDeg: 250 },
 ]
+
+const DEG = Math.PI / 180
+const X_AXIS: Vec3 = [1, 0, 0]
+const Z_AXIS: Vec3 = [0, 0, 1]
 
 export interface RingBasis {
   u: Vec3
   v: Vec3
 }
 
-/** The ring's two in-plane unit vectors at time t (seconds). */
+/**
+ * The ring's two in-plane unit vectors at time t (seconds): a flat ring
+ * (u across the screen, v toward the viewer), rocked round its precession
+ * cone, tipped toward the viewer, then leaned on screen.
+ */
 export function ringBasis(ringIndex: 0 | 1 | 2, t: number): RingBasis {
   const plane = RING_PLANES[ringIndex]
-  const phi = (plane.angleDeg * Math.PI) / 180
-  const kz = Math.sqrt(Math.max(0, 1 - plane.k * plane.k))
-  const u0: Vec3 = [Math.cos(phi), Math.sin(phi), 0]
-  const v0: Vec3 = [-Math.sin(phi) * plane.k, Math.cos(phi) * plane.k, kz]
-  const angle = (t / plane.turnSec) * TAU
-  return { u: rotate(u0, plane.axis, angle), v: rotate(v0, plane.axis, angle) }
+  const psi = plane.phaseDeg * DEG + (t / plane.precessSec) * TAU
+  const h: Vec3 = [Math.cos(psi), 0, Math.sin(psi)]
+  const cone = plane.coneDeg * DEG
+  const tilt = -plane.tiltDeg * DEG
+  const roll = plane.rollDeg * DEG
+  let u: Vec3 = rotate(X_AXIS, h, cone)
+  let v: Vec3 = rotate(Z_AXIS, h, cone)
+  u = rotate(u, X_AXIS, tilt)
+  v = rotate(v, X_AXIS, tilt)
+  return { u: rotate(u, Z_AXIS, roll), v: rotate(v, Z_AXIS, roll) }
+}
+
+/** Seconds for ring `ringIndex` to rock once round its cone (for sampling its whole motion). */
+export function ringPrecessSec(ringIndex: 0 | 1 | 2): number {
+  return Math.abs(RING_PLANES[ringIndex].precessSec)
 }
 
 export interface OrbitPoint {
@@ -168,99 +188,99 @@ export interface OrbitLayoutInput {
   ringsSize: number
   /** Largest planet diameter in px (before depth scaling). */
   planetMax: number
-  /** Clear space between the edge of a planet riding the outer ring and the hole's outline. */
+  /** Clear space kept round the furthest a planet reaches. */
   clearance: number
+  /** Ring radii as fractions of the outer ring (default RING_RATIO). */
+  ringRatio?: readonly [number, number, number]
 }
 
 export interface OrbitLayout {
-  /** Radius of the round hole (outer ring radius plus gap). */
-  notchRadius: number
-  /** Gap from the outer ring to the outline: half the largest planet at the front plus the clearance. */
-  gap: number
-  /** Square stage box: the outer ring plus planets riding it. */
+  /** Stage width: every ring plus a planet riding it, at every moment, plus clearance. */
+  stageW: number
+  /** Stage height, from the highest point anything reaches to the lowest. */
+  stageH: number
+  /** Distance from the stage's top to the orbit's centre (the near side reaches lower than the far side rises). */
+  centerY: number
+  /** The larger of width and height. */
   stageSize: number
+  /** Furthest any ring point lands from the centre: sideways, upward and downward (no planets). */
+  ringReachX: number
+  ringReachUp: number
+  ringReachDown: number
 }
 
-export function orbitLayout({ ringsSize, planetMax, clearance }: OrbitLayoutInput): OrbitLayout {
-  const radius = ringsSize / 2
-  const planetHalf = planetMax / 2
-  // Where the outer ring plus a planet riding it reaches on screen, over
-  // every orientation (perspective pushes the near side a little out).
-  const { reach } = ringScreenReach(radius, radius, planetHalf)
-  const gap = Math.ceil(reach - radius + clearance)
+export interface SceneReach {
+  /** With planets: sideways, upward, downward. */
+  x: number
+  up: number
+  down: number
+  /** Rings alone. */
+  ringX: number
+  ringUp: number
+  ringDown: number
+}
+
+const reachCache = new Map<string, SceneReach>()
+
+/**
+ * Furthest the scene reaches on screen from the centre, over the whole
+ * motion of every ring: rings alone, and with a planet of half-width
+ * `planetHalf` riding each (scaled by perspective), separately upward and
+ * downward because the near side (below) is drawn larger than the far side
+ * (above). Sampled, then rounded up by a pixel. Pure; cached by its inputs.
+ */
+export function sceneReach(
+  outerRadius: number,
+  planetHalf: number,
+  ringRatio: readonly [number, number, number] = RING_RATIO,
+): SceneReach {
+  const key = `${outerRadius.toFixed(2)}|${planetHalf.toFixed(2)}|${ringRatio.map(n => n.toFixed(4)).join(',')}`
+  const hit = reachCache.get(key)
+  if (hit) return hit
+  const out: SceneReach = { x: 0, up: 0, down: 0, ringX: 0, ringUp: 0, ringDown: 0 }
+  for (const ring of [0, 1, 2] as const) {
+    const r = outerRadius * ringRatio[ring]
+    const period = ringPrecessSec(ring)
+    for (let k = 0; k < 48; k += 1) {
+      const basis = ringBasis(ring, (k / 48) * period)
+      for (let i = 0; i < 96; i += 1) {
+        const p = projectRingPoint(basis, r, (i / 96) * TAU, outerRadius)
+        const half = planetHalf * p.depthScale
+        out.ringX = Math.max(out.ringX, Math.abs(p.x))
+        out.ringUp = Math.max(out.ringUp, -p.y)
+        out.ringDown = Math.max(out.ringDown, p.y)
+        out.x = Math.max(out.x, Math.abs(p.x) + half)
+        out.up = Math.max(out.up, -p.y + half)
+        out.down = Math.max(out.down, p.y + half)
+      }
+    }
+  }
+  for (const k of Object.keys(out) as (keyof SceneReach)[]) out[k] += 1
+  if (reachCache.size > 64) reachCache.clear()
+  reachCache.set(key, out)
+  return out
+}
+
+export function orbitLayout({ ringsSize, planetMax, clearance, ringRatio = RING_RATIO }: OrbitLayoutInput): OrbitLayout {
+  const reach = sceneReach(ringsSize / 2, planetMax / 2, ringRatio)
+  // Even sizes, so the centre lands on a whole pixel and the art stays crisp.
+  const stageW = 2 * Math.ceil(reach.x + clearance)
+  // Vertically the stage holds the rings and most of a planet riding their
+  // top or bottom edge; the rest of a planet there may pass over the space
+  // round the stage (it is drawn, never clipped). This keeps the hero tight:
+  // no empty band above the orbit or between it and the name.
+  const up = Math.ceil(Math.max(reach.ringUp + planetMax * 0.3, reach.up - planetMax * 0.35) + clearance)
+  const down = Math.ceil(Math.max(reach.ringDown + planetMax * 0.3, reach.down - planetMax * 0.35) + clearance)
+  const stageH = up + down
   return {
-    notchRadius: radius + gap,
-    gap,
-    stageSize: 2 * Math.ceil(reach + 2),
+    stageW,
+    stageH,
+    centerY: up,
+    stageSize: Math.max(stageW, stageH),
+    ringReachX: reach.ringX,
+    ringReachUp: reach.ringUp,
+    ringReachDown: reach.ringDown,
   }
-}
-
-export interface ProfileRingsInput {
-  /** Measured page width in px (0 before the first measure). */
-  heroWidth: number
-  isPhone: boolean
-  /** Desk layout with the two split tabs side by side (>= 1024px). */
-  twoCol: boolean
-  avatarSize: number
-  planetMax: number
-  clearance: number
-  /** Half the gap between the tab above and the tabs below (the hole's centre sits in it). */
-  seamHalf: number
-  /** Window height in px (0 when unknown). Split desk only: a short window gets a smaller orbit. */
-  viewportHeight?: number
-}
-
-/** Smallest outer ring on a split desk (short windows). The inner rings move out around the avatar. */
-export const SPLIT_RINGS_MIN = 340
-export const SPLIT_RINGS_MAX = 470
-/**
- * Room a split desk keeps outside the orbit, top to bottom: the bar and the
- * page's top space (about 104px), the strip of the top tab above the hole
- * (32px), the two half seams, the gap between the outer ring and the hole on
- * both sides, and at least 64px of the tabs below still in view.
- */
-export const SPLIT_HEIGHT_RESERVE = 266
-
-/**
- * Outer ring diameter for the split desk: 470px when the window is tall
- * enough, smaller on a short window so the hero and the hole fit with the top
- * of the tabs below still in view (1440x640, 1280x600, 1024x600), and smaller
- * near 1024px wide so the split tabs keep room beside the hole.
- */
-export function splitRingsSize(heroWidth: number, viewportHeight = 0): number {
-  const byWidth = heroWidth > 0 ? Math.max(420, Math.round(heroWidth * 0.4)) : SPLIT_RINGS_MAX
-  const byHeight = viewportHeight > 0 ? viewportHeight - SPLIT_HEIGHT_RESERVE : SPLIT_RINGS_MAX
-  return Math.max(SPLIT_RINGS_MIN, Math.min(SPLIT_RINGS_MAX, byWidth, byHeight))
-}
-
-/**
- * Outer ring diameter. Split desk: see splitRingsSize. Stacked: as large as
- * the centred hole allows within the tab width, so the rings and planets
- * stay inside the hole and the page gutter.
- */
-export function profileRingsSize({
-  heroWidth,
-  isPhone,
-  twoCol,
-  avatarSize,
-  planetMax,
-  clearance,
-  seamHalf,
-  viewportHeight = 0,
-}: ProfileRingsInput): number {
-  // The inner ring (radius RING_RATIO[0] of the outer) must stay clear of the avatar
-  // even on its far side, where perspective pulls it in.
-  const min = Math.ceil((avatarSize + 24) / RING_RATIO[0] / 0.85)
-  if (twoCol) {
-    return splitRingsSize(heroWidth, viewportHeight)
-  }
-  const max = isPhone ? 320 : 440
-  if (heroWidth <= 0) return max
-  const gap = orbitLayout({ ringsSize: max, planetMax, clearance }).gap
-  const fit = Math.floor(2 * (maxNotchRadiusForWidth(heroWidth, seamHalf) - gap))
-  // The hole must fit the tab (or the tabs lose their cutout), so on a narrow
-  // phone the fit wins and the avatar shrinks to stay clear of the inner ring.
-  return Math.max(Math.min(min, fit, max), Math.min(max, fit), 180)
 }
 
 /**
@@ -289,39 +309,52 @@ export function ringRatioForAvatar(
   return [inner, middle, 1]
 }
 
-/**
- * How far a round hole whose centre sits offX past a tab's inner side edge
- * and offY above its top edge reaches into the tab, measured in from that
- * inner edge, at depth y below the top edge.
- */
-export function cornerNotchReach(radius: number, offX: number, offY: number, y: number): number {
-  const dy = Math.max(0, y) + offY
-  if (dy >= radius) return 0
-  return Math.max(0, Math.sqrt(radius * radius - dy * dy) - offX)
+export interface HeroRingsInput {
+  /** Width the hero may use, in px (0 before the first measure). */
+  width: number
+  /** Window height in px (0 when unknown). */
+  viewportHeight: number
+  /** Height kept for everything else in the first screen: the bar, the name block and a peek of what follows. */
+  heightReserve: number
+  planetMax: number
+  clearance: number
+  /** Smallest and largest outer ring diameters. */
+  min: number
+  max: number
 }
 
 /**
- * Smallest depth below the top edge at which a split tab has at least
- * `minWidth` of content width clear of the hole (plus `clear`).
+ * Outer ring diameter for the open hero (owner, 2026-12-09: "a clean, huge
+ * ring with the huge planet at the top"). As large as `max`, smaller when the
+ * stage (rings plus planets riding them) would not fit the hero's width or
+ * the window's height left after `heightReserve`, never below `min`. A large
+ * but short window (1440x700) gets a smaller ring, so the name under it still
+ * shows in the first screen.
  */
-export function splitContentTop(
-  tabWidth: number,
-  padding: number,
-  radius: number,
-  offX: number,
-  offY: number,
-  minWidth: number,
-  clear: number,
-): number {
-  const allowedReach = tabWidth - 2 * padding - clear - minWidth
-  if (allowedReach < 0) return Math.ceil(radius - offY + clear)
-  const reachX = allowedReach + offX
-  if (reachX >= radius) return padding
-  return Math.max(padding, Math.ceil(Math.sqrt(radius * radius - reachX * reachX) - offY))
-}
-
-/** Half width of the round hole at a height dy above or below its centre. */
-export function holeHalfWidth(radius: number, dy: number): number {
-  const d = Math.abs(dy)
-  return d >= radius ? 0 : Math.sqrt(radius * radius - d * d)
+export function heroRingsSize({
+  width,
+  viewportHeight,
+  heightReserve,
+  planetMax,
+  clearance,
+  min,
+  max,
+}: HeroRingsInput): number {
+  const roomW = width > 0 ? width : Number.POSITIVE_INFINITY
+  const roomH = viewportHeight > 0 ? viewportHeight - heightReserve : Number.POSITIVE_INFINITY
+  if (!Number.isFinite(roomW) && !Number.isFinite(roomH)) return max
+  const fits = (size: number) => {
+    const layout = orbitLayout({ ringsSize: size, planetMax, clearance })
+    return layout.stageW <= roomW && layout.stageH <= roomH
+  }
+  if (fits(max)) return max
+  // The stage grows with the ring, so the largest ring that fits is found by halving.
+  let lo = min
+  let hi = max
+  while (hi - lo > 2) {
+    const mid = Math.round((lo + hi) / 4) * 2
+    if (fits(mid)) lo = mid
+    else hi = mid
+  }
+  return lo
 }

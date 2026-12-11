@@ -272,7 +272,7 @@ describe('Pages in each state', () => {
     expect(page.getAttribute('data-account')).toBe('signed-out')
     expect(screen.getByTestId('profile-sign-in')).toBeTruthy()
     expect(screen.getByTestId('profile-sign-in-line').textContent).toBeTruthy()
-    expect(page.querySelector('.sx-so-orbit-wrap[data-grey]')).toBeTruthy()
+    expect(page.querySelector('.sx-profile-hero-orbit[data-grey]')).toBeTruthy()
     expect(screen.getByTestId('profile-device-summary').textContent).toContain('1 course, 2 lessons finished')
     expect(screen.queryByTestId('profile-activity-island')).toBeNull()
     expect(screen.queryByTestId('profile-stats-island')).toBeNull()
@@ -294,7 +294,8 @@ describe('Pages in each state', () => {
       fireEvent.click(within(dialog).getByTestId('sign-in-option-demo'))
     })
     expect(isDemoActive()).toBe(true)
-    expect(document.body.textContent).toContain("You're in the demo account")
+    // The notice comes from Sonner, which shows it on the next frame.
+    expect((await screen.findByTestId('site-notice')).textContent).toContain("You're in the demo account")
 
     // The pancake menu holds no account rows (owner, 2026-12-09); the profile dropdown says it is the demo, with the way out.
     const bar = screen.getByTestId('desktop-bar')
