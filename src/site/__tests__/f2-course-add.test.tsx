@@ -130,6 +130,23 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(onNavigate).toHaveBeenCalledWith('/course/f2-course/lesson/l2')
   })
 
+  it('the next lesson is tiles, the one after is the keypad', () => {
+    const course = makeCourse()
+    const { rerender } = render(
+      <CourseRemakePage courseId={course.id} lessonId="l2" course={course} onNavigate={vi.fn()} />,
+    )
+    const tiles = screen.getByTestId('lesson-player')
+    expect(tiles.getAttribute('data-kind')).toBe('tiles')
+    expect(tiles.textContent).toContain('Multiply out the bracket')
+
+    rerender(
+      <CourseRemakePage courseId={course.id} lessonId="l3" course={course} onNavigate={vi.fn()} />,
+    )
+    const keypad = screen.getByTestId('lesson-player')
+    expect(keypad.getAttribute('data-kind')).toBe('keypad')
+    expect(keypad.textContent).toContain('How far have they gone')
+  })
+
   it('showing the answer does not finish the lesson', () => {
     const course = makeCourse()
     const onNavigate = vi.fn()

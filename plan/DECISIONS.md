@@ -1030,3 +1030,7 @@ This is a first draft of that player on the site. The five seats have not sat, a
 The code is the study's, from commit `d8938c1` (which contains `0855e99`). The blueprint is `plan/design/lesson-player.md`.
 
 Rejected: another question invented for the page; leaving the notice up; calling the milestone done.
+
+## N54. Tiles and the keypad are on the lesson too (2026-12-11)
+
+The other two kinds from the same study commit are on the lesson page. Lessons take turns: choose one, then tiles, then the keypad. Their questions were worked out by the study's checker, and the page does not carry the maths library. They are still the study's own questions, not the course's. The seats have not sat. Milestone 6 is not done.
