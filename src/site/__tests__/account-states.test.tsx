@@ -16,6 +16,7 @@ import {
   signInProblem,
   startDemo,
 } from '../account/accountState'
+import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import {
   areSamplesEnabled,
   getSiteCourses,
@@ -83,6 +84,7 @@ beforeEach(() => {
   clearLogEntries()
   resetAccountStoreForTest()
   resetAccountStateForTest()
+  resetSignInWindowForTest()
   setAccountChannel('dev')
 })
 
@@ -280,20 +282,20 @@ describe('Pages in each state', () => {
     expect(page.textContent).not.toMatch(/days in a row/i)
   })
 
-  it('the Sign in dialog on Dev offers the demo; starting it shows the samples and says so', async () => {
+  it('the Sign In window on Dev offers the demo from its bubble; starting it shows the samples and says so', async () => {
     skipWelcome()
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    // Sign in lives on Profile, not in the top bar (owner, 2026-12-09).
     expect(within(screen.getByTestId('desktop-bar')).queryByTestId('bar-sign-in')).toBeNull()
     fireEvent.click(await screen.findByTestId('profile-sign-in'))
-    const dialog = screen.getByTestId('sign-in-dialog')
-    expect(dialog.classList.contains('sx-dialog-crt')).toBe(true)
-    expect(document.querySelector('.sx-dialog-crt-beam')).toBeTruthy()
-    // No Clerk key in tests: the dialog says so, and the demo still works.
-    expect(within(dialog).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
+    const win = screen.getByTestId('sign-in-window')
+    expect(document.querySelector('.sx-sw-beam')).toBeTruthy()
+    expect(within(win).getByTestId('sign-in-problem').textContent).toContain("isn't set up here")
+    fireEvent.click(within(win).getByTestId('sign-in-bubble'))
+    expect(within(win).getByTestId('sign-in-bubble-born')).toBeTruthy()
+    expect(within(win).getByTestId('sign-in-demo-tab')).toBeTruthy()
     act(() => {
-      fireEvent.click(within(dialog).getByTestId('sign-in-option-demo'))
+      fireEvent.click(within(win).getByTestId('sign-in-option-demo'))
     })
     expect(isDemoActive()).toBe(true)
     // The notice comes from Sonner, which shows it on the next frame.

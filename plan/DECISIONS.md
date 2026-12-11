@@ -982,3 +982,13 @@ The owner, dictated, after seeing the night's work: "way too much usage", revert
 8. One builder per area at a time, no competing implementations; the orchestrator does small fixes itself.
 
 Rejected: an error or console warning when the tabs lack room; keeping Sign in in the bar centre; restyling the streak tile.
+
+## N48. The Sign In window returns, with Demo as a tab and a bubble (2026-12-10)
+
+The Sign In window from the first pass (`e191a80`) is the one that stays. Sema sits in the bar as it did there. Sign In and Sign Up are tabs, and Clerk's own form sits inside the window. The window's height follows the form. The CRT is that first pass: a point of light at full opacity, gone by 88 percent, stretching into a line that opens into the window, and the same motion backwards to close.
+
+On the Dev site, Demo is a third tab. It is not a row under the form. A bubble sits on the bottom rim. Touching it grows a bubble that rises and meets the window, and the Demo tab is where that touch lands. A press on that tab starts the demo.
+
+The dark acrylic top bar, the Syntax Dev press, the font and button restyles, and the orbit loading disc from the merged preview of 2026-12-10 stay off. The pixel planets stay.
+
+Rejected: the old three-row dialog wearing the CRT; a "Just Looking?" strip; a flask button in the form.
