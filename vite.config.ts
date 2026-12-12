@@ -1,5 +1,7 @@
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
@@ -96,11 +98,22 @@ function buildCommitMeta(commit: string): Plugin {
   }
 }
 
+const courseSrc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'packages/course/src').replace(/\\/g, '/')
+
+/** This worktree's course package. The shared install still points at another checkout. */
+export function coursePackageAlias(): { find: RegExp; replacement: string }[] {
+  return [
+    { find: /^@syntax-platform\/course\/(.*)$/, replacement: `${courseSrc}/$1` },
+    { find: /^@syntax-platform\/course$/, replacement: `${courseSrc}/index.ts` },
+  ]
+}
+
 export default defineConfig(() => {
   const base = process.env.VITE_BASE ?? '/'
   const commit = readBuildCommit()
   return {
     base,
+    resolve: { alias: coursePackageAlias() },
     define: {
       'import.meta.env.VITE_SYNTAX_COMMIT': JSON.stringify(commit),
     },
