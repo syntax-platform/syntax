@@ -54,6 +54,9 @@ describe('offline shell when a request fails', () => {
     const html = await offlinePage.text()
     expect(html).toContain("You're offline")
     expect(html).toContain('class="sema"')
+    expect(html).toContain('data:image/png;base64,')
+    expect(html).toContain('image-rendering: pixelated')
+    expect(html).not.toContain('<svg')
     expect(html).toContain('Reload')
     expect(html).toContain('prefers-color-scheme: dark')
 

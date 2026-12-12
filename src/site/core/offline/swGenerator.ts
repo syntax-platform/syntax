@@ -24,7 +24,7 @@ const OFFLINE_HTML = `<!doctype html>
     font-family: "Plus Jakarta Sans Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
   main { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 28rem; }
-  .sema { width: 132px; height: 148px; }
+  .sema { width: 100px; height: 100px; image-rendering: pixelated; }
   h1 { margin: 0; font-size: 1.375rem; font-weight: 400; line-height: 1.35; }
   p { margin: 0; max-width: 36ch; font-size: 0.9375rem; font-weight: 400; line-height: 1.5; color: var(--muted); }
   button {
@@ -37,29 +37,7 @@ const OFFLINE_HTML = `<!doctype html>
 </head>
 <body>
 <main>
-  <svg class="sema" viewBox="0 0 160 180" aria-hidden="true">
-    <defs>
-      <radialGradient id="skin" cx="38%" cy="32%" r="70%">
-        <stop offset="0%" stop-color="#bfe3ff"/>
-        <stop offset="28%" stop-color="#6593ec"/>
-        <stop offset="62%" stop-color="#5069ce"/>
-        <stop offset="100%" stop-color="#352a6b"/>
-      </radialGradient>
-      <radialGradient id="tail" cx="40%" cy="30%" r="75%">
-        <stop offset="0%" stop-color="#6593ec"/>
-        <stop offset="100%" stop-color="#352a6b"/>
-      </radialGradient>
-    </defs>
-    <path fill="url(#tail)" d="M78 118c8 6 14 18 12 32-2 12-12 20-22 16-8-3-10-12-6-18 4-6 10-8 14-14 3-5 2-12 2-16z"/>
-    <circle cx="80" cy="78" r="56" fill="url(#skin)"/>
-    <ellipse cx="62" cy="64" rx="18" ry="10" fill="#ffffff" opacity="0.28"/>
-    <ellipse cx="58" cy="92" rx="8" ry="5" fill="#e884bf" opacity="0.55"/>
-    <ellipse cx="102" cy="92" rx="8" ry="5" fill="#e884bf" opacity="0.55"/>
-    <rect x="58" y="62" width="14" height="28" rx="7" fill="#211a48"/>
-    <rect x="88" y="62" width="14" height="28" rx="7" fill="#211a48"/>
-    <circle cx="63" cy="70" r="3" fill="#ffffff"/>
-    <circle cx="93" cy="70" r="3" fill="#ffffff"/>
-  </svg>
+  <img class="sema" alt="" width="100" height="100" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAADmUlEQVR4nOydMWgUQRSGx6CoKCiCKEQkSFA8UVG8SkQLr1BEBQnIYWErFlYKBqwEBa0t7CwkjZUiZ3EWWp8EVLiQQ0TFVDYRFJQUCczlBW64ye7s7sz8Q/6veclmN5D88/FmNrObEUWgGFEECgYCBgMBg4GAwUDAYCBgMBAwGAgYDAQMBgIGAwGDgYDBQMBgIGAwEDDWq8RoNJ4tupzfbl9fpxKChoCRzOgRM8YuXsh1/q/uD13/fvmkayqm0BAw4EfN5RvT2oydtb2qDN9evdYV3RQaAgbsaBEzqkJ6iYBqCg0BA26UmGacvFJTVdCb+aOr9BIBzRQaAgbM6BAzbk0ec7ruw+x/p/PFFAFt9kVDwIg+KoqaYZLXFNMQAcUUGgJGtLu9VZlRFXKPrKH698ximUJDwAhuSJYZZ/YMv+7dTxWE2KbQEDCCGSJm2FbeRc1wXYfkJZYpNAQM76mbZpw4sFFVQVEzbOsQG7VTm3Wdat7RtdN94vV3RkPASG7XSSgzhPdPZ3XdPlrvH+gqr9AQMLwZYptVyQh37SWhzTA5/3hC1/lmR/9cvnoJDQEjWg+xmeJrXVGW1u0XKgQ0BIzosyxfRpTtHbLzMTQ0BIzk1iFZVDWrigUNASN5Q6o2IlbvEGgIGN4Mkb20vZn+rvX9B7eqKihqxNuH14YeP3v3+arXmXuCfUNDwAjWQ8yRndcY87qiI134OvdG132j5waOx+4dAg0BI9osq+zsyDbSs8hrhtk75uc6KgQ0BIxk1yGuZpg9Bs0MgYaAkZwheWdTNmxmnP7e63+wYVP/vB27dW0vG9KceqSr7D7xBQ0Bw/u+LNc3MAj3f38eevzetsPKhaz1xYoZy7QW/ula3zWma3t68C+F3Je1xoDtIXlNkJV71izq48tJXY9eeqCrzKZaxvcTM4RQvUOgIWAEe/ZBesmW8SP687LvLhHEBDHAxvihq6t+3TRDkB7iu3cINASM4M/RmaYINmPK3oXN+nsGihkCDQEj2jPZNlOKkmWCeU+qcXxi6HmxzBBoCBjR3+Tg+pZRV2w9wiS2GQINAQPmbUD12s0BU1aeWDLPyzni84JihkBDwIB7o5xpioltdpSX0HdvXaEhYMC/tzfLGFfQjDChIWAk9Z8D1gI0BAwGAgYDAYOBgMFAwGAgYDAQMBgIGAwEDAYCBgMBg4GAwUDAYCBgMBAwGAgYDAQMBgIGAwGDgYDBQMBYAgAA//8MyK1JAAAABklEQVQDAMQ5QDMrXuIzAAAAAElFTkSuQmCC">
   <h1>You're offline</h1>
   <p>Reconnect, then reload this page.</p>
   <button type="button" onclick="location.reload()">Reload</button>
