@@ -185,15 +185,15 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
 
   it('lists a course that left the Library under Saved on this device and opens it', () => {
     setSamplesEnabledForTest(true)
-    markLeftLibrary('sample-curves-and-motion')
+    markLeftLibrary('sample-boolean-circuits')
     const loc = memoryLocation({ path: '/profile', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
 
-    const row = screen.getByTestId('profile-saved-course-sample-curves-and-motion')
-    expect(row.textContent).toContain('Curves in Motion')
+    const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')
+    expect(row.textContent).toContain('Circuits That Decide')
     expect(row.textContent).toContain('Not in your Library yet.')
     expect(row.textContent).toContain('lessons finished')
-    fireEvent.click(screen.getByTestId('profile-saved-open-sample-curves-and-motion'))
+    fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
     setSamplesEnabledForTest(null)

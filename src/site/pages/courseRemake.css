@@ -285,7 +285,8 @@
   min-width: 0;
 }
 
-/* Names sit on the outer side of the curve, a short gap from the button, two lines at most. */
+/* Names sit on the outer side of the curve, a short gap from the button. Lesson names are
+   whole questions, so there is room for one to be read in full. */
 .sx-course-outline .sx-path-journey-node-wrap {
   flex-direction: row;
   align-items: center;
@@ -295,15 +296,16 @@
 .sx-course-outline .sx-path-node-caption {
   position: absolute;
   top: 50%;
-  width: 112px;
+  width: 148px;
   margin: 0;
   padding: 0;
+  text-wrap: balance;
   background: none;
   font-weight: 500;
   line-height: 1.25;
   transform: translateY(-50%);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -418,7 +420,7 @@
   }
 
   .sx-course-outline .sx-path-node-caption {
-    width: 78px;
+    width: 98px;
   }
 
   .sx-course-outline .sx-outline-footer-anchor {

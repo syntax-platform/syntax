@@ -66,7 +66,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('forty-samples')}
+        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
@@ -86,14 +86,14 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('forty-samples')}
+        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
     const alsoLane = screen.getByTestId('home-also-in-progress').querySelector('[data-lane="true"]')
 
     expect(alsoLane).toBeTruthy()
-    expect(alsoLane?.querySelectorAll('.sx-course-card').length).toBe(4)
+    expect(alsoLane?.querySelectorAll('.sx-course-card').length).toBe(2)
     expect(screen.queryByTestId('home-not-started')).toBeNull()
   })
 

@@ -569,9 +569,9 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     expect(searchInput.placeholder).toBe('Search your Library')
 
     // Typing filters in place without opening the global search popover
-    fireEvent.change(searchInput, { target: { value: 'cÚrv' } })
+    fireEvent.change(searchInput, { target: { value: 'cÍrcuits' } })
     expect(screen.queryByTestId('search-results-panel')).toBeNull()
-    expect(screen.getByTestId('library-count').textContent).toBe('1 of 37 courses')
+    expect(screen.getByTestId('library-count').textContent).toBe('1 of 7 courses')
     expect(screen.getByTestId('library-search-all').textContent).toBe('Search All of Syntax')
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)

@@ -204,9 +204,9 @@ describe('F2: Course page and Add (J2 findings)', () => {
 
   it('removes a course from the Library and keeps its progress', () => {
     setSamplesEnabledForTest(true)
-    markCourseLessonFinished('sample-curves-and-motion', 'cm-8', 8)
+    markCourseLessonFinished('sample-boolean-circuits', 'flip-the-wire', 8)
     const before = getSiteCourses({ samples: true })
-    const course = before.courses.find(item => item.id === 'sample-curves-and-motion')
+    const course = before.courses.find(item => item.id === 'sample-boolean-circuits')
     expect(course).toBeTruthy()
     const onNotice = vi.fn()
     const onNavigate = vi.fn()
@@ -225,14 +225,14 @@ describe('F2: Course page and Add (J2 findings)', () => {
       'Removing keeps your progress. You can add it again later.',
     )
     fireEvent.click(screen.getByTestId('course-remove-dialog-confirm'))
-    expect(onNotice).toHaveBeenCalledWith('Curves in Motion removed')
+    expect(onNotice).toHaveBeenCalledWith('Circuits That Decide removed')
     expect(onNavigate).not.toHaveBeenCalled()
-    expect(readLeftLibrary().has('sample-curves-and-motion')).toBe(true)
+    expect(readLeftLibrary().has('sample-boolean-circuits')).toBe(true)
     const after = getSiteCourses({ samples: true })
-    expect(after.courses.some(item => item.id === 'sample-curves-and-motion')).toBe(false)
-    const again = after.available.find(item => item.id === 'sample-curves-and-motion')
-    expect(again?.progress.completedLessonIds).toContain('cm-8')
-    expect(readCourseProgress('sample-curves-and-motion').completedLessonIds).toContain('cm-8')
+    expect(after.courses.some(item => item.id === 'sample-boolean-circuits')).toBe(false)
+    const again = after.available.find(item => item.id === 'sample-boolean-circuits')
+    expect(again?.progress.completedLessonIds).toContain('flip-the-wire')
+    expect(readCourseProgress('sample-boolean-circuits').completedLessonIds).toContain('flip-the-wire')
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
