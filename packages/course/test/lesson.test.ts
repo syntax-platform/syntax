@@ -176,3 +176,33 @@ it('rejects an empty answer key with a repair command', () => {
   expect(result.problems[0]?.at).toContain('input.worked')
   expect(result.problems[0]?.message).toContain('syntax-course work')
 })
+
+it('keeps the good pages when one saved page is damaged', () => {
+  const second = { ...choice, id: 'second' }
+  const e = new LessonEngine([choice, second], kinds)
+  e.send({ type: 'answer', value: 'half' })
+  e.send({ type: 'check' })
+  const save = { ...e.save(), visits: { ...e.save().visits, second: { phase: 'nonsense' } } }
+  const back = new LessonEngine([choice, second], kinds, { saved: save })
+  expect(back.read()).toMatchObject({ phase: 'right', mastered: ['choose-one'] })
+  expect(back.notices).toHaveLength(1)
+})
+
+it('keeps work on a page this version cannot draw', () => {
+  const e = new LessonEngine([choice, text], kinds)
+  e.send({ type: 'answer', value: 'half' })
+  e.send({ type: 'check' })
+  const old = new LessonEngine([choice, text], kinds, { saved: e.save(), drawable: kind => kind !== 'choose-one' })
+  expect(old.read()).toMatchObject({ phase: 'read', count: 1 })
+  expect(new LessonEngine([choice, text], kinds, { saved: old.save() }).read().mastered).toEqual(['choose-one'])
+})
+
+it('keeps work when a server returns the same page with its fields in another order', () => {
+  const flip = (v: any): any => Array.isArray(v) ? v.map(flip)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, flip(x)])) : v
+  const tiles = example('build-from-tiles')
+  const e = new LessonEngine([tiles], kinds)
+  e.send({ type: 'answer', value: solution(tiles) })
+  e.send({ type: 'check' })
+  expect(new LessonEngine([flip(tiles)], kinds, { saved: e.save() }).read().phase).toBe('right')
+})
