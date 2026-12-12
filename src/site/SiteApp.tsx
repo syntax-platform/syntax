@@ -13,12 +13,10 @@ import {
   useAccountState,
   type AccountMode,
 } from './account/accountState'
-import { SignInWindow as SignInWindowSync } from './account/SignInWindow'
 import {
   openSignInWindow,
   recoverSignInHistory,
   useFrozenSiteRoute,
-  useSignInWindow,
 } from './account/signInWindowStore'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
@@ -46,7 +44,6 @@ import { profileSummary, type ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
-import { LibraryPage as LibraryPageSync } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
 import { SemaLookProvider } from './sema/semaLook'
 import { NotHerePage } from './pages/Placeholders'
@@ -69,7 +66,6 @@ import {
   type SitePrefs,
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
-import { WelcomePage as WelcomePageSync } from './welcome/WelcomePage'
 import {
   decideRootScreen,
   markHasHadCourse,
@@ -80,21 +76,11 @@ import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { registerOfflineShell } from './core/offline/registerSw'
 import { LoadingBlock } from './ui/state'
 
-// Pages off the first screen load in their own chunks and are fetched while
-// the browser is idle, so the first paint carries Home and the frame.
-// Tests keep the direct pages so a click still shows the page in the same turn.
-const LibraryPage =
-  import.meta.env.MODE === 'test'
-    ? LibraryPageSync
-    : lazyPage('Library', () => import('./library/LibraryPage').then(mod => mod.LibraryPage))
-const WelcomePage =
-  import.meta.env.MODE === 'test'
-    ? WelcomePageSync
-    : lazyPage('Welcome', () => import('./welcome/WelcomePage').then(mod => mod.WelcomePage))
-const SignInWindow =
-  import.meta.env.MODE === 'test'
-    ? SignInWindowSync
-    : lazyPage('Sign In', () => import('./account/SignInWindow').then(mod => mod.SignInWindow))
+// Pages off the first screen load in their own chunks, one at a time while
+// the browser is calm, so the first paint carries Home and the frame.
+const LibraryPage = lazyPage('Library', () => import('./library/LibraryPage').then(mod => mod.LibraryPage))
+const WelcomePage = lazyPage('Welcome', () => import('./welcome/WelcomePage').then(mod => mod.WelcomePage))
+const SignInWindow = lazyPage('Sign In', () => import('./account/SignInWindow').then(mod => mod.SignInWindow))
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
 const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
@@ -107,7 +93,16 @@ const CourseRemakePage = lazyPage(
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
+export const SPLIT_PAGES = [
+  LibraryPage,
+  WelcomePage,
+  SignInWindow,
+  ProfilePage,
+  SettingsPage,
+  ExtensionsPage,
+  AddPage,
+  CourseRemakePage,
+] as const
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -205,7 +200,6 @@ function SiteAppInner({
     setAccountChannel(channelForDemo)
   }, [channelForDemo])
   const accountState = useAccountState()
-  const signInWindow = useSignInWindow()
   const account = accountState.account
   // A test's samplesOverride={true} stands in for the demo account.
   const accountMode: AccountMode =
@@ -237,11 +231,10 @@ function SiteAppInner({
   prefsRef.current = prefs
 
   useEffect(() => {
-    const pages = [LibraryPage, SignInWindow, ...SPLIT_PAGES].filter(
-      (page): page is { preload: () => Promise<void> } =>
-        typeof (page as { preload?: unknown }).preload === 'function',
-    )
-    return preloadWhenIdle(pages)
+    // A newcomer is already on Welcome, so that chunk starts now. Everyone
+    // else gets it later, with the other pages, once the screen is calm.
+    if (document.documentElement.dataset.bootRoute === 'welcome') void WelcomePage.preload()
+    return preloadWhenIdle(SPLIT_PAGES)
   }, [])
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
   const [searchValue, setSearchValue] = useState('')
@@ -1174,14 +1167,12 @@ function SiteAppInner({
         </div>
       )}
       <AgentationHost channel={channel} />
-      {(import.meta.env.MODE === 'test' || signInWindow.open) && (
-        <SignInWindow
-          signIn={accountState.signIn}
-          demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
-          semaShape={prefs.semaShape}
-          onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
-        />
-      )}
+      <SignInWindow
+        signIn={accountState.signIn}
+        demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
+        semaShape={prefs.semaShape}
+        onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
+      />
     </SiteFrame>
     </SemaLookProvider>
   )
