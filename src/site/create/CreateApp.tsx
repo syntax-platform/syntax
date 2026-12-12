@@ -132,9 +132,9 @@ export function CreateApp({
     setLibraryProblem(null)
   }
 
-  function askForChanges(current: Draft) {
+  function askForChanges(current: Draft, only?: 'left') {
     if (!current.course) return
-    const message = writer.change(current.course, current.marks)
+    const message = only === 'left' && current.fixMessage ? current.fixMessage : writer.change(current.course, current.marks)
     const popup = window.open(aiHref(current.ai), '_blank')
     if (popup) popup.opener = null
     void copyText(message, 'create').then(copied => {
@@ -206,6 +206,7 @@ export function CreateApp({
               }}
               onAddToLibrary={() => addToLibrary(draft)}
               onAskForChanges={() => askForChanges(draft)}
+              onAskForLeft={() => askForChanges(draft, 'left')}
             />
           </>
         )}

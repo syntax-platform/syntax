@@ -32,11 +32,23 @@ export interface Draft {
   changedAt: number
   /** Set once it is in the Library. */
   libraryId?: string
+  /** Pages from the last answer that could not be used, each with why. */
+  left?: { what: string; why: string }[]
+  /** The message that asks the same chat for those pages again. */
+  fixMessage?: string
 }
 
 /** What came back from the AI, read as kindly as possible. */
 export type Answer =
-  | { ok: true; course: CourseDoc; mended: string[] }
+  | {
+      ok: true
+      course: CourseDoc
+      mended: string[]
+      /** Pages left out because they could not be used, each with why. */
+      left?: { what: string; why: string }[]
+      /** A message for the same chat that asks for the left-out pages again. */
+      fixMessage?: string
+    }
   | {
       ok: false
       why: 'empty' | 'not-a-course' | 'cut-off' | 'needs-fixing'
