@@ -1,6 +1,7 @@
 // The HTTP door. Every route checks the caller, then calls the same functions in courses.ts that
 // every other writer will use, so a change from the website, the CLI or an AI is checked, logged
 // and announced the same way.
+import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
@@ -34,6 +35,18 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     log('error', 'http.error', { path: c.req.path, error: error instanceof Error ? error.stack : String(error) })
     return c.json({ error: 'Something went wrong on the server. It was logged; try again.' }, 500)
   })
+
+  // The website calls from its own address: only the origins a sign-in token may be made for are allowed.
+  app.use(
+    '*',
+    cors({
+      origin: (origin: string) => (auth.origins.includes(origin) ? origin : null),
+      allowHeaders: ['Authorization', 'Content-Type', 'x-request-id'],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      exposeHeaders: ['x-request-id'],
+      maxAge: 600,
+    }),
+  )
 
   app.get('/health', c => c.json({ ok: true }))
   app.route('/', oauthRoutes(db, urls))

@@ -1,3 +1,4 @@
+import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
@@ -110,6 +111,8 @@ export function CreateApp({
       return
     }
     markHasHadCourse()
+    // Saved to the person's account too when they are signed in; this never holds up the screen.
+    void saveCourseOnServer(saved.record)
     if (updating) {
       logInfo('create', 'create.library_updated', `Updated ${course.name} in the Library.`, { id: saved.record.id })
       notify(`${course.name} is up to date in your Library.`, { tone: 'success', source: 'create' })
