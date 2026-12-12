@@ -174,6 +174,7 @@ export interface InstallSiteExtensionInput {
   doc?: CourseDoc
   /** The course's id on the course server, when it came from there. */
   serverId?: string
+  serverVersion?: number
 }
 
 export function installSiteExtension(
@@ -207,13 +208,17 @@ export function installSiteExtension(
       (doc ? doc.description : input.quietLine)?.trim() ||
       input.quietLine?.trim() ||
       (input.kind === 'course' ? 'Interactive lessons.' : 'Workspace tool.'),
-    enabled: true,
+    enabled: input.serverId ? prev?.enabled ?? true : true,
     installedAt: prev?.installedAt ?? now,
     source: input.source ?? 'device',
     isSample: Boolean(input.isSample),
     brokenReason: input.brokenReason ?? null,
     ...(doc ? { doc } : {}),
-    ...(input.serverId ?? prev?.serverId ? { serverId: input.serverId ?? prev?.serverId } : {}),
+    ...(input.serverId
+      ? { serverId: input.serverId, serverVersion: input.serverVersion }
+      : prev?.serverId && doc
+        ? { serverId: prev.serverId, serverVersion: prev.serverVersion, pendingSave: true }
+        : {}),
   }
 
   const nextList = prev
@@ -228,12 +233,16 @@ export function installSiteExtension(
 }
 
 /** Remembers the course server's id for a course saved to the person's account. */
-export function setSiteExtensionServerId(id: string, serverId: string): boolean {
+export function acknowledgeSave(saved: SiteExtensionRecord, serverId: string, serverVersion: number): boolean {
   const snapshot = installedSnapshot()
   if (!snapshot) return false
   const { records: existing, skipped } = snapshot
-  if (!existing.some(item => item.id === id)) return false
-  return writeInstalledExtensions(existing.map(item => (item.id === id ? { ...item, serverId } : item)), skipped)
+  const item = existing.find(record => record.id === saved.id && record.installedAt === saved.installedAt)
+  if (!item || !item.doc || item.serverId !== saved.serverId) return false
+  item.serverId = serverId
+  item.serverVersion = serverVersion
+  item.pendingSave = JSON.stringify(item.doc) !== JSON.stringify(saved.doc)
+  return writeInstalledExtensions(existing, skipped)
 }
 
 export function setSiteExtensionEnabled(id: string, enabled: boolean): boolean {
