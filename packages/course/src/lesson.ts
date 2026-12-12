@@ -26,6 +26,9 @@ export type LessonAction =
   | { type: 'act'; call: ActionCall }
   | { type: 'check' | 'try-again' | 'show-answer' | 'continue' | 'restart' }
 
+/** How one page sits in the lesson's top bar. */
+export type StepSign = 'first' | 'miss' | 'shown' | 'now' | 'todo'
+
 export interface LessonOptions {
   saved?: unknown
   now?: () => number
@@ -165,6 +168,7 @@ export class LessonEngine {
       repeat: !!v?.repeat, visit: v?.repeat ?? 0, note: v?.note ?? '', spent: this.elapsed,
       index: page ? this.pages.indexOf(page) : this.pages.length, count: this.pages.length,
       graded: graded.map(p => p.doc.id), mastered: solved.map(p => p.doc.id), firstRight: firstRight.map(p => p.doc.id),
+      steps: this.pages.map(p => p.visit.phase === 'right' || p.visit.phase === 'passed' ? (p.visit.misses || p.visit.repeat ? 'miss' : 'first') : p === page ? (p.visit.phase === 'reveal' ? 'shown' : 'now') : 'todo') as StepSign[],
       fill: phase === 'done' ? 1 : 0.1 + 0.9 * solved.length / Math.max(1, graded.length),
     }
     try {

@@ -185,10 +185,9 @@ body:has(.sx-loop) agentation-toolbar { display: none; }
 .sx-loop-track {
   flex: 1;
   min-width: 0;
-  height: 16px;
-  border-radius: 16px;
-  background: rgb(229, 229, 229);
-  overflow: hidden;
+  height: 20px;
+  display: flex;
+  gap: 3px;
 }
 
 .sx-loop-fill {
@@ -266,3 +265,55 @@ body:has(.sx-loop) agentation-toolbar { display: none; }
 /* The end is one centred moment: Sema, the result, and one button under it. */
 .sx-loop[data-phase='done'] .sx-loop-dock { justify-content: center; }
 .sx-loop[data-phase='done'] .sx-loop-end { padding-top: clamp(24px, 10vh, 96px); }
+
+/* The bar is one piece per page, as in the in-course mockup. */
+.sx-loop-step {
+  flex: 1 1 0;
+  min-width: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgb(229, 229, 229);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  overflow: hidden;
+  transition: background 260ms ease;
+}
+.sx-loop-step[data-sign='first'], .sx-loop-step[data-sign='miss'] { background: rgb(88, 204, 2); }
+.sx-loop-step[data-sign='shown'] { background: #e0a43a; }
+.sx-loop-step[data-sign='now'] { background: var(--sx-accent); }
+:root[data-theme='dark'] .sx-loop-step[data-sign='todo'] { background: var(--sx-tint-1); }
+@media (max-width: 768px) { .sx-loop-step { font-size: 0; } }
+
+.sx-loop-show {
+  position: absolute;
+  left: max(24px, calc((100% - var(--sx-loop-band)) / 2));
+  bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 8px 4px;
+}
+.sx-loop-show:hover { color: var(--sx-ink); }
+@media (max-width: 768px) { .sx-loop-show { left: 16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+
+.sx-loop-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 8px 0; }
+.sx-loop-facts > div {
+  min-width: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+.sx-loop-facts strong { font-size: var(--sx-text-title); font-weight: 600; color: var(--sx-ink); }

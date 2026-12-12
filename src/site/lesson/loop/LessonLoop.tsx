@@ -224,7 +224,11 @@ export function LessonLoop({
           data-testid="lesson-page-bar"
           style={{ '--sx-loop-p': fraction } as CSSProperties}
         >
-          <div className="sx-loop-fill" />
+          {state.steps.map((sign, i) => (
+            <span key={i} className="sx-loop-step" data-sign={state.phase === 'done' && sign === 'now' ? 'first' : sign} title={`Page ${i + 1}`}>
+              {sign === 'now' ? i + 1 : sign === 'todo' ? null : sign === 'shown' ? '\u21BB' : '\u2713'}
+            </span>
+          ))}
         </div>
         <div className="sx-lesson-nav-actions">
           <span className="sx-lesson-sema" aria-hidden="true">
@@ -295,12 +299,14 @@ export function LessonLoop({
           ) : state.phase === 'done' ? (
             <div className="sx-loop-end" data-testid="lesson-end">
               <Sema size={112} state="celebrate" interactive={false} decorative={false} />
-              <h1>
-                {state.graded.length === 0
-                  ? 'You finished this lesson.'
-                  : `${state.firstRight.length} of ${state.graded.length} right the first time`}
-              </h1>
-              <p>{formatSpent(state.spent)}</p>
+              <h1>Lesson Finished</h1>
+              <div className="sx-loop-facts">
+                {state.graded.length === 0 ? null : (
+                  <div><strong>{state.firstRight.length} of {state.graded.length}</strong>right first time</div>
+                )}
+                <div><strong>{formatSpent(state.spent)}</strong>in this lesson</div>
+                <div><strong>{lessonIndex + 1} of {course.lessons.length}</strong>lessons reached</div>
+              </div>
               <p>{nextLesson ? `Next: ${nextLesson.name}` : 'You finished this course.'}</p>
             </div>
           ) : page ? (
@@ -330,6 +336,11 @@ export function LessonLoop({
               </div>
             ) : null}
           </div>
+          {state.phase === 'hint' ? (
+            <button type="button" className="sx-loop-show" data-testid="lesson-show-answer" onClick={() => send({ type: 'show-answer' })}>
+              Show Answer
+            </button>
+          ) : null}
           <button
             type="button"
             className="sx-loop-go"
