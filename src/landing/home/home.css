@@ -123,7 +123,7 @@
 
 @media (max-width: 640px) {
   .lp-orbit {
-    height: min(106vw, 430px);
+    height: min(98vw, 410px);
   }
 }
 
@@ -808,7 +808,7 @@
   }
 
   .lp-hero {
-    padding-bottom: 8px;
+    padding-bottom: 0;
   }
 
   .lp-plane {
@@ -913,20 +913,25 @@
   }
 }
 
-/* The blue band: "Try a question" on Syntax blue, as the first page did. */
+/* Syntax blue, as the first landing page had it: the hero and the bar above it. White words on it
+   are 5.9:1 and higher in both color modes. */
+
+.lp-page {
+  --lp-blue: #1d55ee;
+  --lp-blue-deep: #0e36a6;
+  --lp-blue-pale: #c9d8ff;
+}
+
+:root[data-theme='dark'] .lp-page {
+  --lp-blue: #1a49d2;
+  --lp-blue-deep: #0b2a85;
+}
 
 .lp-blue {
-  --lp-blue: #1d55ee;
   --lp-sky-fill: var(--lp-blue);
-  position: relative;
-  isolation: isolate;
   overflow: clip;
   background: var(--lp-blue);
   color: #fff;
-}
-
-:root[data-theme='dark'] .lp-blue {
-  --lp-blue: #1a49d2;
 }
 
 .lp-blue .lp-h2 {
@@ -937,8 +942,54 @@
   color: rgba(255, 255, 255, 0.88);
 }
 
-.lp-band-sky {
+.lp-blue .lp-lead {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.lp-blue .lp-sky,
+.lp-blue .lp-plane {
   color: #fff;
+}
+
+.lp-blue .lp-hero-title {
+  color: #fff;
+}
+
+.lp-blue .lp-hero-title-blue {
+  color: var(--lp-blue-pale);
+}
+
+/* The subject word, in a pale wash of its planet's colour so it reads on the blue. */
+.lp-blue .lp-word {
+  color: color-mix(in srgb, var(--lp-word-mark) 30%, #fff);
+}
+
+.lp-blue .lp-orbit-path ellipse {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.lp-blue .lp-btn-outline {
+  --lp-face: var(--lp-blue);
+  --lp-face-ink: #fff;
+  --lp-under: var(--lp-blue-deep);
+}
+
+.lp-blue .lp-btn-outline .lp-btn-face {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+/* The question's own band: a light wash of the same blue, with the drawings in blue. */
+.lp-try {
+  --lp-sky-fill: color-mix(in srgb, var(--sx-accent) 7%, var(--sx-bg));
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--lp-sky-fill);
+}
+
+.lp-band-sky {
+  color: var(--sx-accent);
+  opacity: 0.75;
 }
 
 .lp-band-orbit {
@@ -948,7 +999,7 @@
 }
 
 .lp-band-orbit ellipse {
-  stroke: rgba(255, 255, 255, 0.42);
+  stroke: color-mix(in srgb, var(--sx-accent) 45%, transparent);
   stroke-width: 2.4;
   stroke-dasharray: 1 11;
   stroke-linecap: round;
@@ -990,56 +1041,14 @@
   bottom: 7%;
 }
 
-.lp-blue .lp-chip {
-  border-color: rgba(255, 255, 255, 0.5);
-  background: transparent;
-  color: #fff;
-}
-
-.lp-blue .lp-chip:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
-
-.lp-blue .lp-chip[aria-selected='true'] {
-  border-color: #fff;
-  background: #fff;
-  color: var(--lp-blue);
-}
-
-.lp-blue .lp-bubble {
-  border-color: transparent;
-  background: #fff;
-  color: #111318;
-  box-shadow: 0 4px 0 rgba(6, 22, 92, 0.22);
-}
-
-.lp-blue .lp-bubble[data-mood='right'] {
-  box-shadow:
-    inset 0 0 0 2px #16a34a,
-    0 4px 0 rgba(6, 22, 92, 0.22);
-}
-
-.lp-blue .lp-try-window {
-  border-color: transparent;
-  color: var(--sx-ink);
-  box-shadow:
-    0 8px 0 rgba(6, 22, 92, 0.3),
-    0 40px 70px -40px rgba(2, 8, 40, 0.7);
+.lp-try-window {
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--sx-accent) 16%, transparent);
 }
 
 .lp-blue .lp-btn-primary {
   --lp-face: #fff;
   --lp-face-ink: var(--lp-blue);
-  --lp-under: #b8c8f8;
-}
-
-.lp-blue .lp-text-btn {
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.lp-blue .lp-text-btn:hover {
-  color: #fff;
+  --lp-under: var(--lp-blue-deep);
 }
 
 .lp-blue :focus-visible {
@@ -1127,4 +1136,13 @@
 
 .lp-head-row .lp-sub {
   max-width: 60ch;
+}
+
+/* On the blue, each planet sits in a soft white light, so the blue planets stand apart from the ground. */
+.lp-blue .lp-orbit-planet::before {
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.7), transparent);
+}
+
+.lp-blue .lp-orbit-planet::after {
+  background: radial-gradient(closest-side, rgba(4, 16, 70, 0.45), transparent);
 }

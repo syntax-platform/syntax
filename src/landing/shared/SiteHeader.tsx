@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Menu, Moon, Sun, X } from 'lucide-react'
 import { PixelSema } from '../../site/sema/pixel/PixelSema'
 import { useColorMode } from '../../site/core/theme/colorMode'
@@ -20,24 +20,45 @@ export type SitePage = 'landing' | 'courses' | 'make' | 'open-source' | 'changel
 
 export interface SiteHeaderProps {
   current: SitePage
+  /** The id of a blue section right under the bar. The bar is blue too while it sits over that section. */
+  blueOver?: string
 }
 
 /**
  * The bar on every page. The two places a learner or teacher wants are on the left. On the right, small
  * and quiet, sit Open Source and the changelog, then GitHub's mark, the way Linear keeps them out of the way.
  */
-export function SiteHeader({ current }: SiteHeaderProps) {
+export function SiteHeader({ current, blueOver }: SiteHeaderProps) {
   const stars = useStars()
   const { resolved, setPreference } = useColorMode()
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const [blue, setBlue] = useState(Boolean(blueOver))
+  const headerRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
+    // Where the blue section ends is measured when sizes change, never while scrolling (DECISIONS N41).
+    let blueUntil = Infinity
+    const section = blueOver ? document.getElementById(blueOver) : null
+    const measure = () => {
+      if (!section) return
+      const bar = headerRef.current?.offsetHeight ?? 0
+      blueUntil = section.offsetTop + section.offsetHeight - bar
+    }
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8)
+      if (section) setBlue(window.scrollY < blueUntil)
+    }
+    measure()
     onScroll()
+    const ro = section && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => (measure(), onScroll())) : null
+    ro?.observe(section!)
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [blueOver])
 
   useEffect(() => {
     if (!open) return
@@ -67,7 +88,7 @@ export function SiteHeader({ current }: SiteHeaderProps) {
   )
 
   return (
-    <header className="lp-header" data-scrolled={scrolled || undefined}>
+    <header ref={headerRef} className="lp-header" data-scrolled={scrolled || undefined} data-blue={(blue && !open) || undefined}>
       <div className="lp-header-inner">
         <a className="lp-mark" href={current === 'landing' ? '#top' : LANDING_URL} aria-label="Syntax, home">
           <span className="lp-mark-sema" aria-hidden="true">

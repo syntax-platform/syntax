@@ -65,13 +65,7 @@ export function TryOne({ subject, onSubject, startUrl }: TryOneProps) {
   const input = WORKED_QUESTIONS[subject.question] as never
 
   return (
-    <section
-      className="lp-section lp-try lp-blue"
-      id="try"
-      aria-labelledby="try-title"
-      ref={bandRef}
-      data-live={bandOn || undefined}
-    >
+    <section className="lp-section lp-try" id="try" aria-labelledby="try-title" ref={bandRef} data-live={bandOn || undefined}>
       <BandSky />
       <div className="lp-section-inner lp-try-grid">
         <div className="lp-try-copy">

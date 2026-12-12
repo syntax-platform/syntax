@@ -598,3 +598,41 @@
     transition: none;
   }
 }
+
+/* The bar over a blue section (the landing page's hero): blue itself, with white words. */
+.lp-header[data-blue] {
+  background: var(--lp-blue, #1d55ee);
+  border-bottom-color: transparent;
+}
+
+.lp-header[data-blue] .lp-mark-word,
+.lp-header[data-blue] .lp-signin {
+  color: #fff !important;
+}
+
+.lp-header[data-blue] .lp-nav-link,
+.lp-header[data-blue] .lp-header-quiet,
+.lp-header[data-blue] .lp-icon-btn {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.lp-header[data-blue] .lp-nav-link:hover,
+.lp-header[data-blue] .lp-header-quiet:hover,
+.lp-header[data-blue] .lp-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff !important;
+}
+
+.lp-header[data-blue] .lp-header-rule {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.lp-header[data-blue] .lp-btn-primary {
+  --lp-face: #fff;
+  --lp-face-ink: var(--lp-blue, #1d55ee);
+  --lp-under: var(--lp-blue-deep, #0e36a6);
+}
+
+.lp-header[data-blue] :focus-visible {
+  outline-color: #fff;
+}

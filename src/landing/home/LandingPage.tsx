@@ -46,9 +46,9 @@ export function LandingPage() {
       <a className="lp-skip" href="#main">
         Skip to the page
       </a>
-      <SiteHeader current="landing" />
+      <SiteHeader current="landing" blueOver="hero" />
       <main id="main">
-        <section className="lp-hero" aria-labelledby="hero-title" ref={heroRef} data-live={heroOn || undefined}>
+        <section className="lp-hero lp-blue" id="hero" aria-labelledby="hero-title" ref={heroRef} data-live={heroOn || undefined}>
           <HeroSky />
           <div className="lp-section-inner lp-hero-grid">
             <div className="lp-hero-copy">

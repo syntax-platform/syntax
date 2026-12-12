@@ -170,10 +170,10 @@ describe('the landing page', () => {
     await waitFor(() => expect(within(document.getElementById('try')!).getByText('Read a chart')).toBeTruthy())
   })
 
-  it('puts the question on the blue band, and starts the paper plane’s loop when it is pointed at', () => {
+  it('makes the hero blue, and starts the paper plane’s loop when it is pointed at', () => {
     mockGitHub()
     const { container } = render(<LandingPage />)
-    expect(document.getElementById('try')!.classList.contains('lp-blue')).toBe(true)
+    expect(document.getElementById('hero')!.classList.contains('lp-blue')).toBe(true)
     const plane = container.querySelector('.lp-plane')!
     expect(plane.getAttribute('aria-hidden')).toBe('true')
     fireEvent.pointerEnter(plane)
