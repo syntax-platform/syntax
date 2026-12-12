@@ -40,9 +40,6 @@ export const HANDLE_METRICS = {
   },
 } as const
 
-export const SPRING_CLICK_TRANSITION = 'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)'
-export const SPRING_SETTLE_TRANSITION = 'transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1)'
-
 export const STROKE = {
   grid: 1,
   axis: 1.5,

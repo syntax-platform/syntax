@@ -153,10 +153,3 @@ export function lazyClerkUi(publishableKey: string): { ClerkUI: ClerkUIConstruct
   }
   return { ClerkUI: LazyClerkUi as unknown as ClerkUIConstructor }
 }
-
-export function resetLazyClerkUiForTest(): void {
-  state.publishableKey = ''
-  state.load = null
-  calmScheduled = false
-  instances.clear()
-}

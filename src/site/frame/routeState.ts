@@ -369,19 +369,3 @@ export function nextCourseOrigin(
   }
   return next
 }
-
-const MAIN_ORDER: Record<string, number> = {
-  '/': 0,
-  '/welcome': 0,
-  '/library': 1,
-  '/profile': 2,
-}
-
-export function getSlideDirection(fromPath: string, toPath: string): -1 | 0 | 1 {
-  const fromRank = MAIN_ORDER[fromPath]
-  const toRank = MAIN_ORDER[toPath]
-  if (fromRank === undefined || toRank === undefined || fromRank === toRank) {
-    return 0
-  }
-  return toRank > fromRank ? 1 : -1
-}
