@@ -39,6 +39,9 @@ function deferEntryStylesheet(): Plugin {
   }
 }
 
+/** Pages built beside the app (plan/blueprints/landing.md): the landing page and the changelog. */
+const LANDING_PAGES = ['about', 'changelog']
+
 function generateOfflineServiceWorker(): Plugin {
   return {
     name: 'syntax-offline-service-worker',
@@ -49,6 +52,8 @@ function generateOfflineServiceWorker(): Plugin {
 
       for (const item of Object.values(bundle)) {
         hash.update(item.fileName)
+        // The landing page and the changelog are their own pages; the app's offline copy skips them.
+        if (item.type === 'chunk' && item.isEntry && LANDING_PAGES.includes(item.name)) continue
         if (item.type === 'chunk' && item.isEntry) {
           precacheUrls.push(`./${item.fileName}`)
           const importedCss = (item as { viteMetadata?: { importedCss?: Set<string> } })
@@ -124,6 +129,15 @@ export default defineConfig(() => {
       generateOfflineServiceWorker(),
       buildCommitMeta(commit),
     ],
+    build: {
+      rollupOptions: {
+        input: {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          about: fileURLToPath(new URL('./about/index.html', import.meta.url)),
+          changelog: fileURLToPath(new URL('./changelog/index.html', import.meta.url)),
+        },
+      },
+    },
     server: {
       host: '0.0.0.0',
       port: 5189,

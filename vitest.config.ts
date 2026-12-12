@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
           test: {
             name: 'dom',
             environment: 'jsdom',
-            include: ['src/site/**/*.test.{ts,tsx}'],
+            include: ['src/site/**/*.test.{ts,tsx}', 'src/landing/**/*.test.{ts,tsx}'],
             exclude: NODE_UNIT_TESTS,
             setupFiles: ['src/site/__tests__/setup-jsdom.ts'],
           },

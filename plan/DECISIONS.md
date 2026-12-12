@@ -1227,3 +1227,17 @@ One agent now does all the building (the helper swarm cost too much for what it 
 9. **Update in Syntax Create replaces the Library copy** under the same id. Before, it only opened the old copy.
 
 Rejected: merging the helper PRs as they were (each needed fixes the others' work exposed); asking the owner which way to go on each of these.
+
+## N70. The landing page and the changelog, redesigned (2026-12-12)
+
+The owner judged the first landing page (#324) not creative, not interactive, not like Syntax, with the changelog in a popup and the planets still broken, and named Duolingo and Brilliant as the bar and Linear for product design.
+
+1. The landing page is shown by doing: the hero is Sema in an orbit of subject planets you can spin, point at and press, and the next section plays a real question with the lesson player itself.
+2. The planets follow the owner's asks: never cut off, room around Sema, a planet behind Sema comes forward when pointed at, a drag keeps its momentum.
+3. How a course gets made is one scene that plays as the page scrolls, in plain words only (N67 item 3).
+4. The changelog is its own page, read live from the pull requests merged into `next`, grouped by day like Linear's. This replaces N60 item 5's release-please, which needs a new workflow and release tags.
+5. Both pages are built beside the app in its own Vite build, as `about/` and `changelog/`.
+
+Blueprint: `plan/blueprints/landing.md`.
+
+Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one.

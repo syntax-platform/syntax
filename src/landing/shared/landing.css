@@ -1,0 +1,511 @@
+/* ==========================================================================
+   The landing page and the changelog: shared ground, type, bar, buttons, foot.
+   Built from Syntax's tokens (src/site/core/theme/tokens.css). Text weights follow N67 item 6:
+   one large title a screen at 600, names at 500, everything else at 400.
+   Motion moves only transform and opacity.
+   ========================================================================== */
+
+.lp-page {
+  min-height: 100dvh;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.lp-page *,
+.lp-page *::before,
+.lp-page *::after {
+  box-sizing: border-box;
+}
+
+.lp-page a {
+  color: inherit;
+}
+
+.lp-page :focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.lp-skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: var(--sx-z-skip);
+  padding: 10px 16px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-ink);
+  color: var(--sx-bg) !important;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.lp-skip:focus {
+  top: 12px;
+}
+
+.lp-section-inner {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+@media (max-width: 640px) {
+  .lp-section-inner {
+    padding: 0 16px;
+  }
+}
+
+/* Type */
+
+.lp-h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 5.6vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.lp-h2 {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.lp-h2-wide {
+  max-width: 30ch;
+}
+
+/* The second half of a heading, in the quiet ink: one statement, then what it means. */
+.lp-h2-quiet {
+  color: var(--sx-ink-muted);
+  font-weight: 400;
+}
+
+.lp-h3 {
+  margin: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.lp-lead {
+  margin: 0;
+  max-width: 40ch;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--sx-ink-muted);
+  font-weight: 400;
+}
+
+.lp-quiet {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+.lp-quiet a,
+.lp-link {
+  color: var(--sx-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.lp-quiet a:hover,
+.lp-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The bar */
+
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--sx-z-bar);
+  background: var(--sx-bg);
+  border-bottom: 1px solid transparent;
+}
+
+.lp-header[data-scrolled] {
+  border-bottom-color: var(--sx-border);
+}
+
+.lp-header-inner {
+  max-width: 1180px;
+  height: var(--sx-bar-height);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.lp-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.lp-mark-sema {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+}
+
+.lp-mark-word {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.lp-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.lp-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink-muted) !important;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.lp-nav-link:hover,
+.lp-nav-link[aria-current='page'] {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink) !important;
+}
+
+.lp-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.lp-icon-btn:hover {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.lp-signin {
+  padding: 0 10px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--sx-ink) !important;
+}
+
+.lp-signin:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-menu-btn {
+  display: none;
+}
+
+.lp-phone-menu {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .lp-header-inner {
+    padding: 0 12px 0 16px;
+    height: var(--sx-phone-bar-height);
+    gap: 8px;
+  }
+
+  .lp-nav,
+  .lp-signin {
+    display: none;
+  }
+
+  .lp-header-actions {
+    margin-left: auto;
+  }
+
+  .lp-menu-btn {
+    display: inline-flex;
+  }
+
+  .lp-phone-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px 16px;
+    border-bottom: 1px solid var(--sx-border);
+    background: var(--sx-bg);
+  }
+
+  .lp-phone-menu .lp-nav-link {
+    height: 48px;
+    font-size: var(--sx-text-item);
+  }
+}
+
+@media (max-width: 380px) {
+  .lp-header .lp-btn-small {
+    display: none;
+  }
+}
+
+/* Buttons. The main one has a deeper bottom edge that presses down, like a key. */
+
+.lp-btn {
+  --lp-edge: 4px;
+  --lp-face: var(--sx-accent);
+  --lp-face-ink: var(--sx-accent-ink);
+  --lp-under: color-mix(in srgb, var(--sx-accent) 68%, #000);
+  position: relative;
+  display: inline-flex;
+  padding: 0 0 var(--lp-edge);
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: var(--lp-under);
+  color: var(--lp-face-ink) !important;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lp-btn-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: inherit;
+  background: var(--lp-face);
+  white-space: nowrap;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.lp-btn:hover .lp-btn-face {
+  transform: translate3d(0, 1px, 0);
+}
+
+.lp-btn:active .lp-btn-face {
+  transform: translate3d(0, var(--lp-edge), 0);
+}
+
+.lp-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.lp-btn-outline {
+  --lp-face: var(--sx-bg);
+  --lp-face-ink: var(--sx-ink);
+  --lp-under: var(--sx-border-strong);
+}
+
+.lp-btn-outline .lp-btn-face {
+  box-shadow: inset 0 0 0 2px var(--sx-border-strong);
+}
+
+.lp-btn-large .lp-btn-face {
+  height: 54px;
+  padding: 0 28px;
+  font-size: 1.0625rem;
+}
+
+.lp-btn-small {
+  --lp-edge: 3px;
+}
+
+.lp-btn-small .lp-btn-face {
+  height: 38px;
+  padding: 0 16px;
+}
+
+.lp-text-btn {
+  border: 0;
+  background: none;
+  padding: 8px 4px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.lp-text-btn:hover {
+  color: var(--sx-ink);
+}
+
+/* Chips */
+
+.lp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.lp-chip:hover {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.lp-chip[aria-selected='true'],
+.lp-chip[aria-checked='true'] {
+  border-color: var(--sx-ink);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+/* Kinds of change */
+
+.lp-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 64px;
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+}
+
+.lp-kind::before,
+.lp-kind-dot {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lp-kind, var(--sx-ink-muted));
+  flex-shrink: 0;
+}
+
+.lp-kind-dot {
+  display: inline-block;
+}
+
+[data-kind='new'] {
+  --lp-kind: var(--sx-accent);
+}
+
+[data-kind='fixed'] {
+  --lp-kind: #16a34a;
+}
+
+[data-kind='better'] {
+  --lp-kind: #a855f7;
+}
+
+[data-kind='faster'] {
+  --lp-kind: #f59e0b;
+}
+
+/* Loading rows */
+
+.lp-skeleton-row {
+  height: 22px;
+  border-radius: 8px;
+  background: var(--sx-tint-1);
+}
+
+/* The foot */
+
+.lp-footer {
+  border-top: 1px solid var(--sx-border);
+  padding: 40px 0 48px;
+}
+
+.lp-footer-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lp-footer-brand p {
+  margin: 10px 0 0;
+  color: var(--sx-ink-muted);
+}
+
+.lp-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.lp-footer-links a {
+  color: var(--sx-ink-muted);
+  text-decoration: none;
+  line-height: 2;
+}
+
+.lp-footer-links a:hover {
+  color: var(--sx-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn-face {
+    transition: none;
+  }
+}
