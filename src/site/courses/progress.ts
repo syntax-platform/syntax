@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LessonEngine, pageSignature, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
+import { LessonEngine, type LessonSave, type PageDoc, type ProgressStore } from '@syntax-platform/course'
 import { siteCourseKinds } from '../course/kinds'
 import { logWarn } from '../core/log'
 import { markCourseLessonFinished, readCourseProgress, LESSON_DRAFTS } from './deviceStore'
@@ -14,6 +14,14 @@ const legacy = z.object({
   signatures: z.record(z.string(), z.string()).optional(),
 })
 
+/** The old save's fingerprint of a page, kept only to read those saves. */
+function legacySignature(page: PageDoc): string {
+  const text = page.kind + ':' + JSON.stringify(page.input ?? null)
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
+  return (hash >>> 0).toString(36)
+}
+
 /** Old keypad and tile saves kept only the verdict. Recover solved work from the checked key. */
 function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | undefined {
   const prior = legacy.safeParse(raw)
@@ -26,7 +34,7 @@ function upgradePlace(raw: unknown, pages: readonly PageDoc[]): LessonSave | und
     const id = page.id
     const v = save.visits[id]
     const at = state.order.indexOf(id)
-    if (!v || at < 0 || (signatures?.[id] && signatures[id] !== pageSignature({ kind: page.kind, input: page.input }))) continue
+    if (!v || at < 0 || (signatures?.[id] && signatures[id] !== legacySignature(page))) continue
     const work = answers[id]
     const rules = siteCourseKinds.get(page.kind)?.question
     const solved = state.mastered.includes(id)
@@ -58,7 +66,11 @@ export function deviceProgress(course: string, lesson: string, pages: readonly P
     if (!map || typeof map !== 'object' || Array.isArray(map)) throw Error('Unreadable draft list')
     return map as Record<string, unknown>
   }
+  // A full disk fails on every key press. Say so once for this opening.
+  const said = new Set<string>()
   const warn = (message: string) => {
+    if (said.has(message)) return
+    said.add(message)
     logWarn('lesson', 'lesson.place_unreadable', message, { course, lesson })
     notice?.(message)
   }
@@ -75,6 +87,12 @@ export function deviceProgress(course: string, lesson: string, pages: readonly P
           result[id] = { finished: result[id]?.finished ?? false, save: save as LessonSave }
         }
       } catch {
+        // Put the damaged list aside, or it would stop every later save.
+        try {
+          const raw = localStorage.getItem(LESSON_DRAFTS)
+          if (raw) localStorage.setItem(LESSON_DRAFTS + '.unreadable', raw)
+          localStorage.removeItem(LESSON_DRAFTS)
+        } catch { /* Storage is blocked or full. The save below says so. */ }
         warn('Your place could not be read. Start again from the first page.')
       }
       return result

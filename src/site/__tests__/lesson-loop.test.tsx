@@ -85,4 +85,40 @@ describe('lesson loop', () => {
     expect((screen.getByTestId('page-choice-a') as HTMLButtonElement).disabled).toBe(false)
     expect(screen.getByTestId('page-choice-b').getAttribute('data-state')).toBe('chosen')
   })
+
+  const twoPages = [
+    { id: 'read', kind: 'text', input: { body: 'First.' } },
+    { id: 'next', kind: 'text', input: { body: 'Second.' } },
+  ]
+  const open = () => render(
+    <CourseRemakePage courseId="loop-course" lessonId="one" course={course(twoPages)} onNavigate={vi.fn()} />,
+  )
+
+  it('closing an older tab does not undo work done in a newer one', () => {
+    const older = open()
+    const newer = open()
+    fireEvent.click(newer.getAllByTestId('lesson-action')[1]!)
+    newer.unmount()
+    older.unmount()
+    open()
+    expect(screen.getByText('Second.')).toBeTruthy()
+  })
+
+  it('closing a lesson does not bring back work that was just cleared from this device', () => {
+    const view = open()
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    localStorage.clear()
+    view.unmount()
+    expect(localStorage.getItem('syntax.lesson.loop.v1')).toBeNull()
+  })
+
+  it('a damaged list of places is put aside and the lesson saves again', () => {
+    localStorage.setItem('syntax.lesson.loop.v1', '{broken')
+    const view = open()
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    view.unmount()
+    open()
+    expect(screen.getByText('Second.')).toBeTruthy()
+    expect(localStorage.getItem('syntax.lesson.loop.v1.unreadable')).toBe('{broken')
+  })
 })

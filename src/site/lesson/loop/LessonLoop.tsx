@@ -47,10 +47,9 @@ export function LessonLoop({
     const pages = lesson?.pages?.length ? lesson.pages :
       [motionPage(lessonId + '-explore', Object.hasOwn(DESIGNED_GRAPHS, lessonId) ? lessonId as DesignedGraph : 'cm-1')]
     const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
-    const engine = new LessonEngine(pages, siteCourseKinds, {
-      drawable: canDrawPage, hasNext: !!nextLesson, saved: progress.get(course.id)[lessonId]?.save,
-    })
-    return { progress, engine }
+    const saved = progress.get(course.id)[lessonId]?.save
+    const engine = new LessonEngine(pages, siteCourseKinds, { drawable: canDrawPage, hasNext: !!nextLesson, saved })
+    return { progress, engine, last: JSON.stringify(saved) }
   })
   const { engine, progress: store } = player
   const [state, setState] = useState(() => engine.read())
@@ -58,9 +57,10 @@ export function LessonLoop({
   const menuRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
 
-  const save = (finished = false) => store.set(course.id, lessonId, {
-    save: engine.save(), pageId: engine.read().page?.id, finished,
-  })
+  const save = (finished = false) => {
+    store.set(course.id, lessonId, { save: engine.save(), pageId: engine.read().page?.id, finished })
+    player.last = JSON.stringify(store.get(course.id)[lessonId]?.save)
+  }
 
   const send = (action: LessonAction) => {
     const next = engine.send(action)
@@ -101,7 +101,11 @@ export function LessonLoop({
   }, [course.id, lessonId])
 
   useEffect(() => {
-    const onLeave = () => save()
+    // Leaving only adds the time spent. Another tab, or clearing this device, may have changed the
+    // save since, and that newer work wins.
+    const onLeave = () => {
+      if (JSON.stringify(store.get(course.id)[lessonId]?.save) === player.last) save()
+    }
     window.addEventListener('pagehide', onLeave)
     return () => {
       window.removeEventListener('pagehide', onLeave)
@@ -304,7 +308,7 @@ export function LessonLoop({
               <p className="sx-loop-task" data-testid="lesson-task">
                 {repeat ? "Let's Try That One Again" : taskFor(page)}
               </p>
-              <div className="sx-loop-page" key={`${page.id}-${state.index}`} data-testid="lesson-page" data-kind={page.kind}>
+              <div className="sx-loop-page" key={`${page.id}-${state.visit}`} data-testid="lesson-page" data-kind={page.kind}>
                 {renderPage(page, pageContext(state, send))}
               </div>
             </>
