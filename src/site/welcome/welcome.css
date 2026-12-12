@@ -70,7 +70,7 @@
   margin: 0;
   font-size: var(--sx-text-display);
   line-height: var(--sx-leading-tight);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--sx-ink);
 }
@@ -186,7 +186,7 @@
 .sx-welcome-lead-lesson {
   font-size: var(--sx-text-title);
   line-height: var(--sx-leading-snug);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -206,7 +206,7 @@
   background-color: var(--sx-accent);
   color: var(--sx-accent-ink);
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
