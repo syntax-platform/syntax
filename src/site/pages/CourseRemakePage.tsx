@@ -20,7 +20,7 @@ import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } f
 import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo, logWarn } from '../log'
+import { logInfo, logWarn } from '../core/log'
 import { Button } from '../ui/action'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island } from '../ui/island'

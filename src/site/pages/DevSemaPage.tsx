@@ -9,7 +9,7 @@ import {
   type SemaVariant,
 } from '../sema/Sema'
 import { SEMA_EXPRESSIONS, SEMA_TAILS, type SemaShapeName } from '../sema/bloub'
-import type { ColorModePreference } from '../theme/colorMode'
+import type { ColorModePreference } from '../core/theme/colorMode'
 import { Button } from '../ui/action'
 import { Island, IslandHeader } from '../ui/island'
 import './devSema.css'

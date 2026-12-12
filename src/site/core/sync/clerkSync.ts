@@ -11,9 +11,9 @@ import {
   mergeRemoteLessonActivityRecords,
   readAllCourseProgress,
   readLocalLessonActivityRecords,
-} from './courses'
-import { logWarn } from './log'
-import { clearRecentSearches } from './search/searchData'
+} from '../../courses'
+import { logWarn } from '../log'
+import { clearRecentSearches } from '../../search/searchData'
 import {
   DEFAULT_COLOR_MODE,
   DEFAULT_SITE_PREFS,
@@ -23,8 +23,8 @@ import {
   saveSitePrefs,
   writeSoundPreference,
   type SitePrefs,
-} from './settings/settingsModel'
-import { readColorModePreference, writeColorModePreference } from './theme/colorMode'
+} from '../../settings/settingsModel'
+import { readColorModePreference, writeColorModePreference } from '../theme/colorMode'
 
 export {
   extractRemoteCloudPayload,

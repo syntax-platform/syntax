@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
-import { applySyntaxBackup, finishBackupRestore, parseSyntaxBackup } from '../deviceBackup'
+import { applySyntaxBackup, finishBackupRestore, parseSyntaxBackup } from '../core/storage/deviceBackup'
 import { Button } from '../ui/action'
 import { ConfirmDialog } from '../ui/dialog'
 

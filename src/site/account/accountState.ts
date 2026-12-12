@@ -7,10 +7,10 @@ import {
   type SessionStatus,
   type SiteAccount,
 } from '../account'
-import { getChannel, type SyntaxChannel } from '../channel'
+import { getChannel, type SyntaxChannel } from '../core/channel'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT } from '../courses/activityStore'
 import { SITE_COURSES_EVENT } from '../courses/deviceStore'
-import { logInfo, logWarn } from '../log'
+import { logInfo, logWarn } from '../core/log'
 
 /*
  * ONE ACCOUNT STATE, THREE VALUES (owner, 2026-12-08 ~21:40, items 1, 2 and 8).

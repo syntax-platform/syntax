@@ -24,7 +24,7 @@ import {
   markCourseLessonFinished,
   readAllCourseProgress,
 } from '../courses'
-import { clearLogEntries, getLogEntries } from '../log'
+import { clearLogEntries, getLogEntries } from '../core/log'
 import { SiteApp } from '../SiteApp'
 
 function mockMatchMedia() {

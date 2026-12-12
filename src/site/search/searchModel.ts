@@ -5,7 +5,7 @@ import {
   type CourseCoverHue,
   type LibraryCourse,
 } from '../library/libraryModel'
-import type { ColorModePreference, ResolvedColorMode } from '../theme/colorMode'
+import type { ColorModePreference, ResolvedColorMode } from '../core/theme/colorMode'
 
 export type SearchGroupId = 'your-courses' | 'lessons' | 'more-to-add' | 'settings'
 

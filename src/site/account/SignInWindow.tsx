@@ -5,9 +5,9 @@ import { RefreshCw, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { Sema, type SemaShapeName } from '../sema/Sema'
 import { lockBodyScroll } from '../ui/dialog/scrollLock'
-import { resolveBaseRedirectUrl, useAuthActions } from '../clerkAuth'
-import { clerkEmbedAppearance } from '../clerkTheme'
-import { logInfo, logWarn } from '../log'
+import { resolveBaseRedirectUrl, useAuthActions } from '../core/auth/clerkAuth'
+import { clerkEmbedAppearance } from '../core/auth/clerkTheme'
+import { logInfo, logWarn } from '../core/log'
 import { signInProblem, startDemo, type SignInAvailability } from './accountState'
 import {
   closeSignInWindow,

@@ -1,4 +1,4 @@
-import { getChannel, getChannelLabel, type SyntaxChannel } from '../channel'
+import { getChannel, getChannelLabel, type SyntaxChannel } from '../core/channel'
 
 export interface SyntaxMarkProps {
   channel?: SyntaxChannel

@@ -2,7 +2,7 @@ import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
-import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './clerkAuth'
+import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './core/auth/clerkAuth'
 import {
   isDemoActive,
   demoWasLeft,
@@ -15,11 +15,11 @@ import {
 } from './account/accountState'
 import { SignInWindow } from './account/SignInWindow'
 import { openSignInWindow, recoverSignInHistory, useFrozenSiteRoute } from './account/signInWindowStore'
-import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './clerkSync'
-import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './channel'
-import { AgentationHost } from './dev/AgentationHost'
-import { shouldShowLogViewer } from './dev/LogViewer'
-import { logError, logInfo, setLogChannel, setLogRoute } from './log'
+import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
+import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
+import { AgentationHost } from './core/dev/AgentationHost'
+import { shouldShowLogViewer } from './core/dev/LogViewer'
+import { logError, logInfo, setLogChannel, setLogRoute } from './core/log'
 import type { SiteSearchContext } from './components/SearchField'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
 import {
@@ -35,7 +35,7 @@ import {
   type SettingsOrigin,
 } from './frame/routeState'
 import { KeepAlivePane } from './frame/KeepAlivePane'
-import { whenCalm } from './whenCalm'
+import { whenCalm } from './core/whenCalm'
 import { SiteFrame } from './frame/SiteFrame'
 import { profileSummary, type ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
@@ -63,7 +63,7 @@ import {
   writeSoundPreference,
   type SitePrefs,
 } from './settings/settingsModel'
-import { readColorModePreference, useColorMode } from './theme/colorMode'
+import { readColorModePreference, useColorMode } from './core/theme/colorMode'
 import { WelcomePage } from './welcome/WelcomePage'
 import {
   decideRootScreen,
@@ -72,7 +72,7 @@ import {
 } from './welcome/welcomeRule'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
-import { registerOfflineShell } from './offline/registerSw'
+import { registerOfflineShell } from './core/offline/registerSw'
 import { LoadingBlock } from './ui/state'
 
 // Pages off the first screen load in their own chunks and are fetched while
@@ -88,7 +88,7 @@ const CourseRemakePage = lazyPage(
   CourseLoading,
 )
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
-const UiKitPage = lazyPage('UI kit', () => import('./dev/UiKitPage').then(mod => mod.UiKitPage))
+const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
 

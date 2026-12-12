@@ -1,7 +1,7 @@
 import { createElement, Fragment, useEffect, useState, type ComponentType } from 'react'
 import { ErrorScreen } from './components/ErrorScreen'
-import { logError } from './log'
-import { whenCalm } from './whenCalm'
+import { logError } from './core/log'
+import { whenCalm } from './core/whenCalm'
 
 /**
  * A page that lives in its own chunk. Once its chunk has loaded it renders

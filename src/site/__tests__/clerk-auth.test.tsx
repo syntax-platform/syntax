@@ -61,15 +61,15 @@ import {
   CLERK_LOAD_TIMEOUT_MS,
   resetMissingClerkKeyWarningForTest,
   SyntaxAuthProvider,
-} from '../clerkAuth'
-import { resetCloudSyncStoreForTest } from '../clerkSync'
+} from '../core/auth/clerkAuth'
+import { resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
 import {
   installSiteExtension,
   markCourseLessonFinished,
   readCourseProgress,
   readInstalledExtensions,
 } from '../courses'
-import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../log'
+import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
 import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from '../SiteApp'
 

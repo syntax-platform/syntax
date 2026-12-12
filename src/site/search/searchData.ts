@@ -4,10 +4,10 @@ import {
   useSiteCourses,
   type SiteCourse,
 } from '../courses'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import type { LibraryCourse } from '../library/libraryModel'
-import type { ColorModePreference, ResolvedColorMode } from '../theme/colorMode'
+import type { ColorModePreference, ResolvedColorMode } from '../core/theme/colorMode'
 import {
   buildSettingsEntries,
   type SearchCatalogStatus,

@@ -11,7 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { logWarn } from '../log'
+import { logWarn } from '../core/log'
 import { CourseCover } from '../components/CourseCover'
 import { truncateSearchQuote, type LibraryCourse } from '../library/libraryModel'
 import { Slot } from '../slots/Part'

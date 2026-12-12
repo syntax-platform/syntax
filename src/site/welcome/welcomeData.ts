@@ -5,7 +5,7 @@ import {
   recordCourseProgressOpened,
   type SiteCourse,
 } from '../courses'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import type { LibraryCourse } from '../library/libraryModel'
 import { recordRecentSearch } from '../search/searchData'

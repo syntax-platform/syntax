@@ -1,7 +1,7 @@
 import { loadClerkUIScript } from '@clerk/shared/loadClerkJsScript'
 import type { ClerkUIConstructor, ClerkUIInstance, ComponentControls } from '@clerk/shared/ui'
-import { logError, logInfo } from './log'
-import { whenCalm } from './whenCalm'
+import { logError, logInfo } from '../log'
+import { whenCalm } from '../whenCalm'
 
 /**
  * Clerk ships in two scripts: clerk-js (session, user, sign-in state) and the

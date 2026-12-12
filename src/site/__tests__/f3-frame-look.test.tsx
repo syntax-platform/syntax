@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { syncAgentationTabStops } from '../dev/AgentationOverlay'
+import { syncAgentationTabStops } from '../core/dev/AgentationOverlay'
 import { isSettingsAreaPath, settingsOriginWithoutTab } from '../frame/routeState'
 import { getOrderLabel } from '../library/libraryModel'
 

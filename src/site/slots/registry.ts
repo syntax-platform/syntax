@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
-import { logError, logInfo, logWarn } from '../log'
+import { logError, logInfo, logWarn } from '../core/log'
 import {
   TARGETS,
   type HideableTargetId,

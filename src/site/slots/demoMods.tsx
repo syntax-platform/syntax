@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { SyntaxChannel } from '../channel'
+import type { SyntaxChannel } from '../core/channel'
 import { add, defineMod, registerMod, replace, wrap, type ModDefinition } from './registry'
 import { Badge, CoverFrame, IslandCard } from './ui'
 import './demoMods.css'

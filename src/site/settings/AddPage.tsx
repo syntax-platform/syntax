@@ -8,7 +8,7 @@ import {
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
-import { logInfo, logWarn } from '../log'
+import { logInfo, logWarn } from '../core/log'
 import type { SearchCatalogStatus } from '../search/searchModel'
 import { Slot } from '../slots/Part'
 import { CourseCard } from '../ui/card'

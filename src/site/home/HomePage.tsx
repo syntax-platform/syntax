@@ -30,7 +30,7 @@ import {
   LearningStatsIsland,
   type ProgressStatsState,
 } from '../components/ProgressDonut'
-import { logError, logInfo, logWarn } from '../log'
+import { logError, logInfo, logWarn } from '../core/log'
 import { dismissNotice, notify } from '../notice/notify'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'

@@ -8,7 +8,7 @@ import {
   toLocalDayKey,
   useSiteCourses,
 } from '../courses'
-import { logWarn } from '../log'
+import { logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 
 interface NavigateProps {

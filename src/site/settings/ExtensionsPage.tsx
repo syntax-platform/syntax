@@ -8,7 +8,7 @@ import {
   type SiteExtensionRecord,
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import { Slot } from '../slots/Part'
 import { CountMark } from '../ui/countMark'
 import {

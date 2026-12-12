@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { getChannel, type SyntaxChannel } from './channel'
+import { getChannel, type SyntaxChannel } from './core/channel'
 import { ErrorScreen } from './components/ErrorScreen'
-import { logError } from './log'
+import { logError } from './core/log'
 
 export interface SiteRootErrorBoundaryProps {
   channel?: SyntaxChannel

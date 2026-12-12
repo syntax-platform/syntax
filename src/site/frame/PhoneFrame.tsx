@@ -1,6 +1,6 @@
 import { memo, useEffect, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import type { SyntaxChannel } from '../channel'
+import type { SyntaxChannel } from '../core/channel'
 import { HomeTabIcon, LibraryTabIcon, ProfileTabIcon } from '../components/FrameIcons'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'

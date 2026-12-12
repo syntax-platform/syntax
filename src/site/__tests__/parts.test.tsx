@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { clearLogEntries, getLogEntries } from '../log'
+import { clearLogEntries, getLogEntries } from '../core/log'
 import { SiteApp } from '../SiteApp'
 import {
   Badge,

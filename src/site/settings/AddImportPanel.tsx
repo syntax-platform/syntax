@@ -6,7 +6,7 @@ import {
   type ParsedExtensionDraft,
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
-import { logWarn } from '../log'
+import { logWarn } from '../core/log'
 import { Sheet } from '../ui/sheet'
 import {
   buildCoverCourseForExtension,

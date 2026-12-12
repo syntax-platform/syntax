@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, Check, ChevronRight, Lightbulb } from 'lucide-react'
 import { getNextLessonForCourse, getSiteCourses, type SiteCourse } from '../courses'
-import { logInfo, logWarn } from '../log'
+import { logInfo, logWarn } from '../core/log'
 import type { SemaLookPoint } from '../sema/Sema'
 import { Slot } from '../slots/Part'
 import { Button } from '../ui/action'

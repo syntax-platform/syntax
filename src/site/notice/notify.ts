@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 
 /**
  * The site's one way to show a notice (map section 2): a short line, at most
