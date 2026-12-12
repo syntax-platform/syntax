@@ -1245,6 +1245,20 @@ Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
 
 Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.
 
+## N71. A course's lessons have four layouts, chosen in Settings; the Map is the default (2026-12-12)
+
+The owner rejected the course page's swaying column of lesson tiles with the names beside it. A road, a zigzag and a wave were the same structure restyled, and restyling a structure the owner dislikes is not a change. Shown four different structures side by side, the owner kept all four:
+
+1. **Four layouts:** the Map (round stops on one winding line, the names under them, the next lesson docked at the bottom, the original's structure), the Board (every lesson as a tile, like a level select), the Shelf (large cards in a row you slide through) and the Next Lesson (one large card with every lesson in a strip under it). `plan/design/in-course.md` section 3.2 says exactly how each looks.
+2. **The learner chooses** in Settings, "Course Page Layout". It applies to every course and changes only the layout, never the lessons, the standing or the one button.
+3. **The Map is the default.**
+4. **Sema is not on the course page.** She stays on the lesson's end screen.
+5. **The Map's line connects every stop to the card** and fades softly only around each name. It is never cut hard.
+6. **The course card is always the last stop**, in every layout.
+7. **The lesson pictures are placeholders.** Pixel art with motion and a hover effect replaces them as its own piece of work.
+
+Rejected: one layout for everyone (the owner liked each, and each suits a different learner); a layout switch on the course page itself (the owner put it in Settings); keeping the swaying column with new tiles (rejected by the owner three times).
+
 ## N72. Home's board is back, and the in-course system comes first (owner, 2026-12-12 afternoon)
 
 1. **Home is the board of tiles.** #329 replaced it with a bare Continue block that nobody had asked for. The board of 2026-12-11 is restored: Welcome, Continue and Your Progress side by side, every tile outlined.
@@ -1256,7 +1270,7 @@ Rejected: an older Home, and the first Home of the original app.
 
 ## N73. The journey is the owner's pick, and the repositories stay where their pages are (2026-12-12 evening)
 
-1. **A column of stops swaying left and right is rejected**, as a road, a zigzag or a wave. Restyling that same structure is not a change. Four structurally different journeys are drawn (Shelf, Board, Next Lesson, Map) and the owner picks one. The course page ships with a plain list in that place until then.
+1. **A column of stops swaying left and right is rejected**, as a road, a zigzag or a wave. Restyling that same structure is not a change. Four structurally different journeys were drawn (Shelf, Board, Next Lesson, Map), and the owner kept all four as a setting (N71).
 2. **Lesson pictures are placeholders.** They become pixel art with motion and hover later, as their own large job. Only the eight course pictures stay in the site for now.
 3. **The course page shows no Sema.**
 4. **`next` became `main`** at the owner's word (#354). The old `main` is kept on `archive/main-before-next`. Version tags and release runs still need the owner.
@@ -1265,5 +1279,5 @@ Rejected: an older Home, and the first Home of the original app.
 7. **READMEs use the 12-05 banners**: A on Syntax and the organisation profile, B on Beta and Community, C on Dev and Official Extensions, with plain black badges instead of hand-lettered buttons, which read worse.
 8. **The rings, dock and levels leave the course page** with `LevelPath`. "Level" and "Lessons 1 to 4" are gone from it.
 
-Rejected: picking the journey for the owner; renaming repositories; deleting repositories.
+Rejected: picking the journey for the owner, as was done three times before; renaming repositories; deleting repositories.
 
