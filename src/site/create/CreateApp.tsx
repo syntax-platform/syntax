@@ -12,7 +12,7 @@ import type { Draft, DraftStore, MessageWriter } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { messageWriter as defaultWriter } from './message'
 import { CourseFlow } from './flow'
-import { StartScreen } from './StartScreen'
+import { ConnectPanel } from './connect/ConnectPanel'
 import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { copyText } from '../core/copyText'
@@ -64,8 +64,6 @@ export function CreateApp({
   const reduced = usePrefersReducedMotion()
   const phone = usePhone()
   const [version, setVersion] = useState(0)
-  const [typing, setTyping] = useState(false)
-  const [watch, setWatch] = useState(0)
   const [perk, setPerk] = useState(false)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   const topic = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('topic') ?? ''
@@ -146,16 +144,13 @@ export function CreateApp({
     })
   }
 
-  const look = typing ? { x: Math.sin(watch / 3) * 0.35, y: 0.9 } : null
-
   return (
     <div className="sx-create" data-testid="create-app" data-screen={screen.kind}>
       {showSema && screen.kind !== 'course' && (
         <div className="sx-create-sema">
           <Sema
-            state={perk ? 'celebrate' : typing ? 'focus' : 'idle'}
+            state={perk ? 'celebrate' : 'idle'}
             size={phone ? 64 : 104}
-            lookAt={look}
             followCursor={false}
             interactive={false}
             animationPaused={reduced}
@@ -164,27 +159,11 @@ export function CreateApp({
         </div>
       )}
       <LayoutGroup id="create">
-        {screen.kind === 'new' && (
-          <StartScreen
-            topic={topic}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onTyping={(active, words) => {
-              setWatch(words.length)
-              setTyping(active && words.trim().length > 0)
-            }}
-          />
-        )}
-        {screen.kind === 'courses' && (
-          <YourCoursesScreen
-            drafts={drafts}
-            topic={topic}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onTyping={active => setTyping(active)}
-          />
+        {(screen.kind === 'new' || screen.kind === 'courses') && (
+          <div className="sx-create-screen">
+            <ConnectPanel topic={topic} heading />
+            <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
+          </div>
         )}
         {screen.kind === 'waiting' && draft && (
           <WaitingScreen

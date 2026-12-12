@@ -975,7 +975,7 @@ The owner, dictated, after seeing the night's work: "way too much usage", revert
 1. Sign in leaves the top bar. It lives on Profile only, where it stays prominent (N46). Signed out, the profile button is the grey person outline with a small accent dot at its top right, and a click opens Profile (#202). This replaces O1's centred Sign in (#196).
 2. The streak ("days in a row") tile is removed from Home; it will be remade, not restyled. "Welcome Back" is much larger and centred (#202).
 3. Labels are Title Case across the site (#202).
-4. The tab nav never shrinks or clips. The owner refused an error or warning for it: the layout itself must leave room. The bar is a flex row; the tabs and the logo never shrink; the search field gives way first, then folds to an icon, and in the tightest case the back label hides (`useBarRoom` in `DesktopBar.tsx`, #204).
+4. The tab nav never shrinks or clips. The owner refused an error or warning for it: the layout itself must leave room. The bar is a flex row; the tabs and the logo never shrink; the search field gives way first, then folds to an icon, and in the tightest case the back label hides (`useBarRoom` in `DesktopBar.tsx`, #204). *(How the bar makes room was replaced by N73 item 2; the tabs still never shrink.)*
 5. The Dev site opens in the demo by default, so the owner can see and test everything without signing in. Leaving the demo from the menu is remembered (#204).
 6. Tests: `npm test` runs a quick sample of the Sema combinations (92 s instead of 8 min); `npm run test:full` runs every combination and is required before merging Sema renderer changes (#203).
 7. The Sema face is a pure function of a small discrete state; smooth inputs reach it only through one place with hysteresis, so the eyes cannot flicker (#205). Further renderer speed that would change body shading by a pixel of tone waits for the owner (N45).
@@ -1199,7 +1199,7 @@ The owner stopped all building on 2026-12-12 and asked for one plan from every m
 
 1. **One lesson loop.** Every kind of page plugs into the same loop: one thing to do, Check, an answer with the reason, Continue, and a missed page comes back near the end. A kind supplies only how it is drawn and how it is judged. This is also how the system grows.
 2. **Making a course is an area of the same website and account**, "Syntax Create", not a separate app. This replaces N66 items 1 and 2. A shared build, an import map and a window opened over the site are not needed.
-3. **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
+3. *(Replaced for new courses by N71.)* **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
 4. **Names.** A course is two to four plain words. A lesson is something you do or a question you can answer. Never "Quiz 1", "Introduction" or a list of topics.
 5. **A course's picture is a small living pixel scene of its own**, in the same world as Sema. Eight are drawn and judged before the rest. Trading cards were tried and rejected by the owner as generic.
 6. **Text.** Size, space and colour make the order, not weight: one large title a screen at 600, names at 500, everything else at 400.
@@ -1281,3 +1281,25 @@ Rejected: an older Home, and the first Home of the original app.
 
 Rejected: picking the journey for the owner, as was done three times before; renaming repositories; deleting repositories.
 
+## N74. Create shows how to connect an AI, and writes no message to paste (2026-12-12)
+
+The owner, dictated after trying the Create pop-up: Syntax will not have a prompt, because the connection to the AI handles that, and what we are working on is helping people connect it. They had said it once already.
+
+1. **Create is "How to Connect Your AI".** Choose ChatGPT, Gemini or Claude, then follow four steps in that company's own button names: copy Syntax's link, add it, sign in, ask for a course. This replaces N67 item 3 for new courses.
+2. **The link is `VITE_SYNTAX_CONNECT_URL`.** The server already approves AIs (OAuth) but has no endpoint for them yet, so builds leave it out and the first step says the link is not switched on. Nobody is handed a dead link.
+3. **Who may connect is shown beside each AI.** On 2026-12-12 the companies' own pages say: ChatGPT on Business, Enterprise and Edu accounts, on a computer; Gemini for people 18 or over in the US with a personal account; Claude on every plan, free included, and Claude itself is for people 18 or over. So a 14 year old with a free account of their own cannot connect any of the three today. That is still open.
+4. **Courses already made by paste still open, and Ask for Changes still works by paste.** It goes when the connection can change a course.
+
+Rejected: keeping the message inside a ChatGPT project, a Gem or a Claude project (still a message to carry); hiding the steps until the link works (the owner could not judge them).
+
+## N75. Nothing in the top bar jumps (2026-12-12)
+
+The owner, dictated: the Create button's opening was jerky and it glitched up and down when tabs changed; it should swish inside itself on hover instead of growing, with its own animation for a tap on a phone; the search should take less room and glitched when it opened; hovering down the profile menu was not smooth; going back to Library from a course was not smooth. Each movement was measured frame by frame in Chromium and Firefox before and after.
+
+1. **The Create button never changes size, and is quiet.** At rest it is a small pill with the three AIs and the same plain outline as the search button: no plus and no lasting rainbow (owner: the rainbow was distracting, and "+ Create" read as "plus plus Create"). Pointing at it, a narrow rainbow streak sweeps across: each AI pops away as the streak reaches it, and "Create" rises letter by letter behind it. Each part moves on its own, timed by where it sits; nothing is carried inside a sliding cut-out, which is what made the word shimmer and shift. Every 35 to 55 seconds it does this by itself for a moment, while a rainbow ring ripples out once, and goes back; never while the page is hidden, the pointer is on it or the pop-up is open, and never with reduced motion. On a phone a tap plays the streak and the ripple, and the pop-up rises after it. The word is set in Bricolage Grotesque (SIL Open Font License, N10), loaded only with the button; the rest of the site keeps its own font.
+2. **Search in the desk bar rests as a round button**, on every page and at every width, and opens leftwards over the empty room beside it. Where an open search would cover the tabs, they fade while it is open and come back where they were. Narrower windows say things shorter by the window's width alone: the back button drops its label under 1080 pixels, and under 830 the gaps shrink and the mark drops "Dev". This replaces N47 item 4's search that gave way and folded, which was measured from what the bar showed at that moment: in Firefox it went back and forth up to a hundred times a second, for as long as a course was open. The Ctrl K hint moves into the button's tooltip.
+3. **The course tab slides.** Its outline, the pill and its name move on one clock, and it starts to leave on the press of Home or Library, not when the next page is ready.
+4. **The profile menu has one light** that slides to the row under the pointer or the keyboard. The rows touch, so there is no gap to fall into. They are drawn apart from the two Semas, which used to redraw the whole menu on every row. Leave the Demo and Sign Out no longer flash red; a line above them belongs to the row.
+5. **Only transform and opacity move** (N41), every movement turns round halfway, and reduced motion places things at once.
+
+Rejected: animating widths (a layout on every frame, the cause of the old jerk); a search field that folds when the bar is full (the cause of the flicker); hiding motion to make it smooth (N45).
