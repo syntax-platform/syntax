@@ -1,0 +1,95 @@
+/* The three journeys. A is the pick. */
+.e1, .e2, .o1 { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.e1, .o1 { stroke: var(--p1); } .e2 { stroke: var(--p2); } .f1 { fill: var(--p1); } .f2 { fill: var(--p2); }
+.done, .now, .wait { --p1: var(--course); --p2: var(--course-mid); }
+.road, .stack, .scenic { list-style: none; position: relative; }
+.words { min-width: 0; }
+.words strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; line-height: 22px; font-weight: 650; text-wrap: balance; }
+.words small { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); text-wrap: balance; }
+.now .words small { color: var(--course); font-weight: 650; }
+.sema { image-rendering: pixelated; }
+.tick { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.badge { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: var(--course); color: var(--course-ink); box-shadow: 0 0 0 3px var(--sx-bg); }
+.badge .tick { width: 17px; }
+
+/* A. The road. It lies on the course's own ground, so nothing floats in white. */
+.land { border-radius: 24px; background: var(--land); border: 2px solid var(--land-line); overflow: hidden; }
+.way { position: absolute; inset: 0; }
+.way path { fill: none; stroke-width: 34; stroke-linecap: round; }
+.way-side { stroke: var(--land-side); transform: translateY(9px); } .way-top { stroke: var(--land-top); }
+.way path.verge { stroke: var(--land-line); stroke-width: 84; opacity: .6; }
+.way-side.on { stroke: var(--lit-side); } .way-top.on { stroke: var(--lit); }
+.road li { position: absolute; left: 0; right: 0; display: flex; align-items: center; padding: 0 24px 0 224px; }
+.stop { position: absolute; display: block; }
+.disc { position: absolute; left: 0; top: 0; overflow: visible; }
+.disc-side { fill: var(--d-side); } .disc-face { fill: var(--d-face); stroke: var(--d-edge); stroke-width: 2; } .disc-rim { fill: none; stroke: var(--d-rim); stroke-width: 3; }
+.cap, .emblem { transition: transform 100ms ease-out; }
+.stop:active .cap, .stop:active .emblem, .stop:active .sema { transform: translateY(10px); }
+.emblem { position: absolute; left: 0; right: 0; top: 0; display: grid; place-items: center; }
+.emblem .pic { width: 52px; height: 52px; }
+.road .wait, .road .last { --d-face: var(--land-top); --d-side: var(--land-side); --d-edge: var(--land-side); --d-rim: transparent; }
+.road .done, .road .now, .road .won { --d-face: var(--lit); --d-side: var(--lit-side); --d-edge: var(--lit-edge); --d-rim: var(--lit-edge); --p1: var(--course-ink); --p2: color-mix(in srgb, var(--course-ink) 55%, var(--lit)); }
+.road .badge { position: absolute; right: -6px; top: -8px; width: 34px; height: 34px; border-radius: 17px; background: var(--land-top); color: var(--course); box-shadow: 0 3px 0 var(--land-side); }
+.road .badge .tick { width: 20px; stroke-width: 3.4; }
+.ring { position: absolute; left: -15px; top: -13px; overflow: visible; }
+.ring ellipse { fill: none; stroke: var(--land-top); stroke-width: 7; stroke-linecap: round; } .ring ellipse.on { stroke: var(--lit); }
+.road .now .sema { position: absolute; left: 50%; bottom: 50%; height: 96px; margin-left: -34px; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .18)); }
+.road .now .words { position: relative; flex: 1; margin: 0 -8px 0 -8px; padding: 14px 16px 16px; border-radius: 16px; background: var(--land-top); box-shadow: 0 5px 0 var(--land-side); }
+.road .now .words::before { content: ''; position: absolute; left: -7px; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 3px; background: var(--land-top); transform: rotate(45deg); }
+.road .words { position: relative; }
+.coursecard { position: absolute; left: 50%; bottom: 46%; width: 76px; height: 98px; margin-left: -38px; border-radius: 12px; display: grid; place-items: center; background: var(--land); border: 3px dashed var(--land-dash); }
+.coursecard svg { width: 60px; filter: grayscale(1); opacity: .6; }
+.won .coursecard { background: var(--sx-tile-face); border: 3px solid var(--course-side); transform: rotate(-4deg); }
+.won .coursecard svg { filter: none; opacity: 1; }
+.won .sema { position: absolute; left: 78%; bottom: 40%; height: 62px; }
+:root { --land: #fdf3e8; --land-line: #f3dcc4; --land-top: #ffffff; --land-side: #e6c7a6; --land-dash: #b48a60; --lit: #de6d0d; --lit-side: #9c4705; --lit-edge: #f3a45c; }
+:root[data-theme='dark'] { --land: #1d1813; --land-line: #3a2c1f; --land-top: #3a3027; --land-side: #120e0a; --land-dash: #8a6a4c; --lit: #f4a85d; --lit-side: #a9672a; --lit-edge: #ffd0a0; }
+
+/* B. The stack */
+.stack { display: grid; gap: 12px; }
+.stack li { position: relative; display: flex; align-items: center; gap: 16px; min-height: 92px; padding: 12px 14px; border-radius: 20px; border: 2px solid var(--sx-tile-line); border-bottom: 6px solid var(--sx-tile-side); background: var(--sx-tile-face); }
+.thumb { flex: none; width: 68px; height: 68px; border-radius: 14px; display: grid; place-items: center; background: var(--sx-tint-1); }
+.thumb .pic { width: 46px; } .thumb > svg:not(.pic) { width: 54px; }
+.stack .words { flex: 1; }
+.stack .badge { box-shadow: none; flex: none; }
+.stack .done { border-color: var(--course); border-bottom-color: var(--course-side); }
+.stack .done .thumb { background: var(--course-tint); }
+.stack .last { border-style: dashed; border-bottom-width: 2px; background: none; }
+.stack .now { display: block; padding: 0; overflow: hidden; border-color: var(--course); border-bottom-color: var(--course-side); }
+.stack .scene { position: relative; height: 148px; background: var(--course-tint); display: grid; place-items: center; }
+.stack .scene .pic { width: 108px; }
+.stack .scene .sema { position: absolute; right: 28px; bottom: 0; height: 64px; }
+.open { padding: 16px 18px 18px; }
+.open strong { display: block; font-size: 20px; line-height: 26px; font-weight: 650; }
+.open small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--course); font-weight: 650; }
+.pages { display: flex; gap: 4px; margin: 12px 0 16px; } .pages i { flex: 1; height: 10px; border-radius: 5px; background: var(--sx-tint-3); } .pages i.on { background: var(--course); }
+.open .key { width: 100%; }
+
+/* C. The scene */
+.scenic { padding-top: 26px; }
+.scenic > svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.scenic .front, .scenic .back { fill: none; stroke-linecap: round; stroke-width: 13; }
+.scenic .back { stroke: var(--way-side); } .scenic .front { stroke: var(--way); }
+.scenic .back.on { stroke: var(--course-side); } .scenic .front.on { stroke: var(--course); }
+.beam { fill: var(--sx-key-face); }
+.mass { fill: var(--way); } .mass-side { fill: var(--way-side); } .mass.on { fill: var(--course); } .mass-side.on { fill: var(--course-side); }
+.scenic li { position: relative; height: var(--h); display: flex; align-items: center; padding-left: 176px; }
+.scenic .last { height: 92px; }
+.scenic .tick { width: 15px; color: var(--course); stroke-width: 3.4; }
+.scenic .sema { position: absolute; left: 44px; top: 34px; height: 60px; }
+.scenic .wait strong { color: var(--sx-ink-muted); }
+
+
+:root { --way: #e3e6eb; --way-side: #b4bbc6; --way-dash: #ffffff; }
+:root[data-theme='dark'] { --way: #34383f; --way-side: #1f2227; --way-dash: #5a606b; }
+
+@media (max-width: 991px) {
+  .road li { padding: 0 12px 0 166px; } .emblem .pic { width: 42px; height: 42px; } .road .now .sema { height: 80px; margin-left: -28px; } .road .now .words { margin: 0 -2px 0 -4px; padding: 12px 12px 14px; } .coursecard { width: 64px; height: 82px; margin-left: -32px; } .coursecard svg { width: 48px; }
+  .scenic li { padding-left: 136px; } .scenic .sema { left: 32px; top: 28px; }
+  .words strong { font-size: 17px; line-height: 22px; -webkit-line-clamp: 4; }
+  .stack .scene { height: 124px; } .stack .scene .pic { width: 88px; }
+}
+@media (max-width: 359px) {
+  .road li { padding: 0 8px 0 154px; } .land { margin: 0 -8px; } .scenic li { padding-left: 124px; }
+  .words strong { font-size: 16px; line-height: 21px; }
+}

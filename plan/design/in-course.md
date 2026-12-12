@@ -6,12 +6,13 @@ Written 2026-12-12 to be built exactly. Where this file gives a number, a word o
 
 | Picture | Live file | States |
 |---|---|---|
-| `pictures/lesson-desk.jpg`, `pictures/lesson-phone.jpg` | `lesson.html#<state>` or `#<state>,dark` | `ask picked wrong wrong2 right shown end` |
-| `pictures/course.jpg` | `course.html#light` or `#dark` | one person, on lesson 2 of 4 |
+| `pictures/lesson-desk.jpg`, `pictures/lesson-phone.jpg` | `lesson.html#<state>`, then `,dark` or `,rail`. It can be played | `ask picked wrong wrong2 right shown end` |
+| `pictures/bars.jpg` | `bars.html`, light and dark | both top bars, 5, 9 and 16 pages, three widths |
+| `pictures/journeys.jpg`, `pictures/course.jpg`, `pictures/course-phone.jpg` | `journeys.html`, `course.html#a,4,mid` | `a b c`, `3 4 8`, `new mid done`, `long`, `dark` |
 
 Run `npm ci` first (the pages read the font from `node_modules`). They use the real `tokens.css`. `in-course.css` holds the new tokens and every measurement below. The mockups are pictures: do not import them, and write no `in-course.css` in `src/`.
 
-**What this replaces:** the medallion path of N56, the three rings and the dock (N56 and later), the lesson's coloured band and its 640 px column, and UI-FINAL SM1 for these two screens only (Sema stands on the path and in the lesson's bar). It departs from screen rule 2 on purpose: on these two screens the thing you press has a hard lower edge, because the owner asked for 3D buttons. Bars, menus and panels still rest flat.
+**What this replaces:** the medallion path of N56, the three rings and the dock (N56 and later), the lesson's coloured band and its 640 px column, and UI-FINAL SM1 for these two screens only (Sema stands on the journey). It departs from screen rule 2 on purpose: on these two screens the thing you press has a hard lower edge, because the owner asked for 3D buttons. Bars, menus and panels still rest flat.
 
 ## 1. Why ours feels bad, ranked
 
@@ -21,7 +22,7 @@ Measured on 2026-12-12 on `next` and on the original, desk 1440 x 900, phones 39
 2. **The question shouts.** The whole question is 28 px, weight 600, on up to eight lines. At 320 x 640 only one and a bit of four answers fit on the first view. The original: 16 px, normal weight, two lines, key words bold.
 3. **Nothing to look at.** 1 page in 276 has a figure beside its question. In the original nearly every page has one, and on a right answer the figure itself draws the answer.
 4. **Nothing feels pressable.** Answers are flat outlines with `transform: none` on press. The main button is 200 px wide, pushed to the right edge of the column, flat green before anything is right.
-5. **Feedback is a full-width coloured band** (`#fff8dc`, `#d7ffb8`) that covers a third of a 320 phone and hides the answers under it. The surface has no frame, so nothing else can change state.
+5. **Feedback is a full-width coloured band** (`#fff8dc`, `#d7ffb8`) that covers a third of a 320 phone and hides the answers under it. The surface has no frame, so nothing else can change state. (Ours has a coloured foot too, but it takes its own room and scrolls the answers clear of it, section 2.3.)
 6. **The course page is broken on a phone.** `courseRemake.css:415` sets `bottom: 176px` on an element that is `position: relative`, which lifts the page 176 px. The title starts 116 px above the screen and cannot be reached. At 320 a lesson name reaches x = 341, so the page also scrolls sideways.
 7. **Too many things say "progress"**: a card line, three spinning rings, a percentage, "Level 1, Lessons 1 to 4" and a dock repeating it. Two blues, a purple and the cover's own colour meet on one page. Nodes guess a drawing from words in the lesson's name.
 8. **The words sound made by a machine** (section 4).
@@ -32,7 +33,7 @@ Measured on 2026-12-12 on `next` and on the original, desk 1440 x 900, phones 39
 
 ### 2.1 One idea: everything you press is a key
 
-Button, answer, tile and path node are one material: a face standing on a darker side. Pressed, the face goes down and covers the side. One module draws it: `src/site/ui/key/` with `Key` (the button) and the class `sx-key-tile` (answers). No other file may draw a raised edge.
+Button, answer, tile, tool, progress piece and journey stop are one material: a face standing on a darker side. Pressed, the face goes down and covers the side. One module draws it: `src/site/ui/key/` with `Key` (the button) and the class `sx-key-tile` (answers). No other file may draw a raised edge.
 
 **`Key`**, the main button. Props: `tone: 'ink' | 'right' | 'course'`, `waiting?: boolean`, `full?: boolean`, plus normal button or link props.
 
@@ -79,7 +80,7 @@ While the state is "wrong", the untried answers stay at full strength and **pres
 | `again-tint`, `again-text` | `#fff5dc`, `#6b4700` | `#33270b`, `#f8e0a1` | 7.7 / 11.3 |
 | `again-badge`, `again-badge-ink` | `#9a6500`, `#ffffff` | `#f2c14e`, `#2a1e00` | 5.0 / 9.7 |
 | `pick-tint`, `pick-side` | `#edf2ff`, `#1546cc` | `#1b2540`, `#3a62c9` | ink on it 16.6 / 13.9 |
-| `right-glow`, `again-glow` | `rgba(35,178,92,.22)`, `rgba(226,160,20,.2)` | `rgba(79,208,126,.16)`, `rgba(242,193,78,.13)` | |
+| `again-fill` | `#f0b52e` | `#f2c14e` | the frame and the shelf's edge; never the only sign |
 
 Every hard coded colour in `loop.css`, `pages.css` and the question parts goes; these tokens take their place. Green only ever means right. Amber only ever means not yet. There is no red in a lesson.
 
@@ -87,29 +88,44 @@ Every hard coded colour in `loop.css`, `pages.css` and the question parts goes; 
 
 | | Desk 1440 | Phone 390 | Phone 320 |
 |---|---|---|---|
-| Top bar | 64 tall, sides 32 | 56, sides 8 | 56, sides 8 |
-| Left | Close, Previous Page (44 x 44, icon 22) | the same | Close only; Previous Page moves into the menu |
-| Progress | centred on the screen, at most 592 wide, 12 tall, gap 4 | fills, 10 tall, gap 3 | fills, 10 tall, gap 3 |
-| Right | tool slot, Sema 38 tall, Hint, Menu | Hint, Menu | Hint, Menu |
-| Frame | margin 0 32 32, border 2, radius 24 | margin 0 8 8, radius 22 | the same |
+| Top bar | 72 tall, sides 32 | 60, sides 8 | 60, sides 6 |
+| Left | Close, Previous Page | Close; Previous Page is in the menu | the same |
+| Pieces | centred on the screen, at most 620 wide | fills what is left | the same |
+| Right | Hint with its word, More | Hint, More | the same |
+| Frame | margin 0 32 32, border 3, radius 26 | margin 0 8 8, radius 22 | the same |
 | Column | 540, centred in the room above the dock | 338 | 276 |
 | Column gaps | 24 | 16 | 16 |
-| Note | 540 wide, 92 kept free, 16 above the button | 338, 92 kept, 12 above | floats over the page, 12 above the button, `--sx-shadow-float` |
+| Shelf | the frame's whole foot: note 540 wide and at least 104 tall, then the button | 336, the same | 274, only as tall as its words |
 | Button foot | 24 above the frame's foot | 12 | 10 |
 
-The frame is the only box. The page inside it scrolls; the bar, the note and the button do not. Under the home bar of a phone add `env(safe-area-inset-bottom)` below the frame. When the content is taller than its room it starts at the top and scrolls. On desks under 720 px tall the figure is at most 200 tall.
+The frame is the only box. The page inside it scrolls; the bar, the shelf and the button do not. Under the home bar of a phone add `env(safe-area-inset-bottom)` below the frame.
 
-**The frame carries the state:** border `--sx-border` at rest, `again-line` or `right-line` after a check (300 ms ease), with a soft glow from the bottom edge (`radial-gradient(70% 100% at 50% 100%, <glow>, transparent)`, 220 tall, fading in over 300 ms). Shown answer: no colour.
+**The tools are small keys:** 40 drawn in a 44 box, radius 13, border 2, lower edge 5, icon 20. Close, Previous Page, Hint and More are all the same part. A tool that is not needed is not drawn and the rest close up; nothing leaves a hole. **Sema is not in the bar.** She is on the end screen and on the journey.
 
-**Progress** is one step per page, never a bare bar. To do: `--sx-tint-3`. Now: page colour with a 2 px `--sx-ink` outline. Done: `right-fill`. Coming back: `again-tint` with a 2 px `again-line` outline, until it is got right. A page that is only read counts as done when left. With more than 14 pages the gaps become 2 px; with more than 24 it is one solid bar. Steps are not buttons.
+**The shelf carries the verdict.** It is one solid band across the foot of the frame, in `again-tint`, `right-tint` or `--sx-tint-1`, with a 3 px edge on top in the frame's colour (`again-fill`, `right-line`, `--sx-tint-3`). No glow, no fade, no box inside it. In it: a round sign 44 wide (36 on a phone; a turning arrow, a tick or an eye), the title 18/24/700, the reason 15/22, then the button. After a check it rises from the foot in 260 ms and the words follow 60 ms later. Before a check it has no colour.
+
+**The shelf never covers an answer.** It is in the page's flow, so the part above it gets shorter, and after every check that part scrolls until the lowest answer is at least 12 px above the shelf. Windows under 760 tall and 900 or wider put the figure beside the question (two columns, 980 at most, figure 400), so nothing needs to scroll. Phones under 740 tall cap the figure at 168 and keep no empty room for the note.
+
+**The pieces.** One small key for each page. Height, fill and sign tell the state, so it reads without colour.
+
+| State | Height, desk / phone | Face | Sign |
+|---|---|---|---|
+| To come | 12 / 10, flat, no lower edge | `--sx-tint-3` | none |
+| This page | 34 / 30, 1.35 times as wide, 28 at least | tile face, 2 px `--sx-ink` | its page number, 14/750 |
+| Right first time | 26 / 22 with a 4 px lower edge | full `right-face` | tick |
+| Right after a miss | the same | `right-tint`, 2 px `right-line`, its lowest quarter solid | tick |
+| Shown, comes back | the same | `again-tint`, 2 px `again-line`, its lower half filled | turning arrow |
+| Skipped | the same | page colour, 2 px `--sx-control-border` | dash |
+
+Gap 5 (3 on a phone), at most 76 wide (92 for this page), radius 8. Under 34 px a piece: gap 3, sign 12. Under 17 px: gap 2, no signs, the fill speaks alone. More than 24 pages: one bar, with the page number on a marker. A page that is only read counts as right first time. Pieces are not buttons; each has a `title` such as "Page 3, right after a miss". *Rejected:* one rail with a round marker (`bars.html`). It is calmer, but a miss is a dot in a bar and the moment a page is won is only a line getting longer.
+
+**The moment a piece fills** (on the verdict): colour runs in from the left, 300 ms; the tick lands from 0 through 1.5 to 1, 320 ms after a 180 ms wait; the piece dips 2 px, hops 6 px at 1.16 and settles, 460 ms after 120; a ring leaves it and fades, 420 ms after 340. A shown page only fills. **On Continue** the pieces slide to their new places in 260 ms and the next one grows out of its flat form to 1.08 and settles, 380 ms. Both are in `steps.js`, moving only `transform` and `opacity`.
 
 **Previous Page** shows the finished page as it was answered, not pressable, frame without colour, button "Continue", which walks forward again to the page you were on. It is hidden on page one and on the end.
 
 **Hint** (lamp icon) opens the note with the page's hint: title "Hint", `--sx-tint-1` fill. Pressing it again closes it. It costs nothing. With no hint on the page, and on the end, the button is not drawn.
 
-**Menu** (three lines), 240 wide: "Sounds" with On or Off; "Previous Page" (320 only); "Start Over"; "Keyboard Shortcuts" (desk only). **No Close Lesson, no separator.** Start Over asks first once anything is answered: title "Start This Lesson Over?", body "Your answers here will be cleared. Finished lessons stay finished.", buttons "Start Over" and "Keep Going".
-
-**Sema** in the bar: idle; looks at the note on a miss; celebrates for 900 ms on a right answer.
+**More** (three dots), 240 wide: "Sounds" with On or Off; "Previous Page" (phones); "Start Over"; "Keyboard Shortcuts" (desk only). **No Close Lesson, no separator.** Start Over asks first once anything is answered: title "Start This Lesson Over?", body "Your answers here will be cleared. Finished lessons stay finished.", buttons "Start Over" and "Keep Going".
 
 ### 2.4 Text
 
@@ -162,7 +178,7 @@ The note is one box: radius 14, padding 12 16 13, title then one or two sentence
 | Event | Motion | Sound (existing name) |
 |---|---|---|
 | Press any key | 100 ms down, 100 ms up | `press` on the main button, `select` on an answer |
-| Right | tile rises 4 px and settles, 320 ms `cubic-bezier(.2,1.4,.4,1)`; tick draws 240 ms; figure 500 ms; frame 300 ms; the step fills from the left 400 ms ease-out | `correct`, then `progress` 180 ms later |
+| Right | tile rises 4 px and settles, 320 ms `cubic-bezier(.2,1.4,.4,1)`; tick draws 240 ms; figure 500 ms; frame 200 ms; shelf 260 ms; the piece fills as in 2.3 | `correct`, then `progress` 180 ms later |
 | Wrong, with a try left | tile shakes 6, -5, 4, -2, 0 px over 420 ms | `wrong`, at 0.6 of its level |
 | Answer shown | figure 500 ms, no shake | none |
 | Next page | old page fades 120 ms; new one fades in from 16 px right, 240 ms `--sx-ease-out` (Previous Page: from the left) | none beyond the press |
@@ -196,13 +212,13 @@ A small pale wrong mark: here a solid 26 px badge (5.0 : 1), and the tile, frame
 
 ## 3. The course page
 
-One job: carry on. The first look is the course's picture and its button; the path is beside it.
+One job: carry on. The first look is the course's picture and its button; the journey is beside it.
 
-**One hue.** `--course` is the course's line colour from `courseColors.ts`, with `--course-side` (32% black mixed in, both themes), `--course-tint` (the cover's background), `--course-mid` (the tint with 20% of the line colour) and `--course-ink` (white on light, `#111318` on dark). Every one of the 13 hues must give its label 4.5 : 1. Orange is 4.48 today, so the page uses `#b85707` (4.8). The button, the current node, the finished ticks, the path and the progress all use this hue. No blue, purple or green of any other thing appears.
+**One hue.** `--course` is the course's line colour from `courseColors.ts`, with `--course-side` (32% black mixed in, both themes), `--course-tint` (the cover's background), `--course-mid` (the tint with 20% of the line colour) and `--course-ink` (white on light, `#111318` on dark). Every one of the 13 hues must give its label 4.5 : 1. Orange is 4.48 today, so the page uses `#b85707` (4.8). The button, the journey and the progress all use this hue. No blue, purple or green of any other thing appears.
 
 ### 3.1 The panel
 
-Desk: 420 wide, sticky 24 below the site bar (not sticky when the window is under 740 tall), border 2 `--sx-border`, radius 24. Beside it an 88 gap and a 440 path, the pair centred. Under 992 px wide: one column, at most 560, sides 16, panel first.
+Desk: 420 wide, sticky 24 below the site bar (not sticky when the window is under 740 tall), border 2 `--sx-border`, radius 24. Beside it a 56 gap and the 500 wide journey, the pair centred. Under 992 px wide: one column, at most 560, sides 16, panel first.
 
 | Part | Desk | Phone 390 | Phone 320 |
 |---|---|---|---|
@@ -229,41 +245,52 @@ The button is **in the panel and nowhere else**. No dock, no floating bar, nothi
 
 More (three dots, 44 x 44, top right on the picture): "Remove from Library" or "Add to Library", as today.
 
-### 3.2 The path
+### 3.2 The journey: a road you walk
 
-**A list of rows in the page's own flow**, an `ol`. A row holds the node, then its words to the right. Nothing is placed by coordinates, so no name can cover another and nothing can leave the screen.
+**Picked: A, The Road.** It is the only one of the three that feels like going somewhere, which is why a 14 year old presses it. Every stop shows what its lesson is about, and done, here and waiting differ in shape, colour and size. It works for any course as it is, while C needs a new scene drawn for every course.
+*Rejected:* B, The Stack (clear, but it is a list, and it moves the button away from the panel) and C, The Scene (lovely for a spring, unreadable at 8 lessons, and an author or an AI cannot make one). All three can be opened: `course.html#a`, `#b`, `#c`, and side by side in `journeys.html`.
+
+**The ground.** The journey lies on its own panel, the twin of the one on the left: `--land`, border 2 `--land-line`, radius 24. The page is never white behind it. Under the road runs a soft verge, 84 wide, `--land-line` at 60%.
 
 | | Desk | Phone |
 |---|---|---|
-| Row height | 132 | 116 |
-| Node | 76 x 76 face, radius 24, border 2, side 6 | the same |
-| Left offset of row n | 48, 128, 88, 8, then again from the start | half of that |
-| Space from node to words | 20 | 16 |
-| Line between nodes | 10 px, round, one curve from centre to centre, behind the nodes | the same |
-| Words | name 16/21/600, at most 3 lines, whole name in `title`; under it 13/18 muted | the same |
+| Space between stops | 164 | 148 |
+| Stop: an oval disc, lying flat | 116 x 88, side 14 | 96 x 72, side 12 |
+| Centres, left then right | 86 and 134 | 66 and 96 (60 and 80 under 360) |
+| First centre from the top | 104 | 92 |
+| Road | 34 wide, its side 9 lower | the same |
+| Words start at | 224, every row | 166 (154 under 360) |
+| Name | 17/22/650, at most 3 lines | the same, at most 4 |
+| Second line | 14/20 muted | the same |
 
-| Node | Face, border, side, mark | Second line |
-|---|---|---|
-| Finished | `--course-tint`, `--course`, `--course`, a tick in `--course`; the line after it is `--course-mid` | Finished |
-| Current | `--course`, `--course`, `--course-side`, its number in `--course-ink`; a 3 px `--course-mid` ring 8 px outside | "Page 3 of 9" or "Start Here", in `--course`, 600 |
-| Not started | tile colours, its number in muted ink | "9 pages" |
-| Opened, not finished, not current | tile colours with the border in `--course` | "Page 2 of 9" |
+The road is **one path through the exact centre of every stop** (each piece a cubic with upright ends), drawn behind them: side first, then top. Walked: `--lit` and `--lit-side`. Ahead: `--land-top` and `--land-side`. The stops are placed by row number and a fixed row height, the words by one left edge, so nothing can touch.
 
-Sema (62 tall, 54 on a phone) stands on the current node's right shoulder, feet on its ring, 42 px in from the node's left edge. She is decoration: not focusable, not read out. On the course page she looks at the node the pointer is on.
+| Stop | Disc | On it | Second line |
+|---|---|---|---|
+| Finished | `--lit`, side `--lit-side`, an inner rim in `--lit-edge` | the lesson's picture in `--course-ink`; a 34 px round tick at its top right | Finished |
+| Here | the same, with a ring 11 px outside it, 7 thick, filled from the top by how far the lesson is | **Sema stands on it**, 96 tall (80 on a phone); she is the playing piece, so there is no picture | "Page 3 of 9" or "Start Here", in `--course`, 650 |
+| Waiting | `--land-top`, side `--land-side` | the lesson's picture in `--course`, 52 (42 on a phone) | "9 pages" |
+| Opened, not finished, not here | as waiting, with the ring | the picture | "Page 2 of 9" |
 
-**One press opens the lesson.** There is no choosing first. Any lesson may be opened. Hover: border to `--sx-control-border` or the face 4% lighter; press: down 6 px, 100 ms, sound `press`.
+The words of the stop you are on sit in a raised bubble (`--land-top`, radius 16, side 5) that points at the disc. The stop and its words are one link.
+
+**New colours, from the course's hue.** Orange, light / dark: `--land` `#fdf3e8` / `#1d1813`, `--land-line` `#f3dcc4` / `#3a2c1f`, `--land-top` `#ffffff` / `#3a3027`, `--land-side` `#e6c7a6` / `#120e0a`, `--lit` `#de6d0d` / `#f4a85d`, `--lit-side` `#9c4705` / `#a9672a`, `--lit-edge` `#f3a45c` / `#ffd0a0`. For the other 12 hues keep the same lightness steps; the picture on `--lit` must reach 3 : 1. `--lit` never carries words.
+
+**Each lesson names its picture.** New optional field `picture` on a lesson, one name from a set kept in `course/pictures.tsx`. A picture is 48 x 48, two tones (`p1`, `p2`), 4 px round strokes, filled shapes, at most five shapes, our own drawing. Eight are in `journey.js`; the eight real courses need 24 more, drawn to the same rule. With no name or an unknown one, the disc shows the lesson's number, 30/750. The same picture may be used in the lesson's link card later.
+
+**One press opens the lesson.** There is no choosing first. Any lesson may be opened. Press: the top of the disc and what is on it go down 10 px in 100 ms, sound `press`.
 
 **Headings.** A course with named sections shows each name once above its rows, 16/24/600, 32 above and 8 below, no box. A course without them shows nothing. "Level 1", "Lessons 1 to 4" and the level goals are gone from the screen.
 
-**The end of the path is the course's card**: 76 x 100, radius 12, dashed 2 px `tile-side`, its own picture in grey. Words: "Your Course Card", "Finish all 4 lessons to earn it". When earned: the real small card in colour with its shine, "Earned", and pressing it turns the card over (the Library's own card part).
+**The road ends at the course's card**, standing on the last disc: 76 x 98 (64 x 82), dashed 3 px, its picture in grey. Words: "Your Course Card", "Finish all 4 to earn it". When earned: the disc is `--lit`, the card is in colour and leans 4 degrees, Sema stands beside it, "Earned", and pressing it turns the card over (the Library's own card part).
 
-**Arriving from a finished lesson**: the line to the next node fills over 500 ms, then Sema moves to it over 400 ms `--sx-ease-sheet`, then the new current node presses itself once. Played once. With reduced motion it is simply there.
+**Arriving from a finished lesson**: the old disc takes the colour from left to right and its tick lands, as in 2.3; the road to the next stop fills over 500 ms; Sema hops along it in two hops over 600 ms and lands, the disc dipping 6 px under her; the bubble opens. Played once, `transform` and `opacity` only (the road fills by moving a mask). With reduced motion it is simply there.
 
 **Scroll.** The page scrolls the window and starts at the top, except when coming back from a lesson in a course longer than the screen, where the current row is centred. No `bottom`, `inset` or fixed height on any part of it. Bottom room 120 px on a phone.
 
-**Keys and spoken words.** Tab goes panel button, then each lesson. Each node is a link: "Lesson 2, Where Does the Energy Go?, page 3 of 9". The list is named "Lessons". Up and down arrows also move between nodes.
+**Keys and spoken words.** Tab goes panel button, then each lesson. Each stop is a link: "Lesson 2, Where Does the Energy Go?, page 3 of 9". The list is named "Lessons". Up and down arrows also move between stops.
 
-**Loading:** the panel with bars in `--sx-tint-2` and four grey nodes after 300 ms. **Not found:** today's page stays.
+**Loading:** the panel with bars in `--sx-tint-2` and the ground with four blank stops after 300 ms. **Not found:** today's page stays.
 
 ## 4. Writing rules
 
@@ -308,8 +335,8 @@ Add screens `course` and `lesson` to `targets.ts`. Every id gets a `Part` or `Sl
 |---|---|---|---|
 | `course.about@1` | part | wrap, replace, tokens | course name, facts, progress, next lesson, `open()` |
 | `course.about.end@1` | slot | add | the same |
-| `course.path@1` | part | wrap, replace, tokens | lessons with their standing, `open(id)` |
-| `course.node@1` | part | wrap, replace | one lesson, its number, its standing. Must keep our link: the mod draws what is inside it |
+| `course.journey@1` | part | wrap, replace, tokens | lessons with their standing, `open(id)` |
+| `course.stop@1` | part | wrap, replace | one lesson, its picture, its number, its standing. Must keep our link: the mod draws what is inside it |
 | `course.end@1` | slot | add | course id, finished or not |
 | `lesson.screen@1` | part | tokens only | course id, lesson id |
 | `lesson.tools@1` | slot | add (44 x 44 buttons in the bar; over two go into the menu) | page id, page place, `openPanel(node, title)` |
@@ -360,6 +387,8 @@ interface CourseReading {            // the course page, the Library and Home al
 
 Also: text marks `**bold**`; a choice label cap the checker warns about at 30; warnings for a wrong choice without a hint and for the lengths in section 4.
 
+**New for the journey and the pieces:** an optional `picture` name on each lesson (3.2), and for every page in a place its outcome: `first`, `miss`, `shown`, `skipped` or none (2.3).
+
 ## 7. The build: five pull requests, in order
 
 Each goes into `next`, starts only when the one before is merged, and carries: its table below with "Measured" filled in by the builder, pictures at 1440, 390 and 320 in light and dark next to the mockup's, and the log names it adds. Delete what it replaces in the same pull request. `npm run build` and `npm test` pass with no errors. Measurements come from a script (`scripts/verify-in-course.mjs`, grown by each pull request) using `getBoundingClientRect`, never by eye.
@@ -369,13 +398,16 @@ Needs `feat/lesson-core` and its website half on `next`, with the gaps of sectio
 
 | Check | Plan | Measured |
 |---|---|---|
-| Main button box in ask, picked, wrong, second wrong, right, shown, end: desk | 340 x 52 at x 550, y 790, all seven the same | |
-| The same at 390 and 320 | 338 x 52 at x 26, y 770; 276 x 52 at x 22, y 568 | |
+| Main button box in ask, picked, wrong, second wrong, right, shown, end: desk | 340 x 52 at x 550, y 789, all seven the same | |
+| The same at 390 and 320 | 336 x 52 at x 27, y 769; 274 x 52 at x 23, y 567 | |
 | Face while pressed | 4 px lower, outer box unchanged | |
 | First answer's place, ask against right, 390 | same x, width, height; y within 1 px | |
 | Two taps at the old and new centre of the button | both hit it | |
 | Question text | 16 px, 26 px, 400 | |
 | Each pair in 2.2, light and dark, read from the page | at least the number given | |
+| Lowest answer to the shelf after wrong, second wrong, right, shown: 1440x900, 1280x640, 390x844, 390x664, 320x640 | 12 px or more, every one | |
+| Pieces with 5, 9 and 16 pages, every state, at 1440, 390, 320 | as `bars.html`; nothing crosses a tool | |
+| Hint missing, and the end | no hole in the bar | |
 | Menu items | Sounds, Start Over, Keyboard Shortcuts (desk). No "Close Lesson" in the source | |
 | Enter from the body, 1 to 5, Escape | check or continue; pick; never leaves | |
 | Status region present before the first check; its text after right and wrong | yes; title and body | |
@@ -396,16 +428,17 @@ Needs `feat/lesson-core` and its website half on `next`, with the gaps of sectio
 | Reload in the middle of a typed answer | the same page, the same typing | |
 
 ### PR 3. The course page
-**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,CoursePath.tsx,coursePage.css}`; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
+**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,Journey.tsx,pictures.tsx,coursePage.css}`; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
 
 | Check | Plan | Measured |
 |---|---|---|
 | Top of the panel at scroll 0: desk, 390, 320 | 88, 64, 64 | |
 | Course name fully visible at scroll 0, at 390 and 320, after a lesson and after a reload | yes | |
 | Sideways scroll at 320, 390, 768, 991, 992, 1440 | 0 px | |
-| Names crossing a node or another name, with 80-letter names, 1, 4 and 24 lessons | none (rectangles tested) | |
+| Road's line at each stop | through its centre, 1 px or less | |
+| Names crossing a stop, its ring or another name, with 80-letter names, 1, 3, 4, 8 and 24 lessons; not started, part way, finished | none (rectangles tested) | |
 | Button whole above the tab bar on the first view at 320 x 640 and 390 x 844 | yes | |
-| Words "Level", "Lessons 1 to" and any ring on the page | none | |
+| Words "Level", "Lessons 1 to" and any spinning ring on the page | none | |
 | Label on the button in all 13 hues, both themes | 4.5 : 1 or more | |
 | Presses from the course page to a lesson | 1 | |
 | All six standings in 3.1 | pictures | |

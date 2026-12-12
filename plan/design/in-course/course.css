@@ -9,7 +9,7 @@
 .site .tabs .on { background: var(--sx-tint-2); color: var(--sx-ink); font-weight: 500; }
 .site .fill { flex: 1; }
 
-.course { display: grid; grid-template-columns: 420px 440px; gap: 88px; justify-content: center; align-items: start; padding: 24px 24px 96px; }
+.course { display: grid; grid-template-columns: 420px 500px; gap: 56px; justify-content: center; align-items: start; padding: 24px 24px 96px; }
 .about { position: sticky; top: 88px; border: 2px solid var(--sx-border); border-radius: 24px; overflow: hidden; background: var(--sx-bg); }
 .cover { position: relative; height: 188px; background: var(--course-tint); display: grid; place-items: center; }
 .cover svg.art { height: 150px; }
@@ -26,31 +26,9 @@
 .next h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin-bottom: 12px; }
 .next .key { width: 100%; }
 
-/* The path. Each lesson is one row in the page's own flow, so a name can never sit on another. */
-.path { list-style: none; position: relative; padding-top: 8px; --k: 1; }
-.row { position: relative; height: 132px; display: flex; align-items: center; gap: 20px; padding-left: calc(var(--x) * var(--k)); }
-.row > svg { position: absolute; left: 38px; top: 66px; width: calc(128px * var(--k)); height: 132px; overflow: visible; pointer-events: none; }
-.row > svg path { fill: none; stroke: var(--sx-tint-3); stroke-width: 10; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.row.is-done > svg path { stroke: var(--course-mid); }
-.node { position: relative; z-index: 1; flex: none; width: 76px; height: 82px; }
-.node > span {
-  display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; background: var(--n-face); color: var(--n-ink);
-  border: 2px solid var(--n-line); box-shadow: 0 6px 0 var(--n-side), inset 0 2px 0 var(--n-shine, transparent);
-  font-size: 22px; font-weight: 600; transition: transform 100ms ease-out, box-shadow 100ms ease-out;
-}
-.node:active > span { transform: translateY(6px); box-shadow: 0 0 0 var(--n-side); }
-.node svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-.node { --n-face: var(--sx-tile-face); --n-line: var(--sx-tile-line); --n-side: var(--sx-tile-side); --n-ink: var(--sx-ink-muted); }
-.is-done .node { --n-face: var(--course-tint); --n-line: var(--course); --n-side: var(--course); --n-ink: var(--course); }
-.is-now .node { --n-face: var(--course); --n-line: var(--course); --n-side: var(--course-side); --n-ink: var(--course-ink); --n-shine: rgba(255, 255, 255, 0.28); }
-.is-now .node::before { content: ''; position: absolute; inset: -8px -8px -8px; border-radius: 32px; border: 3px solid var(--course-mid); }
-.row .sema { position: absolute; z-index: 2; left: calc(var(--x) * var(--k) + 42px); top: -35px; height: 62px; image-rendering: pixelated; }
-.label { min-width: 0; }
-.label strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 21px; font-weight: 600; text-wrap: balance; }
-.label span { display: block; margin-top: 4px; font-size: 13px; line-height: 18px; color: var(--sx-ink-muted); }
-.is-now .label span { color: var(--course); font-weight: 600; }
-.card { position: relative; z-index: 1; flex: none; width: 76px; height: 100px; border-radius: 12px; border: 2px dashed var(--sx-tile-side); background: var(--sx-tint-1); display: grid; place-items: center; opacity: 1; }
-.card svg { width: 58px; filter: grayscale(1); opacity: .55; }
+/* B holds the button in its open card, so the panel does not repeat it. */
+[data-journey='b'] .next h2, [data-journey='b'] .next .key { display: none; }
+[data-journey='b'] .next .small { margin: 0; }
 
 .tabbar { display: none; }
 @media (max-width: 991px) {
@@ -65,10 +43,7 @@
   .about h1 { font-size: 28px; line-height: 33px; }
   .about .lead { line-height: 24px; }
   .next { margin-top: 18px; padding-top: 16px; }
-  .path { margin-top: 28px; --k: 0.5; }
-  .row { height: 116px; gap: 16px; }
-  .row .sema { height: 54px; top: -30px; }
-  .row > svg { top: 58px; height: 116px; }
+  .path { margin-top: 24px; }
   .tabbar { position: fixed; z-index: 6; left: 16px; right: 16px; bottom: 12px; height: 60px; border: 1px solid var(--sx-float-border); border-radius: 30px; background: var(--sx-bg); box-shadow: var(--sx-shadow-float); display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; text-align: center; font-size: 13px; color: var(--sx-ink-muted); }
   .tabbar .on { color: var(--sx-ink); font-weight: 600; }
 }

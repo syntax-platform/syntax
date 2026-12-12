@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>In-course mockup: three journeys</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="in-course.css"><link rel="stylesheet" href="course.css"><link rel="stylesheet" href="journey.css">
+<style>main{display:grid;grid-template-columns:480px 400px 360px;gap:56px;justify-content:center;padding:32px 24px 64px}h2{font-size:20px;line-height:28px;font-weight:650}h2 em{font-style:normal;font-size:14px;margin-left:8px;padding:4px 10px;border-radius:99px;background:var(--course);color:var(--course-ink)}h2+p{color:var(--sx-ink-muted);font-size:14px;margin:2px 0 24px}@media(max-width:1300px){main{grid-template-columns:minmax(0,440px)}}</style></head>
+<body><main>
+<section><h2>A. The Road <em>My Pick</em></h2><p>One solid road, filled as far as you have got.</p><div data-j="a"></div></section>
+<section><h2>B. The Stack</h2><p>The lesson you are on is open.</p><div data-j="b"></div></section>
+<section><h2>C. The Scene</h2><p>Each lesson draws more of the course's picture.</p><div data-j="c"></div></section>
+</main><script src="journey.js"></script><script>
+const draw=()=>{const o=readHash(),l=lessonsFor(o);for(const e of document.querySelectorAll('[data-j]'))e.innerHTML=DRAW[e.dataset.j](l,innerWidth<992)}
+addEventListener('hashchange',draw);addEventListener('resize',draw);draw()</script></body></html>
