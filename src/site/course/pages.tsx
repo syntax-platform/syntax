@@ -1,7 +1,7 @@
 // How this site draws each page kind, registered in the course core's view registry, and how a page
 // that asks something is judged. A mod that adds a kind registers both here and in kinds.ts.
 import type { ReactNode } from 'react'
-import { judgeChooseMany, judgeMatchPairs, judgePutInOrder, taskOf, ViewRegistry, type PageDoc } from '@syntax-platform/course'
+import { judgeChooseMany, judgeMatchPairs, judgePlot, judgePutInOrder, startValues, taskOf, ViewRegistry, type PageDoc } from '@syntax-platform/course'
 import { LessonMotion } from '../lesson/LessonMotion'
 import type { PageAnswer, PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
@@ -9,6 +9,7 @@ import { PartPage, partFor, partPageKinds } from './partPages'
 import { ChooseManyPage, readChooseMany } from '../lesson/parts/choose-many/ChooseMany'
 import { MatchPairsPage, readMatchPairs } from '../lesson/parts/match-pairs/MatchPairs'
 import { PutInOrderPage, readPutInOrder } from '../lesson/parts/put-in-order/PutInOrder'
+import { PlotPage, readPlot } from '../lesson/parts/plot/PlotPage'
 import './pages.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
@@ -108,6 +109,7 @@ sitePageViews
   .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
+  .registerPage('plot', page => context => <PlotPage raw={page.input} context={context} />)
 
 /** "1 choice is", "2 choices are". */
 function counted(n: number, one: string, many: string): string {
@@ -223,6 +225,29 @@ const JUDGES: Record<string, PageJudge> = {
       return { ...answer, links }
     },
   },
+  plot: {
+    // Check wakes once the learner has moved something away from where the plot started.
+    canCheck: (page, answer) => {
+      const input = readPlot(page.input)
+      if (!input || !answer.values) return false
+      const start = startValues(input)
+      return Object.entries(answer.values).some(([key, value]) => start[key] !== value)
+    },
+    isRight: (page, answer) => {
+      const input = readPlot(page.input)
+      return input ? judgePlot(input, { ...startValues(input), ...(answer.values ?? {}) }).right : false
+    },
+    rightWords: page => readPlot(page.input)?.goal?.say ?? '',
+    why: page => textOf(page.input, 'why'),
+    hint: (page, answer) => {
+      const input = readPlot(page.input)
+      if (!input) return null
+      const judged = judgePlot(input, { ...startValues(input), ...(answer.values ?? {}) })
+      const own = textOf(page.input, 'hint')
+      const part = judged.of > 1 ? `${judged.met} of ${judged.of} parts of the goal are met.` : ''
+      return [part, own].filter(Boolean).join(' ') || null
+    },
+  },
   'put-in-order': {
     // The deal never starts solved, so a learner always moves something before Check.
     canCheck: (page, answer) => {
@@ -253,7 +278,7 @@ export function taskFor(page: PageDoc): string {
   return taskOf(page, siteCourseKinds) || 'Do this'
 }
 
-const DRAWN = new Set<string>(['text', 'choose-one', 'graph', 'choose-many', 'match-pairs', 'put-in-order', ...partPageKinds()])
+const DRAWN = new Set<string>(['text', 'choose-one', 'graph', 'choose-many', 'match-pairs', 'put-in-order', 'plot', ...partPageKinds()])
 
 /** False when no renderer is registered for this kind. */
 export function canDrawPage(kind: string): boolean {
@@ -262,6 +287,8 @@ export function canDrawPage(kind: string): boolean {
 
 /** The judge for a page that asks something, or null for a page the learner only reads. */
 export function judgeFor(page: PageDoc): PageJudge | null {
+  // A plot with no goal is for exploring: the learner plays with it and continues, like reading.
+  if (page.kind === 'plot' && !readPlot(page.input)?.goal) return null
   return JUDGES[page.kind] ?? null
 }
 

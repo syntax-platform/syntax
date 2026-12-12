@@ -1,0 +1,57 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { builtInKinds } from '@syntax-platform/course'
+import { judgeFor, taskFor } from '../course/pages'
+import { validateExtensionPayload } from '../courses'
+import { siteCourseFromDoc } from '../courses/fromDoc'
+import { CourseRemakePage } from '../pages/CourseRemakePage'
+
+const line = builtInKinds().get('plot')!.example as Record<string, unknown>
+
+function lesson(pages: unknown[]) {
+  const parsed = validateExtensionPayload({ schemaVersion: 1, kind: 'course', id: 'lines', name: 'Lines', lessons: [{ id: 'one', name: 'One', pages }] })
+  if (!parsed.ok) throw new Error(parsed.errors.join(' '))
+  return siteCourseFromDoc(parsed.draft.doc!, { addedAt: 1 })
+}
+
+const sliders = () => screen.getAllByRole('slider').filter(el => el.tagName === 'INPUT') as HTMLInputElement[]
+const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
+
+describe('the plot page', () => {
+  beforeEach(() => localStorage.clear())
+  afterEach(() => cleanup())
+
+  it('draws the line and its sliders, and wakes Check only after a change', () => {
+    const course = lesson([{ id: 'p', kind: 'plot', input: line }])
+    render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('page-plot')).toBeTruthy()
+    expect(screen.getByTestId('lesson-task').textContent).toBe('Move it until it fits')
+    expect(document.querySelector('.sx-plot-curve')!.getAttribute('d')).toMatch(/^M/)
+    expect(sliders()).toHaveLength(2)
+    expect(action().disabled).toBe(true)
+    fireEvent.change(sliders()[0]!, { target: { value: '1' } })
+    expect(action().disabled).toBe(false)
+  })
+
+  it('a wrong setting gets a hint, and the right one is right', () => {
+    const course = lesson([{ id: 'p', kind: 'plot', input: line }])
+    render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    fireEvent.change(sliders()[0]!, { target: { value: '2' } })
+    fireEvent.click(action())
+    expect(action().getAttribute('data-label')).toBe('Try Again')
+    expect(document.body.textContent).toContain('Which slider lifts the whole line?')
+    fireEvent.click(action())
+    fireEvent.change(sliders()[0]!, { target: { value: '1' } })
+    fireEvent.change(sliders()[1]!, { target: { value: '1' } })
+    fireEvent.click(action())
+    expect(screen.getByTestId('page-plot').getAttribute('data-mark')).toBe('right')
+    expect(action().getAttribute('data-label')).not.toBe('Try Again')
+  })
+
+  it('a plot with no goal is for exploring, not a question', () => {
+    const page = { id: 'p', kind: 'plot', input: { ...line, goal: undefined } }
+    const course = lesson([page])
+    expect(judgeFor(course.lessons[0]!.pages![0]! as never)).toBeNull()
+    expect(taskFor(course.lessons[0]!.pages![0]! as never)).toBe('Move it until it fits')
+  })
+})
