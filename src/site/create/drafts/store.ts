@@ -1,6 +1,7 @@
 // Courses the learner is still making, kept on this device. Another tab hears the
 // storage event and reads the same list. A full device fails in words, and the old list stays.
 import { logInfo, logWarn } from '../../core/log'
+import { setAside } from '../../core/storage/setAside'
 import type { AiName, Ask, Draft, DraftStore } from '../contract'
 
 export const DRAFTS_STORAGE_KEY = 'syntax.create.drafts.v1'
@@ -65,6 +66,7 @@ function readDisk(): unknown[] | null {
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) {
+      if (setAside(DRAFTS_STORAGE_KEY)) return []
       logWarn('create', 'create.drafts.unreadable', 'Saved courses could not be read on this device.', {})
       return null
     }
@@ -74,6 +76,7 @@ function readDisk(): unknown[] | null {
     }
     return parsed
   } catch (err) {
+    if (setAside(DRAFTS_STORAGE_KEY)) return []
     logWarn('create', 'create.drafts.unreadable', 'Saved courses could not be read on this device.', {
       error: err instanceof Error ? err.message : String(err),
     })

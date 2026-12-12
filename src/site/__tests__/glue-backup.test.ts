@@ -14,7 +14,8 @@ it('keeps similarly named keys outside both halves of restore', () => {
   localStorage.setItem('syntaxHighlight', 'keep')
   expect(applySyntaxBackup({ 'syntax-flow-added:a': 'copy' })).toBe(true)
   expect(localStorage.getItem('syntaxHighlight')).toBe('keep')
-  expect(parseSyntaxBackup('{"version":1,"data":{"syntaxHighlight":"new"}}')).toBeNull()
+  expect(parseSyntaxBackup('{"version":1,"data":{"syntaxHighlight":"new","syntax.a":"1"}}')?.data).toEqual({ 'syntax.a': '1' })
+  expect(parseSyntaxBackup('{"version":1,"data":{"other":"new"}}')).toBeNull()
 })
 
 it('refuses an invalid map before touching the device', () => {

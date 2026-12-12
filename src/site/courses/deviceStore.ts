@@ -1,4 +1,5 @@
 import { logWarn } from '../core/log'
+import { setAside } from '../core/storage/setAside'
 import { checkCourse, upgradeCourse, type CourseDoc } from '@syntax-platform/course'
 import { docFromLegacy } from './fromDoc'
 import { siteCourseKinds } from '../course/kinds'
@@ -138,8 +139,9 @@ function installedSnapshot() {
     const parsed: unknown = JSON.parse(localStorage.getItem(SITE_EXTENSIONS_STORAGE_KEY) ?? '[]')
     if (Array.isArray(parsed)) return { records: parsed.filter(isStoredExtension), skipped: parsed.filter(item => !isStoredExtension(item)) }
   } catch {
-    // Never write an empty replacement for an unreadable list.
+    // Not JSON. Handled below with a list of the wrong shape.
   }
+  if (setAside(SITE_EXTENSIONS_STORAGE_KEY)) return { records: [], skipped: [] }
   logWarn('courses', 'courses.read_failed', 'Your courses could not be read. Reopen Syntax and try again.')
   return null
 }
@@ -364,6 +366,7 @@ function progressSnapshot(): Record<string, SiteCourseProgress> | null {
     }
     return out
   } catch {
+    if (setAside(SITE_PROGRESS_STORAGE_KEY)) return Object.create(null)
     logWarn('courses', 'courses.progress_unreadable', 'Your progress could not be read. Reopen Syntax and try again.')
     return null
   }

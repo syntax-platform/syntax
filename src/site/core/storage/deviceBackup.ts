@@ -30,7 +30,9 @@ export function parseSyntaxBackup(text: string): ParsedSyntaxBackup | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return rejectBackup('missing-data')
   const keys: Record<string, string> = {}
   for (const [key, value] of Object.entries(data)) {
-    if (!isSyntaxKey(key) || typeof value !== 'string') return rejectBackup('bad-entry')
+    if (!key.startsWith('syntax') || typeof value !== 'string') return rejectBackup('bad-entry')
+    // Older backups also picked up keys that only look like ours. The rest of the file is still good.
+    if (!isSyntaxKey(key)) continue
     keys[key] = value
   }
   return { data: keys }
