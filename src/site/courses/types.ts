@@ -1,14 +1,7 @@
-import type { CourseDoc } from '@syntax-platform/course'
+import type { CourseDoc, PageDoc } from '@syntax-platform/course'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 
-/** One page of a lesson, in the course core's format: a kind and that kind's input. */
-export interface SiteCoursePage {
-  id: string
-  kind: string
-  /** One line telling the learner what to do. Left out, the kind's usual line is used. */
-  task?: string
-  input: unknown
-}
+export type SiteCoursePage = PageDoc
 
 export interface SiteCourseLesson {
   id: string
@@ -67,6 +60,8 @@ export interface SiteExtensionRecord {
   doc?: CourseDoc
   /** The course's id on Syntax's course server, once it is saved to the person's account. */
   serverId?: string
+  serverVersion?: number
+  pendingSave?: boolean
 }
 
 export interface SiteCourseSourceSnapshot {

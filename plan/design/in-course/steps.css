@@ -1,0 +1,42 @@
+/* The pieces at the top of a lesson. A state is told by height, fill and sign, never by colour alone.
+   to come: low and flat. now: the biggest, white, its number. first try: full, tick.
+   after a miss: pale with a solid foot, tick. shown: half full, a turning arrow. skipped: hollow, a dash. */
+.steps { display: flex; align-items: center; justify-content: center; gap: 5px; height: 36px; --tall: 22px; --side: 4px; --r: 8px; }
+.step { position: relative; flex: 1 1 0; min-width: 0; max-width: 76px; height: 12px; border-radius: 6px; background: var(--sx-tint-3); }
+.step:not(.todo) { height: calc(var(--tall) + var(--side)); border-radius: var(--r); background: var(--s-side); }
+.step .face { position: absolute; inset: 0 0 var(--side); border-radius: var(--r); overflow: hidden; background: var(--s-face); color: var(--s-ink); display: grid; place-items: center; }
+.step .face::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--s-line); }
+.step .lit { position: absolute; inset: 0; background: var(--s-lit); transform-origin: left; }
+.step svg { position: relative; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.step b { position: relative; font-size: 14px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.step.first { --s-face: var(--sx-right-tint); --s-lit: var(--sx-right-face); --s-line: transparent; --s-side: var(--sx-right-side); --s-ink: var(--sx-right-ink); }
+.step.miss { --s-face: var(--sx-right-tint); --s-lit: linear-gradient(transparent 72%, var(--sx-right-line) 72%); --s-line: var(--sx-right-line); --s-side: var(--sx-right-side); --s-ink: var(--sx-right-text); }
+.step.shown { --s-face: var(--sx-again-tint); --s-lit: linear-gradient(transparent 50%, var(--step-shown) 50%); --s-line: var(--sx-again-line); --s-side: var(--sx-again-side); --s-ink: var(--sx-again-text); }
+:root { --step-shown: #f0b52e; }
+:root[data-theme='dark'] { --step-shown: #8a6a1f; }
+.step.skip { --s-face: var(--sx-bg); --s-lit: transparent; --s-line: var(--sx-control-border); --s-side: var(--sx-control-border); --s-ink: var(--sx-ink-muted); }
+.step.now { --s-face: var(--sx-tile-face); --s-lit: transparent; --s-line: var(--sx-ink); --s-side: var(--sx-ink); --s-ink: var(--sx-ink); flex-grow: 1.35; max-width: 92px; min-width: 28px; height: 34px; --r: 11px; }
+.step .ping { position: absolute; inset: 0; border-radius: var(--r); border: 3px solid var(--sx-right-line); opacity: 0; pointer-events: none; }
+.steps.many { gap: 3px; --r: 6px; }
+.steps.many .step svg { width: 12px; height: 12px; stroke-width: 3.2; }
+/* Under 17 px a piece, the sign goes and the shape speaks alone. */
+.steps.tiny { gap: 2px; --r: 4px; }
+.steps.tiny .step svg { display: none; }
+.steps.tiny .step.now { --r: 9px; }
+@media (max-width: 639px) {
+  .steps { height: 32px; --tall: 18px; gap: 3px; }
+  .step { height: 10px; }
+  .step.now { height: 30px; }
+  .step b { font-size: 13px; }
+}
+
+/* The other version: one rail. A groove with a raised bar in it, cut at each page, and a round marker. */
+.rail { position: relative; height: 36px; display: block; }
+.rail .groove { position: absolute; left: 0; right: 0; top: 10px; height: 16px; border-radius: 8px; background: var(--sx-tint-3); display: flex; overflow: hidden; }
+.rail .groove i { flex: 1; position: relative; border-right: 2px solid var(--sx-bg); }
+.rail .groove i:last-child { border: 0; }
+.rail .groove i.on { background: linear-gradient(var(--sx-right-fill) 70%, var(--sx-right-side) 70%); }
+.rail .groove i.dot::after { content: ''; position: absolute; left: 50%; top: 3px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 4px; background: var(--sx-tile-face); }
+.rail .groove i.shown { background: repeating-linear-gradient(115deg, var(--sx-again-line) 0 4px, var(--sx-again-tint) 4px 8px); }
+.rail .groove i.skip { background: var(--sx-bg); box-shadow: inset 0 0 0 2px var(--sx-control-border); }
+.rail .puck { position: absolute; top: 0; width: 36px; height: 36px; margin-left: -18px; border-radius: 18px; background: var(--sx-tile-face); border: 2.5px solid var(--sx-ink); border-bottom-width: 6px; display: grid; place-items: center; font-size: 14px; font-weight: 750; }

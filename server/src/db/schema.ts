@@ -108,3 +108,10 @@ export const oauthTokens = pgTable(
   },
   table => [index('oauth_tokens_connection').on(table.connectionId)],
 )
+
+export const problemReports = pgTable('problem_reports', {
+  id: text('id').primaryKey(),
+  received: bigint('received', { mode: 'number' }).notNull(),
+  kind: text('kind').notNull(),
+  body: jsonb('body').notNull(),
+}, table => [index('problem_reports_received').on(table.received)])

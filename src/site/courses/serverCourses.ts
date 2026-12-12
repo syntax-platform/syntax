@@ -2,11 +2,11 @@
 // sign in on and an AI can later reach them. This device keeps a copy, so the Library works offline
 // and for people with no account. Nothing here blocks the screen: a save that fails is retried at the
 // next sign-in, and every failure is logged.
-import { checkCourse, type CourseDoc } from '@syntax-platform/course'
-import { getSessionToken } from '../core/auth/sessionToken'
+import { checkCourse } from '@syntax-platform/course'
+import { getSessionToken, sessionGeneration } from '../core/auth/sessionToken'
 import { logInfo, logWarn } from '../core/log'
 import { siteCourseKinds } from '../course/kinds'
-import { installSiteExtension, readInstalledExtensions, setSiteExtensionServerId } from './deviceStore'
+import { acknowledgeSave, installSiteExtension, readInstalledExtensions, readLeftLibrary } from './deviceStore'
 import type { SiteExtensionRecord } from './types'
 
 const TIMEOUT_MS = 10_000
@@ -22,8 +22,9 @@ type Reply = { ok: true; status: number; body: any } | { ok: false; status: numb
 async function call(method: string, path: string, body?: unknown): Promise<Reply | null> {
   const base = courseServerUrl()
   if (!base) return null
+  const generation = sessionGeneration()
   const token = await getSessionToken()
-  if (!token) return null
+  if (!token || generation !== sessionGeneration()) return null
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
@@ -34,6 +35,7 @@ async function call(method: string, path: string, body?: unknown): Promise<Reply
       signal: controller.signal,
     })
     const parsed = await res.json().catch(() => ({}))
+    if (generation !== sessionGeneration()) return null
     if (!res.ok) return { ok: false, status: res.status, error: typeof parsed?.error === 'string' ? parsed.error : `status ${res.status}` }
     return { ok: true, status: res.status, body: parsed }
   } catch (error) {
@@ -43,97 +45,90 @@ async function call(method: string, path: string, body?: unknown): Promise<Reply
   }
 }
 
-/** A course this person made on this device, as opposed to one of Syntax's own. */
-function isMadeHere(record: SiteExtensionRecord): boolean {
-  return record.kind === 'course' && !record.isSample && Boolean(record.doc)
+function needsSave(record: SiteExtensionRecord) {
+  return record.kind === 'course' && !record.isSample && record.doc && (!record.serverId || record.pendingSave)
 }
 
-/**
- * Saves one made course on the server: the first time as a new course, after that as a replacement
- * of the server's copy. Returns the server's id for it, or null when it was not saved (no server in
- * this build, nobody signed in, or a failure that is logged and retried at the next sign-in).
- */
-export async function saveCourseOnServer(record: SiteExtensionRecord): Promise<string | null> {
-  if (!isMadeHere(record) || !record.doc) return null
-  const doc = record.doc
-  if (record.serverId) {
-    const replaced = await call('POST', `/api/courses/${encodeURIComponent(record.serverId)}/ops`, {
-      ops: [{ op: 'course.replace', args: { course: doc } }],
-      summary: 'Made again in Syntax Create',
-    })
-    if (!replaced) return null
-    if (replaced.ok) {
-      logInfo('courses', 'courses.server_updated', `Saved ${doc.name} to your account.`, { id: doc.id, serverId: record.serverId })
-      return record.serverId
-    }
-    if (replaced.status !== 404) {
-      logWarn('courses', 'courses.server_save_failed', `${doc.name} is saved on this device. It will be saved to your account next time you sign in.`, {
-        id: doc.id,
-        status: replaced.status,
-        error: replaced.error,
+async function save(record: SiteExtensionRecord): Promise<string | null> {
+  const { serverId, doc } = record
+  if (!needsSave(record)) return serverId ?? null
+  const result = serverId
+    ? await call('POST', `/api/courses/${encodeURIComponent(serverId)}/ops`, {
+        baseVersion: record.serverVersion,
+        ops: [{ op: 'course.replace', args: { course: doc } }],
+        summary: 'Made again in Syntax Create',
       })
-      return null
-    }
-    // The server no longer has it: make it again below.
+    : await call('POST', '/api/courses', { course: doc })
+  if (!result) return null
+  const id = serverId ?? (result.ok && result.body?.id)
+  if (result.ok && typeof id === 'string' && id && Number.isSafeInteger(result.body?.version) &&
+    acknowledgeSave(record, id, result.body.version)) {
+    logInfo('courses', 'courses.server_saved', 'Saved the course to your account.', { id: record.id })
+    return id
   }
-  const made = await call('POST', '/api/courses', { course: doc })
-  if (!made) return null
-  if (!made.ok || typeof made.body?.id !== 'string') {
-    logWarn('courses', 'courses.server_save_failed', `${doc.name} is saved on this device. It will be saved to your account next time you sign in.`, {
-      id: doc.id,
-      status: made.status,
-      error: made.ok ? 'no id came back' : made.error,
-    })
-    return null
-  }
-  setSiteExtensionServerId(record.id, made.body.id)
-  logInfo('courses', 'courses.server_saved', `Saved ${doc.name} to your account.`, { id: doc.id, serverId: made.body.id })
-  return made.body.id as string
+  logWarn('courses', 'courses.server_save_failed', result.status === 409
+    ? 'This course changed elsewhere. Keep your copy and check the other version before editing again.'
+    : 'Your course is on this device. Sign in again to retry.', { id: record.id, status: result.status })
+  return null
 }
 
-let syncing: Promise<void> | null = null
-
-/**
- * After sign-in: saves made courses the server does not have yet, then brings onto this device the
- * courses the server has that this device does not. One run at a time.
- */
-export function syncCoursesWithServer(): Promise<void> {
-  if (!courseServerUrl()) return Promise.resolve()
-  if (syncing) return syncing
-  syncing = (async () => {
-    for (const record of readInstalledExtensions()) {
-      if (isMadeHere(record) && !record.serverId) await saveCourseOnServer(record)
-    }
-    const listed = await call('GET', '/api/courses')
-    if (!listed) return
-    if (!listed.ok) {
-      logWarn('courses', 'courses.server_list_failed', 'Your courses from your account could not be loaded. The ones on this device still work.', {
-        status: listed.status,
-        error: listed.error,
-      })
-      return
-    }
-    const known = new Set(readInstalledExtensions().map(record => record.serverId).filter(Boolean))
-    let brought = 0
-    for (const item of (listed.body?.courses ?? []) as { id: string; role?: string }[]) {
-      if (typeof item?.id !== 'string' || known.has(item.id)) continue
-      const read = await call('GET', `/api/courses/${encodeURIComponent(item.id)}`)
-      if (!read?.ok) continue
-      const checked = checkCourse(read.body?.course, siteCourseKinds)
-      if (!checked.ok) {
-        logWarn('courses', 'courses.server_course_refused', 'A course in your account could not be opened by this version of Syntax.', {
-          serverId: item.id,
-          problem: `${checked.problems[0]!.at}: ${checked.problems[0]!.message}`,
-        })
-        continue
-      }
-      const doc: CourseDoc = checked.course
-      const saved = installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'device', serverId: item.id })
-      if (saved.ok) brought += 1
-    }
-    if (brought > 0) logInfo('courses', 'courses.server_brought', `Brought ${brought} of your courses onto this device.`, { count: brought })
-  })().finally(() => {
-    syncing = null
+// Re-read after the preceding save so a second press sees the id assigned by the first.
+const writing = new Map<string, Promise<string | null>>()
+export function saveCourseOnServer(record: SiteExtensionRecord): Promise<string | null> {
+  const generation = sessionGeneration()
+  const key = generation + ':' + record.id
+  const next = (writing.get(key) ?? Promise.resolve()).then(() => {
+    if (generation !== sessionGeneration()) return null
+    const current = readInstalledExtensions().find(item => item.id === record.id)
+    return current ? save(current) : null
+  }).finally(() => {
+    if (writing.get(key) === next) writing.delete(key)
   })
-  return syncing
+  writing.set(key, next)
+  return next
+}
+
+async function sync(generation: number) {
+  for (const record of readInstalledExtensions()) {
+    if (generation !== sessionGeneration()) return
+    if (needsSave(record)) await saveCourseOnServer(record)
+  }
+  if (generation !== sessionGeneration()) return
+  const listed = await call('GET', '/api/courses')
+  if (!listed) return
+  if (!listed.ok || !Array.isArray(listed.body?.courses)) {
+    logWarn('courses', 'courses.server_list_failed', 'Your courses could not be loaded. Try signing in again.', { status: listed.status })
+    return
+  }
+  for (const item of listed.body.courses) {
+    if (generation !== sessionGeneration()) return
+    if (typeof item?.id !== 'string' || !item.id) continue
+    const known = readInstalledExtensions().find(record => record.serverId === item.id)
+    if (known && (known.pendingSave || !Number.isSafeInteger(item.version) || item.version <= (known.serverVersion ?? 0))) continue
+    const read = await call('GET', `/api/courses/${encodeURIComponent(item.id)}`)
+    if (!read?.ok || generation !== sessionGeneration()) continue
+    const checked = checkCourse(read.body?.course, siteCourseKinds)
+    if (!checked.ok) {
+      logWarn('courses', 'courses.server_course_refused', 'This course could not be opened. Try updating Syntax.', { serverId: item.id })
+      continue
+    }
+    const doc = checked.course
+    const existing = readInstalledExtensions().find(record => record.id === doc.id)
+    if (readLeftLibrary().has(doc.id) || existing?.pendingSave || (existing && existing.serverId !== item.id)) continue
+    const version = read.body?.version
+    if (existing && (!Number.isSafeInteger(version) || version <= (existing.serverVersion ?? 0))) continue
+    installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc, source: 'device', serverId: item.id, serverVersion: version })
+  }
+}
+
+let active: { generation: number; task: Promise<void> } | undefined
+export function syncCoursesWithServer(): Promise<void> {
+  const generation = sessionGeneration()
+  if (!courseServerUrl()) return Promise.resolve()
+  if (active?.generation === generation) return active.task
+  const task = sync(generation).finally(() => {
+    if (active?.task === task) active = undefined
+  })
+  active = { generation, task }
+  return task
 }

@@ -1245,16 +1245,19 @@ Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
 
 Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.
 
-## N71. Create shows how to connect an AI, and writes no message to paste (2026-12-12)
+## N71. A course's lessons have four layouts, chosen in Settings; the Map is the default (2026-12-12)
 
-The owner, dictated after trying the Create pop-up: Syntax will not have a prompt, because the connection to the AI handles that, and what we are working on is helping people connect it. They had said it once already.
+The owner rejected the course page's swaying column of lesson tiles with the names beside it. A road, a zigzag and a wave were the same structure restyled, and restyling a structure the owner dislikes is not a change. Shown four different structures side by side, the owner kept all four:
 
-1. **Create is "How to Connect Your AI".** Choose ChatGPT, Gemini or Claude, then follow four steps in that company's own button names: copy Syntax's link, add it, sign in, ask for a course. This replaces N67 item 3 for new courses.
-2. **The link is `VITE_SYNTAX_CONNECT_URL`.** The server already approves AIs (OAuth) but has no endpoint for them yet, so builds leave it out and the first step says the link is not switched on. Nobody is handed a dead link.
-3. **Who may connect is shown beside each AI.** On 2026-12-12 the companies' own pages say: ChatGPT on Business, Enterprise and Edu accounts, on a computer; Gemini for people 18 or over in the US with a personal account; Claude on every plan, free included, and Claude itself is for people 18 or over. So a 14 year old with a free account of their own cannot connect any of the three today. That is still open.
-4. **Courses already made by paste still open, and Ask for Changes still works by paste.** It goes when the connection can change a course.
+1. **Four layouts:** the Map (round stops on one winding line, the names under them, the next lesson docked at the bottom, the original's structure), the Board (every lesson as a tile, like a level select), the Shelf (large cards in a row you slide through) and the Next Lesson (one large card with every lesson in a strip under it). `plan/design/in-course.md` section 3.2 says exactly how each looks.
+2. **The learner chooses** in Settings, "Course Page Layout". It applies to every course and changes only the layout, never the lessons, the standing or the one button.
+3. **The Map is the default.**
+4. **Sema is not on the course page.** She stays on the lesson's end screen.
+5. **The Map's line connects every stop to the card** and fades softly only around each name. It is never cut hard.
+6. **The course card is always the last stop**, in every layout.
+7. **The lesson pictures are placeholders.** Pixel art with motion and a hover effect replaces them as its own piece of work.
 
-Rejected: keeping the message inside a ChatGPT project, a Gem or a Claude project (still a message to carry); hiding the steps until the link works (the owner could not judge them).
+Rejected: one layout for everyone (the owner liked each, and each suits a different learner); a layout switch on the course page itself (the owner put it in Settings); keeping the swaying column with new tiles (rejected by the owner three times).
 
 ## N72. Home's board is back, and the in-course system comes first (owner, 2026-12-12 afternoon)
 
@@ -1265,7 +1268,31 @@ Rejected: keeping the message inside a ChatGPT project, a Gem or a Claude projec
 
 Rejected: an older Home, and the first Home of the original app.
 
-## N73. Nothing in the top bar jumps (2026-12-12)
+## N73. The journey is the owner's pick, and the repositories stay where their pages are (2026-12-12 evening)
+
+1. **A column of stops swaying left and right is rejected**, as a road, a zigzag or a wave. Restyling that same structure is not a change. Four structurally different journeys were drawn (Shelf, Board, Next Lesson, Map), and the owner kept all four as a setting (N71).
+2. **Lesson pictures are placeholders.** They become pixel art with motion and hover later, as their own large job. Only the eight course pictures stay in the site for now.
+3. **The course page shows no Sema.**
+4. **`next` became `main`** at the owner's word (#354). The old `main` is kept on `archive/main-before-next`. Version tags and release runs still need the owner.
+5. **No repository is renamed**, because a rename breaks its GitHub Pages address. `syntax-beta`, `syntax-dev`, `syntax-community` and `syntax-official-extensions` stay.
+6. **Repositories leave by transfer, never deletion.** `syntax-canvas` and `syntax-course` (the owner still needs them) and `syntax-infra` went to the owner's own account.
+7. **READMEs use the 12-05 banners**: A on Syntax and the organisation profile, B on Beta and Community, C on Dev and Official Extensions, with plain black badges instead of hand-lettered buttons, which read worse.
+8. **The rings, dock and levels leave the course page** with `LevelPath`. "Level" and "Lessons 1 to 4" are gone from it.
+
+Rejected: picking the journey for the owner, as was done three times before; renaming repositories; deleting repositories.
+
+## N74. Create shows how to connect an AI, and writes no message to paste (2026-12-12)
+
+The owner, dictated after trying the Create pop-up: Syntax will not have a prompt, because the connection to the AI handles that, and what we are working on is helping people connect it. They had said it once already.
+
+1. **Create is "How to Connect Your AI".** Choose ChatGPT, Gemini or Claude, then follow four steps in that company's own button names: copy Syntax's link, add it, sign in, ask for a course. This replaces N67 item 3 for new courses.
+2. **The link is `VITE_SYNTAX_CONNECT_URL`.** The server already approves AIs (OAuth) but has no endpoint for them yet, so builds leave it out and the first step says the link is not switched on. Nobody is handed a dead link.
+3. **Who may connect is shown beside each AI.** On 2026-12-12 the companies' own pages say: ChatGPT on Business, Enterprise and Edu accounts, on a computer; Gemini for people 18 or over in the US with a personal account; Claude on every plan, free included, and Claude itself is for people 18 or over. So a 14 year old with a free account of their own cannot connect any of the three today. That is still open.
+4. **Courses already made by paste still open, and Ask for Changes still works by paste.** It goes when the connection can change a course.
+
+Rejected: keeping the message inside a ChatGPT project, a Gem or a Claude project (still a message to carry); hiding the steps until the link works (the owner could not judge them).
+
+## N75. Nothing in the top bar jumps (2026-12-12)
 
 The owner, dictated: the Create button's opening was jerky and it glitched up and down when tabs changed; it should swish inside itself on hover instead of growing, with its own animation for a tap on a phone; the search should take less room and glitched when it opened; hovering down the profile menu was not smooth; going back to Library from a course was not smooth. Each movement was measured frame by frame in Chromium and Firefox before and after.
 

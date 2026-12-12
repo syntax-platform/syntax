@@ -3,7 +3,7 @@
 // A page that still cannot be used is left out when most pages are good.
 import { blankPlotLines, plotFromLines, type PlotLines } from './plotLines'
 import { applyOp, checkCourse, newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
-import { DESIGNED_GRAPHS, type DesignedGraph } from '@syntax-platform/course'
+import { motionPage, DESIGNED_GRAPHS, type DesignedGraph } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
 import { siteCourseKinds } from '../../course/kinds'
 import type { Answer } from '../contract'
@@ -1064,7 +1064,7 @@ function readyPages(page: LoosePage, book: Notes): ReadyPage[] {
       book.dropped += 1
       return []
     }
-    return [{ id: page.id, kind: 'graph', input }]
+    return [motionPage(page.id ?? '', input.graph as DesignedGraph)]
   }
   const input = buildGeneric(page.kind, page.fields)
   if (!input) {
@@ -1118,7 +1118,7 @@ function addPages(course: CourseDoc, lessonId: string, pages: ReadyPage[], book:
     }
     const used = usedIds(current)
     const pageId = uniqueId(wanted || slug(pageTitle(page), 'page'), used)
-    const result = applyOp(current, { op: 'page.add', args: { lessonId, page: { id: pageId, kind: page.kind, input: page.input } } }, siteCourseKinds)
+    const result = applyOp(current, { op: 'page.add', args: { lessonId, page: { ...page, id: pageId } } }, siteCourseKinds)
     if (!result.ok) {
       book.dropped += 1
       continue
@@ -1183,7 +1183,7 @@ function putLesson(course: CourseDoc, lesson: { id?: string; name: string; pages
   for (const page of lesson.pages) {
     const pageUsed = usedIds(current)
     const pageId = uniqueId(page.id && isId(slug(page.id, '')) ? slug(page.id, '') : slug(pageTitle(page), 'page'), pageUsed)
-    const made = { id: pageId, kind: page.kind, input: page.input }
+    const made = { ...page, id: pageId }
     if (!started) {
       const result = applyOp(current, { op: 'lesson.add', args: { id: lessonId, name, firstPage: made } }, siteCourseKinds)
       if (!result.ok) {
