@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { publishCourse } from '../src/courses.ts'
 import { sampleCourse, setText, setup, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
@@ -156,6 +157,72 @@ describe('changes', () => {
     await t.call('PUT', `/api/courses/${id}/runs/run-7`, key, { status: 'ended', summary: 'Rewrote lesson 2' }, ai)
     const [run] = (await t.call('GET', `/api/courses/${id}/runs`, 'user_bob')).body.runs
     assert.deepEqual([run.status, run.summary, run.actorKind, typeof run.endedAt], ['ended', 'Rewrote lesson 2', 'ai', 'number'])
+  })
+
+  it('does not let an earlier publish overwrite a newer one', async () => {
+    const id = await made()
+    const original = t.db.update.bind(t.db)
+    let first = true
+    let release: () => void = () => {}
+    let opened: () => void = () => {}
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    const started = new Promise<void>(resolve => {
+      opened = resolve
+    })
+    t.db.update = ((...args: unknown[]) => {
+      const hit = { delay: false, name: '' }
+      const wrap = (builder: any): any =>
+        new Proxy(builder, {
+          get(target, prop, recv) {
+            if (prop === 'then') {
+              const then = target.then
+              if (typeof then !== 'function') return undefined
+              return (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) => {
+                const run = () => then.call(target, resolve, reject)
+                if (!hit.delay) return run()
+                opened()
+                return gate.then(run, reject)
+              }
+            }
+            const value = Reflect.get(target, prop, recv)
+            if (typeof value !== 'function') return value
+            return (...inner: unknown[]) => {
+              const set = inner[0] as { publishedDocument?: { name?: string } } | undefined
+              if (prop === 'set' && set && typeof set === 'object' && set.publishedDocument && first) {
+                first = false
+                hit.delay = true
+                hit.name = set.publishedDocument.name ?? ''
+              }
+              const next = value.apply(target, inner)
+              return next && typeof next === 'object' && typeof next.then === 'function' ? wrap(next) : next
+            }
+          },
+        })
+      return wrap(original(...args))
+    }) as typeof t.db.update
+    try {
+      const older = publishCourse(t.db, id)
+      await started
+      const edit = t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [{ op: 'course.rename', args: { name: 'Later' } }] })
+      // The edit is given a moment to commit. If publish is outside the edit queue, it does, and the second publish then writes the new course while the first write is still waiting.
+      const edited = await Promise.race([edit.then(result => result.status), new Promise<number>(resolve => setTimeout(() => resolve(0), 1000))])
+      const newer = publishCourse(t.db, id)
+      const newerVersion = await Promise.race([
+        newer.then(result => (result.ok ? result.publishedVersion : 0)),
+        new Promise<number>(resolve => setTimeout(() => resolve(0), 1000)),
+      ])
+      release()
+      assert.equal((await older).ok, true)
+      assert.equal((await edit).status, 200)
+      assert.equal((await newer).ok, true)
+      const published = await t.call('GET', `/api/published/${id}`)
+      assert.deepEqual([published.body.version, published.body.course.name], [2, 'Later'])
+    } finally {
+      release()
+      t.db.update = original
+    }
   })
 
   it('publishes a copy that learners read while editing goes on', async () => {
