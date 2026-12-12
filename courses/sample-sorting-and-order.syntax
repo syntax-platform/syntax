@@ -12,6 +12,7 @@
   "subject": "Computing",
   "colour": "violet",
   "picture": "sort",
+  "levelSize": 4,
   "lessons": [
     {
       "id": "which-neighbours-swap",
@@ -134,7 +135,20 @@
               }
             ],
             "whyRight": "3 + 2 + 1 = 6. In a fully reversed line, every pair is out of order, and each neighbour swap fixes one pair.",
-            "worked": {}
+            "worked": {
+              "target": [
+                "3",
+                "+",
+                "2",
+                "+",
+                "1"
+              ],
+              "shown": [
+                "6"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
           }
         },
         {
@@ -360,7 +374,18 @@
               }
             ],
             "whyRight": "6 minus 1 is 5. You place five cards. The last one is home without a move.",
-            "worked": {}
+            "worked": {
+              "target": [
+                "6",
+                "-",
+                "1"
+              ],
+              "shown": [
+                "5"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
           }
         },
         {
@@ -772,7 +797,20 @@
               }
             ],
             "whyRight": "3 + 5 - 1 = 7. Here the takes are 1, 2, 3, 4, 5, 6, 8, and then 9 is left with nothing to beat.",
-            "worked": {}
+            "worked": {
+              "target": [
+                "3",
+                "+",
+                "5",
+                "-",
+                "1"
+              ],
+              "shown": [
+                "7"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
           }
         },
         {

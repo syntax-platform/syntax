@@ -2,7 +2,7 @@
 // Syntax Create or Syntax Canvas, is a course document from the course core. The site's course is
 // worked out from that document here and nowhere else, so a course an AI writes plays with no
 // translation step, and an edit to the document is what every screen sees.
-import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
+import { upgradeCourse, SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import type { SiteCourse, SiteCourseCover, SiteCourseLesson, SiteCourseProgress } from './types'
@@ -28,13 +28,8 @@ export function coverOfDoc(doc: Pick<CourseDoc, 'id' | 'name' | 'colour' | 'pict
 
 /** The lessons as the site plays them: each with its pages, straight from the document. */
 export function lessonsOfDoc(doc: Pick<CourseDoc, 'lessons'>): SiteCourseLesson[] {
-  return doc.lessons.map(lesson => ({
-    id: lesson.id,
-    name: lesson.name,
-    ...(lesson.pages.length > 0
-      ? { pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, ...(page.task ? { task: page.task } : {}), input: page.input })) }
-      : {}),
-  }))
+  return (upgradeCourse(doc).input as CourseDoc).lessons
+
 }
 
 export interface SiteCourseMeta {
@@ -95,7 +90,7 @@ export function docFromLegacy(input: {
     lessons: lessons.map(lesson => ({
       id: lesson.id,
       name: lesson.name,
-      pages: (lesson.pages ?? []).map(page => ({ id: page.id, kind: page.kind, ...(page.task ? { task: page.task } : {}), input: page.input })),
+      pages: [...(lesson.pages ?? [])],
     })),
   }
 }
