@@ -71,6 +71,19 @@ describe('Site menu', () => {
     expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
   })
 
+  it('returns focus to the Menu button when that button closes the menu', async () => {
+    setup()
+    const trigger = screen.getByTestId('site-menu-trigger')
+    trigger.focus()
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(document.activeElement).not.toBe(trigger)
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('closes when the route changes or the pointer goes down outside', async () => {
     const { view, props } = setup()
     fireEvent.click(screen.getByTestId('site-menu-trigger'))
