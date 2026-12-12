@@ -109,8 +109,8 @@ const wanderNear = (i: number) => {
 }
 
 const SETTLE = 30
-/** wanderNear needs 120 frames before the hover phase; keep SETTLE frames after that. */
-const FRAMES = 155
+/** wanderNear sweeps for 120 frames, then hovers; the follow check needs the hover phase to run long enough. */
+const FRAMES = 200
 
 function changesOutsideBlinks(faces: string[]) {
   const out: number[] = []
@@ -131,8 +131,8 @@ function backAndForth(faces: string[], windowFrames = 18) {
   return out
 }
 
-// Each site/head case is independent; run them together on CI runners.
-describe.concurrent('Sema face never glitches with the pointer (E1)', () => {
+// Not concurrent: run() drives shared timers and globals, and parallel cases starved each other of frames.
+describe('Sema face never glitches with the pointer (E1)', () => {
   for (const [siteIndex, site] of SITE_SIZES.entries()) {
     it(`not following, a wandering pointer changes no face pixel outside blinks: ${site.name}, every head`, () => {
       const bad: string[] = []
