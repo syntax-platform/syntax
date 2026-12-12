@@ -115,6 +115,7 @@ export const DEMO_DEVICE_KEYS = [
   'syntax.create.drafts.v1',
   'syntax.site.extensions.v1',
   'syntax.site.progress.v1',
+  'syntax.lesson.loop.v1',
   'syntax.lesson-activity.v1',
   'syntax.home.recency.v1',
   'syntax.library.order.v1',

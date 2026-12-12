@@ -15,6 +15,7 @@ import type {
 } from './types'
 
 export const SITE_EXTENSIONS_STORAGE_KEY = 'syntax.site.extensions.v1'
+export const LESSON_DRAFTS = 'syntax.lesson.loop.v1'
 export const SITE_PROGRESS_STORAGE_KEY = 'syntax.site.progress.v1'
 export const SITE_LIBRARY_LEFT_KEY = 'syntax.site.library-left.v1'
 export const SITE_COURSES_EVENT = 'syntax:site-courses-changed'
@@ -326,6 +327,7 @@ export function resetSiteExtensionsForTest(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
     localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
+    localStorage.removeItem(LESSON_DRAFTS)
     localStorage.removeItem(SITE_LIBRARY_LEFT_KEY)
     emitSiteCoursesChanged()
   } catch {
@@ -509,6 +511,7 @@ export function clearAllDeviceCoursesAndProgress(): void {
   try {
     localStorage.removeItem(SITE_EXTENSIONS_STORAGE_KEY)
     localStorage.removeItem(SITE_PROGRESS_STORAGE_KEY)
+    localStorage.removeItem(LESSON_DRAFTS)
     emitSiteCoursesChanged()
   } catch {
     // Ignore storage errors.
@@ -541,16 +544,7 @@ function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: Sit
   return {
     ok: true,
     doc: result.course,
-    lessons: result.course.lessons.map(lesson => ({
-      id: lesson.id,
-      name: lesson.name,
-      pages: lesson.pages.map(page => ({
-        id: page.id,
-        kind: page.kind,
-        input: page.input,
-        ...(page.task ? { task: page.task } : {}),
-      })),
-    })),
+    lessons: result.course.lessons,
   }
 }
 
