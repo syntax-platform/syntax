@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { PenLine, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../core/log'
@@ -618,9 +618,11 @@ export function LibraryPage({
                     }}
                   >
                     <span className="sx-lib-make-tile-cover" aria-hidden="true">
-                      <PenLine size={22} strokeWidth={1.75} />
+                      <span className="sx-lib-make-tile-plus">
+                        <Plus size={24} strokeWidth={2.5} />
+                      </span>
                     </span>
-                    <span className="sx-lib-make-tile-name">Make a Course</span>
+                    <span className="sx-lib-make-tile-name">Make Your Own Course</span>
                     <span className="sx-lib-make-tile-meta">With the AI you already use</span>
                   </a>
                 </li>

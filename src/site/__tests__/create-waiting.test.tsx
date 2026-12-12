@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Answer, Draft, DraftStore, MessageWriter } from '../create/contract'
 import { WaitingScreen } from '../create/WaitingScreen'
 import { onePageCourse } from '../create/flow/samples'
@@ -61,6 +61,28 @@ describe('WaitingScreen paste', () => {
     paste(other, 'my own words')
     expect(read).not.toHaveBeenCalled()
     other.remove()
+  })
+
+  it('says so when the message itself comes back instead of the answer', async () => {
+    const { read, onNavigate } = setup()
+    paste(document.body, 'message')
+    await vi.waitFor(() => expect(screen.getByText(/That is the message Syntax wrote/)).toBeTruthy())
+    expect(read).not.toHaveBeenCalled()
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('names the learner\'s own words as the title', () => {
+    setup()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('how volcanoes erupt')
+  })
+
+  it('shows a box to paste into when the page cannot read the clipboard', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+    setup()
+    expect(screen.getByTestId('create-paste').className).toBe('sx-create-paste-sink')
+    fireEvent.click(screen.getByTestId('create-paste-button'))
+    await vi.waitFor(() => expect(screen.getByTestId('create-paste').className).toBe('sx-create-paste-box'))
+    expect(screen.getByPlaceholderText('Press and hold here, then choose Paste.')).toBeTruthy()
   })
 
   it('ignores an empty paste', () => {

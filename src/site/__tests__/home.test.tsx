@@ -214,7 +214,9 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.getByTestId('lead-cover').getAttribute('data-has-progress')).toBeNull()
     expect(screen.queryByTestId('home-not-started')).toBeNull()
-    expect(screen.getByTestId('home-make-your-own').textContent).toBe('Or Make Your Own')
+    expect(screen.getByTestId('home-make-your-own').querySelector('input')?.getAttribute('placeholder')).toBe(
+      'What do you want to learn?',
+    )
   })
 
   it('caps each row to 5 cards and shows See all when more courses exist', () => {
@@ -324,7 +326,9 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
-    expect(screen.getByTestId('home-make-your-own').textContent).toBe('Or Make Your Own')
+    expect(screen.getByTestId('home-make-your-own').querySelector('input')?.getAttribute('placeholder')).toBe(
+      'What do you want to learn?',
+    )
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
