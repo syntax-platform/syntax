@@ -3,8 +3,6 @@
 import { kindReference, type KindRegistry } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 
-const HIDDEN = new Set(['graph'])
-
 function withoutWorked(example: unknown): unknown {
   if (!example || typeof example !== 'object' || Array.isArray(example)) return example
   const copy = { ...(example as Record<string, unknown>) }
@@ -39,8 +37,7 @@ export function kindGuide(kinds: KindRegistry = courseKinds()): string {
   const lines: string[] = []
   for (const name of names) {
     const kind = kinds.get(name)
-    // The designed graphs belong to one course of Syntax's own; a made course cannot use them well.
-    if (!kind || HIDDEN.has(kind.kind)) continue
+    if (!kind) continue
     lines.push(`${kind.kind}: ${kind.purpose}`)
     for (const line of kind.advice) lines.push(`- ${line}`)
     lines.push(`Shape: ${shapeHint(kind.kind, withoutWorked(kind.example))}`)

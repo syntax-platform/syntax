@@ -1,34 +1,20 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { shuffled, type PageDoc } from '@syntax-platform/course'
-import type { PageAnswer, PageContext } from '../../../course/pageTypes'
+import type { PageContext } from '../../../course/pageTypes'
 import { seedOf } from '../questions/seed'
-import { Unavailable } from '../questions/Unavailable'
+import type { MatchPairsInput } from '@syntax-platform/course'
+import { Rich } from '../core/Rich'
 import './match-pairs.css'
-
-export interface MatchPairsInput {
-  prompt: string
-  pairs: { id: string; left: string; right: string }[]
-  why?: string
-}
-
-export function readMatchPairs(input: unknown): MatchPairsInput | null {
-  if (!input || typeof input !== 'object') return null
-  const raw = input as Partial<MatchPairsInput>
-  if (typeof raw.prompt !== 'string' || !Array.isArray(raw.pairs)) return null
-  if (!raw.pairs.every(pair => !!pair && typeof pair.id === 'string' && typeof pair.left === 'string' && typeof pair.right === 'string')) return null
-  return { prompt: raw.prompt, pairs: raw.pairs, ...(typeof raw.why === 'string' ? { why: raw.why } : {}) }
-}
 
 type Side = 'left' | 'right'
 
 export function MatchPairsPage({ page, context }: { page: PageDoc; context: PageContext }) {
-  const input = readMatchPairs(page.input)
-  if (!input) return <Unavailable kind="match-pairs" />
+  const input = page.input as MatchPairsInput
   const { answer, setAnswer } = context
   const showing = answer.evaluation === 'correct' || answer.evaluation === 'incorrect-retry' || answer.evaluation === 'revealed'
   const links = showing && answer.evaluation === 'revealed'
     ? Object.fromEntries(input.pairs.map(pair => [pair.id, pair.id]))
-    : answer.links ?? {}
+    : (answer.value as Record<string, string> | undefined) ?? {}
   const [armed, setArmed] = useState<{ side: Side; id: string } | null>(null)
   const [line, setLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null)
   const moved = useRef(false)
@@ -44,7 +30,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
 
   const write = (next: Record<string, string>) => {
     setArmed(null)
-    setAnswer({ ...answer, links: next, evaluation: 'unsubmitted' })
+    setAnswer({ ...answer, value: next, evaluation: 'unsubmitted' })
   }
 
   const link = (leftId: string, rightId: string) => {
@@ -100,7 +86,7 @@ export function MatchPairsPage({ page, context }: { page: PageDoc; context: Page
 
   return (
     <div className="sx-match" data-testid="page-match-pairs">
-      <p className="sx-page-prompt">{input.prompt}</p>
+      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
       <ul className="sx-match-locked">
         {Object.entries(links).map(([leftId, rightId]) => {
           const left = byId.get(leftId)

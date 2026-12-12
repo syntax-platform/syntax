@@ -1,50 +1,15 @@
-// How this site draws the question parts (keypad, build-from-tiles) as course pages. Their kinds,
-// checking and worked answers live in the course core (@syntax-platform/course/parts and /work);
-// this file only pairs each page kind with its drawing.
-//
-// A part judges its own answer. In the lesson shell there is still one main button: the part's own
-// bar is hidden, and the shell's Check and Try Again drive the part through its handle.
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react'
+import { useEffect, useId, useState, type CSSProperties } from 'react'
 import type { PageDoc } from '@syntax-platform/course'
-import { buildFromTilesPart } from '../lesson/parts/build-from-tiles'
-import type { ProblemReading } from '../lesson/parts/core/problem'
 import { dark, light } from '../lesson/parts/core/tokens'
+import { Rich } from '../lesson/parts/core/Rich'
+import { FigureView } from '../lesson/parts/core/FigureView'
 import type { Part } from '../lesson/parts/core/view'
-import { keypadPart } from '../lesson/parts/keypad'
-import { Player, type ProblemHandle } from '../lesson/parts/player/Player'
-import type { PageDriver, PageEvaluation } from './pageTypes'
+import type { PageContext } from './pageTypes'
 import '../lesson/parts/core/base.css'
 import '../lesson/parts/player/player.css'
 import '../lesson/parts/build-from-tiles/tiles.css'
 import '../lesson/parts/keypad/keypad.css'
 import 'katex/dist/katex.min.css'
-
-export type PageDriverRef = MutableRefObject<PageDriver | null>
-
-// Parts are generic over their own input and state; the course page holds them as plain data.
-type AnyPart = Part<any, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-
-/** Each page kind the core declares as a part, and the drawing that plays it here. */
-const PART_VIEWS: Readonly<Record<string, AnyPart>> = {
-  keypad: keypadPart as AnyPart,
-  'build-from-tiles': buildFromTilesPart as AnyPart,
-}
-
-export function partFor(kind: string): AnyPart | null {
-  return PART_VIEWS[kind] ?? null
-}
-
-export function partPageKinds(): string[] {
-  return Object.keys(PART_VIEWS)
-}
-
-/** How a part's standing reads as the shell's evaluation. A shown answer is not a right answer. */
-export function evaluationOf(reading: ProblemReading): PageEvaluation {
-  if (reading.standing === 'right') return 'correct'
-  if (reading.standing === 'shown' || reading.standing === 'wrong-final') return 'revealed'
-  if (reading.standing === 'wrong-retry') return 'incorrect-retry'
-  return 'unsubmitted'
-}
 
 function useThemeMode(): 'light' | 'dark' {
   const [mode, setMode] = useState<'light' | 'dark'>(() =>
@@ -65,57 +30,27 @@ function themeOf(mode: 'light' | 'dark'): CSSProperties {
   return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [`--${name}`, value])) as CSSProperties
 }
 
-export interface PartPageProps {
-  page: PageDoc
-  part: AnyPart
-  driver: PageDriverRef | undefined
-  onReading(evaluation: PageEvaluation, canCheck: boolean, note: string | null): void
-}
 
-export function PartPage({ page, part, driver, onReading }: PartPageProps) {
+export function PartPage<I extends { prompt: string; figure?: import('@syntax-platform/course/parts').Figure }, A>(
+  { page, part, context }: { page: PageDoc; part: Part<I, A>; context: PageContext },
+) {
   const mode = useThemeMode()
-  const handle = useRef<ProblemHandle | null>(null)
-  const report = useRef(onReading)
-  report.current = onReading
-
-  const tell = useCallback((reading: ProblemReading) => {
-    report.current(evaluationOf(reading), reading.canCheck, reading.feedback)
-  }, [])
-
-  const handleRef = useCallback(
-    (next: ProblemHandle | null) => {
-      handle.current = next
-      if (next) tell(next.read())
-    },
-    [tell],
-  )
-
-  useEffect(() => {
-    if (!driver) return
-    driver.current = {
-      check: () => {
-        handle.current?.act({ action: 'check' })
-      },
-      retry: () => {
-        handle.current?.act({ action: 'another-try' })
-      },
-      showAnswer: () => {
-        handle.current?.act({ action: 'show-answer' })
-      },
-      read: () => {
-        const now = handle.current?.read()
-        if (!now) return null
-        return { standing: now.standing, canCheck: now.canCheck, note: now.feedback }
-      },
-    }
-    return () => {
-      driver.current = null
-    }
-  }, [driver])
-
+  const promptId = useId()
+  const input = page.input as I
+  const { evaluation, value } = context.answer
+  const standing = evaluation === 'correct' ? 'right' : evaluation === 'revealed' ? 'shown' :
+    evaluation === 'incorrect-retry' ? 'wrong-retry' : 'working'
+  const View = part.View
   return (
     <div className="sx sx-page-part" style={themeOf(mode)} data-testid={`page-${page.kind}`}>
-      <Player key={page.id} part={part} input={page.input as never} id={page.id} bar={false} onChange={tell} handleRef={handleRef} />
+      <section className="sx-problem" data-standing={standing} data-problem={page.id} aria-labelledby={promptId}>
+        <p className="sx-prompt" id={promptId}><Rich text={input.prompt} /></p>
+        {input.figure && <FigureView figure={input.figure} />}
+        <div className="sx-part">
+          <View input={input} state={(value ?? part.kind.begin(input)) as A} standing={standing}
+            act={call => context.act?.(call)} promptId={promptId} name={`${page.id}-${promptId}`} />
+        </div>
+      </section>
     </div>
   )
 }

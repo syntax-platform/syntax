@@ -1,8 +1,9 @@
 // A plot the learner changes: sliders under it, points to drag on it, curves that follow. The page's
 // data and its goal come from the course core (kinds/plot.ts); this file only draws and handles hands.
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { curvesAt, plotInput, solvePlot, startValues, type PlotInput } from '@syntax-platform/course'
+import { curvesAt, plotInput, startValues, type PlotInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
+import { Rich } from '../core/Rich'
 import './plot.css'
 
 const W = 480
@@ -48,11 +49,10 @@ export function PlotPage({ raw, context }: { raw: unknown; context: PageContext 
 function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   const { answer, setAnswer } = context
   const start = useMemo(() => startValues(input), [input])
-  const solution = useMemo(() => (input.goal ? solvePlot(input).values : null), [input])
   const revealed = answer.evaluation === 'revealed'
   // After Check the plot holds still until Try Again, like every other question.
   const locked = answer.evaluation !== 'unsubmitted'
-  const values = revealed && solution ? solution : { ...start, ...(answer.values ?? {}) }
+  const values = (answer.value as Record<string, number> | undefined) ?? start
   const svgRef = useRef<SVGSVGElement>(null)
   const clip = useId()
   const [dragging, setDragging] = useState<string | null>(null)
@@ -62,7 +62,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
 
   const set = (key: string, value: number) => {
     if (locked) return
-    setAnswer({ ...answer, values: { ...values, [key]: value } })
+    setAnswer({ ...answer, value: { ...values, [key]: value } })
   }
 
   const curves = curvesAt(input, values)
@@ -115,7 +115,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
     if (x !== null && (point.drag === 'both' || point.drag === 'x')) next[`${name}.x`] = clamp(snapTo(x, point.step), input.x.min, input.x.max)
     if (y !== null && (point.drag === 'both' || point.drag === 'y')) next[`${name}.y`] = clamp(snapTo(y, point.step), input.y.min, input.y.max)
     if (next[`${name}.x`] === values[`${name}.x`] && next[`${name}.y`] === values[`${name}.y`]) return
-    setAnswer({ ...answer, values: next })
+    setAnswer({ ...answer, value: next })
   }
 
   const onPointKey = (name: string, step: number) => (event: KeyboardEvent<SVGGElement>) => {
@@ -130,7 +130,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
 
   return (
     <div className="sx-plot" data-testid="page-plot" data-mark={mark}>
-      <p className="sx-page-prompt">{input.prompt}</p>
+      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
       <div className="sx-plot-frame">
       {input.y.label ? <p className="sx-plot-axis" data-axis="y"><span aria-hidden="true">↑</span> {input.y.label}</p> : null}
       <svg

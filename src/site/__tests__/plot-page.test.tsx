@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { builtInKinds } from '@syntax-platform/course'
-import { judgeFor, taskFor } from '../course/pages'
+import { taskFor } from '../course/pages'
 import { validateExtensionPayload } from '../courses'
 import { siteCourseFromDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
@@ -67,7 +67,8 @@ describe('the plot page', () => {
   it('a plot with no goal is for exploring, not a question', () => {
     const page = { id: 'p', kind: 'plot', input: { ...line, goal: undefined } }
     const course = lesson([page])
-    expect(judgeFor(course.lessons[0]!.pages![0]! as never)).toBeNull()
+    render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    expect(action().textContent).toBe('Continue')
     expect(taskFor(course.lessons[0]!.pages![0]! as never)).toBe('Move it until it fits')
   })
 })

@@ -1,42 +1,21 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shuffled, type PageDoc } from '@syntax-platform/course'
-import type { PageAnswer, PageContext } from '../../../course/pageTypes'
+import type { PageContext } from '../../../course/pageTypes'
 import { seedOf } from '../questions/seed'
-import { Unavailable } from '../questions/Unavailable'
+import type { PutInOrderInput } from '@syntax-platform/course'
+import { Rich } from '../core/Rich'
 import './put-in-order.css'
-
-export interface PutInOrderInput {
-  prompt: string
-  items: { id: string; label: string }[]
-  why?: string
-}
-
-export function readPutInOrder(input: unknown): PutInOrderInput | null {
-  if (!input || typeof input !== 'object') return null
-  const raw = input as Partial<PutInOrderInput>
-  if (typeof raw.prompt !== 'string' || !Array.isArray(raw.items)) return null
-  if (!raw.items.every(item => !!item && typeof item.id === 'string' && typeof item.label === 'string')) return null
-  return { prompt: raw.prompt, items: raw.items, ...(typeof raw.why === 'string' ? { why: raw.why } : {}) }
-}
-
-function permutation(order: string[] | undefined, ids: readonly string[]): string[] | null {
-  if (!order || order.length !== ids.length) return null
-  if (new Set(order).size !== ids.length) return null
-  if (order.some(id => !ids.includes(id))) return null
-  return order
-}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 export function PutInOrderPage({ page, context }: { page: PageDoc; context: PageContext }) {
-  const input = readPutInOrder(page.input)
-  if (!input) return <Unavailable kind="put-in-order" />
+  const input = page.input as PutInOrderInput
   const { answer, setAnswer } = context
   const ids = input.items.map(item => item.id)
   const deal = useMemo(() => shuffled({ items: input.items }, seedOf(page.id)), [input, page.id])
-  const saved = permutation(answer.order, ids)
+  const saved = (answer.value as string[] | undefined)?.length ? answer.value as string[] : null
   const showing = answer.evaluation === 'correct' || answer.evaluation === 'incorrect-retry' || answer.evaluation === 'revealed'
   const solved = answer.evaluation === 'revealed' || answer.evaluation === 'correct'
   const shown = solved ? ids : saved ?? deal
@@ -73,7 +52,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
   }, [shown, lift])
 
   const commit = (order: string[]) => {
-    setAnswer({ ...answer, order, evaluation: 'unsubmitted' })
+    setAnswer({ ...answer, value: order, evaluation: 'unsubmitted' })
   }
 
   const move = (index: number, delta: number) => {
@@ -88,7 +67,7 @@ export function PutInOrderPage({ page, context }: { page: PageDoc; context: Page
 
   return (
     <div className="sx-order" data-testid="page-put-in-order">
-      <p className="sx-page-prompt">{input.prompt}</p>
+      <p className="sx-page-prompt"><Rich text={input.prompt} /></p>
       <ol className="sx-order-list" ref={listRef} data-order={shown.join(' ')}>
         {shown.map((id, index) => {
           const label = byId.get(id) ?? id

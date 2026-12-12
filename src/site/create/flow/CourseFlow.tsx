@@ -14,9 +14,10 @@ import {
   type ReactNode,
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import type { CourseDoc, OpCall, PageDoc } from '@syntax-platform/course'
+import { LessonEngine, type LessonAction, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
-import { EMPTY_ANSWER, canDrawPage, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../../course/pages'
+import { EMPTY_ANSWER, canDrawPage, pageContext, renderPage } from '../../course/pages'
+import { siteCourseKinds } from '../../course/kinds'
 import type { PageContext } from '../../course/pageTypes'
 import { Button } from '../../ui/action'
 import type { Draft, Mark, MarkKind } from '../contract'
@@ -69,7 +70,6 @@ type Hint = { kind: 'page'; lessonId: string; hover: number | 'end' } | { kind: 
 const PREVIEW: PageContext = {
   answer: EMPTY_ANSWER,
   setAnswer() {},
-  driver: { current: null },
 }
 
 function libraryKey(id: string): string {
@@ -1173,33 +1173,33 @@ function Stage({
   onWords: (key: WordsKey, value: string) => void
 }) {
   const page = spot.page
-  const [answer, setAnswer] = useState<PageAnswer>(EMPTY_ANSWER)
+  const engine = useMemo(() => new LessonEngine([page], siteCourseKinds), [page])
+  const [, redraw] = useState(0)
+  const state = engine.read()
+  const send = (action: LessonAction) => {
+    engine.send(action)
+    redraw(n => n + 1)
+  }
   const [marking, setMarking] = useState(false)
   const [words, setWords] = useState<{ key: WordsKey; value: string } | null>(null)
-  const driver = useRef<PageDriver | null>(null)
   const backRef = useRef<HTMLButtonElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
-  const judge = judgeFor(page)
-  const label =
-    judge && answer.evaluation === 'incorrect-retry' ? 'Try Again' : judge && answer.evaluation === 'unsubmitted' ? 'Check' : null
+  const label = state.button === 'Check' || state.button === 'Try Again' ? state.button : null
 
   useEffect(() => {
     backRef.current?.focus()
   }, [])
 
   useEffect(() => {
-    setAnswer(EMPTY_ANSWER)
     setWords(null)
     setMarking(false)
   }, [page.id])
 
   // The lesson says this in its bottom bar; the opened card says it under the page.
-  const result =
-    judge && answer.evaluation === 'correct'
-      ? { tone: 'right', title: 'Right', body: judge.why(page, answer) }
-      : judge && answer.evaluation === 'incorrect-retry'
-        ? { tone: 'hint', title: 'Not quite', body: judge.hint(page, answer) || 'Have another look, then try again.' }
-        : null
+  const result = state.phase === 'right' ? { tone: 'right', title: 'Right', body: state.why }
+    : state.phase === 'reveal' ? { tone: 'hint', title: state.rightWords, body: state.why }
+    : state.phase === 'hint' ? { tone: 'hint', title: 'Not quite', body: state.note || 'Have another look, then try again.' }
+    : state.note ? { tone: 'hint', title: 'Not counted', body: state.note } : null
 
   function onPageClick(event: ReactMouseEvent) {
     const target = event.target as HTMLElement
@@ -1214,22 +1214,9 @@ function Stage({
   }
 
   function pressCheck() {
-    if (!judge || !label) return
-    if (label === 'Try Again') {
-      // Same as the lesson: the part resets itself, and the judge decides what stays.
-      driver.current?.retry()
-      const kept = judge.retry?.(page, answer) ?? answer
-      setAnswer({ ...kept, evaluation: 'unsubmitted' })
-      return
-    }
-    if (!judge.isRight) {
-      driver.current?.check()
-      logInfo('create', 'flow.checked', 'Checked a page.', { pageId: page.id })
-      return
-    }
-    const right = judge.isRight(page, answer)
-    setAnswer({ ...answer, evaluation: right ? 'correct' : 'incorrect-retry' })
-    logInfo('create', 'flow.checked', right ? 'The answer was right.' : 'The answer was not right yet.', { pageId: page.id })
+    if (!label) return
+    send({ type: label === 'Check' ? 'check' : 'try-again' })
+    if (label === 'Check') logInfo('create', 'flow.checked', 'Checked a page.', { pageId: page.id })
   }
 
   return (
@@ -1305,7 +1292,7 @@ function Stage({
           </form>
         ) : (
           <div className="sx-flow-stage-page" data-testid="flow-stage-page" onClick={onPageClick}>
-            {renderPage(page, { answer, setAnswer, driver })}
+            {renderPage(state.page ?? page, pageContext(state, send))}
           </div>
         )}
         {result ? (
@@ -1324,7 +1311,7 @@ function Stage({
             <Button
               variant="primary"
               data-testid="flow-check"
-              disabled={label === 'Check' && !!judge && !judge.canCheck(page, answer)}
+              disabled={label === 'Check' && !state.canCheck}
               onClick={pressCheck}
             >
               {label}

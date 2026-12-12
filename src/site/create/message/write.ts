@@ -210,7 +210,7 @@ function shapeRules(shape: AnswerShape): string {
   if (shape === 'short') {
     return [
       'Answer in the shape of the box below.',
-      'A page is one of: read (a title and a short body), choose (the question, a list of choices, the answer in the same words as that choice, and why), type (the question, same, form, one wrong answer, and why), tiles (the question, line, pieces, one wrong placing, and why), or graph (one id from the list above).',
+      'A page is one of: read (a title and a short body), choose (the question, a list of choices, the answer in the same words as that choice, and why), type (the question, same, form, one wrong answer, and why), tiles (the question, line, pieces, one wrong placing, and why), or plot (a curve, sliders and a goal).',
       'same is the maths taken from the question, not the final number you worked out.',
       'Do not write an answer that has already been worked out.',
       'The box is only the shape. Write about the subject in the words at the top, not about slope, unless that is what was asked.',

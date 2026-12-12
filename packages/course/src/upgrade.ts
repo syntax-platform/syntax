@@ -1,3 +1,23 @@
+import type { PageDoc } from './doc.js'
+
+export const DESIGNED_GRAPHS = {
+  'cm-1': 'Distance over time: drag a point along the line',
+  'cm-2': 'Average speed: distance over a stretch of time',
+  'cm-3': 'Steeper curves: rise for the same step across',
+  'cm-4': 'Turning points: drag the peak of a path',
+  'cm-5': 'Area under a path',
+  'cm-6': 'Acceleration',
+  'cm-7': 'Curved trajectories',
+  'cm-8': 'Putting motion together',
+} as const
+
+export type DesignedGraph = keyof typeof DESIGNED_GRAPHS
+
+// Preserve the original interactions as figures. New graphs are authored as plots.
+export function motionPage(id: string, motion: DesignedGraph): PageDoc {
+  return { id, kind: 'text', task: 'Drag the graph', before: [{ motion }], input: { body: DESIGNED_GRAPHS[motion] } }
+}
+
 // Older course files still open. Syntax's first export (schemaVersion 1) kept a lesson's text in
 // "body"; here it becomes the lesson's first text page. Every change is reported, never silent.
 export interface Upgraded {
@@ -13,6 +33,16 @@ export function upgradeCourse(input: unknown): Upgraded {
     course.lessons = course.lessons.map((lesson, index) => {
       if (!lesson || typeof lesson !== 'object') return lesson
       const { body, ...rest } = lesson as Record<string, unknown>
+      if (Array.isArray(rest.pages)) {
+        return { ...lesson, pages: rest.pages.map((page, pi) => {
+          const motion = page?.input?.graph
+          if (page?.kind !== 'graph' || typeof motion !== 'string' || !Object.hasOwn(DESIGNED_GRAPHS, motion)) return page
+          notes.push(`lessons[${index}].pages[${pi}] keeps its graph as a figure.`)
+          const upgraded = motionPage(page.id, motion as DesignedGraph)
+          return { ...page, ...upgraded, task: page.task ?? upgraded.task,
+            before: [...(Array.isArray(page.before) ? page.before : []), ...upgraded.before!] }
+        }) }
+      }
       if (typeof body !== 'string' || 'pages' in rest) return lesson
       notes.push(`lessons[${index}].body became the lesson's first text page.`)
       return { ...rest, pages: [{ id: 'text-1', kind: 'text', input: { body } }] }

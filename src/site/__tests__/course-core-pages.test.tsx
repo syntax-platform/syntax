@@ -62,7 +62,7 @@ describe('course files read through the course core', () => {
   })
 
   it('offers the keypad and tiles parts as page kinds, from their own declarations', () => {
-    expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['keypad', 'build-from-tiles', 'text', 'choose-one', 'graph']))
+    expect(siteCourseKinds.names()).toEqual(expect.arrayContaining(['keypad', 'build-from-tiles', 'text', 'choose-one', 'plot']))
     expect(siteCourseKinds.get('keypad')!.advice.length).toBeGreaterThan(0)
   })
 

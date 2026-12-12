@@ -89,18 +89,18 @@ export function DevPartsPage() {
       <h1>Questions</h1>
       <Live />
       <Still id="parts-many-rest" page={many} answer={EMPTY_ANSWER} />
-      <Still id="parts-many-picked" page={many} answer={{ ...EMPTY_ANSWER, picked: ['two', 'four'] }} />
-      <Still id="parts-many-right" page={many} answer={{ evaluation: 'correct', picked: ['two', 'four'] }} />
-      <Still id="parts-many-wrong" page={many} answer={{ evaluation: 'incorrect-retry', picked: ['three'] }} />
-      <Still id="parts-many-revealed" page={many} answer={{ evaluation: 'revealed', picked: ['three'] }} />
+      <Still id="parts-many-picked" page={many} answer={{ ...EMPTY_ANSWER, value: ['two', 'four'] }} />
+      <Still id="parts-many-right" page={many} answer={{ evaluation: 'correct', value: ['two', 'four'] }} />
+      <Still id="parts-many-wrong" page={many} answer={{ evaluation: 'incorrect-retry', value: ['three'] }} />
+      <Still id="parts-many-revealed" page={many} answer={{ evaluation: 'revealed', value: ['three'] }} />
       <Still id="parts-match-rest" page={pairs} answer={EMPTY_ANSWER} />
-      <Still id="parts-match-locked" page={pairs} answer={{ ...EMPTY_ANSWER, links: { half: 'two' } }} />
-      <Still id="parts-match-right" page={pairs} answer={{ evaluation: 'correct', links: { half: 'half', one: 'one', two: 'two' } }} />
-      <Still id="parts-match-wrong" page={pairs} answer={{ evaluation: 'incorrect-retry', links: { half: 'two', one: 'one', two: 'half' } }} />
-      <Still id="parts-match-revealed" page={pairs} answer={{ evaluation: 'revealed', links: { half: 'two', one: 'one', two: 'half' } }} />
+      <Still id="parts-match-locked" page={pairs} answer={{ ...EMPTY_ANSWER, value: { half: 'two' } }} />
+      <Still id="parts-match-right" page={pairs} answer={{ evaluation: 'correct', value: { half: 'half', one: 'one', two: 'two' } }} />
+      <Still id="parts-match-wrong" page={pairs} answer={{ evaluation: 'incorrect-retry', value: { half: 'two', one: 'one', two: 'half' } }} />
+      <Still id="parts-match-revealed" page={pairs} answer={{ evaluation: 'revealed', value: { half: 'two', one: 'one', two: 'half' } }} />
       <Still id="parts-order-rest" page={order} answer={EMPTY_ANSWER} />
-      <Still id="parts-order-wrong" page={order} answer={{ evaluation: 'incorrect-retry', order: ['run', 'rise', 'divide'] }} />
-      <Still id="parts-order-revealed" page={order} answer={{ evaluation: 'revealed', order: ['run', 'rise', 'divide'] }} />
+      <Still id="parts-order-wrong" page={order} answer={{ evaluation: 'incorrect-retry', value: ['run', 'rise', 'divide'] }} />
+      <Still id="parts-order-revealed" page={order} answer={{ evaluation: 'revealed', value: ['run', 'rise', 'divide'] }} />
     </main>
   )
 }
