@@ -12,7 +12,7 @@
 
 /* The hero's headline runs bigger than other page titles, and its last line is Syntax blue. */
 .lp-hero-title {
-  font-size: clamp(2.75rem, 6.4vw, 5.25rem);
+  font-size: clamp(3rem, 6.4vw, 5.25rem);
   line-height: 0.98;
   letter-spacing: -0.052em;
 }
@@ -123,7 +123,7 @@
 
 @media (max-width: 640px) {
   .lp-orbit {
-    height: min(98vw, 410px);
+    height: min(94vw, 390px);
   }
 }
 
@@ -389,6 +389,31 @@
   .lp-try-window-ask {
     display: none;
   }
+
+  .lp-try-player {
+    min-height: 0;
+  }
+
+  .lp-try-copy {
+    gap: 20px;
+  }
+
+  /* The subjects stay on one line and scroll sideways, rather than leaving one alone on a second row. */
+  .lp-try .lp-chips {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 2px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .lp-try .lp-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lp-try .lp-chip {
+    flex-shrink: 0;
+  }
 }
 
 /* Every page is something you do: real pages, frozen and fanned. */
@@ -467,41 +492,41 @@
 }
 
 @media (max-width: 760px) {
-  /* Phones: one card at a time, swiped sideways, with the next one peeking in. */
+  /* Phones: all three pages still fan out like a hand of cards, drawn smaller so each one shows whole. */
   .lp-fan {
-    justify-content: flex-start;
-    gap: 14px;
-    padding: 8px 24px 20px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 24px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .lp-fan::-webkit-scrollbar {
-    display: none;
+    display: block;
+    height: 300px;
+    margin-top: 28px;
+    padding: 0;
   }
 
   .lp-fan-card {
-    width: 80vw;
-    margin: 0;
-    scroll-snap-align: start;
-    transform: translate3d(24px, 0, 0);
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 340px;
+    margin: 0 0 0 -170px;
+    transform-origin: 50% 0;
+    transform: translate3d(0, 40px, 0) scale(0.54);
   }
 
   .lp-fan-card:nth-child(1),
   .lp-fan-card:nth-child(3) {
-    --lift: 0px;
+    --lift: 16px;
   }
 
   .lp-fan[data-open] .lp-fan-card,
   .lp-fan[data-open] .lp-fan-card:hover {
-    transform: none;
+    transform: translate3d(calc(var(--i) * 25vw), var(--lift), 0) rotate(calc(var(--i) * 7deg)) scale(0.54);
   }
 
+  .lp-fan-card figcaption {
+    display: none;
+  }
+
+  /* Taller pages on phones so the keypad and the chart show whole, not cut off at the bottom. */
   .lp-fan-page {
-    height: 340px;
+    height: 470px;
   }
 }
 
@@ -638,7 +663,9 @@
   padding: 3px;
   border-radius: 50%;
   background: var(--sx-bg);
-  box-shadow: 0 0 0 2px var(--sx-bg), inset 0 0 0 1px var(--sx-border);
+  box-shadow:
+    0 0 0 2px var(--sx-bg),
+    inset 0 0 0 1px var(--sx-border);
 }
 
 .lp-make-band-marks img + img {

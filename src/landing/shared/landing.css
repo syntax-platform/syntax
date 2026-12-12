@@ -352,9 +352,9 @@
   }
 
   .lp-phone-menu .lp-nav-link {
-    height: 56px;
-    padding: 0 8px;
-    border-radius: 14px;
+    height: 60px;
+    padding: 0 4px;
+    border-radius: 0;
     border-bottom: 1px solid var(--sx-border);
     font-size: 1.25rem;
     font-weight: 600;
@@ -398,6 +398,12 @@
   :root[data-lp-menu='open'],
   :root[data-lp-menu='open'] body {
     overflow: hidden;
+  }
+
+  /* The open menu has its own Start Learning button, so the bar's small one steps aside. */
+  :root[data-lp-menu='open'] .lp-header-actions > .lp-btn-small {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 

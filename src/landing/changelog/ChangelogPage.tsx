@@ -39,6 +39,28 @@ function Item({ item }: { item: ChangeItem }) {
   )
 }
 
+/** How many changes a day shows before "Show all", so a busy day does not bury the days after it. */
+export const DAY_CAP = 8
+
+function DayItems({ items }: { items: ChangeItem[] }) {
+  const [all, setAll] = useState(false)
+  const visible = all ? items : items.slice(0, DAY_CAP)
+  return (
+    <>
+      <ul className="cl-items">
+        {visible.map(item => (
+          <Item key={item.number} item={item} />
+        ))}
+      </ul>
+      {!all && items.length > DAY_CAP && (
+        <button type="button" className="lp-text-btn cl-show-all" onClick={() => setAll(true)}>
+          Show all {items.length} changes from this day
+        </button>
+      )}
+    </>
+  )
+}
+
 export function ChangelogPage() {
   const first = usePulls(1)
   const [older, setOlder] = useState<MergedPull[]>([])
@@ -146,13 +168,7 @@ export function ChangelogPage() {
                         <h2 className="cl-date">{formatDay(day.day)}</h2>
                       </div>
                       <div className="cl-body">
-                        {day.items.length > 0 && (
-                          <ul className="cl-items">
-                            {day.items.map(item => (
-                              <Item key={item.number} item={item} />
-                            ))}
-                          </ul>
-                        )}
+                        {day.items.length > 0 && <DayItems key={filter} items={day.items} />}
                         {filter === 'all' && day.behind.length > 0 && (
                           <details className="cl-behind">
                             <summary>

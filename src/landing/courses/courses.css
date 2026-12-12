@@ -181,6 +181,36 @@
   .lp-course {
     --lp-course-pad: 20px;
   }
+
+  /* On a phone a card keeps its name, what it covers and its button; the lesson list would make
+     eight cards a long scroll, and the card already says how many lessons it has. */
+  .lp-course-lessons {
+    display: none;
+  }
+
+  .lp-course-filter {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 2px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .lp-course-filter::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lp-course-filter .lp-chip {
+    flex-shrink: 0;
+  }
+}
+
+.lp-course-filter {
+  margin-top: 24px;
+}
+
+.lp-course-filter .lp-chip:first-child {
+  padding-left: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

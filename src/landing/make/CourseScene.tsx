@@ -149,7 +149,14 @@ export function CourseScene({ progress }: { progress: number }) {
         >
           <span className="lp-scene-link-sema">
             <SemaBoundary>
-              <PixelSema size={30} state="idle" expression="happy" decorative={true} followCursor={false} animationPaused={true} />
+              <PixelSema
+                size={30}
+                state="idle"
+                expression="happy"
+                decorative={true}
+                followCursor={false}
+                animationPaused={true}
+              />
             </SemaBoundary>
           </span>
           <span className="lp-scene-link-text">

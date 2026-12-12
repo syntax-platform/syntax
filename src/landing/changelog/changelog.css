@@ -19,6 +19,12 @@
   margin: 32px 0 8px;
 }
 
+.cl-show-all {
+  margin-top: 12px;
+  color: var(--sx-accent);
+  font-weight: 600;
+}
+
 .cl-stale {
   margin-top: 16px;
   font-size: var(--sx-text-meta);
@@ -209,6 +215,22 @@
 }
 
 @media (max-width: 760px) {
+  .cl-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -24px;
+    padding-inline: 24px;
+  }
+
+  .cl-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cl-filters > * {
+    flex: none;
+  }
+
   .cl-day {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -219,12 +241,13 @@
     padding-left: 0;
   }
 
-  .cl-rail > * {
+  .cl-rail > :not(.cl-dot) {
     position: static;
   }
 
   .cl-dot {
-    left: -28px;
+    left: -34px;
+    top: 5px;
   }
 
   .cl-item {

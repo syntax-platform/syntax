@@ -4,15 +4,7 @@ import { PixelSema } from '../../site/sema/pixel/PixelSema'
 import { useColorMode } from '../../site/core/theme/colorMode'
 import { GitHubMark } from './GitHubMark'
 import { formatStars, useStars } from './github'
-import {
-  APP_SIGN_IN_URL,
-  CHANGELOG_URL,
-  COURSES_URL,
-  GITHUB_REPO_URL,
-  LANDING_URL,
-  MAKE_URL,
-  startLearningUrl,
-} from './links'
+import { APP_SIGN_IN_URL, CHANGELOG_URL, COURSES_URL, GITHUB_REPO_URL, LANDING_URL, MAKE_URL, startLearningUrl } from './links'
 import { SemaBoundary } from './SemaBoundary'
 
 export type SitePage = 'landing' | 'courses' | 'make' | 'open-source' | 'changelog'

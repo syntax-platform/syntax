@@ -24,7 +24,7 @@ Five more pages in Syntax's own Vite build, beside the app: `landing/` (the land
 
 ## The bar, on every page
 
-The name with Sema's face, then the places to read: Courses and Make a Course. On the right, quieter and smaller, the way Linear and most product sites keep them: Open Source and Changelog, then GitHub as its mark alone (its name and live star count are its label for screen readers and its tooltip). Then the color mode, a thin rule, Sign In and Start Learning. On a phone everything but Start Learning folds into a menu.
+The name with Sema's face, then the places to read: Courses and Make a Course. On the right, quieter and smaller, the way Linear and most product sites keep them: Changelog, then GitHub as its mark alone (its name and live star count are its label for screen readers and its tooltip). Then the color mode, a thin rule, Sign In and Start Learning. Open Source is in the footer only (N72 item 21). On a phone everything but Start Learning folds into a full-screen menu: large rows for the places and Changelog, GitHub and dark mode as chips, and Start Learning and Sign In at the bottom.
 
 ## The landing page, top to bottom
 
@@ -45,7 +45,7 @@ Every course in `courses/*.syntax`, read at build time by a small Vite plugin (`
 
 ## Make a Course
 
-As before, with plain headings ("How it works", "What you need", "Ideas to try") and the scene's steps named as what you do: write what you want to learn, paste the prompt into your AI, paste the reply into Syntax, play your course.
+Built on N71: there is no prompt. The lead says to connect ChatGPT, Gemini or Claude to Syntax once and then ask it for a course; the button is Connect Your AI (Syntax Create). Until the connect link is switched on (`VITE_SYNTAX_CONNECT_URL`), a note says connecting opens soon and points to Syntax's own courses. The scene's steps: Connect your AI, Ask for a course, Syntax checks it, Play your course; it shows Syntax's link going into the AI, "@Syntax" and the ask typed in a chat, the AI's reply handing the lessons over, and the course card filling in with every answer checked. What you need: ChatGPT, Gemini or Claude, with who each lets connect; a computer, one time; a Syntax account. On a phone the scene sits under its heading and above the steps.
 
 ## Open Source
 
@@ -72,9 +72,9 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 - Words: plain enough for a grade 9 student. Say what you do on the page (drag, type, tap), never what Syntax "empowers". Only claim what the app does today. No "X, not Y" contrasts, no setups like "Here's the thing", no three-word fragments for drama; written against the public stop-slop and unslop checklists, read as references only.
 - Left aligned text, one column on phones. No long dashes, Title Case labels.
 - Things rise into place the first time they come on screen (`shared/Reveal.tsx`): opacity, 28px of rise and a slight scale, on one soft curve, a little after they are in view so the movement is seen, and one after another in a group. The first frame is drawn in place when scripts do not run.
-- Motion moves only transform and opacity. The orbit and the scene stop when they are off screen or the tab is hidden. With reduced motion the orbit does not turn by itself, nothing rises, the scene shows its steps finished, and the fan does not travel.
+- Motion moves only transform and opacity. The orbit and the scene stop when they are off screen or the tab is hidden. With reduced motion the orbit turns slowly instead of stopping, a drag still coasts, reveals fade without rising, the scene still plays with the helpers hidden, and the fan does not travel (N72 item 19).
 - The one landing-only touch: the main buttons' deeper bottom edge, which is a darker pill under the face, not a shadow.
-- Line drawings: one ink, white on the blue hero and Syntax blue elsewhere, 3px strokes, hatching for shade, filled with the ground so dotted lines pass behind them. Sparkles twinkle and planets drift only while their section is on screen (`useOnScreen`); with reduced motion none of it moves and the plane is drawn in place.
+- Line drawings: one ink, white on the blue hero and Syntax blue elsewhere, 3px strokes, hatching for shade, filled with the ground so dotted lines pass behind them. Sparkles twinkle and planets drift only while their section is on screen (`useOnScreen`); with reduced motion the sparkles only glint and the plane and its trail fade in place.
 - The blue hero is #1d55ee in light mode and #1a49d2 in dark mode, with white words (5.9:1 and higher). The question band and Make a course's panel are light tints of the same blue instead of grey.
 
 ## Files added
@@ -104,11 +104,15 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 - Titles read as plain lines with the right kind and area; days are newest first; unmerged pull requests are dropped.
 - The changelog shows days, filters by kind, says when GitHub cannot be reached, and shows an older copy.
 - A drag keeps the planet under the pointer, moves the front planet the way the pointer goes, turns calmly next to Sema, and a throw is capped.
-- The landing page leads with its headline and Start Learning (to onboarding for someone new), shows three real courses that each start their own first lesson, keeps GitHub as its mark with Open Source and the changelog on the right, opens a planet's question, switches questions from the chips, and has no long dashes.
+- The landing page leads with its headline and Start Learning (to onboarding for someone new), shows three real courses that each start their own first lesson, keeps GitHub as its mark with the changelog on the right and Open Source in the footer only, opens a planet's question, switches questions from the chips, and has no long dashes.
 - The Courses page lists every course with its lessons and a link that starts it.
 - Start Learning sends someone new to onboarding and someone who has started into the app.
 - Entry links open the Sign In window on the right tab, add and open a course once however often the link is used, go to the library for an unknown course, and leave every other address alone.
 - The gate sends someone new at the bare address to the landing page, and lets in anyone who chose a page in the app, used Syntax on the device, or is signed in.
 - Onboarding's fourth step offers Sign Up, goes on with Sign Up Later, and is skipped for someone signed in; the route starts one of Syntax's own courses when the device has none.
-- Make a Course names the four steps, jumps to a step from its button (finished with reduced motion), sends Make a Course to Syntax Create, and has no long dashes.
+- Make a Course names the four connect steps, jumps to a step from its button, sends Connect Your AI to Syntax Create, shows no prompt to copy, and has no long dashes.
 - Open Source shows the newest changes and the code, says when GitHub cannot be reached, counts changes by week and for the last month, and has no long dashes.
+
+## Round 5 (N72 items 18 to 22)
+
+The owner's fourth round: the planets did not move and were too close to the blue, Open Source was still in the bar, Make a Course still described a prompt that Syntax no longer makes, there were many polish issues, and "the worst thing is the mobile support". Brilliant is the reference. What changed: planets on white discs and Sema on a pale moon; a calm turn and real coasting with reduced motion; Make a Course rebuilt on N71's connect flow; Open Source in the footer only; a full-screen phone menu; the four subjects on `next` with a filter on Courses; and a phone pass on every page (chips on one line, the fan drawn whole, lessons folded on phone, the scene under its title, eight changes a day on the changelog with Show all, no zero star counts).

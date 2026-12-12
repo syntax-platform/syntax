@@ -128,8 +128,8 @@ export function MakePage() {
                 Make a Course
               </h1>
               <p className="lp-lead">
-                Connect ChatGPT, Gemini or Claude to Syntax once. Then ask it for a course on anything, and play it here with every
-                answer checked.
+                Connect ChatGPT, Gemini or Claude to Syntax once. Then ask it for a course on anything, and play it here with
+                every answer checked.
               </p>
               <div className="lp-make-actions">
                 <a className="lp-btn lp-btn-primary lp-btn-large" href={APP_CREATE_URL}>

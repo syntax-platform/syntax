@@ -490,6 +490,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: clamp(32px, 5vw, 56px);
+  list-style: none;
+  padding: 0;
 }
 
 .lp-need-card {
@@ -581,6 +583,15 @@
 @media (max-width: 900px) {
   .lp-make-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a phone: the heading, then the scene, then the steps under it, so the picture sits under its title. */
+  .lp-make-copy {
+    display: contents;
+  }
+
+  .lp-make-copy > h2 {
+    order: -2;
   }
 
   .lp-make-stage-wrap {

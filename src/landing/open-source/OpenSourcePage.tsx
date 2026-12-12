@@ -161,10 +161,12 @@ export function OpenSourcePage() {
                       <a className="lp-repo" href={repo.url} target="_blank" rel="noreferrer">
                         <span className="lp-repo-name">{repo.name}</span>
                         <span className="lp-repo-line">{repo.line || 'No description yet.'}</span>
-                        <span className="lp-repo-stars" aria-label={`${repo.stars} stars`}>
-                          <Star size={13} aria-hidden="true" />
-                          {formatStars(repo.stars)}
-                        </span>
+                        {repo.stars > 0 && (
+                          <span className="lp-repo-stars" aria-label={`${repo.stars} stars`}>
+                            <Star size={13} aria-hidden="true" />
+                            {formatStars(repo.stars)}
+                          </span>
+                        )}
                       </a>
                     </li>
                   ))}

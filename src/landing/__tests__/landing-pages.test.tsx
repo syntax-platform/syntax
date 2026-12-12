@@ -135,7 +135,7 @@ describe('the landing page', () => {
     expect(screen.getByRole('link', { name: `All ${COURSES.length} courses` }).getAttribute('href')).toBe('../courses/')
   })
 
-  it('keeps GitHub as its mark alone, with Open Source and the changelog on the right of the bar', async () => {
+  it('keeps GitHub as its mark alone, with the changelog on the right of the bar and Open Source in the footer only', async () => {
     mockGitHub()
     render(<LandingPage />)
     const github = screen.getAllByRole('link', { name: /Syntax on GitHub/ })[0]!
@@ -144,9 +144,13 @@ describe('the landing page', () => {
     await waitFor(() => expect(screen.getAllByRole('link', { name: 'Syntax on GitHub, 12 stars' }).length).toBeGreaterThan(0))
     const changelog = screen.getAllByRole('link', { name: 'Changelog' })[0]!
     expect(changelog.closest('.lp-header-actions')).toBeTruthy()
-    const open = screen.getAllByRole('link', { name: 'Open Source' })[0]!
-    expect(open.closest('.lp-header-actions')).toBeTruthy()
-    expect(open.getAttribute('href')).toBe('../open-source/')
+    const open = screen.getAllByRole('link', { name: 'Open Source' })
+    expect(open.length).toBeGreaterThan(0)
+    for (const link of open) {
+      expect(link.closest('header')).toBeNull()
+      expect(link.closest('footer')).toBeTruthy()
+      expect(link.getAttribute('href')).toBe('../open-source/')
+    }
   })
 
   it('opens a planet’s own question when it is pressed', async () => {
@@ -191,26 +195,20 @@ describe('the Make a Course page', () => {
   it('names every step, and each step button jumps to it', () => {
     mockGitHub()
     render(<MakePage />)
-    const titles = [
-      'Write what you want to learn',
-      'Paste the prompt into your AI',
-      'Paste the reply into Syntax',
-      'Play your course',
-    ]
+    const titles = ['Connect your AI', 'Ask for a course', 'Syntax checks it', 'Play your course']
     for (const title of titles) expect(screen.getAllByText(title).length).toBeGreaterThan(0)
-    const third = screen.getByRole('button', { name: /Paste the reply into Syntax/ })
+    const third = screen.getByRole('button', { name: /Syntax checks it/ })
     fireEvent.click(third)
     expect(third.getAttribute('aria-current')).toBe('step')
   })
 
-  it('sends Make a Course to Syntax Create', () => {
+  it('sends Connect Your AI to Syntax Create, and never shows a prompt to copy', () => {
     mockGitHub()
-    render(<MakePage />)
-    for (const link of screen
-      .getAllByRole('link', { name: /Make a Course|Make Yours/ })
-      .filter(a => !a.closest('header, footer'))) {
-      expect(link.getAttribute('href')).toBe('../#/create')
-    }
+    const { container } = render(<MakePage />)
+    const connect = screen.getAllByRole('link', { name: /Connect Your AI/ })
+    expect(connect.length).toBeGreaterThan(0)
+    for (const link of connect) expect(link.getAttribute('href')).toBe('../#/create')
+    expect(container.textContent).not.toMatch(/prompt|paste the reply/i)
   })
 
   it('uses no long dashes in anything it says', () => {
