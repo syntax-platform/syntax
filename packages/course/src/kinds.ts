@@ -6,10 +6,12 @@ import { z } from 'zod'
 import { chooseManyKind } from './kinds/choose-many.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
+import { plotKind } from './kinds/plot.js'
 
 export { judge as judgeChooseMany } from './kinds/choose-many.js'
 export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
+export { curvesAt, judgePlot, parseFormula, solvePlot, startValues, plotInput, type PlotInput } from './kinds/plot.js'
 
 export interface KindDeclaration<Input = unknown> {
   /** The name a page uses in its `kind` field. */
@@ -176,5 +178,6 @@ export function builtInKinds(): KindRegistry {
     .register(chooseManyKind)
     .register(matchPairsKind)
     .register(putInOrderKind)
+    .register(plotKind)
     .register(graphKind)
 }

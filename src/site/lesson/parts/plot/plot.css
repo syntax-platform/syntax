@@ -1,0 +1,58 @@
+/* A plot the learner changes. Quiet grid, strong axes, one bold curve, points big enough for a finger. */
+
+.sx-plot { display: flex; flex-direction: column; gap: 16px; font-weight: 400; }
+
+.sx-plot-canvas {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  align-self: center;
+  border: 2px solid var(--sx-border-strong);
+  border-radius: 12px;
+  background: var(--sx-bg);
+  touch-action: none;
+  user-select: none;
+}
+.sx-plot[data-mark='right'] .sx-plot-canvas { border-color: #29cc57; }
+.sx-plot[data-mark='wrong'] .sx-plot-canvas { border-color: var(--sx-danger-line); }
+
+.sx-plot-grid line { stroke: var(--sx-ink); stroke-opacity: 0.08; stroke-width: 1; }
+.sx-plot-grid line[data-axis] { stroke-opacity: 0.45; stroke-width: 1.5; }
+.sx-plot-ticks text { fill: var(--sx-ink-subtle, var(--sx-ink)); font-size: 11px; font-weight: 400; }
+
+.sx-plot-curve { fill: none; stroke: var(--sx-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.sx-plot-curve[data-index='1'] { stroke: #f08a24; }
+.sx-plot-curve[data-index='2'] { stroke: #29a36a; }
+
+.sx-plot-point .sx-plot-dot { fill: var(--sx-ink); stroke: var(--sx-bg); stroke-width: 2; }
+.sx-plot-point[data-movable] { cursor: grab; outline: none; }
+.sx-plot-point[data-movable] .sx-plot-dot { fill: var(--sx-accent); }
+.sx-plot-point[data-dragging] { cursor: grabbing; }
+.sx-plot-point .sx-plot-reach { fill: var(--sx-accent); fill-opacity: 0; transition: fill-opacity 120ms ease; }
+.sx-plot-point[data-movable]:hover .sx-plot-reach,
+.sx-plot-point[data-dragging] .sx-plot-reach { fill-opacity: 0.14; }
+.sx-plot-point[data-movable]:focus-visible .sx-plot-reach { fill-opacity: 0.18; stroke: var(--sx-accent); stroke-width: 2; }
+.sx-plot-label { fill: var(--sx-ink); font-size: 13px; font-weight: 500; paint-order: stroke; stroke: var(--sx-bg); stroke-width: 4px; }
+
+.sx-plot-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin: -4px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; color: var(--sx-ink); }
+.sx-plot-legend li::before { content: ''; display: inline-block; width: 16px; height: 3px; margin: 0 6px 4px 0; border-radius: 2px; background: var(--sx-accent); vertical-align: middle; }
+.sx-plot-legend li[data-index='1']::before { background: #f08a24; }
+.sx-plot-legend li[data-index='2']::before { background: #29a36a; }
+
+.sx-plot-sliders { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 560px; align-self: center; }
+.sx-plot-slider { display: grid; grid-template-columns: minmax(84px, auto) 1fr 48px; align-items: center; gap: 12px; min-height: 44px; }
+.sx-plot-slider-name { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--sx-ink); }
+.sx-plot-slider input[type='range'] { width: 100%; min-height: 44px; margin: 0; accent-color: var(--sx-accent); cursor: pointer; }
+.sx-plot-slider input[type='range']:disabled { cursor: default; opacity: 0.7; }
+.sx-plot-slider-value { font-variant-numeric: tabular-nums; text-align: right; font-weight: 500; color: var(--sx-ink); }
+
+@media (max-width: 480px) {
+  .sx-plot-slider { grid-template-columns: 1fr 48px; grid-template-areas: 'name value' 'range range'; gap: 0 12px; }
+  .sx-plot-slider-name { grid-area: name; }
+  .sx-plot-slider-value { grid-area: value; }
+  .sx-plot-slider input[type='range'] { grid-area: range; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-plot-point .sx-plot-reach { transition: none; }
+}

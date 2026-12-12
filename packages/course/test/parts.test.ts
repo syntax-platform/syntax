@@ -19,6 +19,7 @@ describe('question parts as page kinds', () => {
       'graph',
       'keypad',
       'match-pairs',
+      'plot',
       'put-in-order',
       'text',
     ])
