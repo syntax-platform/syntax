@@ -78,6 +78,7 @@ import { LoadingBlock } from './ui/state'
 // Pages off the first screen load in their own chunks and are fetched while
 // the browser is idle, so the first paint carries only Home, Library and the
 // frame. See lazyPage.ts.
+const LandingPage = lazyPage('Landing', () => import('./landing/LandingPage').then(mod => mod.LandingPage))
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
 const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
@@ -935,6 +936,8 @@ function SiteAppInner({
     },
     [pushNotice],
   )
+
+  if (location === '/landing') return <LandingPage />
 
   return (
     <SemaLookProvider tail={prefs.semaTail}>

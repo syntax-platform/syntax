@@ -1,0 +1,165 @@
+.land {
+  --paper: color-mix(in srgb, var(--sx-accent) 5%, var(--sx-bg));
+  overflow: clip;
+  font-family: var(--sx-font-sans);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+.land button { background: none; padding: 0; }
+.land header, .land footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(88%, 1320px);
+  margin: auto;
+  height: 88px;
+}
+.land header a, .land-next, .land-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+  min-height: 44px;
+}
+.land .land-logo { font-size: 32px; font-weight: 500; letter-spacing: -.075em; }
+.land-hero {
+  min-height: max(740px, calc(100svh - 88px));
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  position: relative;
+  padding: 100px 16px 132px;
+}
+.land-orbit {
+  width: min(100%, 1700px);
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+  color: var(--sx-accent);
+}
+.land h1, .land h2 {
+  font-weight: 600;
+  font-size: clamp(94px, 12vw, 204px);
+  line-height: .94;
+  letter-spacing: -.063em;
+  word-spacing: .068em;
+  padding-right: .08em;
+}
+.land strong { color: var(--sx-accent); font-weight: inherit; }
+.land h2 { font-size: clamp(64px, 7.4vw, 110px); }
+.land-perch, .land-perch > span:first-child { position: relative; display: inline-block; }
+.land-companion { display: inline-flex; vertical-align: middle; pointer-events: none; }
+.land-flight {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 0;
+  top: calc(.1em - 48px);
+  left: -29%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .land-flight { animation: landing 1.7s linear both; }
+  .land-perch > span:first-child { animation: knocked .65s 1.51s both; }
+  @keyframes landing {
+    from { transform: translate(48vw, 19vh) scale(.1) rotate(-40deg); }
+    27% { transform: translate(27vw, 11vh) scale(.56) rotate(-28deg); }
+    34% { transform: translate(23.5vw, 8.5vh) scale(.64) rotate(3deg); }
+    40% { transform: translate(22vw, 4vh) scale(.7) rotate(50deg); }
+    45% { transform: translate(23.4vw, -1.6vh) scale(.72) rotate(105deg); }
+    50% { transform: translate(27vw, -4vh) scale(.75) rotate(156deg); }
+    54% { transform: translate(30.6vw, -2vh) scale(.78) rotate(205deg); }
+    58% { transform: translate(32vw, 3vh) scale(.82) rotate(250deg); }
+    63% { transform: translate(30vw, 7.4vh) scale(.85) rotate(300deg); }
+    68% { transform: translate(24vw, 9vh) scale(.88) rotate(335deg); }
+    75% { transform: translate(13vw, 1vh) scale(.96) rotate(366deg); }
+    81% { transform: translate(5vw, -5vh) rotate(380deg); }
+    85% { transform: translate(1.4vw, -4vh) rotate(372deg); }
+    90% { transform: translateY(1.2vh) scale(1.1,.87) rotate(360deg); }
+    96% { transform: translateY(-.8vh) rotate(357deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes knocked {
+    0%,100% { transform: none; }
+    20% { transform: translateY(.105em) rotate(9deg); }
+    48% { transform: translateY(-.045em) rotate(-4deg); }
+    75% { transform: translateY(.015em) rotate(2deg); }
+  }
+  .land-button { transition: transform .26s cubic-bezier(.2,1.8,.4,1); }
+  .land-button:hover { transform: translateY(-4px); }
+  .land-button:active { transform: scale(.97); }
+}
+.land p {
+  font-size: clamp(18px, 1.55vw, 23px);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -.028em;
+  max-width: 23em;
+  margin-top: 36px;
+  text-wrap: balance;
+  color: var(--sx-ink-muted);
+}
+.land-actions { display: flex; gap: 14px; margin-top: 32px; }
+.land .land-button {
+  border-radius: 100px;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  justify-content: center;
+  min-height: 60px;
+  padding: 0 30px;
+  letter-spacing: -.025em;
+  font-size: 17px;
+}
+.land .land-outline { background: var(--sx-bg); color: var(--sx-ink); border: 2px solid var(--sx-border-strong); }
+.land-next { position: absolute; bottom: 26px; font-size: 15px; }
+.land-challenge {
+  min-height: 100svh;
+  background: var(--paper);
+  display: flex;
+  gap: 7vw;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 6%;
+}
+.land-prompt { width: min(36vw, 445px); }
+.land-board {
+  width: min(45vw, 535px);
+  border-radius: 36px;
+  background: var(--sx-bg);
+  box-shadow: 0 6px 0 var(--sx-border);
+  border: 1px solid var(--sx-border);
+}
+.land-board .sx-lesson-graph { max-width: none; margin: 0; }
+.land-score, .land-reply { display: flex; align-items: center; font-weight: 400; gap: 20px; }
+.land-score { padding: 0 7% 16px; }
+.land-board .bg-drag-handle:focus-visible { outline-offset: 4px; }
+.land-board .bg-graph-svg { touch-action: pan-y; }
+.land-score b { font-weight: inherit; margin-left: 6px; color: var(--sx-accent); }
+.land-score button { margin-left: auto; width: 44px; height: 44px; }
+.land-reply { margin: 20px 0 0 -16px; gap: 0; }
+.land-reply div[role] { background: var(--sx-bg); border-radius: 18px 18px 18px 3px; padding: 14px 18px; }
+@media (max-width: 760px) {
+  .land header { height: 68px; }
+  .land .land-logo { font-size: 26px; }
+  .land-hero { min-height: max(680px, calc(100svh - 68px)); padding: 100px 16px 76px; }
+  .land h1 { font-size: 21vw; }
+  .land-orbit { width: 110%; top: 15%; left: 50%; }
+  .land-planet { transform: translate(236px,220px) rotate(-26deg) scale(1.36); }
+  .land-plane { transform: translate(1240px,385px) rotate(-12deg) scale(1.16); }
+  .land-flight .land-companion { transform: scale(.68); }
+  .land-flight { top: calc(.1em - 33px); }
+  .land p { margin-top: 26px; }
+  .land-actions { width: min(100%, 350px); flex-direction: column; gap: 12px; }
+  .land .land-button { min-height: 56px; }
+  .land-next { bottom: 12px; }
+  .land-challenge { flex-direction: column; gap: 20px; padding: 52px 5%; }
+  .land-board, .land-prompt { width: min(100%, 440px); }
+  .land h2 { font-size: min(13vw, 66px); }
+  .land h2 br { display: none; }
+  .land-prompt p { margin-top: 18px; }
+  .land-reply { margin-top: 0; font-size: 14px; }
+  .land-score { padding-bottom: 6px; }
+}
