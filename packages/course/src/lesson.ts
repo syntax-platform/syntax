@@ -18,6 +18,8 @@ const Snapshot = z.object({
   visits: z.record(z.string(), Visit),
 })
 export type LessonSave = z.infer<typeof Snapshot>
+/** Each visit is read on its own, so one damaged page cannot take the others with it. */
+const Opened = Snapshot.extend({ visits: z.record(z.string(), z.unknown()) })
 
 export type LessonAction =
   | { type: 'answer'; value: unknown }
@@ -38,9 +40,15 @@ interface Page {
   visit: Visit
 }
 
+/** A server may hand an object back with its fields in another order. That is not an edit. */
+function ordered(_: string, value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+}
+
 export function pageSignature(page: Pick<PageDoc, 'kind' | 'input' | 'before' | 'task'>): string {
-  const text = page.kind + ':' + JSON.stringify(page.input ?? null) +
-    (page.before ? JSON.stringify(page.before) : '') + (page.task ?? '')
+  const text = page.kind + ':' + JSON.stringify(page.input ?? null, ordered) +
+    (page.before ? JSON.stringify(page.before, ordered) : '') + (page.task ?? '')
   let hash = 2166136261
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619)
   return (hash >>> 0).toString(36)
@@ -75,34 +83,40 @@ export class LessonEngine {
   private readonly clock: () => number
   private since: number
   private spent = 0
+  /** Work on pages this version cannot draw, kept for the version that can. */
+  private readonly kept: Record<string, unknown> = {}
   readonly skipped: string[] = []
   readonly notices: string[] = []
 
   constructor(docs: readonly PageDoc[], kinds: KindRegistry, private readonly options: LessonOptions = {}) {
     this.clock = options.now ?? Date.now
     this.since = this.clock()
-    let saved: LessonSave | undefined
+    let saved: z.infer<typeof Opened> | undefined
     if (options.saved != null) {
-      try { saved = Snapshot.safeParse(options.saved).data } catch { /* unreadable save */ }
+      try { saved = Opened.safeParse(options.saved).data } catch { /* unreadable save */ }
       if (!saved) this.notices.push('Your place could not be read. Start again from the first page.')
+    }
+    const skip = (id: string) => {
+      this.skipped.push(id)
+      if (saved && Object.hasOwn(saved.visits, id)) this.kept[id] = saved.visits[id]
     }
     for (const raw of docs) {
       try {
         const kind = kinds.get(raw.kind)
         if (!kind || options.drawable?.(raw.kind) === false) {
-          this.skipped.push(raw.id)
+          skip(raw.id)
           continue
         }
         const doc = { ...raw, input: kind.input.parse(raw.input) }
         const rules = kind.question
         const graded = !!rules && (rules.graded?.(doc.input) ?? true)
         const page = { doc, rules, graded, visit: fresh(doc, rules, graded) }
-        const prior = saved?.visits[doc.id]
-        if (prior && Object.hasOwn(saved!.visits, doc.id)) {
+        if (saved && Object.hasOwn(saved.visits, doc.id)) {
+          const prior = Visit.safeParse(saved.visits[doc.id]).data
           try {
-            if (fits(page, prior)) {
+            if (prior && fits(page, prior)) {
               page.visit = prior
-              this.spent = saved!.spent
+              this.spent = saved.spent
             } else this.notices.push(`Page "${doc.id}" changed or could not be restored. Try it again.`)
           } catch {
             this.notices.push(`Your answer on "${doc.id}" could not be read. Try that page again.`)
@@ -110,7 +124,7 @@ export class LessonEngine {
         }
         this.pages.push(page)
       } catch {
-        this.skipped.push(raw.id)
+        skip(raw.id)
       }
     }
   }
@@ -131,8 +145,8 @@ export class LessonEngine {
   save(): LessonSave {
     return structuredClone({
       version: 2, spent: this.elapsed,
-      visits: Object.fromEntries(this.pages.map(p => [p.doc.id, p.visit])),
-    })
+      visits: { ...this.kept, ...Object.fromEntries(this.pages.map(p => [p.doc.id, p.visit])) },
+    }) as LessonSave
   }
 
   read() {
@@ -148,7 +162,7 @@ export class LessonEngine {
       : phase === 'hint' ? 'Try Again' : phase === 'ask' ? 'Check' : 'Continue'
     const status = {
       phase, button, page: page?.doc, answer: v?.answer, misses: v?.misses ?? 0,
-      repeat: !!v?.repeat, note: v?.note ?? '', spent: this.elapsed,
+      repeat: !!v?.repeat, visit: v?.repeat ?? 0, note: v?.note ?? '', spent: this.elapsed,
       index: page ? this.pages.indexOf(page) : this.pages.length, count: this.pages.length,
       graded: graded.map(p => p.doc.id), mastered: solved.map(p => p.doc.id), firstRight: firstRight.map(p => p.doc.id),
       fill: phase === 'done' ? 1 : 0.1 + 0.9 * solved.length / Math.max(1, graded.length),
