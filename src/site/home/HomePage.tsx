@@ -11,31 +11,20 @@ import {
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
-  computeLearningStats,
   consumeRecentFinishTransition,
-  finishedLessonRecords,
-  getDefaultSampleActivityRecords,
-  parseLocalDayKey,
-  readHomeRecency,
-  readLocalLessonActivityRecords,
   recordCourseProgressOpened,
-  toLocalDayKey,
   useSiteCourses,
   type LessonActivityReadResult,
   type LessonFinishRecord,
   type RecentFinishTransition,
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
-import {
-  LearningStatsIsland,
-  type ProgressStatsState,
-} from '../components/ProgressDonut'
+import type { ProgressStatsState } from '../components/ProgressDonut'
 import { logError, logInfo, logWarn } from '../core/log'
 import { dismissNotice, notify } from '../notice/notify'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
 import { Island } from '../ui/island'
-import { CountMark } from '../ui/countMark'
 import {
   buildHomeViewModel,
   buildTryNextCandidates,
@@ -110,7 +99,7 @@ export function HomePage({
   samplesOverride,
   showSema = true,
 }: HomePageProps) {
-  const { courses: siteCourses, available: availableCourses, samplesEnabled } = useSiteCourses({
+  const { courses: siteCourses, available: availableCourses } = useSiteCourses({
     samples: samplesOverride,
   })
 
@@ -127,7 +116,8 @@ export function HomePage({
         ? 'signed-in'
         : 'signed-out'
       : (accountMode ?? (signedIn ? 'signed-in' : 'signed-out'))
-  const showAccountTiles = resolvedMode !== 'signed-out'
+  // Progress totals and the days-in-a-row count live on Profile. Home only
+  // points at the next lesson.
 
   const [liveOffline, setLiveOffline] = useState<boolean>(getInitialOffline)
   const offline = fixture?.offline ?? liveOffline
@@ -139,7 +129,6 @@ export function HomePage({
   // The latest openLesson, so a notice's "Try Again" always runs the current one.
   const openLessonRef = useRef<((course: HomeCourseItem) => Promise<void>) | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
-  const [statsRetried, setStatsRetried] = useState(false)
   // Track online/offline live
   useEffect(() => {
     const onOff = () => setLiveOffline(true)
@@ -201,48 +190,6 @@ export function HomePage({
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
-  // The one list of finished lessons (finishedLessonRecords), the same one
-  // Profile counts, so Home's days in a row and its day list agree with it.
-  const activityRecordsForStats = useMemo(() => {
-    if (fixture?.activityRecords) return fixture.activityRecords
-    void progressRev
-    const todayKey = toLocalDayKey()
-    const local = readLocalLessonActivityRecords()
-    const log =
-      !fixture && samplesEnabled && local.length === 0
-        ? getDefaultSampleActivityRecords({ samples: true, todayKey })
-        : local
-    return finishedLessonRecords({ courses: siteCourses, records: log, todayKey })
-  }, [fixture, samplesEnabled, progressRev, siteCourses])
-
-  const learningStats = useMemo(
-    () =>
-      computeLearningStats({
-        courses: liveCourses.map(course => ({
-          id: course.id,
-          name: course.name,
-          subject: course.subject,
-          hue: course.hue,
-          completedLessons: course.completedLessons,
-          totalLessons: course.totalLessons,
-          hasOpenedLesson: course.hasOpenedLesson,
-          enabled: !course.disabled,
-        })),
-        activityRecords: activityRecordsForStats,
-        todayKey: fixture?.todayKey,
-      }),
-    [liveCourses, activityRecordsForStats, fixture?.todayKey],
-  )
-
-
-  const resolvedStatsState: ProgressStatsState = isFixtureLoading
-    ? 'loading'
-    : fixture?.statsState && !statsRetried
-      ? fixture.statsState
-      : learningStats.donut.total <= 0
-        ? 'empty'
-        : 'ready'
-
   const viewModel = useMemo(
     () =>
       buildHomeViewModel({
@@ -267,30 +214,6 @@ export function HomePage({
       return () => window.clearTimeout(timer)
     }
   }, [fixture, leadCourseId])
-
-  // Greeting quiet line logic (home.md section 5.2)
-  const quietGreetingLine = useMemo(() => {
-    if (fixture) {
-      if (!resolvedSignedIn && fixture.firstLessonStartedToday) {
-        return 'Your progress is saved on this device.'
-      }
-      if (resolvedSignedIn && fixture.noLessonsStartedOnDevice) {
-        return 'Progress is kept on each device, so this one starts fresh.'
-      }
-      return ''
-    }
-    void progressRev
-    const recency = readHomeRecency()
-    const today = toLocalDayKey()
-    const hasAnyProgress = liveCourses.some(c => c.completedLessons > 0 || c.hasOpenedLesson)
-    if (!resolvedSignedIn && recency.firstLessonDay === today) {
-      return 'Your progress is saved on this device.'
-    }
-    if (resolvedSignedIn && !recency.firstLessonDay && !hasAnyProgress) {
-      return 'Progress is kept on each device, so this one starts fresh.'
-    }
-    return ''
-  }, [fixture, resolvedSignedIn, liveCourses, progressRev])
 
   const openLesson = useCallback(
     async (course: HomeCourseItem) => {
@@ -354,24 +277,6 @@ export function HomePage({
     [liveCourses],
   )
 
-  const welcomeSummaryLine = useMemo(() => {
-    if (quietGreetingLine) return quietGreetingLine
-    if (liveCourses.length === 0) {
-      return resolvedMode === 'signed-out' ? 'Good to have you here.' : 'Add a course to begin.'
-    }
-    if (
-      viewModel.lead.kind === 'state' &&
-      (viewModel.lead.variant === 'all-finished-with-try-next' ||
-        viewModel.lead.variant === 'all-finished-none')
-    ) {
-      return 'Every course in your Library is finished.'
-    }
-    if (inProgressCount > 0) {
-      return 'Pick up where you left off.'
-    }
-    return 'Pick a course to start.'
-  }, [quietGreetingLine, liveCourses.length, viewModel.lead, inProgressCount, resolvedMode])
-
   const greetingText =
     resolvedSignedIn && resolvedFirstName
       ? `Welcome Back, ${resolvedFirstName}`
@@ -404,35 +309,15 @@ export function HomePage({
     if (options.courses.length === 0) return null
 
     return (
-      <Island
+      <section
         className="sx-home-row-section"
         aria-labelledby={options.headingId}
         data-testid={options.testId}
       >
         <div className="sx-home-row-header">
-          <div className="sx-home-row-heading-wrap">
-            <h2 id={options.headingId} className="sx-home-row-heading">
-              {options.heading}
-            </h2>
-            {options.totalCount > 0 && (
-              <CountMark className="sx-home-row-count">{options.totalCount}</CountMark>
-            )}
-          </div>
-          {options.showSeeAll && (
-            <a
-              href={`#${options.seeAllPath}`}
-              className="sx-home-see-all sx-pressable"
-              aria-label={options.seeAllAriaLabel}
-              data-testid={`${options.testId}-see-all`}
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onNavigate(options.seeAllPath)
-              }}
-            >
-              See All
-            </a>
-          )}
+          <h2 id={options.headingId} className="sx-home-row-heading">
+            {options.heading}
+          </h2>
         </div>
 
         <ul
@@ -510,8 +395,25 @@ export function HomePage({
               </li>
             )
           })}
+          {options.showSeeAll && (
+            <li className="sx-home-card-item sx-home-see-all-item">
+              <a
+                href={`#${options.seeAllPath}`}
+                className="sx-home-see-all sx-pressable"
+                aria-label={options.seeAllAriaLabel}
+                data-testid={`${options.testId}-see-all`}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onNavigate(options.seeAllPath)
+                }}
+              >
+                See All
+              </a>
+            </li>
+          )}
         </ul>
-      </Island>
+      </section>
     )
   }
 
@@ -570,28 +472,8 @@ export function HomePage({
                   <h1 className="sx-home-welcome-title" title={greetingText}>
                     {greetingText}
                   </h1>
-                  <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
-                    {welcomeSummaryLine}
-                  </p>
                 </div>
               </div>
-
-              {liveCourses.length > 0 && (
-                <div className="sx-home-welcome-summary" data-testid="home-welcome-summary">
-                  <span className="sx-home-welcome-stat">
-                    <strong className="sx-home-welcome-stat-num">{liveCourses.length}</strong>{' '}
-                    {liveCourses.length === 1 ? 'course' : 'courses'}
-                  </span>
-                  {inProgressCount > 0 && (
-                    <>
-                      <span className="sx-home-welcome-stat-sep" aria-hidden="true" />
-                      <span className="sx-home-welcome-stat">
-                        <strong className="sx-home-welcome-stat-num">{inProgressCount}</strong> in progress
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
             </>
           )}
         </Island>
@@ -620,14 +502,6 @@ export function HomePage({
               </div>
             </div>
           </Island>
-
-          {showAccountTiles && (
-            <LearningStatsIsland
-              stats={learningStats}
-              state="loading"
-              onOpenProfile={() => onNavigate('/profile')}
-            />
-          )}
 
           <Island className="sx-home-row-section sx-home-skeleton-lane-primary" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
@@ -683,7 +557,19 @@ export function HomePage({
               void openLesson(course)
             }
 
+            const libraryFinished =
+              liveCourses.length > 0 &&
+              liveCourses.every(
+                item => item.totalLessons > 0 && item.completedLessons >= item.totalLessons,
+              )
+
             return (
+              <>
+              {libraryFinished && (
+                <p className="sx-home-finished-note" data-testid="home-state-all-finished">
+                  You&apos;ve finished every course in your Library.
+                </p>
+              )}
               <Island
                 as="div"
                 className="sx-home-island-lead sx-home-lead-wrap"
@@ -752,15 +638,8 @@ export function HomePage({
                         Needs a connection
                       </span>
                     ) : (
-                      <span
-                        className="sx-lead-meta"
-                        title={`${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}`}
-                        data-testid="home-lead-meta"
-                      >
+                      <span className="sx-lead-meta" title={course.name} data-testid="home-lead-meta">
                         <span className="sx-lead-meta-course">{course.name}</span>
-                        <span className="sx-lead-meta-pos">
-                          , lesson {course.nextLessonNumber} of {course.totalLessons}
-                        </span>
                       </span>
                     )}
 
@@ -789,7 +668,22 @@ export function HomePage({
                     </span>
                   </div>
                 </a>
+                {inProgressCount === 0 && (
+                  <a
+                    href="#/create"
+                    className="sx-home-make"
+                    data-testid="home-make-your-own"
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      onNavigate('/create')
+                    }}
+                  >
+                    Or Make Your Own
+                  </a>
+                )}
               </Island>
+              </>
             )
           })() : (() => {
             const { variant } = viewModel.lead
@@ -832,20 +726,6 @@ export function HomePage({
                   <p className="sx-home-state-copy">
                     Any of them can be done again from your Library.
                   </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/library"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open Your Library
-                    </a>
-                  </div>
                 </Island>
               )
             }
@@ -876,16 +756,16 @@ export function HomePage({
                       Find a Course
                     </a>
                     <a
-                      href="#/library"
-                      className="sx-home-quiet-btn sx-pressable"
-                      data-testid="home-first-course-library"
+                      href="#/create"
+                      className="sx-home-make"
+                      data-testid="home-make-your-own"
                       onClick={event => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                         event.preventDefault()
-                        onNavigate('/library')
+                        onNavigate('/create')
                       }}
                     >
-                      Open Your Library
+                      Or Make Your Own
                     </a>
                   </div>
                 </Island>
@@ -914,6 +794,18 @@ export function HomePage({
                     >
                       Add a Course
                     </a>
+                    <a
+                      href="#/create"
+                      className="sx-home-make"
+                      data-testid="home-make-your-own"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        onNavigate('/create')
+                      }}
+                    >
+                      Or Make Your Own
+                    </a>
                   </div>
                 </Island>
               )
@@ -941,17 +833,6 @@ export function HomePage({
                   >
                     Try Again
                   </button>
-                  <a
-                    href="#/library"
-                    className="sx-home-quiet-btn sx-pressable"
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
-                      onNavigate('/library')
-                    }}
-                  >
-                    Open Your Library
-                  </a>
                 </div>
               </Island>
             )
@@ -973,45 +854,6 @@ export function HomePage({
             seeAllAriaLabel: 'See all courses in progress',
           })}
 
-          {/* Island 4: Your progress stats island with the big circle */}
-          {showAccountTiles && (!effectiveLoadError || fixture?.statsState) && (
-            <LearningStatsIsland
-              stats={learningStats}
-              state={resolvedStatsState}
-              onRetry={() => {
-                setStatsRetried(true)
-                setProgressRev(n => n + 1)
-              }}
-              onOpenProfile={() => onNavigate('/profile')}
-            />
-          )}
-
-          {/* Island 5: Not started OR Try next (never both) */}
-          {viewModel.lastRowKind === 'not-started' &&
-            renderCourseRow({
-              testId: 'home-not-started',
-              headingId: 'sx-home-not-started-heading',
-              heading: 'Not Started',
-              courses: viewModel.lastRowCourses,
-              totalCount: viewModel.lastRowTotal,
-              kind: 'not-started',
-              showSeeAll: viewModel.lastRowShowSeeAll,
-              seeAllPath: '/library?show=not-started',
-              seeAllAriaLabel: 'See all courses not started',
-            })}
-
-          {viewModel.lastRowKind === 'try-next' &&
-            renderCourseRow({
-              testId: 'home-try-next',
-              headingId: 'sx-home-try-next-heading',
-              heading: 'Try next',
-              courses: viewModel.lastRowCourses,
-              totalCount: viewModel.lastRowTotal,
-              kind: 'try-next',
-              showSeeAll: viewModel.lastRowShowSeeAll,
-              seeAllPath: '/add',
-              seeAllAriaLabel: 'See all courses you can add',
-            })}
         </div>
       )}
       </Part>

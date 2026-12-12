@@ -38,8 +38,8 @@
 .sx-home-welcome-tab {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 220px;
+  justify-content: center;
+  min-height: 0;
 }
 
 /* Owner, 2026-12-09: "Welcome back" much bigger and more prominent, centred,
@@ -74,15 +74,18 @@
 .sx-home-welcome-titles {
   display: flex;
   flex-direction: column;
+  align-items: center;
   min-width: 0;
   flex: 0 1 auto;
+  text-align: center;
 }
 
 .sx-home-welcome-title {
   margin: 0;
-  font-size: clamp(30px, 3.2vw, 44px);
+  font-size: clamp(40px, 4vw, 56px);
+  text-align: center;
   line-height: var(--sx-leading-snug);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--sx-ink);
   min-width: 0;
@@ -96,39 +99,6 @@
   line-height: var(--sx-leading-snug);
   font-weight: 400;
   color: var(--sx-ink-muted);
-}
-
-.sx-home-welcome-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--sx-border);
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-welcome-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-home-welcome-stat-num {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--sx-ink);
-}
-
-.sx-home-welcome-stat-sep {
-  width: 1px;
-  height: 14px;
-  background-color: var(--sx-border);
 }
 
 /* The week: seven round marks; finished days in a row join into one run. */
@@ -240,8 +210,11 @@
     text-decoration-color: var(--sx-ink);
   }
 
-  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-filled-word {
-    background-color: var(--sx-accent-hover);
+  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-meta-course {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--sx-ink);
   }
 }
 
@@ -265,7 +238,7 @@
   margin: 0;
   width: 100%;
   font-size: var(--sx-text-display);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.02em;
   color: var(--sx-ink);
@@ -404,7 +377,7 @@
   background-color: var(--sx-accent);
   color: var(--sx-accent-ink);
   font-size: var(--sx-text-body);
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--sx-leading-snug);
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
@@ -484,7 +457,7 @@
   background: transparent;
   color: var(--sx-ink);
   font-size: var(--sx-text-body);
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
   cursor: pointer;
 }
@@ -542,7 +515,7 @@
   border-radius: var(--sx-radius-sm);
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--sx-ink-muted);
   text-decoration: none;
   transition:
@@ -632,7 +605,7 @@
 .sx-course-card-name {
   margin: 8px 0 0;
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
   display: -webkit-box;
@@ -789,34 +762,31 @@
     align-items: stretch;
   }
 
+  /* Welcome and the lead share one row so the lanes can sit on the first screen. */
   .sx-home[data-layout='full'],
   .sx-home[data-layout='loading'] {
     grid-template-areas:
-      'w w w w w w w w p p p p'
-      'l l l l l l l l p p p p'
+      'w w w w w l l l l l l l'
       'a a a a a a a a a a a a'
       'n n n n n n n n n n n n';
   }
 
   .sx-home[data-layout='single'] {
     grid-template-areas:
-      'w w w w w w w w p p p p'
-      'l l l l l l l l p p p p'
+      'w w w w w l l l l l l l'
       'n n n n n n n n n n n n';
   }
 
   .sx-home[data-layout='state'] {
     grid-template-areas:
-      'w w w w w w w w w w w w'
-      'l l l l l l l l p p p p'
+      'w w w w w l l l l l l l'
       'n n n n n n n n n n n n';
   }
 
-  /* Empty library (no courses): no days tile, so Welcome spans the row. */
+  /* Empty library: greeting and the first-course block share the row. */
   .sx-home[data-layout='state']:not(:has(> .sx-home-days)) {
     grid-template-areas:
-      'w w w w w w w w w w w w'
-      'l l l l l l l l p p p p'
+      'w w w w w l l l l l l l'
       'n n n n n n n n n n n n';
   }
 
@@ -912,6 +882,23 @@
   .sx-home[data-layout] .sx-donut-center-count {
     font-size: var(--sx-text-title);
   }
+
+  /* A short desk still shows the greeting, the lead and both lanes without a scroll. */
+  @media (max-height: 820px) {
+    .sx-home[data-layout] {
+      gap: 12px;
+    }
+
+    .sx-home-lead-cover-col .sx-lib-cover {
+      flex-basis: 168px;
+      width: 168px;
+    }
+
+    .sx-home-row-header {
+      min-height: 28px;
+      margin-bottom: 8px;
+    }
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -983,11 +970,6 @@
   .sx-home-skeleton-sema {
     width: 64px;
     height: 92px;
-  }
-
-  .sx-home-welcome-summary {
-    margin-top: 10px;
-    padding-top: 10px;
   }
 
   /* Lead course on phone */
@@ -1142,5 +1124,138 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 148px auto 0px;
     overflow-clip-margin: 8px;
+  }
+}
+
+/* One column. The greeting, then Continue across the page, then four courses. */
+.sx-home .sx-island {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.sx-home-welcome-sema-wrap,
+.sx-home-skeleton-sema {
+  width: 64px;
+  height: 72px;
+}
+
+.sx-lead-lesson-title {
+  font-size: clamp(28px, 2.2vw, 34px);
+  font-weight: 500;
+}
+
+.sx-lead-meta,
+.sx-course-card-meta,
+.sx-home-see-all,
+.sx-home-state-copy,
+.sx-home-make,
+.sx-home-finished-note,
+.sx-home-row-heading {
+  font-size: 16px;
+}
+
+.sx-home-row-heading {
+  font-weight: 500;
+}
+
+.sx-home-finished-note {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-weight: 400;
+}
+
+.sx-home-make {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--sx-ink-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sx-lead-filled-word {
+  height: 56px;
+  min-width: 180px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.sx-home-see-all-item {
+  display: flex;
+  align-items: center;
+}
+
+.sx-home-see-all {
+  min-height: 44px;
+  font-weight: 500;
+}
+
+@media (min-width: 1024px) {
+  .sx-home[data-layout='full'],
+  .sx-home[data-layout='single'],
+  .sx-home[data-layout='state'],
+  .sx-home[data-layout='loading'] {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .sx-home-lead {
+    align-items: center;
+  }
+
+  .sx-home-lead-cover-col {
+    width: 45%;
+    flex: 0 0 45%;
+    max-height: none;
+  }
+
+  .sx-home .sx-home-lead-cover-col .sx-lib-cover {
+    width: 100%;
+    flex: 0 0 auto;
+    max-width: none;
+    height: 280px;
+    max-height: 280px;
+    aspect-ratio: auto;
+  }
+
+  .sx-home[data-layout='full'],
+  .sx-home[data-layout='single'],
+  .sx-home[data-layout='state'],
+  .sx-home[data-layout='loading'] {
+    gap: 16px;
+  }
+
+  .sx-home[data-layout] [data-testid='home-also-in-progress'] .sx-home-card-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+
+  .sx-home-see-all-item {
+    align-self: end;
+    width: auto;
+    margin-bottom: 28px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-home-lead-cover-col .sx-lib-cover {
+    width: min(100%, 220px);
+    flex-basis: auto;
+  }
+
+  .sx-lead-filled-word {
+    position: sticky;
+    bottom: 12px;
+    height: 56px;
+    font-size: 18px;
+  }
+
+  .sx-home-card-item {
+    flex-basis: 220px;
+    width: 220px;
   }
 }
