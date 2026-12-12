@@ -222,7 +222,7 @@
 
 .sx-search-expanded-title {
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
