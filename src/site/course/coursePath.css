@@ -20,7 +20,7 @@
 }
 
 
-.sx-course-button { display: flex; justify-content: center; align-items: center; min-height: 48px; padding: 12px 24px; border-radius: 999px; color: white; background: #9d62ff; box-shadow: 0 4px #874de5; font-weight: 500; line-height: 20px; transition: transform 100ms ease-out, box-shadow 100ms ease-out, filter 100ms; }
+.sx-course-button { display: flex; justify-content: center; align-items: center; min-height: 48px; padding: 12px 24px; border-radius: 999px; color: white; background: #8240e6; box-shadow: 0 4px #874de5; font-weight: 500; line-height: 20px; transition: transform 100ms ease-out, box-shadow 100ms ease-out, filter 100ms; }
 .sx-course-button:hover { filter: brightness(.95); }
 .sx-course-button:active { transform: translateY(4px); box-shadow: 0 0 #874de5; }
 .sx-course-outline { position: fixed; inset: 64px 0 0; display: flex; align-items: flex-start; justify-content: center; gap: 32px; padding: 20px 112px 0; overflow-x: hidden; overflow-y: auto; }
@@ -459,7 +459,7 @@
 }
 
 .sx-outline-action .sx-course-button.is-catchup-cta {
-  background: #456dff;
+  background: #4163f5;
   box-shadow: 0 4px #3358e6;
 }
 
@@ -1000,7 +1000,7 @@
   cursor: pointer;
 }
 :root[data-theme='dark'] .sx-course-button {
-  background: #8f56f5;
+  background: #8648ea;
   box-shadow: 0 4px 0 #5f2db8;
 }
 
@@ -1014,7 +1014,7 @@
 }
 
 :root[data-theme='dark'] .sx-outline-action .sx-course-button.is-catchup-cta {
-  background: #456dff;
+  background: #4163f5;
   box-shadow: 0 4px 0 #2646bd;
 }
 
