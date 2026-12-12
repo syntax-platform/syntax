@@ -794,56 +794,37 @@
 
 /*
  * The top bar door: an ink plus and the three AIs it works with, inside a thin rainbow edge that turns
- * slowly. Pointing at it widens it to say "Create", in the Syntax wordmark's lettering. Only transform
- * and opacity move.
+ * slowly. Pointing at it opens it leftwards to say "Create", in the Syntax wordmark's lettering.
+ *
+ * Its place in the bar is always the closed size. The stage inside is always the open size, and its
+ * left end waits --sx-create-slide to the right. Opening slides that end, the plus and whatever stands
+ * left of the button by the same distance at the same time, so nothing is measured, stretched or
+ * pushed. Only transform and opacity move.
  */
+:root {
+  --sx-create-word: 52px;
+  --sx-create-gap: 7px;
+  --sx-create-slide: calc(var(--sx-create-word) + var(--sx-create-gap));
+  --sx-create-slide-time: 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .sx-create-open {
-  --sx-create-open-fill: var(--sx-bg);
+  --pad: 7px;
+  --overlap: 6px;
+  --plus: 26px;
+  --ais: calc(72px - 2 * var(--overlap));
+  --closed: calc(2 * var(--pad) + var(--plus) + var(--sx-create-gap) + var(--ais));
   position: relative;
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  width: var(--closed);
   height: 40px;
-  padding: 0 7px;
+  padding: 0;
   border: 0;
   border-radius: var(--sx-radius-pill);
   background: transparent;
   color: var(--sx-ink);
   font: inherit;
   cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.sx-create-open[data-open] {
-  padding-right: 10px;
-}
-
-.sx-create-open-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 200px;
-  height: 200px;
-  margin: -100px 0 0 -100px;
-  z-index: -2;
-  background: conic-gradient(#ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
-  animation: sx-create-turn 22s linear infinite;
-}
-
-.sx-create-open-fill {
-  position: absolute;
-  inset: 1.5px;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--sx-create-open-fill);
-}
-
-@media (hover: hover) {
-  .sx-create-open:hover {
-    --sx-create-open-fill: color-mix(in srgb, var(--sx-ink) 5%, var(--sx-bg));
-  }
 }
 
 .sx-create-open:focus-visible {
@@ -851,29 +832,90 @@
   outline-offset: 2px;
 }
 
+.sx-create-open-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--closed) + var(--sx-create-slide));
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  /* Closed, the empty left end must not take the pointer from what is under it. */
+  pointer-events: none;
+}
+
+.sx-create-open-edge,
+.sx-create-open-inside,
+.sx-create-open-fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-create-open-inside {
+  inset: 1.5px;
+}
+
+.sx-create-open-fill {
+  background: var(--sx-bg);
+}
+
+.sx-create-open-edge,
+.sx-create-open-fill,
 .sx-create-open-plus {
-  flex: none;
+  transform: translateX(var(--sx-create-slide));
+  transition: transform var(--sx-create-slide-time);
+}
+
+/* Centred on the closed button, where it rests. */
+.sx-create-open-ring {
+  position: absolute;
+  left: calc(var(--closed) / 2);
+  top: 50%;
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  background: conic-gradient(#ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
+  animation: sx-create-turn 22s linear infinite;
+}
+
+.sx-create-open-plus {
+  position: absolute;
+  left: var(--pad);
+  top: calc(50% - var(--plus) / 2);
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--plus);
+  height: var(--plus);
   border-radius: 50%;
   background: var(--sx-ink);
   color: var(--sx-bg);
 }
 
 .sx-create-open-word {
+  position: absolute;
+  left: calc(var(--pad) + var(--plus) + var(--sx-create-gap));
+  top: calc(50% - 13px);
+  width: var(--sx-create-word);
   font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 26px;
+  text-align: left;
   white-space: nowrap;
+  opacity: 0;
+  transform: translateX(14px);
+  transition:
+    opacity 90ms linear,
+    transform var(--sx-create-slide-time);
 }
 
 .sx-create-open-ais {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
+  position: absolute;
+  right: var(--pad);
+  top: calc(50% - 12px);
+  display: flex;
 }
 
 .sx-create-open-ais > img {
@@ -883,15 +925,55 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 1.5px var(--sx-create-open-fill);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 1.5px var(--sx-bg);
 }
 
 .sx-create-open-ais > img + img {
-  margin-left: -6px;
+  margin-left: calc(-1 * var(--overlap));
+}
+
+/* What stands left of the button in the desk bar (search) makes room by sliding with it. */
+.sx-desk-bar-right > :has(~ .sx-create-open) {
+  transition: transform var(--sx-create-slide-time);
+}
+
+/* Narrower than this, search has no room to slide and the button stays closed. */
+@media (hover: hover) and (min-width: 960px) {
+  .sx-create-open:hover {
+    outline: none;
+  }
+
+  .sx-create-open:hover .sx-create-open-stage {
+    pointer-events: auto;
+  }
+
+  .sx-create-open:hover :is(.sx-create-open-edge, .sx-create-open-fill, .sx-create-open-plus) {
+    transform: none;
+  }
+
+  .sx-create-open:hover .sx-create-open-word {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 160ms linear 70ms,
+      transform var(--sx-create-slide-time);
+  }
+
+  .sx-desk-bar-right:has(> .sx-create-open:hover) > :has(~ .sx-create-open):not(.is-phone-expanded) {
+    transform: translateX(calc(-1 * var(--sx-create-slide)));
+  }
 }
 
 @keyframes sx-create-turn {
   to { transform: rotate(1turn); }
+}
+
+@media (max-width: 639px) {
+  .sx-create-open {
+    --pad: 8px;
+    --overlap: 8px;
+    height: 44px;
+  }
 }
 
 .sx-create-trail {
@@ -1060,16 +1142,6 @@
     top: var(--sx-space-6);
   }
 
-  .sx-create-open {
-    height: 44px;
-    gap: 6px;
-    padding: 0 8px;
-  }
-
-  .sx-create-open-ais > img + img {
-    margin-left: -8px;
-  }
-
   /* On a phone the answer comes back by switching apps, so Paste sits right under the title. */
   [data-testid='create-waiting'] > .sx-create-head { order: 0; }
   [data-testid='create-waiting'] > .sx-create-drop { order: 1; margin-top: 0; }
@@ -1086,6 +1158,11 @@
   .sx-create-chat-msg,
   .sx-create-chat-copy,
   .sx-create-open-ring,
+  .sx-create-open-edge,
+  .sx-create-open-fill,
+  .sx-create-open-plus,
+  .sx-create-open-word,
+  .sx-desk-bar-right > :has(~ .sx-create-open),
   .sx-create-course-dot,
   .sx-connect-ai-go,
   .sx-create-trail.sx-mark-rainbow {
