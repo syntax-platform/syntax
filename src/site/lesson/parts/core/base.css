@@ -32,7 +32,7 @@
 .sx-figure-plot { height: 112px; border-bottom: 2px solid var(--fig-fill); }
 .sx-figure-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .sx-figure-bar { width: min(56px, 58%); border-radius: 6px 6px 0 0; background: var(--fig-line); }
-.sx-figure-value { font-size: 13px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sx-figure-value { font-size: 13px; line-height: 16px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .sx-figure-names { margin-top: 6px; }
 .sx-figure-label { padding: 0 2px; text-align: center; font-size: 12px; line-height: 16px; color: var(--ink-2); overflow-wrap: anywhere; }
 .sx-figure-bars figcaption { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--ink-2); }

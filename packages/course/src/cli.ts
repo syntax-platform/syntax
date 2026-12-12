@@ -64,13 +64,18 @@ switch (command) {
     const upgraded = upgradeCourse(readJson(file, 'course'))
     for (const note of upgraded.notes) process.stdout.write(`  upgraded: ${note}\n`)
     const result = checkCourse(upgraded.input, kinds)
+    const warnings = result.warnings
     if (result.ok) {
       process.stdout.write(`${file}: no problems. ${result.course.lessons.length} ${result.course.lessons.length === 1 ? "lesson" : "lessons"}.\n`)
     } else {
       process.stdout.write(`${file}: ${result.problems.length} ${result.problems.length === 1 ? 'problem' : 'problems'}\n`)
       for (const problem of result.problems) process.stdout.write(`  ${problem.at}: ${problem.message}\n`)
-      process.exit(1)
     }
+    if (warnings.length) {
+      process.stdout.write(`${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'}\n`)
+      for (const warning of warnings) process.stdout.write(`  ${warning.at}: ${warning.message}\n`)
+    }
+    if (!result.ok) process.exit(1)
     break
   }
   case 'work': {

@@ -53,6 +53,11 @@ const DEMO_TAB: CapsuleChoice<SignInTab> = { value: 'demo', label: 'Demo' }
 
 /** How long Clerk's form may take to appear before the window says it is not loading. */
 export const CLERK_MOUNT_TIMEOUT_MS = 12_000
+/**
+ * A double click on Sign In opens the window and then hits this backdrop,
+ * because the page behind is covered. Ignore that second press.
+ */
+export const BACKDROP_GRACE_MS = 500
 const HEIGHT_KEY = 'syntax.sign-in.form-height.v1'
 const DEFAULT_FORM_HEIGHT = { 'sign-in': 392, 'sign-up': 452 } as const
 /** Two columns (signInWindow.css): the form is shorter, so it keeps its own height. */
@@ -143,6 +148,17 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
   const midRef = useRef<HTMLSpanElement>(null)
   const bottomRef = useRef<HTMLSpanElement>(null)
   const titleId = useId()
+  /** When this opening became visible, so a double click cannot dismiss it. */
+  const openedAtRef = useRef(0)
+  const openSeenRef = useRef(false)
+  if (win.open) {
+    if (!openSeenRef.current) {
+      openSeenRef.current = true
+      openedAtRef.current = performance.now()
+    }
+  } else {
+    openSeenRef.current = false
+  }
 
   // Clerk's form shows when the account service is here and not known to be broken.
   const clerkUsable =
@@ -210,7 +226,24 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const unlockScroll = lockBodyScroll()
     const restoreInert = portal ? setBackgroundInert(portal) : () => {}
-    surfaceRef.current?.focus({ preventScroll: true })
+    // The shell takes focus until Clerk's field is in the window, then the
+    // caret moves there. Later keystrokes are left where the person put them.
+    const placeFocus = () => {
+      const host = surfaceRef.current
+      if (!host) return
+      const active = document.activeElement
+      const stillAtShell = !active || active === document.body || active === host
+      if (!stillAtShell) return
+      const field = host.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')
+      if (field) field.focus({ preventScroll: true })
+      else host.focus({ preventScroll: true })
+    }
+    placeFocus()
+    const focusWatch = new MutationObserver(placeFocus)
+    if (surfaceRef.current) {
+      focusWatch.observe(surfaceRef.current, { childList: true, subtree: true })
+    }
+    const stopFocusWatch = window.setTimeout(() => focusWatch.disconnect(), CLERK_MOUNT_TIMEOUT_MS)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
@@ -219,6 +252,8 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      focusWatch.disconnect()
+      window.clearTimeout(stopFocusWatch)
       restoreInert()
       unlockScroll()
       if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true })
@@ -311,7 +346,11 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
       data-sx-portal="true"
       data-testid="sign-in-window-backdrop"
       onMouseDown={event => {
-        if (event.target === event.currentTarget && win.open) close('backdrop')
+        if (event.target !== event.currentTarget || !win.open) return
+        if (performance.now() - openedAtRef.current < BACKDROP_GRACE_MS) return
+        // Without this, the click that follows lands on the page and focus is lost.
+        event.preventDefault()
+        close('backdrop')
       }}
     >
       <div ref={stageRef} className="sx-sw-stage" data-state={presence.state}>

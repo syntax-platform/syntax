@@ -399,7 +399,7 @@
 .sx-onb-kicker {
   margin: 0;
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--sx-ink-muted);
 }
 
@@ -412,7 +412,7 @@
   margin: 0;
   font-size: var(--sx-text-display);
   line-height: var(--sx-leading-tight);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--sx-ink);
 }
@@ -428,7 +428,7 @@
 .sx-onb-subheading {
   margin: 0 0 var(--sx-space-2);
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
@@ -498,7 +498,7 @@
 
 .sx-onb-goal-label {
   font-size: var(--sx-text-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
@@ -570,7 +570,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   margin-left: -10px;
   border-radius: var(--sx-radius-md);
@@ -632,7 +632,7 @@
 
 .sx-onb-route-badge {
   font-size: var(--sx-text-meta);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--sx-accent);
 }
 
@@ -642,7 +642,7 @@
 
 .sx-onb-route-title {
   font-size: var(--sx-text-item);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
@@ -749,6 +749,22 @@
 
   .sx-onb-progress-seg {
     width: 24px;
+  }
+
+  /* The sentence stays small. The words you tap fill a 44px row. */
+  .sx-onb-foot-line {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .sx-onb-foot-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 2px;
   }
 }
 
