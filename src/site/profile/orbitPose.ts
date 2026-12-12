@@ -1,21 +1,13 @@
 /**
- * How the orbit turns under a hand. The whole orbit is one globe around Sema:
- * a drag turns it on whatever axis the hand moves, letting go keeps that exact
- * turn, friction winds it down, and then it drifts back to its resting tilt.
- * There are no prepared moves and no limits on how far it can turn (owner,
- * 2026-12-12: "no matter how you spin it, actually moving with momentum").
- *
- * The rings trail the one in the hand a little. Thrown, each goes its own way:
- * where the hand was and how fast it went decide how far their spins fan out
- * (`fanOut`), so no two throws look the same.
- *
+ * A drag on one planet turns that planet's ring around Sema.
  * Screen axes: x to the right, y down, z toward the viewer. A pose is a
- * quaternion applied after a ring's own tilt; identity leaves it as designed.
+ * quaternion applied after that ring's own tilt. Identity leaves the ring
+ * as designed. A flick keeps the speed of the swing, then friction brings
+ * it to rest.
  */
 
 export type Quat = readonly [number, number, number, number]
 export type Vec3 = readonly [number, number, number]
-export type RingIndex = 0 | 1 | 2
 
 export const QUAT_ID: Quat = [0, 0, 0, 1]
 
@@ -49,29 +41,46 @@ export function rotateVec(v: Vec3, q: Quat): Vec3 {
   ]
 }
 
-/** The turn of `w` radians (axis times angle). */
-export function quatFromTurn(w: Vec3): Quat {
-  const angle = Math.hypot(w[0], w[1], w[2])
-  if (angle < 1e-9) return QUAT_ID
-  const s = Math.sin(angle / 2) / angle
-  return [w[0] * s, w[1] * s, w[2] * s, Math.cos(angle / 2)]
+/**
+ * How a released drag keeps turning. The coast matches the swing, up to a
+ * firm turn, then it winds down (SPIN_WIND_SEC). A gentle drag stays gentle.
+ */
+export const SPIN_COAST_GAIN = 1
+/** Radians a second. A firm flick, about a turn every two and a half seconds. */
+export const SPIN_COAST_MAX = 2.6
+/** Seconds for the coast to fall to about a third. It is at rest a few seconds later. */
+export const SPIN_WIND_SEC = 2.4
+
+/**
+ * A pointer move of (dx, dy) px, with `radius` the orbit's size.
+ * Right follows to the right. Down follows down. This tips only; it does
+ * not roll. The live gesture uses arcballDelta, which can turn on any axis.
+ */
+export function trackballDelta(dx: number, dy: number, radius: number): Quat {
+  const r = radius > 1 ? radius : 1
+  const ax = -dy / r
+  const ay = dx / r
+  const angle = Math.hypot(ax, ay)
+  if (angle < 1e-6) return QUAT_ID
+  const half = angle / 2
+  const s = Math.sin(half) / angle
+  return quatNormalize([ax * s, ay * s, 0, Math.cos(half)])
 }
 
-/** The shortest turn (axis times angle) that a pose stands for. */
-export function turnOf(q: Quat): Vec3 {
-  const sign = q[3] < 0 ? -1 : 1
-  const s = Math.hypot(q[0], q[1], q[2])
-  if (s < 1e-9) return [0, 0, 0]
-  const k = (sign * 2 * Math.atan2(s, Math.abs(q[3]))) / s
-  return [q[0] * k, q[1] * k, q[2] * k]
-}
-
-function turned(pose: Quat, w: Vec3): Quat {
-  return quatNormalize(quatMul(quatFromTurn(w), pose))
-}
-
-function inverse(q: Quat): Quat {
-  return [-q[0], -q[1], -q[2], q[3]]
+/**
+ * The pointer, in stage px from Sema, dropped onto a sphere of `radius`.
+ * Inside the silhouette it sits on the sphere (a drag there tips). On and
+ * past the rim it sits on the silhouette (a drag there rolls, so the orbit
+ * can turn, not only tip).
+ */
+function projectToBall(x: number, y: number, radius: number): Vec3 {
+  const r = radius > 1 ? radius : 1
+  const nx = x / r
+  const ny = y / r
+  const d2 = nx * nx + ny * ny
+  if (d2 <= 1) return [nx, ny, Math.sqrt(1 - d2)]
+  const d = Math.sqrt(d2)
+  return [nx / d, ny / d, 0]
 }
 
 function unit(v: Vec3): Vec3 {
@@ -79,212 +88,305 @@ function unit(v: Vec3): Vec3 {
   return [v[0] / l, v[1] / l, v[2] / l]
 }
 
-const DISC_EDGE = 0.5
+/**
+ * Where the pointer is aiming on the sphere the planet rides.
+ * The camera sits on +z. A hit uses the intersection nearer the planet, so
+ * the planet stays under the finger. A pointer outside the silhouette aims
+ * at the rim in that direction, so the swing can keep going around.
+ */
+export function spherePointUnderPointer(
+  x: number,
+  y: number,
+  radius: number,
+  cameraPx: number,
+  near: Vec3,
+): Vec3 {
+  const R = radius > 1 ? radius : 1
+  const cam = cameraPx > 1 ? cameraPx : 1
+  const A = x * x + y * y + cam * cam
+  const B = -2 * cam * cam
+  const C = cam * cam - R * R
+  const disc = B * B - 4 * A * C
+  if (disc < 0 || A < 1e-8) {
+    const h = Math.hypot(x, y) || 1
+    return [(x / h) * R, (y / h) * R, 0]
+  }
+  const root = Math.sqrt(disc)
+  const t0 = (-B - root) / (2 * A)
+  const t1 = (-B + root) / (2 * A)
+  const p0: Vec3 = [t0 * x, t0 * y, cam * (1 - t0)]
+  const p1: Vec3 = [t1 * x, t1 * y, cam * (1 - t1)]
+  const d0 = (p0[0] - near[0]) ** 2 + (p0[1] - near[1]) ** 2 + (p0[2] - near[2]) ** 2
+  const d1 = (p1[0] - near[0]) ** 2 + (p1[1] - near[1]) ** 2 + (p1[2] - near[2]) ** 2
+  return d0 <= d1 ? p0 : p1
+}
+
+/** The turn that carries `planet` onto the pointer, around Sema. */
+export function grabDelta(planet: Vec3, x: number, y: number, cameraPx: number): Quat {
+  const radius = Math.hypot(planet[0], planet[1], planet[2])
+  const target = spherePointUnderPointer(x, y, radius, cameraPx, planet)
+  return quatFromTo(unit(planet), unit(target))
+}
+
+/** Angular velocity of a turn `q` applied over `dt` seconds. */
+export function omegaFromQuat(q: Quat, dt: number): Vec3 {
+  if (dt <= 1e-4) return [0, 0, 0]
+  const w = Math.max(-1, Math.min(1, q[3]))
+  const angle = 2 * Math.acos(w)
+  const s = Math.sqrt(Math.max(0, 1 - w * w))
+  if (angle < 1e-4 || s < 1e-6) return [0, 0, 0]
+  const speed = (angle / dt) * SPIN_COAST_GAIN
+  return [(q[0] / s) * speed, (q[1] / s) * speed, (q[2] / s) * speed]
+}
 
 /**
- * The turn that moves the point under the hand by (dx, dy) px. Across the
- * middle the orbit tips, along the rim it rolls, and anywhere between it does
- * both. The hand is treated as never quite reaching the rim, so the turn stays
- * smooth there, and past the rim the orbit keeps rolling on.
- * `side` is 1 for the near half of the orbit, -1 for the far half.
+ * The swing to keep when the grab lets go: the recent turns, matching the
+ * finger, and no faster than SPIN_COAST_MAX. A finger that has already
+ * stopped leaves nothing.
  */
-export function dragTurn(x: number, y: number, dx: number, dy: number, radius: number, side: 1 | -1): Vec3 {
-  const r = Math.max(1, radius)
-  let nx = x / r
-  let ny = y / r
-  const d = Math.hypot(nx, ny)
-  if (d > 1) {
-    nx /= d
-    ny /= d
+export function coastOmega(samples: readonly { t: number; w: Vec3 }[], now: number): Vec3 {
+  if (samples.length === 0) return [0, 0, 0]
+  const last = samples[samples.length - 1]!
+  if (now - last.t > COAST_WINDOW_MS) return [0, 0, 0]
+  let ox = 0
+  let oy = 0
+  let oz = 0
+  let n = 0
+  for (let i = samples.length - 1; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > COAST_WINDOW_MS) break
+    ox += sample.w[0]
+    oy += sample.w[1]
+    oz += sample.w[2]
+    n += 1
   }
-  const nz = side * Math.max(DISC_EDGE, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))
-  // The axis says which way; how far is the same for every px the hand moves,
-  // wherever it is, so a pull never goes dead near the rim.
-  const axis: Vec3 = [-nz * dy, nz * dx, nx * dy - ny * dx]
-  const k = Math.hypot(dx, dy) / r / (Math.hypot(axis[0], axis[1], axis[2]) || 1)
-  return [axis[0] * k, axis[1] * k, axis[2] * k]
+  if (n === 0) return [0, 0, 0]
+  ox /= n
+  oy /= n
+  oz /= n
+  const mag = Math.hypot(ox, oy, oz)
+  if (mag > SPIN_COAST_MAX) {
+    const k = SPIN_COAST_MAX / mag
+    ox *= k
+    oy *= k
+    oz *= k
+  }
+  return mag < 1e-3 ? [0, 0, 0] : [ox, oy, oz]
 }
 
-/** Shortest turn taking the direction of `a` onto the direction of `b`. */
-function turnBetween(a: Vec3, b: Vec3): Vec3 {
-  const p = unit(a)
-  const q = unit(b)
-  const c: Vec3 = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]
-  const s = Math.hypot(c[0], c[1], c[2])
-  if (s < 1e-7) return [0, 0, 0]
-  const k = Math.atan2(s, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) / s
-  return [c[0] * k, c[1] * k, c[2] * k]
+/** Shortest rotation taking the sphere point `a` onto `b`. */
+function quatFromTo(a: Vec3, b: Vec3): Quat {
+  const cx = a[1] * b[2] - a[2] * b[1]
+  const cy = a[2] * b[0] - a[0] * b[2]
+  const cz = a[0] * b[1] - a[1] * b[0]
+  const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  if (dot < -0.999999) {
+    const ax = Math.abs(a[0]) < 0.9 ? 1 : 0
+    const ay = ax === 0 ? 1 : 0
+    const ox = ay * a[2] - 0 * a[1]
+    const oy = 0 * a[0] - ax * a[2]
+    const oz = ax * a[1] - ay * a[0]
+    return quatNormalize([ox, oy, oz, 0])
+  }
+  return quatNormalize([cx, cy, cz, 1 + dot])
 }
 
 /**
- * The turn that puts a held point back under the hand, 0 once the hand is
- * outside the orbit (there `dragTurn` alone carries it on). `at` is where the
- * point is now, in px on a globe of `radius`, and (sx, sy) where it is drawn.
+ * The orbit turn for a pointer stroke from (x0, y0) to (x1, y1), both in
+ * stage px from Sema. The axis is whatever the stroke did: across the
+ * middle it tips, along the rim it rolls, and a diagonal does both.
  */
-export function holdTurn(at: Vec3, sx: number, sy: number, x: number, y: number, radius: number, side: 1 | -1): Vec3 {
-  if (at[2] * side < 0) return [0, 0, 0]
-  const r = Math.max(1, radius)
-  const reach = Math.hypot(x, y) / r
-  const weight = Math.max(0, Math.min(1, (0.98 - reach) / 0.12))
-  if (weight === 0) return [0, 0, 0]
-  const onGlobe = (px: number, py: number): Vec3 => {
-    const d = Math.min(0.999, Math.hypot(px, py) / r)
-    const h = Math.hypot(px, py) || 1
-    return [(px / h) * d, (py / h) * d, side * Math.sqrt(1 - d * d)]
-  }
-  const w = turnBetween(onGlobe(sx, sy), onGlobe(x, y))
-  return [w[0] * weight, w[1] * weight, w[2] * weight]
+export function arcballDelta(x0: number, y0: number, x1: number, y1: number, radius: number): Quat {
+  return quatFromTo(projectToBall(x0, y0, radius), projectToBall(x1, y1, radius))
 }
 
-/** Seconds for a spin to fall to about a third. */
-export const SPIN_WIND_SEC = 1.6
-/** Fastest spin a hand can leave, radians a second (about a turn and a half). */
-export const SPIN_TOP = 9.5
-/** The hand's speed is read over its last moments, so one late event cannot change it. */
-const THROW_WINDOW_MS = 90
-/** A hand that rested this long before letting go throws nothing. */
-const THROW_REST_MS = 70
-/** Under about this speed (radians a second) the orbit starts to drift home. */
-const HOME_BELOW = 1
-const HOME_PULL = 1.5
-/** Seconds the next ring and the one after trail the ring in the hand. */
-const TRAIL_SEC = [0, 0.07, 0.13] as const
-const STEP_SEC = 1 / 120
+export function poseBasis<T extends { u: Vec3; v: Vec3 }>(basis: T, pose: Quat): T {
+  if (pose[0] === 0 && pose[1] === 0 && pose[2] === 0) return basis
+  return { ...basis, u: rotateVec(basis.u, pose), v: rotateVec(basis.v, pose) }
+}
+
+export function decayOmega(omega: Vec3, dt: number, friction = 1.1): Vec3 {
+  const k = Math.exp(-dt / friction)
+  const next: Vec3 = [omega[0] * k, omega[1] * k, omega[2] * k]
+  return Math.hypot(next[0], next[1], next[2]) < 1e-3 ? [0, 0, 0] : next
+}
+
+/** Step the pose by an angular velocity in the same axes as trackballDelta. */
+export function integratePose(pose: Quat, omega: Vec3, dt: number): Quat {
+  const speed = Math.hypot(omega[0], omega[1], omega[2])
+  const angle = speed * dt
+  if (angle < 1e-8) return pose
+  const half = angle / 2
+  const s = Math.sin(half) / speed
+  const dq: Quat = [omega[0] * s, omega[1] * s, omega[2] * s, Math.cos(half)]
+  return quatNormalize(quatMul(dq, pose))
+}
+
+const TUMBLE_CAP = 4
+
+/** Radians a second left by a flick, from the last 90 ms of pointer positions. */
+export function releaseTrackball(
+  samples: readonly { t: number; x: number; y: number }[],
+  now: number,
+  radius: number,
+): Vec3 {
+  if (samples.length < 2) return [0, 0, 0]
+  const last = samples[samples.length - 1]!
+  if (now - last.t > 90) return [0, 0, 0]
+  let first = last
+  for (let i = samples.length - 2; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > 90) break
+    first = sample
+  }
+  const dt = (last.t - first.t) / 1000
+  if (dt <= 0.008) return [0, 0, 0]
+  const r = radius > 1 ? radius : 1
+  let ax = -((last.y - first.y) / dt) / r
+  let ay = (last.x - first.x) / dt / r
+  const mag = Math.hypot(ax, ay)
+  if (mag > TUMBLE_CAP) {
+    ax = (ax / mag) * TUMBLE_CAP
+    ay = (ay / mag) * TUMBLE_CAP
+  }
+  return [ax, ay, 0]
+}
+
+const COAST_WINDOW_MS = 140
 
 /**
- * Each ring's own spin after a throw `w` from the point `at` (a direction from
- * Sema toward the hand). The ring in the hand keeps the throw as it was. The
- * others lean away from it, round the hand's own point, the more so the harder
- * the throw and the further from the middle it was made, and turn a little
- * slower or faster, so the orbit opens up like a gyroscope.
+ * Angular velocity left when the pointer lets go, in the same axes as
+ * arcballDelta. Taken from the last 140 ms of the stroke, then slowed and
+ * capped so the orbit coasts gently and can wind down. A finger that has
+ * already stopped leaves nothing.
  */
-export function fanOut(w: Vec3, at: Vec3, lead: RingIndex): [Vec3, Vec3, Vec3] {
-  const speed = Math.hypot(w[0], w[1], w[2])
-  const hard = Math.min(1, speed / 5)
-  const p = unit(at)
-  const off = Math.min(1, Math.hypot(p[0], p[1]))
-  const way = p[0] * w[1] - p[1] * w[0] < 0 ? -1 : 1
-  const of = (ring: RingIndex): Vec3 => {
-    const away = ring - lead
-    if (away === 0) return w
-    const lean = way * away * hard * (0.35 + 0.5 * off)
-    const rate = 1 - 0.16 * away
-    const spun = rotateVec(w, quatFromTurn([p[0] * lean, p[1] * lean, p[2] * lean]))
-    return [spun[0] * rate, spun[1] * rate, spun[2] * rate]
+export function releaseArcball(
+  samples: readonly { t: number; x: number; y: number }[],
+  now: number,
+  radius: number,
+): Vec3 {
+  if (samples.length < 2) return [0, 0, 0]
+  const last = samples[samples.length - 1]!
+  if (now - last.t > COAST_WINDOW_MS) return [0, 0, 0]
+  let first = last
+  for (let i = samples.length - 2; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > COAST_WINDOW_MS) break
+    first = sample
   }
-  return [of(0), of(1), of(2)]
+  const dt = (last.t - first.t) / 1000
+  if (dt <= 0.016) return [0, 0, 0]
+  const q = arcballDelta(first.x, first.y, last.x, last.y, radius)
+  const w = Math.max(-1, Math.min(1, q[3]))
+  const angle = 2 * Math.acos(w)
+  const s = Math.sqrt(Math.max(0, 1 - w * w))
+  if (angle < 1e-4 || s < 1e-6) return [0, 0, 0]
+  let ox = (q[0] / s) * (angle / dt) * SPIN_COAST_GAIN
+  let oy = (q[1] / s) * (angle / dt) * SPIN_COAST_GAIN
+  let oz = (q[2] / s) * (angle / dt) * SPIN_COAST_GAIN
+  const mag = Math.hypot(ox, oy, oz)
+  if (mag > SPIN_COAST_MAX) {
+    const k = SPIN_COAST_MAX / mag
+    ox *= k
+    oy *= k
+    oz *= k
+  }
+  return [ox, oy, oz]
 }
 
-const STILL: Vec3 = [0, 0, 0]
+/** How far a pose has turned, in radians. Identity is 0. */
+export function poseAngle(pose: Quat): number {
+  const w = Math.max(-1, Math.min(1, pose[3]))
+  return 2 * Math.acos(w)
+}
 
-/** The moving orbit: what the hand does to it, and what it does on its own. */
-export class OrbitSpin {
-  private lead: RingIndex = 2
-  private held = false
-  private moves: { t: number; w: Vec3 }[] = []
-  readonly rings: [Quat, Quat, Quat] = [QUAT_ID, QUAT_ID, QUAT_ID]
-  /** Radians a second each ring is turning on its own. */
-  readonly speeds: [Vec3, Vec3, Vec3] = [STILL, STILL, STILL]
+/**
+ * Keep an extra turn small, so a ring stays in the orbit instead of
+ * tipping off the screen. `maxAngle` is radians.
+ */
+export function capPose(pose: Quat, maxAngle = 0.2): Quat {
+  const angle = poseAngle(pose)
+  if (angle <= maxAngle || angle < 1e-4) return pose
+  const scale = Math.sin(maxAngle / 2) / Math.sin(angle / 2)
+  const sign = pose[3] < 0 ? -1 : 1
+  return quatNormalize([pose[0] * scale, pose[1] * scale, pose[2] * scale, Math.cos(maxAngle / 2) * sign])
+}
 
-  get isHeld(): boolean {
-    return this.held
+/** Ease a pose back toward the ring's own tilt. */
+export function easePoseHome(pose: Quat, dt: number, sec = 2.2): Quat {
+  if (dt <= 0) return pose
+  const k = 1 - Math.exp(-dt / sec)
+  return quatNormalize([
+    pose[0] * (1 - k),
+    pose[1] * (1 - k),
+    pose[2] * (1 - k),
+    pose[3] * (1 - k) + k,
+  ])
+}
+
+export type PreparedKind = 'glide' | 'orbit' | 'globe'
+
+export interface PreparedSpin {
+  kind: PreparedKind
+  /** Radians a second along the ring. The planet stays on the ring. */
+  theta: number
+  /** A small turn around Sema. Capped so the ring cannot leave the orbit. */
+  omega: Vec3
+  /** Seconds for the spin to fall to about a third. */
+  wind: number
+}
+
+/**
+ * A flick becomes one of three prepared spins. The planet always travels
+ * on its ring. A slow flick glides. A middle one orbits. A fast one turns
+ * like a globe. None of them is a free tumble.
+ */
+export function preparedSpin(speed: number): PreparedSpin {
+  const sign = speed < 0 ? -1 : 1
+  const mag = Math.abs(speed)
+  if (mag < 0.15) return { kind: 'glide', theta: 0, omega: [0, 0, 0], wind: 2.2 }
+  // A hand is quicker than the orbit should look. The three recipes stay
+  // in a range that reads as a spin and still winds down, and a faster
+  // hand gets a faster recipe.
+  if (mag < 0.9) {
+    return { kind: 'glide', theta: sign * mag * 0.8, omega: [0, 0, sign * 0.035], wind: 2.6 }
   }
-
-  /** The hand takes hold of `ring`. Whatever was spinning stops in the hand. */
-  grab(ring: RingIndex): void {
-    this.held = true
-    this.lead = ring
-    this.moves = []
-    for (const i of [0, 1, 2] as const) this.speeds[i] = STILL
-  }
-
-  /** The hand turned the orbit by `w` at time `now` (ms). */
-  turn(w: Vec3, now: number): void {
-    this.correct(w)
-    this.moves.push({ t: now, w })
-    while (this.moves.length > 2 && now - this.moves[0]!.t > THROW_WINDOW_MS * 2) this.moves.shift()
-  }
-
-  /** A turn that only keeps the held planet under the hand: not part of the throw. */
-  correct(w: Vec3): void {
-    this.rings[this.lead] = turned(this.rings[this.lead], w)
-  }
-
-  /** The hand lets go at `at`: the orbit keeps the turn it had. */
-  release(now: number, at: Vec3, coast = true): void {
-    if (!this.held) return
-    this.held = false
-    const thrown = fanOut(coast ? throwSpeed(this.moves, now) : STILL, at, this.lead)
-    for (const i of [0, 1, 2] as const) this.speeds[i] = thrown[i]
-    this.moves = []
-  }
-
-  /** Time passes. */
-  step(dt: number): void {
-    let left = Math.min(dt, 0.1)
-    while (left > 1e-6) {
-      const h = Math.min(left, STEP_SEC)
-      left -= h
-      for (const ring of [0, 1, 2] as const) {
-        if (this.held) this.trail(ring, h)
-        else this.coast(ring, h)
-      }
+  if (mag < 2.8) {
+    return {
+      kind: 'orbit',
+      theta: sign * Math.min(0.75 + (mag - 0.9) * 0.35, 1.45),
+      omega: [sign * 0.045, 0, sign * 0.06],
+      wind: 3.2,
     }
   }
-
-  private trail(ring: RingIndex, h: number): void {
-    const sec = TRAIL_SEC[Math.abs(ring - this.lead)]!
-    if (sec === 0) return
-    const gap = turnOf(quatMul(this.rings[this.lead], inverse(this.rings[ring])))
-    const k = 1 - Math.exp(-h / sec)
-    this.rings[ring] = turned(this.rings[ring], [gap[0] * k, gap[1] * k, gap[2] * k])
+  return {
+    kind: 'globe',
+    theta: sign * Math.min(1.55 + (mag - 2.8) * 0.12, 2.15),
+    omega: [sign * 0.11, sign * 0.13, sign * 0.09],
+    wind: 4.2,
   }
-
-  /** Friction while it spins; a soft pull home once it has nearly stopped. */
-  private coast(ring: RingIndex, h: number): void {
-    const [wx, wy, wz] = this.speeds[ring]
-    const settle = 1 / (1 + (Math.hypot(wx, wy, wz) / HOME_BELOW) ** 4)
-    const drag = (1 - settle) / SPIN_WIND_SEC + settle * 2 * HOME_PULL
-    const pull = settle * HOME_PULL * HOME_PULL
-    const home = turnOf(this.rings[ring])
-    const k = Math.exp(-drag * h)
-    const w: Vec3 = [wx * k - home[0] * pull * h, wy * k - home[1] * pull * h, wz * k - home[2] * pull * h]
-    this.speeds[ring] = w
-    this.rings[ring] = turned(this.rings[ring], [w[0] * h, w[1] * h, w[2] * h])
-  }
-}
-
-/** The speed a hand leaves: its own turn over the last moments, capped. */
-export function throwSpeed(moves: readonly { t: number; w: Vec3 }[], now: number): Vec3 {
-  const last = moves[moves.length - 1]
-  if (!last || now - last.t > THROW_REST_MS) return [0, 0, 0]
-  let first = moves.length - 1
-  while (first > 0 && last.t - moves[first - 1]!.t <= THROW_WINDOW_MS) first -= 1
-  // A move's turn happened since the move before it, so the first one only marks the start.
-  const sum: [number, number, number] = [0, 0, 0]
-  const from = first === moves.length - 1 ? Math.max(0, first - 1) : first
-  for (let i = from + 1; i < moves.length; i += 1) {
-    for (const axis of [0, 1, 2] as const) sum[axis] += moves[i]!.w[axis]
-  }
-  const sec = Math.max(0.016, (last.t - moves[from]!.t) / 1000)
-  const speed = Math.hypot(sum[0], sum[1], sum[2]) / sec
-  const k = (speed > SPIN_TOP ? SPIN_TOP / speed : 1) / sec
-  return [sum[0] * k, sum[1] * k, sum[2] * k]
 }
 
 /**
- * How much of its size a ring keeps so that it always fits the stage. At rest
- * it is whole. Turned to face the viewer it would be twice as tall as the
- * stage, so it draws back smoothly, as if the camera stepped away, and the
- * rings stay one inside the other.
+ * The speed to keep when a grab lets go. A finger that has run off the
+ * screen and stopped still keeps the flick that got it there.
  */
-export function fitScale(reach: number, room: number): number {
-  return (1 + (reach / Math.max(1, room)) ** 10) ** -0.1
-}
-
-/** Hold the shown size during a drag, then return to the live fit in clock time. */
-export function ringScale(reach: number, room: number, previous: number | undefined, dt: number): number {
-  const fit = fitScale(reach, room)
-  const scale = previous === undefined ? fit : previous + (fit - previous) * (1 - Math.exp(-dt / 0.1))
-  return Math.min(scale, 1 / reach)
+export function strokeSpeed(samples: readonly { t: number; v: number }[], now: number): number {
+  if (samples.length === 0) return 0
+  const last = samples[samples.length - 1]!
+  if (now - last.t > 320) return 0
+  let peak = 0
+  let recentSum = 0
+  let recentN = 0
+  for (let i = samples.length - 1; i >= 0; i -= 1) {
+    const sample = samples[i]!
+    if (last.t - sample.t > 320) break
+    if (Math.abs(sample.v) > Math.abs(peak)) peak = sample.v
+    if (last.t - sample.t <= 140) {
+      recentSum += sample.v
+      recentN += 1
+    }
+  }
+  const recent = recentN > 0 ? recentSum / recentN : 0
+  return Math.abs(recent) > 0.2 ? recent : peak
 }

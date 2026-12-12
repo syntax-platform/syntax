@@ -587,7 +587,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     const libraryPane = screen.getByTestId('page-library').closest('[data-keepalive-tab="library"]')
     expect(libraryPane?.hasAttribute('hidden')).toBe(true)
     expect(libraryPane?.hasAttribute('inert')).toBe(true)
-    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
   })
 
   it('switches immediately with zero exit delay under reduced motion', () => {
