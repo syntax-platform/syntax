@@ -74,7 +74,7 @@
   min-height: 44px;
   padding: 0 var(--sx-space-4);
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border-strong);
+  border: 1px solid var(--sx-control-border);
   background: transparent;
   color: var(--sx-ink);
   font-size: var(--sx-text-body);
@@ -203,7 +203,7 @@
   min-height: 44px;
   padding: 0 var(--sx-space-4);
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border-strong);
+  border: 1px solid var(--sx-control-border);
 }
 
 .sx-set-page .sx-btn-quiet {

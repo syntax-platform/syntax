@@ -203,7 +203,7 @@ export function SiteMenu({
         aria-controls={open ? menuId : undefined}
         data-open={open || undefined}
         data-testid="site-menu-trigger"
-        onClick={() => (open ? close(false) : openAt('first'))}
+        onClick={() => (open ? close(true) : openAt('first'))}
         onKeyDown={onTriggerKeyDown}
       >
         <span className="sx-pancake" aria-hidden="true">

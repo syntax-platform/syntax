@@ -23,10 +23,6 @@
     background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-.sx-site-root .sx-search-input:focus-visible {
-  outline: none;
-}
-
 /* An invisible layer that closes the list on a press outside it. On a desk the page behind
    stays exactly as it was (SITE.md, "Search"), so the layer has no colour. */
 .sx-search-backdrop {
