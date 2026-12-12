@@ -35,8 +35,8 @@ function CourseShelf({ onPick }: { onPick: (topic: string) => void }) {
   return <section className="land-shelf">
     <div className="land-shelf-heading">
       <div>
-        <h2>Course <strong>shelf</strong></h2>
-        <p>Choose a sample course to see its first three lessons.</p>
+        <h2>Sample Courses</h2>
+        <p>Pick a cover to preview the first three lessons.</p>
       </div>
       <div className="land-arrows">
         <button aria-label="Previous Courses" onClick={() => slide(-1)}><ArrowLeft /></button>
@@ -104,8 +104,8 @@ export function CourseStudio() {
         }
         window.location.hash = '/create?topic=' + encodeURIComponent(topic.trim())
       }}>
-        <h2><label htmlFor="land-topic">I want to <strong>learn…</strong></label></h2>
-        <input ref={input} id="land-topic" value={topic} placeholder="How do black holes form?"
+        <h2><label htmlFor="land-topic">Make a Course</label></h2>
+        <input ref={input} id="land-topic" value={topic} placeholder="What makes a black hole?"
           aria-invalid={empty} aria-describedby={empty ? 'land-error' : undefined}
           onChange={event => change(event.target.value)} />
         {empty && <div id="land-error" role="alert">Type a topic or choose an example below.</div>}

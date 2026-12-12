@@ -49,7 +49,7 @@ function Flight() {
       <use href="#land-star" x="1080" y="334"/><use href="#land-star" x="1304" y="418"/>
       <g strokeWidth="3"><circle cx="320" cy="166" r="4"/><circle cx="1297" cy="248" r="7"/><circle cx="230" cy="551" r="6"/></g>
     </svg>
-    <h1 aria-label="Fly with Sema.">Fly wit<span className="land-perch"><span>h</span>
+    <h1 aria-label="Learn with Sema. Learn by doing.">Lear<span className="land-perch"><span>n</span>
       <span className="land-flight">
         <button aria-label="Fly With Sema" className={flying ? 'land-tour' : ''}
           onClick={() => setFlying(true)} onAnimationEnd={() => setFlying(false)}
@@ -57,7 +57,12 @@ function Flight() {
           <Companion size={152} state={flying ? 'bobbing' : 'idle'} />
         </button>
       </span>
-    </span><br/><strong>Sema.</strong></h1>
+    </span>
+      <span className="land-flip" aria-hidden="true">
+        <span>with Sema.</span>
+        <span>by doing.</span>
+      </span>
+    </h1>
   </>
 }
 
