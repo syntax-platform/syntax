@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { m } from 'framer-motion'
 import { copyText } from '../core/copyText'
 import { logInfo, logWarn } from '../core/log'
 import { aiChoice } from './ai'
@@ -36,9 +35,24 @@ export function WaitingScreen({
   const [fix, setFix] = useState<string | null>(null)
   const [heldFix, setHeldFix] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Shown only when the page could not read the clipboard itself, so a phone has a real place to paste.
+  const [showBox, setShowBox] = useState(false)
   const handoff = peekHandoff(draft.id)
   const choice = aiChoice(draft.ai)
   const away = useRef(false)
+  const pasteButton = useRef<HTMLButtonElement>(null)
+  const typed = useRef(0)
+  const words = draft.ask.words.trim()
+
+  useEffect(() => {
+    // The other tab shows its own name; this one says whose course it is and where they are.
+    // SiteApp names the tab after a route change, so this runs just after it.
+    const short = words.length > 48 ? `${words.slice(0, 45)}...` : words
+    const timer = window.setTimeout(() => {
+      document.title = `${short} | ${STEPS[step]?.title ?? 'Paste'} | Syntax`
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [words, step])
 
   const acceptRef = useRef<(text: string) => Promise<void>>(async () => {})
 
@@ -50,7 +64,7 @@ export function WaitingScreen({
       }
       if (!away.current) return
       setStep(2)
-      pasteBox.current?.focus()
+      pasteButton.current?.focus({ preventScroll: false })
       logInfo('create', 'create.returned', 'Came back to paste the answer.', { id: draft.id })
     }
     document.addEventListener('visibilitychange', onVis)
@@ -78,6 +92,14 @@ export function WaitingScreen({
     setSay(null)
     setFix(null)
     setHeldFix(null)
+    if (isOwnMessage(text, writer.first(draft.ask))) {
+      // The clipboard still holds the message Syntax wrote: the answer has not been copied yet.
+      logInfo('create', 'create.own_message_pasted', 'Pasted the message instead of the answer.', { id: draft.id })
+      setSay(`That is the message Syntax wrote. Paste it into ${choice.label} first, then copy its answer and bring that back.`)
+      setStep(0)
+      setBusy(false)
+      return
+    }
     const answer = writer.read(text, draft.course)
     if (!answer.ok) {
       logWarn('create', 'create.answer_refused', answer.say, { id: draft.id, why: answer.why })
@@ -132,8 +154,9 @@ export function WaitingScreen({
         error: err instanceof Error ? err.message : String(err),
       })
     }
-    setSay('Press and hold in the box, then choose Paste.')
-    pasteBox.current?.focus()
+    setShowBox(true)
+    setSay(null)
+    window.requestAnimationFrame(() => pasteBox.current?.focus())
   }
 
   function copyAgain() {
@@ -166,11 +189,12 @@ export function WaitingScreen({
 
   return (
     <div className="sx-create-screen" data-testid="create-waiting">
-      <m.div layout className="sx-create-ask is-settled" layoutId="create-ask">
-        <p className="sx-create-ask-words">{draft.ask.words}</p>
-      </m.div>
-      <h1 className="sx-create-title">Paste It Into {choice.label}</h1>
-      <Intro handoff={handoff} choiceLabel={choice.label} href={choice.href} />
+      <header className="sx-create-head">
+        <h1 className={words.length > 60 ? 'sx-create-title is-long' : 'sx-create-title'} data-testid="create-waiting-title">
+          {words}
+        </h1>
+        <Intro handoff={handoff} choiceLabel={choice.label} href={choice.href} />
+      </header>
 
       <div className="sx-create-wait">
         <ol className="sx-create-steps">
@@ -179,7 +203,7 @@ export function WaitingScreen({
             const current = index === step
             return (
               <li key={item.title} className={done ? 'is-done' : current ? 'is-on' : undefined} aria-current={current ? 'step' : undefined}>
-                <span className="sx-create-step-num" aria-hidden="true">{done ? '✓' : index + 1}</span>
+                <span className="sx-create-step-num" aria-hidden="true">{done ? '\u2713' : index + 1}</span>
                 <span>
                   <strong>{item.title}</strong>
                   <span>{item.body}</span>
@@ -193,6 +217,7 @@ export function WaitingScreen({
 
       <div
         className={live ? 'sx-create-drop is-live' : 'sx-create-drop'}
+        data-step={step === 2 ? 'now' : undefined}
         onDragEnter={event => {
           event.preventDefault()
           setLive(true)
@@ -215,13 +240,15 @@ export function WaitingScreen({
         }}
       >
         <div>
-          <h2>Paste the Answer Here</h2>
-          <p>Anywhere on this page works.</p>
+          <h2>Bring the Answer Back</h2>
+          <p>{phone ? 'Copy what it made, then press Paste.' : 'Copy what it made, then press Paste or Ctrl V anywhere here.'}</p>
         </div>
         <button
+          ref={pasteButton}
           type="button"
-          className={phone ? 'sx-create-key is-large' : 'sx-create-key'}
+          className={phone ? 'sx-create-key sx-create-paste is-large' : 'sx-create-key sx-create-paste'}
           data-testid="create-paste-button"
+          disabled={busy}
           onClick={() => void pasteFromButton()}
         >
           Paste
@@ -229,9 +256,22 @@ export function WaitingScreen({
       </div>
       <textarea
         ref={pasteBox}
-        className="sx-create-paste-sink"
+        className={showBox ? 'sx-create-paste-box' : 'sx-create-paste-sink'}
         data-testid="create-paste"
         aria-label="Paste the answer here"
+        placeholder={showBox ? 'Press and hold here, then choose Paste.' : undefined}
+        onChange={event => {
+          // Some phone keyboards insert the clipboard without a paste event. Take a whole answer
+          // arriving at once; leave letters typed one by one alone.
+          const text = event.target.value
+          const kind = (event.nativeEvent as InputEvent).inputType ?? ''
+          const added = text.length - typed.current
+          typed.current = text.length
+          if (!kind.startsWith('insertFrom') && added < 40) return
+          typed.current = 0
+          event.target.value = ''
+          void accept(text)
+        }}
       />
 
       {say && (
@@ -272,7 +312,7 @@ function Intro({
   href: string
 }) {
   if (!handoff) {
-    return <p className="sx-create-lead">Your message is copied. Syntax wrote it for you.</p>
+    return <Lead choiceLabel={choiceLabel} href={href} />
   }
   return (
     <div className="sx-create-intro">
@@ -285,9 +325,23 @@ function Intro({
       {!handoff.copied && (
         <HeldMessage text={handoff.message} say="The browser didn't copy the message. It is selected below." />
       )}
-      {handoff.copied && !handoff.blocked && (
-        <p className="sx-create-lead">Your message is copied. Syntax wrote it for you.</p>
-      )}
+      {handoff.copied && !handoff.blocked && <Lead choiceLabel={choiceLabel} href={href} />}
     </div>
   )
+}
+
+function Lead({ choiceLabel, href }: { choiceLabel: string; href: string }) {
+  return (
+    <p className="sx-create-lead">
+      Syntax wrote a message and copied it. Paste it into{' '}
+      <a href={href} target="_blank" rel="noreferrer">{choiceLabel}</a>, then bring the answer back here.
+    </p>
+  )
+}
+
+function isOwnMessage(pasted: string, message: string): boolean {
+  const a = pasted.trim()
+  const b = message.trim()
+  if (!a || !b) return false
+  return a === b || a.startsWith(b.slice(0, 120))
 }

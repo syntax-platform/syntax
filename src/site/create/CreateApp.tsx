@@ -17,7 +17,7 @@ import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { copyText } from '../core/copyText'
 import { writeHandoff } from './handoff'
-import { usePrefersReducedMotion } from './useMedia'
+import { usePhone, usePrefersReducedMotion } from './useMedia'
 import './create.css'
 
 export interface CreateAppProps {
@@ -62,6 +62,7 @@ export function CreateApp({
   const [location] = useLocation()
   const search = useSearch()
   const reduced = usePrefersReducedMotion()
+  const phone = usePhone()
   const [version, setVersion] = useState(0)
   const [typing, setTyping] = useState(false)
   const [watch, setWatch] = useState(0)
@@ -153,7 +154,7 @@ export function CreateApp({
         <div className="sx-create-sema">
           <Sema
             state={perk ? 'celebrate' : typing ? 'focus' : 'idle'}
-            size={112}
+            size={phone ? 64 : 104}
             lookAt={look}
             followCursor={false}
             interactive={false}
