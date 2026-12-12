@@ -16,6 +16,8 @@ export interface PageAnswer {
   links?: Record<string, string>
   /** Item ids in the learner's order on a put-in-order page. */
   order?: string[]
+  /** Slider values and point places ("A.x", "A.y") on a plot page. */
+  values?: Record<string, number>
 }
 
 export const EMPTY_ANSWER: PageAnswer = { evaluation: 'unsubmitted' }

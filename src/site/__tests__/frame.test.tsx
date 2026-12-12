@@ -275,7 +275,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
 
   it('hides the frame and phone bottom bar on a lesson route and shows the quiet remake page', () => {
     const { hook } = memoryLocation({
-      path: '/course/sample-curves-and-motion/lesson/cm-1',
+      path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on',
     })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
@@ -303,7 +303,7 @@ describe('SiteApp navigation, pill movement, search shortcut, and lesson frame h
 
     origin = nextSettingsOrigin(
       origin,
-      parseSiteRoute('/course/curves-in-motion/lesson/cm-1'),
+      parseSiteRoute('/course/curves-in-motion/lesson/when-is-a-wire-on'),
     )
     expect(origin.label).toBe('Library')
 

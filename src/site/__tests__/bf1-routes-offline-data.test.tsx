@@ -69,8 +69,8 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     window.location.hash = '#/library?show=not-started'
     render(<SiteApp channelOverride="dev" samplesOverride={true} preloadLibraryOnIdle={false} />)
 
-    // Open a Not started course (Electricity and Flow)
-    const courseCard = await screen.findByText('Electricity and Flow')
+    // Open a Not started course (Orbits and Gravity)
+    const courseCard = await screen.findByText('Orbits and Gravity')
     fireEvent.click(courseCard)
 
     await waitFor(() => {
@@ -85,7 +85,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
     })
 
-    // Tap Back to Electricity and Flow
+    // Tap Back to Orbits and Gravity
     fireEvent.click(screen.getByTestId('remake-back-course'))
 
     await waitFor(() => {
@@ -139,7 +139,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const installed = installSiteExtension({
       id: 'ext-small-machines',
       kind: 'course',
-      name: 'Small Machines',
+      name: 'Springs and Pendulums',
       subject: 'Science',
       author: 'Syntax',
       quietLine: 'Levers and gears.',
@@ -198,7 +198,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     cleanup()
 
-    const locLesson = memoryLocation({ path: '/course/sample-curves-and-motion/lesson/missing-bh1' })
+    const locLesson = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/missing-bh1' })
     render(
       <SiteApp
         channelOverride="dev"
@@ -270,11 +270,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
-    fireEvent.change(searchInput, { target: { value: 'Curves' } })
-    expect(searchInput.value).toBe('Curves')
+    fireEvent.change(searchInput, { target: { value: 'Circuits' } })
+    expect(searchInput.value).toBe('Circuits')
 
     // Open course
-    fireEvent.click(screen.getByText('Curves in Motion'))
+    fireEvent.click(screen.getByText('Circuits That Decide'))
     await waitFor(() => {
       expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     })
@@ -287,7 +287,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
 
     // Return to course, then to Library
     act(() => {
-      loc.navigate('/course/sample-curves-and-motion')
+      loc.navigate('/course/sample-boolean-circuits')
     })
     await waitFor(() => {
       expect(screen.getByTestId('page-course-remake')).toBeTruthy()
@@ -303,11 +303,11 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     const restoredInput = screen
       .getByTestId('desktop-bar')
       .querySelector('input[type="search"]') as HTMLInputElement
-    expect(restoredInput.value).toBe('Curves')
+    expect(restoredInput.value).toBe('Circuits')
   })
 
   it('B26: fullscreen lesson view exposes a main landmark', async () => {
-    const loc = memoryLocation({ path: '/course/sample-curves-and-motion/lesson/cm-1' })
+    const loc = memoryLocation({ path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on' })
     render(
       <SiteApp
         channelOverride="dev"

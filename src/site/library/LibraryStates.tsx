@@ -122,9 +122,8 @@ export function NothingFoundState({
 
   return (
     <div className="sx-lib-invite" data-testid="library-state-nothing-found">
-      <p className="sx-lib-invite-kicker">No course on this yet</p>
       <h2 className="sx-lib-invite-words">{trimmed}</h2>
-      <p className="sx-lib-invite-copy">Make one with the AI you already use.</p>
+      <p className="sx-lib-invite-copy">There is no course on this yet. Make it yourself, with the AI you already use.</p>
       <div className="sx-lib-invite-actions">
         <Button variant="primary" onClick={onMakeCourse}>
           Make This Course

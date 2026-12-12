@@ -1,6 +1,7 @@
 // Turns a pasted answer into a course. The paste is only text: nothing in it is run.
 // Talk around it, curly quotes, trailing commas, comments and a missing close are mended.
 // A page that still cannot be used is left out when most pages are good.
+import { blankPlotLines, plotFromLines, type PlotLines } from './plotLines'
 import { applyOp, checkCourse, newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
 import { DESIGNED_GRAPHS, type DesignedGraph } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
@@ -67,6 +68,8 @@ interface Notes {
   splitReading: number
   closedMaths: number
   dropped: number
+  /** Pages left out that a kind's checker refused, with its reason. */
+  left: { what: string; why: string }[]
   addedLesson: number
   closedAnswer: boolean
   chatter: boolean
@@ -85,6 +88,7 @@ function notes(): Notes {
     splitReading: 0,
     closedMaths: 0,
     dropped: 0,
+    left: [],
     addedLesson: 0,
     closedAnswer: false,
     chatter: false,
@@ -339,14 +343,14 @@ function isExampleName(name: string, example: boolean, pages: number): boolean {
   return example && pages <= 4
 }
 
-const PAGE_KEYS = new Set(['read', 'text', 'choose', 'pick', 'choose-one', 'many', 'match', 'order', 'type', 'keypad', 'tiles', 'build-from-tiles', 'graph'])
+const PAGE_KEYS = new Set(['read', 'text', 'choose', 'pick', 'choose-one', 'many', 'match', 'order', 'type', 'keypad', 'tiles', 'build-from-tiles', 'graph', 'plot'])
 
 function lineKey(line: string): { key: string; value: string } | null {
   const cleaned = line
     .trim()
     .replace(/^\*\*([^*]+)\*\*\s*:?\s*/, '$1: ')
     .replace(/^#+\s+/, '')
-  const match = /^(course|name|about|description|subject|lesson|read|text|choose|pick|choose-one|type|keypad|tiles|build-from-tiles|graph|many|match|order|title|answers?|why|same(?:\s*as)?|form|pad|line|pieces|wrong|id|example|choices)\s*:\s*(.*)$/i.exec(cleaned)
+  const match = /^(course|name|about|description|subject|lesson|read|text|choose|pick|choose-one|type|keypad|tiles|build-from-tiles|graph|many|match|order|plot|curve|slider|point|goal|say|hint|title|answers?|why|same(?:\s*as)?|form|pad|line|pieces|wrong|id|example|choices)\s*:\s*(.*)$/i.exec(cleaned)
   if (!match) return null
   return { key: match[1]!.toLowerCase().replace(/\s+/g, ''), value: (match[2] ?? '').trim() }
 }
@@ -372,6 +376,8 @@ interface LinePage {
   pieces: string
   wrongs: string[]
   graph: string
+  /** Set on a plot page: its curves, sliders, points and goal as written. */
+  plot?: PlotLines
 }
 
 function blankPage(kind: string, value: string): LinePage {
@@ -394,6 +400,7 @@ function blankPage(kind: string, value: string): LinePage {
   if (kind === 'text') page.title = value
   else if (kind === 'graph') page.graph = value
   else page.prompt = value
+  if (kind === 'plot') page.plot = blankPlotLines(value)
   return page
 }
 
@@ -411,6 +418,7 @@ function pageIncomplete(page: LinePage): boolean {
   if (page.kind === 'keypad') return !page.same.trim()
   if (page.kind === 'build-from-tiles') return !page.line.trim() || !page.pieces.trim()
   if (page.kind === 'graph') return !page.graph.trim()
+  if (page.kind === 'plot') return !page.plot || (page.plot.curves.length === 0 && page.plot.points.length === 0)
   if (page.kind === 'choose-many' || page.kind === 'match-pairs' || page.kind === 'put-in-order') return page.choices.length < 3
   return false
 }
@@ -424,6 +432,7 @@ function kindOfKey(key: string): string | null {
   if (key === 'many') return 'choose-many'
   if (key === 'match') return 'match-pairs'
   if (key === 'order') return 'put-in-order'
+  if (key === 'plot') return 'plot'
   return null
 }
 
@@ -495,6 +504,21 @@ function linesToCourse(text: string): { course: LooseCourse; truncated: boolean 
       continue
     }
     if (!current) continue
+    if (current.kind === 'plot' && current.plot) {
+      const plot = current.plot
+      const axis = /^(x|y)\s*:\s*(.+)$/i.exec(trimmed)
+      if (axis) {
+        plot[axis[1]!.toLowerCase() as 'x' | 'y'] = axis[2]!.trim()
+        continue
+      }
+      if (keyed?.key === 'curve') { plot.curves.push(keyed.value); continue }
+      if (keyed?.key === 'slider') { plot.sliders.push(keyed.value); continue }
+      if (keyed?.key === 'point') { plot.points.push(keyed.value); continue }
+      if (keyed?.key === 'goal') { plot.goals.push(keyed.value); continue }
+      if (keyed?.key === 'say') { plot.say = keyed.value; continue }
+      if (keyed?.key === 'hint') { plot.hint = keyed.value; continue }
+      if (keyed?.key === 'why') { plot.why = keyed.value; current.why = keyed.value; field = 'why'; continue }
+    }
     if (keyed?.key === 'id') {
       if (!lessonId && !current.prompt && !current.body && !current.title) lessonId = keyed.value
       else current.id = keyed.value
@@ -644,6 +668,8 @@ function linePageToLoose(page: LinePage): LoosePage {
         right: clip(parts.slice(1).join(' - ').trim(), 120),
       }))
     fields.input = { prompt: page.prompt, pairs, ...(page.why ? { why: page.why } : {}) }
+  } else if (page.kind === 'plot' && page.plot) {
+    fields.input = plotFromLines({ ...page.plot, prompt: page.prompt, why: page.plot.why || page.why })
   } else if (page.kind === 'put-in-order') {
     const items = withIds(page.choices.map(label => ({ label, correct: false }))).map(({ id, label }) => ({ id, label }))
     fields.input = { prompt: page.prompt, items, ...(page.why ? { why: page.why } : {}) }
@@ -971,6 +997,18 @@ function buildGeneric(kind: string, fields: Record<string, unknown>): unknown | 
   return parsed.success ? parsed.data : null
 }
 
+/** Why the kind's checker refused a page, in its own words, for the message that asks for it again. */
+function whyRefused(kind: string, fields: Record<string, unknown>): { what: string; why: string } | null {
+  const declaration = siteCourseKinds.get(kind)
+  if (!declaration) return null
+  const raw = own(fields.input) ?? fields
+  const parsed = declaration.input.safeParse(raw)
+  if (parsed.success) return null
+  const issue = parsed.error.issues[0]
+  const what = clip(textOf((raw as Record<string, unknown>).prompt) || kind, 120)
+  return { what, why: issue ? `${issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}` : 'it could not be used' }
+}
+
 interface ReadyPage {
   id?: string
   kind: string
@@ -1031,6 +1069,8 @@ function readyPages(page: LoosePage, book: Notes): ReadyPage[] {
   const input = buildGeneric(page.kind, page.fields)
   if (!input) {
     book.dropped += 1
+    const why = whyRefused(page.kind, page.fields)
+    if (why) book.left.push(why)
     return []
   }
   return [{ id: page.id, kind: page.kind, input }]
@@ -1333,7 +1373,17 @@ function succeed(course: CourseDoc, book: Notes): Answer {
     pages: course.lessons.reduce((sum, lesson) => sum + lesson.pages.length, 0),
     mended: mended.length,
   })
-  return { ok: true, course, mended }
+  return { ok: true, course, mended, ...(book.left.length ? { left: book.left, fixMessage: askAgain(book.left) } : {}) }
+}
+
+/** The message that asks the same chat for the pages Syntax could not use, saying why for each. */
+export function askAgain(left: readonly { what: string; why: string }[]): string {
+  return [
+    left.length === 1 ? 'One page could not be used:' : `${left.length} pages could not be used:`,
+    ...left.map(item => `- "${item.what}": ${item.why}`),
+    '',
+    'Send only those pages again, fixed, in the same shape as before. Put them in one box and write nothing after the box.',
+  ].join('\n')
 }
 
 function countNames(loose: LooseCourse, book: Notes): void {

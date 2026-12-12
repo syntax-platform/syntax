@@ -1,3 +1,4 @@
+import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
@@ -16,7 +17,7 @@ import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { copyText } from '../core/copyText'
 import { writeHandoff } from './handoff'
-import { usePrefersReducedMotion } from './useMedia'
+import { usePhone, usePrefersReducedMotion } from './useMedia'
 import './create.css'
 
 export interface CreateAppProps {
@@ -61,6 +62,7 @@ export function CreateApp({
   const [location] = useLocation()
   const search = useSearch()
   const reduced = usePrefersReducedMotion()
+  const phone = usePhone()
   const [version, setVersion] = useState(0)
   const [typing, setTyping] = useState(false)
   const [watch, setWatch] = useState(0)
@@ -110,6 +112,8 @@ export function CreateApp({
       return
     }
     markHasHadCourse()
+    // Saved to the person's account too when they are signed in; this never holds up the screen.
+    void saveCourseOnServer(saved.record)
     if (updating) {
       logInfo('create', 'create.library_updated', `Updated ${course.name} in the Library.`, { id: saved.record.id })
       notify(`${course.name} is up to date in your Library.`, { tone: 'success', source: 'create' })
@@ -128,9 +132,9 @@ export function CreateApp({
     setLibraryProblem(null)
   }
 
-  function askForChanges(current: Draft) {
+  function askForChanges(current: Draft, only?: 'left') {
     if (!current.course) return
-    const message = writer.change(current.course, current.marks)
+    const message = only === 'left' && current.fixMessage ? current.fixMessage : writer.change(current.course, current.marks)
     const popup = window.open(aiHref(current.ai), '_blank')
     if (popup) popup.opener = null
     void copyText(message, 'create').then(copied => {
@@ -150,7 +154,7 @@ export function CreateApp({
         <div className="sx-create-sema">
           <Sema
             state={perk ? 'celebrate' : typing ? 'focus' : 'idle'}
-            size={112}
+            size={phone ? 64 : 104}
             lookAt={look}
             followCursor={false}
             interactive={false}
@@ -202,6 +206,7 @@ export function CreateApp({
               }}
               onAddToLibrary={() => addToLibrary(draft)}
               onAskForChanges={() => askForChanges(draft)}
+              onAskForLeft={() => askForChanges(draft, 'left')}
             />
           </>
         )}

@@ -157,7 +157,7 @@ describe('The demo account', () => {
     expect(getSiteCourses().courses).toEqual([])
     expect(startDemo('test')).toEqual({ ok: true })
     expect(areSamplesEnabled()).toBe(true)
-    expect(getSiteCourses().courses.length).toBeGreaterThan(30)
+    expect(getSiteCourses().courses.length).toBeGreaterThan(4)
     leaveDemo('test')
     expect(areSamplesEnabled()).toBe(false)
     expect(getSiteCourses().courses).toEqual([])
@@ -176,7 +176,7 @@ describe('The demo account', () => {
     // The device's own course is set aside; the demo starts from the samples.
     expect(getSiteCourses().courses.some(c => c.id === 'local-slopes')).toBe(false)
     // Anything done in the demo...
-    markCourseLessonFinished('sample-curves-and-motion', 'cm-4', 8, '2026-12-08')
+    markCourseLessonFinished('sample-boolean-circuits', 'is-one-enough', 8, '2026-12-08')
     localStorage.setItem('syntax.library.order.v1', 'name')
 
     leaveDemo('test')
@@ -228,18 +228,17 @@ describe('The demo account', () => {
 })
 
 describe('Pages in each state', () => {
-  it('signed out with nothing saved: Home is the calm first-course block, no days tile, no Your progress', () => {
+  it('signed out with nothing saved: Home offers the first lesson of a Syntax course, no days tile, no Your progress', () => {
     skipWelcome()
     const loc = memoryLocation({ path: '/', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
     const home = screen.getByTestId('page-home')
     expect(home.getAttribute('data-account')).toBe('signed-out')
     expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome to Syntax')
-    expect(screen.getByTestId('home-state-first-course')).toBeTruthy()
+    // A visitor can try a lesson straight away, without an account (goal step 4).
+    expect(screen.getByTestId('home-lead')).toBeTruthy()
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('home-stats-island')).toBeNull()
-    fireEvent.click(screen.getByTestId('home-first-course-add'))
-    expect(loc.history.at(-1)).toContain('/add')
   })
 
   it('signed out with one lesson finished: the lead shows, still no account tiles', () => {

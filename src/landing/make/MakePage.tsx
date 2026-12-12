@@ -1,4 +1,4 @@
-// Make a Course: how a course gets made, shown by a scene that plays by itself (N70 item 7).
+// Make a Course: how a course gets made, shown by a scene that plays by itself (N72 item 7).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Clock3, MessageCircle, Pause, Play, RotateCcw } from 'lucide-react'
 import { AI_CHOICES } from '../../site/create/ai'

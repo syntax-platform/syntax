@@ -10,7 +10,10 @@ describe("Syntax's own course files", () => {
       'sample-charts-that-tell-truth',
       'sample-counting-arrangements',
       'sample-modular-clocks',
+      'sample-orbits-and-gravity',
+      'sample-patterns-in-sound',
       'sample-sorting-and-order',
+      'sample-springs-and-pendulums',
     ])
     for (const course of courses.values()) {
       expect(course.lessons.length).toBeGreaterThanOrEqual(4)

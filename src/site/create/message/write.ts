@@ -4,6 +4,7 @@ import { courseKinds } from '@syntax-platform/course/parts'
 import type { CourseDoc, PageDoc } from '@syntax-platform/course'
 import type { Ask, Mark, MarkKind } from '../contract'
 import { authorExample, kindGuide } from './guide'
+import { PLOT_EXAMPLE_LINES, linesFromPlot } from './plotLines'
 
 /** The three shapes that were tried. `lines` failed least, so that is what we send. */
 export type AnswerShape = 'lines' | 'short' | 'full'
@@ -83,7 +84,8 @@ function lessonRules(ask: Ask): string {
     sizeLine(ask),
     'At least 4 pages in a lesson are choices.',
     'Use at most one page where they type a number, and only when working it out is the point.',
-    'Skip tiles and graphs unless the shape below fits the subject exactly.',
+    'Skip tiles unless the shape below fits the subject exactly.',
+    'When the subject has a graph (lines, curves, growth, motion, waves), use one or two plot pages: the learner moves sliders or drags a point until the goal is met. A curve is a formula in x and the slider names, like m*x + b. A goal is a formula that must equal a number, like f(2) = 3. Start the sliders away from the goal. When the axes measure something, name it with its unit on the x and y lines, and keep the plot line to what to do.',
   ].join('\n')
 }
 
@@ -117,6 +119,8 @@ function lineExample(): string {
     '- Rise 3, run 3 = 1',
     '- Rise 6, run 3 = 2',
     'why: Slope is rise over run.',
+    '',
+    ...PLOT_EXAMPLE_LINES,
     '',
     `type: ${keypad.prompt}`,
     `same: ${keypad.sameAs}`,
@@ -307,6 +311,7 @@ export function pageAsLines(page: PageDoc): string {
       .filter(Boolean)
       .join('\n')
   }
+  if (page.kind === 'plot') return [...linesFromPlot(input), id].join('\n')
   if (page.kind === 'graph') return [`graph: ${textOf(input.graph)}`, id].join('\n')
   return [`${page.kind}:`, id, JSON.stringify(input)].join('\n')
 }

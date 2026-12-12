@@ -101,6 +101,15 @@ const OPS = [
     },
   }),
   define({
+    op: 'course.replace',
+    purpose:
+      'Replace the whole course with a new version of it. The id stays. Used when a course is made again elsewhere, such as from a new answer pasted from an AI.',
+    args: z.object({ course: z.record(z.string(), z.unknown()) }).strict(),
+    apply(course, { course: next }) {
+      return { ok: true, course: { ...(next as unknown as CourseDoc), id: course.id }, undo: { op: 'course.replace', args: { course } } }
+    },
+  }),
+  define({
     op: 'lesson.add',
     purpose: 'Add a lesson with its first page. Without "at" it goes last.',
     args: z

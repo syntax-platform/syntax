@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { Button, IconButton } from '../ui/action'
 import type { RouteState } from '../frame/routeState'
@@ -19,15 +19,19 @@ export function CreateOpenButton({ onNavigate }: { onNavigate: (path: string) =>
   return (
     <a
       href="#/create"
-      className="sx-create-open sx-mark-rainbow sx-pressable"
+      className="sx-create-open sx-pressable"
       data-testid="create-open"
+      aria-label="Create a course"
       onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         onNavigate('/create')
       }}
     >
-      Create
+      <span className="sx-create-open-plus" aria-hidden="true">
+        <Plus size={14} strokeWidth={2.5} />
+      </span>
+      <span className="sx-create-open-word sx-mark-rainbow">Create</span>
     </a>
   )
 }

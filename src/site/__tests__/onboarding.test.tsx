@@ -81,7 +81,8 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     const continueBtn = screen.getByTestId('onboarding-step2-continue') as HTMLButtonElement
     expect(continueBtn.disabled).toBe(true)
 
-    fireEvent.click(screen.getByTestId('onboarding-subject-math'))
+    // Logic is a subject none of Syntax's courses cover yet.
+    fireEvent.click(screen.getByTestId('onboarding-subject-logic'))
     fireEvent.click(screen.getByTestId('onboarding-goal-explore'))
     expect(continueBtn.disabled).toBe(false)
     fireEvent.click(continueBtn)
@@ -91,9 +92,9 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     fireEvent.click(screen.getByTestId('onboarding-hint-toggle'))
     expect(screen.getByTestId('onboarding-hint-text')).toBeTruthy()
 
-    // Answer the math question correctly
-    fireEvent.click(screen.getByTestId('onboarding-answer-b'))
-    expect(screen.getByTestId('onboarding-prompt-feedback').textContent).toContain('(2, 8)')
+    // Answer the logic question correctly
+    fireEvent.click(screen.getByTestId('onboarding-answer-a'))
+    expect(screen.getByTestId('onboarding-prompt-feedback').textContent).toContain('Shape A must be one')
     fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
 
     // Step 4: Keep your progress. Sign Up Later goes on without an account.
@@ -101,14 +102,19 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     expect(screen.getByTestId('onboarding-signup')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-signup-later'))
 
-    // Step 5: Show the route. Nothing is installed, so one of Syntax's own math courses leads.
+    // Step 5: Show the route (no course for the subject -> Add a course is highlighted first)
     expect(screen.getByTestId('onboarding-step-5')).toBeTruthy()
-    expect(screen.queryByTestId('onboarding-no-course')).toBeNull()
-    const firstRoute = screen.getByTestId('onboarding-route-bundled-course')
+    expect(screen.getByTestId('onboarding-no-course')).toBeTruthy()
+    const firstRoute = screen.getByTestId('onboarding-route-add-courses')
     expect(firstRoute.classList.contains('is-highlighted')).toBe(true)
+    expect(
+      getLogEntries().some(
+        entry => entry.area === 'onboarding' && entry.event === 'onboarding.no_matching_course',
+      ),
+    ).toBe(true)
 
     fireEvent.click(firstRoute)
-    expect(loc.history[loc.history.length - 1]).toMatch(/^\/course\/sample-/)
+    expect(loc.history[loc.history.length - 1]).toBe('/add')
     expect(loadSitePrefs().onboarding.status).toBe('done')
 
     // Returning to / never shows onboarding again

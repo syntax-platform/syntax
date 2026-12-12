@@ -1,5 +1,5 @@
 // GitHub's mark, used only as a link to Syntax on GitHub, the way Syntax Create shows each AI's mark
-// beside a link to that AI (N70 item 8). Drawn inline so it takes the text colour in both modes.
+// beside a link to that AI (N72 item 8). Drawn inline so it takes the text colour in both modes.
 export function GitHubMark({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">

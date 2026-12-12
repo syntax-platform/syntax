@@ -1,7 +1,7 @@
 // How a course gets made (N67 item 3), told as one scene: Syntax writes a message, the person
 // pastes it into the AI they already use, pastes the answer back, and little Semas carry the lessons
 // into a course. The scene draws whatever moment it is given, from 0 (start) to 1 (finished); the Make
-// a Course page plays it on a clock (N70 item 7).
+// a Course page plays it on a clock (N72 item 7).
 //
 // It is drawn in a fixed 460 by 540 space and scaled to fit, and every moving part is moved with
 // transform and opacity only.

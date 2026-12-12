@@ -9,7 +9,7 @@
     "Merging sorted lines of 3 and 5 cards takes at most 7 front comparisons, since the last card has no rival.",
     "A 52-card deck has about 8.07 times 10 to the 67 orders, more than the roughly 10 to the 50 atoms in the Earth."
   ],
-  "subject": "Sorting",
+  "subject": "Computing",
   "colour": "violet",
   "picture": "sort",
   "lessons": [
