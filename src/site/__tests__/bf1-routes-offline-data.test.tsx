@@ -74,7 +74,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     fireEvent.click(courseCard)
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-course')).toBeTruthy()
+      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     })
 
     // Open its first lesson
@@ -89,7 +89,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     fireEvent.click(screen.getByTestId('remake-back-course'))
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-course')).toBeTruthy()
+      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     })
 
     // Tap top Back to Library button in phone bar
@@ -164,16 +164,15 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('page-course').getAttribute('data-standing')).toBe('turned-off')
+      expect(screen.getByTestId('course-turned-off')).toBeTruthy()
     })
-    expect(screen.queryByTestId('course-journey')).toBeNull()
+    expect(screen.queryByTestId('course-lesson-list')).toBeNull()
     expect(screen.queryByText('Levers')).toBeNull()
 
     // Turning it back on restores the course and lesson links
-    expect(screen.getByTestId('course-primary-action').textContent).toBe('Turn On')
-    fireEvent.click(screen.getByTestId('course-primary-action'))
+    fireEvent.click(screen.getByTestId('course-turn-on'))
     await waitFor(() => {
-      expect(screen.getByTestId('course-journey')).toBeTruthy()
+      expect(screen.getByTestId('course-lesson-list')).toBeTruthy()
       expect(screen.getAllByText('Levers').length).toBeGreaterThan(0)
     })
   })
@@ -194,7 +193,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     await waitFor(() => {
       expect(screen.getByTestId('page-not-here')).toBeTruthy()
     })
-    expect(screen.queryByTestId('page-course')).toBeNull()
+    expect(screen.queryByTestId('page-course-remake')).toBeNull()
     expect(screen.getByTestId('desktop-bar')).toBeTruthy()
 
     cleanup()
@@ -215,7 +214,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       expect(screen.getByTestId('page-lesson-not-found')).toBeTruthy()
     })
     expect(screen.queryByTestId('page-lesson-remake')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Back to Course' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to course' })).toBeTruthy()
   })
 
   it('B12: Add and start opens the first lesson directly after importing a course', async () => {
@@ -277,7 +276,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
     // Open course
     fireEvent.click(screen.getByText('Circuits That Decide'))
     await waitFor(() => {
-      expect(screen.getByTestId('page-course')).toBeTruthy()
+      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     })
 
     // Open lesson
@@ -291,7 +290,7 @@ describe('BF1 bug batch: routes, offline, and data', () => {
       loc.navigate('/course/sample-boolean-circuits')
     })
     await waitFor(() => {
-      expect(screen.getByTestId('page-course')).toBeTruthy()
+      expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     })
 
     act(() => {

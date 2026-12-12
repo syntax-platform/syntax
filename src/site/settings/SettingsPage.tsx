@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   SEMA_EXPRESSIONS,
@@ -18,7 +18,6 @@ import {
   type LogoClickTarget,
   type SitePrefs,
 } from './settingsModel'
-import { COURSE_LAYOUTS, type CourseLayout } from '../course/courseLayout'
 import './settings.css'
 
 export interface SettingsPageProps {
@@ -54,49 +53,6 @@ const LOGO_TARGET_CHOICES: readonly CapsuleChoice<LogoClickTarget>[] = [
   { value: 'home', label: 'Home' },
   { value: 'library', label: 'Library' },
 ]
-
-const COURSE_LAYOUT_DRAWINGS: Record<CourseLayout, ReactNode> = {
-  map: (
-    <>
-      <path d="M60 8 C60 20 80 20 80 30 C80 40 60 40 60 50" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="60" cy="9" r="7" fill="currentColor" />
-      <circle cx="80" cy="30" r="8" fill="var(--sx-set-layout-warm)" stroke="currentColor" strokeWidth="2" />
-      <circle cx="60" cy="50" r="7" fill="var(--sx-tint-3)" />
-    </>
-  ),
-  board: (
-    <>
-      <g fill="var(--sx-tint-3)">
-        <rect x="22" y="6" width="22" height="20" rx="5" />
-        <rect x="49" y="3" width="22" height="20" rx="5" fill="var(--sx-set-layout-warm)" />
-        <rect x="76" y="6" width="22" height="20" rx="5" />
-        <rect x="22" y="32" width="22" height="20" rx="5" />
-        <rect x="49" y="32" width="22" height="20" rx="5" />
-      </g>
-    </>
-  ),
-  shelf: (
-    <>
-      <g fill="var(--sx-tint-3)">
-        <rect x="6" y="14" width="26" height="32" rx="6" />
-        <rect x="88" y="14" width="26" height="32" rx="6" />
-      </g>
-      <rect x="40" y="6" width="40" height="46" rx="7" fill="var(--sx-set-layout-warm)" stroke="currentColor" strokeWidth="2" />
-    </>
-  ),
-  next: (
-    <>
-      <rect x="14" y="4" width="92" height="30" rx="7" fill="var(--sx-set-layout-warm)" stroke="currentColor" strokeWidth="2" />
-      <g fill="var(--sx-tint-3)">
-        <rect x="14" y="40" width="16" height="14" rx="4" />
-        <rect x="33" y="40" width="16" height="14" rx="4" />
-        <rect x="52" y="40" width="16" height="14" rx="4" />
-        <rect x="71" y="40" width="16" height="14" rx="4" />
-        <rect x="90" y="40" width="16" height="14" rx="4" />
-      </g>
-    </>
-  ),
-}
 
 interface OverflowSwitchRowProps<T extends string> {
   choices: readonly CapsuleChoice<T>[]
@@ -288,13 +244,6 @@ export function SettingsPage({
     logInfo('settings', 'settings.sound_changed', `Sounds turned ${next}.`, { soundOn: enabled })
   }
 
-  const handleCourseLayout = ({ value: courseLayout, label }: (typeof COURSE_LAYOUTS)[number]) => {
-    if (courseLayout === prefs.courseLayout) return
-    onPatchPrefs({ courseLayout })
-    announceSaved('Saved')
-    logInfo('settings', 'settings.course_layout_changed', `Course page layout set to ${label}.`, { courseLayout })
-  }
-
   const handleSemaPatch = (patch: Partial<SitePrefs>) => {
     onPatchPrefs(patch)
     announceSaved('Saved')
@@ -381,53 +330,6 @@ export function SettingsPage({
                 ariaLabel="Sounds"
                 testId="settings-sound"
               />
-            </div>
-          </div>
-
-          <div className="sx-set-row sx-set-layout-row">
-            <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">Course Page Layout</div>
-              <p className="sx-set-row-help">How a course's lessons are laid out. Your progress stays the same.</p>
-            </div>
-            <div
-              className="sx-set-row-control sx-set-layout-options"
-              role="radiogroup"
-              aria-label="Course Page Layout"
-              data-testid="settings-course-layout"
-            >
-              {COURSE_LAYOUTS.map((option, index) => {
-                const chosen = prefs.courseLayout === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-label={option.label}
-                    aria-describedby={`settings-course-layout-${option.value}-hint`}
-                    aria-checked={chosen}
-                    tabIndex={chosen ? 0 : -1}
-                    data-testid={`settings-course-layout-${option.value}`}
-                    onClick={() => handleCourseLayout(option)}
-                    onKeyDown={event => {
-                      const { key } = event
-                      const forward = key === 'ArrowRight' || key === 'ArrowDown'
-                      if (!forward && key !== 'ArrowLeft' && key !== 'ArrowUp') return
-                      event.preventDefault()
-                      const count = COURSE_LAYOUTS.length
-                      const nextIndex = (index + (forward ? 1 : -1) + count) % count
-                      const buttons = event.currentTarget.parentElement?.querySelectorAll('button')
-                      buttons?.[nextIndex]?.focus()
-                      handleCourseLayout(COURSE_LAYOUTS[nextIndex])
-                    }}
-                  >
-                    <svg viewBox="0 0 120 58" aria-hidden="true">
-                      {COURSE_LAYOUT_DRAWINGS[option.value]}
-                    </svg>
-                    {option.label}
-                    <small id={`settings-course-layout-${option.value}-hint`}>{option.hint}</small>
-                  </button>
-                )
-              })}
             </div>
           </div>
         </div>
@@ -583,7 +485,7 @@ export function SettingsPage({
             <div className="sx-set-row-copy">
               <div className="sx-set-row-label">Reset All Settings</div>
               <p className="sx-set-row-help">
-                Returns color mode, sounds, Sema, the course page layout and the mark to the way Syntax starts
+                Returns color mode, sounds, Sema, and the mark to the way Syntax starts
               </p>
               {atDefaults && (
                 <p
@@ -616,7 +518,7 @@ export function SettingsPage({
       <ConfirmDialog
         open={confirmResetOpen}
         title="Reset All Settings?"
-        body="This returns color mode, sounds, Sema, the course page layout and the mark to the way Syntax starts. Your courses stay in your Library."
+        body="This returns color mode, sounds, Sema, and where the Syntax mark goes to the way Syntax starts. Your courses stay in your Library."
         confirmLabel="Reset All Settings"
         onConfirm={handleConfirmResetAll}
         onCancel={() => setConfirmResetOpen(false)}

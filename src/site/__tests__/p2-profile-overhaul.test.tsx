@@ -1,26 +1,30 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { topBreakdown } from '../ui/activity/ActivityParts'
 import { FilterMenu } from '../ui/menu/FilterMenu'
+import { PopupWords } from '../ui/popup'
 
 afterEach(() => cleanup())
 
 const course = (id: string, count: number) => ({
-  courseId: id,
+  id,
   name: id,
   count,
-  color: { light: '#000', dark: '#fff' },
 })
 
 describe('P2 Profile overhaul', () => {
-  it('lists the five busiest courses in a bar readout and counts the rest', () => {
-    const many = Array.from({ length: 9 }, (_, i) => course(`c${i}`, i + 1))
-    const { shown, more } = topBreakdown(many)
-    expect(shown.map(item => item.courseId)).toEqual(['c8', 'c7', 'c6', 'c5', 'c4'])
-    expect(more).toBe(4)
-    // Six or fewer are all listed (no "1 more course" line).
-    const six = many.slice(0, 6)
-    expect(topBreakdown(six)).toEqual({ shown: six, more: 0 })
+  it('lists three courses in a readout and counts the rest', () => {
+    const many = Array.from({ length: 5 }, (_, i) => course(`c${i}`, i + 1))
+    render(
+      <PopupWords body={{ kind: 'day', when: 'Tuesday, December 9', total: 15, courses: many }} />,
+    )
+    const names = screen.getAllByText(/^c[0-4]$/).map(node => node.textContent)
+    expect(names).toEqual(['c4', 'c3', 'c2'])
+    expect(screen.getByText('and 2 more courses')).toBeTruthy()
+    cleanup()
+    render(
+      <PopupWords body={{ kind: 'day', when: 'Tuesday, December 9', total: 6, courses: many.slice(0, 3) }} />,
+    )
+    expect(screen.queryByText(/more course/)).toBeNull()
   })
 
   it('FilterMenu opens a radio list, marks the choice, and tints the trigger when narrowing', () => {

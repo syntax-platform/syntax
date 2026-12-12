@@ -264,9 +264,9 @@ describe('Add screen (/add)', () => {
     expect(screen.queryByTestId('add-action-sample-charts-that-tell-truth')).toBeNull()
 
     fireEvent.click(card)
-    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     const lead = screen.getByTestId('course-primary-action')
-    expect(lead.getAttribute('data-lead-word')).toBe('Add and Start')
+    expect(lead.getAttribute('data-lead-word')).toBe('Add and start')
     expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(false)
 
     fireEvent.click(lead)

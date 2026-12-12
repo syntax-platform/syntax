@@ -33,15 +33,22 @@ function course(): SiteCourse {
 describe('course page progress', () => {
   afterEach(() => cleanup())
 
-  it('has one button, no rings and no levels', () => {
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
-    expect(screen.getAllByTestId('course-primary-action')).toHaveLength(1)
-    expect(screen.queryByTestId('course-progress-rings')).toBeNull()
-    expect(screen.queryByText(/Level \d/)).toBeNull()
-    expect(screen.queryByText(/Lessons \d+ to/)).toBeNull()
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('1 of 4 lessons finished')
-    expect(screen.getByTestId('course-next-name').textContent).toBe('Average speed')
-    expect(screen.getByTestId('course-primary-action').textContent).toBe('Continue')
+  it('opens the progress breakdown on the course card and leaves the path alone', () => {
+    const onNavigate = vi.fn()
+    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
+
+    const path = screen.getByTestId('course-lesson-list')
+    expect(path.querySelector('.sx-outline-fitness-dock')).toBeNull()
+
+    const rings = screen.getByTestId('course-progress-rings')
+    expect(rings.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(rings)
+    expect(rings.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('region', { name: 'Progress' }).textContent).toContain('This lesson')
+    expect(onNavigate).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(rings.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('shows what the course lets you do, and opens a lesson on the first press', () => {
@@ -49,7 +56,7 @@ describe('course page progress', () => {
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     expect(screen.getByText('Motion as curves.')).toBeTruthy()
     expect(screen.queryByText('An arc')).toBeNull()
-    expect(screen.getByRole('region', { name: 'Lessons' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Level 1, Lessons 1 to 4' })).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('course-lesson-l2'))
     expect(onNavigate).toHaveBeenCalledWith('/course/progress-course/lesson/l2')
@@ -59,9 +66,8 @@ describe('course page progress', () => {
     const onNavigate = vi.fn()
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     const current = screen.getByTestId('course-lesson-l2')
-    current.focus()
     fireEvent.keyDown(current, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
+    expect(screen.getByTestId('course-dock').textContent).toContain('Steeper curves')
     expect(onNavigate).not.toHaveBeenCalled()
   })
 })
