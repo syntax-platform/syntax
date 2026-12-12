@@ -80,6 +80,7 @@ export const chooseOneKind: KindDeclaration<{
   choices: { id: string; label: string }[]
   answer: string
   why?: string
+  hint?: string
 }> = {
   kind: 'choose-one',
   purpose: 'The learner picks the one right answer from two to five choices.',
@@ -94,6 +95,7 @@ export const chooseOneKind: KindDeclaration<{
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
       why: z.string().max(400).optional(),
+      hint: z.string().max(200).optional(),
     })
     .strict()
     .superRefine((input, ctx) => {
@@ -122,6 +124,7 @@ export const chooseOneKind: KindDeclaration<{
   advice: [
     'Every wrong choice should be a mistake a real learner makes, not a joke.',
     'Say why in "why"; the learner sees it after answering.',
+    'Put a hint in "hint" when a first miss should nudge without giving the answer.',
   ],
 }
 

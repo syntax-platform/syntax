@@ -194,7 +194,7 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     // Opening a lesson opens the quiet fullscreen lesson remake page with a single quiet back link
     fireEvent.click(screen.getByTestId('course-primary-action'))
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    expect(screen.getByTestId('lesson-graph')).toBeTruthy()
+    expect(screen.getByTestId('lesson-page')).toBeTruthy()
     expect(screen.queryByTestId('lesson-remake-notice')).toBeNull()
     expect(screen.queryByTestId('lesson-ask')).toBeNull()
     expect(screen.getByTestId('remake-back-course')).toBeTruthy()

@@ -478,7 +478,12 @@ function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: Sit
     lessons: result.course.lessons.map(lesson => ({
       id: lesson.id,
       name: lesson.name,
-      pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, input: page.input })),
+      pages: lesson.pages.map(page => ({
+        id: page.id,
+        kind: page.kind,
+        input: page.input,
+        ...(page.task ? { task: page.task } : {}),
+      })),
     })),
   }
 }

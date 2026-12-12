@@ -38,9 +38,10 @@ export function partPageKinds(): string[] {
   return Object.keys(PART_VIEWS)
 }
 
-/** How a part's standing reads as the shell's evaluation. A shown answer lets the learner move on. */
+/** How a part's standing reads as the shell's evaluation. A shown answer is not a right answer. */
 export function evaluationOf(reading: ProblemReading): PageEvaluation {
-  if (reading.standing === 'right' || reading.standing === 'shown' || reading.standing === 'wrong-final') return 'correct'
+  if (reading.standing === 'right') return 'correct'
+  if (reading.standing === 'shown' || reading.standing === 'wrong-final') return 'revealed'
   if (reading.standing === 'wrong-retry') return 'incorrect-retry'
   return 'unsubmitted'
 }
@@ -68,7 +69,7 @@ export interface PartPageProps {
   page: PageDoc
   part: AnyPart
   driver: PageDriverRef | undefined
-  onReading(evaluation: PageEvaluation, canCheck: boolean): void
+  onReading(evaluation: PageEvaluation, canCheck: boolean, note: string | null): void
 }
 
 export function PartPage({ page, part, driver, onReading }: PartPageProps) {
@@ -78,7 +79,7 @@ export function PartPage({ page, part, driver, onReading }: PartPageProps) {
   report.current = onReading
 
   const tell = useCallback((reading: ProblemReading) => {
-    report.current(evaluationOf(reading), reading.canCheck)
+    report.current(evaluationOf(reading), reading.canCheck, reading.feedback)
   }, [])
 
   const handleRef = useCallback(
@@ -97,6 +98,14 @@ export function PartPage({ page, part, driver, onReading }: PartPageProps) {
       },
       retry: () => {
         handle.current?.act({ action: 'another-try' })
+      },
+      showAnswer: () => {
+        handle.current?.act({ action: 'show-answer' })
+      },
+      read: () => {
+        const now = handle.current?.read()
+        if (!now) return null
+        return { standing: now.standing, canCheck: now.canCheck, note: now.feedback }
       },
     }
     return () => {

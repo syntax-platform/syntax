@@ -4,6 +4,8 @@ import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 export interface SiteCoursePage {
   id: string
   kind: string
+  /** One line telling the learner what to do. Left out, the kind's usual line is used. */
+  task?: string
   input: unknown
 }
 
