@@ -41,7 +41,7 @@
   margin: 0;
   font-size: var(--sx-text-title);
   line-height: 28px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.015em;
   color: var(--sx-ink);
 }
@@ -272,45 +272,72 @@
 }
 
 /* --------------------------------------------------------------------------
-   Calendar Grid (7 rows Sunday-first, fixed weekday rail, fading scroll)
+   Heading, the sentence under it, and the two menus on the right.
+   -------------------------------------------------------------------------- */
+.sx-activity-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-block-end: 14px;
+}
+
+.sx-activity-head-copy {
+  min-width: 0;
+}
+
+.sx-activity-sentence {
+  margin: 4px 0 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  font-weight: 400;
+  color: var(--sx-ink);
+}
+
+.sx-activity-head-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.sx-activity-head-tools .sx-filter-trigger {
+  max-width: 180px;
+}
+
+@container sx-activity (width < 560px) {
+  .sx-activity-head {
+    flex-wrap: wrap;
+  }
+
+  .sx-activity-head-tools {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Calendar. Squares meet both edges. Narrow widths keep recent weeks only.
    -------------------------------------------------------------------------- */
 .sx-activity-calendar-layout {
+  --cell: 13px;
+  --gap: 3px;
+  --weeks: 1;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  container: sx-activity-plot / inline-size;
-}
-
-@container sx-activity (width < 672px) {
-  .sx-activity-calendar-layout {
-    margin-inline: -18px;
-    padding-inline-start: 18px;
-  }
-}
-
-.sx-activity-week-ruler,
-.sx-activity-calendar-content {
-  --minimum-square: 11px;
-  --stride: clamp(
-    var(--minimum-square),
-    calc((100cqw - 32px - (var(--weeks) - 1) * 2px) / var(--weeks)),
-    18px
-  );
-  font-size: 12px;
-  line-height: 12px;
-}
-
-@container sx-activity-plot (width >= 700px) {
-  .sx-activity-week-ruler,
-  .sx-activity-calendar-content {
-    --minimum-square: 10px;
-  }
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: start;
 }
 
 .sx-activity-week-ruler {
   display: grid;
-  grid-template-rows: repeat(7, var(--stride));
-  gap: 2px;
-  padding-block-start: 17px;
+  grid-template-rows: repeat(7, var(--cell));
+  gap: var(--gap);
+  padding-block-start: 22px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  line-height: 1;
 }
 
 .sx-activity-week-ruler span {
@@ -318,162 +345,108 @@
 }
 
 .sx-activity-scroll-window {
-  --fade-old: 0px;
-  --fade-new: 0px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    black var(--fade-old),
-    black calc(100% - var(--fade-new)),
-    transparent
-  );
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent,
-    black var(--fade-old),
-    black calc(100% - var(--fade-new)),
-    transparent
-  );
+  overflow: visible;
+  min-width: 0;
 }
 
 .sx-activity-calendar-content {
-  inline-size: calc(var(--weeks) * var(--stride) + (var(--weeks) - 1) * 2px);
+  inline-size: calc(var(--weeks) * var(--cell) + (var(--weeks) - 1) * var(--gap));
+  max-inline-size: 100%;
 }
 
 .sx-activity-month-ruler {
   position: relative;
-  block-size: 12px;
-  margin-block-end: 6px;
-  font-size: 12px;
-  line-height: 12px;
+  block-size: 18px;
+  margin-block-end: 4px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  line-height: 18px;
 }
 
 .sx-activity-month-ruler span {
   position: absolute;
-  inset-inline-start: calc(var(--column) * (var(--stride) + 2px));
+  inset-inline-start: calc(var(--column) * (var(--cell) + var(--gap)));
   white-space: nowrap;
 }
 
 .sx-activity-grid {
   display: grid;
-  grid-template-rows: repeat(7, var(--stride));
-  gap: 2px;
+  grid-template-rows: repeat(7, var(--cell));
+  gap: var(--gap);
 }
 
 .sx-activity-weekday-row {
   display: grid;
-  grid-template-columns: repeat(var(--weeks), var(--stride));
-  gap: 2px;
+  grid-template-columns: repeat(var(--weeks), var(--cell));
+  gap: var(--gap);
+}
+
+.sx-activity {
+  --sx-act-fill: var(--sx-accent);
+}
+
+.sx-activity[data-filtered='true'] {
+  --sx-act-fill: var(--sx-act-fill-light, var(--sx-accent));
+}
+
+:root[data-theme='dark'] .sx-activity[data-filtered='true'] {
+  --sx-act-fill: var(--sx-act-fill-dark, var(--sx-accent));
 }
 
 .sx-activity-square {
-  inline-size: 100%;
-  block-size: 100%;
-  border-radius: 2px;
+  inline-size: var(--cell);
+  block-size: var(--cell);
+  border-radius: 3px;
   padding: 0;
-  background: var(--fill, var(--sx-act-day-0));
-  /* GitHub's cell edge: a hairline so faint it only separates the squares. */
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-ink) 6%, transparent);
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-ink) 22%, transparent);
+}
+
+.sx-activity-square[data-level='0'] {
+  cursor: default;
 }
 
 .sx-activity-square[data-level='1'] {
-  --fill: var(--sx-act-day-1);
+  background: color-mix(in srgb, var(--sx-act-fill) 34%, var(--sx-bg));
+  box-shadow: none;
 }
 
 .sx-activity-square[data-level='2'] {
-  --fill: var(--sx-act-day-2);
+  background: color-mix(in srgb, var(--sx-act-fill) 55%, var(--sx-bg));
+  box-shadow: none;
 }
 
 .sx-activity-square[data-level='3'] {
-  --fill: var(--sx-act-day-3);
+  background: color-mix(in srgb, var(--sx-act-fill) 78%, var(--sx-bg));
+  box-shadow: none;
 }
 
 .sx-activity-square[data-level='4'] {
-  --fill: var(--sx-act-day-4);
+  background: var(--sx-act-fill);
+  box-shadow: none;
 }
 
-.sx-activity-square {
-  transition:
-    background-color var(--sx-dur-fast) var(--sx-ease-out),
-    transform 90ms var(--sx-ease-out),
-    box-shadow 90ms var(--sx-ease-out);
-}
-
-/* A press, on any day, is only a pressed indent: the square sinks a little
-   and its inside darkens at the top. No outline (owner, 2026-12-09). */
-.sx-activity-square:active {
-  transform: scale(0.86);
-  box-shadow: inset 0 1.5px 2px rgb(0 0 0 / 0.28);
+.sx-activity-square[aria-current='date'] {
+  box-shadow: 0 0 0 1.5px var(--sx-ink);
 }
 
 .sx-activity .sx-activity-square:focus {
   outline: none;
 }
 
-/* Keyboard focus only, as on GitHub: a ring round the day. */
+@media (hover: hover) {
+  .sx-activity-square:not([data-level='0']):hover {
+    outline: 1.5px solid var(--sx-ink);
+    outline-offset: 1px;
+  }
+}
+
 .sx-activity .sx-activity-square:focus-visible {
   position: relative;
   z-index: 2;
-  outline: 2px solid var(--sx-accent);
+  outline: 1.5px solid var(--sx-ink);
   outline-offset: 1px;
 }
-
-/* GitHub's readout: one dark line over the day, with a small point. */
-.sx-activity-day-tooltip {
-  position: absolute;
-  z-index: 4;
-  inset: 0 auto auto 0;
-  inline-size: max-content;
-  max-inline-size: min(260px, 100%);
-  pointer-events: none;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-bg);
-  background: var(--sx-ink);
-  box-shadow: var(--sx-act-popup-shadow);
-}
-
-.sx-activity-day-tooltip[hidden] {
-  display: none;
-}
-
-/* Less, five squares, More: under the calendar on the right, as on GitHub. */
-.sx-activity-legend {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  margin-block-start: 10px;
-  font-size: 12px;
-  line-height: 12px;
-}
-
-.sx-activity-legend > span:first-child {
-  margin-inline-end: 4px;
-}
-
-.sx-activity-legend > span:last-child {
-  margin-inline-start: 4px;
-}
-
-.sx-activity-legend-cell {
-  inline-size: 11px;
-  block-size: 11px;
-  border-radius: 2px;
-  background: var(--fill, var(--sx-act-day-0));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-ink) 6%, transparent);
-}
-
-.sx-activity-legend-cell[data-level='1'] { --fill: var(--sx-act-day-1) }
-.sx-activity-legend-cell[data-level='2'] { --fill: var(--sx-act-day-2) }
-.sx-activity-legend-cell[data-level='3'] { --fill: var(--sx-act-day-3) }
-.sx-activity-legend-cell[data-level='4'] { --fill: var(--sx-act-day-4) }
 
 /* --------------------------------------------------------------------------
    Bar charts (Lessons over time, Sessions a day): one colour, calm, compact.
@@ -512,15 +485,6 @@
   .sx-activity-columns[data-dense='true'] {
     gap: 2px;
   }
-}
-
-/* Baseline under the bars. */
-.sx-activity-columns::before {
-  position: absolute;
-  content: '';
-  inset-inline: 0;
-  inset-block-end: 25px;
-  border-block-end: 1px solid var(--sx-border);
 }
 
 .sx-activity-bucket {
@@ -580,31 +544,15 @@
   }
 }
 
-.sx-activity-columns[data-dimming='true'] .sx-activity-bucket:not([data-hot='true']) .sx-activity-stack {
-  opacity: 0.4;
-}
-
 .sx-activity-segment {
   flex: var(--segment-count) 1 0;
   min-block-size: 0;
-  background: var(--sx-act-bar);
+  background: color-mix(in srgb, var(--sx-accent) 55%, var(--sx-bg));
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-/* A course chosen in Learning activity keeps its own colour on every bar;
-   the rest of each bar goes quiet. */
-.sx-activity-columns[data-selected-course] .sx-activity-segment {
-  background: var(--sx-act-bar-quiet);
-}
-
-.sx-activity-columns[data-selected-course] .sx-activity-segment[data-selected='true'],
 .sx-activity-bucket[data-hot='true'] .sx-activity-segment {
-  background: var(--course-color-light);
-}
-
-:root[data-theme='dark'] .sx-activity-columns[data-selected-course] .sx-activity-segment[data-selected='true'],
-:root[data-theme='dark'] .sx-activity-bucket[data-hot='true'] .sx-activity-segment {
-  background: var(--course-color-dark);
+  background: var(--sx-accent);
 }
 
 .sx-activity-annotation {
@@ -647,92 +595,6 @@
   .sx-activity-columns[data-tick-every='1'][data-count='12'] .sx-activity-bucket:nth-last-child(even) .sx-activity-tick {
     visibility: hidden;
   }
-}
-
-/* --------------------------------------------------------------------------
-   Shared Inspection Popup (no arrow, no delay, no animation)
-   -------------------------------------------------------------------------- */
-.sx-activity-popup {
-  position: absolute;
-  z-index: 4;
-  inset: 0 auto auto 0;
-  inline-size: max-content;
-  min-inline-size: 146px;
-  max-inline-size: min(240px, 100%);
-  pointer-events: none;
-  padding: 8px 10px;
-  border: 1.5px solid var(--sx-tab-line);
-  border-radius: 10px;
-  color: var(--sx-ink);
-  background: var(--sx-bg);
-  box-shadow: var(--sx-act-popup-shadow);
-}
-
-.sx-activity-popup[hidden] {
-  display: none;
-}
-
-.sx-activity-popup p {
-  margin: 0;
-}
-
-.sx-activity-popup strong {
-  display: block;
-  margin-block-start: 4px;
-  font-size: var(--sx-text-body);
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--sx-ink);
-}
-
-.sx-activity-popup dl {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin: 8px 0 0;
-}
-
-.sx-activity-popup-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.sx-activity-popup dt,
-.sx-activity-popup dd {
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.sx-activity-popup dt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-  color: var(--sx-ink);
-}
-
-.sx-activity-popup dd {
-  flex-shrink: 0;
-  color: var(--sx-ink);
-}
-
-.sx-activity-popup-more dt {
-  color: var(--sx-ink-muted);
-}
-
-.sx-activity-popup-dot {
-  flex: 0 0 8px;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: 50%;
-  background: var(--course-color-light);
-}
-
-:root[data-theme='dark'] .sx-activity-popup-dot {
-  background: var(--course-color-dark);
 }
 
 /* --------------------------------------------------------------------------

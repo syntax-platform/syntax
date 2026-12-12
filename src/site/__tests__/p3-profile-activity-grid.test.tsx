@@ -25,7 +25,7 @@ function renderGrid() {
     </ActivityProvider>,
   )
   const grid = screen.getByTestId('activity-calendar-grid')
-  const tooltip = screen.getByTestId('activity-day-tooltip')
+  const tooltip = screen.getByTestId('activity-popup')
   const cell = (date: string) => grid.querySelector<HTMLButtonElement>(`[data-date="${date}"]`)!
   return { grid, tooltip, cell }
 }
@@ -33,61 +33,62 @@ function renderGrid() {
 describe('Learning Activity behaves like GitHub and GitLab contribution calendars', () => {
   it('says how many lessons the range holds, over the calendar', () => {
     renderGrid()
-    expect(screen.getByTestId('activity-day-headline').textContent).toContain('4 lessons in the last year')
+    expect(screen.getByTestId('activity-day-headline').textContent).toContain(
+      '4 lessons in the last 12 months',
+    )
+    expect(screen.getByTestId('activity-day-headline').textContent).toContain('most often on Mondays')
   })
 
-  it('shows a one-line readout on hover for filled and empty days', () => {
+  it('shows the day readout on a filled day and nothing on an empty day', () => {
     const { tooltip, cell } = renderGrid()
-    expect(tooltip.hidden).toBe(true)
+    expect(tooltip.getAttribute('data-open')).toBe('false')
     fireEvent.pointerOver(cell('2026-12-07'), { pointerType: 'mouse' })
-    expect(tooltip.hidden).toBe(false)
-    expect(tooltip.textContent).toBe('3 lessons on December 7')
+    expect(tooltip.getAttribute('data-open')).toBe('true')
+    expect(tooltip.textContent).toContain('Monday, December 7')
+    expect(tooltip.textContent).toContain('3 Lessons Finished')
+    expect(tooltip.textContent).toContain('Curves in Motion')
     fireEvent.pointerOver(cell('2026-12-05'), { pointerType: 'mouse' })
-    expect(tooltip.textContent).toBe('No lessons on December 5')
+    expect(tooltip.getAttribute('data-open')).toBe('false')
   })
 
-  it('a press on an empty day shows only the pressed indent: no readout, no outline, nothing else', () => {
+  it('an empty day does nothing: no readout, including after a press or a touch', () => {
     const { tooltip, cell } = renderGrid()
     const empty = cell('2026-12-05')
     fireEvent.pointerOver(empty, { pointerType: 'mouse' })
-    expect(tooltip.hidden).toBe(false)
+    expect(tooltip.getAttribute('data-open')).toBe('false')
     fireEvent.pointerDown(empty, { pointerType: 'mouse' })
-    expect(tooltip.hidden).toBe(true)
-    // The focus that follows the press does not bring the readout back.
     fireEvent.focus(empty)
-    expect(tooltip.hidden).toBe(true)
-    // Moving within the same day keeps it quiet.
     fireEvent.pointerMove(empty, { pointerType: 'mouse' })
-    expect(tooltip.hidden).toBe(true)
-    // No day carries a marker attribute that the old outline used.
+    expect(tooltip.getAttribute('data-open')).toBe('false')
     expect(empty.hasAttribute('data-hot')).toBe(false)
-    // A touch on an empty day shows nothing either.
     fireEvent.pointerDown(cell('2026-12-04'), { pointerType: 'touch' })
-    expect(tooltip.hidden).toBe(true)
+    expect(tooltip.getAttribute('data-open')).toBe('false')
+    expect(empty.getAttribute('aria-label')).toContain('0 Lessons Finished')
   })
 
-  it('a press on a filled day keeps its readout', () => {
+  it('a tap on a filled day keeps its readout', () => {
     const { tooltip, cell } = renderGrid()
     fireEvent.pointerDown(cell('2026-12-07'), { pointerType: 'touch' })
-    expect(tooltip.hidden).toBe(false)
-    expect(tooltip.textContent).toBe('3 lessons on December 7')
+    expect(tooltip.getAttribute('data-open')).toBe('true')
+    expect(tooltip.textContent).toContain('3 Lessons Finished')
   })
 
   it('moves by week with left and right, by day with up and down, and reads each day', () => {
     const { tooltip, cell } = renderGrid()
     const start = cell('2026-12-07')
     fireEvent.focus(start)
-    expect(tooltip.textContent).toBe('3 lessons on December 7')
+    expect(tooltip.textContent).toContain('3 Lessons Finished')
     fireEvent.keyDown(start, { key: 'ArrowLeft' })
     expect(document.activeElement?.getAttribute('data-date')).toBe('2026-11-30')
-    expect(tooltip.textContent).toBe('No lessons on November 30')
+    expect(document.activeElement?.getAttribute('aria-label')).toContain('0 Lessons Finished')
+    expect(tooltip.getAttribute('data-open')).toBe('false')
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     expect(document.activeElement?.getAttribute('data-date')).toBe('2026-12-01')
     fireEvent.keyDown(document.activeElement!, { key: 'End' })
     expect(document.activeElement?.getAttribute('data-date')).toBe(TODAY)
   })
 
-  it('starts weeks on Sunday, labels Mon, Wed and Fri, and shows the Less to More legend', () => {
+  it('starts weeks on Sunday and labels Mon, Wed and Fri', () => {
     const { cell } = renderGrid()
     // 2026-12-06 is a Sunday: the top row.
     expect(cell('2026-12-06').closest('[role="row"]')).toBe(
@@ -96,9 +97,6 @@ describe('Learning Activity behaves like GitHub and GitLab contribution calendar
     const ruler = document.querySelector('.sx-activity-week-ruler')!
     const labels = Array.from(ruler.children).map(el => el.textContent)
     expect(labels).toEqual(['', 'Mon', '', 'Wed', '', 'Fri', ''])
-    const legend = screen.getByTestId('activity-legend')
-    expect(legend.textContent).toBe('LessMore')
-    expect(legend.querySelectorAll('[data-level]').length).toBe(5)
   })
 })
 
