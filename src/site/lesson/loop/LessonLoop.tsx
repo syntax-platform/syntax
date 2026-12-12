@@ -241,7 +241,6 @@ export function LessonLoop({
         return
       }
       if (event.key !== 'Enter' || event.repeat) return
-      const target = event.target as HTMLElement | null
       // A keypad key keeps Enter, so a keyboard can type. Everywhere else Enter is the main button.
       if (target?.closest('.sx-part button')) return
       event.preventDefault()
