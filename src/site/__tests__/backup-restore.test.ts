@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_FLAG_KEY } from '../account/accountState'
-import { applySyntaxBackup, finishBackupRestore, parseSyntaxBackup } from '../deviceBackup'
+import { applySyntaxBackup, finishBackupRestore, parseSyntaxBackup } from '../core/storage/deviceBackup'
 import { PREFS_STORAGE_KEY } from '../settings/settingsModel'
 
 afterEach(() => {

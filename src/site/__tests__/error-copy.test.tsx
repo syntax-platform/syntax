@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ErrorScreen } from '../components/ErrorScreen'
-import { copyText } from '../copyText'
-import { clearLogEntries, getLogEntries } from '../log'
+import { copyText } from '../core/copyText'
+import { clearLogEntries, getLogEntries } from '../core/log'
 
 // The previews are served over plain http, where browsers offer no Clipboard
 // API. Copy Error used to skip the copy there and still say "Copied".

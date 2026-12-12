@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Search, X } from 'lucide-react'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import {
   buildSearchGroups,
   extractCourseIdFromPath,

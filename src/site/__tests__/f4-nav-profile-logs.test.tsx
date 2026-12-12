@@ -9,8 +9,8 @@ import {
   readCourseProgress,
   setSamplesEnabledForTest,
 } from '../courses'
-import { LogViewer, shouldShowLogViewer } from '../dev/LogViewer'
-import { openLogViewer } from '../dev/logViewerControl'
+import { LogViewer, shouldShowLogViewer } from '../core/dev/LogViewer'
+import { openLogViewer } from '../core/dev/logViewerControl'
 import {
   clearLogEntries,
   getLogEntries,
@@ -22,7 +22,7 @@ import {
   setLogChannel,
   setLogRoute,
   setLogSender,
-} from '../log'
+} from '../core/log'
 import { SiteApp } from '../SiteApp'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 

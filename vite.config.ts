@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { generateServiceWorkerSource } from './src/site/offline/swGenerator'
+import { generateServiceWorkerSource } from './src/site/core/offline/swGenerator'
 
 function rewritePublicCssUrls(base: string): Plugin {
   const normalizedBase = base.endsWith('/') ? base : `${base}/`

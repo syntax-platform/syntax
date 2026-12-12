@@ -2,10 +2,10 @@ import React, { startTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LazyMotion, MotionConfig } from 'framer-motion'
 import '@fontsource-variable/plus-jakarta-sans'
-import './site/theme/tokens.css'
+import './site/core/theme/tokens.css'
 import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
-import { SyntaxAuthProvider } from './site/clerkAuth'
+import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
@@ -29,7 +29,7 @@ function warmPrimaryFont(attempt = 0): void {
 }
 warmPrimaryFont()
 
-const loadMotionFeatures = () => import('./site/motionFeatures').then(mod => mod.default)
+const loadMotionFeatures = () => import('./site/core/motionFeatures').then(mod => mod.default)
 
 function SyntaxRoot() {
   return (

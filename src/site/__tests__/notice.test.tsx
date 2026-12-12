@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearLogEntries, getLogEntries } from '../log'
+import { clearLogEntries, getLogEntries } from '../core/log'
 import { SiteToaster } from '../notice/SiteToaster'
 import { dismissNotice, notify } from '../notice/notify'
 
