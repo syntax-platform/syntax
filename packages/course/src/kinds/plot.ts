@@ -466,13 +466,36 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   }
 })
 
-export const plotKind: KindDeclaration<PlotInput> = {
+export const plotKind: KindDeclaration<PlotInput, Record<string, number>> = {
   kind: 'plot',
   purpose:
     'The learner moves sliders or drags points and watches curves change. With a goal, they change it until the goal is met; without one, they explore.',
   task: 'Move it until it fits',
   warnWithoutWhy: true,
   input: plotInput as unknown as z.ZodType<PlotInput>,
+  question: {
+    answer: z.record(z.string(), z.number()),
+    begin: startValues,
+    graded: q => !!q.goal,
+    valid(q, a) {
+      const start = startValues(q)
+      return Object.keys(start).length === Object.keys(a).length && Object.keys(start).every(key => Object.hasOwn(a, key)) &&
+        q.sliders.every(s => a[s.name]! >= s.min && a[s.name]! <= s.max) &&
+        q.points.every(p => (['x', 'y'] as const).every(axis => {
+          const value = a[`${p.name}.${axis}`]!
+          return p.drag === 'both' || p.drag === axis ? value >= q[axis].min && value <= q[axis].max : value === p[axis]
+        }))
+    },
+    canCheck: (q, a) => Object.entries(startValues(q)).some(([key, value]) => a[key] !== value),
+    judge(q, a) {
+      const result = judgePlot(q, a)
+      const count = result.of > 1 ? `${result.met} of ${result.of} parts of the goal are met.` : ''
+      return result.right ? { outcome: 'right' } : { outcome: 'wrong', note: [count, q.hint].filter(Boolean).join(' ') }
+    },
+    reveal: (q, a) => solvePlot(q).values ?? a,
+    rightWords: q => q.goal?.say ?? '',
+    why: q => q.why ?? '',
+  },
   example: {
     prompt: 'Move the sliders so the line passes through the point (2, 3).',
     x: { min: -5, max: 5, label: 'x' },

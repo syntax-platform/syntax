@@ -4,6 +4,16 @@
 // Every part has a stable id, so an edit, a progress mark or a comment can point at it. Levels are not
 // stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave a level empty.
 import { z } from 'zod'
+import { Figure } from './parts/core/figure.js'
+import { plotInput } from './kinds/plot.js'
+
+export const PageContent = z.union([
+  z.strictObject({ text: z.string().min(1) }),
+  z.strictObject({ figure: Figure }),
+  z.strictObject({ plot: plotInput.refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.') }),
+  z.strictObject({ picture: z.string().url().regex(/^https:/), alt: z.string().trim().min(1) }),
+])
+export type PageContent = z.infer<typeof PageContent>
 
 export const SCHEMA_VERSION = 1
 
@@ -34,6 +44,7 @@ export const COURSE_COLOURS = [
 export const Page = z
   .object({
     id: Id,
+    before: z.array(PageContent).optional(),
     /** The component kind, as declared in the kind registry: "text", "choose-one", "keypad". */
     kind: z.string().min(1, 'A page needs a kind.'),
     /** One line telling the learner what to do. Left out, the kind's usual line is used. */

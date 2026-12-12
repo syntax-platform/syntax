@@ -42,6 +42,10 @@ export class ViewRegistry<Output> {
     return this
   }
 
+  hasPage(kind: string): boolean {
+    return this.pageRenderers.has(kind)
+  }
+
   /** Draw one page, or the fallback when no renderer is registered for its kind. */
   renderPage(page: PageDoc, fallback: (page: PageDoc) => Output): Output {
     const render = this.pageRenderers.get(page.kind)

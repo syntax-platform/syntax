@@ -3,17 +3,20 @@
 import { mathsInWords } from './say-maths.js'
 
 export interface Piece {
-  kind: 'words' | 'maths' | 'code'
+  kind: 'words' | 'maths' | 'code' | 'bold' | 'term'
+  definition?: string
   body: string
 }
 
 export function pieces(text: string): Piece[] {
   const out: Piece[] = []
-  const pattern = /\$([^$]+)\$|`([^`]+)`/g
+  const pattern = /\$([^$]+)\$|`([^`]+)`|\*\*([^*]+)\*\*|\[\[([^|\]]+)\|([^\]]+)\]\]/g
   let at = 0
   for (const m of text.matchAll(pattern)) {
     if (m.index > at) out.push({ kind: 'words', body: text.slice(at, m.index) })
-    out.push(m[1] !== undefined ? { kind: 'maths', body: m[1] } : { kind: 'code', body: m[2] ?? '' })
+    if (m[4]) out.push({ kind: 'term', body: m[4], definition: m[5] })
+    else if (m[3]) out.push({ kind: 'bold', body: m[3] })
+    else out.push(m[1] !== undefined ? { kind: 'maths', body: m[1] } : { kind: 'code', body: m[2] ?? '' })
     at = m.index + m[0].length
   }
   if (at < text.length) out.push({ kind: 'words', body: text.slice(at) })

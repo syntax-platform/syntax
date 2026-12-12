@@ -48,12 +48,30 @@ export function judge(input: MatchPairsInput, answer: Readonly<Record<string, st
   return { right, rightAnswer: listed(input.pairs.map(pair => `${pair.left} matches ${pair.right}`)) }
 }
 
-export const matchPairsKind: KindDeclaration<MatchPairsInput> = {
+export const matchPairsKind: KindDeclaration<MatchPairsInput, Record<string, string>> = {
   kind: 'match-pairs',
   purpose: 'The learner matches each left side with its right side.',
   task: 'Match the pairs',
   warnWithoutWhy: true,
   input: matchPairsInput,
+  question: {
+    answer: z.record(z.string(), z.string()),
+    begin: () => ({}),
+    valid(q, a) {
+      const ids = q.pairs.map(pair => pair.id)
+      return new Set(Object.values(a)).size === Object.keys(a).length &&
+        Object.entries(a).every(([l, r]) => ids.includes(l) && ids.includes(r))
+    },
+    canCheck: (q, a) => q.pairs.every(pair => Object.hasOwn(a, pair.id)),
+    judge(q, a) {
+      const right = q.pairs.filter(pair => a[pair.id] === pair.id).length
+      return judge(q, a).right ? { outcome: 'right' } :
+        { outcome: 'wrong', note: `${right} of ${q.pairs.length} pairs are right. The others come apart so you can try again.` }
+    },
+    retry: (_, a) => Object.fromEntries(Object.entries(a).filter(([l, r]) => l === r)),
+    rightWords: q => judge(q, {}).rightAnswer,
+    why: q => q.why ?? '',
+  },
   example: {
     prompt: 'Match each rise and run with its slope.',
     pairs: [

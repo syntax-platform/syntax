@@ -13,6 +13,7 @@ export function courseJsonSchema(kinds: KindRegistry): Record<string, unknown> {
         description: kind.purpose,
         ...(z.toJSONSchema(kind.input, { io: 'input', unrepresentable: 'any' }) as object),
         examples: [kind.example],
+        ...(kind.question ? { 'x-answer': z.toJSONSchema(kind.question.answer, { unrepresentable: 'any' }) } : {}),
       },
     ]),
   )
