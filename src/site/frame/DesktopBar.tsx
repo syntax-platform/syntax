@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
@@ -14,6 +14,7 @@ import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
+import { useCourseTab } from './useCourseTab'
 import { usePageVisible } from './pageVisibility'
 import { useInView } from '../home/HomeSema'
 import { Sema } from '../sema/Sema'
@@ -198,7 +199,7 @@ function DesktopSettingsNav({
                   onTabClick(tab.path)
                 }}
               >
-                <span className="sx-capsule-label">{tab.label}</span>
+                <span className="sx-capsule-label" data-label={tab.label}>{tab.label}</span>
               </a>
             )
           })}
@@ -231,22 +232,16 @@ function useIsPhoneViewport(): boolean {
 }
 
 
-/**
- * How much room the bar has (owner, 2026-12-09: nothing may squeeze the tabs).
- * The mark and the tabs always keep their natural width. When they and a full
- * search field do not fit, the search field folds into an icon ("compact");
- * when even that does not fit, the back button drops its label and a long
- * course name shortens ("tight"). Measured on resize, with a little
- * hysteresis so it never flickers at the edge.
- */
-type BarRoom = 'full' | 'compact' | 'tight'
-const SEARCH_FULL_WIDTH = 248
-const SEARCH_ICON_WIDTH = 44
-const ROOM_HYSTERESIS = 16
+/** How far an open search reaches past its round button (search.css, --open less 40). */
+const SEARCH_REACH = 300
 
-function useBarRoom(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>, deps: unknown[]): BarRoom {
-  const [room, setRoom] = useState<BarRoom>('full')
-  const roomRef = useRef<BarRoom>('full')
+/**
+ * Whether an open search would lie over the tabs, which then fade while it is open. The answer changes nothing that
+ * is measured here. The bar used to fold things away by an answer that depended on the last one, and in one browser
+ * it went back and forth on every frame, for ever.
+ */
+function useSearchCovers(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>, deps: unknown[]): boolean {
+  const [covers, setCovers] = useState(false)
   useLayoutEffect(() => {
     const innerEl = inner.current, leftEl = left.current, rightEl = right.current
     if (!innerEl || !leftEl || !rightEl || typeof ResizeObserver === 'undefined') return
@@ -254,28 +249,17 @@ function useBarRoom(inner: RefObject<HTMLElement | null>, left: RefObject<HTMLEl
       const style = getComputedStyle(innerEl)
       const available = innerEl.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0')
       const gap = parseFloat(style.columnGap || style.gap || '0') || 0
-      const current = roomRef.current
-      const leftNeed = leftEl.scrollWidth
-      // The right side's width with the search field folded, whatever it shows now.
-      const rightFolded = rightEl.scrollWidth - (current === 'full' ? SEARCH_FULL_WIDTH - SEARCH_ICON_WIDTH : 0)
-      const rightFull = rightFolded + SEARCH_FULL_WIDTH - SEARCH_ICON_WIDTH
-      const slack = current === 'full' ? 0 : ROOM_HYSTERESIS
-      let next: BarRoom = 'full'
-      if (leftNeed + gap + rightFull + slack > available) next = 'compact'
-      if (leftNeed + gap + rightFolded + (current === 'tight' ? ROOM_HYSTERESIS : 0) > available) next = 'tight'
-      if (next !== current) {
-        roomRef.current = next
-        setRoom(next)
-      }
+      setCovers(leftEl.scrollWidth + gap + rightEl.offsetWidth + SEARCH_REACH > available)
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(innerEl)
     observer.observe(leftEl)
+    observer.observe(rightEl)
     return () => observer.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
-  return room
+  return covers
 }
 
 function DesktopMainNav({
@@ -295,13 +279,29 @@ function DesktopMainNav({
   const pendingKey: DeskMainTabKey | null =
     pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
   const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
+  // The course tab starts to leave on the press, together with the pill, not once the next page is ready.
+  const course = useCourseTab(
+    hasCourseTab && route.courseId && route.courseName
+      ? { id: route.courseId, name: route.courseName, path: route.cleanPath }
+      : null,
+    pendingKey === null,
+    reducedMotion,
+  )
   const pill = useSlidingPill<DeskMainTabKey>(isHiddenDesktopBar() ? null : activeKey, [navRef, trackRef])
+  const registerCourse = pill.register('course')
+  const courseTabRef = useCallback(
+    (el: HTMLAnchorElement | null) => {
+      course.tabRef.current = el
+      registerCourse(el)
+    },
+    [course.tabRef, registerCourse],
+  )
 
   return (
     <m.nav
       ref={navRef}
       key="desk-main-nav"
-      className="sx-capsule"
+      className="sx-capsule sx-main-capsule"
       aria-label="Main"
       data-ready={pill.ready ? 'true' : undefined}
       initial={reducedMotion ? false : { opacity: 0, x: -12 }}
@@ -310,6 +310,10 @@ function DesktopMainNav({
       transition={reducedMotion ? INSTANT_TRANSITION : AREA_TRANSITION}
       onKeyDown={handleTabArrowKeys}
     >
+      <span className="sx-main-capsule-outline" aria-hidden="true">
+        <span ref={course.outlineRef} className="sx-main-capsule-edge" />
+        <span className="sx-main-capsule-cap" />
+      </span>
       <div ref={trackRef} className="sx-capsule-track">
         {activeKey !== null && (
           <span
@@ -345,29 +349,32 @@ function DesktopMainNav({
                 onTabClick(tab.path)
               }}
             >
-              <span className="sx-capsule-label">{tab.label}</span>
+              <span className="sx-capsule-label" data-label={tab.label}>{tab.label}</span>
             </a>
           )
         })}
 
-        {hasCourseTab && route.courseId && route.courseName && (
+        {course.tab && (
           <a
-            ref={pill.register('course')}
-            href={`#/course/${encodeURIComponent(route.courseId)}`}
-            data-nav-tab="course"
+            ref={courseTabRef}
+            href={`#/course/${encodeURIComponent(course.tab.id)}`}
+            data-nav-tab={course.open ? 'course' : undefined}
+            data-leaving={course.open ? undefined : 'true'}
+            aria-hidden={course.open ? undefined : true}
+            tabIndex={course.open ? undefined : -1}
             data-active={activeKey === 'course' || undefined}
             aria-current={activeKey === 'course' ? 'page' : undefined}
-            title={route.courseName}
+            title={course.tab.name}
             className="sx-capsule-item sx-tab-item-course"
             onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                 return
               }
               event.preventDefault()
-              onTabClick(route.cleanPath)
+              if (course.tab) onTabClick(course.tab.path)
             }}
           >
-            <span className="sx-capsule-label sx-tab-label-course">{route.courseName}</span>
+            <span className="sx-capsule-label sx-tab-label-course">{course.tab.name}</span>
           </a>
         )}
       </div>
@@ -404,7 +411,7 @@ export const DesktopBar = memo(function DesktopBar({
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
   const go = onTabGo ?? localIntent.go
-  const barRoom = useBarRoom(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
+  const searchCovers = useSearchCovers(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
   const isDemo = useAccountMode() === 'demo'
 
   if (isPhone) return null
@@ -469,7 +476,7 @@ export const DesktopBar = memo(function DesktopBar({
   }
 
   return (
-    <header className="sx-desk-bar" data-testid="desktop-bar" data-room={barRoom}>
+    <header className="sx-desk-bar" data-testid="desktop-bar" data-search-covers={searchCovers || undefined}>
       <div className="sx-desk-bar-inner" ref={innerRef}>
         <div className="sx-desk-bar-left" ref={leftRef}>
           <SyntaxMark
@@ -518,11 +525,11 @@ export const DesktopBar = memo(function DesktopBar({
             onChange={onSearchChange}
             mode={searchMode}
             showShortcutHint={true}
+            inDeskBar={true}
             onNavigate={onNavigate}
             globalOpenSignal={globalSearchSignal}
             onLibraryKeyAction={onLibrarySearchKey}
             searchContext={searchContext}
-            collapsibleOnPhone={barRoom !== 'full'}
           />
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />

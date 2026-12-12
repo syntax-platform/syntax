@@ -1,42 +1,61 @@
+import { useEffect, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft, Plus } from 'lucide-react'
 import { Button, IconButton } from '../ui/action'
 import type { RouteState } from '../frame/routeState'
 import type { SiteMenuModel } from '../frame/SiteMenu'
 import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
-import { openCreate } from './createSheetState'
+import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
 import './create.css'
 
+/** How long a tap's own movement runs before the pop-up rises over it. */
+const TAP_LEAD_MS = 260
+
 /**
- * The way into Create from the top bar: an ink plus and the three AIs it works with, inside a slow
- * rainbow edge. On a desk, pointing at it opens it to say "Create".
- * The movement is all in create.css, so pointing away halfway simply turns it round.
+ * The way into Create from the top bar: an ink plus and the three AIs it works with, inside a slow rainbow edge. It
+ * never changes size. Under a mouse the plus rolls across and sweeps the AIs out while "Create" slides in behind it.
+ * Under a finger, where nothing can hover, a tap floods the button with ink from the plus and "Create" springs up in
+ * it; then the pop-up rises, and the ink drains back when it closes. The movement is all in create.css.
  */
 export function CreateOpenButton() {
+  const [tapped, setTapped] = useState(false)
+  const sheetOpen = useCreateSheet() !== null
+  const still = useReducedMotion()
+
+  useEffect(() => {
+    if (!tapped) return
+    const timer = window.setTimeout(() => {
+      setTapped(false)
+      openCreate('top-bar')
+    }, TAP_LEAD_MS)
+    return () => window.clearTimeout(timer)
+  }, [tapped])
+
   return (
     <button
       type="button"
       className="sx-create-open sx-pressable"
       data-testid="create-open"
+      data-on={tapped || sheetOpen || undefined}
       aria-label="Create a course with your AI"
-      onClick={() => openCreate('top-bar')}
+      onClick={() => {
+        if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
+        else openCreate('top-bar')
+      }}
     >
-      <span className="sx-create-open-stage" aria-hidden="true">
-        <span className="sx-create-open-edge">
-          <span className="sx-create-open-ring" />
-        </span>
-        <span className="sx-create-open-inside">
-          <span className="sx-create-open-fill" />
-        </span>
+      <span className="sx-create-open-ring" aria-hidden="true" />
+      <span className="sx-create-open-inside" aria-hidden="true">
+        <span className="sx-create-open-flood" />
         <span className="sx-create-open-word">Create</span>
-        <span className="sx-create-open-plus">
-          <Plus size={14} strokeWidth={2.6} />
-        </span>
         <span className="sx-create-open-ais">
           {AI_CHOICES.map(choice => (
             <img key={choice.id} src={choice.mark} alt="" width={24} height={24} draggable={false} />
           ))}
+        </span>
+        <span className="sx-create-open-plus">
+          <Plus size={14} strokeWidth={2.6} />
         </span>
       </span>
     </button>

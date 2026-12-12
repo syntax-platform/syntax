@@ -135,8 +135,8 @@
   margin-inline: auto;
   padding-inline: var(--sx-gutter);
   /* Two sides. The mark and the tabs keep their natural width and never
-     shrink; the search field on the right gives up room first, and only a
-     long course name in the course tab may shorten. */
+     shrink. Search rests as a round button, so only a long course name in the
+     course tab may shorten. */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,31 +163,69 @@
   flex-shrink: 0;
 }
 
-/* Little room (useBarRoom in DesktopBar.tsx): the search field folds into an
-   icon; when it opens it takes the bar's room and the tabs step aside.
-   Absolute so they keep their size (the pill stays put) without holding
-   the width the search needs. */
-.sx-desk-bar-inner:has(.sx-search-field-shell.is-phone-expanded) .sx-desk-nav-stage {
-  position: absolute;
+/* With little room (useSearchCovers in DesktopBar.tsx) an open search lies over
+   the tabs, so they fade out while it opens and back while it closes. They
+   keep their place, so nothing in the bar moves. */
+.sx-desk-nav-stage {
+  transition:
+    opacity var(--sx-dur-base) var(--sx-ease-out),
+    visibility 0s;
+}
+
+.sx-desk-bar[data-search-covers]:has(.sx-search-wrap.is-open) .sx-desk-nav-stage {
+  opacity: 0;
   visibility: hidden;
-  pointer-events: none;
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    visibility 0s var(--sx-dur-fast);
 }
 
-.sx-desk-bar-right > .sx-search-field-shell.is-phone-expanded {
-  flex: 0 1 400px;
+/* Narrower windows say things shorter. Only the window's width decides, never
+   what is in the bar, so opening or leaving a course changes nothing else. */
+@media (max-width: 1080px) {
+  .sx-back-bubble-label {
+    display: none;
+  }
+
+  .sx-back-bubble.sx-back-bubble {
+    padding-inline: var(--sx-space-3);
+  }
 }
 
-/* Tight: the back button keeps its arrow only, a long course name shortens. */
-.sx-desk-bar[data-room='tight'] .sx-back-bubble-label {
-  display: none;
+@media (max-width: 830px) {
+  .sx-desk-bar :is(.sx-desk-bar-inner, .sx-desk-bar-left) {
+    gap: var(--sx-space-3);
+  }
+
+  .sx-desk-bar .sx-desk-bar-right {
+    gap: var(--sx-space-2);
+  }
+
+  .sx-desk-bar .sx-mark-channel {
+    display: none;
+  }
+
+  .sx-desk-bar .sx-capsule-item {
+    padding-inline: 10px;
+  }
+
+  .sx-desk-bar .sx-tab-label-course {
+    max-width: 14ch;
+  }
 }
 
-.sx-desk-bar[data-room='tight'] .sx-tab-label-course {
-  max-width: 10ch;
-}
+@media (max-width: 700px) {
+  .sx-desk-bar-inner {
+    padding-inline: var(--sx-space-4);
+  }
 
-.sx-desk-bar[data-room='tight'] .sx-capsule-item {
-  padding-inline: var(--sx-space-3);
+  .sx-desk-bar .sx-capsule-item {
+    padding-inline: var(--sx-space-2);
+  }
+
+  .sx-desk-bar .sx-tab-label-course {
+    max-width: 10ch;
+  }
 }
 
 .sx-desk-settings-group {
@@ -202,26 +240,106 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--sx-space-3);
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
 }
 
 .sx-desk-bar-right > * {
   flex-shrink: 0;
 }
 
-/* The search field is the one thing in the bar that gives up room. */
-.sx-desk-bar-right > .sx-search-field-shell:not(.is-phone-collapsed) {
-  flex: 0 1 248px;
-  min-width: 132px;
-}
-
-.sx-desk-bar-right .sx-search-wrap:not(.is-open) {
-  width: 100%;
-}
-
 /* The tabs use the shared capsule (components/capsule/capsule.css); the frame
-   adds only the phone's equal columns and the course tab's width. */
+   adds the phone's equal columns, the course tab's width, and an outline that
+   slides when the course tab comes and goes (useCourseTab). The outline has a
+   left end that stays and a right end that slides. */
+.sx-capsule.sx-main-capsule {
+  /* The outline, the pill and the words move on one clock, so they never part. */
+  --tab-move: 340ms cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 4px;
+  border: 0;
+  background: transparent;
+}
+
+.sx-main-capsule-outline {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-main-capsule-edge,
+.sx-main-capsule-cap {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sx-border);
+}
+
+.sx-main-capsule-edge {
+  border-left: 0;
+  border-radius: 0 var(--sx-radius-pill) var(--sx-radius-pill) 0;
+  background-color: var(--sx-tint-1);
+  transition: transform var(--tab-move);
+}
+
+.sx-main-capsule[data-ready='true'] .sx-capsule-pill[data-place='measured'] {
+  transition:
+    transform var(--tab-move),
+    inline-size var(--tab-move);
+}
+
+.sx-main-capsule-cap {
+  right: auto;
+  width: 22px;
+  border-right: 0;
+  border-radius: var(--sx-radius-pill) 0 0 var(--sx-radius-pill);
+}
+
+.sx-tab-item-course {
+  animation: sx-course-tab-in var(--tab-move) backwards;
+}
+
+.sx-tab-item-course[data-leaving] {
+  pointer-events: none;
+}
+
+.sx-tab-item-course > .sx-capsule-label {
+  transition:
+    opacity 110ms linear,
+    transform var(--tab-move);
+}
+
+.sx-tab-item-course[data-leaving] > .sx-capsule-label {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+
+@keyframes sx-course-tab-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+/* The chosen tab's word is a little heavier, so each tab keeps the heavier
+   word's width and nothing beside it shifts when the choice changes. */
+.sx-capsule-label[data-label]::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-desk-nav-stage,
+  .sx-main-capsule-edge,
+  .sx-main-capsule .sx-capsule-pill,
+  .sx-tab-item-course,
+  .sx-tab-item-course > .sx-capsule-label {
+    animation: none;
+    transition: none !important;
+  }
+}
 
 .sx-capsule.sx-tab-capsule-full {
   display: grid;
@@ -461,18 +579,44 @@
   outline: none;
 }
 
+/* The rows touch each other, so moving down them never falls between two. One
+   light slides to the row under the pointer or with the keyboard's focus. It is
+   the only thing that moves, and it sits under the words. */
 .sx-profile-panel-rows {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+}
+
+.sx-profile-panel-light {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sx-profile-panel-light[data-on] {
+  opacity: 1;
+}
+
+/* Coming back to the list, the light fades in where the pointer is. */
+.sx-profile-panel-light[data-arriving] {
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-profile-panel-row {
   display: flex;
   align-items: center;
   gap: 12px;
+  position: relative;
   width: 100%;
-  min-height: 44px;
+  height: 46px;
   padding: 6px 8px;
   border: 0;
   border-radius: var(--sx-radius-md);
@@ -480,46 +624,34 @@
   color: var(--sx-ink);
   font-family: inherit;
   font-size: var(--sx-text-body);
-  font-weight: 550;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-profile-panel-row:focus-visible {
-  background-color: var(--sx-tint-1);
   box-shadow: inset 0 0 0 2px var(--sx-accent);
 }
 
 @media (hover: hover) {
-  .sx-profile-panel-row:hover {
-    background-color: var(--sx-tint-1);
-  }
-  .sx-profile-panel-row:hover .sx-profile-panel-row-icon {
-    background-color: var(--sx-bg);
-    color: var(--sx-ink);
-  }
   .sx-profile-panel-row:hover .sx-profile-panel-row-chevron {
     opacity: 1;
-    transform: translateX(0);
-  }
-  .sx-profile-panel-row.is-farewell:hover {
-    background-color: var(--sx-danger-tint);
-    color: var(--sx-danger-ink);
-  }
-  .sx-profile-panel-row.is-farewell:hover .sx-profile-panel-row-icon {
-    color: var(--sx-danger-ink);
+    transform: none;
   }
 }
 
-.sx-profile-panel-row:active {
-  background-color: var(--sx-tint-2);
+.sx-profile-panel-row:active > * {
+  opacity: 0.7;
 }
 
-.sx-profile-panel-divider {
+/* Leaving stands apart by its line. The line belongs to the row, so there is
+   no gap to fall into on the way to it. */
+.sx-profile-panel-row.is-farewell::before {
+  content: '';
+  position: absolute;
+  inset: 0 8px auto;
   height: 1px;
-  margin: 4px 8px;
   background-color: var(--sx-border);
 }
 
@@ -530,12 +662,7 @@
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: var(--sx-radius-sm);
-  background-color: var(--sx-tint-1);
   color: var(--sx-ink-muted);
-  transition:
-    background-color var(--sx-dur-fast) var(--sx-ease-out),
-    color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 .sx-profile-panel-row-label {
@@ -554,8 +681,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sx-profile-panel-light,
   .sx-profile-panel-row-chevron {
-    transform: none;
+    transition: none;
   }
 }
 
@@ -626,19 +754,6 @@
 .sx-search-input::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
-}
-
-.sx-search-kbd {
-  font-family: var(--sx-font-sans);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
-  color: var(--sx-ink-subtle);
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-bg);
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .sx-site-search-clear {

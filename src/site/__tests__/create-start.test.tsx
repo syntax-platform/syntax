@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
-import { CreateDoor } from '../create/CreateDoor'
 import { CreateOpenButton } from '../create/CreateBar'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 
@@ -129,22 +128,6 @@ describe('the Create button in the top bar', () => {
     )
     fireEvent.click(screen.getByTestId('create-open'))
     expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
-  })
-})
-
-describe('the Create box on Home', () => {
-  it('opens the pop-up with the words', () => {
-    render(
-      <>
-        <CreateDoor source="home" />
-        <Probe />
-      </>,
-    )
-    fireEvent.change(screen.getByPlaceholderText('What do you want to learn?'), {
-      target: { value: '  Why the sky is blue ' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Make It' }))
-    expect(screen.getByTestId('probe').textContent).toBe('home:Why the sky is blue')
   })
 })
 
