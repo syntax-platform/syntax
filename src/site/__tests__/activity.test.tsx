@@ -214,46 +214,46 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     expect(todayCell.getAttribute('aria-current')).toBe('date')
     expect(todayCell.dataset.count).toBe('6')
-    expect(popup.hidden).toBe(true)
+    expect(popup.getAttribute('data-open')).toBe('false')
 
     // 1. Mouse hover on active day
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
-    expect(popup.hidden).toBe(false)
-    expect(popup.textContent).toContain('Dec 7, 2026')
-    expect(popup.textContent).toContain('6 lessons finished')
+    expect(popup.getAttribute('data-open')).toBe('true')
+    expect(popup.textContent).toContain('December 7')
+    expect(popup.textContent).toContain('6 Lessons Finished')
     expect(popup.textContent).toContain('Curves in Motion')
     expect(popup.textContent).toContain('Patterns in Sound')
     expect(popup.textContent).toContain('Fair Games')
 
     // Escape closes it
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(popup.hidden).toBe(true)
+    expect(popup.getAttribute('data-open')).toBe('false')
 
     // 2. Touch tap opens popup
     fireEvent.pointerDown(todayCell, { pointerType: 'touch' })
-    expect(popup.hidden).toBe(false)
-    expect(popup.textContent).toContain('6 lessons finished')
+    expect(popup.getAttribute('data-open')).toBe('true')
+    expect(popup.textContent).toContain('6 Lessons Finished')
 
     // Outside tap closes popup
     fireEvent.pointerDown(document.body, { pointerType: 'touch' })
-    expect(popup.hidden).toBe(true)
+    expect(popup.getAttribute('data-open')).toBe('false')
 
     // 3. Keyboard focus + navigation opens popup even for zero days
     fireEvent.keyDown(document, { key: 'Tab' })
     fireEvent.focus(todayCell)
-    expect(popup.hidden).toBe(false)
-    expect(popup.textContent).toContain('6 lessons finished')
+    expect(popup.getAttribute('data-open')).toBe('true')
+    expect(popup.textContent).toContain('6 Lessons Finished')
 
     fireEvent.keyDown(todayCell, { key: 'Enter' })
-    expect(popup.hidden).toBe(false)
+    expect(popup.getAttribute('data-open')).toBe('true')
 
-    // Focusing an empty day via keyboard shows exact zero
+    // An empty day stays quiet. The square still says the zero out loud.
     fireEvent.focus(emptyCell)
-    expect(popup.hidden).toBe(false)
-    expect(popup.textContent).toContain('0 lessons finished')
+    expect(popup.getAttribute('data-open')).toBe('false')
+    expect(emptyCell.getAttribute('aria-label')).toContain('0 Lessons Finished')
 
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(popup.hidden).toBe(true)
+    expect(popup.getAttribute('data-open')).toBe('false')
   })
 
   it('changes displayed data when switching year, course filter, and chart period capsules', () => {
@@ -274,9 +274,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     const initialChartText = chartHeadline.textContent
 
     // Switch calendar to explicit year 2025
-    const year2025Btn = screen.getByTestId('activity-year-capsule').querySelector<HTMLButtonElement>('[data-choice="2025"]')!
-    fireEvent.click(year2025Btn)
-    expect(year2025Btn.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByTestId('activity-year-trigger'))
+    fireEvent.click(screen.getByTestId('activity-year-option-2025'))
+    expect(screen.getByTestId('activity-year-trigger').textContent).toContain('2025')
     expect(dayHeadline.textContent).not.toBe(initialDaysText)
     // Chart stays on its own range
     expect(chartHeadline.textContent).toBe(initialChartText)
@@ -284,8 +284,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(window.location.search).toContain('calendar=2025')
 
     // Return to rolling year, then filter to one course
-    const rollingBtn = screen.getByTestId('activity-year-capsule').querySelector<HTMLButtonElement>('[data-choice="rolling"]')!
-    fireEvent.click(rollingBtn)
+    fireEvent.click(screen.getByTestId('activity-year-trigger'))
+    fireEvent.click(screen.getByTestId('activity-year-option-rolling'))
     expect(dayHeadline.textContent).toBe(initialDaysText)
 
     // The course filter is the Library's filter menu (P2): one trigger, a list of courses.
@@ -303,14 +303,14 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     const todayCell = screen.getByTestId('activity-calendar-grid').querySelector<HTMLButtonElement>(`[data-date="${FIXED_PREVIEW_TODAY}"]`)!
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
     const popup = screen.getByTestId('activity-popup')
-    expect(popup.textContent).toContain('3 lessons finished')
+    expect(popup.textContent).toContain('3 Lessons Finished')
     expect(popup.textContent).toContain('Curves in Motion')
     expect(popup.textContent).not.toContain('Patterns in Sound')
 
     // Switch chart period to Week (7 days)
-    const weekBtn = screen.getByTestId('activity-period-capsule').querySelector<HTMLButtonElement>('[data-choice="week"]')!
-    fireEvent.click(weekBtn)
-    expect(weekBtn.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByTestId('activity-period-trigger'))
+    fireEvent.click(screen.getByTestId('activity-period-option-week'))
+    expect(screen.getByTestId('activity-period-trigger').textContent).toContain('Week')
     expect(screen.getByTestId('activity-chart-bars').querySelectorAll('.sx-activity-bucket').length).toBe(7)
     expect(window.location.search).toContain('trend=week')
   })
@@ -375,11 +375,11 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     fireEvent.pointerOver(lastBar, { pointerType: 'mouse' })
     expect(barsContainer.getAttribute('data-dimming')).toBe('true')
     const popup = screen.getByTestId('activity-popup')
-    expect(popup.hidden).toBe(false)
+    expect(popup.getAttribute('data-open')).toBe('true')
     expect(popup.dataset.kind).toBe('bar')
-    expect(popup.textContent).toContain('December 2026')
+    expect(popup.textContent).toContain('December 1 to')
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(popup.hidden).toBe(true)
+    expect(popup.getAttribute('data-open')).toBe('false')
     expect(barsContainer.getAttribute('data-dimming')).toBeNull()
   })
 
@@ -395,7 +395,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     expect(screen.getByText('Loading learning activity')).toBeTruthy()
     expect(screen.getByTestId('activity-loading-placeholder')).toBeTruthy()
-    expect(screen.getByTestId('activity-year-capsule').getAttribute('data-disabled')).toBe('true')
+    expect(screen.getByTestId('activity-year-trigger').hasAttribute('disabled')).toBe(true)
     expect(screen.queryByTestId('activity-chart-section')).toBeNull()
 
     rerender(
@@ -407,7 +407,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
       />,
     )
 
-    expect(screen.getByTestId('activity-day-headline').textContent).toContain('0 days')
+    expect(screen.getByTestId('activity-day-headline').textContent).toContain('0 lessons')
     expect(screen.getByText('Finish a lesson to add your first day.')).toBeTruthy()
     expect(screen.getByTestId('activity-calendar-grid').querySelectorAll('[data-level="0"]').length).toBe(366)
     expect(screen.queryByTestId('activity-chart-section')).toBeNull()
@@ -446,7 +446,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     })
 
     await waitFor(() => {
-      expect(screen.getByTestId('activity-day-headline').textContent).toContain('1 day')
+      expect(screen.getByTestId('activity-day-headline').textContent).toContain('1 lesson')
     })
     expect(screen.getByTestId('activity-chart-section')).toBeTruthy()
     expect(loader).toHaveBeenCalledTimes(2)
@@ -469,8 +469,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(root.getAttribute('data-reduced-motion')).toBe('true')
 
     rafSpy.mockClear()
-    const weekBtn = screen.getByTestId('activity-period-capsule').querySelector<HTMLButtonElement>('[data-choice="week"]')!
-    fireEvent.click(weekBtn)
+    fireEvent.click(screen.getByTestId('activity-period-trigger'))
+    fireEvent.click(screen.getByTestId('activity-period-option-week'))
 
     const expectedWeekTotal = buildChartModel({
       index: buildActivityIndex({
@@ -482,10 +482,11 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
       locale: 'en-US',
     }).periodTotal
 
-    // Under reduced motion, chart total updates immediately with no tweening rAF loop.
+    // Under reduced motion, the total updates at once. The menu may return
+    // focus on one frame; it does not run a counting loop.
     expect(screen.getByTestId('activity-chart-headline').textContent).toContain(
       `${expectedWeekTotal} lessons`,
     )
-    expect(rafSpy).not.toHaveBeenCalled()
+    expect(rafSpy.mock.calls.length).toBeLessThanOrEqual(1)
   })
 })
