@@ -5,6 +5,13 @@ import { events } from './reportVocabulary'
 import { geometry, identify } from './geometry'
 import { queue, resume } from './transport'
 
+/** A report id. `crypto.randomUUID` exists only on https pages and localhost, so plain http previews get a random id of their own. */
+function reportId(): string {
+  const make = globalThis.crypto?.randomUUID
+  if (typeof make === 'function') return make.call(globalThis.crypto)
+  return `report-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 export function record() {
   const lines: Line[] = []
   const frames: Report['frames'] = []
@@ -15,7 +22,7 @@ export function record() {
   let activeUntil = 0
   function save(kind: Line['kind'], note = '') {
     const since = Date.now() - 60_000
-    queue({ id: crypto.randomUUID(), kind, note,
+    queue({ id: reportId(), kind, note,
       lines: lines.filter(line => line.at >= since), frames: frames.filter(frame => frame.at >= since) })
     lastSend = Date.now()
   }
