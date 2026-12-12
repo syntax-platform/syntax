@@ -93,7 +93,7 @@ describe('reading an answer', () => {
     expect(choose).toBeTruthy()
     const input = choose!.input as { answer: string; choices: { id: string; label: string }[] }
     expect(input.choices.some(choice => choice.id === input.answer)).toBe(true)
-    if (result.ok) expect(result.mended.join(' ')).toMatch(/Matched an answer/)
+    if (result.ok) expect(result.mended.join(' ')).toMatch(/Matched answers? to the words/)
   })
 
   it('reads a short answer with curly quotes, a trailing comma and a comment', () => {

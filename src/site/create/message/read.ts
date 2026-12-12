@@ -327,7 +327,7 @@ function parseJson(input: string): { value: unknown; closed: boolean; cut: boole
 }
 
 function looksLikeLines(text: string): boolean {
-  return /^(course|lesson|read|text|choose|pick|type|keypad|tiles|graph)\s*:/im.test(text)
+  return /^(course|lesson|read|text|choose|pick|many|match|order|type|keypad|tiles|graph)\s*:/im.test(text)
 }
 
 function pageCount(course: LooseCourse): number {
@@ -339,14 +339,14 @@ function isExampleName(name: string, example: boolean, pages: number): boolean {
   return example && pages <= 4
 }
 
-const PAGE_KEYS = new Set(['read', 'text', 'choose', 'pick', 'choose-one', 'type', 'keypad', 'tiles', 'build-from-tiles', 'graph'])
+const PAGE_KEYS = new Set(['read', 'text', 'choose', 'pick', 'choose-one', 'many', 'match', 'order', 'type', 'keypad', 'tiles', 'build-from-tiles', 'graph'])
 
 function lineKey(line: string): { key: string; value: string } | null {
   const cleaned = line
     .trim()
     .replace(/^\*\*([^*]+)\*\*\s*:?\s*/, '$1: ')
     .replace(/^#+\s+/, '')
-  const match = /^(course|name|about|description|subject|lesson|read|text|choose|pick|choose-one|type|keypad|tiles|build-from-tiles|graph|title|answer|why|same(?:\s*as)?|form|pad|line|pieces|wrong|id|example|choices)\s*:\s*(.*)$/i.exec(cleaned)
+  const match = /^(course|name|about|description|subject|lesson|read|text|choose|pick|choose-one|type|keypad|tiles|build-from-tiles|graph|many|match|order|title|answers?|why|same(?:\s*as)?|form|pad|line|pieces|wrong|id|example|choices)\s*:\s*(.*)$/i.exec(cleaned)
   if (!match) return null
   return { key: match[1]!.toLowerCase().replace(/\s+/g, ''), value: (match[2] ?? '').trim() }
 }
@@ -411,6 +411,7 @@ function pageIncomplete(page: LinePage): boolean {
   if (page.kind === 'keypad') return !page.same.trim()
   if (page.kind === 'build-from-tiles') return !page.line.trim() || !page.pieces.trim()
   if (page.kind === 'graph') return !page.graph.trim()
+  if (page.kind === 'choose-many' || page.kind === 'match-pairs' || page.kind === 'put-in-order') return page.choices.length < 3
   return false
 }
 
@@ -420,6 +421,9 @@ function kindOfKey(key: string): string | null {
   if (key === 'type' || key === 'keypad') return 'keypad'
   if (key === 'tiles' || key === 'build-from-tiles') return 'build-from-tiles'
   if (key === 'graph') return 'graph'
+  if (key === 'many') return 'choose-many'
+  if (key === 'match') return 'match-pairs'
+  if (key === 'order') return 'put-in-order'
   return null
 }
 
@@ -501,7 +505,7 @@ function linesToCourse(text: string): { course: LooseCourse; truncated: boolean 
       field = 'title'
       continue
     }
-    if (keyed?.key === 'answer') {
+    if (keyed?.key === 'answer' || keyed?.key === 'answers') {
       current.answer = keyed.value
       continue
     }
@@ -541,7 +545,7 @@ function linesToCourse(text: string): { course: LooseCourse; truncated: boolean 
       }
       continue
     }
-    if (current.kind === 'choose-one') {
+    if (current.kind === 'choose-one' || current.kind === 'choose-many' || current.kind === 'match-pairs' || current.kind === 'put-in-order') {
       const choice = choiceLabel(trimmed)
       if (choice) {
         current.choices.push(choice)
@@ -618,6 +622,31 @@ function linePageToLoose(page: LinePage): LoosePage {
     if (page.wrongs.length) fields.wrong = page.wrongs
   } else if (page.kind === 'graph') {
     fields.graph = page.graph
+  } else if (page.kind === 'choose-many') {
+    const choices = withIds(page.choices.map(label => cleanMarked(label)))
+    const named = page.answer.split(/\s*\|\s*|\s*;\s*/).map(part => part.trim()).filter(Boolean)
+    // Each named answer is matched against all the choices, so "B" or "2" means the second choice.
+    const picked = new Set(choices.filter(choice => choice.correct).map(choice => choice.id))
+    for (const name of named) {
+      const found = matchAnswer(choices, name)
+      if (found) picked.add(found.id)
+    }
+    const answers = choices.filter(choice => picked.has(choice.id)).map(choice => choice.id)
+    fields.input = { prompt: page.prompt, choices: choices.map(({ id, label }) => ({ id, label })), answers, ...(page.why ? { why: page.why } : {}) }
+  } else if (page.kind === 'match-pairs') {
+    const used = new Set<string>()
+    const pairs = page.choices
+      .map(line => line.split(/\s+(?:=|->|→|—|–)\s+|\s+-\s+/))
+      .filter(parts => parts.length >= 2 && parts[0]!.trim() && parts.slice(1).join(' ').trim())
+      .map((parts, index) => ({
+        id: uniqueId(slug(parts[0]!, `p${index + 1}`), used),
+        left: clip(parts[0]!.trim(), 120),
+        right: clip(parts.slice(1).join(' - ').trim(), 120),
+      }))
+    fields.input = { prompt: page.prompt, pairs, ...(page.why ? { why: page.why } : {}) }
+  } else if (page.kind === 'put-in-order') {
+    const items = withIds(page.choices.map(label => ({ label, correct: false }))).map(({ id, label }) => ({ id, label }))
+    fields.input = { prompt: page.prompt, items, ...(page.why ? { why: page.why } : {}) }
   }
   return { id: page.id, kind: page.kind, fields }
 }

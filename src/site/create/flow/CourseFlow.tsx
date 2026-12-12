@@ -727,6 +727,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
                       className="sx-flow-lesson-name"
                       inputClass="sx-flow-lesson-input"
                       testId={`flow-lesson-name-${lesson.id}`}
+                      onSave={name => saveName({ op: 'lesson.rename', args: { lessonId: lesson.id, name } }, 'Renamed the lesson.')}
                       suppress={suppressClick}
                       onRefuse={() => {
                         logWarn('create', 'flow.name_empty', 'A lesson name was left empty. The old name stays.', {

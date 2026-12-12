@@ -250,7 +250,7 @@ describe('CourseFlow', () => {
     fireEvent.click(within(screen.getByTestId('flow-stage-page')).getByText('Slope is rise over run.'))
     fireEvent.change(screen.getByLabelText('Words'), { target: { value: 'Steepness is rise over run.' } })
     fireEvent.click(screen.getByTestId('flow-words-save'))
-    expect(screen.getByText('Steepness is rise over run.')).toBeTruthy()
+    expect(within(screen.getByTestId('flow-stage-page')).getByText('Steepness is rise over run.')).toBeTruthy()
   })
 
   it('offers the library, then an update after a later change', () => {

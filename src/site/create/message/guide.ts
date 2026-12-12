@@ -3,6 +3,8 @@
 import { kindReference, type KindRegistry } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 
+const HIDDEN = new Set(['graph'])
+
 function withoutWorked(example: unknown): unknown {
   if (!example || typeof example !== 'object' || Array.isArray(example)) return example
   const copy = { ...(example as Record<string, unknown>) }
@@ -24,7 +26,9 @@ function shapeHint(kind: string, example: unknown): string {
   }
   if (kind === 'keypad' && typeof rec.prompt === 'string') return `type: ${rec.prompt}`
   if (kind === 'build-from-tiles' && typeof rec.line === 'string') return `tiles: ${rec.line}`
-  if (kind === 'graph' && typeof rec.graph === 'string') return `graph: ${rec.graph}`
+  if (kind === 'choose-many' && typeof rec.prompt === 'string') return `many: ${rec.prompt}`
+  if (kind === 'match-pairs' && typeof rec.prompt === 'string') return `match: ${rec.prompt}`
+  if (kind === 'put-in-order' && typeof rec.prompt === 'string') return `order: ${rec.prompt}`
   const dump = JSON.stringify(withoutWorked(example))
   return dump.length > 240 ? `${dump.slice(0, 240)}...` : dump
 }
@@ -35,7 +39,8 @@ export function kindGuide(kinds: KindRegistry = courseKinds()): string {
   const lines: string[] = []
   for (const name of names) {
     const kind = kinds.get(name)
-    if (!kind) continue
+    // The designed graphs belong to one course of Syntax's own; a made course cannot use them well.
+    if (!kind || HIDDEN.has(kind.kind)) continue
     lines.push(`${kind.kind}: ${kind.purpose}`)
     for (const line of kind.advice) lines.push(`- ${line}`)
     lines.push(`Shape: ${shapeHint(kind.kind, withoutWorked(kind.example))}`)
