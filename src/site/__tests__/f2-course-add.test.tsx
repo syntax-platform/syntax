@@ -90,7 +90,7 @@ describe('F2: Course page and Add (J2 findings)', () => {
   it('shows the panel with one button and the lessons in the journey slot, with no levels and no Sema', () => {
     const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
     render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByRole('list', { name: 'Lessons' }).querySelectorAll('[data-stop]')).toHaveLength(5)
+    expect(screen.getByRole('region', { name: 'Lessons' }).querySelectorAll('[data-stop]')).toHaveLength(6)
     expect(screen.getByTestId('course-lesson-l4').getAttribute('data-standing')).toBe('current')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
     expect(screen.getByTestId('course-progress-line').textContent).toBe('3 of 5 lessons finished')

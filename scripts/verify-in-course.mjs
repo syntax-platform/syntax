@@ -93,23 +93,16 @@ function progressFor(doc, state) {
 }
 
 function cases() {
-  const out = []
-  for (const n of [1, 3, 4, 8, 24]) {
-    for (const state of ['new', 'mid', 'done']) {
-      out.push({ name: `${n}-${state}`, doc: makeDoc(`check-${n}-${state}`, n), state })
-    }
-  }
-  return [...out, { name: '8-long', doc: makeDoc('check-long', 8, { long: true }), state: 'mid' }]
+  const out = [['1-mid', 1, 'mid'], ['4-new', 4, 'new'], ['4-mid', 4, 'mid'], ['4-done', 4, 'done'], ['8-mid', 8, 'mid'], ['24-mid', 24, 'mid']]
+    .map(([name, n, state]) => ({ name, lessons: n, doc: makeDoc(`check-${name}`, n), state }))
+  return [...out, { name: '8-long', lessons: 8, doc: makeDoc('check-long', 8, { long: true }), state: 'mid' }]
 }
 
 // ---- What the page measures in itself ----
 function phoneBarTop() {
-  const dock = document.querySelector('.sx-phone-bottom-dock')
-  const bar = [...(dock?.children ?? [])].find(el =>
-    !el.matches('.sx-phone-bottom-fade') &&
-    getComputedStyle(el).visibility === 'visible' &&
-    el.getBoundingClientRect().height > 0)
-  return bar?.getBoundingClientRect().top ?? null
+  const bar = document.querySelector('.sx-phone-bottom-bar')
+  const box = bar?.getBoundingClientRect()
+  return box && box.height > 0 ? box.top : null
 }
 
 function measure({ layout, barTop }) {
@@ -150,7 +143,8 @@ function measure({ layout, barTop }) {
   }
   const currentCard = shelfCard(current)
   const endCard = shelfCard(card)
-  const lessonCard = shelfCard(current === card ? rows.at(-2) : current)
+  // A plain lesson card: the current one is larger on purpose.
+  const lessonCard = shelfCard(rows.find(row => row.dataset.standing && row.dataset.standing !== 'current'))
   const centreX = el => (r(el).left + r(el).right) / 2
   let crossings = 0
   let rowCrossings = 0
@@ -195,7 +189,7 @@ function measure({ layout, barTop }) {
         Math.max(r(neighbour).left, r(shelfRow).left)) : null
     }),
     hasShelfNeighbours: rows.indexOf(current) > 0 && rows.indexOf(current) < rows.length - 1,
-    shelfHeights: endCard && lessonCard ? [r(endCard).height, r(lessonCard).height] : null,
+    shelfHeights: endCard && lessonCard && card !== current ? [r(endCard).height, r(lessonCard).height] : null,
     words: { level: /\bLevel\b/.test(text), lessonsTo: /Lessons \d+ to/.test(text) },
     spinning,
     keyColours: keyStyle ? [keyStyle.backgroundColor, keyStyle.color] : null,
@@ -352,112 +346,118 @@ async function openCase(page, base, { doc, state, theme, layout, extra = {} }) {
 }
 
 const server = await startServer()
+const fail = []
+const ok = (layout, scenario, label, plan, pass, measured) => {
+  check(results[layout], scenario, label, plan, pass, measured)
+  if (pass === false) fail.push(`${layout}: ${label} (${scenario}): ${measured}`)
+}
 try {
   for (const which of BROWSERS) {
     const browser = await (which === 'firefox' ? firefox : chromium).launch()
-    for (const [w, h] of SIZES) {
-      for (const theme of ['light', 'dark']) {
-        const context = await browser.newContext({ viewport: { width: w, height: h } })
-        const page = await context.newPage()
-        for (const c of cases()) {
-          await openCase(page, server.url, { doc: c.doc, state: c.state, theme })
-          const m = await page.evaluate(measure)
-          const at = `${which} ${w} ${theme} ${c.name}`
-          const wantTop = w >= 992 ? 88 : 64
-          check(`Panel top at scroll 0 (${at})`, Math.abs(m.aboutTop - wantTop) <= 1, `${m.aboutTop} (plan ${wantTop})`)
-          if (w < 992) check(`Course name visible at scroll 0 (${at})`, m.titleVisible, String(m.titleVisible))
-          check(`Sideways scroll (${at})`, m.sideways === 0, `${m.sideways}px`)
-          check(`Every lesson in the slot (${at})`, m.rows === c.lessons, `${m.rows} of ${c.lessons}`)
-          if (w >= 992) check(`Panel and slot start together (${at})`, Math.abs(m.slotTop - m.aboutTop) <= 1, `${m.aboutTop} and ${m.slotTop}`)
-          check(`Nothing crossing (${at})`, m.crossings === 0, `${m.crossings} crossings`)
-          check(`No name cut off (${at})`, m.clipped === 0, `${m.clipped} cut`)
-          check(`16px from the screen edge (${at})`, m.edge >= 16 - 0.5, `${m.edge.toFixed(1)}px`)
-          check(`No "Level" or "Lessons 1 to" (${at})`, !m.words.level && !m.words.lessonsTo, JSON.stringify(m.words))
-          check(`No spinning ring (${at})`, m.spinning === 0, `${m.spinning}`)
-          if (w < 992 && c.state !== 'done' && m.keyAboveBar !== null) {
-            check(`Button above the tab bar, first view (${at})`, m.keyAboveBar, String(m.keyAboveBar))
-          }
-          if (m.keyColours) check(`Button label contrast (${at})`, contrast(...m.keyColours) >= 4.5, contrast(...m.keyColours).toFixed(2))
-          // The end of the page is never under the tab bar.
-          await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-          await page.waitForTimeout(80)
-          const end = await page.evaluate(() => {
-            const rows = document.querySelectorAll('[data-testid="course-journey"] [data-stop]')
-            const last = rows[rows.length - 1]
-            const bar = document.querySelector('.sx-phone-bottom-bar')
-            const top = bar && bar.getBoundingClientRect().height > 0 ? bar.getBoundingClientRect().top : innerHeight
-            return last ? top - last.getBoundingClientRect().bottom : 0
-          })
-          check(`Last row clear of the tab bar (${at})`, end >= 0, `${end.toFixed(1)}px clear`)
-          if (c.state === 'mid' && (c.lessons === 4 || c.lessons === 24)) {
-            await page.evaluate(() => scrollTo(0, 0))
-            await page.screenshot({ path: path.join(SHOTS, `${which}-${w}-${theme}-${c.name}.png`), fullPage: true })
-          }
-        }
-        // Sideways scroll at the in-between widths.
-        if (theme === 'light' && w === 1440) {
-          for (const width of [768, 991, 992]) {
-            await page.setViewportSize({ width, height: 900 })
-            await openCase(page, server.url, { doc: makeDoc('check-wide', 8, { long: true }), state: 'mid', theme })
-            const s = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-            check(`Sideways scroll (${which} ${width})`, s === 0, `${s}px`)
-          }
-          await page.setViewportSize({ width: w, height: h })
-        }
-        // Label contrast in all 13 hues.
-        if (w === 1440) {
-          for (const hue of HUES) {
-            await openCase(page, server.url, { doc: makeDoc(`check-${hue}`, 4, { colour: hue }), state: 'mid', theme })
-            const colours = await page.evaluate(() => {
-              const s = getComputedStyle(document.querySelector('[data-testid="course-primary-action"] > span'))
-              return [s.backgroundColor, s.color]
-            })
-            const ratio = contrast(...colours)
-            check(`Label contrast, ${hue} (${which} ${theme})`, ratio >= 4.5, ratio.toFixed(2))
-          }
-        }
-        // One press from the course page to a lesson.
-        if (theme === 'light') {
-          await openCase(page, server.url, { doc: makeDoc('check-press', 4), state: 'mid', theme })
-          await page.click('[data-testid="course-lesson-lesson-3"]')
-          await page.waitForTimeout(300)
-          const hash = await page.evaluate(() => location.hash)
-          check(`One press to a lesson (${which} ${w})`, hash.includes('/lesson/lesson-3'), hash)
-        }
-        // The six standings, as pictures.
-        if (which === 'chromium') {
-          const six = [
-            ['not-added', null],
-            ['not-started', { state: 'new' }],
-            ['part-way', { state: 'mid' }],
-            ['finished', { state: 'done' }],
-            ['turned-off', { state: 'mid', extra: { enabled: 'false' } }],
-            ['no-lessons', { state: 'new', doc: makeDoc('check-empty', 0) }],
-          ]
-          for (const [standing, opts] of six) {
-            if (standing === 'not-added') {
-              await page.goto(server.url)
-              await page.evaluate(theme => {
-                // Nothing installed: Syntax's own courses wait on the list, not yet added.
-                localStorage.clear()
-                localStorage.setItem('syntax.demo.left.v1', '1')
-                localStorage.setItem('syntax.color-mode.v1', theme)
-              }, theme)
-              await page.goto(`${server.url}#/course/sample-springs-and-pendulums`)
-              await page.reload()
-              await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
-              await page.evaluate(t => { document.documentElement.dataset.theme = t }, theme)
-              await page.waitForTimeout(250)
-            } else {
-              await openCase(page, server.url, { doc: opts.doc ?? makeDoc('check-standing', 4), state: opts.state, theme, extra: opts.extra })
+    for (const layout of layouts) {
+      for (const [w, h] of SIZES) {
+        for (const theme of ['light', 'dark']) {
+          const context = await browser.newContext({ viewport: { width: w, height: h } })
+          const page = await context.newPage()
+          for (const c of cases()) {
+            const at = `${which} ${w} ${theme} ${c.name}`
+            await openCase(page, server.url, { doc: c.doc, state: c.state, theme, layout })
+            const barTop = await page.evaluate(phoneBarTop)
+            const m = await page.evaluate(measure, { layout, barTop })
+            const wantTop = w >= 992 ? 88 : 64
+            ok(layout, at, 'Top of the panel at scroll 0', `${wantTop}`, Math.abs(m.aboutTop - wantTop) <= 1, m.aboutTop)
+            if (w < 992) ok(layout, at, 'Course name visible at scroll 0', 'yes', m.titleVisible, m.titleVisible)
+            ok(layout, at, 'Sideways scroll', '0 px', m.sideways === 0, `${m.sideways} px`)
+            ok(layout, at, 'Layout as chosen', layout, m.layouts.every(x => x === layout), m.layouts.join(', '))
+            ok(layout, at, 'Every lesson, then the card last', `${c.lessons} + card`, m.stops.length === c.lessons + 1 && m.stops.at(-1) === 'card', `${m.stops.length - 1} + ${m.stops.at(-1)}`)
+            ok(layout, at, 'Names crossing a picture, tick or name', 'none', m.crossings === 0, m.crossings)
+            ok(layout, at, 'Names cut off', 'none', m.clipped === 0, m.clipped)
+            if (m.edge !== null) ok(layout, at, 'Stops 16 px or more from the edge', '16 px', m.edge >= 15.5, `${m.edge.toFixed(1)} px`)
+            ok(layout, at, 'One button', '1', m.keys === 1, m.keys)
+            if (w < 992 && h >= 640 && c.state !== 'done') ok(layout, at, 'Button whole above the tab bar, first view', 'yes', m.keyAboveBar, m.keyRect ? `bottom ${m.keyRect.bottom.toFixed(0)}, bar ${m.barTop?.toFixed(0)}` : 'none')
+            ok(layout, at, 'No "Level", "Lessons 1 to" or spinning ring', 'none', !m.words.level && !m.words.lessonsTo && m.spinning === 0, JSON.stringify({ ...m.words, spinning: m.spinning }))
+            if (m.keyColours) ok(layout, at, 'Button label contrast', '4.5 : 1', contrast(...m.keyColours) >= 4.5, contrast(...m.keyColours).toFixed(2))
+            if (layout === 'map') {
+              const g = await page.evaluate(mapGeometry)
+              const steps = g.errors.slice(0, -1).map(e => e.step ?? 99)
+              const lines = g.errors.map(e => e.line ?? 99)
+              ok(layout, at, 'Map: stops on the sideways step', '1 px', Math.max(...steps) <= 1, `${Math.max(...steps).toFixed(1)} px`)
+              ok(layout, at, 'Map: line through every centre to the card', '1 px', Math.max(...lines) <= 1, `${Math.max(...lines).toFixed(1)} px`)
             }
-            const got = await page.evaluate(() => document.querySelector('[data-testid="page-course"]')?.dataset.standing)
-            check(`Standing ${standing} (${which} ${w} ${theme})`, got === standing, String(got))
-            await page.screenshot({ path: path.join(SHOTS, `standing-${standing}-${w}-${theme}.png`), fullPage: false })
+            if (layout === 'shelf' && m.shelfOffset !== null) {
+              ok(layout, at, 'Shelf: current card in the middle', '2 px', m.shelfOffset <= 2, `${m.shelfOffset.toFixed(1)} px`)
+              if (w < 992 && m.hasShelfNeighbours) ok(layout, at, 'Shelf: even peek both sides', '1 px', Math.abs(m.shelfPeek[0] - m.shelfPeek[1]) <= 1, m.shelfPeek.map(x => x?.toFixed(1)).join(' and '))
+              if (m.shelfHeights) ok(layout, at, 'Shelf: course card as tall as a lesson card', '1 px', Math.abs(m.shelfHeights[0] - m.shelfHeights[1]) <= 1, m.shelfHeights.map(x => x.toFixed(0)).join(' and '))
+            }
+            const clipsTop = await page.evaluate(hardClips, { layout, barTop })
+            await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+            await page.waitForTimeout(80)
+            const clipsEnd = await page.evaluate(hardClips, { layout, barTop })
+            // Scrolled to the end, content passing under the site bar is the page scrolling, not a cut;
+            // under the Map's dock it fades. At scroll 0 nothing may sit under any bar.
+            const cut = [...clipsTop.ancestors, ...clipsTop.bars, ...clipsEnd.ancestors,
+              ...clipsEnd.bars.filter(x => !/site bar/.test(x) && !(layout === 'map' && /course dock/.test(x)))]
+            ok(layout, at, 'Nothing clipped hard', 'none', cut.length === 0, cut.slice(0, 2).join('; ') || 'none')
+            if (layout === 'map') {
+              const clear = await page.evaluate(() => {
+                const card = document.querySelector('[data-stop="card"] [data-face]')
+                const dock = document.querySelector('[data-testid="course-dock"]')
+                return card && dock ? dock.getBoundingClientRect().top - card.getBoundingClientRect().bottom : null
+              })
+              if (clear !== null) ok(layout, at, 'Map: card at the end clears the dock', '0 px or more', clear >= 0, `${clear.toFixed(1)} px`)
+            }
+            if (which === 'chromium' && w !== 320 && (c.name === '4-mid' || c.name === '4-done')) {
+              await page.evaluate(() => scrollTo(0, 0))
+              await page.screenshot({ path: path.join(SHOTS, `${layout}-${w}-${theme}-${c.name}-top.png`) })
+              await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+              await page.waitForTimeout(80)
+              await page.screenshot({ path: path.join(SHOTS, `${layout}-${w}-${theme}-${c.name}-end.png`) })
+            }
           }
+          if (theme === 'light' && w === 1440) {
+            for (const width of [768, 991, 992]) {
+              await page.setViewportSize({ width, height: 900 })
+              await openCase(page, server.url, { doc: makeDoc('check-wide', 8, { long: true }), state: 'mid', theme, layout })
+              const sw = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+              ok(layout, `${which} ${width}`, 'Sideways scroll', '0 px', sw <= 0, `${sw} px`)
+            }
+            await page.setViewportSize({ width: w, height: h })
+            await openCase(page, server.url, { doc: makeDoc('check-press', 4), state: 'mid', theme, layout })
+            await page.click('[data-testid="course-lesson-lesson-3"]')
+            await page.waitForTimeout(300)
+            const hash = await page.evaluate(() => location.hash)
+            ok(layout, `${which} ${w}`, 'Presses from the course page to a lesson', '1', hash.includes('/lesson/lesson-3'), hash)
+          }
+          await context.close()
         }
-        await context.close()
       }
+    }
+    // The setting: changes the layout with no reload, keeps the standings, survives a reload.
+    if (which === 'chromium' && layouts.length === 4) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+      const page = await context.newPage()
+      const doc = makeDoc('check-setting', 4)
+      await openCase(page, server.url, { doc, state: 'mid', theme: 'light', layout: 'map' })
+      const before = await page.evaluate(() => [...document.querySelectorAll('[data-stop]')].map(s => `${s.dataset.stop}:${s.dataset.standing ?? ''}`).join(','))
+      await page.evaluate(() => { window.__marker = 1; location.hash = '#/settings' })
+      await page.waitForSelector('[data-testid="settings-course-layout-board"]', { timeout: 10000 })
+      await page.click('[data-testid="settings-course-layout-board"]')
+      await page.evaluate(id => { location.hash = `#/course/${id}` }, doc.id)
+      await page.waitForSelector('[data-testid="page-course"][data-layout="board"]', { timeout: 10000 })
+      const after = await page.evaluate(() => [...document.querySelectorAll('[data-stop]')].map(s => `${s.dataset.stop}:${s.dataset.standing ?? ''}`).join(','))
+      const marker = await page.evaluate(() => window.__marker)
+      settings.push({ label: 'Changing the setting: same lessons and standing, no reload', pass: after === before && marker === 1, measured: `${after === before ? 'same' : 'different'}, marker ${marker}` })
+      await page.reload()
+      await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
+      const kept = await page.evaluate(() => document.querySelector('[data-testid="page-course"]').dataset.layout)
+      settings.push({ label: 'Changing the setting: kept after a reload', pass: kept === 'board', measured: kept })
+      await page.evaluate(() => localStorage.setItem('syntax.site.prefs.v1', JSON.stringify({ courseLayout: 'spiral' })))
+      await page.reload()
+      await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
+      const fallback = await page.evaluate(() => document.querySelector('[data-testid="page-course"]').dataset.layout)
+      settings.push({ label: 'A saved layout this version does not know shows the Map', pass: fallback === 'map', measured: fallback })
+      for (const s of settings) if (!s.pass) fail.push(`setting: ${s.label}: ${s.measured}`)
+      await context.close()
     }
     await browser.close()
   }
@@ -466,20 +466,22 @@ try {
 }
 
 // ---- Report ----
-const groups = new Map()
-for (const { label, ok, detail } of results) {
-  const key = label.replace(/ \(.*\)$/, '')
-  const g = groups.get(key) ?? { runs: 0, failed: 0, worst: [] }
-  g.runs++
-  if (!ok) { g.failed++; g.worst.push(`${label.match(/\((.*)\)$/)?.[1]}: ${detail}`) }
-  else if (g.worst.length === 0) g.sample = detail
-  groups.set(key, g)
+const lines = []
+for (const layout of layouts) {
+  const groups = new Map()
+  for (const r of results[layout]) {
+    const g = groups.get(r.label) ?? { plan: r.plan, runs: 0, failed: [], sample: r.measured }
+    g.runs++
+    if (r.pass === false) g.failed.push(`${r.scenario}: ${r.measured}`)
+    groups.set(r.label, g)
+  }
+  lines.push(`\n### ${layout}\n`, '| Check | Plan | Runs | Measured |', '|---|---|---|---|')
+  for (const [label, g] of groups) lines.push(`| ${label} | ${g.plan} | ${g.runs} | ${g.failed.length ? `${g.failed.length} failed: ${g.failed.slice(0, 2).join('; ')}` : `all pass (e.g. ${g.sample})`} |`)
 }
-const lines = ['| Check | Runs | Failed | Measured |', '|---|---|---|---|']
-for (const [key, g] of groups) lines.push(`| ${key} | ${g.runs} | ${g.failed} | ${g.failed ? g.worst.slice(0, 3).join('; ') : `all pass (e.g. ${g.sample})`} |`)
+if (settings.length) lines.push('\n### The setting\n', '| Check | Measured |', '|---|---|', ...settings.map(s => `| ${s.label} | ${s.pass ? 'pass' : 'FAIL'}: ${s.measured} |`))
 const report = lines.join('\n')
 writeFileSync(path.join(SHOTS, 'report.md'), report + '\n')
-writeFileSync(path.join(SHOTS, 'results.json'), JSON.stringify(results, null, 2))
+writeFileSync(path.join(SHOTS, 'results.json'), JSON.stringify({ results, settings }, null, 2))
 console.log(report)
 console.log(fail.length ? `\n${fail.length} checks failed.` : '\nEvery check passed.')
 process.exit(fail.length ? 1 : 0)

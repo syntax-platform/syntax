@@ -33,11 +33,10 @@ function course(): SiteCourse {
 describe('course page progress', () => {
   afterEach(() => cleanup())
 
-  it('has one button, no rings, no dock and no levels', () => {
+  it('has one button, no rings and no levels', () => {
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
     expect(screen.getAllByTestId('course-primary-action')).toHaveLength(1)
     expect(screen.queryByTestId('course-progress-rings')).toBeNull()
-    expect(screen.queryByTestId('course-dock')).toBeNull()
     expect(screen.queryByText(/Level \d/)).toBeNull()
     expect(screen.queryByText(/Lessons \d+ to/)).toBeNull()
     expect(screen.getByTestId('course-progress-line').textContent).toBe('1 of 4 lessons finished')
@@ -50,7 +49,7 @@ describe('course page progress', () => {
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     expect(screen.getByText('Motion as curves.')).toBeTruthy()
     expect(screen.queryByText('An arc')).toBeNull()
-    expect(screen.getByRole('list', { name: 'Lessons' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Lessons' })).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('course-lesson-l2'))
     expect(onNavigate).toHaveBeenCalledWith('/course/progress-course/lesson/l2')
