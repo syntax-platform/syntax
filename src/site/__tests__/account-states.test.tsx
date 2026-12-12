@@ -25,7 +25,7 @@ import {
   readAllCourseProgress,
 } from '../courses'
 import { clearLogEntries, getLogEntries } from '../core/log'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { installSiteExtension } from '../courses'
 import { LibraryStrip } from '../library/LibraryStrip'
 import { resetPartsRegistry } from '../slots/registry'

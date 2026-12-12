@@ -23,7 +23,7 @@ import {
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
 

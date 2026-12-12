@@ -75,7 +75,7 @@ import {
 } from '../courses'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
 import { resetSignInWindowForTest } from '../account/signInWindowStore'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
