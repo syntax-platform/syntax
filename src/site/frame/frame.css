@@ -48,7 +48,7 @@
   align-items: baseline;
   gap: 0;
   font-size: var(--sx-text-display);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.045em;
   color: var(--sx-ink);
@@ -105,7 +105,7 @@
   margin-left: 5px;
   padding-right: 1px;
   letter-spacing: -0.025em;
-  font-weight: 600;
+  font-weight: 800;
 }
 
 /* A press used to scale the mark while "Dev" sat on its own layer (the
