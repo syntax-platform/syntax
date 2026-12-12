@@ -1,7 +1,6 @@
 /* Text rows, at least 62px, with a box that ticks. Marks match the lesson's right, wrong and missed. */
 
 .sx-many { display: flex; flex-direction: column; gap: 16px; font-weight: 400; }
-.sx-many .sx-page-prompt { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
 .sx-many-rows { display: flex; flex-direction: column; gap: 16px; }
 
 .sx-many-row {

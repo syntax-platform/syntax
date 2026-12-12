@@ -1,7 +1,6 @@
 /* Rows you can drag. Neighbours slide with transform only. Up and Down stay for the keyboard. */
 
 .sx-order { display: flex; flex-direction: column; gap: 16px; font-weight: 400; }
-.sx-order .sx-page-prompt { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
 .sx-order-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .sx-order-list li { touch-action: none; }
 .sx-order-list li.is-lifted { position: relative; z-index: 2; }

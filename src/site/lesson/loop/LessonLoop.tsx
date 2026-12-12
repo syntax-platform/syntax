@@ -205,7 +205,10 @@ export function LessonLoop({
     if (button === 'Try Again') {
       driverRef.current?.retry()
       dispatch({ type: 'try-again' })
-      if (current) writeAnswer(current.id, { ...currentAnswer, evaluation: 'unsubmitted' })
+      if (current) {
+        const kept = judgeFor(current)?.retry?.(current, currentAnswer) ?? currentAnswer
+        writeAnswer(current.id, { ...kept, evaluation: 'unsubmitted' })
+      }
       playLessonSound('press', soundRef.current)
       return
     }
@@ -257,10 +260,10 @@ export function LessonLoop({
   }, [menuOpen, lessonId])
 
   const button = buttonOf(state, Boolean(nextLesson))
-  const progress = progressOf(state, alreadyFinished)
+  const progress = progressOf(state)
   const place = pagePlace(state)
   const repeat = isRepeat(state)
-  const fraction = fillOf(state, alreadyFinished)
+  const fraction = fillOf(state)
   const bar = barCopy(state.phase, page, answer, state.aside)
   const showBar = bar !== null
 

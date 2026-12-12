@@ -197,21 +197,21 @@ export function isRepeat(state: LoopState): boolean {
 }
 
 /**
- * The green starts at a tenth and only grows, on a page got right.
- * A lesson already finished stays full. Picking an answer does not move it.
+ * The green starts at a tenth and only grows, on a page got right. Playing a finished lesson again
+ * grows it again, so every right answer is still felt. Picking an answer does not move it.
  */
-export function fillOf(state: LoopState, alreadyFinished: boolean): number {
-  if (alreadyFinished || state.phase === 'done') return 1
+export function fillOf(state: LoopState): number {
+  if (state.phase === 'done') return 1
   const graded = state.graded.length
   if (graded === 0) return 0.1
   const got = Math.min(state.mastered.length, graded)
   return 0.1 + (0.9 * got) / graded
 }
 
-/** The bar fills with pages got right, and a finished lesson stays full. */
-export function progressOf(state: LoopState, alreadyFinished: boolean): { now: number; max: number } {
+/** The bar fills with pages got right in this play. */
+export function progressOf(state: LoopState): { now: number; max: number } {
   const max = Math.max(1, state.graded.length)
-  if (alreadyFinished || state.phase === 'done') return { now: max, max }
+  if (state.phase === 'done') return { now: max, max }
   if (state.graded.length === 0) return { now: 0, max: 1 }
   return { now: Math.min(state.mastered.length, state.graded.length), max: state.graded.length }
 }

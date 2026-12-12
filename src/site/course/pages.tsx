@@ -26,6 +26,8 @@ interface PageJudge {
   why(page: PageDoc, answer: PageAnswer): string
   /** A nudge on the first miss, or null when the page has none. */
   hint(page: PageDoc, answer: PageAnswer): string | null
+  /** What stays for Try Again. Left out, the whole answer stays. */
+  retry?(page: PageDoc, answer: PageAnswer): PageAnswer
 }
 
 interface TextInput {
@@ -107,6 +109,11 @@ sitePageViews
   .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
   .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
 
+/** "1 choice is", "2 choices are". */
+function counted(n: number, one: string, many: string): string {
+  return n === 1 ? `1 ${one}` : `${n} ${many}`
+}
+
 function textOf(input: unknown, field: string): string {
   if (!input || typeof input !== 'object') return ''
   const value = (input as Record<string, unknown>)[field]
@@ -176,7 +183,16 @@ const JUDGES: Record<string, PageJudge> = {
       return input ? judgeChooseMany(input, new Set(input.answers)).rightAnswer : ''
     },
     why: page => textOf(page.input, 'why'),
-    hint: () => null,
+    hint: (page, answer) => {
+      const input = readChooseMany(page.input)
+      if (!input) return null
+      const picked = new Set(answer.picked ?? [])
+      const wrong = [...picked].filter(id => !input.answers.includes(id)).length
+      const missing = input.answers.filter(id => !picked.has(id)).length
+      if (wrong && missing) return `${counted(wrong, 'choice is', 'choices are')} not right, and ${counted(missing, 'is', 'are')} missing.`
+      if (wrong) return `${counted(wrong, 'choice is', 'choices are')} not right.`
+      return `${counted(missing, 'right choice is', 'right choices are')} missing.`
+    },
   },
   'match-pairs': {
     canCheck: (page, answer) => {
@@ -193,10 +209,26 @@ const JUDGES: Record<string, PageJudge> = {
       return input ? judgeMatchPairs(input, {}).rightAnswer : ''
     },
     why: page => textOf(page.input, 'why'),
-    hint: () => null,
+    hint: (page, answer) => {
+      const input = readMatchPairs(page.input)
+      if (!input) return null
+      const right = input.pairs.filter(pair => answer.links?.[pair.id] === pair.id).length
+      return `${right} of ${input.pairs.length} pairs are right. The others come apart so you can try again.`
+    },
+    // The right pairs stay together; the wrong ones come apart.
+    retry: (page, answer) => {
+      const input = readMatchPairs(page.input)
+      if (!input) return answer
+      const links = Object.fromEntries(Object.entries(answer.links ?? {}).filter(([left, right]) => left === right))
+      return { ...answer, links }
+    },
   },
   'put-in-order': {
-    canCheck: page => readPutInOrder(page.input) !== null,
+    // The deal never starts solved, so a learner always moves something before Check.
+    canCheck: (page, answer) => {
+      const input = readPutInOrder(page.input)
+      return input !== null && (answer.order?.length ?? 0) === input.items.length
+    },
     isRight: (page, answer) => {
       const input = readPutInOrder(page.input)
       return input ? judgePutInOrder(input, answer.order ?? []).right : false
@@ -206,7 +238,13 @@ const JUDGES: Record<string, PageJudge> = {
       return input ? judgePutInOrder(input, input.items.map(item => item.id)).rightAnswer : ''
     },
     why: page => textOf(page.input, 'why'),
-    hint: () => null,
+    hint: (page, answer) => {
+      const input = readPutInOrder(page.input)
+      if (!input) return null
+      const order = answer.order ?? []
+      const placed = input.items.filter((item, index) => order[index] === item.id).length
+      return `${placed} of ${input.items.length} are in the right place.`
+    },
   },
 }
 

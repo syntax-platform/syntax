@@ -48,7 +48,7 @@ describe('lesson loop', () => {
     state = reduceLoop(state, { type: 'check', outcome: 'wrong', now: 1 })
     expect(state.phase).toBe('hint')
     expect(state.mastered).toEqual([])
-    expect(fillOf(state, false)).toBeCloseTo(0.1)
+    expect(fillOf(state)).toBeCloseTo(0.1)
     state = reduceLoop(state, { type: 'try-again' })
     expect(state.phase).toBe('ask')
     state = reduceLoop(state, { type: 'can-check', value: true })
@@ -56,7 +56,7 @@ describe('lesson loop', () => {
     expect(state.phase).toBe('right')
     expect(state.firstRight).toEqual([])
     expect(state.mastered).toEqual(['a'])
-    expect(fillOf(state, false)).toBeCloseTo(1)
+    expect(fillOf(state)).toBeCloseTo(1)
   })
 
   it('a second miss shows the answer and the page comes back until it is right', () => {
@@ -74,15 +74,15 @@ describe('lesson loop', () => {
     state = reduceLoop(state, { type: 'continue', now: 5 })
     expect(state.order[state.index]).toBe('a')
     expect(state.phase).toBe('ask')
-    const grown = fillOf(state, false)
+    const grown = fillOf(state)
     state = reduceLoop(state, { type: 'can-check', value: true })
     state = reduceLoop(state, { type: 'check', outcome: 'right', now: 6 })
     expect(state.mastered).toEqual(['b', 'a'])
-    expect(fillOf(state, false)).toBeGreaterThan(grown)
+    expect(fillOf(state)).toBeGreaterThan(grown)
     state = reduceLoop(state, { type: 'continue', now: 7 })
     expect(state.phase).toBe('done')
     expect(state.firstRight).toEqual(['b'])
-    expect(fillOf(state, false)).toBe(1)
+    expect(fillOf(state)).toBe(1)
   })
 
   it('a reading lesson and a one-page lesson both finish, and a page that cannot be drawn is skipped', () => {
@@ -125,12 +125,12 @@ describe('lesson loop', () => {
     expect(stuck).toBe(state)
     state = reduceLoop(state, { type: 'can-check', value: true })
     state = reduceLoop(state, { type: 'check', outcome: 'right', now: 1 })
-    const grown = fillOf(state, false)
+    const grown = fillOf(state)
     expect(grown).toBeGreaterThan(0.1)
     expect(grown).toBeLessThan(1)
     state = reduceLoop(state, { type: 'continue', now: 2 })
-    expect(fillOf(state, false)).toBe(grown)
-    expect(fillOf(startLoop([graded('a')], 0), true)).toBe(1)
+    expect(fillOf(state)).toBe(grown)
+    expect(fillOf(startLoop([graded('a')], 0))).toBeCloseTo(0.1)
   })
 
   it('a page this version cannot draw is skipped, with a notice in the log', () => {
