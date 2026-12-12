@@ -259,3 +259,29 @@ describe('the Create box on Home', () => {
     expect(screen.getByTestId('probe').textContent).toBe('home:Why the sky is blue')
   })
 })
+
+describe('the Create pop-up and moving between pages', () => {
+  it('closes when the page changes', async () => {
+    const { openCreate, useCreateSheet } = await import('../create/createSheetState')
+    const { CreateSheetHost } = await import('../create/CreateSheetHost')
+    const { Router } = await import('wouter')
+    const { memoryLocation } = await import('wouter/memory-location')
+    const { render, act } = await import('@testing-library/react')
+    const loc = memoryLocation({ path: '/' })
+    let seen: unknown = 'unset'
+    function Probe() {
+      seen = useCreateSheet()
+      return null
+    }
+    render(
+      <Router hook={loc.hook}>
+        <CreateSheetHost onNavigate={() => {}} />
+        <Probe />
+      </Router>,
+    )
+    act(() => openCreate('test'))
+    expect(seen).not.toBeNull()
+    act(() => loc.navigate('/library'))
+    expect(seen).toBeNull()
+  })
+})

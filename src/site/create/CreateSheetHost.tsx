@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { useCreateSheet } from './createSheetState'
+import { useLocation } from 'wouter'
+import { closeCreate, useCreateSheet } from './createSheetState'
 
 const CreateSheet = lazy(() => import('./CreateSheet').then(mod => ({ default: mod.CreateSheet })))
 
@@ -7,6 +8,13 @@ const CreateSheet = lazy(() => import('./CreateSheet').then(mod => ({ default: m
 export function CreateSheetHost({ onNavigate }: { onNavigate: (path: string) => void }) {
   const request = useCreateSheet()
   const [loaded, setLoaded] = useState(false)
+  const [location] = useLocation()
+
+  // Moving to another page (Back, a link, a tab) closes the pop-up, so it never sits over a page it
+  // was not opened on.
+  useEffect(() => {
+    closeCreate()
+  }, [location])
 
   useEffect(() => {
     if (request) setLoaded(true)
