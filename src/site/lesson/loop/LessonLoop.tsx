@@ -9,7 +9,7 @@ import { Sema } from '../../sema/Sema'
 import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
 import { StateBlock } from '../../ui/state'
 import '../lessonShell.css'
-import { clearPlace, loadPlace, savePlace } from './persist'
+import { changedPages, clearPlace, loadPlace, pageSignature, savePlace } from './persist'
 import {
   buttonOf,
   elapsedMs,
@@ -77,6 +77,7 @@ export function LessonLoop({
   const lesson = course.lessons.find(item => item.id === lessonId)
   const docs = pagesOf(lesson?.pages, lessonId)
   const described = describe(docs)
+  const [signatures] = useState(() => Object.fromEntries(docs.map(page => [page.id, pageSignature(page)])) as Record<string, string>)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
   const alreadyFinished = course.progress.completedLessonIds.includes(lessonId)
@@ -85,10 +86,22 @@ export function LessonLoop({
   const [opening] = useState(() => {
     const saved = loadPlace(course.id, lessonId)
     const now = Date.now()
-    const restored = restoreLoop(described, saved?.state ?? null, now)
-    // A lesson whose pages changed starts over, and so do its answers: an old answer could lock a new page.
+    const changed = changedPages(saved?.signatures, signatures)
+    const restored = restoreLoop(described, saved?.state ?? null, now, changed)
+    // After an edit, answers are kept only for pages that are still there and unchanged:
+    // an old answer could lock a new page.
     const kept = saved !== null && restored.startedAt !== now
-    return { state: restored, answers: kept ? saved.answers : {} }
+    const answers = kept
+      ? Object.fromEntries(Object.entries(saved.answers).filter(([id]) => signatures[id] !== undefined && !changed.has(id)))
+      : {}
+    if (saved !== null && (changed.size > 0 || !kept)) {
+      logInfo('lesson', 'lesson.place_carried', kept ? 'This lesson changed. Kept what still holds.' : 'This lesson changed. Starting it again.', {
+        courseId: course.id,
+        lessonId,
+        changed: changed.size,
+      })
+    }
+    return { state: restored, answers }
   })
   const [state, setState] = useState<LoopState>(opening.state)
   const [answers, setAnswers] = useState<Record<string, PageAnswer>>(opening.answers)
@@ -108,7 +121,7 @@ export function LessonLoop({
     if (next === stateRef.current) return next
     stateRef.current = next
     setState(next)
-    savePlace(course.id, lessonId, { state: next, answers: answersRef.current })
+    savePlace(course.id, lessonId, { state: next, answers: answersRef.current, signatures })
     return next
   }
 
@@ -116,7 +129,7 @@ export function LessonLoop({
     const saved = { ...answersRef.current, [pageId]: next }
     answersRef.current = saved
     setAnswers(saved)
-    savePlace(course.id, lessonId, { state: stateRef.current, answers: saved })
+    savePlace(course.id, lessonId, { state: stateRef.current, answers: saved, signatures })
   }
 
   useEffect(() => {

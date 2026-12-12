@@ -1,3 +1,4 @@
+import { withDoc } from '../courses/fromDoc'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -13,7 +14,7 @@ import { CourseRemakePage, getLessonMarks } from '../pages/CourseRemakePage'
 import { buildAddCatalogEntries, formatAddCount, getSampleAvailableTools } from '../settings/addData'
 
 function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse {
-  return {
+  return withDoc({
     id: 'f2-course',
     name: 'Curves in Motion',
     subject: 'Math',
@@ -37,7 +38,7 @@ function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse 
     addedAt: 1,
     enabled: true,
     isSample: true,
-  }
+  })
 }
 
 describe('F2: Course page and Add (J2 findings)', () => {

@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteCourse } from '../courses'
+import { withDoc } from '../courses/fromDoc'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 function course(): SiteCourse {
-  return {
+  return withDoc({
     id: 'progress-course',
     name: 'Curves in Motion',
     subject: 'Math',
@@ -26,7 +27,7 @@ function course(): SiteCourse {
     addedAt: 1,
     enabled: true,
     isSample: true,
-  }
+  })
 }
 
 describe('course page progress', () => {

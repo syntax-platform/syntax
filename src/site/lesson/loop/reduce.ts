@@ -74,12 +74,50 @@ function strings(value: unknown): string[] | null {
   return value as string[]
 }
 
-/** Keep a saved lesson only when it is still the same pages. Anything else starts over. */
-export function restoreLoop(pages: readonly LoopPage[], saved: unknown, now: number): LoopState {
+/**
+ * A saved lesson whose pages were edited keeps what the learner got right on pages that are still
+ * there and unchanged, and goes on from the first page still to do. New and changed pages are asked.
+ */
+function carryLoop(fresh: LoopState, raw: Partial<LoopState>, changed: ReadonlySet<string>): LoopState {
+  const known = new Set(fresh.script)
+  const keep = (value: unknown) => (strings(value) ?? []).filter(id => known.has(id) && !changed.has(id))
+  const mastered = keep(raw.mastered)
+  if (mastered.length === 0) return fresh
+  const savedOrder = strings(raw.order) ?? []
+  const savedAt = typeof raw.index === 'number' ? savedOrder[raw.index] : undefined
+  const reached = savedAt && !changed.has(savedAt) ? fresh.order.indexOf(savedAt) : -1
+  const index = fresh.order.findIndex((id, at) =>
+    mastered.includes(id) ? false : fresh.graded.includes(id) ? true : at >= reached,
+  )
+  if (index < 0) return fresh
+  const id = fresh.order[index]!
+  return {
+    ...fresh,
+    index,
+    phase: fresh.graded.includes(id) ? 'ask' : 'read',
+    firstRight: keep(raw.firstRight).filter(item => mastered.includes(item)),
+    mastered,
+    everMissed: keep(raw.everMissed),
+    startedAt: typeof raw.startedAt === 'number' ? raw.startedAt : fresh.startedAt,
+  }
+}
+
+/**
+ * Keep a saved lesson when it is still the same pages. When pages were added, moved, removed or
+ * changed (`changed` names pages whose content is not what was saved), carry what still holds.
+ */
+export function restoreLoop(
+  pages: readonly LoopPage[],
+  saved: unknown,
+  now: number,
+  changed: ReadonlySet<string> = new Set(),
+): LoopState {
   const fresh = startLoop(pages, now)
   if (!saved || typeof saved !== 'object') return fresh
   const raw = saved as Partial<LoopState>
+  if (changed.size > 0) return carryLoop(fresh, raw, changed)
   const script = strings(raw.script)
+  if (script && script.join('|') !== fresh.script.join('|')) return carryLoop(fresh, raw, changed)
   const order = strings(raw.order)
   if (!script || script.join('|') !== fresh.script.join('|')) return fresh
   if (!order || order.length < script.length) return fresh
@@ -167,7 +205,9 @@ export function reduceLoop(state: LoopState, action: LoopAction): LoopState {
       if (state.phase === 'reveal' && id && !order.slice(state.index + 1).includes(id)) {
         order = [...order, id]
       }
-      const index = state.index + 1
+      // Pages already got right are passed over: after an edit, the lesson goes on from what is still to do.
+      let index = state.index + 1
+      while (index < order.length && state.mastered.includes(order[index]!) && order.indexOf(order[index]!) === index) index += 1
       if (index >= order.length) {
         return { ...state, order, index: order.length, phase: 'done', endedAt: action.now, canCheck: false, aside: null }
       }

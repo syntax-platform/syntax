@@ -1,4 +1,5 @@
-import { checkCourse, upgradeCourse } from '@syntax-platform/course'
+import { checkCourse, upgradeCourse, type CourseDoc } from '@syntax-platform/course'
+import { docFromLegacy } from './fromDoc'
 import { siteCourseKinds } from '../course/kinds'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
@@ -151,6 +152,8 @@ export interface InstallSiteExtensionInput {
   source?: SiteExtensionRecord['source']
   isSample?: boolean
   brokenReason?: string | null
+  /** A course's document. Given, the name, words, picture and lessons all come from it. */
+  doc?: CourseDoc
 }
 
 export function installSiteExtension(
@@ -165,25 +168,29 @@ export function installSiteExtension(
   const existing = readInstalledExtensions()
   const now = Date.now()
   const prev = existing.find(item => item.id === id)
+  // A course is stored as its document and nothing else: every screen works its course out from it.
+  const doc =
+    input.kind === 'course'
+      ? input.doc
+        ? { ...input.doc, id }
+        : docFromLegacy({ ...input, id, name, cover: input.cover ? normalizeCover(id, input.cover) : undefined })
+      : undefined
   const nextRecord: SiteExtensionRecord = {
     id,
     kind: input.kind,
-    name,
-    subject: input.subject?.trim() || null,
-    author: input.author?.trim() || 'Syntax',
-    quietLine: input.quietLine?.trim() || (input.kind === 'course' ? 'Interactive lessons.' : 'Workspace tool.'),
-    cover: input.kind === 'course' ? normalizeCover(id, input.cover) : undefined,
-    lessons:
-      input.kind === 'course'
-        ? input.lessons && input.lessons.length > 0
-          ? [...input.lessons]
-          : [{ id: 'lesson-1', name: `${name} introduction` }]
-        : undefined,
+    name: doc?.name ?? name,
+    subject: (doc ? doc.subject : input.subject)?.trim() || null,
+    author: (doc ? doc.author : input.author)?.trim() || input.author?.trim() || 'Syntax',
+    quietLine:
+      (doc ? doc.description : input.quietLine)?.trim() ||
+      input.quietLine?.trim() ||
+      (input.kind === 'course' ? 'Interactive lessons.' : 'Workspace tool.'),
     enabled: true,
     installedAt: prev?.installedAt ?? now,
     source: input.source ?? 'device',
     isSample: Boolean(input.isSample),
     brokenReason: input.brokenReason ?? null,
+    ...(doc ? { doc } : {}),
   }
 
   const nextList = prev
@@ -461,13 +468,15 @@ export interface ParsedExtensionDraft {
   quietLine: string
   cover?: SiteCourseCover
   lessons?: SiteCourseLesson[]
+  /** For a course, its document: the checked file, or one made from an older file's names and lessons. */
+  doc?: CourseDoc
 }
 
 export type ParseExtensionResult =
   | { ok: true; draft: ParsedExtensionDraft }
   | { ok: false; errors: string[] }
 
-function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: SiteCourseLesson[] } | { ok: false; errors: string[] } {
+function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: SiteCourseLesson[]; doc: CourseDoc } | { ok: false; errors: string[] } {
   const upgraded = upgradeCourse(obj)
   const result = checkCourse(upgraded.input, siteCourseKinds)
   if (!result.ok) {
@@ -475,6 +484,7 @@ function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: Sit
   }
   return {
     ok: true,
+    doc: result.course,
     lessons: result.course.lessons.map(lesson => ({
       id: lesson.id,
       name: lesson.name,
@@ -544,12 +554,24 @@ export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
     obj.cover && typeof obj.cover === 'object' ? (obj.cover as Partial<SiteCourseCover>) : undefined
 
   let lessons = kind === 'course' ? normalizeLessons(obj.lessons) : undefined
+  let doc: CourseDoc | undefined
   // A course file in the course core's format (it names its schemaVersion) is read by the core:
   // older exports are upgraded, and every problem comes back with where it is and what to write.
   if (kind === 'course' && obj.schemaVersion !== undefined) {
     const checked = checkCourseFile(obj)
     if (!checked.ok) return { ok: false, errors: checked.errors }
     lessons = checked.lessons
+    doc = checked.doc
+  }
+  const cover = kind === 'course' ? normalizeCover(rawId, coverCandidate, accentColor) : undefined
+  const draftLessons =
+    kind === 'course'
+      ? lessons && lessons.length > 0
+        ? lessons
+        : [{ id: 'lesson-1', name: `${rawName} basics` }]
+      : undefined
+  if (kind === 'course' && !doc) {
+    doc = docFromLegacy({ id: rawId, name: rawName, subject, author, quietLine, cover, lessons: draftLessons })
   }
 
   return {
@@ -561,13 +583,9 @@ export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
       subject,
       author,
       quietLine,
-      cover: kind === 'course' ? normalizeCover(rawId, coverCandidate, accentColor) : undefined,
-      lessons:
-        kind === 'course'
-          ? lessons && lessons.length > 0
-            ? lessons
-            : [{ id: 'lesson-1', name: `${rawName} basics` }]
-          : undefined,
+      cover,
+      lessons: draftLessons,
+      ...(doc ? { doc } : {}),
     },
   }
 }

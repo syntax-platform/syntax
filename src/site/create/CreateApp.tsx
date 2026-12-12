@@ -100,6 +100,7 @@ export function CreateApp({
         name: lesson.name,
         pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, ...(page.task ? { task: page.task } : {}), input: page.input })),
       })),
+      doc: course,
       source: 'device',
     })
     if (!saved.ok) {

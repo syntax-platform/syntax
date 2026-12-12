@@ -3,6 +3,8 @@ import type { LessonFinishRecord } from './activityStore'
 import { sampleFinishedLessonRecords } from './finishedLessons'
 import { SAMPLE_LESSON_PAGES } from './sampleLessonPages'
 import { realCourses } from './realCourses'
+import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
+import type { CourseDoc } from '@syntax-platform/course'
 import type { SiteCourse } from './types'
 
 export const FIXED_PREVIEW_TODAY = '2026-12-07'
@@ -913,57 +915,48 @@ const SAMPLE_BLUEPRINTS: readonly SampleCourseBlueprint[] = [
   },
 ]
 
-/** A blueprint whose course is written for real takes its name, words and lessons from the course file. */
-function withRealCourse(bp: SampleCourseBlueprint): SampleCourseBlueprint & { pages?: Record<string, SiteCourse['lessons'][number]['pages']> } {
-  const doc = realCourses().get(bp.id)
-  if (!doc) return bp
-  return {
-    ...bp,
-    name: doc.name,
-    subject: doc.subject ?? bp.subject,
-    author: doc.author ?? bp.author,
-    quietLine: doc.description ?? bp.quietLine,
-    hue: doc.colour ?? bp.hue,
-    lessons: doc.lessons.map(lesson => ({ id: lesson.id, name: lesson.name })),
-    completedCount: Math.min(bp.completedCount, doc.lessons.length),
-    pages: Object.fromEntries(doc.lessons.map(lesson => [lesson.id, lesson.pages])),
-  }
-}
-
-function blueprintToSiteCourse(blueprint: SampleCourseBlueprint): SiteCourse {
-  const bp = withRealCourse(blueprint)
-  const completedLessonIds = bp.lessons.slice(0, bp.completedCount).map(l => l.id)
-  const nextLesson = bp.lessons[bp.completedCount] ?? bp.lessons[0] ?? null
-  const lastOpenedAt = bp.lastOpenedOffsetMs !== null ? SAMPLE_BASE_NOW - bp.lastOpenedOffsetMs : null
-  const finishedAt =
-    bp.completedCount >= bp.lessons.length && bp.lessons.length > 0 ? lastOpenedAt : null
-
-  return {
+/**
+ * A blueprint's course document: the real course file when one is written, else a document made
+ * from the blueprint's names and any pages it has. Either way the site reads it as a document.
+ */
+function blueprintDoc(bp: SampleCourseBlueprint): CourseDoc {
+  const real = realCourses().get(bp.id)
+  if (real) return real
+  return docFromLegacy({
     id: bp.id,
     name: bp.name,
     subject: bp.subject,
     author: bp.author,
     quietLine: bp.quietLine,
-    cover: {
-      hue: bp.hue,
-      art: bp.art,
-      description: bp.coverDescription,
-    },
+    cover: { hue: bp.hue, art: bp.art },
     lessons: bp.lessons.map(lesson => {
-      const pages = 'pages' in bp ? bp.pages?.[lesson.id] : SAMPLE_LESSON_PAGES[lesson.id]
+      const pages = SAMPLE_LESSON_PAGES[lesson.id]
       return pages ? { ...lesson, pages } : lesson
     }),
+  })
+}
+
+function blueprintToSiteCourse(bp: SampleCourseBlueprint): SiteCourse {
+  const doc = blueprintDoc(bp)
+  const completedCount = Math.min(bp.completedCount, doc.lessons.length)
+  const completedLessonIds = doc.lessons.slice(0, completedCount).map(l => l.id)
+  const nextLesson = doc.lessons[completedCount] ?? doc.lessons[0] ?? null
+  const lastOpenedAt = bp.lastOpenedOffsetMs !== null ? SAMPLE_BASE_NOW - bp.lastOpenedOffsetMs : null
+  const finishedAt = completedCount >= doc.lessons.length && doc.lessons.length > 0 ? lastOpenedAt : null
+
+  return siteCourseFromDoc(doc, {
+    author: bp.author,
+    quietLine: bp.quietLine,
     progress: {
       completedLessonIds,
-      lastOpenedLessonId: bp.completedCount > 0 ? (nextLesson?.id ?? null) : null,
+      lastOpenedLessonId: completedCount > 0 ? (nextLesson?.id ?? null) : null,
       lastOpenedAt,
       finishedAt,
     },
     addedAt: bp.addedOffsetMs > 0 ? SAMPLE_BASE_NOW - bp.addedOffsetMs : 0,
     enabled: true,
     isSample: true,
-    needsConnection: false,
-  }
+  })
 }
 
 export function getSampleCourses(): SiteCourse[] {
@@ -1052,29 +1045,24 @@ export function buildSampleSiteCourses(count: number): SiteCourse[] {
     }
 
     const completedLessonIds = seed.lessons.slice(0, completedCount).map(l => l.id)
-    out.push({
-      id,
-      name,
-      subject: seed.subject,
-      author: seed.author,
-      quietLine: seed.quietLine,
-      cover: {
-        hue: HUE_CYCLE[i % HUE_CYCLE.length]!,
-        art: ART_CYCLE[i % ART_CYCLE.length]!,
-        description: seed.cover.description,
-      },
-      lessons: seed.lessons,
-      progress: {
-        completedLessonIds,
-        lastOpenedLessonId: completedCount > 0 ? (seed.lessons[completedCount]?.id ?? seed.lessons[0]?.id ?? null) : null,
-        lastOpenedAt,
-        finishedAt,
-      },
-      addedAt: SAMPLE_BASE_NOW - i * 86_400_000,
-      enabled: true,
-      isSample: true,
-      needsConnection: false,
-    })
+    out.push(
+      siteCourseFromDoc(
+        { ...seed.doc, id, name, colour: HUE_CYCLE[i % HUE_CYCLE.length]!, picture: ART_CYCLE[i % ART_CYCLE.length]! },
+        {
+          author: seed.author,
+          quietLine: seed.quietLine,
+          progress: {
+            completedLessonIds,
+            lastOpenedLessonId: completedCount > 0 ? (seed.lessons[completedCount]?.id ?? seed.lessons[0]?.id ?? null) : null,
+            lastOpenedAt,
+            finishedAt,
+          },
+          addedAt: SAMPLE_BASE_NOW - i * 86_400_000,
+          enabled: true,
+          isSample: true,
+        },
+      ),
+    )
   }
   return out
 }
