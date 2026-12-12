@@ -17,7 +17,7 @@ Syntax is a learning platform where you see an idea, touch it, get it wrong, and
 > [!NOTE]
 > **This branch, `next`, is a rebuild from scratch.** The original app, the example of what to keep, stays at the tag `baseline-original` and on `main`. The live site at [syntax-platform.github.io/syntax](https://syntax-platform.github.io/syntax/) still runs the original from `main` until `next` is ready to replace it.
 
-## What is here
+## What Is Here
 
 | | |
 | :--- | :--- |
@@ -25,9 +25,13 @@ Syntax is a learning platform where you see an idea, touch it, get it wrong, and
 | **Sema** | The pixel semicolon companion, drawn at sizes from 24 to 128 px, in [`src/site/sema/`](src/site/sema). Its eyes follow you, it reacts to touch and drag, and a test page at `#/dev/sema` shows every size. |
 | **Shared parts** | Thick tabs, the notched card, buttons, menus, sheets, dialogs, course cards, lanes and empty or error messages, in [`src/site/ui/`](src/site/ui). Every part is on the UI kit page at `#/dev/ui`. |
 | **Accounts** | Optional sign-in with Clerk and sync of progress across devices. Everything works without an account, saved on the device. |
+| **Lessons and Create** | The lesson player in [`src/site/lesson/`](src/site/lesson), and Create in [`src/site/create/`](src/site/create), which helps you connect your own AI to write a course. |
+| **Courses** | Syntax's eight courses for everyone, as `.syntax` files in [`courses/`](courses). |
+| **The course core** | One shared idea of what a course is: the document, its checker, checked edits with exact undo, and a CLI, in [`packages/course/`](packages/course). |
+| **The course server** | Keeps each signed-in person's courses with an ordered change log, in [`server/`](server). It runs on a private machine until there is a public host. |
 | **Places for extensions** | Named places on the screens where extensions add or replace parts, in [`src/site/slots/`](src/site/slots). The extension system itself is being designed and is not built yet. |
 
-## How the work is run
+## How the Work Is Run
 
 Everything about the rebuild lives in [`plan/`](plan):
 
@@ -39,7 +43,7 @@ Everything about the rebuild lives in [`plan/`](plan):
 
 Agents working on this repository start at [`AGENTS.md`](AGENTS.md).
 
-## Run it
+## Run It
 
 ```bash
 git clone https://github.com/syntax-platform/syntax.git
@@ -62,7 +66,7 @@ The site opens at http://localhost:5189/. Add `?homePreview=forty-samples` to se
 
 Changes go to `next` through small pull requests, each with screenshots at desk and phone sizes in light and dark. Read [`AGENTS.md`](AGENTS.md) first: it says what is never compromised on and the words we use.
 
-## Licence
+## License
 
 The repository has no licence yet, so nobody else may copy, change or share the code. The owner will choose one (see [`plan/ROADMAP.md`](plan/ROADMAP.md), "For the owner").
 
