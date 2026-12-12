@@ -246,6 +246,7 @@ export function SiteMenu({
           </MenuItem>
         ))}
 
+        {import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && <MenuItem icon={<Terminal size={16} />} onSelect={() => { close(false); window.dispatchEvent(new Event('syntax-report')) }}>Report a Problem</MenuItem>}
         {showLogs && (
           <MenuItem
             icon={<Terminal size={16} strokeWidth={2} aria-hidden="true" />}

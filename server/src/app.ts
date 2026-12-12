@@ -9,6 +9,7 @@ import * as courses from './courses.ts'
 import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
+import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
@@ -49,6 +50,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   )
 
   app.get('/health', c => c.json({ ok: true }))
+  app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', c => c.json(courses.reference()))
   app.post('/api/check-page', async c => {

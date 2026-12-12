@@ -51,10 +51,15 @@ function SyntaxRoot() {
 // up until the finished tree commits in one piece, so nothing half-built is
 // ever shown.
 const root = createRoot(document.getElementById('root')!)
-startTransition(() => {
-  root.render(
-    <React.StrictMode>
-      <SyntaxRoot />
-    </React.StrictMode>,
-  )
-})
+if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev' && location.hash === '#/dev/reports') {
+  void import('./site/core/dev/reports/Reports').then(({ Reports }) => root.render(<Reports />))
+} else {
+  if (import.meta.env.VITE_SYNTAX_CHANNEL === 'dev') void import('./site/core/dev/reports/record').then(m => m.record())
+  startTransition(() => {
+    root.render(
+      <React.StrictMode>
+        <SyntaxRoot />
+      </React.StrictMode>,
+    )
+  })
+}

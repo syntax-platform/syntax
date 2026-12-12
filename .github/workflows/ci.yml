@@ -46,7 +46,7 @@ jobs:
           shared=(packages/course/ .github/workflows/ci.yml)
           website=$(changed "${shared[@]}" src/ public/ scripts/ index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
-          server=$(changed "${shared[@]}" server/)
+          server=$(changed "${shared[@]}" server/ src/site/core/dev/reports/reportFormat.ts src/site/core/dev/reports/reportVocabulary.ts)
           printf 'website=%s\ncourse=%s\nserver=%s\n' "$website" "$course" "$server" >> "$GITHUB_OUTPUT"
 
   website:
