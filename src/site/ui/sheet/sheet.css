@@ -33,7 +33,7 @@
   flex-direction: column;
   max-height: 92dvh;
   border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
-  border-top: 1px solid var(--sx-border);
+  border-top: 1px solid var(--sx-control-border);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   box-shadow: 0 -8px 32px rgba(17, 19, 24, 0.14);
@@ -99,7 +99,7 @@
   max-height: calc(100dvh - var(--sx-gutter) * 2);
   overflow-y: auto;
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
+  border: 1px solid var(--sx-control-border);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   box-shadow: var(--sx-shadow-overlay);

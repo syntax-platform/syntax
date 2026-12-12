@@ -15,7 +15,7 @@
   overscroll-behavior: contain;
   padding: 6px;
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-float-border);
+  border: 1px solid var(--sx-control-border);
   background-color: var(--sx-bg);
   color: var(--sx-ink);
   box-shadow: var(--sx-shadow-float);
@@ -173,7 +173,7 @@
 }
 
 .sx-filter-trigger.is-filtered {
-  border-color: var(--sx-border);
+  border-color: var(--sx-control-border);
   background-color: var(--sx-tint-1);
   color: var(--sx-ink);
 }
@@ -262,7 +262,7 @@
 .sx-filter-menu.has-clear {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--sx-border);
+  border: 1px solid var(--sx-control-border);
   border-radius: var(--sx-radius-md);
   background-color: var(--sx-tint-1);
 }
