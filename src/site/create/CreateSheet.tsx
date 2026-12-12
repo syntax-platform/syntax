@@ -1,8 +1,8 @@
 import { Sheet } from '../ui/sheet'
+import { CONNECT_LEAD, CONNECT_TITLE, ConnectPanel } from './connect/ConnectPanel'
 import { closeCreate, type CreateSheetRequest } from './createSheetState'
 import { draftStore } from './drafts'
 import { messageWriter } from './message'
-import { StartPanel } from './StartPanel'
 import './create.css'
 
 /** The Create pop-up: a centred box on a desk, a sheet from the bottom on a phone. */
@@ -17,17 +17,17 @@ export function CreateSheet({
     <Sheet
       open={request !== null}
       onClose={closeCreate}
-      title="Make a Course With Your AI"
-      description="With the AI you already use. No sign in, nothing to install."
+      title={CONNECT_TITLE}
+      description={CONNECT_LEAD}
       testId="create-sheet"
     >
       {request && (
-        <StartPanel
+        <ConnectPanel
           topic={request.topic}
           writer={messageWriter}
           store={draftStore}
           onNavigate={onNavigate}
-          onStarted={closeCreate}
+          onDone={closeCreate}
         />
       )}
     </Sheet>

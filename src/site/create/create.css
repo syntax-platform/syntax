@@ -99,23 +99,6 @@
   letter-spacing: -0.02em;
 }
 
-.sx-create-note {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-}
-
-.sx-create-note {
-  margin-top: var(--sx-space-2);
-}
-
-.sx-create-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sx-space-2);
-}
-
 .sx-create-chip {
   border: 1px solid var(--sx-border);
   border-radius: var(--sx-radius-pill);
@@ -142,13 +125,6 @@
   }
 }
 
-.sx-create-ais {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-}
-
 .sx-create-key {
   border: 1.5px solid var(--sx-border);
   border-radius: var(--sx-radius-md);
@@ -170,193 +146,294 @@
   cursor: default;
 }
 
-.sx-create-ai {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 96px;
-  padding: 14px 10px;
-  font-size: 1.05rem;
-}
-
-@media (hover: hover) {
-  .sx-create-ai:hover:not(:disabled) {
-    border-color: var(--sx-ink);
-  }
-}
-
-.sx-create-ai img,
-.sx-create-chat header img {
-  background: #fff;
-  border-radius: 50%;
-  padding: 2px;
-}
-
-.sx-create-ai[data-last='true'] {
-  border-color: var(--sx-border-strong);
-}
-
-/* The way in: three numbered steps, the first holding the AIs. */
-.sx-create-panel {
+/*
+ * How to connect your AI: a list of the three AIs, then one AI's own steps. Each step is a short title,
+ * one quiet line under it, and at most one button.
+ */
+.sx-connect {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--sx-space-4);
 }
 
-.sx-create-how {
+.sx-connect-ais {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sx-space-6);
-}
-
-.sx-create-how > li {
-  display: flex;
-  gap: 14px;
-}
-
-.sx-create-how-num {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  margin-top: 1px;
-  border-radius: 50%;
   display: grid;
-  place-items: center;
-  background: var(--sx-ink);
-  color: var(--sx-bg);
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
+  gap: 10px;
 }
 
-.sx-create-how > li + li .sx-create-how-num {
-  background: var(--sx-tint-2);
-  color: var(--sx-ink);
-}
-
-.sx-create-how-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-3);
-}
-
-.sx-create-how-body h2 {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-}
-
-.sx-create-how-body p {
-  margin: 0;
-  color: var(--sx-ink-muted);
-  font-weight: 400;
-}
-
-.sx-create-how > li + li .sx-create-how-body {
-  gap: 2px;
-}
-
-.sx-create-how-body .sx-create-note {
-  margin: 0;
-}
-
-.sx-create-topic-open {
-  display: inline-flex;
+.sx-connect-ai {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-left: -12px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: none;
-  color: var(--sx-ink-muted);
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 16px 12px 14px;
+  border: 1.5px solid var(--sx-border);
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-bg);
+  box-shadow: 0 3px 0 var(--sx-tint-3);
+  color: var(--sx-ink);
   font: inherit;
-  font-weight: 400;
   text-align: left;
   cursor: pointer;
 }
 
+.sx-connect-ai-go {
+  color: var(--sx-ink-subtle);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
 @media (hover: hover) {
-  .sx-create-topic-open:hover {
-    background: var(--sx-tint-1);
-    color: var(--sx-ink);
+  .sx-connect-ai:hover {
+    border-color: var(--sx-ink);
+  }
+
+  .sx-connect-ai:hover .sx-connect-ai-go {
+    transform: translateX(3px);
   }
 }
 
-.sx-create-topic {
-  width: 100%;
-  height: 48px;
-  padding: 0 16px;
-  border: 1.5px solid var(--sx-ink);
-  border-radius: var(--sx-radius-md);
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: max(16px, 1rem);
-  box-shadow: 0 0 0 4px var(--sx-tint-2);
-}
-
-.sx-create-topic:focus {
-  outline: none;
-}
-
-.sx-create-about {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 4px 4px 4px 16px;
-  border-radius: var(--sx-radius-md);
-  background: var(--sx-tint-1);
-}
-
-.sx-create-about-label {
+.sx-connect-mark {
   flex: none;
-  color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
-}
-
-.sx-create-about-words {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 0;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.sx-create-about-edit,
-.sx-create-about-clear {
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--sx-radius-pill);
-  background: none;
-  color: var(--sx-ink-muted);
-  font: inherit;
-  cursor: pointer;
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.sx-connect-mark.is-small {
+  width: 28px;
+  height: 28px;
+}
+
+.sx-connect-ai-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-connect-ai-name {
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.sx-connect-ai-via {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-connect-have {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: var(--sx-space-4);
+  padding-top: var(--sx-space-4);
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-connect-have-words {
+  flex: 1 1 220px;
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-connect-have-words strong {
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+.sx-connect-route-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--sx-space-2);
+}
+
+.sx-connect-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px 0 9px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  cursor: pointer;
 }
 
 @media (hover: hover) {
-  .sx-create-about-edit:hover,
-  .sx-create-about-clear:hover {
+  .sx-connect-back:hover {
     background: var(--sx-tint-2);
-    color: var(--sx-ink);
+  }
+}
+
+.sx-connect-route-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.sx-connect-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sx-connect-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 10px;
+  padding: 14px 0;
+}
+
+.sx-connect-step + .sx-connect-step,
+.sx-connect-held + .sx-connect-step {
+  border-top: 1px solid var(--sx-border);
+}
+
+.sx-connect-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--sx-border);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-connect-step[data-done] .sx-connect-num {
+  border-color: var(--sx-ink);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-connect-words {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sx-connect-step-title {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.sx-connect-step-detail {
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.sx-connect-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  min-width: 88px;
+  padding: 0 16px;
+  border: 1.5px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sx-connect-action.is-main {
+  border-color: var(--sx-ink);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-connect-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .sx-connect-action:hover:not(:disabled) {
+    border-color: var(--sx-ink);
+  }
+}
+
+.sx-connect-paste {
+  grid-column: 2 / -1;
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sx-connect-paste .sx-create-paste-box {
+  width: 100%;
+}
+
+.sx-connect-say {
+  margin: 0;
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
+}
+
+.sx-connect-held {
+  padding: 0 0 14px 42px;
+}
+
+.sx-connect-fallback {
+  margin: var(--sx-space-2) 0 0;
+  padding: 12px 14px;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-1);
+  font-size: var(--sx-text-meta);
+  line-height: 1.45;
+  color: var(--sx-ink-muted);
+}
+
+@media (max-width: 639px) {
+  .sx-connect-ai {
+    min-height: 68px;
+  }
+
+  .sx-connect-action,
+  .sx-connect-back {
+    min-height: 44px;
+  }
+
+  .sx-connect-action {
+    min-width: 80px;
+    padding: 0 14px;
   }
 }
 
@@ -469,6 +546,12 @@
   color: var(--sx-ink-muted);
   font-size: var(--sx-text-meta);
   font-weight: 500;
+}
+
+.sx-create-chat header img {
+  background: #fff;
+  border-radius: 50%;
+  padding: 2px;
 }
 
 .sx-create-chat-msg {
@@ -757,23 +840,19 @@
   font-weight: 500;
 }
 
-.sx-create-trail {
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
 /*
- * The top bar door. A rainbow ring turns slowly round an ink plus; beside it "Create" slides over to the
- * three AIs it works with, and back. Only transform and opacity move.
+ * The top bar door: an ink plus and the three AIs it works with, inside a thin rainbow edge that turns
+ * slowly. Pointing at it widens it to say "Create", in the Syntax wordmark's lettering. Only transform
+ * and opacity move.
  */
 .sx-create-open {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   height: 40px;
-  padding: 0 14px 0 8px;
+  padding: 0 7px;
   border: 0;
   border-radius: var(--sx-radius-pill);
   background: transparent;
@@ -784,16 +863,20 @@
   isolation: isolate;
 }
 
+.sx-create-open[data-open] {
+  padding-right: 10px;
+}
+
 .sx-create-open-ring {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 180px;
-  height: 180px;
-  margin: -90px 0 0 -90px;
+  width: 200px;
+  height: 200px;
+  margin: -100px 0 0 -100px;
   z-index: -2;
   background: conic-gradient(#ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
-  animation: sx-create-turn 6s linear infinite;
+  animation: sx-create-turn 22s linear infinite;
 }
 
 .sx-create-open-fill {
@@ -820,34 +903,23 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--sx-ink);
   color: var(--sx-bg);
 }
 
-/* Both faces share one fixed box, so the pill never changes width. */
-.sx-create-open-face {
-  position: relative;
-  display: grid;
-  align-items: center;
-  width: 62px;
-  height: 26px;
-}
-
-.sx-create-open-face > * {
-  grid-area: 1 / 1;
-}
-
 .sx-create-open-word {
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
   line-height: 26px;
+  white-space: nowrap;
 }
 
 .sx-create-open-ais {
+  flex: none;
   display: inline-flex;
   align-items: center;
 }
@@ -863,7 +935,7 @@
 }
 
 .sx-create-open-ais > img + img {
-  margin-left: -5px;
+  margin-left: -8px;
 }
 
 @keyframes sx-create-turn {
@@ -873,6 +945,8 @@
 .sx-create-trail {
   margin-left: 8px;
   font-size: var(--sx-text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .sx-create-trail.sx-mark-rainbow {
@@ -1007,11 +1081,6 @@
     grid-template-columns: 1fr;
   }
 
-  .sx-create-ai {
-    min-height: 84px;
-    font-size: 1rem;
-  }
-
   .sx-create-head {
     padding-right: 72px;
   }
@@ -1041,7 +1110,12 @@
 
   .sx-create-open {
     height: 44px;
-    padding: 0 12px 0 8px;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .sx-create-open-ais > img + img {
+    margin-left: -10px;
   }
 
   /* On a phone the answer comes back by switching apps, so Paste sits right under the title. */
@@ -1061,6 +1135,7 @@
   .sx-create-chat-copy,
   .sx-create-open-ring,
   .sx-create-course-dot,
+  .sx-connect-ai-go,
   .sx-create-trail.sx-mark-rainbow {
     animation: none;
     transition: none;

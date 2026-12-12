@@ -12,7 +12,7 @@ import type { Draft, DraftStore, MessageWriter } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { messageWriter as defaultWriter } from './message'
 import { CourseFlow } from './flow'
-import { StartPanel } from './StartPanel'
+import { ConnectPanel } from './connect/ConnectPanel'
 import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { copyText } from '../core/copyText'
@@ -161,9 +161,9 @@ export function CreateApp({
       <LayoutGroup id="create">
         {(screen.kind === 'new' || screen.kind === 'courses') && (
           <div className="sx-create-screen">
-            <StartPanel
+            <ConnectPanel
               topic={topic}
-              heading="Make a Course With Your AI"
+              heading
               writer={writer}
               store={store}
               onNavigate={onNavigate}

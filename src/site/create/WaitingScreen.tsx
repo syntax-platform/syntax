@@ -6,6 +6,7 @@ import { ChatPicture } from './ChatPicture'
 import type { Draft, DraftStore, MessageWriter } from './contract'
 import { clearHandoff, peekHandoff, type CreateHandoff } from './handoff'
 import { HeldMessage } from './HeldMessage'
+import { isOwnMessage } from './message/write'
 import { openCreate } from './createSheetState'
 import { usePhone } from './useMedia'
 
@@ -341,11 +342,4 @@ function Lead({ choiceLabel, href }: { choiceLabel: string; href: string }) {
       <a href={href} target="_blank" rel="noreferrer">{choiceLabel}</a>, then bring the answer back here.
     </p>
   )
-}
-
-function isOwnMessage(pasted: string, message: string): boolean {
-  const a = pasted.trim()
-  const b = message.trim()
-  if (!a || !b) return false
-  return a === b || a.startsWith(b.slice(0, 120))
 }

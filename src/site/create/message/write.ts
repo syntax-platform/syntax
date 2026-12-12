@@ -62,15 +62,15 @@ function sizeLine(ask: Ask): string {
 
 function opener(ask: Ask): string {
   if (!ask.words.trim()) {
-    // Nothing typed in Syntax: the learner tells their own AI in the chat instead.
+    // Nothing typed in Syntax: these are instructions the learner keeps in their AI, and they say
+    // what they want to learn in each chat.
     return [
-      `I want a course I can do, ${whoLine(ask)}, ${lengthLine(ask)}.`,
+      `Whenever I tell you something I want to learn, write me a course I can do, ${whoLine(ask)}, ${lengthLine(ask)}.`,
+      'If I have not said what I want to learn yet, ask me in one short friendly question and wait for my answer.',
       '',
-      'First ask me, in one short friendly question, what I want to learn. Wait for my answer. Do not write anything else until I answer.',
-      '',
-      'Then write a course I can do about my answer. Do the work. Do not lecture me.',
-      'Write in the same language as my answer.',
-      'If my answer is rude, vague, or hard to understand, still write the closest honest short course you can. Do not refuse, and do not scold.',
+      'Write a course I can do. Do the work. Do not lecture me.',
+      'Write in the same language as I do.',
+      'If what I ask is rude, vague, or hard to understand, still write the closest honest short course you can. Do not refuse, and do not scold.',
     ].join('\n')
   }
   return [
@@ -368,4 +368,12 @@ export function first(ask: Ask): string {
 
 export function change(course: CourseDoc, marks: Record<string, Mark>): string {
   return writeChange(course, marks, ASK_SHAPE)
+}
+
+/** True when what was pasted is Syntax's own message coming back, not the AI's answer. */
+export function isOwnMessage(pasted: string, message: string): boolean {
+  const a = pasted.trim()
+  const b = message.trim()
+  if (!a || !b) return false
+  return a === b || a.startsWith(b.slice(0, 120))
 }

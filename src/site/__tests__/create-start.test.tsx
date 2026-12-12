@@ -2,19 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
-import type { Draft, DraftStore, MessageWriter } from '../create/contract'
-import { StartPanel } from '../create/StartPanel'
+import type { Answer, Draft, DraftStore, MessageWriter } from '../create/contract'
+import { ConnectPanel } from '../create/connect/ConnectPanel'
 import { CreateDoor } from '../create/CreateDoor'
 import { CreateOpenButton } from '../create/CreateBar'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { resetRememberedAiForTest } from '../create/ai'
 import { messageWriter } from '../create/message'
 
-function mockMatchMedia(reduce: boolean) {
+function mockMatchMedia({ reduce = false, phone = false } = {}) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: reduce && query.includes('reduce'),
+      matches: (reduce && query.includes('reduce')) || (phone && query.includes('max-width')),
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -30,18 +30,34 @@ function wrap(node: ReactNode) {
   return render(<LazyMotion features={domAnimation}>{node}</LazyMotion>)
 }
 
-function setup(topic = '') {
-  const first = vi.fn(() => 'the message')
-  const writer: MessageWriter = { first, change: () => '', read: vi.fn() }
+const COURSE = { name: 'Chess Openings', lessons: [{ pages: [{}, {}] }] }
+
+function setup(topic = '', answer: Answer = { ok: true, course: COURSE, mended: [] } as unknown as Answer) {
+  const first = vi.fn(() => 'the instructions for your AI, which are long enough to tell apart')
+  const read = vi.fn(() => answer)
+  const writer: MessageWriter = { first, change: () => '', read }
   const draft = { id: 'd1', ask: { words: '', who: 'me', length: 'half-hour' }, ai: 'chatgpt', marks: {}, past: [], createdAt: 1, changedAt: 1 } as Draft
   const store = {
     start: vi.fn(() => draft),
     save: vi.fn(() => ({ ok: true as const })),
   } as unknown as DraftStore
   const onNavigate = vi.fn()
-  const onStarted = vi.fn()
-  wrap(<StartPanel topic={topic} writer={writer} store={store} onNavigate={onNavigate} onStarted={onStarted} />)
-  return { onNavigate, onStarted, store, first }
+  const onDone = vi.fn()
+  wrap(<ConnectPanel topic={topic} writer={writer} store={store} onNavigate={onNavigate} onDone={onDone} />)
+  return { onNavigate, onDone, store, first, read }
+}
+
+/** Choosing an AI slides its steps in once the list has slid out. */
+async function choose(ai: string) {
+  fireEvent.click(screen.getByTestId(`create-ai-${ai}`))
+  await screen.findByTestId(`create-route-${ai}`)
+}
+
+function clipboardHolds(text: string) {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: vi.fn(() => Promise.resolve()), readText: vi.fn(() => Promise.resolve(text)) },
+  })
 }
 
 function Probe() {
@@ -50,9 +66,10 @@ function Probe() {
 }
 
 beforeEach(() => {
-  mockMatchMedia(false)
+  mockMatchMedia()
   resetRememberedAiForTest()
   closeCreate()
+  sessionStorage.clear()
   vi.spyOn(window, 'open').mockReturnValue(null)
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
@@ -66,50 +83,109 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('the way into Create', () => {
-  it('leads with the three AIs and asks for no typing', () => {
+describe('how to connect your AI', () => {
+  it('lists the three AIs, and choosing one shows its steps without opening it', async () => {
     setup()
-    expect(screen.getByTestId('create-ai-chatgpt')).toBeTruthy()
     expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
     expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
-    expect(screen.queryByTestId('create-topic')).toBeNull()
-    expect(screen.getByText('Your AI asks what you want to learn, then writes the course.')).toBeTruthy()
+    await choose('chatgpt')
+    expect(screen.getByText('Make a project called Syntax')).toBeTruthy()
+    expect(window.open).not.toHaveBeenCalled()
   })
 
-  it('starts a course from one press, with nothing typed', async () => {
-    const { onNavigate, onStarted, store, first } = setup()
-    fireEvent.click(screen.getByTestId('create-ai-gemini'))
-    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/create/waiting/d1'))
+  it('opens each AI from its own button, at the place to set it up', async () => {
+    setup()
+    await choose('gemini')
+    const open = screen.getByTestId('create-open-ai')
+    expect(open.getAttribute('href')).toBe('https://gemini.google.com/gems/create')
+    expect(open.getAttribute('target')).toBe('_blank')
+    expect(screen.getByText('Make a Gem called Syntax')).toBeTruthy()
+  })
+
+  it('copies the instructions, with nothing about the course in them', async () => {
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true })
+    const { first } = setup('How loans really work')
+    await choose('claude')
+    fireEvent.click(screen.getByTestId('create-copy-instructions'))
+    await screen.findByText('Copied')
     expect(first).toHaveBeenCalledWith({ words: '', who: 'me', length: 'half-hour' })
-    expect(store.start).toHaveBeenCalledWith({ words: '', who: 'me', length: 'half-hour' }, 'gemini')
-    expect(onStarted).toHaveBeenCalled()
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      'the instructions for your AI, which are long enough to tell apart',
+    )
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false })
   })
 
-  it('shows the words a door brought in, and they go into the message', async () => {
-    const { onNavigate, first } = setup('How loans really work')
-    expect(screen.getByTestId('create-about').textContent).toContain('How loans really work')
-    fireEvent.click(screen.getByTestId('create-ai-chatgpt'))
-    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalled())
-    expect(first).toHaveBeenCalledWith({ words: 'How loans really work', who: 'me', length: 'half-hour' })
+  it('shows the instructions to copy by hand when the browser will not copy', async () => {
+    setup()
+    await choose('chatgpt')
+    fireEvent.click(screen.getByTestId('create-copy-instructions'))
+    await screen.findByText('The browser did not copy them, so they are selected below.')
   })
 
-  it('lets a learner say what it is about, and Enter uses the chosen AI', async () => {
-    const { onNavigate, store } = setup()
-    fireEvent.click(screen.getByTestId('create-topic-open'))
-    const field = screen.getByTestId('create-topic')
-    fireEvent.change(field, { target: { value: 'Chess openings' } })
-    fireEvent.keyDown(field, { key: 'Enter' })
-    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalled())
-    expect(store.start).toHaveBeenCalledWith({ words: 'Chess openings', who: 'me', length: 'half-hour' }, 'chatgpt')
+  it('says what to ask for when a door brought words in', async () => {
+    setup('How loans really work')
+    await choose('chatgpt')
+    expect(screen.getByText('Start a chat in the Syntax project, and ask for: How loans really work')).toBeTruthy()
+  })
+
+  it('goes back to all the AIs', async () => {
+    setup()
+    await choose('claude')
+    fireEvent.click(screen.getByRole('button', { name: 'All AIs' }))
+    expect(await screen.findByTestId('create-ai-gemini')).toBeTruthy()
+  })
+
+  it('opens the course an AI wrote when it is pasted', async () => {
+    clipboardHolds('Course: Chess Openings')
+    const { onNavigate, onDone, store, read } = setup('Chess')
+    await choose('gemini')
+    fireEvent.click(screen.getByTestId('create-paste-button'))
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/create/course/d1'))
+    expect(read).toHaveBeenCalledWith('Course: Chess Openings')
+    expect(store.start).toHaveBeenCalledWith({ words: 'Chess', who: 'me', length: 'half-hour' }, 'gemini')
+    expect(onDone).toHaveBeenCalled()
+  })
+
+  it('takes a course pasted straight from the first screen too', async () => {
+    clipboardHolds('Course: Chess Openings')
+    const { onNavigate } = setup()
+    fireEvent.click(screen.getByTestId('create-paste-button'))
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/create/course/d1'))
+  })
+
+  it('says so when the instructions are pasted back instead of a course', async () => {
+    clipboardHolds('the instructions for your AI, which are long enough to tell apart')
+    const { onNavigate, read } = setup()
+    await choose('claude')
+    fireEvent.click(screen.getByTestId('create-paste-button'))
+    await screen.findByText("Those are Syntax's instructions. Paste them into Claude, then copy the course it writes.")
+    expect(read).not.toHaveBeenCalled()
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('explains a course it cannot open and offers a fix to send back', async () => {
+    clipboardHolds('Hello there, how can I help?')
+    setup('', { ok: false, why: 'not-a-course', say: 'That is not a course yet.', fixMessage: 'Please write the course.' })
+    await choose('chatgpt')
+    fireEvent.click(screen.getByTestId('create-paste-button'))
+    await screen.findByText('That is not a course yet.')
+    expect(screen.getByTestId('create-copy-fix')).toBeTruthy()
+  })
+
+  it('shows a box to paste into when the page cannot read the clipboard', async () => {
+    setup()
+    await choose('chatgpt')
+    fireEvent.click(screen.getByTestId('create-paste-button'))
+    expect(await screen.findByTestId('create-paste')).toBeTruthy()
   })
 })
 
-describe('the message with nothing typed', () => {
-  it('asks the AI to ask the learner first', () => {
+describe('the instructions kept in the AI', () => {
+  it('ask for a course whenever the learner says what they want, and ask first when they have not', () => {
     const message = messageWriter.first({ words: '', who: 'me', length: 'half-hour' })
-    expect(message.startsWith('I want a course I can do, for me, in about half an hour.')).toBe(true)
-    expect(message).toContain('First ask me, in one short friendly question, what I want to learn.')
-    expect(message).not.toMatch(/—|–/)
+    expect(message.startsWith('Whenever I tell you something I want to learn, write me a course I can do, for me, in about half an hour.')).toBe(true)
+    expect(message).toContain('If I have not said what I want to learn yet, ask me in one short friendly question')
+    expect(message).not.toMatch(/\u2014|\u2013/)
   })
 })
 
@@ -125,29 +201,46 @@ describe('the Create button in the top bar', () => {
     expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
   })
 
-  it('slides from Create to the three AIs and back', () => {
+  it('says Create when a mouse points at it', () => {
+    sessionStorage.setItem('syntax.create.button-intro', '1')
+    wrap(<CreateOpenButton />)
+    const button = screen.getByTestId('create-open')
+    expect(button.hasAttribute('data-open')).toBe(false)
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
+    expect(button.hasAttribute('data-open')).toBe(true)
+    expect(button.textContent).toContain('Create')
+    fireEvent.pointerLeave(button)
+    expect(button.hasAttribute('data-open')).toBe(false)
+  })
+
+  it('says Create once a visit on its own, then goes back to compact', () => {
     vi.useFakeTimers()
     wrap(<CreateOpenButton />)
     const button = screen.getByTestId('create-open')
-    expect(button.getAttribute('data-face')).toBe('word')
     act(() => {
-      vi.advanceTimersByTime(3300)
+      vi.advanceTimersByTime(1500)
     })
-    expect(button.getAttribute('data-face')).toBe('ais')
+    expect(button.hasAttribute('data-open')).toBe(true)
     act(() => {
-      vi.advanceTimersByTime(2700)
+      vi.advanceTimersByTime(3700)
     })
-    expect(button.getAttribute('data-face')).toBe('word')
+    expect(button.hasAttribute('data-open')).toBe(false)
+    cleanup()
+    wrap(<CreateOpenButton />)
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getByTestId('create-open').hasAttribute('data-open')).toBe(false)
   })
 
-  it('stays on Create when motion is reduced', () => {
-    mockMatchMedia(true)
+  it('stays compact on a phone', () => {
+    mockMatchMedia({ phone: true })
     vi.useFakeTimers()
     wrap(<CreateOpenButton />)
     act(() => {
-      vi.advanceTimersByTime(10000)
+      vi.advanceTimersByTime(5000)
     })
-    expect(screen.getByTestId('create-open').getAttribute('data-face')).toBe('word')
+    expect(screen.getByTestId('create-open').hasAttribute('data-open')).toBe(false)
   })
 })
 
