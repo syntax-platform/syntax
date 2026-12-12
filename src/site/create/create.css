@@ -99,67 +99,6 @@
   letter-spacing: -0.02em;
 }
 
-.sx-create-ask {
-  width: 100%;
-  border: 1.5px solid var(--sx-border-strong);
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-bg);
-  box-shadow: 0 1px 0 var(--sx-tint-2);
-  transition:
-    border-color var(--sx-dur-press) var(--sx-ease-out),
-    box-shadow 0.25s var(--sx-ease-out);
-}
-
-/* One calm ring on the box, not a second outline on the text inside it. */
-.sx-create-ask:focus-within {
-  border-color: var(--sx-ink);
-  box-shadow: 0 0 0 4px var(--sx-tint-2);
-}
-
-.sx-create-ask-input:focus,
-.sx-create-ask-input:focus-visible {
-  outline: none;
-}
-
-.sx-create-ask-input {
-  display: block;
-  width: 100%;
-  min-height: 104px;
-  margin: 0;
-  padding: 18px 20px;
-  border: 0;
-  resize: none;
-  background: transparent;
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-}
-
-.sx-create-ask-input::placeholder {
-  color: var(--sx-ink-muted);
-  font-weight: 400;
-  opacity: 0.75;
-  transition: opacity 0.35s var(--sx-ease-out);
-}
-
-.sx-create-ask.is-hint-off .sx-create-ask-input::placeholder {
-  opacity: 0;
-}
-
-.sx-create-examples,
-.sx-create-choices {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sx-space-3);
-}
-
-.sx-create-examples-label,
-.sx-create-enter,
 .sx-create-note {
   margin: 0;
   font-size: var(--sx-text-meta);
@@ -169,32 +108,6 @@
 
 .sx-create-note {
   margin-top: var(--sx-space-2);
-}
-
-.sx-create-example {
-  color: var(--sx-ink-muted);
-}
-
-@media (hover: hover) {
-  .sx-create-chip:hover:not([aria-pressed='true']) {
-    border-color: var(--sx-border-strong);
-    color: var(--sx-ink);
-  }
-}
-
-.sx-create-choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sx-space-2) var(--sx-space-3);
-  margin-top: var(--sx-space-2);
-}
-
-.sx-create-choice-label {
-  width: 84px;
-  font-size: var(--sx-text-body);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
 }
 
 .sx-create-chips {
@@ -223,12 +136,17 @@
   font-weight: 500;
 }
 
+@media (hover: hover) {
+  .sx-create-chip:hover {
+    border-color: var(--sx-border-strong);
+  }
+}
+
 .sx-create-ais {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  margin-top: var(--sx-space-2);
 }
 
 .sx-create-key {
@@ -254,12 +172,19 @@
 
 .sx-create-ai {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 56px;
+  gap: 8px;
+  min-height: 96px;
   padding: 14px 10px;
   font-size: 1.05rem;
+}
+
+@media (hover: hover) {
+  .sx-create-ai:hover:not(:disabled) {
+    border-color: var(--sx-ink);
+  }
 }
 
 .sx-create-ai img,
@@ -270,7 +195,178 @@
 }
 
 .sx-create-ai[data-last='true'] {
-  border-color: var(--sx-ink);
+  border-color: var(--sx-border-strong);
+}
+
+/* The way in: three numbered steps, the first holding the AIs. */
+.sx-create-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-4);
+}
+
+.sx-create-how {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+.sx-create-how > li {
+  display: flex;
+  gap: 14px;
+}
+
+.sx-create-how-num {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+}
+
+.sx-create-how > li + li .sx-create-how-num {
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+}
+
+.sx-create-how-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-3);
+}
+
+.sx-create-how-body h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.sx-create-how-body p {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-weight: 400;
+}
+
+.sx-create-how > li + li .sx-create-how-body {
+  gap: 2px;
+}
+
+.sx-create-how-body .sx-create-note {
+  margin: 0;
+}
+
+.sx-create-topic-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: -12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-create-topic-open:hover {
+    background: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-create-topic {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1.5px solid var(--sx-ink);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: max(16px, 1rem);
+  box-shadow: 0 0 0 4px var(--sx-tint-2);
+}
+
+.sx-create-topic:focus {
+  outline: none;
+}
+
+.sx-create-about {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-tint-1);
+}
+
+.sx-create-about-label {
+  flex: none;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-create-about-words {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sx-create-about-edit,
+.sx-create-about-clear {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: none;
+  color: var(--sx-ink-muted);
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+@media (hover: hover) {
+  .sx-create-about-edit:hover,
+  .sx-create-about-clear:hover {
+    background: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+}
+
+.sx-create-yours {
+  width: 100%;
+  margin-top: var(--sx-space-12);
+}
+
+.sx-create-yours .sx-create-section {
+  margin: 0;
 }
 
 .sx-create-key.is-large {
@@ -666,28 +762,52 @@
   letter-spacing: -0.02em;
 }
 
-/* The top bar door: a pill that reads as a button, a rainbow plus and the rainbow word. */
+/*
+ * The top bar door. A rainbow ring turns slowly round an ink plus; beside it "Create" slides over to the
+ * three AIs it works with, and back. Only transform and opacity move.
+ */
 .sx-create-open {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 40px;
   padding: 0 14px 0 8px;
-  border: 1.5px solid var(--sx-border-strong);
+  border: 0;
   border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-bg);
+  background: transparent;
   color: var(--sx-ink);
-  text-decoration: none;
-  transition:
-    border-color var(--sx-dur-press) var(--sx-ease-out),
-    background-color var(--sx-dur-press) var(--sx-ease-out);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sx-create-open-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+  z-index: -2;
+  background: conic-gradient(#ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
+  animation: sx-create-turn 6s linear infinite;
+}
+
+.sx-create-open-fill {
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sx-bg);
+  transition: background-color var(--sx-dur-press) var(--sx-ease-out);
 }
 
 @media (hover: hover) {
-  .sx-create-open:hover {
-    border-color: var(--sx-ink);
-    background-color: var(--sx-tint-1);
+  .sx-create-open:hover .sx-create-open-fill {
+    background: color-mix(in srgb, var(--sx-ink) 5%, var(--sx-bg));
   }
 }
 
@@ -697,21 +817,57 @@
 }
 
 .sx-create-open-plus {
+  flex: none;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--sx-rainbow-gradient);
-  background-size: 240% 240%;
-  color: #fff;
-  animation: sx-rainbow-flow 7s linear infinite;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+/* Both faces share one fixed box, so the pill never changes width. */
+.sx-create-open-face {
+  position: relative;
+  display: grid;
+  align-items: center;
+  width: 62px;
+  height: 26px;
+}
+
+.sx-create-open-face > * {
+  grid-area: 1 / 1;
 }
 
 .sx-create-open-word {
   font-size: var(--sx-text-body);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 26px;
+}
+
+.sx-create-open-ais {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sx-create-open-ais > img {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--sx-bg);
+}
+
+.sx-create-open-ais > img + img {
+  margin-left: -5px;
+}
+
+@keyframes sx-create-turn {
+  to { transform: rotate(1turn); }
 }
 
 .sx-create-trail {
@@ -719,7 +875,6 @@
   font-size: var(--sx-text-title);
 }
 
-.sx-create-open-word.sx-mark-rainbow,
 .sx-create-trail.sx-mark-rainbow {
   display: inline-block;
   animation: sx-rainbow-flow 7s linear infinite;
@@ -756,13 +911,13 @@
 
 .sx-create-door-plus {
   flex: none;
-  width: 10px;
-  height: 10px;
-  margin: 0 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: var(--sx-rainbow-gradient);
-  background-size: 240% 240%;
-  animation: sx-rainbow-flow 7s linear infinite;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
 }
 
 .sx-create-door-input {
@@ -802,6 +957,23 @@
   transition: background-color var(--sx-dur-press) var(--sx-ease-out);
 }
 
+/* A phone keeps the arrow and gives the words the room. */
+@media (max-width: 420px) {
+  .sx-create-door-go > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sx-create-door-go {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
 .sx-create-door:focus-within .sx-create-door-go,
 .sx-create-door-go:hover {
   background: var(--sx-ink);
@@ -831,9 +1003,13 @@
   }
 
   .sx-create-wait,
-  .sx-create-cards,
-  .sx-create-ais {
+  .sx-create-cards {
     grid-template-columns: 1fr;
+  }
+
+  .sx-create-ai {
+    min-height: 84px;
+    font-size: 1rem;
   }
 
   .sx-create-head {
@@ -846,10 +1022,6 @@
 
   .sx-create-title.is-long {
     font-size: 1.375rem;
-  }
-
-  .sx-create-choice-label {
-    width: 100%;
   }
 
   .sx-create-chat {
@@ -884,13 +1056,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sx-create-ask-input::placeholder,
   .sx-create-key,
   .sx-create-chat-msg,
   .sx-create-chat-copy,
-  .sx-create-open-word.sx-mark-rainbow,
-  .sx-create-open-plus,
-  .sx-create-door-plus,
+  .sx-create-open-ring,
   .sx-create-course-dot,
   .sx-create-trail.sx-mark-rainbow {
     animation: none;

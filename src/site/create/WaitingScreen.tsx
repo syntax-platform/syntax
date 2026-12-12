@@ -6,6 +6,7 @@ import { ChatPicture } from './ChatPicture'
 import type { Draft, DraftStore, MessageWriter } from './contract'
 import { clearHandoff, peekHandoff, type CreateHandoff } from './handoff'
 import { HeldMessage } from './HeldMessage'
+import { openCreate } from './createSheetState'
 import { usePhone } from './useMedia'
 
 const STEPS = [
@@ -47,7 +48,8 @@ export function WaitingScreen({
   useEffect(() => {
     // The other tab shows its own name; this one says whose course it is and where they are.
     // SiteApp names the tab after a route change, so this runs just after it.
-    const short = words.length > 48 ? `${words.slice(0, 45)}...` : words
+    const title = words || 'A New Course'
+    const short = title.length > 48 ? `${title.slice(0, 45)}...` : title
     const timer = window.setTimeout(() => {
       document.title = `${short} | ${STEPS[step]?.title ?? 'Paste'} | Syntax`
     }, 0)
@@ -193,7 +195,7 @@ export function WaitingScreen({
     <div className="sx-create-screen" data-testid="create-waiting">
       <header className="sx-create-head">
         <h1 className={words.length > 60 ? 'sx-create-title is-long' : 'sx-create-title'} data-testid="create-waiting-title">
-          {words}
+          {words || `Your Course With ${choice.label}`}
         </h1>
         <Intro handoff={handoff} choiceLabel={choice.label} href={choice.href} />
       </header>
@@ -208,7 +210,7 @@ export function WaitingScreen({
                 <span className="sx-create-step-num" aria-hidden="true">{done ? '\u2713' : index + 1}</span>
                 <span>
                   <strong>{item.title}</strong>
-                  <span>{item.body}</span>
+                  <span>{index === 0 && !words ? 'Paste it and send it. It asks what you want to learn.' : item.body}</span>
                 </span>
               </li>
             )
@@ -295,7 +297,7 @@ export function WaitingScreen({
         <button
           type="button"
           className="sx-create-chip sx-pressable"
-          onClick={() => onNavigate(`/create?topic=${encodeURIComponent(draft.ask.words)}`)}
+          onClick={() => openCreate('waiting', draft.ask.words)}
         >
           Use Another AI
         </button>
