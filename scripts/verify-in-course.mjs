@@ -4,6 +4,7 @@
 //   node scripts/verify-in-course.mjs                 starts Vite on 5391 and checks Chromium and Firefox
 //   BASE_URL=http://127.0.0.1:5189/ node scripts/...  uses a server that is already running
 //   BROWSERS=chromium SHOTS=out/dir node scripts/...  one browser; pictures go to SHOTS (default: verify-in-course-shots)
+//   LAYOUT=board node scripts/...                     one course page layout (map, board, shelf, next); default map
 //
 // It exits 1 when any check fails and prints a table for the pull request.
 import { spawn } from 'node:child_process'
@@ -13,6 +14,7 @@ import { chromium, firefox } from 'playwright-core'
 
 const BROWSERS = (process.env.BROWSERS || 'chromium,firefox').split(',')
 const SHOTS = process.env.SHOTS || 'verify-in-course-shots'
+const LAYOUT = process.env.LAYOUT || 'map'
 mkdirSync(SHOTS, { recursive: true })
 
 // ---- Server ----
@@ -151,7 +153,7 @@ const check = (label, ok, detail) => { results.push({ label, ok, detail }); if (
 async function openCase(page, base, { doc, state, theme, extra = {} }) {
   const { progress, place } = progressFor(doc, state)
   await page.goto(base)
-  await page.evaluate(({ rec, progress, place, theme, extra }) => {
+  await page.evaluate(({ rec, progress, place, theme, layout, extra }) => {
     localStorage.clear()
     sessionStorage.clear()
     // Dev starts a demo on a first visit, which sets this device's courses aside. Say it was left.
@@ -160,8 +162,9 @@ async function openCase(page, base, { doc, state, theme, extra = {} }) {
     if (progress) localStorage.setItem('syntax.site.progress.v1', JSON.stringify({ [rec.id]: progress }))
     if (place) localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({ [place.key]: place.value }))
     localStorage.setItem('syntax.color-mode.v1', theme)
+    localStorage.setItem('syntax.site.prefs.v1', JSON.stringify({ courseLayout: layout }))
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v)
-  }, { rec: record(doc, extra.enabled !== 'false'), progress, place, theme, extra: Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'enabled')) })
+  }, { rec: record(doc, extra.enabled !== 'false'), progress, place, theme, layout: LAYOUT, extra: Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'enabled')) })
   await page.goto(`${base}#/course/${doc.id}`)
   await page.reload()
   await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
