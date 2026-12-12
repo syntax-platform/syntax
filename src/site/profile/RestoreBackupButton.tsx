@@ -56,7 +56,7 @@ export function RestoreBackupButton({ onNotice }: { onNotice?: (message: string)
         onClick={() => inputRef.current?.click()}
       >
         <Upload size={15} strokeWidth={2} aria-hidden="true" />
-        <span>Restore from a Backup</span>
+        <span>Restore a Backup</span>
       </Button>
       <ConfirmDialog
         open={pending !== null}

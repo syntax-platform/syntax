@@ -297,7 +297,7 @@ export function SettingsPage({
       {/* Section 1: Appearance and sound */}
       <section className="sx-set-section" aria-labelledby="set-appearance-heading">
         <h2 id="set-appearance-heading" className="sx-set-section-title">
-          Appearance and sound
+          Appearance and Sound
         </h2>
 
         <div className="sx-set-list">
@@ -429,13 +429,13 @@ export function SettingsPage({
       {/* Section 3: Navigation and reset */}
       <section className="sx-set-section" aria-labelledby="set-navigation-heading">
         <h2 id="set-navigation-heading" className="sx-set-section-title">
-          Navigation and reset
+          Navigation and Reset
         </h2>
 
         <div className="sx-set-list">
           <div className="sx-set-row">
             <div className="sx-set-row-copy">
-              <div className="sx-set-row-label">What the mark opens</div>
+              <div className="sx-set-row-label">Where the Syntax Mark Goes</div>
               <p className="sx-set-row-help">Chooses where Syntax in the top bar takes you</p>
             </div>
             <div className="sx-set-row-control sx-set-row-control-pair">
@@ -443,7 +443,7 @@ export function SettingsPage({
                 choices={LOGO_TARGET_CHOICES}
                 value={prefs.logoClickTarget}
                 onChange={handleLogoTarget}
-                ariaLabel="What the mark opens"
+                ariaLabel="Where the Syntax Mark Goes"
                 testId="settings-mark-target"
               />
               <button
@@ -476,7 +476,7 @@ export function SettingsPage({
                   onNavigate('/welcome?from=settings')
                 }}
               >
-                Show the welcome again
+                Show Welcome Again
               </a>
             </div>
           </div>
@@ -485,7 +485,7 @@ export function SettingsPage({
             <div className="sx-set-row-copy">
               <div className="sx-set-row-label">Reset All Settings</div>
               <p className="sx-set-row-help">
-                Returns color mode, sounds, Sema, and the mark to how Syntax came
+                Returns color mode, sounds, Sema, and the mark to the way Syntax starts
               </p>
               {atDefaults && (
                 <p
@@ -493,7 +493,7 @@ export function SettingsPage({
                   className="sx-set-row-reason"
                   data-testid="settings-reset-all-reason"
                 >
-                  Already at default settings
+                  Already the Defaults
                 </p>
               )}
             </div>
@@ -517,8 +517,8 @@ export function SettingsPage({
 
       <ConfirmDialog
         open={confirmResetOpen}
-        title="Reset all settings?"
-        body="This returns color mode, sounds, Sema, and what the mark opens to how Syntax came. Your Courses and progress are kept."
+        title="Reset All Settings?"
+        body="This returns color mode, sounds, Sema, and where the Syntax mark goes to the way Syntax starts. Your courses stay in your Library."
         confirmLabel="Reset All Settings"
         onConfirm={handleConfirmResetAll}
         onCancel={() => setConfirmResetOpen(false)}

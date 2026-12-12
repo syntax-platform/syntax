@@ -81,7 +81,7 @@ export function NothingFoundState({
         art="search"
         title="No Courses in This View"
         description="Try another state or subject."
-        primaryAction={{ label: 'Show all courses', onClick: onShowAllCourses, variant: 'outline' }}
+        primaryAction={{ label: 'Show All Courses', onClick: onShowAllCourses, variant: 'outline' }}
         testId="library-state-empty-view"
       />
     )
@@ -99,7 +99,7 @@ export function NothingFoundState({
         art="search"
         title={`Nothing in ${filterLabel} matches "${quoted}"`}
         description={otherLine}
-        primaryAction={{ label: 'Show all matches', onClick: onShowAllMatches, variant: 'outline' }}
+        primaryAction={{ label: 'Show All Matches', onClick: onShowAllMatches, variant: 'outline' }}
         testId="library-state-nothing-found-filtered"
       />
     )
@@ -111,7 +111,7 @@ export function NothingFoundState({
         art="search"
         title={`No course matches "${quoted}"`}
         description="Check the spelling, or try a shorter word."
-        primaryAction={{ label: 'Clear search', onClick: onClearSearch, variant: 'outline' }}
+        primaryAction={{ label: 'Clear Search', onClick: onClearSearch, variant: 'outline' }}
         testId="library-state-nothing-found-offline"
       />
     )
@@ -123,7 +123,7 @@ export function NothingFoundState({
       title={`No course matches "${quoted}"`}
       description="It may be one you don't have yet."
       primaryAction={{
-        label: 'Search all of Syntax',
+        label: 'Search All of Syntax',
         onClick: onSearchAllOfSyntax,
         variant: 'outline',
       }}

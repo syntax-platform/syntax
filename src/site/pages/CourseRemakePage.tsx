@@ -399,7 +399,7 @@ export function CourseRemakePage({
             </p>
             <div className="sx-remake-actions">
               <Button variant="primary" data-testid="course-turn-on" onClick={handleTurnOn}>
-                Turn on
+                Turn On
               </Button>
               <a
                 href="#/settings/extensions"
@@ -410,7 +410,7 @@ export function CourseRemakePage({
                   onNavigate('/settings/extensions')
                 }}
               >
-                Extensions
+                Courses and Tools
               </a>
             </div>
           </div>

@@ -169,7 +169,7 @@ export function parseSiteRoute(
       cleanPath,
       area: 'settings',
       pageKey: 'extensions',
-      screenTitle: 'Extensions',
+      screenTitle: 'Courses and Tools',
       mainTab: null,
       phoneTab: 'profile',
       settingsTab: 'extensions',
@@ -352,7 +352,7 @@ export function nextCourseOrigin(
   } else if (route.cleanPath === '/add') {
     next = { path: fullPath, label: 'Add', fromHistory: true }
   } else if (route.cleanPath === '/settings/extensions') {
-    next = { path: fullPath, label: 'Extensions', fromHistory: true }
+    next = { path: fullPath, label: 'Courses and Tools', fromHistory: true }
   } else if (route.cleanPath === '/settings') {
     next = { path: fullPath, label: 'Settings', fromHistory: true }
   } else if (route.cleanPath === '/welcome') {

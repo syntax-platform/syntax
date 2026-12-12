@@ -14,7 +14,7 @@ export const demoHomeIslandMod: ModDefinition = defineMod({
       ({ courseCount, inProgressCount, onNavigate }) => {
         const subtitle =
           courseCount === 0
-            ? 'Added by a dev test extension. Add a course to track your focus here.'
+            ? 'A practice card. Add a course to use it.'
             : `${inProgressCount} in progress across ${courseCount} ${
                 courseCount === 1 ? 'course' : 'courses'
               } in your Library.`
@@ -22,7 +22,7 @@ export const demoHomeIslandMod: ModDefinition = defineMod({
           <IslandCard
             title="Daily focus"
             subtitle={subtitle}
-            badge={<Badge tone="accent">Extension</Badge>}
+            badge={<Badge tone="accent">Tool</Badge>}
             action={
               <button
                 type="button"
@@ -57,7 +57,7 @@ export const demoLibraryWrapperMod: ModDefinition = defineMod({
       <div className="sx-demo-grid-wrapper" data-testid="demo-library-wrapper">
         <div className="sx-demo-grid-banner" data-testid="demo-library-banner">
           <span className="sx-demo-grid-banner-lead">
-            <Badge tone="accent">Extension</Badge>
+            <Badge tone="accent">Tool</Badge>
             <span>
               Study view: showing {model.count} of {model.total}{' '}
               {model.total === 1 ? 'course' : 'courses'}

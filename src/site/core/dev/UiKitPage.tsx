@@ -232,8 +232,8 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             <CountMark value={39} label="39 courses" data-testid="uikit-count-library" />
           </span>
           <span className="sx-uikit-count-sample">
-            <span>Extensions</span>
-            <CountMark value={15} label="15 extensions" data-testid="uikit-count-extensions" />
+            <span>Courses and Tools</span>
+            <CountMark value={15} label="15 tools" data-testid="uikit-count-extensions" />
           </span>
           <span className="sx-uikit-count-sample">
             <span>Filtered</span>
@@ -406,7 +406,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             art="search"
             title="No matches"
             description="Try a shorter word or add a new course from the catalog."
-            primaryAction={{ label: 'Clear search', onClick: () => {} }}
+            primaryAction={{ label: 'Clear Search', onClick: () => {} }}
             secondaryAction={{ label: 'Browse catalog', onClick: () => {}, variant: 'outline' }}
             compact={true}
             testId="uikit-state-block"

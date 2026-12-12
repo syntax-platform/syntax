@@ -258,7 +258,7 @@ export function ProfileSignedOut({
               }}
             >
               <Download size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Download Backup</span>
+              <span>Download a Backup</span>
             </Button>
           )}
           <Button
