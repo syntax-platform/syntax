@@ -103,7 +103,7 @@
 .sx-cp-shelf-body svg {
   color: var(--course);
 }
-.sx-cp-shelf-link small:last-child {
+.sx-cp-shelf .is-current small {
   color: var(--course);
   font-weight: 650;
 }
@@ -129,6 +129,9 @@
 .sx-cp-shelf .sx-cp-key {
   width: calc(100% - 36px);
   margin: 16px 18px 18px;
+}
+.sx-cp-shelf-prize [data-face] {
+  grid-template-rows: minmax(0, 1fr);
 }
 .sx-cp-shelf-prize .sx-cp-card {
   height: calc(100% - 36px);
