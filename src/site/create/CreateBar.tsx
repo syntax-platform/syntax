@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import '@fontsource-variable/bricolage-grotesque/wght.css'
 import { useReducedMotion } from 'framer-motion'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Button, IconButton } from '../ui/action'
 import type { RouteState } from '../frame/routeState'
 import type { SiteMenuModel } from '../frame/SiteMenu'
@@ -10,8 +11,16 @@ import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
 import './create.css'
 
+/**
+ * Where the streak reaches each part, from 0 at the button's left to 1 at its right (create.css, --at). An AI goes as
+ * the streak touches its left edge; a letter comes once the streak has passed its right edge. So an AI is always
+ * gone before a letter appears where it stood.
+ */
+const AI_AT = [0.14, 0.36, 0.57]
+/** Each letter of the word, so each can rise on its own. */
+const WORD = [...'Create']
 /** How long a tap's own movement runs before the pop-up rises over it. */
-const TAP_LEAD_MS = 320
+const TAP_LEAD_MS = 420
 /** Now and then the button shows "Create" by itself: first after a short while, then rarely. */
 const TEASE_FIRST_MS = 9_000
 const TEASE_EVERY_MS = 35_000
@@ -20,9 +29,9 @@ const TEASE_HOLD_MS = 1_800
 
 /**
  * The way into Create from the top bar. It never changes size. At rest it shows the three AIs it works with. Pointing
- * at it, a dashed slash sweeps across and wipes them away to show "+ Create". Now and then it does that by itself,
- * with a rainbow ring rippling out once, and goes back. A tap on a phone, where nothing can hover, plays the slash and
- * the ripple, and then the pop-up rises. The movement is all in create.css.
+ * at it, a rainbow streak sweeps across: the AIs pop away and "Create" rises behind it, letter by letter. Now and then
+ * it does that by itself, with a rainbow ring rippling out once, and goes back. A tap on a phone, where nothing can
+ * hover, plays the streak and the ripple, and then the pop-up rises. The movement is all in create.css.
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -80,24 +89,27 @@ export function CreateOpenButton() {
     >
       <span className="sx-create-open-glow" aria-hidden="true" />
       <span className="sx-create-open-inside" aria-hidden="true">
-        <span className="sx-create-open-wipe is-say">
-          <span className="sx-create-open-hold">
-            <span className="sx-create-open-plus">
-              <Plus size={13} strokeWidth={2.8} />
-            </span>
-            <span className="sx-create-open-word">Create</span>
-          </span>
+        <span className="sx-create-open-ais">
+          {AI_CHOICES.map((choice, index) => (
+            <img
+              key={choice.id}
+              src={choice.mark}
+              alt=""
+              width={24}
+              height={24}
+              draggable={false}
+              style={{ '--at': AI_AT[index] } as CSSProperties}
+            />
+          ))}
         </span>
-        <span className="sx-create-open-wipe is-ais">
-          <span className="sx-create-open-hold">
-            <span className="sx-create-open-ais">
-              {AI_CHOICES.map(choice => (
-                <img key={choice.id} src={choice.mark} alt="" width={24} height={24} draggable={false} />
-              ))}
+        <span className="sx-create-open-word">
+          {WORD.map((letter, index) => (
+            <span key={index} style={{ '--at': 0.13 + ((index + 1) * 0.74) / WORD.length } as CSSProperties}>
+              {letter}
             </span>
-          </span>
+          ))}
         </span>
-        <span className="sx-create-open-line" />
+        <span className="sx-create-open-sheen" />
       </span>
     </button>
   )
