@@ -293,6 +293,7 @@ export function CourseRemakePage({
       quietLine: course.quietLine,
       cover: course.cover,
       lessons: course.lessons,
+      doc: course.doc,
       source: course.isSample ? 'sample' : 'device',
       isSample: course.isSample,
     })

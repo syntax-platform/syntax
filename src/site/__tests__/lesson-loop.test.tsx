@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import type { SiteCourse } from '../courses'
+import { withDoc } from '../courses/fromDoc'
 import {
   fillOf,
   reduceLoop,
@@ -10,14 +11,14 @@ import {
   startLoop,
   type LoopPage,
 } from '../lesson/loop/reduce'
-import { clearPlace } from '../lesson/loop/persist'
+import { changedPages, clearPlace, pageSignature } from '../lesson/loop/persist'
 
 const graded = (id: string): LoopPage => ({ id, graded: true, drawable: true })
 const reading = (id: string): LoopPage => ({ id, graded: false, drawable: true })
 const hidden = (id: string): LoopPage => ({ id, graded: true, drawable: false })
 
 function course(pages: { id: string; kind: string; input: unknown }[]): SiteCourse {
-  return {
+  return withDoc({
     id: 'loop-course',
     name: 'Loop',
     subject: 'Math',
@@ -32,7 +33,7 @@ function course(pages: { id: string; kind: string; input: unknown }[]): SiteCour
     addedAt: 1,
     enabled: true,
     isSample: false,
-  }
+  })
 }
 
 describe('lesson loop', () => {
@@ -117,6 +118,46 @@ describe('lesson loop', () => {
     const fresh = restoreLoop([graded('other')], state, 40)
     expect(fresh.order).toEqual(['other'])
     expect(fresh.phase).toBe('ask')
+  })
+
+  it('an edited lesson keeps the pages got right and goes on from what is still to do', () => {
+    let state = startLoop([graded('a'), graded('b'), graded('c')], 10)
+    for (const _ of [0, 1]) {
+      state = reduceLoop(state, { type: 'can-check', value: true })
+      state = reduceLoop(state, { type: 'check', outcome: 'right', now: 11 })
+      state = reduceLoop(state, { type: 'continue', now: 12 })
+    }
+    expect(state.mastered).toEqual(['a', 'b'])
+
+    // A page added before the ones got right is asked first, then the lesson goes on past them.
+    let carried = restoreLoop([graded('new'), graded('a'), graded('b'), graded('c')], state, 50)
+    expect(carried.startedAt).toBe(10)
+    expect(carried.mastered).toEqual(['a', 'b'])
+    expect(carried.order[carried.index]).toBe('new')
+    carried = reduceLoop(carried, { type: 'can-check', value: true })
+    carried = reduceLoop(carried, { type: 'check', outcome: 'right', now: 51 })
+    carried = reduceLoop(carried, { type: 'continue', now: 52 })
+    expect(carried.order[carried.index]).toBe('c')
+
+    // A page whose content changed is asked again; the rest is kept.
+    const edited = restoreLoop([graded('a'), graded('b'), graded('c')], state, 60, new Set(['a']))
+    expect(edited.mastered).toEqual(['b'])
+    expect(edited.order[edited.index]).toBe('a')
+
+    // Nothing kept is a fresh start.
+    const removed = restoreLoop([graded('x')], state, 70)
+    expect(removed.startedAt).toBe(70)
+  })
+
+  it('a page fingerprint changes with its content, and only saved pages can count as changed', () => {
+    const before = { kind: 'choose-one', input: { prompt: 'Two plus two?', answer: 'four' } }
+    const after = { kind: 'choose-one', input: { prompt: 'Two plus three?', answer: 'five' } }
+    expect(pageSignature(before)).toBe(pageSignature({ ...before }))
+    expect(pageSignature(before)).not.toBe(pageSignature(after))
+    const saved = { a: pageSignature(before), b: pageSignature(before) }
+    const now = { a: pageSignature(after), b: pageSignature(before), c: pageSignature(after) }
+    expect([...changedPages(saved, now)]).toEqual(['a'])
+    expect(changedPages(undefined, now).size).toBe(0)
   })
 
   it('Check does nothing until an answer is ready, and the fill never shrinks', () => {

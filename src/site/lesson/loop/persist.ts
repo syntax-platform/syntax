@@ -7,6 +7,32 @@ const KEY = 'syntax.lesson.loop.v1'
 export interface LessonPlace {
   state: unknown
   answers: Record<string, PageAnswer>
+  /** What each page was when it was saved, so an edited page is asked again and the rest is kept. */
+  signatures?: Record<string, string>
+}
+
+/** A short fingerprint of a page's kind and content. Two pages with the same fingerprint ask the same thing. */
+export function pageSignature(page: { kind: string; input: unknown }): string {
+  const text = `${page.kind}:${JSON.stringify(page.input ?? null)}`
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0).toString(36)
+}
+
+/** The pages whose saved fingerprint differs from the page now. A place saved without fingerprints names none. */
+export function changedPages(
+  saved: Record<string, string> | undefined,
+  now: Record<string, string>,
+): Set<string> {
+  const changed = new Set<string>()
+  if (!saved) return changed
+  for (const [id, signature] of Object.entries(now)) {
+    if (saved[id] !== undefined && saved[id] !== signature) changed.add(id)
+  }
+  return changed
 }
 
 function placeKey(courseId: string, lessonId: string): string {
@@ -40,9 +66,11 @@ export function loadPlace(courseId: string, lessonId: string): LessonPlace | nul
     const place = (parsed as Record<string, unknown>)[placeKey(courseId, lessonId)]
     if (!place || typeof place !== 'object') return null
     const answers = (place as LessonPlace).answers
+    const signatures = (place as LessonPlace).signatures
     return {
       state: (place as LessonPlace).state,
       answers: answers && typeof answers === 'object' ? answers : {},
+      ...(signatures && typeof signatures === 'object' ? { signatures } : {}),
     }
   } catch {
     logWarn('lesson', 'lesson.place_unreadable', 'Saved progress for this lesson could not be read. Starting at the beginning.', {

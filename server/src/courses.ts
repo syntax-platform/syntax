@@ -302,14 +302,19 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
   return rows.map(changeOf)
 }
 
-/** Learners see the published version: a copy of the document as it was when published. */
-export async function publishCourse(db: Db, courseId: string): Promise<Done<{ publishedVersion: number }>> {
-  const row = await readCourse(db, courseId)
-  if (!row) return fail(404, 'There is no course with that id.')
-  await db.update(courses).set({ publishedVersion: row.version, publishedDocument: row.document }).where(eq(courses.id, courseId))
-  log('info', 'course.published', { courseId, version: row.version })
-  events.emit('published', courseId, row.version)
-  return { ok: true, publishedVersion: row.version }
+/**
+ * Learners see the published version: a copy of the document as it was when published. Publishing waits
+ * its turn behind edits on the same course, so an earlier publish can never land after a newer one.
+ */
+export function publishCourse(db: Db, courseId: string): Promise<Done<{ publishedVersion: number }>> {
+  return serialize(courseId, async () => {
+    const row = await readCourse(db, courseId)
+    if (!row) return fail(404, 'There is no course with that id.')
+    await db.update(courses).set({ publishedVersion: row.version, publishedDocument: row.document }).where(eq(courses.id, courseId))
+    log('info', 'course.published', { courseId, version: row.version })
+    events.emit('published', courseId, row.version)
+    return { ok: true as const, publishedVersion: row.version }
+  })
 }
 
 export async function setMember(db: Db, courseId: string, userId: string, role: unknown): Promise<Done<object>> {

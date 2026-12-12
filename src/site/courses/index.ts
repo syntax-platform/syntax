@@ -20,12 +20,14 @@ import {
 } from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
 import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
+import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
 
 export * from './types'
 export * from './activityStore'
 export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
+export { coverOfDoc, docFromLegacy, lessonsOfDoc, siteCourseFromDoc } from './fromDoc'
 export {
   FIXED_PREVIEW_TODAY,
   SAMPLE_ACTIVITY_COURSE_IDS,
@@ -61,29 +63,20 @@ function extensionToSiteCourse(
   progressMap: ReturnType<typeof readAllCourseProgress>,
   recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
 ): SiteCourse {
-  const lessons = record.lessons && record.lessons.length > 0
-    ? record.lessons
-    : [{ id: 'lesson-1', name: `${record.name} basics` }]
+  // Courses saved before documents were stored get one made from their names and lessons.
+  const doc = record.doc ?? docFromLegacy(record)
   const saved = progressMap[record.id]
   const recency = recencyMap[record.id]
+  const lessonCount = doc.lessons.length
   const completedLessonIds = saved?.completedLessonIds ?? []
   const lastOpenedAt = Math.max(saved?.lastOpenedAt ?? 0, recency?.at ?? 0) || null
   const finishedAt =
     saved?.finishedAt ??
-    (lessons.length > 0 && completedLessonIds.length >= lessons.length ? lastOpenedAt : null)
+    (lessonCount > 0 && completedLessonIds.length >= lessonCount ? lastOpenedAt : null)
 
-  return {
-    id: record.id,
-    name: record.name,
-    subject: record.subject,
+  return siteCourseFromDoc(doc, {
     author: record.author,
     quietLine: record.quietLine,
-    cover: record.cover ?? {
-      hue: 'blue',
-      art: 'letter',
-      description: 'Plain course cover',
-    },
-    lessons,
     progress: {
       completedLessonIds,
       lastOpenedLessonId: saved?.lastOpenedLessonId ?? recency?.lessonId ?? null,
@@ -93,8 +86,7 @@ function extensionToSiteCourse(
     addedAt: record.installedAt,
     enabled: record.enabled,
     isSample: record.isSample,
-    needsConnection: false,
-  }
+  })
 }
 
 function mergeSampleCourseWithDeviceState(

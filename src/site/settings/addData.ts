@@ -1,3 +1,4 @@
+import type { CourseDoc } from '@syntax-platform/course'
 import type {
   SiteCourse,
   SiteCourseCover,
@@ -19,6 +20,8 @@ export interface AddCatalogEntry {
   searchText: string
   cover?: SiteCourseCover
   lessons?: readonly SiteCourseLesson[]
+  /** A course's document, carried so adding it stores the course itself. */
+  doc?: CourseDoc
   description?: string
   appearsIn?: string
   isSample: boolean
@@ -93,6 +96,7 @@ export function buildAddCatalogEntries(
       ),
       cover: course.cover,
       lessons: course.lessons,
+      doc: course.doc,
       isSample: course.isSample,
       coverCourse: buildCoverCourseForExtension({
         id: course.id,
