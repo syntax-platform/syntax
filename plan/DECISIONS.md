@@ -1211,3 +1211,19 @@ Rejected: connecting an AI as the first step of making a course; trading cards; 
 ## N68. A tab is where you are, not a step you took (2026-12-12)
 
 Switching between Home, Library and Profile twice quickly and then pressing Back must show the page whose tab is lit (#261, #314). The address is the only source of which tab is lit.
+
+## N69. Decisions made while landing Milestone A (2026-12-12)
+
+One agent now does all the building (the helper swarm cost too much for what it gave). It decided these without asking, as it was told to, and wrote them here.
+
+1. **Helper work is kept, not merged as is.** Every helper's unfinished work is on its own branch, `wip/<name>-2026-12-12`. Closed with a pointer to that branch: #327 (reworked on `wip/T13`), #310, #82, and #262 (Sema's face, "not now"). #324 (the landing page) stays open behind Milestone A; its fixes are on `wip/LAND`.
+2. **Playing a finished lesson again grows its bar again from empty**, and the lesson still counts as finished. This replaces the earlier rule that a finished lesson opens with a full bar, which made a replay look broken.
+3. **A lesson whose pages changed starts clean.** Saved answers from the old version are dropped, so no page opens already locked.
+4. **Close leads back to where the lesson was opened**, the course page or the screen before it.
+5. **Try Again keeps what was right.** Right match pairs stay joined and only the wrong ones come apart. The first miss says how many are right ("1 of 3 pairs are right").
+6. **A course file decides its own look.** The format gains two optional fields, `colour` (one of 13 named hues) and `picture` (an art id). Real course files live in `courses/` at the top of the repo and are read through the course core when the site is built; a file the core refuses is logged and left out, never shown half broken.
+7. **The message Syntax writes for an AI leaves out graph pages.** A graph is a designed picture an AI cannot write. It offers choose one, choose all, match, order, text, keypad and tiles, each as plain lines (`many:`, `match:`, `order:`).
+8. **The trial bar for the message is 11 of 12 asks opening as a course.** It reached 12 of 12, with two different AIs, including a nonsense ask and one in Spanish.
+9. **Update in Syntax Create replaces the Library copy** under the same id. Before, it only opened the old copy.
+
+Rejected: merging the helper PRs as they were (each needed fixes the others' work exposed); asking the owner which way to go on each of these.
