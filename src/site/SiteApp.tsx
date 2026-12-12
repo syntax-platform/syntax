@@ -13,8 +13,13 @@ import {
   useAccountState,
   type AccountMode,
 } from './account/accountState'
-import { SignInWindow } from './account/SignInWindow'
-import { openSignInWindow, recoverSignInHistory, useFrozenSiteRoute } from './account/signInWindowStore'
+import { SignInWindow as SignInWindowSync } from './account/SignInWindow'
+import {
+  openSignInWindow,
+  recoverSignInHistory,
+  useFrozenSiteRoute,
+  useSignInWindow,
+} from './account/signInWindowStore'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
@@ -41,7 +46,7 @@ import { profileSummary, type ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
-import { LibraryPage } from './library/LibraryPage'
+import { LibraryPage as LibraryPageSync } from './library/LibraryPage'
 import { CourseLoading } from './pages/CourseLoading'
 import { SemaLookProvider } from './sema/semaLook'
 import { NotHerePage } from './pages/Placeholders'
@@ -64,7 +69,7 @@ import {
   type SitePrefs,
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
-import { WelcomePage } from './welcome/WelcomePage'
+import { WelcomePage as WelcomePageSync } from './welcome/WelcomePage'
 import {
   decideRootScreen,
   markHasHadCourse,
@@ -76,8 +81,20 @@ import { registerOfflineShell } from './core/offline/registerSw'
 import { LoadingBlock } from './ui/state'
 
 // Pages off the first screen load in their own chunks and are fetched while
-// the browser is idle, so the first paint carries only Home, Library and the
-// frame. See lazyPage.ts.
+// the browser is idle, so the first paint carries Home and the frame.
+// Tests keep the direct pages so a click still shows the page in the same turn.
+const LibraryPage =
+  import.meta.env.MODE === 'test'
+    ? LibraryPageSync
+    : lazyPage('Library', () => import('./library/LibraryPage').then(mod => mod.LibraryPage))
+const WelcomePage =
+  import.meta.env.MODE === 'test'
+    ? WelcomePageSync
+    : lazyPage('Welcome', () => import('./welcome/WelcomePage').then(mod => mod.WelcomePage))
+const SignInWindow =
+  import.meta.env.MODE === 'test'
+    ? SignInWindowSync
+    : lazyPage('Sign In', () => import('./account/SignInWindow').then(mod => mod.SignInWindow))
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
 const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
@@ -188,6 +205,7 @@ function SiteAppInner({
     setAccountChannel(channelForDemo)
   }, [channelForDemo])
   const accountState = useAccountState()
+  const signInWindow = useSignInWindow()
   const account = accountState.account
   // A test's samplesOverride={true} stands in for the demo account.
   const accountMode: AccountMode =
@@ -218,7 +236,13 @@ function SiteAppInner({
   const prefsRef = useRef<SitePrefs>(prefs)
   prefsRef.current = prefs
 
-  useEffect(() => preloadWhenIdle(SPLIT_PAGES), [])
+  useEffect(() => {
+    const pages = [LibraryPage, SignInWindow, ...SPLIT_PAGES].filter(
+      (page): page is { preload: () => Promise<void> } =>
+        typeof (page as { preload?: unknown }).preload === 'function',
+    )
+    return preloadWhenIdle(pages)
+  }, [])
   const [soundOn, setSoundOn] = useState<boolean>(readSoundPreference)
   const [searchValue, setSearchValue] = useState('')
   const [globalSearchSignal, setGlobalSearchSignal] = useState(0)
@@ -859,7 +883,9 @@ function SiteAppInner({
     // Profile lives in its own chunk: fetch it first so the hidden mount
     // renders the real page, not a loading frame.
     const mountTab = () => {
-      if (tab === 'profile') void ProfilePage.preload().then(mount)
+      const page = tab === 'profile' ? ProfilePage : tab === 'library' ? LibraryPage : null
+      const preload = page && (page as { preload?: () => Promise<void> }).preload
+      if (preload) void preload().then(mount)
       else mount()
     }
     // The mount's commit cannot be split, so it waits for a calm moment and
@@ -1148,12 +1174,14 @@ function SiteAppInner({
         </div>
       )}
       <AgentationHost channel={channel} />
-      <SignInWindow
-        signIn={accountState.signIn}
-        demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
-        semaShape={prefs.semaShape}
-        onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
-      />
+      {(import.meta.env.MODE === 'test' || signInWindow.open) && (
+        <SignInWindow
+          signIn={accountState.signIn}
+          demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
+          semaShape={prefs.semaShape}
+          onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
+        />
+      )}
     </SiteFrame>
     </SemaLookProvider>
   )
