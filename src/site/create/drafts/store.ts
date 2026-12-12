@@ -1,6 +1,7 @@
 // Courses the learner is still making, kept on this device. Another tab hears the
 // storage event and reads the same list. A full device fails in words, and the old list stays.
 import { logInfo, logWarn } from '../../core/log'
+import { setAside } from '../../core/storage/setAside'
 import type { AiName, Ask, Draft, DraftStore } from '../contract'
 
 export const DRAFTS_STORAGE_KEY = 'syntax.create.drafts.v1'
@@ -51,7 +52,7 @@ function tidy(draft: Draft): Draft {
 }
 
 /** null when the saved text is there but cannot be read. [] when there is nothing saved. */
-function readDisk(): Draft[] | null {
+function readDisk(): unknown[] | null {
   let raw: string | null
   try {
     raw = localStorage.getItem(DRAFTS_STORAGE_KEY)
@@ -65,20 +66,17 @@ function readDisk(): Draft[] | null {
   try {
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) {
+      if (setAside(DRAFTS_STORAGE_KEY)) return []
       logWarn('create', 'create.drafts.unreadable', 'Saved courses could not be read on this device.', {})
       return null
     }
-    const drafts: Draft[] = []
-    let skipped = 0
-    for (const item of parsed) {
-      if (isDraft(item)) drafts.push(tidy(item))
-      else skipped += 1
-    }
+    const skipped = parsed.filter(item => !isDraft(item)).length
     if (skipped) {
       logWarn('create', 'create.drafts.skipped', 'Some saved courses were left out because they could not be read.', { skipped })
     }
-    return drafts
+    return parsed
   } catch (err) {
+    if (setAside(DRAFTS_STORAGE_KEY)) return []
     logWarn('create', 'create.drafts.unreadable', 'Saved courses could not be read on this device.', {
       error: err instanceof Error ? err.message : String(err),
     })
@@ -86,8 +84,8 @@ function readDisk(): Draft[] | null {
   }
 }
 
-function listNow(): Draft[] {
-  const disk = readDisk() ?? []
+function listNow(snapshot = readDisk() ?? []): Draft[] {
+  const disk = snapshot.filter(isDraft).map(tidy)
   const merged = disk.map(item => unsaved.get(item.id) ?? item)
   for (const item of unsaved.values()) {
     if (!disk.some(saved => saved.id === item.id)) merged.push(item)
@@ -100,7 +98,7 @@ function newId(): string {
   return `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-function writeDisk(next: Draft[]): { ok: true } | { ok: false; say: string } {
+function writeDisk(next: unknown[]): { ok: true } | { ok: false; say: string } {
   try {
     localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(next))
   } catch (err) {
@@ -110,29 +108,19 @@ function writeDisk(next: Draft[]): { ok: true } | { ok: false; say: string } {
     })
     return { ok: false, say: full ? FULL_SAY : 'This course could not be saved on this device. Try again in a moment.' }
   }
-  for (const item of next) unsaved.delete(item.id)
-  for (const id of [...unsaved.keys()]) {
-    if (!next.some(item => item.id === id)) unsaved.delete(id)
-  }
+  unsaved.clear()
   notify()
   return { ok: true }
 }
 
 function update(change: (current: Draft[]) => Draft[]): { ok: true } | { ok: false; say: string } {
   const disk = readDisk()
-  if (disk === null && hasRaw()) {
-    return { ok: false, say: UNREADABLE_SAY }
-  }
-  const current = listNow()
-  return writeDisk(change(current))
-}
-
-function hasRaw(): boolean {
-  try {
-    return localStorage.getItem(DRAFTS_STORAGE_KEY) !== null
-  } catch {
-    return true
-  }
+  if (disk === null) return { ok: false, say: UNREADABLE_SAY }
+  const next: unknown[] = change(listNow(disk))
+  disk.forEach((entry, index) => {
+    if (!isDraft(entry)) next.splice(index, 0, entry)
+  })
+  return writeDisk(next)
 }
 
 function listen(): void {
@@ -196,21 +184,25 @@ export const draftStore: DraftStore = {
   },
 
   remove(id) {
-    const existing = listNow().find(draft => draft.id === id)
-    const index = listNow().findIndex(draft => draft.id === id)
-    update(items => items.filter(item => item.id !== id))
-    unsaved.delete(id)
+    let existing: Draft | undefined
+    let index = -1
+    update(items => {
+      index = items.findIndex(item => item.id === id)
+      existing = items[index]
+      return items.filter(item => item.id !== id)
+    })
     return {
       undo() {
-        if (!existing) return
+        const draft = existing
+        if (!draft) return
         const saved = update(items => {
-          if (items.some(item => item.id === existing.id)) return items
+          if (items.some(item => item.id === draft.id)) return items
           const copy = items.slice()
-          copy.splice(Math.min(Math.max(index, 0), copy.length), 0, existing)
+          copy.splice(Math.min(Math.max(index, 0), copy.length), 0, draft)
           return copy
         })
         if (!saved.ok) {
-          unsaved.set(existing.id, existing)
+          unsaved.set(draft.id, draft)
           logWarn('create', 'create.drafts.undo_failed', 'A removed course could not be put back because this device is full.', {})
           notify()
         }
