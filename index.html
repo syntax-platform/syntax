@@ -298,6 +298,33 @@
         }
       }
     </style>
+    <script id="sx-landing-gate">
+      // Someone new who opens Syntax's address goes to the landing page first, like any product site.
+      // New means: no hash route, not signed in, no course on this device ever, and onboarding never
+      // started. Every link into the app carries a hash route (Start Learning opens #/welcome), so
+      // nobody is sent back here once they have chosen to go in. ?app opens the app regardless.
+      ;(function () {
+        try {
+          var loc = window.location
+          var h = (loc.hash || '').replace(/^#/, '').split('?')[0]
+          if (h !== '' && h !== '/') return
+          if (/[?&](app|homePreview|errorPreview)(=|&|$)/.test(loc.search)) return
+          if (localStorage.getItem('syntax.site.had-course.v1') === '1') return
+          var status = ''
+          try {
+            status = (JSON.parse(localStorage.getItem('syntax.site.prefs.v1') || '{}').onboarding || {}).status || ''
+          } catch (e2) {}
+          if (status !== '' && status !== 'not_started') return
+          // Clerk marks a signed-in browser with a __client_uat cookie that is not 0.
+          if (/(^|;\s*)__client_uat(_[^=]*)?=(?!0(;|$))[^;]+/.test(document.cookie || '')) return
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i) || ''
+            if (key.indexOf('syntax.site.extensions') === 0 || key.indexOf('syntax.demo') === 0) return
+          }
+          loc.replace('landing/')
+        } catch (e) {}
+      })()
+    </script>
     <script>
       ;(function () {
         try {

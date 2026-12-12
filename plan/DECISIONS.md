@@ -1227,3 +1227,35 @@ One agent now does all the building (the helper swarm cost too much for what it 
 9. **Update in Syntax Create replaces the Library copy** under the same id. Before, it only opened the old copy.
 
 Rejected: merging the helper PRs as they were (each needed fixes the others' work exposed); asking the owner which way to go on each of these.
+
+## N70. The landing page and the changelog, redesigned (2026-12-12)
+
+The owner judged the first landing page (#324) not creative, not interactive, not like Syntax, with the changelog in a popup and the planets still broken, and named Duolingo and Brilliant as the bar and Linear for product design.
+
+1. The landing page is shown by doing: the hero is Sema in an orbit of subject planets you can spin, point at and press, and the next section plays a real question with the lesson player itself.
+2. The planets follow the owner's asks: never cut off, room around Sema, a planet behind Sema comes forward when pointed at, a drag keeps its momentum.
+3. How a course gets made is one scene that plays as the page scrolls, in plain words only (N67 item 3).
+4. The changelog is its own page, read live from the pull requests merged into `next`, grouped by day like Linear's. This replaces N60 item 5's release-please, which needs a new workflow and release tags.
+5. The pages are built beside the app in its own Vite build, as `about/`, `make/`, `open/` and `changelog/`.
+
+After the owner saw it ("I love the site", with a list of what to improve):
+
+6. Make a Course and Built in the Open are pages of their own, and the landing page keeps a card for each.
+7. The course scene plays by itself on a clock while it is on screen, with Pause, Play Again and a button for each step, instead of playing only as you scroll.
+8. GitHub is its mark alone, on the right of the bar beside the Changelog link. The mark is GitHub's own, used only to link to Syntax on GitHub, as Syntax Create already shows each AI's mark beside a link to that AI.
+9. The headline's middle word follows the planet at the front. The orbit settles a planet at the front after a flick, and a first tap on a touch screen chooses a planet instead of leaving the page.
+10. Section heads have a label, a statement and a quieter paragraph, and the words were rewritten to say what you do on the page and claim only what the app does.
+
+After the owner's third look ("it looks so AI-generated", "think hard"):
+
+11. The pages are renamed for what they are: `landing/`, `courses/`, `make/`, `open-source/` and `changelog/`. Built in the Open is now Open Source, as a small link beside Changelog on the right of the bar. Item 5's names are replaced. Nothing linked to the old names on `next`, so none redirects.
+12. Courses is a real page listing every course Syntax ships, read from `courses/*.syntax` at build time, and a course card starts that course through `#/start/<id>`, which adds it to the device first. Before this, a visitor with no account saw an empty library.
+13. Someone new who opens Syntax's address is sent to the landing page before the app draws, by a small script in `index.html`. New means no route, no course ever, onboarding never started, no Syntax data on the device and no sign-in cookie. `?app` skips it. Every link into the app carries a route, so the gate never sends anyone back.
+14. Start Learning goes to onboarding for someone new and Home for anyone else. Onboarding gains a fourth step, Keep your progress, with Sign Up and Sign Up Later, skipped for someone signed in. The route leads with one of Syntax's own courses for the subject when the device has none (`plan/blueprints/web-onboarding.md`).
+15. A drag grabs the orbit where you hold it, so the planet under the pointer stays under it, instead of item 9's sideways mapping, which turned the front planets against the pointer. A throw is capped, fades faster and settles with a stiffer spring. Each planet has a glow in its own colour and a shadow.
+16. Item 10's small labels above headings are gone, and every line was rewritten in plain words for a grade 9 reader, checked against the public stop-slop and unslop lists, read as references only.
+17. The first landing page's blue comes back, as the owner asked: its line drawings (a ringed planet, a paper plane on a looping dotted trail, sparkles) around the hero, the headline's last line in Syntax blue, and the question on a full width blue band. They are redrawn for this page, larger and in both color modes, and the plane loops when pointed at.
+
+Blueprint: `plan/blueprints/landing.md`.
+
+Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one; a scene that only plays as you scroll; GitHub as a word with a star count in the main places; sending the bare address to the landing page for everyone, which would bounce people who already use Syntax; asking for an account before the first question.

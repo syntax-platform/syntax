@@ -8,6 +8,8 @@ Milestone A, built and on the preview (`web-next`, commit ec3294e8), waiting for
 
 Landed: #331 (a test that made `next` red), #326, #329, #330, #318, then the lesson loop with three new kinds (#332), five real courses read through the course core (#333), and Syntax Create, making a course by paste (#334).
 
+Being built: the landing page, Courses, Make a Course, Open Source and the changelog, each its own page, with new visitors sent to the landing page and a Sign Up step in onboarding (N70, replacing #324).
+
 Kept for later on `wip/*-2026-12-12` branches: the landing page (#324, `wip/LAND`), Library pixel scenes and cards (`wip/OUT`, `wip/CARD`), exact undo in the course core (`wip/A04`), Sema's face (#262).
 
 Next after Milestone A: the interactive plot kind (sliders and points declared as data), then server hosting of course files, then the Library and course page work kept above.

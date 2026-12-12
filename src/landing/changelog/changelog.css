@@ -1,0 +1,245 @@
+/* ==========================================================================
+   The changelog (plan/blueprints/landing.md): a date rail on the left, each day's changes on the
+   right, like a timeline. Shared pieces are in ../shared/landing.css.
+   ========================================================================== */
+
+.cl-main {
+  padding: clamp(40px, 7vw, 88px) 0 clamp(64px, 9vw, 120px);
+}
+
+.cl-title {
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+}
+
+.cl-lead {
+  margin-top: 16px;
+}
+
+.cl-filters {
+  margin: 32px 0 8px;
+}
+
+.cl-stale {
+  margin-top: 16px;
+  font-size: var(--sx-text-meta);
+}
+
+.cl-days {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+}
+
+.cl-day {
+  position: relative;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+  padding-bottom: 48px;
+}
+
+/* The line of the rail, from one day's dot to the next. */
+.cl-day::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 0;
+  width: 2px;
+  background: var(--sx-border);
+}
+
+.cl-day:last-child::before {
+  bottom: 24px;
+}
+
+.cl-rail {
+  position: relative;
+  padding-left: 28px;
+}
+
+.cl-rail > * {
+  position: sticky;
+  top: calc(var(--sx-bar-height) + 24px);
+}
+
+.cl-dot {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sx-bg);
+  border: 2px solid var(--sx-accent);
+}
+
+.cl-date {
+  margin: 0;
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.cl-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+  overflow: hidden;
+}
+
+.cl-item {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 20px;
+}
+
+.cl-item + .cl-item {
+  border-top: 1px solid var(--sx-border);
+}
+
+.cl-item-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.cl-item-text a {
+  text-decoration: none;
+}
+
+.cl-item-text a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cl-area {
+  padding: 1px 8px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.cl-behind {
+  margin-top: 4px;
+}
+
+.cl-behind summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--sx-radius-pill);
+  color: var(--sx-ink-muted);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cl-behind summary::-webkit-details-marker {
+  display: none;
+}
+
+.cl-behind summary:hover {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.cl-chev {
+  transform: rotate(-90deg);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.cl-behind[open] .cl-chev {
+  transform: rotate(0deg);
+}
+
+.cl-behind[open] .cl-items {
+  margin-top: 8px;
+}
+
+.cl-count {
+  padding: 0 7px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-skel {
+  display: block;
+  height: 18px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: var(--sx-tint-1);
+}
+
+.cl-state {
+  margin-top: 40px;
+  padding: 32px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+}
+
+.cl-state-title {
+  margin: 0 0 6px;
+  font-size: var(--sx-text-item);
+  font-weight: 500;
+}
+
+.cl-more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-left: 252px;
+}
+
+@media (max-width: 760px) {
+  .cl-day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-left: 28px;
+  }
+
+  .cl-rail {
+    padding-left: 0;
+  }
+
+  .cl-rail > * {
+    position: static;
+  }
+
+  .cl-dot {
+    left: -28px;
+  }
+
+  .cl-item {
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .cl-more {
+    margin-left: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-chev {
+    transition: none;
+  }
+}
