@@ -1,3 +1,4 @@
+import { realCourses } from '../courses/realCourses'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
@@ -72,22 +73,23 @@ describe('F1 item 4: Syntax mark matches old site text and channel word', () => 
   })
 })
 
-describe('F1 item 6: Forty invented sample courses and phone strip arrows', () => {
-  it('ships 40 invented sample courses across subjects, states, and long names', () => {
+describe('F1 item 6: The demo Library and phone strip arrows', () => {
+  it('fills every Library state from the real course files, and leaves one to find in Add', () => {
     const all = getSampleCourses()
-    expect(all.length).toBe(40)
+    expect(all.map(course => course.id).sort()).toEqual([...realCourses().keys()].sort())
 
     const libCourses = getSampleLibraryCourses().map(siteCourseToLibraryCourse)
-    expect(libCourses.length).toBeGreaterThanOrEqual(30)
+    expect(libCourses.length).toBeGreaterThanOrEqual(5)
+    expect(libCourses.length).toBeLessThan(all.length)
 
     const states = getVisibleStripStates(libCourses)
     expect(states).toEqual(['all', 'in-progress', 'not-started', 'finished'])
 
     const subjects = new Set(all.map(c => c.subject))
-    expect(subjects.size).toBeGreaterThanOrEqual(6)
+    expect([...subjects].sort()).toEqual(['Computing', 'Data', 'Math', 'Science'])
 
     const snapshot = getSiteCourses({ samples: true })
-    expect(snapshot.allKnown.length).toBe(40)
+    expect(snapshot.allKnown.length).toBe(all.length)
   })
 
   it('keeps three long names whole on a course card', () => {

@@ -28,9 +28,9 @@ import { ActivityTimeline } from '../ui/activity/ActivityTimeline'
  * preview's activity log is built from the sample courses' own progress.
  */
 const THREE_COURSE_IDS = [
-  'sample-curves-and-motion',
+  'sample-boolean-circuits',
   'sample-patterns-in-sound',
-  'sample-fair-games',
+  'sample-counting-arrangements',
 ] as const
 
 function buildThreeCourseRecords(todayKey: string): LessonFinishRecord[] {
@@ -117,8 +117,8 @@ describe('Activity calendar math and deduplication', () => {
     // Sunday 2026-12-06 gives exactly 365 local days (Sun Dec 7 2025 through Sun Dec 6 2026).
     const indexSunday = buildActivityIndex({
       records: [
-        { courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-06' },
-        { courseId: 'sample-curves-and-motion', lessonId: 'cm-2', localDay: '2026-12-08' },
+        { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-06' },
+        { courseId: 'sample-boolean-circuits', lessonId: 'both-have-to-be-on', localDay: '2026-12-08' },
       ],
       courseHints: SAMPLE_COURSES,
       todayKey: '2026-12-06',
@@ -180,10 +180,10 @@ describe('Activity calendar math and deduplication', () => {
   })
 
   it('counts a finish only once per lesson per local day and allows retakes on a later day', () => {
-    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-2', localDay: '2026-12-07' })
-    recordLessonFinish({ courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: '2026-12-08' })
+    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-07' })
+    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-07' })
+    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'both-have-to-be-on', localDay: '2026-12-07' })
+    recordLessonFinish({ courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: '2026-12-08' })
 
     const saved = readLocalLessonActivityRecords()
     expect(saved.length).toBe(3)
@@ -221,9 +221,9 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     expect(popup.getAttribute('data-open')).toBe('true')
     expect(popup.textContent).toContain('December 7')
     expect(popup.textContent).toContain('6 Lessons Finished')
-    expect(popup.textContent).toContain('Curves in Motion')
+    expect(popup.textContent).toContain('Circuits That Decide')
     expect(popup.textContent).toContain('Patterns in Sound')
-    expect(popup.textContent).toContain('Fair Games')
+    expect(popup.textContent).toContain('Counting Arrangements')
 
     // Escape closes it
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -292,8 +292,8 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     const courseTrigger = screen.getByTestId('activity-course-trigger')
     expect(courseTrigger.textContent).toContain('All Courses')
     fireEvent.click(courseTrigger)
-    fireEvent.click(screen.getByTestId('activity-course-option-sample-curves-and-motion'))
-    expect(screen.getByTestId('activity-course-trigger').textContent).toContain('Curves in Motion')
+    fireEvent.click(screen.getByTestId('activity-course-option-sample-boolean-circuits'))
+    expect(screen.getByTestId('activity-course-trigger').textContent).toContain('Circuits That Decide')
     expect(screen.getByTestId('activity-course-trigger').className).toContain('is-filtered')
     expect(dayHeadline.textContent).not.toBe(initialDaysText)
     // Chart headline remains unaffected by calendar course filter
@@ -304,7 +304,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     fireEvent.pointerOver(todayCell, { pointerType: 'mouse' })
     const popup = screen.getByTestId('activity-popup')
     expect(popup.textContent).toContain('3 Lessons Finished')
-    expect(popup.textContent).toContain('Curves in Motion')
+    expect(popup.textContent).toContain('Circuits That Decide')
     expect(popup.textContent).not.toContain('Patterns in Sound')
 
     // Switch chart period to Week (7 days)
@@ -361,13 +361,13 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
 
     // Course colours match CourseCover's shared hue colours
     const curvesSegment = barsContainer.querySelector<HTMLElement>(
-      '.sx-activity-segment[data-course-id="sample-curves-and-motion"]',
+      '.sx-activity-segment[data-course-id="sample-boolean-circuits"]',
     )!
     expect(curvesSegment.style.getPropertyValue('--course-color-light')).toBe(
-      COURSE_HUE_LINE_COLORS.blue.light,
+      COURSE_HUE_LINE_COLORS.emerald.light,
     )
     expect(curvesSegment.style.getPropertyValue('--course-color-dark')).toBe(
-      COURSE_HUE_LINE_COLORS.blue.dark,
+      COURSE_HUE_LINE_COLORS.emerald.dark,
     )
 
     // Hovering a bar opens the bar popup with matching course breakdown and dims other bars
@@ -415,7 +415,7 @@ describe('ActivityTimeline interactions, capsules, bars, colours, and states', (
     // Failed state with retry transitioning to ready via async loader
     let attempts = 0
     const recordsAfterRetry: LessonFinishRecord[] = [
-      { courseId: 'sample-curves-and-motion', lessonId: 'cm-1', localDay: FIXED_PREVIEW_TODAY },
+      { courseId: 'sample-boolean-circuits', lessonId: 'when-is-a-wire-on', localDay: FIXED_PREVIEW_TODAY },
     ]
     const loader = vi.fn(async () => {
       attempts += 1

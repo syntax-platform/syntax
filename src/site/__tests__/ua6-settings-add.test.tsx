@@ -136,7 +136,7 @@ describe('UA6: Settings, Extensions, and Add audit fixes', () => {
     const clearBtn = within(noMatch).getByRole('button', { name: 'Clear Search' })
     fireEvent.click(clearBtn)
     expect(searchInput.value).toBe('')
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('C55: removes the hidden file input from keyboard Tab order while keeping Choose a file wired', () => {

@@ -1227,3 +1227,20 @@ One agent now does all the building (the helper swarm cost too much for what it 
 9. **Update in Syntax Create replaces the Library copy** under the same id. Before, it only opened the old copy.
 
 Rejected: merging the helper PRs as they were (each needed fixes the others' work exposed); asking the owner which way to go on each of these.
+
+## N70. Decisions made in the data layer, the language and the courses (2026-12-12)
+
+Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
+
+1. **One shape for a course.** The site reads a course only as the course core's document. Name, picture, colour and facts are fields of the document, and Home, the Library and the course page are worked out from it. A record saved before this gets a document made from its names and lessons the first time it is read.
+2. **An edited lesson keeps the place of every page that did not change.** This replaces N69 item 3, which dropped the whole lesson's place. A page is compared by what it asks; only a changed page is asked again.
+3. **Undo is exact.** Every edit followed by its undo gives back the same file, and a problem is known by the lesson and page it is in, not by its position, so moving a page never looks like a new problem. Publishing waits its turn in the same queue as edits.
+4. **Replacing a whole course is one edit**, `course.replace`, with its own undo. Saving a made course again uses it.
+5. **Made courses live on the course server** for a person who is signed in, and on the device as well. The sign-in profile holds no courses. The server runs on the private preview machine until there is a public host.
+6. **One plot kind.** Sliders, draggable points and curves are data an AI can write, with a goal. The checker refuses a plot whose goal is already met or cannot be reached, so no learner meets an impossible page. This replaces N69 item 7: the message now teaches plot pages. The designed `graph` kind served one pretend course and goes next.
+7. **A pasted answer is never refused for one bad page.** The good pages open, the note names what was left out, and "Ask for It Again" writes the next message.
+8. **Syntax's courses are for everyone.** The eight course files are on Add, in Search and in Welcome for every visitor, with no account and no demo. A new visitor's Home leads with a first lesson. The demo account shows the same courses with a made up place in each. The 35 pretend courses are gone.
+9. **A course of Syntax's own always reads the current file**, even when it was added earlier, so a correction reaches everyone who has it.
+10. **Four subjects for now**: Math, Computing, Data and Science. A subject holding one course is a worse filter than none.
+
+Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.

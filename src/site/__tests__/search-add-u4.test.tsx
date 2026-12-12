@@ -75,9 +75,9 @@ afterEach(() => {
 
 describe('U4 search model: current course exclusion and lesson ordering', () => {
   it('extracts course IDs from course and lesson routes', () => {
-    expect(extractCourseIdFromPath('/course/sample-curves-and-motion')).toBe('sample-curves-and-motion')
-    expect(extractCourseIdFromPath('/course/sample-curves-and-motion/lesson/cm-4')).toBe(
-      'sample-curves-and-motion',
+    expect(extractCourseIdFromPath('/course/sample-boolean-circuits')).toBe('sample-boolean-circuits')
+    expect(extractCourseIdFromPath('/course/sample-boolean-circuits/lesson/is-one-enough')).toBe(
+      'sample-boolean-circuits',
     )
     expect(extractCourseIdFromPath('/library')).toBeNull()
     expect(extractCourseIdFromPath('/')).toBeNull()
@@ -88,7 +88,7 @@ describe('U4 search model: current course exclusion and lesson ordering', () => 
       {
         id: 'l-1',
         courseId: 'c1',
-        courseName: 'Curves in Motion',
+        courseName: 'Circuits That Decide',
         lessonNumber: 1,
         title: 'Lesson 1',
         status: 'finished',
@@ -97,7 +97,7 @@ describe('U4 search model: current course exclusion and lesson ordering', () => 
       {
         id: 'l-2',
         courseId: 'c1',
-        courseName: 'Curves in Motion',
+        courseName: 'Circuits That Decide',
         lessonNumber: 2,
         title: 'Lesson 2',
         status: 'finished',
@@ -106,7 +106,7 @@ describe('U4 search model: current course exclusion and lesson ordering', () => 
       {
         id: 'l-3',
         courseId: 'c1',
-        courseName: 'Curves in Motion',
+        courseName: 'Circuits That Decide',
         lessonNumber: 3,
         title: 'Lesson 3',
         status: 'next',
@@ -115,7 +115,7 @@ describe('U4 search model: current course exclusion and lesson ordering', () => 
       {
         id: 'l-4',
         courseId: 'c1',
-        courseName: 'Curves in Motion',
+        courseName: 'Circuits That Decide',
         lessonNumber: 4,
         title: 'Lesson 4',
         status: 'not-started',
@@ -141,7 +141,7 @@ describe('U4 search model: current course exclusion and lesson ordering', () => 
       {
         id: 'c1',
         kind: 'course',
-        title: 'Curves in Motion',
+        title: 'Circuits That Decide',
         meta: 'Course',
         path: '/course/c1',
         hue: 'blue',
@@ -208,11 +208,11 @@ describe('U4 phone search icon expansion and Add page search', () => {
     const input = phoneBar.querySelector('input[type="search"]') as HTMLInputElement
     expect(input).toBeTruthy()
 
-    fireEvent.change(input, { target: { value: 'machine' } })
+    fireEvent.change(input, { target: { value: 'charts' } })
     expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(1)
 
     fireEvent.change(input, { target: { value: '' } })
-    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(3)
   })
 })
 
@@ -228,16 +228,16 @@ describe('U4 inside-course empty search panel', () => {
       art: 'wave',
     })
     recordRecentSearch({
-      id: 'sample-curves-and-motion',
+      id: 'sample-boolean-circuits',
       kind: 'course',
-      title: 'Curves in Motion',
+      title: 'Circuits That Decide',
       meta: 'Course',
-      path: '/course/sample-curves-and-motion',
+      path: '/course/sample-boolean-circuits',
       hue: 'blue',
       art: 'arc',
     })
 
-    const { hook } = memoryLocation({ path: '/course/sample-curves-and-motion' })
+    const { hook } = memoryLocation({ path: '/course/sample-boolean-circuits' })
     render(<SiteApp channelOverride="dev" routerHook={hook} samplesOverride={true} />)
 
     const deskBar = screen.getByTestId('desktop-bar')
@@ -265,8 +265,8 @@ describe('U4 inside-course empty search panel', () => {
       expect(lessonRows[0]?.textContent).toContain('Next')
     }
 
-    // Recent never lists Curves in Motion while inside it, but still lists Patterns in Sound
-    expect(within(recentGroup).queryByText('Curves in Motion')).toBeNull()
+    // Recent never lists Circuits That Decide while inside it, but still lists Patterns in Sound
+    expect(within(recentGroup).queryByText('Circuits That Decide')).toBeNull()
     expect(within(recentGroup).getByText('Patterns in Sound')).toBeTruthy()
   })
 })

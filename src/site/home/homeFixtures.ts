@@ -5,6 +5,8 @@ import {
   getSampleLibraryCourses,
   type LessonFinishRecord,
 } from '../courses'
+import { coverOfDoc } from '../courses/fromDoc'
+import { realCourses } from '../courses/realCourses'
 import { buildTryNextCandidates, readInstalledHomeCourses, type HomeCourseItem } from './homeData'
 import type { HomeStateFixture } from './HomePage'
 
@@ -16,109 +18,45 @@ export const SAMPLE_ACTIVITY_RECORDS: LessonFinishRecord[] =
 /** The day after FIXED_PREVIEW_TODAY, for the "today not yet" days tile. */
 export const STREAK_NOT_YET_TODAY = '2026-12-08'
 
+/** A Home card for one of Syntax's own courses, at a made up place in it. */
+function homeItem(
+  id: string,
+  completedLessons: number,
+  at: { lastOpenedAt: number; installedAt: number; inLibrary: boolean },
+): HomeCourseItem {
+  const doc = realCourses().get(id)
+  if (!doc) throw new Error(`Home preview fixtures need the course file ${id}.`)
+  const cover = coverOfDoc(doc)
+  const next = doc.lessons[Math.min(completedLessons, doc.lessons.length - 1)]!
+  return {
+    id,
+    name: doc.name,
+    subject: doc.subject ?? null,
+    hue: cover.hue,
+    art: cover.art,
+    completedLessons,
+    totalLessons: doc.lessons.length,
+    hasOpenedLesson: completedLessons > 0,
+    nextLessonId: next.id,
+    nextLessonTitle: next.name,
+    nextLessonNumber: Math.min(completedLessons, doc.lessons.length - 1) + 1,
+    lastOpenedAt: at.lastOpenedAt,
+    installedAt: at.installedAt,
+    inLibrary: at.inLibrary,
+    needsConnection: false,
+  }
+}
+
 export const SAMPLE_COURSES_THREE_IN_PROGRESS: HomeCourseItem[] = [
-  {
-    id: 'sample-curves-and-motion',
-    name: 'Curves in Motion',
-    subject: 'Math',
-    hue: 'blue',
-    art: 'arc',
-    completedLessons: 3,
-    totalLessons: 8,
-    hasOpenedLesson: true,
-    nextLessonId: 'cm-4',
-    nextLessonTitle: 'Turning points',
-    nextLessonNumber: 4,
-    lastOpenedAt: 3000,
-    installedAt: 1000,
-    inLibrary: true,
-    needsConnection: false,
-  },
-  {
-    id: 'sample-patterns-in-sound',
-    name: 'Patterns in Sound',
-    subject: 'Science',
-    hue: 'teal',
-    art: 'wave',
-    completedLessons: 2,
-    totalLessons: 6,
-    hasOpenedLesson: true,
-    nextLessonId: 'ps-3',
-    nextLessonTitle: 'Adding two waves',
-    nextLessonNumber: 3,
-    lastOpenedAt: 2000,
-    installedAt: 900,
-    inLibrary: true,
-    needsConnection: false,
-  },
-  {
-    id: 'sample-fair-games',
-    name: 'Fair Games',
-    subject: 'Data',
-    hue: 'amber',
-    art: 'dice',
-    completedLessons: 2,
-    totalLessons: 6,
-    hasOpenedLesson: true,
-    nextLessonId: 'fg-3',
-    nextLessonTitle: 'Streaks and luck',
-    nextLessonNumber: 3,
-    lastOpenedAt: 1500,
-    installedAt: 800,
-    inLibrary: true,
-    needsConnection: false,
-  },
+  homeItem('sample-boolean-circuits', 2, { lastOpenedAt: 3000, installedAt: 1000, inLibrary: true }),
+  homeItem('sample-patterns-in-sound', 2, { lastOpenedAt: 2000, installedAt: 900, inLibrary: true }),
+  homeItem('sample-orbits-and-gravity', 1, { lastOpenedAt: 1500, installedAt: 800, inLibrary: true }),
 ]
 
 export const SAMPLE_TRY_NEXT_COURSES: HomeCourseItem[] = [
-  {
-    id: 'sample-small-machines',
-    name: 'Small Machines',
-    hue: 'violet',
-    art: 'gate',
-    completedLessons: 0,
-    totalLessons: 5,
-    hasOpenedLesson: false,
-    nextLessonId: 'sm-1',
-    nextLessonTitle: 'States and transitions',
-    nextLessonNumber: 1,
-    lastOpenedAt: 0,
-    installedAt: 0,
-    inLibrary: false,
-    needsConnection: false,
-  },
-  {
-    id: 'sample-graphs-and-routes',
-    name: 'Graphs and Routes',
-    hue: 'emerald',
-    art: 'tree',
-    completedLessons: 0,
-    totalLessons: 7,
-    hasOpenedLesson: false,
-    nextLessonId: 'gr-1',
-    nextLessonTitle: 'Nodes and links',
-    nextLessonNumber: 1,
-    lastOpenedAt: 0,
-    installedAt: 0,
-    inLibrary: false,
-    needsConnection: false,
-  },
-  {
-    id: 'sample-light-and-lenses',
-    name: 'Light and Lenses',
-    hue: 'orange',
-    art: 'orbit',
-    completedLessons: 0,
-    totalLessons: 6,
-    hasOpenedLesson: false,
-    nextLessonId: 'll-1',
-    nextLessonTitle: 'Shadows and rays',
-    nextLessonNumber: 1,
-    lastOpenedAt: 0,
-    installedAt: 0,
-    inLibrary: false,
-    needsConnection: false,
-  },
+  homeItem('sample-modular-clocks', 0, { lastOpenedAt: 0, installedAt: 0, inLibrary: false }),
+  homeItem('sample-sorting-and-order', 0, { lastOpenedAt: 0, installedAt: 0, inLibrary: false }),
+  homeItem('sample-charts-that-tell-truth', 0, { lastOpenedAt: 0, installedAt: 0, inLibrary: false }),
 ]
 
 export function getDevHomePreviewFixture(previewName: string | null): HomeStateFixture | undefined {
@@ -135,7 +73,7 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         activityRecords: SAMPLE_ACTIVITY_RECORDS,
         activityState: 'ready',
       }
-    case 'forty-samples': {
+    case 'demo-library': {
       const library = readInstalledHomeCourses(getSampleLibraryCourses())
       const installedIds = new Set(library.map(c => c.id))
       return {
@@ -170,7 +108,7 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         courses: SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
           ...c,
           completedLessons: 0,
-          hasOpenedLesson: c.id === 'sample-curves-and-motion',
+          hasOpenedLesson: c.id === SAMPLE_COURSES_THREE_IN_PROGRESS[0]!.id,
           nextLessonNumber: 1,
         })),
         tryNext: SAMPLE_TRY_NEXT_COURSES,
@@ -215,12 +153,8 @@ export function getDevHomePreviewFixture(previewName: string | null): HomeStateF
         firstName: 'Ada',
         signedIn: true,
         courses: SAMPLE_COURSES_THREE_IN_PROGRESS.slice(0, 1).map(c => ({
-          ...c,
-          completedLessons: 0,
+          ...homeItem(c.id, 0, { lastOpenedAt: c.lastOpenedAt, installedAt: c.installedAt, inLibrary: true }),
           hasOpenedLesson: true,
-          nextLessonId: 'cm-1',
-          nextLessonTitle: 'Distance over time',
-          nextLessonNumber: 1,
         })),
         tryNext: SAMPLE_TRY_NEXT_COURSES,
         todayKey: FIXED_PREVIEW_TODAY,
