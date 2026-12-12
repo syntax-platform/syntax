@@ -177,7 +177,11 @@ export function SiteMenu({
         event.key === 'ArrowRight'
           ? (index + 1) % modes.length
           : (index - 1 + modes.length) % modes.length
-      modes[nextIndex]?.focus()
+      const next = modes[nextIndex]
+      next?.focus()
+      // Arrow keys choose the word, the same as a press. Focus alone left the
+      // old word selected and the pill behind.
+      next?.click()
     }
   }
 
