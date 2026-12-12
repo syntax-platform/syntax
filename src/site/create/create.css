@@ -5,11 +5,21 @@
   padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
 }
 
+/* Sema waits in the margin beside the column, never over the words box. */
 .sx-create-sema {
   position: absolute;
-  top: 12px;
-  right: var(--sx-gutter);
+  top: var(--sx-space-8);
+  left: calc(100% + var(--sx-space-2));
   pointer-events: none;
+}
+
+@media (max-width: 1080px) {
+  .sx-create-sema {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: var(--sx-space-2);
+  }
 }
 
 .sx-create-screen {

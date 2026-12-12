@@ -84,10 +84,8 @@ export function CreateApp({
   function addToLibrary(current: Draft) {
     const course = current.course
     if (!course) return
-    if (current.libraryId) {
-      onNavigate(`/course/${encodeURIComponent(current.libraryId)}`)
-      return
-    }
+    // Same id both times: a second press replaces the Library copy with this version.
+    const updating = Boolean(current.libraryId)
     const cover = resolveSharedCourseCoverStyle(course.id)
     const saved = installSiteExtension({
       id: course.id,
@@ -100,7 +98,7 @@ export function CreateApp({
       lessons: course.lessons.map(lesson => ({
         id: lesson.id,
         name: lesson.name,
-        pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, input: page.input })),
+        pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, ...(page.task ? { task: page.task } : {}), input: page.input })),
       })),
       source: 'device',
     })
@@ -111,6 +109,12 @@ export function CreateApp({
       return
     }
     markHasHadCourse()
+    if (updating) {
+      logInfo('create', 'create.library_updated', `Updated ${course.name} in the Library.`, { id: saved.record.id })
+      notify(`${course.name} is up to date in your Library.`, { tone: 'success', source: 'create' })
+      setLibraryProblem(null)
+      return
+    }
     const next = { ...current, libraryId: saved.record.id }
     const stored = store.save(next)
     if (!stored.ok) {
@@ -141,7 +145,7 @@ export function CreateApp({
 
   return (
     <div className="sx-create" data-testid="create-app" data-screen={screen.kind}>
-      {showSema && (
+      {showSema && screen.kind !== 'course' && (
         <div className="sx-create-sema">
           <Sema
             state={perk ? 'celebrate' : typing ? 'focus' : 'idle'}

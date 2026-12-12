@@ -60,7 +60,9 @@ export function WaitingScreen({
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
       const target = event.target
-      if (target instanceof HTMLTextAreaElement && target.dataset.testid !== 'create-paste') return
+      // A box you can type in keeps its own paste. The read-only message box does not: after a
+      // failed copy it still has focus when the learner comes back and presses Ctrl V.
+      if (target instanceof HTMLTextAreaElement && !target.readOnly && target.dataset.testid !== 'create-paste') return
       const text = event.clipboardData?.getData('text/plain')
       if (!text) return
       event.preventDefault()

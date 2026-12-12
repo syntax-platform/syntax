@@ -3,6 +3,7 @@
 // still scrolls. Opening a card grows it back to a page you can play.
 import {
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -10,11 +11,12 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import type { CourseDoc, OpCall, PageDoc } from '@syntax-platform/course'
 import { logInfo, logWarn } from '../../core/log'
-import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../../course/pages'
+import { EMPTY_ANSWER, canDrawPage, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../../course/pages'
 import type { PageContext } from '../../course/pageTypes'
 import { Button } from '../../ui/action'
 import type { Draft, Mark, MarkKind } from '../contract'
@@ -89,13 +91,43 @@ function writeLibraryCopy(id: string, json: string): boolean {
   }
 }
 
-const DRAWN = new Set(['text', 'choose-one', 'graph', 'keypad', 'build-from-tiles'])
-
 function cardWords(page: PageDoc): string {
-  if (!DRAWN.has(page.kind)) {
+  if (!canDrawPage(page.kind)) {
     return `This page is a "${page.kind}" page, which this version of Syntax cannot show yet. Continue to the next page.`
   }
   return pageCaption(page)
+}
+
+const LIVE_WIDTH = 640
+
+/** A page drawn at full lesson width, shrunk to fit its card. Measured, so every browser agrees. */
+function LiveCard({ pageId, children }: { pageId: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(0.3)
+  useLayoutEffect(() => {
+    const frame = ref.current?.parentElement
+    if (!frame) return
+    const fit = () => {
+      const width = frame.clientWidth
+      if (width > 0) setScale(width / LIVE_WIDTH)
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(fit)
+    watch.observe(frame)
+    return () => watch.disconnect()
+  }, [])
+  return (
+    <div
+      ref={ref}
+      className="sx-flow-card-live"
+      data-testid={`flow-live-${pageId}`}
+      aria-hidden="true"
+      style={{ width: LIVE_WIDTH, transform: `scale(${scale})` }}
+    >
+      {children}
+    </div>
+  )
 }
 
 function firstPageIds(course: CourseDoc | undefined, count: number): Set<string> {
@@ -780,9 +812,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
                             transition={motionTransition}
                           >
                             {live ? (
-                              <div className="sx-flow-card-live" data-testid={`flow-live-${page.id}`} aria-hidden="true">
-                                {renderPage(page, PREVIEW)}
-                              </div>
+                              <LiveCard pageId={page.id}>{renderPage(page, PREVIEW)}</LiveCard>
                             ) : (
                               <div className="sx-flow-standin" data-testid={`flow-standin-${page.id}`}>
                                 <p>{cardWords(page)}</p>
@@ -1134,6 +1164,14 @@ function Stage({
     setMarking(false)
   }, [page.id])
 
+  // The lesson says this in its bottom bar; the opened card says it under the page.
+  const result =
+    judge && answer.evaluation === 'correct'
+      ? { tone: 'right', title: 'Right', body: judge.why(page, answer) }
+      : judge && answer.evaluation === 'incorrect-retry'
+        ? { tone: 'hint', title: 'Not quite', body: judge.hint(page, answer) || 'Have another look, then try again.' }
+        : null
+
   function onPageClick(event: ReactMouseEvent) {
     const target = event.target as HTMLElement
     if (target.closest('button, a, input, textarea')) return
@@ -1149,8 +1187,10 @@ function Stage({
   function pressCheck() {
     if (!judge || !label) return
     if (label === 'Try Again') {
-      if (driver.current) driver.current.retry()
-      else setAnswer(EMPTY_ANSWER)
+      // Same as the lesson: the part resets itself, and the judge decides what stays.
+      driver.current?.retry()
+      const kept = judge.retry?.(page, answer) ?? answer
+      setAnswer({ ...kept, evaluation: 'unsubmitted' })
       return
     }
     if (!judge.isRight) {
@@ -1239,6 +1279,14 @@ function Stage({
             {renderPage(page, { answer, setAnswer, driver })}
           </div>
         )}
+        {result ? (
+          <div className="sx-flow-result" data-tone={result.tone} role="status" data-testid="flow-result">
+            <p className="sx-flow-result-title">{result.title}</p>
+            {result.body ? (
+              <p data-testid={result.tone === 'right' ? 'page-why' : 'page-hint'}>{result.body}</p>
+            ) : null}
+          </div>
+        ) : null}
         <div className="sx-flow-stage-foot">
           <Button variant="outline" data-testid="flow-prev" disabled={index <= 0} onClick={() => onStep(-1)}>
             Previous

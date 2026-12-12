@@ -67,6 +67,11 @@ describe('the message a learner pastes', () => {
   it('names every page kind from the course core, with its advice', () => {
     const message = messageWriter.first(ask('slope of a line'))
     for (const kind of courseKinds().list()) {
+      // A graph is a designed picture an AI cannot write, so the message leaves it out.
+      if (kind.kind === 'graph') {
+        expect(message).not.toContain('graph:')
+        continue
+      }
       expect(message).toContain(kind.kind)
       for (const line of kind.advice) expect(message).toContain(line)
     }
