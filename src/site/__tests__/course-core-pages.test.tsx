@@ -97,7 +97,7 @@ describe('course files read through the course core', () => {
     for (const key of ['3', '0']) fireEvent.click(screen.getByRole('button', { name: key }))
     expect((action as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(action)
-    expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Try again')
+    expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Try Again')
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Check')
 
@@ -105,7 +105,9 @@ describe('course files read through the course core', () => {
     for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     for (const key of ['2', '1', '6']) fireEvent.click(screen.getByRole('button', { name: key }))
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect(screen.getByTestId('lesson-finish').getAttribute('data-label')).toBe('Finish')
+    expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Continue')
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('lesson-finish').getAttribute('data-label')).toBe('Finish Course')
   })
 
   it('refuses a keypad page that was never worked out, saying what to do', () => {
@@ -153,20 +155,16 @@ describe('course files read through the course core', () => {
 
     fireEvent.click(screen.getByTestId('page-choice-two'))
     fireEvent.click(action())
-    expect(action().getAttribute('data-label')).toBe('Try again')
+    expect(action().getAttribute('data-label')).toBe('Try Again')
     fireEvent.click(action())
 
     fireEvent.click(screen.getByTestId('page-choice-half'))
     fireEvent.click(action())
     expect(screen.getByTestId('page-why').textContent).toBe('2 over 4 is 1/2.')
-    expect(action().getAttribute('data-label')).toBe('Finish')
-
-    fireEvent.click(screen.getByLabelText('Previous page'))
-    expect(screen.getByTestId('page-text')).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Next page'))
+    expect(action().getAttribute('data-label')).toBe('Continue')
+    fireEvent.click(action())
     fireEvent.click(screen.getByTestId('lesson-finish'))
     expect(readCourseProgress('slope').completedLessonIds).toEqual(['rise'])
-    vi.advanceTimersByTime(400)
     expect(onNavigate).toHaveBeenCalledWith('/course/slope')
   })
 

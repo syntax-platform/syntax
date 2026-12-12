@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Menu as MenuIcon, MoreHorizontal, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
   areSamplesEnabled,
@@ -12,10 +12,7 @@ import {
   setSiteExtensionEnabled,
   type SiteCourse,
 } from '../courses'
-import { LessonMotion } from '../lesson/LessonMotion'
-import '../lesson/lessonShell.css'
-import { Sema } from '../sema/Sema'
-import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../course/pages'
+import { LessonLoop } from '../lesson/loop/LessonLoop'
 import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } from '../course/LevelPath'
 import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
@@ -166,31 +163,12 @@ export function CourseRemakePage({
   const coursePath = `/course/${encodeURIComponent(courseId)}`
   const [moreOpen, setMoreOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
-  const [pageDone, setPageDone] = useState(false)
-  const [finishing, setFinishing] = useState(false)
-  const [lessonMenuOpen, setLessonMenuOpen] = useState(false)
-  const lessonMenuRef = useRef<HTMLButtonElement>(null)
-  const lessonMenuId = useId()
-  const [pageIndex, setPageIndex] = useState(0)
-  const [furthestPage, setFurthestPage] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, PageAnswer>>({})
-  const pageDriver = useRef<PageDriver | null>(null)
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
   const [ringsOpen, setRingsOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const ringsRef = useRef<HTMLDivElement>(null)
   const moreMenuId = useId()
   const ringsId = useId()
-
-  useEffect(() => {
-    setPageDone(Boolean(lessonId && course?.progress.completedLessonIds.includes(lessonId)))
-    setFinishing(false)
-    setPageIndex(0)
-    setFurthestPage(0)
-    setAnswers({})
-    // Only when the lesson changes. A later render of the same lesson must not empty a bar that just filled.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, lessonId])
 
   useEffect(() => {
     if (!ringsOpen) return
@@ -439,236 +417,18 @@ export function CourseRemakePage({
   }
 
   if (isLessonView && lessonId) {
-    const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
-    const lessonLevel = Math.floor(Math.max(0, lessonIndex) / LESSONS_PER_LEVEL) + 1
-    const closeHref = `#${openedLessonFromCourse ? coursePath : origin.path}`
-    const pages = matchedLesson?.pages ?? []
-    const pageCount = Math.max(1, pages.length)
-    const shownIndex = Math.min(pageIndex, pageCount - 1)
-    const page = pages[shownIndex] ?? null
-    const answer = page ? answers[page.id] ?? EMPTY_ANSWER : EMPTY_ANSWER
-    const judge = page ? judgeFor(page) : null
-    const isLastPage = shownIndex >= pageCount - 1
-    const setAnswer = (next: PageAnswer) => {
-      if (page) setAnswers(current => ({ ...current, [page.id]: next }))
-    }
-    const goToPage = (index: number) => {
-      const target = Math.max(0, Math.min(index, pageCount - 1))
-      setPageIndex(target)
-      setFurthestPage(current => Math.max(current, target))
-    }
-    const progressPct = pageDone ? 100 : pageCount <= 1 ? 0 : (shownIndex / (pageCount - 1)) * 100
-    const footerLabel =
-      judge && answer.evaluation === 'incorrect-retry'
-        ? 'Try again'
-        : judge && answer.evaluation === 'unsubmitted'
-          ? 'Check'
-          : isLastPage
-            ? 'Finish'
-            : 'Continue'
-    const footerEvaluation = pageDone ? 'correct' : answer.evaluation
-    const handleFinish = () => {
-      if (finishing) return
-      setFinishing(true)
-      setPageDone(true)
-      markCourseLessonFinished(course.id, lessonId, course.lessons.length)
-      logInfo('navigation', 'course.lesson_finished', `Finished lesson "${lessonName ?? lessonId}".`, {
-        courseId: course.id,
-        lessonId,
-      })
-      // The bar fills first (200ms), then the course path shows the new check.
-      window.setTimeout(() => onNavigate(coursePath), 360)
-    }
     return (
-      <section className="sx-lesson-shell" data-testid="page-lesson-remake" aria-label={lessonName ?? courseName}>
-        <header className="sx-lesson-navigation">
-          <a
-            href={closeHref}
-            className="sx-lesson-close"
-            aria-label="Close"
-            title="Close"
-            data-testid="remake-back-course"
-            onClick={event => {
-              if (isModifiedClick(event)) return
-              event.preventDefault()
-              handleCloseLesson()
-            }}
-          >
-            <X size={20} strokeWidth={2} aria-hidden="true" />
-          </a>
-          <nav className="sx-lesson-progress-navigation" aria-label="Lesson pages">
-            <button
-              className="sx-lesson-page-arrow"
-              type="button"
-              aria-label="Previous page"
-              disabled={shownIndex === 0}
-              onClick={() => goToPage(shownIndex - 1)}
-            >
-              <ArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-            <div
-              className="sx-lesson-progress-track"
-              role="progressbar"
-              aria-label="Lesson progress"
-              aria-valuemin={0}
-              aria-valuemax={pageCount}
-              aria-valuenow={pageDone ? pageCount : pages.length > 0 ? shownIndex : 0}
-              aria-valuetext={`Page ${shownIndex + 1} of ${pageCount}`}
-              data-testid="lesson-page-bar"
-              data-done={pageDone ? 'true' : 'false'}
-            >
-              <div style={{ width: `${progressPct}%` }} />
-            </div>
-            <button
-              className="sx-lesson-page-arrow"
-              type="button"
-              aria-label="Next page"
-              disabled={shownIndex >= furthestPage}
-              onClick={() => goToPage(shownIndex + 1)}
-            >
-              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          </nav>
-          <div className="sx-lesson-nav-actions">
-            <span className="sx-lesson-sema" aria-hidden="true">
-              <Sema size={26} state="idle" interactive={false} decorative={true} />
-            </span>
-            <div className="sx-lesson-menu-wrap">
-              <button
-                ref={lessonMenuRef}
-                type="button"
-                className="sx-lesson-menu-btn"
-                aria-label="Lesson menu"
-                aria-haspopup="menu"
-                aria-expanded={lessonMenuOpen}
-                aria-controls={lessonMenuOpen ? lessonMenuId : undefined}
-                data-testid="lesson-menu"
-                onClick={() => setLessonMenuOpen(open => !open)}
-              >
-                <MenuIcon size={20} strokeWidth={2} aria-hidden="true" />
-              </button>
-              <MenuPanel
-                open={lessonMenuOpen}
-                onClose={restoreFocus => {
-                  setLessonMenuOpen(false)
-                  if (restoreFocus) requestAnimationFrame(() => lessonMenuRef.current?.focus())
-                }}
-                id={lessonMenuId}
-                ariaLabel="Lesson menu"
-                align="end"
-                anchorRef={lessonMenuRef}
-                testId="lesson-menu-panel"
-              >
-                <MenuItem
-                  icon={soundOn ? <Volume2 size={16} strokeWidth={2} /> : <VolumeX size={16} strokeWidth={2} />}
-                  hint={soundOn ? 'On' : 'Off'}
-                  onSelect={() => onSoundChange?.(!soundOn)}
-                  testId="lesson-menu-sounds"
-                >
-                  Sounds
-                </MenuItem>
-                <MenuItem
-                  icon={<RotateCcw size={16} strokeWidth={2} />}
-                  disabled={pages.length === 0 || (shownIndex === 0 && Object.keys(answers).length === 0)}
-                  onSelect={() => {
-                    setLessonMenuOpen(false)
-                    setPageIndex(0)
-                    setAnswers({})
-                    logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName ?? lessonId}" over.`, {
-                      courseId: course.id,
-                      lessonId,
-                    })
-                  }}
-                  testId="lesson-menu-restart"
-                >
-                  Start Over
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem
-                  icon={<X size={16} strokeWidth={2} />}
-                  onSelect={() => {
-                    setLessonMenuOpen(false)
-                    handleCloseLesson()
-                  }}
-                  testId="lesson-menu-close"
-                >
-                  Close Lesson
-                </MenuItem>
-              </MenuPanel>
-            </div>
-          </div>
-        </header>
-
-        <div
-          className="sx-lesson-surface"
-          data-evaluation={footerEvaluation === 'unsubmitted' ? undefined : footerEvaluation}
-        >
-          <div className="sx-lesson-surface-inner">
-            <div className="sx-lesson-page" data-page-kind="explore">
-              <div className="sx-lesson-content">
-                <div className="sx-lesson-kicker-line">
-                  Level {lessonLevel} · {page ? `Page ${shownIndex + 1} of ${pageCount}` : 'Interactive Lab'}
-                </div>
-                <div className="sx-lesson-copy">
-                  <h1>{lessonName ?? courseName}</h1>
-                </div>
-                {page ? (
-                  <div className="sx-lesson-page-body" key={page.id} data-testid="lesson-page" data-kind={page.kind}>
-                    {renderPage(page, { answer, setAnswer, driver: pageDriver })}
-                  </div>
-                ) : (
-                  <div className="sx-remake-lesson-stage">
-                    <LessonMotion lessonId={lessonId} />
-                  </div>
-                )}
-              </div>
-            </div>
-            <footer className="sx-lesson-footer" data-evaluation={footerEvaluation}>
-              <span className="sx-lesson-sr" role="status">
-                {finishing ? 'Lesson finished' : answer.evaluation === 'correct' && judge ? 'Correct' : ''}
-              </span>
-              <div className="sx-lesson-footer-buttons">
-                <button
-                  type="button"
-                  className="sx-lesson-action"
-                  data-testid={footerLabel === 'Finish' ? 'lesson-finish' : 'lesson-action'}
-                  data-label={footerLabel}
-                  disabled={finishing || (footerLabel === 'Check' && !!page && !!judge && !judge.canCheck(page, answer))}
-                  onClick={() => {
-                    if (footerLabel === 'Check' && page && judge && !judge.isRight) {
-                      // The page's part judges itself; it reports the verdict back through setAnswer.
-                      pageDriver.current?.check()
-                      logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
-                        courseId: course.id,
-                        lessonId,
-                        pageId: page.id,
-                      })
-                    } else if (footerLabel === 'Check' && page && judge?.isRight) {
-                      const right = judge.isRight(page, answer)
-                      setAnswer({ ...answer, evaluation: right ? 'correct' : 'incorrect-retry' })
-                      logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
-                        courseId: course.id,
-                        lessonId,
-                        pageId: page.id,
-                        right,
-                      })
-                    } else if (footerLabel === 'Try again') {
-                      if (pageDriver.current) pageDriver.current.retry()
-                      else setAnswer(EMPTY_ANSWER)
-                    } else if (footerLabel === 'Continue') {
-                      goToPage(shownIndex + 1)
-                    } else {
-                      handleFinish()
-                    }
-                  }}
-                >
-                  <span>{footerLabel}</span>
-                </button>
-              </div>
-            </footer>
-          </div>
-        </div>
-      </section>
+      <LessonLoop
+        key={lessonId}
+        course={course}
+        lessonId={lessonId}
+        lessonName={lessonName ?? courseName}
+        soundOn={soundOn}
+        onSoundChange={onSoundChange}
+        onNavigate={onNavigate}
+        onClose={handleCloseLesson}
+        onNotice={message => onNotice?.(message)}
+      />
     )
   }
 
