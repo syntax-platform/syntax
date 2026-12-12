@@ -1,20 +1,22 @@
 # State
 
-Last updated 2026-12-12. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
-## Now (2026-12-12, N70)
+## Now (2026-12-12 evening, N73)
 
-Working through the owner's goal of 2026-12-12, in the order of the finish plan (planning folder).
+Working through the owner's goal of 2026-12-12, in the order of the finish plan (planning folder). The owner said the lesson and the course page are the most important screens, so they come before the rest of step 4.
 
 | Step | Where it stands |
 |---|---|
 | Milestone A | Done: the lesson loop (#332), real courses (#333), Create by paste (#334) |
-| 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Owed: a proof of a signed-in person's course arriving on a second device. |
+| 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Being finished: 18 glue fixes between Create, the Library, accounts and the server (#352) and Dev logging (#353), both moved onto `next` by a helper, then reviewed and merged here. Owed: a proof of a course arriving on a second device. |
 | 2. The language | Done: the plot kind (#342), plot lines in the message and asking again for left-out pages (#343) |
-| 3. Courses | Eight real courses for everyone and the pretend ones removed (this change). Owed: plot pages in the five older courses where they teach better, and removing the old `graph` kind. |
-| 4. Website | Create remade as a pop-up (#341, #344). Not started: pixel scenes (`wip/CARD`), signed-out site (`wip/OUT`), landing page (#324, `wip/LAND`), the course screen after a paste, the title under the top bar on the phone course page, style clean-up, file moves. |
+| 3. Courses | Eight real courses for everyone, the pretend ones removed. Owed: plot pages in the five older courses, removing the old `graph` kind. |
+| 4. Website | The new lesson engine is merged (#348, #351). The course page is rebuilt on `feat/course-road` (panel, six standings, phone title fix, rings, dock and levels removed), with a plain list where the journey goes. The journey waits for the owner's pick of four layouts (N73). Profile fixes are on `fix/profile-and-library` (the #326 activity undone, planet ring streaks, a new drag). Create's connect door (#344) waits for the connect link on the server. Not started: Library for eight courses, signed-out site, landing (#324, #336), style clean-up. |
 | 5. Proof | Not started: Firefox with a real clipboard, a full ChatGPT round trip, every screen in both browsers |
 | 6. The link, then the MCP | Waits for the owner's word that the site is right |
+
+Repositories (N73): `next` is on `main` (#354). Every README is rewritten with the 12-05 banners and black badges. `syntax-canvas`, `syntax-course` and `syntax-infra` moved out of the organisation, not deleted. No repository was renamed.
 
 Kept for later on `wip/*-2026-12-12` branches: Sema's face (#262).
 
