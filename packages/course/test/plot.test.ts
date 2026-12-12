@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { builtInKinds, checkCourse, judgePlot, newCourse, parseFormula, plotInput, solvePlot, startValues, curvesAt, type PlotInput } from '../src/index.js'
+
+const kinds = builtInKinds()
+const example = kinds.get('plot')!.example as PlotInput
+
+function problems(input: unknown): string[] {
+  const parsed = plotInput.safeParse(input)
+  return parsed.success ? [] : parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`)
+}
+
+describe('the plot calculator', () => {
+  const at = (formula: string, values: Record<string, number> = {}) => {
+    const input = plotInput.parse({ ...example, goal: undefined, curves: [{ name: 'f', formula }], sliders: [], points: [{ name: 'A', x: 1, y: 2 }] })
+    return curvesAt(input, { ...startValues(input), ...values }).f!(values.x ?? 0)
+  }
+  it('reads ordinary school formulas', () => {
+    expect(at('2x + 1', { x: 3 })).toBe(7)
+    expect(at('3(x + 1)', { x: 1 })).toBe(6)
+    expect(at('-x^2', { x: 3 })).toBe(-9)
+    expect(at('2^3^2')).toBe(512)
+    expect(at('(x + 1)(x - 1)', { x: 3 })).toBe(8)
+    expect(at('sqrt(16) + abs(-2)')).toBe(6)
+    expect(at('A.y * x', { x: 4 })).toBe(8)
+    expect(at('x \u2212 1', { x: 4 })).toBe(3)
+    expect(at('max(x, 2)', { x: 1 })).toBe(2)
+    expect(Math.abs(at('sin(pi / 2)') - 1)).toBeLessThan(1e-12)
+  })
+  it('refuses what it cannot read, in plain words', () => {
+    expect(() => parseFormula('2 + ')).toThrow(/ends too early/)
+    expect(() => parseFormula('(x + 1')).toThrow(/not closed/)
+    expect(() => parseFormula('x; drop')).toThrow(/cannot be used/)
+    expect(() => parseFormula('')).toThrow(/empty/)
+  })
+})
+
+describe('the plot page', () => {
+  it('takes its own example', () => {
+    expect(problems(example)).toEqual([])
+  })
+
+  it('judges the goal: the line through (2, 3)', () => {
+    const input = plotInput.parse(example)
+    expect(judgePlot(input, startValues(input)).right).toBe(false)
+    expect(judgePlot(input, { ...startValues(input), m: 1, b: 1 }).right).toBe(true)
+    expect(judgePlot(input, { ...startValues(input), m: 0.5, b: 2 }).right).toBe(true)
+    expect(judgePlot(input, { ...startValues(input), m: 2, b: 2 }).right).toBe(false)
+  })
+
+  it('finds a setting that meets the goal, for showing the answer', () => {
+    const solved = solvePlot(plotInput.parse(example))
+    expect(solved.complete).toBe(true)
+    expect(solved.values!.m! * 2 + solved.values!.b!).toBe(3)
+  })
+
+  it('refuses a goal met at the start, or one nothing can reach', () => {
+    const free = { ...example, sliders: [{ ...example.sliders[0]!, start: 1 }, { ...example.sliders[1]!, start: 1 }] }
+    expect(problems(free).join(' ')).toMatch(/already met at the start/)
+    const never = { ...example, goal: { say: 'Up high.', all: [{ value: 'f(2)', equals: 40 }] } }
+    expect(problems(never).join(' ')).toMatch(/No setting of the sliders and points meets the goal/)
+  })
+
+  it('names unknown names, a goal with x, and m(x) meant as times', () => {
+    expect(problems({ ...example, curves: [{ name: 'f', formula: 'k*x' }] }).join(' ')).toMatch(/"k" is not a slider/)
+    expect(problems({ ...example, goal: { say: 'x.', all: [{ value: 'x', equals: 1 }] } }).join(' ')).toMatch(/A goal cannot use x/)
+    expect(problems({ ...example, curves: [{ name: 'f', formula: 'm(x + 1)' }] }).join(' ')).toMatch(/Write m\*\( \) to multiply/)
+  })
+
+  it('can drag a point to a goal', () => {
+    const input = {
+      prompt: 'Drag A onto the curve where x is 2.',
+      curves: [{ name: 'f', formula: 'x^2 / 2' }],
+      points: [{ name: 'A', x: -3, y: -3 }],
+      goal: { say: 'A sits at (2, 2) on the curve.', all: [{ value: 'A.x', equals: 2 }, { value: 'A.y', equals: 2 }] },
+      why: 'At x = 2 the curve is 2 squared over 2, which is 2.',
+    }
+    expect(problems(input)).toEqual([])
+    const parsed = plotInput.parse(input)
+    expect(judgePlot(parsed, { 'A.x': 2, 'A.y': 2 })).toMatchObject({ right: true, met: 2, of: 2 })
+    expect(judgePlot(parsed, { 'A.x': 2, 'A.y': 1 })).toMatchObject({ right: false, met: 1 })
+  })
+
+  it('a course with a plot page passes the course checker', () => {
+    const course = { ...newCourse('lines', 'Lines'), lessons: [{ id: 'one', name: 'One', pages: [{ id: 'p', kind: 'plot', input: example }] }] }
+    expect(checkCourse(course, kinds).ok).toBe(true)
+  })
+})
