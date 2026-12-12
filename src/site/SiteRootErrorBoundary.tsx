@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { getChannel, type SyntaxChannel } from './core/channel'
 import { ErrorScreen } from './components/ErrorScreen'
-import { logError } from './core/log'
+import { logError, logInfo } from './core/log'
 
 export interface SiteRootErrorBoundaryProps {
   channel?: SyntaxChannel
@@ -45,6 +45,11 @@ export class SiteRootErrorBoundary extends Component<
             channel={this.props.channel ?? getChannel()}
             primaryLabel="Try Again"
             onPrimary={() => this.setState({ error: null, componentStack: null })}
+            secondaryLabel="Reload"
+            onSecondary={() => {
+              logInfo('app', 'app.reload_requested', 'Reloading after an unexpected error.')
+              window.location.reload()
+            }}
             testId="app-error-state"
             fullPage={true}
           />

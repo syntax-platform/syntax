@@ -5,6 +5,46 @@ export interface SwGeneratorOptions {
 
 export const SW_CACHE_PREFIX = 'syntax-shell-'
 
+const OFFLINE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're offline</title>
+<style>
+  :root { color-scheme: light; --bg: #ffffff; --ink: #111318; --muted: #525866; --btn: #111318; --btn-ink: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg: #111215; --ink: #f4f5f7; --muted: #a0a7b5; --btn: #f4f5f7; --btn-ink: #111215; }
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box; padding: 32px 24px;
+    background: var(--bg); color: var(--ink); text-align: center;
+    font-family: "Plus Jakarta Sans Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 28rem; }
+  .sema { width: 100px; height: 100px; image-rendering: pixelated; }
+  h1 { margin: 0; font-size: 1.375rem; font-weight: 400; line-height: 1.35; }
+  p { margin: 0; max-width: 36ch; font-size: 0.9375rem; font-weight: 400; line-height: 1.5; color: var(--muted); }
+  button {
+    margin-top: 4px; font: inherit; font-size: 0.9375rem; font-weight: 500;
+    height: 40px; padding: 0 16px; border: 0; border-radius: 14px;
+    background: var(--btn); color: var(--btn-ink); cursor: pointer;
+  }
+  button:focus-visible { outline: 2px solid #1d55ee; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <img class="sema" alt="" width="100" height="100" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAADmUlEQVR4nOydMWgUQRSGx6CoKCiCKEQkSFA8UVG8SkQLr1BEBQnIYWErFlYKBqwEBa0t7CwkjZUiZ3EWWp8EVLiQQ0TFVDYRFJQUCczlBW64ye7s7sz8Q/6veclmN5D88/FmNrObEUWgGFEECgYCBgMBg4GAwUDAYCBgMBAwGAgYDAQMBgIGAwGDgYDBQMBgIGAwEDDWq8RoNJ4tupzfbl9fpxKChoCRzOgRM8YuXsh1/q/uD13/fvmkayqm0BAw4EfN5RvT2oydtb2qDN9evdYV3RQaAgbsaBEzqkJ6iYBqCg0BA26UmGacvFJTVdCb+aOr9BIBzRQaAgbM6BAzbk0ec7ruw+x/p/PFFAFt9kVDwIg+KoqaYZLXFNMQAcUUGgJGtLu9VZlRFXKPrKH698ximUJDwAhuSJYZZ/YMv+7dTxWE2KbQEDCCGSJm2FbeRc1wXYfkJZYpNAQM76mbZpw4sFFVQVEzbOsQG7VTm3Wdat7RtdN94vV3RkPASG7XSSgzhPdPZ3XdPlrvH+gqr9AQMLwZYptVyQh37SWhzTA5/3hC1/lmR/9cvnoJDQEjWg+xmeJrXVGW1u0XKgQ0BIzosyxfRpTtHbLzMTQ0BIzk1iFZVDWrigUNASN5Q6o2IlbvEGgIGN4Mkb20vZn+rvX9B7eqKihqxNuH14YeP3v3+arXmXuCfUNDwAjWQ8yRndcY87qiI134OvdG132j5waOx+4dAg0BI9osq+zsyDbSs8hrhtk75uc6KgQ0BIxk1yGuZpg9Bs0MgYaAkZwheWdTNmxmnP7e63+wYVP/vB27dW0vG9KceqSr7D7xBQ0Bw/u+LNc3MAj3f38eevzetsPKhaz1xYoZy7QW/ula3zWma3t68C+F3Je1xoDtIXlNkJV71izq48tJXY9eeqCrzKZaxvcTM4RQvUOgIWAEe/ZBesmW8SP687LvLhHEBDHAxvihq6t+3TRDkB7iu3cINASM4M/RmaYINmPK3oXN+nsGihkCDQEj2jPZNlOKkmWCeU+qcXxi6HmxzBBoCBjR3+Tg+pZRV2w9wiS2GQINAQPmbUD12s0BU1aeWDLPyzni84JihkBDwIB7o5xpioltdpSX0HdvXaEhYMC/tzfLGFfQjDChIWAk9Z8D1gI0BAwGAgYDAYOBgMFAwGAgYDAQMBgIGAwEDAYCBgMBg4GAwUDAYCBgMBAwGAgYDAQMBgIGAwGDgYDBQMBYAgAA//8MyK1JAAAABklEQVQDAMQ5QDMrXuIzAAAAAElFTkSuQmCC">
+  <h1>You're offline</h1>
+  <p>Reconnect, then reload this page.</p>
+  <button type="button" onclick="location.reload()">Reload</button>
+</main>
+</body>
+</html>`
+
 /**
  * Generates a small, versioned Service Worker for the Syntax app shell.
  * - Precaches the entry HTML, favicon, and entry JS/CSS assets on install.
@@ -80,7 +120,10 @@ self.addEventListener('fetch', event => {
         })
         .catch(() =>
           caches.open(CACHE_NAME).then(cache =>
-            cache.match('./index.html').then(hit => hit || cache.match('./')),
+            cache.match('./index.html').then(hit => {
+              if (hit) return hit;
+              return cache.match('./').then(root => root || offlinePage());
+            }),
           ),
         ),
     );
@@ -116,5 +159,12 @@ self.addEventListener('fetch', event => {
       .catch(() => caches.match(request)),
   );
 });
+
+function offlinePage() {
+  return new Response(${JSON.stringify(OFFLINE_HTML)}, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
 `
 }

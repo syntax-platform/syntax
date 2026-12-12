@@ -50,14 +50,10 @@ export async function registerOfflineShell(
 
     return registration
   } catch (error) {
-    logWarn(
-      'offline',
-      'offline.sw_register_failed',
-      'Could not register the offline app-shell service worker.',
-      {
-        reason: error instanceof Error ? error.message : String(error),
-      },
-    )
+    const reason = error instanceof Error ? error.message : String(error)
+    logWarn('offline', 'offline.sw_register_failed', 'Could not register the offline app-shell service worker.', {
+      reason,
+    })
     return null
   }
 }
