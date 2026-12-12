@@ -1,19 +1,22 @@
 <a id="top"></a>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/assets/syntax-pixel-banner-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="public/assets/syntax-pixel-banner-light.png" />
-    <img alt="Syntax, with Sema the semicolon" src="public/assets/syntax-pixel-banner-light.png" width="100%" />
-  </picture>
+  <a href="https://syntax-platform.github.io/syntax/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-still-dark.svg" />
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-still-light.svg" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-dark.svg" />
+      <img alt="Syntax" src="https://raw.githubusercontent.com/syntax-platform/.github/main/assets/banners/a-keys-light.svg" />
+    </picture>
+  </a>
 </p>
 
 <h3 align="center">Lessons you do, not lessons you read.</h3>
 
 <p align="center">
-  <a href="https://syntax-platform.github.io/syntax/"><strong>Open Syntax</strong></a> ·
-  <a href="https://syntax-platform.github.io/syntax-dev/">Nightly</a> ·
-  <a href="https://github.com/syntax-platform/syntax/issues">Issues</a>
+  <a href="https://syntax-platform.github.io/syntax/"><img alt="Open Syntax" src="https://img.shields.io/badge/Open_Syntax-141414?style=for-the-badge" /></a>
+  <a href="https://syntax-platform.github.io/syntax-dev/"><img alt="Nightly" src="https://img.shields.io/badge/Nightly-141414?style=for-the-badge" /></a>
+  <a href="https://github.com/syntax-platform/syntax/issues"><img alt="Issues" src="https://img.shields.io/badge/Issues-141414?style=for-the-badge&logo=github&logoColor=white" /></a>
 </p>
 
 Syntax is a free learning site. Each lesson is a short run of pages you work through: you pick an answer, drag a point on a graph, put steps in order or type a number, and when you get one wrong the page tells you why. There are eight courses in Math, Computing, Data and Science, open to everyone with no account. Progress is saved on your device, and signing in syncs it across devices. Sema, a pixel semicolon, keeps you company.
