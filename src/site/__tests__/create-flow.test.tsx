@@ -117,6 +117,8 @@ function Host({
         onChange={setDraft}
         onAddToLibrary={() => {
           onAdd()
+          const course = draft.course!
+          installSiteExtension({ id: course.id, name: course.name, kind: 'course', doc: course })
           setDraft(current => ({ ...current, libraryId: current.course?.id ?? current.id }))
         }}
         onAskForChanges={onAsk}

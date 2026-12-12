@@ -15,6 +15,7 @@ import {
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
 import type { CourseDoc, OpCall, PageDoc } from '@syntax-platform/course'
+import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses/deviceStore'
 import { logInfo, logWarn } from '../../core/log'
 import { EMPTY_ANSWER, canDrawPage, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../../course/pages'
 import type { PageContext } from '../../course/pageTypes'
@@ -70,27 +71,6 @@ const PREVIEW: PageContext = {
   answer: EMPTY_ANSWER,
   setAnswer() {},
   driver: { current: null },
-}
-
-function libraryKey(id: string): string {
-  return `syntax-flow-added:${id}`
-}
-
-function readLibraryCopy(id: string): string | null {
-  try {
-    return localStorage.getItem(libraryKey(id))
-  } catch {
-    return null
-  }
-}
-
-function writeLibraryCopy(id: string, json: string): boolean {
-  try {
-    localStorage.setItem(libraryKey(id), json)
-    return true
-  } catch {
-    return false
-  }
 }
 
 function cardWords(page: PageDoc): string {
@@ -200,7 +180,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   const [near, setNear] = useState<Set<string>>(() => firstPageIds(course, 8))
   const [fresh, setFresh] = useState<Set<string>>(() => new Set())
   const [restoreCourse, setRestoreCourse] = useState<CourseDoc | null>(null)
-  const [libraryCopy, setLibraryCopy] = useState<string | null>(() => readLibraryCopy(draft.id))
+  const [libraryCopy, setLibraryCopy] = useState<string | null>(null)
   const [drag, setDrag] = useState<DragSession | null>(null)
   const [dropOn, setDropOn] = useState<string | null>(null)
   const dragRef = useRef<DragSession | null>(null)
@@ -403,7 +383,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     setFresh(new Set())
     setRestoreCourse(null)
     setNear(firstPageIds(draft.course, 8))
-    setLibraryCopy(readLibraryCopy(draft.id))
     seen.current = draft.course
     own.current = false
   }, [draft.id])
@@ -429,19 +408,19 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
     })
   }, [course, draft.id])
 
-  useEffect(() => {
-    if (!draft.libraryId || !course) return
-    if (readLibraryCopy(draft.id) === null) {
-      const json = JSON.stringify(course)
-      if (!writeLibraryCopy(draft.id, json)) {
-        logWarn('create', 'flow.library_copy', 'Could not remember which version is in the library. Update will stay available after the next change.', {
-          draftId: draft.id,
-          next: 'Free some space on this device, then press Update.',
-        })
-      }
-      setLibraryCopy(json)
+  useLayoutEffect(() => {
+    const refresh = () => {
+      const saved = draft.libraryId && readInstalledExtensions().find(item => item.id === draft.libraryId)
+      setLibraryCopy(saved && saved.doc ? JSON.stringify(saved.doc) : null)
     }
-  }, [draft.libraryId, draft.id, course])
+    refresh()
+    window.addEventListener(SITE_COURSES_EVENT, refresh)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener(SITE_COURSES_EVENT, refresh)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [draft.libraryId])
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -565,8 +544,8 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   }
 
   const courseJson = JSON.stringify(course)
-  const inLibrary = Boolean(draft.libraryId)
-  const dirty = inLibrary && libraryCopy !== null && libraryCopy !== courseJson
+  const inLibrary = libraryCopy !== null
+  const dirty = inLibrary && libraryCopy !== courseJson
   const markCount = Object.keys(draft.marks).length
   const openSpot = openId ? spots.find(spot => spot.page.id === openId) ?? null : null
   const openIndex = openSpot ? spots.findIndex(spot => spot.page.id === openSpot.page.id) : -1
@@ -621,24 +600,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, o
   }
 
   function onLibrary() {
-    const current = draftRef.current
-    if (current.libraryId && current.course) {
-      const json = JSON.stringify(current.course)
-      if (!writeLibraryCopy(current.id, json)) {
-        logWarn('create', 'flow.library_copy', 'Could not remember the updated version. The library button may ask to update again.', {
-          draftId: current.id,
-          next: 'Free some space on this device, then press Update.',
-        })
-        setNotice({
-          say: 'There is not enough room on this device to remember the update. Free some space, then press Update.',
-          canUndo: false,
-        })
-      }
-      setLibraryCopy(json)
-      logInfo('create', 'flow.library', 'Asked to update the course in the library.', { draftId: current.id })
-    } else {
-      logInfo('create', 'flow.library', 'Asked to add the course to the library.', { draftId: current.id })
-    }
+    logInfo('create', 'flow.library', 'Asked to save this course in the Library.', { draftId: draft.id })
     onAddRef.current()
   }
 
