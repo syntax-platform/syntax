@@ -192,12 +192,19 @@ export async function pushCloudSnapshotToClerk(
     return { skipped: true, bytes }
   }
   const existing = (user.unsafeMetadata ?? {}) as Record<string, unknown>
-  await user.update({
-    unsafeMetadata: {
-      ...existing,
-      syntaxCloudV1: payload,
-    },
-  })
+  try {
+    await user.update({
+      unsafeMetadata: {
+        ...existing,
+        syntaxCloudV1: payload,
+      },
+    })
+  } catch (err) {
+    logWarn('sync', 'sync.failed', 'Your progress could not be saved to your account.', {
+      reason: err instanceof Error ? err.message : String(err),
+    })
+    throw new Error('Your progress could not be saved to your account. Try again in a moment.')
+  }
   return { skipped: false, bytes }
 }
 

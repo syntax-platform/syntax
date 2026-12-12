@@ -8,7 +8,7 @@ import {
   readLocalLessonActivityRecords,
   recordLessonFinish,
 } from '../courses'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { SiteToaster } from '../notice/SiteToaster'
 import { HomePage, type HomeStateFixture } from '../home/HomePage'
 import type { HomeCourseItem } from '../home/homeData'
