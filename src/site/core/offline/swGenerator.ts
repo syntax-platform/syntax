@@ -29,10 +29,15 @@ const PRECACHE_URLS = ${JSON.stringify(uniqueUrls)};
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.all(
+        PRECACHE_URLS.map(url =>
+          cache.add(url).catch(() => {
+            // One missing file must not stop the rest of the shell from installing.
+          }),
+        ),
+      ).then(() => self.skipWaiting()),
+    ),
   );
 });
 
@@ -80,7 +85,7 @@ self.addEventListener('fetch', event => {
         })
         .catch(() =>
           caches.open(CACHE_NAME).then(cache =>
-            cache.match('./index.html').then(hit => hit || cache.match('./')),
+            cache.match('./index.html').then(hit => hit || cache.match('./') || offlinePage()),
           ),
         ),
     );
@@ -92,12 +97,14 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache =>
         cache.match(request).then(cached => {
           if (cached) return cached;
-          return fetch(request).then(response => {
-            if (response && response.ok) {
-              cache.put(request, response.clone());
-            }
-            return response;
-          });
+          return fetch(request)
+            .then(response => {
+              if (response && response.ok) {
+                cache.put(request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => offlinePage());
         }),
       ),
     );
@@ -113,8 +120,15 @@ self.addEventListener('fetch', event => {
         }
         return response;
       })
-      .catch(() => caches.match(request)),
+      .catch(() => caches.match(request).then(hit => hit || offlinePage())),
   );
 });
+
+function offlinePage() {
+  return new Response(
+    "<!doctype html><title>You're offline</title><p>You're offline. Reconnect, then reload this page.</p>",
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
+  );
+}
 `
 }

@@ -21,19 +21,26 @@ export function parseSyntaxBackup(text: string): ParsedSyntaxBackup | null {
   try {
     parsed = JSON.parse(text)
   } catch {
-    return null
+    return rejectBackup('not-json')
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return rejectBackup('not-an-object')
   const record = parsed as Record<string, unknown>
-  if (record.version !== 1) return null
+  if (record.version !== 1) {
+    return rejectBackup(record.version === undefined ? 'missing-version' : 'old-version')
+  }
   const data = record.data
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return rejectBackup('missing-data')
   const keys: Record<string, string> = {}
   for (const [key, value] of Object.entries(data)) {
-    if (!isSyntaxKey(key) || typeof value !== 'string') return null
+    if (!isSyntaxKey(key) || typeof value !== 'string') return rejectBackup('bad-entry')
     keys[key] = value
   }
   return { data: keys }
+}
+
+function rejectBackup(reason: string): null {
+  logWarn('profile', 'profile.backup_unreadable', 'A backup file could not be read.', { reason })
+  return null
 }
 
 /**
@@ -61,6 +68,7 @@ export function applySyntaxBackup(data: Record<string, string>): boolean {
     }
     return true
   } catch (err) {
+    let rollbackFailed = false
     try {
       const written = new Set<string>()
       for (let i = 0; i < localStorage.length; i += 1) {
@@ -74,10 +82,11 @@ export function applySyntaxBackup(data: Record<string, string>): boolean {
         localStorage.setItem(key, value)
       }
     } catch {
-      // The browser refused the rollback write as well.
+      rollbackFailed = true
     }
     logWarn('profile', 'profile.backup_restore_failed', 'A backup could not replace what is saved on this device.', {
       error: err instanceof Error ? err.message : String(err),
+      rollbackFailed,
     })
     return false
   }

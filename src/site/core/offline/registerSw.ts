@@ -1,4 +1,5 @@
 import { logDebug, logInfo, logWarn } from '../log'
+import { notify } from '../../notice/notify'
 
 export interface RegisterOfflineShellOptions {
   swUrl?: string
@@ -50,14 +51,20 @@ export async function registerOfflineShell(
 
     return registration
   } catch (error) {
-    logWarn(
-      'offline',
-      'offline.sw_register_failed',
-      'Could not register the offline app-shell service worker.',
-      {
-        reason: error instanceof Error ? error.message : String(error),
+    const reason = error instanceof Error ? error.message : String(error)
+    logWarn('offline', 'offline.sw_register_failed', 'Could not register the offline app-shell service worker.', {
+      reason,
+    })
+    notify("This site isn't ready to open without a connection. You can keep using it online.", {
+      source: 'offline',
+      tone: 'error',
+      action: {
+        label: 'Try Again',
+        onPress: () => {
+          void registerOfflineShell(options)
+        },
       },
-    )
+    })
     return null
   }
 }
