@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react'
 import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
+import { syncCoursesWithServer } from '../../courses/serverCourses'
+import { setSessionTokenGetter } from './sessionToken'
 import {
   getClerkPublishableKey,
   getSiteAccount,
@@ -157,8 +159,20 @@ export function resolveBaseRedirectUrl(): string {
 
 function ClerkAccountBridge({ children }: { children: ReactNode }) {
   const { user, isLoaded: userLoaded } = useUser()
-  const { isLoaded: authLoaded, isSignedIn } = useAuth()
+  const { isLoaded: authLoaded, isSignedIn, getToken } = useAuth()
   const clerk = useClerk()
+
+  // Calls to the course server carry the session token. Once signed in, made courses are saved to the
+  // account and the account's courses are brought onto this device.
+  useEffect(() => {
+    if (!isSignedIn) {
+      setSessionTokenGetter(null)
+      return
+    }
+    setSessionTokenGetter(() => getToken())
+    void syncCoursesWithServer()
+    return () => setSessionTokenGetter(null)
+  }, [isSignedIn, getToken])
 
   const signOutTimerRef = useRef<number>(0)
   const syncTimerRef = useRef<number>(0)

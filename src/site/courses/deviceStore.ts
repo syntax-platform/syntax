@@ -154,6 +154,8 @@ export interface InstallSiteExtensionInput {
   brokenReason?: string | null
   /** A course's document. Given, the name, words, picture and lessons all come from it. */
   doc?: CourseDoc
+  /** The course's id on the course server, when it came from there. */
+  serverId?: string
 }
 
 export function installSiteExtension(
@@ -191,6 +193,7 @@ export function installSiteExtension(
     isSample: Boolean(input.isSample),
     brokenReason: input.brokenReason ?? null,
     ...(doc ? { doc } : {}),
+    ...(input.serverId ?? prev?.serverId ? { serverId: input.serverId ?? prev?.serverId } : {}),
   }
 
   const nextList = prev
@@ -202,6 +205,13 @@ export function installSiteExtension(
   }
   clearLeftLibrary(id)
   return { ok: true, record: nextRecord }
+}
+
+/** Remembers the course server's id for a course saved to the person's account. */
+export function setSiteExtensionServerId(id: string, serverId: string): boolean {
+  const existing = readInstalledExtensions()
+  if (!existing.some(item => item.id === id)) return false
+  return writeInstalledExtensions(existing.map(item => (item.id === id ? { ...item, serverId } : item)))
 }
 
 export function setSiteExtensionEnabled(id: string, enabled: boolean): boolean {

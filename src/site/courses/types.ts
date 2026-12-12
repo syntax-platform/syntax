@@ -65,6 +65,8 @@ export interface SiteExtensionRecord {
   brokenReason?: string | null
   /** A course's document. Courses saved before documents were stored have none and are read from the fields above. */
   doc?: CourseDoc
+  /** The course's id on Syntax's course server, once it is saved to the person's account. */
+  serverId?: string
 }
 
 export interface SiteCourseSourceSnapshot {
