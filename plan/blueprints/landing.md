@@ -31,7 +31,8 @@ The name with Sema's face, then the places to read: Courses and Make a Course. O
 1. **The hero.** "Learn ___ by doing it." The middle word is the subject of the planet at the front of the orbit, in that planet's colour. The leaving word fades as it slides out, so two words never sit on top of each other. Under it one line, Start Learning and See the Courses. On the right, Sema in a tilted orbit of five subject planets, each with a soft glow in its own colour and a shadow under it.
    - It turns slowly by itself. A drag grabs the orbit where you hold it: the planet under the pointer stays under the pointer, at the front and at the back (`dragTurn` in `orbitMath.ts`). Close to Sema, where that angle jumps about, it follows the sideways move instead. A throw is capped and fades faster than before, then settles a planet at the front with a stiffer spring, so it feels snappy without flying off.
    - Pointing, pressing and tapping work as before.
-2. **Try a question from a real lesson.** A real question played by the lesson player itself. Subject chips switch it. Sema reacts in one short line.
+   - Behind it, Syntax blue line drawings brought back from the first landing page, which the owner liked: a ringed planet with hatched shading, sparkles, small rings, and a paper plane under the buttons that flies in on a dotted trail with one loop in it. Pointing at the plane, or tapping it, sends it round a loop the loop (`home/HeroSky.tsx`, `shared/SkyArt.tsx`). The headline's last line, "by doing it.", is Syntax blue, and the orbit's dotted path is blue too.
+2. **Try a question from a real lesson.** A full width Syntax blue band, as on the first landing page, with a wide dotted orbit, a planet and sparkles in white. The question sits in a white card with a chunky shadow. A real question played by the lesson player itself. Subject chips, white on blue, switch it. Sema reacts in one short line on a white bubble.
 3. **Every page asks you to do something.** Three real lesson pages that fan out like a hand of cards. On a phone they sit in a row you swipe, one at a time.
 4. **Start with one of these.** Three real course cards and a link to all of them.
 5. **Make a course about anything.** A band with the idea in one line and a picture of a request turning into a four lesson course.
@@ -72,6 +73,8 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 - Things rise into place the first time they come on screen (`shared/Reveal.tsx`): opacity, 28px of rise and a slight scale, on one soft curve, a little after they are in view so the movement is seen, and one after another in a group. The first frame is drawn in place when scripts do not run.
 - Motion moves only transform and opacity. The orbit and the scene stop when they are off screen or the tab is hidden. With reduced motion the orbit does not turn by itself, nothing rises, the scene shows its steps finished, and the fan does not travel.
 - The one landing-only touch: the main buttons' deeper bottom edge, which is a darker pill under the face, not a shadow.
+- Line drawings: one ink, Syntax blue on the page and white on the blue band, 3px strokes, hatching for shade, filled with the ground so dotted lines pass behind them. Sparkles twinkle and planets drift only while their section is on screen (`useOnScreen`); with reduced motion none of it moves and the plane is drawn in place.
+- The blue band is #1d55ee in light mode and #1a49d2 in dark mode, with white words (5.9:1 and higher). Make a course's panel is a light tint of the same blue instead of grey.
 
 ## Files added
 
@@ -79,7 +82,7 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 |---|---|
 | `landing/`, `courses/`, `make/`, `open-source/`, `changelog/` `index.html` | The pages' entries, with the color mode set before the first frame. |
 | `src/landing/shared/` | The bar, the foot, Sema's error boundary, shared styles, GitHub's mark, the rise into place, motion helpers, the changelog model, live GitHub reads, and where links point. |
-| `src/landing/home/` | The landing page: headline, orbit and its numbers, the real question, the fan. |
+| `src/landing/home/` | The landing page: headline, orbit and its numbers, the hero's line drawings and plane, the real question, the fan. |
 | `src/landing/courses/` | The Courses page and the course card the landing page also uses. |
 | `src/landing/make/`, `src/landing/open-source/`, `src/landing/changelog/` | The other pages. |
 | `src/site/entryLinks.ts`, `src/site/courses/subjectPlanet.ts` | `#/start/<id>`, `#/sign-in`, `#/sign-up`, and the course for a subject. |

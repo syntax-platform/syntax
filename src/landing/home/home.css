@@ -5,7 +5,20 @@
 /* Hero */
 
 .lp-hero {
-  padding: clamp(24px, 5vw, 64px) 0 clamp(32px, 6vw, 72px);
+  position: relative;
+  isolation: isolate;
+  padding: clamp(24px, 5vw, 64px) 0 clamp(40px, 6vw, 80px);
+}
+
+/* The hero's headline runs bigger than other page titles, and its last line is Syntax blue. */
+.lp-hero-title {
+  font-size: clamp(2.75rem, 6.4vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+}
+
+.lp-hero-title-blue {
+  color: var(--sx-accent);
 }
 
 .lp-hero-grid {
@@ -16,6 +29,9 @@
 }
 
 .lp-hero-copy {
+  position: relative;
+  /* Above the orbit, so the paper plane that reaches over it can still be pointed at. */
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -107,7 +123,7 @@
 
 @media (max-width: 640px) {
   .lp-orbit {
-    height: min(118vw, 460px);
+    height: min(106vw, 430px);
   }
 }
 
@@ -126,9 +142,9 @@
 
 .lp-orbit-path ellipse {
   fill: none;
-  stroke: var(--sx-border);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 7;
+  stroke: color-mix(in srgb, var(--sx-accent) 55%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 1 9;
   stroke-linecap: round;
 }
 
@@ -283,7 +299,6 @@
 /* Try one */
 
 .lp-try {
-  background: var(--sx-tint-1);
   scroll-margin-top: 40px;
 }
 
@@ -572,7 +587,7 @@
   gap: 40px;
   padding: clamp(28px, 5vw, 56px);
   border-radius: 28px;
-  background: var(--sx-tint-1);
+  background: color-mix(in srgb, var(--sx-accent) 9%, var(--sx-bg));
 }
 
 .lp-make-band-copy {
@@ -646,7 +661,7 @@
 .lp-make-band-lessons > span {
   padding: 8px 12px;
   border-radius: 12px;
-  background: var(--sx-tint-1);
+  background: color-mix(in srgb, var(--sx-accent) 8%, var(--sx-bg));
   font-size: var(--sx-text-meta);
   font-weight: 500;
 }
@@ -667,4 +682,449 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
+}
+
+/* ==========================================================================
+   The sky: Syntax blue line drawings around the hero, the blue band and the last word.
+   Each repeating animation runs only while its section is on screen ([data-live]).
+   ========================================================================== */
+
+.lp-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  color: var(--sx-accent);
+}
+
+.lp-sky > * {
+  position: absolute;
+  display: block;
+  overflow: visible;
+}
+
+.lp-sky-planet {
+  width: 200px;
+  left: 39%;
+  top: 1%;
+}
+
+.lp-spark {
+  width: 32px;
+  height: 32px;
+}
+
+.lp-spark-1 {
+  left: 48.5%;
+  top: 63%;
+  width: 38px;
+  height: 38px;
+}
+
+.lp-spark-2 {
+  right: 4%;
+  top: 10%;
+}
+
+.lp-spark-3 {
+  left: 2.5%;
+  top: 30%;
+  width: 26px;
+  height: 26px;
+}
+
+.lp-spark-4 {
+  right: 2.5%;
+  bottom: 18%;
+  width: 28px;
+  height: 28px;
+}
+
+.lp-dust {
+  width: 14px;
+  height: 14px;
+}
+
+.lp-dust-1 {
+  left: 55%;
+  top: 12%;
+}
+
+.lp-dust-2 {
+  right: 9%;
+  top: 36%;
+  width: 18px;
+  height: 18px;
+}
+
+.lp-dust-3 {
+  left: 5%;
+  bottom: 12%;
+}
+
+/* The plane flies in under the buttons on its dotted trail. */
+.lp-plane {
+  position: absolute;
+  right: -190px;
+  bottom: -150px;
+  width: 470px;
+  pointer-events: none;
+  color: var(--sx-accent);
+}
+
+.lp-plane-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.lp-sky-plane-body {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.lp-sky-plane-body,
+.lp-sky-plane-loop {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@media (max-width: 900px) {
+  .lp-sky-planet {
+    width: 96px;
+    left: auto;
+    right: 2%;
+    top: 0;
+  }
+
+  .lp-spark-1,
+  .lp-spark-3,
+  .lp-dust-1,
+  .lp-dust-2,
+  .lp-dust-3 {
+    display: none;
+  }
+
+  .lp-hero {
+    padding-bottom: 8px;
+  }
+
+  .lp-plane {
+    right: -6px;
+    bottom: -118px;
+    width: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-sky-plane-body {
+    animation: lp-plane-in 1500ms cubic-bezier(0.22, 0.9, 0.3, 1) 300ms both;
+  }
+
+  .lp-sky-trail {
+    animation: lp-sky-fade 900ms var(--sx-ease-out) 1000ms both;
+  }
+
+  .lp-plane[data-looping] .lp-sky-plane-loop {
+    animation: lp-plane-loop 1150ms cubic-bezier(0.45, 0, 0.3, 1);
+  }
+
+  [data-live] .lp-spark {
+    animation: lp-twinkle 3400ms ease-in-out infinite;
+  }
+
+  [data-live] .lp-spark-2,
+  [data-live] .lp-spark-6 {
+    animation-delay: -1200ms;
+  }
+
+  [data-live] .lp-spark-3,
+  [data-live] .lp-spark-7 {
+    animation-delay: -2300ms;
+    animation-duration: 4100ms;
+  }
+
+  [data-live] .lp-spark-4 {
+    animation-delay: -600ms;
+  }
+
+  [data-live] .lp-sky-planet,
+  [data-live] .lp-band-planet {
+    animation: lp-drift 8s ease-in-out infinite;
+  }
+}
+
+@keyframes lp-plane-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-300px, 110px, 0) rotate(18deg) scale(0.4);
+  }
+  18% {
+    opacity: 1;
+  }
+}
+
+@keyframes lp-sky-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A loop-the-loop that ends where it began. */
+@keyframes lp-plane-loop {
+  0% {
+    transform: none;
+  }
+  22% {
+    transform: translate3d(34px, -26px, 0) rotate(-70deg);
+  }
+  50% {
+    transform: translate3d(0, -64px, 0) rotate(-180deg);
+  }
+  78% {
+    transform: translate3d(-34px, -26px, 0) rotate(-290deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes lp-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(0.78) rotate(22deg);
+  }
+}
+
+@keyframes lp-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(-3deg);
+  }
+}
+
+/* The blue band: "Try a question" on Syntax blue, as the first page did. */
+
+.lp-blue {
+  --lp-blue: #1d55ee;
+  --lp-sky-fill: var(--lp-blue);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--lp-blue);
+  color: #fff;
+}
+
+:root[data-theme='dark'] .lp-blue {
+  --lp-blue: #1a49d2;
+}
+
+.lp-blue .lp-h2 {
+  color: #fff;
+}
+
+.lp-blue .lp-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.lp-band-sky {
+  color: #fff;
+}
+
+.lp-band-orbit {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lp-band-orbit ellipse {
+  stroke: rgba(255, 255, 255, 0.42);
+  stroke-width: 2.4;
+  stroke-dasharray: 1 11;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lp-band-planet {
+  width: 180px;
+  left: 3%;
+  bottom: 5%;
+}
+
+.lp-spark-5 {
+  left: 45%;
+  top: 9%;
+}
+
+.lp-spark-6 {
+  right: 3%;
+  top: 42%;
+  width: 22px;
+  height: 22px;
+}
+
+.lp-spark-7 {
+  left: 5%;
+  top: 11%;
+  width: 20px;
+  height: 20px;
+}
+
+.lp-dust-4 {
+  left: 40%;
+  bottom: 10%;
+}
+
+.lp-dust-5 {
+  right: 7%;
+  bottom: 7%;
+}
+
+.lp-blue .lp-chip {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+  color: #fff;
+}
+
+.lp-blue .lp-chip:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.lp-blue .lp-chip[aria-selected='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: var(--lp-blue);
+}
+
+.lp-blue .lp-bubble {
+  border-color: transparent;
+  background: #fff;
+  color: #111318;
+  box-shadow: 0 4px 0 rgba(6, 22, 92, 0.22);
+}
+
+.lp-blue .lp-bubble[data-mood='right'] {
+  box-shadow:
+    inset 0 0 0 2px #16a34a,
+    0 4px 0 rgba(6, 22, 92, 0.22);
+}
+
+.lp-blue .lp-try-window {
+  border-color: transparent;
+  color: var(--sx-ink);
+  box-shadow:
+    0 8px 0 rgba(6, 22, 92, 0.3),
+    0 40px 70px -40px rgba(2, 8, 40, 0.7);
+}
+
+.lp-blue .lp-btn-primary {
+  --lp-face: #fff;
+  --lp-face-ink: var(--lp-blue);
+  --lp-under: #b8c8f8;
+}
+
+.lp-blue .lp-text-btn {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.lp-blue .lp-text-btn:hover {
+  color: #fff;
+}
+
+.lp-blue :focus-visible {
+  outline-color: #fff;
+}
+
+@media (max-width: 900px) {
+  .lp-band-planet {
+    width: 92px;
+    left: auto;
+    right: 3%;
+    top: 2%;
+    bottom: auto;
+  }
+
+  .lp-spark-5 {
+    left: auto;
+    right: 30%;
+    top: 4%;
+  }
+
+  .lp-spark-7 {
+    display: none;
+  }
+}
+
+/* The last word: two sparkles beside Sema. */
+
+.lp-last-inner {
+  position: relative;
+}
+
+.lp-last-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--sx-accent);
+}
+
+.lp-last-sky > * {
+  position: absolute;
+}
+
+.lp-spark-8 {
+  left: calc(50% - 120px);
+  top: 14px;
+}
+
+.lp-spark-9 {
+  left: calc(50% + 86px);
+  top: 70px;
+  width: 18px;
+  height: 18px;
+}
+
+/* Phones: the two hero buttons sit side by side. */
+
+@media (max-width: 640px) {
+  .lp-hero-actions {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .lp-hero-actions .lp-btn-face {
+    height: 50px;
+    padding: 0 18px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .lp-make-band-lessons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The fanned pages and the courses under them read as one stretch, so the gap between them is smaller. */
+.lp-fan-section {
+  padding-bottom: clamp(40px, 6vw, 72px);
+}
+
+.lp-home-courses {
+  padding-top: clamp(40px, 6vw, 72px);
+}
+
+.lp-head-row .lp-sub {
+  max-width: 60ch;
 }

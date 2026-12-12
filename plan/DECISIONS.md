@@ -1254,6 +1254,7 @@ After the owner's third look ("it looks so AI-generated", "think hard"):
 14. Start Learning goes to onboarding for someone new and Home for anyone else. Onboarding gains a fourth step, Keep your progress, with Sign Up and Sign Up Later, skipped for someone signed in. The route leads with one of Syntax's own courses for the subject when the device has none (`plan/blueprints/web-onboarding.md`).
 15. A drag grabs the orbit where you hold it, so the planet under the pointer stays under it, instead of item 9's sideways mapping, which turned the front planets against the pointer. A throw is capped, fades faster and settles with a stiffer spring. Each planet has a glow in its own colour and a shadow.
 16. Item 10's small labels above headings are gone, and every line was rewritten in plain words for a grade 9 reader, checked against the public stop-slop and unslop lists, read as references only.
+17. The first landing page's blue comes back, as the owner asked: its line drawings (a ringed planet, a paper plane on a looping dotted trail, sparkles) around the hero, the headline's last line in Syntax blue, and the question on a full width blue band. They are redrawn for this page, larger and in both color modes, and the plane loops when pointed at.
 
 Blueprint: `plan/blueprints/landing.md`.
 

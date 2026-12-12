@@ -12,6 +12,8 @@ import { PixelSema, type PixelSemaState } from '../../site/sema/pixel/PixelSema'
 import type { SemaExpressionName } from '../../site/sema/bloub'
 import { Reveal } from '../shared/Reveal'
 import { SemaBoundary } from '../shared/SemaBoundary'
+import { useOnScreen } from '../shared/useMotion'
+import { BandSky } from './HeroSky'
 import { SUBJECTS, type Subject } from './subjects'
 import { WORKED_QUESTIONS } from './workedQuestions'
 import '../../site/lesson/parts/core/base.css'
@@ -52,6 +54,7 @@ export function TryOne({ subject, onSubject, startUrl }: TryOneProps) {
   const { resolved } = useColorMode()
   const [mood, setMood] = useState<Mood>('waiting')
   const [round, setRound] = useState(0)
+  const [bandRef, bandOn] = useOnScreen<HTMLElement>()
 
   useEffect(() => {
     setMood('waiting')
@@ -62,7 +65,14 @@ export function TryOne({ subject, onSubject, startUrl }: TryOneProps) {
   const input = WORKED_QUESTIONS[subject.question] as never
 
   return (
-    <section className="lp-section lp-try" id="try" aria-labelledby="try-title">
+    <section
+      className="lp-section lp-try lp-blue"
+      id="try"
+      aria-labelledby="try-title"
+      ref={bandRef}
+      data-live={bandOn || undefined}
+    >
+      <BandSky />
       <div className="lp-section-inner lp-try-grid">
         <div className="lp-try-copy">
           <Reveal className="lp-head">

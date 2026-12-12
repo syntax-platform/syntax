@@ -42,3 +42,20 @@ export function useSeen<T extends Element>(threshold = 0.25): [RefObject<T | nul
   }, [seen, threshold])
   return [ref, seen]
 }
+
+/**
+ * True while the element is on screen. Animations that repeat use it to stop when the visitor has
+ * scrolled away (DECISIONS N41: nothing loops unless it is on screen).
+ */
+export function useOnScreen<T extends Element>(): [RefObject<T | null>, boolean] {
+  const ref = useRef<T | null>(null)
+  const [on, setOn] = useState(true)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(entries => setOn(entries.some(e => e.isIntersecting)))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return [ref, on]
+}

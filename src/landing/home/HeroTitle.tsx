@@ -29,7 +29,9 @@ export function HeroTitle({ shown }: { shown: number }) {
         })}
       </span>
       <br aria-hidden="true" />
-      <span aria-hidden="true">by doing it.</span>
+      <span className="lp-hero-title-blue" aria-hidden="true">
+        by doing it.
+      </span>
     </h1>
   )
 }

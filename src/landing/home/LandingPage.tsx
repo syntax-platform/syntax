@@ -10,7 +10,9 @@ import { SemaBoundary } from '../shared/SemaBoundary'
 import { SiteFooter } from '../shared/SiteFooter'
 import { SiteHeader } from '../shared/SiteHeader'
 import { COURSES_URL, MAKE_URL, startLearningUrl } from '../shared/links'
-import { usePrefersReducedMotion } from '../shared/useMotion'
+import { SkySpark } from '../shared/SkyArt'
+import { useOnScreen, usePrefersReducedMotion } from '../shared/useMotion'
+import { HeroPlane, HeroSky } from './HeroSky'
 import { HeroTitle } from './HeroTitle'
 import { OrbitHero } from './OrbitHero'
 import { PageFan } from './PageFan'
@@ -28,6 +30,7 @@ export function LandingPage() {
   const [picked, setPicked] = useState<Subject['category'] | null>(null)
   const [shown, setShown] = useState(0)
   const [startUrl] = useState(() => startLearningUrl())
+  const [heroRef, heroOn] = useOnScreen<HTMLElement>()
 
   const pickFromOrbit = useCallback(
     (next: Subject) => {
@@ -45,7 +48,8 @@ export function LandingPage() {
       </a>
       <SiteHeader current="landing" />
       <main id="main">
-        <section className="lp-hero" aria-labelledby="hero-title">
+        <section className="lp-hero" aria-labelledby="hero-title" ref={heroRef} data-live={heroOn || undefined}>
+          <HeroSky />
           <div className="lp-section-inner lp-hero-grid">
             <div className="lp-hero-copy">
               <HeroTitle shown={shown} />
@@ -60,6 +64,7 @@ export function LandingPage() {
                   <span className="lp-btn-face">See the Courses</span>
                 </a>
               </div>
+              <HeroPlane />
             </div>
             <OrbitHero onPick={pickFromOrbit} picked={picked} onShow={setShown} />
           </div>
@@ -133,6 +138,10 @@ export function LandingPage() {
 
         <section className="lp-section lp-last" aria-labelledby="last-title">
           <Reveal className="lp-section-inner lp-last-inner">
+            <span className="lp-last-sky" aria-hidden="true">
+              <SkySpark className="lp-spark lp-spark-8" />
+              <SkySpark className="lp-spark lp-spark-9" />
+            </span>
             <span className="lp-last-sema" aria-hidden="true">
               <SemaBoundary>
                 <PixelSema size={112} state="bobbing" expression="excited" decorative={true} followCursor={true} />
