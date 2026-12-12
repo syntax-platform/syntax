@@ -30,7 +30,7 @@ What it is not: not a way to build mods, not a dev server for code, not a second
 
 - A new package in this monorepo, `packages/cli`, published as one command, `syntax` (npm name `@syntax-platform/syntax`, bin `syntax`). Install: `npm i -g @syntax-platform/syntax`, or `npx @syntax-platform/syntax check my-course.syntax` with nothing installed.
 - It depends on `packages/course` and nothing else of the website. The course core keeps every rule; the CLI holds only argument reading, file reading and writing, printing, the sign-in flow and HTTP calls.
-- The existing `syntax-course` bin in `packages/course/src/cli.ts` moves into `packages/cli` in C1 (below). The core's `bin` entry is removed so there is one command. Its command names are kept, so nothing written against it breaks (foundation.md section 5 lists `new`, `check`, `apply`, `ops`, `kinds`, `schema`).
+- The existing `syntax-course` bin in `packages/course/src/cli.ts` moves into `packages/cli` in T1 (below). The core's `bin` entry is removed so there is one command. Its command names are kept, so nothing written against it breaks (foundation.md section 5 lists `new`, `check`, `apply`, `ops`, `kinds`, `schema`).
 - Why not its own repository: the owner asked for the SDK repository to become "a new repo" for something stronger. That was before N62 ("make this a monorepo within Syntax with just the course work"). The CLI shares the core's versions and tests with the server and the website; a separate repository would need the core published and pinned on every change, the same two-truths problem N57 rejected. The new home for the SDK's progress is therefore this monorepo, and section 7 says file by file what comes over. If the owner still wants a separate repository, the package can be split out with its history; nothing in this plan stops that.
 - Node 22 or later, ESM, TypeScript built with `tsc` like the core. No CLI framework: `node:util` `parseArgs` is enough, as in syntax-sdks `packages/cli/src/cli.ts` (kept idea, section 7).
 
@@ -116,7 +116,7 @@ The operations today: `course.rename`, `course.describe`, `lesson.add`, `lesson.
 
 Sharing, people and link access are not commands in this plan. They are clicks in Syntax (canvas-in-syntax.md items 4 and 5, Your Courses tab), and sharing with a class takes the person's click (DECISIONS.md, the Studio item after line 899).
 
-`push` sends operations, never a whole document, because the server has the final say on each change and stores the undo for each (N64 item 2). The diff from file to operations is a core function (`diffToOps`, new in C4), so Canvas and the MCP can use it too.
+`push` sends operations, never a whole document, because the server has the final say on each change and stores the undo for each (N64 item 2). The diff from file to operations is a core function (`diffToOps`, new in T4), so Canvas and the MCP can use it too.
 
 ### 4.3 Later, not now
 
@@ -154,7 +154,7 @@ Layers, in order, all reported together where they can be:
 5. **Work.** `work` solves keypad and tiles with the Cortex Compute Engine; a question that cannot be worked out is refused with what to change (`workCourse` problems). "Could not be judged" is a problem, not a pass.
 6. **Course.** Unique ids across the course, no empty lesson, names within length.
 
-Each problem is `{ at, message }` today. C2 adds `fix` (what to write instead, as words or a JSON patch the model can copy) and `code` (stable, so the exam can count kinds of mistake), in the core's `Problem` type, not the CLI. The server returns the same shape in its 422, so a refusal from `push` reads exactly like one from `check`.
+Each problem is `{ at, message }` today. T2 adds `fix` (what to write instead, as words or a JSON patch the model can copy) and `code` (stable, so the exam can count kinds of mistake), in the core's `Problem` type, not the CLI. The server returns the same shape in its 422, so a refusal from `push` reads exactly like one from `check`.
 
 Rules that come from the research and bind the CLI:
 
@@ -174,7 +174,7 @@ syntax-sdks (two commits, `ec82f2a` "feat(sdk): add v3 authoring tools and learn
 | `packages/cli/src/dev.ts` (SSE dev server for mods) | Mods system | Mods only |
 | `packages/cli/src/archive.ts` (`checkMod`, `packDirectory`, export checks with es-module-lexer) | Mods system, as `.syntaxmod` | Mods only; its bundle check is good work to keep there |
 | `packages/cli/src/api.ts` (`@syntax/cli/api`, programmatic API) | Idea kept: `packages/cli` exports each command as a function, the future MCP's door | Same reason as section 1 |
-| `packages/cli/tests/authoring.test.mjs` | Its cases for `create`/`pack` move with the mods code; the pattern (run the built CLI in a temp folder) is reused for C1's tests | |
+| `packages/cli/tests/authoring.test.mjs` | Its cases for `create`/`pack` move with the mods code; the pattern (run the built CLI in a temp folder) is reused for T1's tests | |
 | `packages/sdk/src/manifest.ts`, `types.ts`, `bundle.ts`, `hostBridge.tsx`, `index.ts`, `tests/sdk.test.mjs` | Mods system (the v3 runtime is already in Syntax, commit `ae69a089`); compared line by line there and only what is missing is ported | Mods only |
 | `packages/sdk` types `CourseProgress`, `ModProgressStore` | Dropped; progress lives in its own store keyed by course ids (N57 item 4) | |
 | `packages/vite-plugin/src/index.ts` | Mods system | Mods only |
@@ -190,20 +190,20 @@ syntax-sdks (two commits, `ec82f2a` "feat(sdk): add v3 authoring tools and learn
 | `.github/workflows/*` | Dropped; the monorepo's CI runs `packages/cli` tests | Release workflows are not touched by this plan |
 | `README.md`, `tsconfig.base.json`, `package.json` | Dropped after the move; `packages/cli/README.md` is new | |
 
-Every "Mods system" and "Official extensions" row is a move into that home's own plan; this plan only records where each file goes so none is lost. C7 below writes the check that every row is done.
+Every "Mods system" and "Official extensions" row is a move into that home's own plan; this plan only records where each file goes so none is lost. T7 below writes the check that every row is done.
 
 ## 8. Build order, small PRs, each ending in something to run
 
 | PR | What | Run at the end |
 |---|---|---|
-| C1 | `packages/cli` with the file commands of 4.1 moved from the core's `cli.ts` (kept names), `--json`, exit codes, tests running the built bin in a temp folder. Core's `bin` removed. | `npx syntax new slopes "Slopes" && npx syntax check slopes.syntax` |
-| C2 | `fix` and `code` on every core `Problem`; every existing check given its fix words; `syntax check --json` prints them | Break a file on purpose and read the fixes |
-| C3 | `do`, `show`, the mod-bundle refusal and `.syntaxcourse`/`.json` reading | `syntax show slopes.syntax` |
-| C4 | `diffToOps` in the core, with tests that diff then apply gives back the same course | `syntax push --dry-run` prints the operations |
-| C5 | `login`, `logout`, `whoami` against the local server, loopback OAuth, token file | `syntax login --server http://localhost:8787` then `syntax whoami` (needs the website's `/#/connect`; until it lands, a test page in the server's tests) |
-| C6 | `list`, `pull`, `push`, `history`, `undo`, `publish`, `open` | Push a course, edit it in Canvas, `syntax history` shows both actors |
-| C7 | The SDK move table as a checked list in `packages/cli/README.md`, each row linked to its PR; `npm publish` through release-please | `npx @syntax-platform/syntax --help` from npm |
-| C8 | First small-model trial: one weak model gets `syntax kinds`, `syntax schema` and `check`, makes one slope lesson with keypad or tiles (course-cli-plan.md, "First slice"); record calls, seconds, fixes needed | The record in `plan/` |
+| T1 | `packages/cli` with the file commands of 4.1 moved from the core's `cli.ts` (kept names), `--json`, exit codes, tests running the built bin in a temp folder. Core's `bin` removed. | `npx syntax new slopes "Slopes" && npx syntax check slopes.syntax` |
+| T2 | `fix` and `code` on every core `Problem`; every existing check given its fix words; `syntax check --json` prints them | Break a file on purpose and read the fixes |
+| T3 | `do`, `show`, the mod-bundle refusal and `.syntaxcourse`/`.json` reading | `syntax show slopes.syntax` |
+| T4 | `diffToOps` in the core, with tests that diff then apply gives back the same course | `syntax push --dry-run` prints the operations |
+| T5 | `login`, `logout`, `whoami` against the local server, loopback OAuth, token file | `syntax login --server http://localhost:8787` then `syntax whoami` (needs the website's `/#/connect`; until it lands, a test page in the server's tests) |
+| T6 | `list`, `pull`, `push`, `history`, `undo`, `publish`, `open` | Push a course, edit it in Canvas, `syntax history` shows both actors |
+| T7 | The SDK move table as a checked list in `packages/cli/README.md`, each row linked to its PR; `npm publish` through release-please | `npx @syntax-platform/syntax --help` from npm |
+| T8 | First small-model trial: one weak model gets `syntax kinds`, `syntax schema` and `check`, makes one slope lesson with keypad or tiles (course-cli-plan.md, "First slice"); record calls, seconds, fixes needed | The record in `plan/` |
 
 `walk` and `solve` follow the shared renderer; the MCP follows the owner's go.
 
