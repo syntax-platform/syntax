@@ -23,9 +23,11 @@ function forget(id: string) {
 export async function flush() {
   if (busy) return
   busy = true
+  let manual = false
   try {
     for (const [id, body] of pending) {
       const report: Report = JSON.parse(body)
+      manual = report.kind === 'manual'
       if (report.lines.at(-1)!.at + ttl < Date.now()) {
         forget(id)
         continue
@@ -39,7 +41,8 @@ export async function flush() {
       if (report.kind === 'manual') notice('Report sent.')
     }
   } catch {
-    notice('Report waiting on this device. We’ll try again.')
+    // Only a report the person sent themselves is worth interrupting them for.
+    if (manual) notice('Report waiting on this device. We will try again.')
   } finally {
     busy = false
   }

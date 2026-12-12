@@ -64,8 +64,8 @@ and plain text, never replay executable content. Check browser and server tests 
 From the root install both lockfiles, run `npm --prefix server run course` and install the
 Playwright Chromium and Firefox binaries. Leave the website server URL and Clerk key empty.
 With VITE_SYNTAX_CHANNEL=dev, run `npx vite build --outDir .devbuild` and
-`node server/verify-reports.mjs`. The harness starts a temporary loopback server on port 18149
+`node server/test/verify-reports.mjs`. The harness starts a temporary loopback server on port 18149
 with an in-memory database and an ephemeral read key. It reads the five failures per browser
 through the command and checks offline delivery and playback. Run
-`node server/verify-reports.mjs .devbuild` for the screen survey. A pre-change Dev build in
-.baseline can be measured with `node server/verify-reports.mjs .baseline perf`.
+`node server/test/verify-reports.mjs .devbuild` for the screen survey. A pre-change Dev build in
+.baseline can be measured with `node server/test/verify-reports.mjs .baseline perf`.

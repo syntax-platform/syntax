@@ -8,8 +8,8 @@ import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { chromium, firefox } from 'playwright-core'
 import { build } from 'vite'
-import { createApp } from './src/app.ts'
-import { openDb } from './src/db/index.ts'
+import { createApp } from '../src/app.ts'
+import { openDb } from '../src/db/index.ts'
 
 const origin = 'http://127.0.0.1:18149'
 process.env.SYNTAX_REPORT_ORIGIN = process.env.SYNTAX_SERVER_URL = origin
@@ -91,7 +91,7 @@ try {
   for (const engine of [chromium, firefox]) {
     const browser = await engine.launch()
     try {
-      if (process.argv[2]) await (await import('./survey.mjs')).survey(browser, origin)
+      if (process.argv[2]) await (await import('./report-survey.mjs')).survey(browser, origin)
       else await prove(browser)
     } finally { await browser.close() }
   }
