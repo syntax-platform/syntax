@@ -13,6 +13,8 @@ export interface CourseAboutProps {
   reading: CourseReading
   owned: boolean
   onPrimary: () => void
+  /** Where the button goes when it opens a lesson, so it is a real link (a new tab works). */
+  primaryHref: string | null
   onAgain: () => void
   onBackToLibrary: () => void
   onAddToLibrary: () => void
@@ -44,6 +46,7 @@ export function CourseAbout({
   reading,
   owned,
   onPrimary,
+  primaryHref,
   onAgain,
   onBackToLibrary,
   onAddToLibrary,
@@ -143,13 +146,27 @@ export function CourseAbout({
               {nextLesson.name}
             </h2>
           ) : null}
-          {word ? (
+          {word && primaryHref ? (
+            <a
+              href={primaryHref}
+              className="sx-cp-key"
+              data-testid="course-primary-action"
+              data-lead-word={word}
+              aria-label={nextLesson ? `${word}, ${nextLesson.name}` : word}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onPrimary()
+              }}
+            >
+              <span>{word}</span>
+            </a>
+          ) : word ? (
             <button
               type="button"
               className="sx-cp-key"
               data-testid="course-primary-action"
               data-lead-word={word}
-              aria-label={nextLesson ? `${word}, ${nextLesson.name}` : word}
               onClick={onPrimary}
             >
               <span>{word}</span>

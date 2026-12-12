@@ -138,11 +138,11 @@ export function progressLine(reading: CourseReading): string {
   }
 }
 
-/** The second line of a lesson on the journey (plan 3.2). */
+/** The second line of a lesson in the journey (plan 3.2). */
 export function lessonLine(lesson: LessonReading): string {
   if (lesson.standing === 'finished') return 'Finished'
-  const where = lesson.page !== null && lesson.pages > 0 ? `Page ${Math.min(lesson.page, lesson.pages)} of ${lesson.pages}` : null
-  if (lesson.standing === 'current') return where ?? 'Start Here'
-  if (where) return where
-  return lesson.pages > 0 ? count(lesson.pages, 'page') : 'No pages yet'
+  if (lesson.page !== null && lesson.pages > 0) return `Page ${Math.min(lesson.page, lesson.pages)} of ${lesson.pages}`
+  if (lesson.standing === 'current') return 'Start Here'
+  if (lesson.standing === 'opened') return 'Started'
+  return lesson.pages > 0 ? count(lesson.pages, 'page') : 'Not started'
 }
