@@ -23,7 +23,7 @@ import {
   setLogRoute,
   setLogSender,
 } from '../core/log'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {

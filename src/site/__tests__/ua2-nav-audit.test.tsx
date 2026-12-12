@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { SiteMenu } from '../frame/SiteMenu'
 import { DEFAULT_SETTINGS_ORIGIN, nextSettingsOrigin, parseSiteRoute } from '../frame/routeState'
 import { resetPartsRegistry } from '../slots/registry'

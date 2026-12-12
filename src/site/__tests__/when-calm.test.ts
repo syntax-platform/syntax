@@ -4,9 +4,18 @@ import { whenCalm } from '../core/whenCalm'
 describe('whenCalm', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubGlobal(
+      'requestIdleCallback',
+      (cb: (deadline: { timeRemaining(): number }) => void) =>
+        window.setTimeout(() => cb({ timeRemaining: () => 50 }), 0),
+    )
+    vi.stubGlobal('cancelIdleCallback', (id: number) => {
+      window.clearTimeout(id)
+    })
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('runs soon when nobody is interacting', () => {

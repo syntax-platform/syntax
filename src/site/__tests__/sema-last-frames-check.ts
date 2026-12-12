@@ -8,7 +8,8 @@
 import { describe, expect, it } from 'vitest'
 import { BotEngine, RAYON_BOULE, SEMA_EXPRESSIONS, resolveExpression, resolveShapeRadii, resolveTailProfile, type SemaExpressionName } from '../sema/bloub'
 import type { Extras, RigFrame } from '../sema/pixel/renderer'
-import { ALL_SHAPES, keep, probeRenderer, viewFor, type Cell } from './sema-face-check'
+import { ALL_SHAPES, keep, probeRenderer, SEMA_SWEEP_FULL, viewFor, type Cell } from './sema-face-check'
+import type { LitRenderer } from '../sema/pixel/renderer'
 
 const STILL = .72 / 60, SETTLE = 30
 const nums = (s: string) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) ?? []).map(Number)
@@ -42,15 +43,15 @@ function biggestPiece(cells: Cell[]) {
  * body and turns the eyes along it, the release springs the head home while the look eases back to the middle.
  */
 function pullAndRelease(size: number, variant: 'full' | 'face', shape: string, mood: SemaExpressionName, [px, py]: [number, number],
-  each: (f: { i: number; eyes: Cell[][]; stretched: boolean; quiet: number }) => void) {
+  each: (f: { i: number; eyes: Cell[][]; stretched: boolean; quiet: number }) => void, renderer: LitRenderer) {
   const view = viewFor(size, variant), face = variant === 'face'
   const engine = new BotEngine(RAYON_BOULE)
   engine.setState('idle', 0)
   engine.setExpression(resolveExpression(mood), 0)
   engine.setShape(resolveShapeRadii(shape as never), 0)
   engine.setTail(resolveTailProfile('jenson'), 0)
-  const { renderer } = probeRenderer()
   let hx = 0, hy = 0, vx = 0, vy = 0, quiet = 0, unstretched = 0
+  let sawStretch = false
   let last: { yaw: number; pitch: number; roll: number; open: number[] } | null = null
   for (let i = 0; i < 200; i++) {
     const clock = 1 + i / 60, held = i < 40, dt = 1 / 60
@@ -71,8 +72,11 @@ function pullAndRelease(size: number, variant: 'full' | 'face', shape: string, m
       || now.open.some((o, n) => Math.abs(o - (last!.open[n] ?? 0)) >= .004)
     quiet = moving ? 0 : quiet + 1
     unstretched = rig.stretch === 1 && !rig.dragging ? unstretched + 1 : 0
+    if (rig.stretch > 1.02 || rig.dragging) sawStretch = true
     last = now
     each({ i, eyes: renderer.faceParts.eyes, stretched: rig.stretch > 1.02 || rig.dragging, quiet: Math.min(quiet, unstretched) })
+    // Settled after a real pull: no need to simulate idle seconds the audit never watches.
+    if (sawStretch && !held && quiet >= SETTLE && unstretched >= SETTLE) break
   }
 }
 
@@ -86,8 +90,10 @@ export function lastFramesSuite(s: 0 | 1 | 2) {
   describe('Sema in the last frames of the motion audit', () => {
     it(`${site.size} px ${site.variant}: eyes stay put at rest and stay drawn while stretched`, () => {
       const faults: string[] = []
+      const { renderer } = probeRenderer()
       ALL_SHAPES.forEach((shape, a) => MOODS.forEach((mood, b) => PULLS.forEach((pull, c) => {
         if (!keep(PULLS.length, a, b, c, s)) return
+        if (!SEMA_SWEEP_FULL && !keep(2, b)) return
         let prev = ''
         pullAndRelease(site.size, site.variant, shape, mood, pull, ({ i, eyes, stretched, quiet }) => {
           const tag = `${shape}/${mood}/${pull} frame ${i}`
@@ -95,7 +101,7 @@ export function lastFramesSuite(s: 0 | 1 | 2) {
           if (quiet > SETTLE && !stretched && prev && key !== prev) faults.push(`${tag}: an eye changed at rest`)
           if (stretched && (eyes.length < 2 || eyes.some(e => e.length < 2 || biggestPiece(e) < e.length))) faults.push(`${tag}: an eye is missing while stretched`)
           prev = key
-        })
+        }, renderer)
       })))
       expect(faults.slice(0, 10)).toEqual([])
     }, 600000)

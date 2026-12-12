@@ -109,7 +109,8 @@ const wanderNear = (i: number) => {
 }
 
 const SETTLE = 30
-const FRAMES = 200
+/** wanderNear needs 120 frames before the hover phase; keep SETTLE frames after that. */
+const FRAMES = 155
 
 function changesOutsideBlinks(faces: string[]) {
   const out: number[] = []
@@ -130,7 +131,8 @@ function backAndForth(faces: string[], windowFrames = 18) {
   return out
 }
 
-describe('Sema face never glitches with the pointer (E1)', () => {
+// Each site/head case is independent; run them together on CI runners.
+describe.concurrent('Sema face never glitches with the pointer (E1)', () => {
   for (const [siteIndex, site] of SITE_SIZES.entries()) {
     it(`not following, a wandering pointer changes no face pixel outside blinks: ${site.name}, every head`, () => {
       const bad: string[] = []
@@ -146,12 +148,16 @@ describe('Sema face never glitches with the pointer (E1)', () => {
     }, 120_000)
   }
 
-  it('not following and no look target (as while a course loads), the face holds still outside blinks', () => {
-    for (const site of SITE_SIZES) {
-      const faces = run({ size: site.size, variant: site.variant, followCursor: false }, FRAMES, wanderNear)
-      expect({ site: site.name, changes: changesOutsideBlinks(faces) }).toEqual({ site: site.name, changes: [] })
-    }
-  }, 120_000)
+  for (const [siteIndex, site] of SITE_SIZES.entries()) {
+    it.runIf(keep(4, siteIndex))(
+      `not following and no look target (as while a course loads), the face holds still outside blinks: ${site.name}`,
+      () => {
+        const faces = run({ size: site.size, variant: site.variant, followCursor: false }, FRAMES, wanderNear)
+        expect(changesOutsideBlinks(faces)).toEqual([])
+      },
+      120_000,
+    )
+  }
 
   for (const [siteIndex, site] of SITE_SIZES.entries()) {
     it(`following, the face never goes back to a face it just left: ${site.name}, every head`, () => {

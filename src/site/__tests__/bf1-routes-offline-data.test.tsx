@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import {
   installSiteExtension,
   setSiteExtensionEnabled,

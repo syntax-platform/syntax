@@ -9,7 +9,7 @@ import { LibraryStrip } from '../library/LibraryStrip'
 import { getVisibleStripStates } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogSender, type LogEntry } from '../core/log'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { SiteRootErrorBoundary } from '../SiteRootErrorBoundary'
 
 function mockMatchMedia(overrides?: { phone?: boolean; dark?: boolean }) {

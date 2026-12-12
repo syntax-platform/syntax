@@ -6,7 +6,7 @@ import {
   resetSiteExtensionsForTest,
   setSiteExtensionEnabled,
 } from '../courses'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
 

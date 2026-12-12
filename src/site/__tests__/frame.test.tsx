@@ -13,7 +13,7 @@ import {
   nextSettingsOrigin,
   parseSiteRoute,
 } from '../frame/routeState'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { Slot } from '../slots/Part'
 

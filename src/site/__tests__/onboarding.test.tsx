@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { memoryLocation } from 'wouter/memory-location'
 import { resetSiteExtensionsForTest } from '../courses'
 import { clearLogEntries, getLogEntries } from '../core/log'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { DEFAULT_SITE_PREFS, loadSitePrefs, saveSitePrefs } from '../settings/settingsModel'
 import { resetPartsRegistry } from '../slots/registry'
 import { BUILTIN_CATEGORIES } from '../ui/planet/categories'
