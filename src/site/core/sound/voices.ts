@@ -1,0 +1,214 @@
+// Lesson tones are generated here so nothing is borrowed from another product.
+// Every voice starts and ends at silence so a buffer never clicks.
+
+export type LessonSound = 'select' | 'correct' | 'wrong' | 'progress' | 'finish' | 'flip' | 'press'
+
+export interface SoundOptions {
+  step?: number
+}
+
+export const LESSON_SOUNDS: readonly LessonSound[] = [
+  'select',
+  'correct',
+  'wrong',
+  'progress',
+  'finish',
+  'flip',
+  'press',
+]
+
+/** Musical length before the shared reverb tail, in seconds. */
+export const SOUND_LENGTH: Record<LessonSound, number> = {
+  select: 0.08,
+  correct: 0.36,
+  wrong: 0.34,
+  progress: 0.17,
+  finish: 1.1,
+  flip: 0.3,
+  press: 0.055,
+}
+
+const TAIL = 0.22
+
+export function soundRenderSeconds(name: LessonSound): number {
+  return SOUND_LENGTH[name] + TAIL
+}
+
+function clampStep(step: number | undefined): number {
+  if (step == null || Number.isNaN(step)) return 1
+  return Math.min(5, Math.max(1, Math.round(step)))
+}
+
+function noiseAt(index: number): number {
+  let x = (index + 1) * 1664525 + 1013904223
+  x ^= x << 13
+  x ^= x >>> 17
+  x ^= x << 5
+  return ((x >>> 0) % 20001) / 10000 - 1
+}
+
+function impulse(ctx: BaseAudioContext): AudioBuffer {
+  const seconds = 0.2
+  const length = Math.floor(ctx.sampleRate * seconds)
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+  for (let channel = 0; channel < 2; channel += 1) {
+    const data = buffer.getChannelData(channel)
+    for (let i = 0; i < length; i += 1) {
+      const t = i / (length - 1)
+      const window = Math.pow(1 - t, 2.6) * Math.sin(Math.PI * t)
+      data[i] = noiseAt(i * 2 + channel * 97) * window * 0.55
+    }
+  }
+  return buffer
+}
+
+function bus(ctx: BaseAudioContext, destination: AudioNode): GainNode {
+  const input = ctx.createGain()
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.value = 2100
+  filter.Q.value = 0.45
+  const dry = ctx.createGain()
+  dry.gain.value = 0.84
+  const wet = ctx.createGain()
+  wet.gain.value = 0.16
+  const reverb = ctx.createConvolver()
+  reverb.buffer = impulse(ctx)
+  const master = ctx.createGain()
+  master.gain.value = 0.72
+  input.connect(filter)
+  filter.connect(dry)
+  dry.connect(master)
+  filter.connect(reverb)
+  reverb.connect(wet)
+  wet.connect(master)
+  master.connect(destination)
+  return input
+}
+
+function shape(gain: AudioParam, start: number, attack: number, peak: number, decay: number): number {
+  const safePeak = Math.max(peak, 0.0001)
+  const attackEnd = start + attack
+  const bodyEnd = attackEnd + decay
+  gain.setValueAtTime(0, start)
+  gain.linearRampToValueAtTime(safePeak, attackEnd)
+  gain.exponentialRampToValueAtTime(0.0001, bodyEnd)
+  gain.linearRampToValueAtTime(0, bodyEnd + 0.012)
+  return bodyEnd + 0.012
+}
+
+function tone(
+  ctx: BaseAudioContext,
+  destination: AudioNode,
+  start: number,
+  freq: number,
+  freqEnd: number,
+  attack: number,
+  decay: number,
+  level: number,
+): void {
+  const sine = ctx.createOscillator()
+  const triangle = ctx.createOscillator()
+  sine.type = 'sine'
+  triangle.type = 'triangle'
+  sine.frequency.setValueAtTime(freq, start)
+  triangle.frequency.setValueAtTime(freq, start)
+  const end = start + attack + decay
+  if (freqEnd !== freq) {
+    sine.frequency.linearRampToValueAtTime(freqEnd, end)
+    triangle.frequency.linearRampToValueAtTime(freqEnd, end)
+  }
+  const sineGain = ctx.createGain()
+  const triangleGain = ctx.createGain()
+  const stopAt = shape(sineGain.gain, start, attack, level, decay)
+  shape(triangleGain.gain, start, attack, level * 0.42, decay)
+  sine.connect(sineGain)
+  triangle.connect(triangleGain)
+  sineGain.connect(destination)
+  triangleGain.connect(destination)
+  sine.start(start)
+  triangle.start(start)
+  sine.stop(stopAt + 0.01)
+  triangle.stop(stopAt + 0.01)
+}
+
+function swish(ctx: BaseAudioContext, destination: AudioNode, start: number, seconds: number, level: number): void {
+  const length = Math.max(2, Math.floor(ctx.sampleRate * seconds))
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < length; i += 1) {
+    const t = i / (length - 1)
+    data[i] = noiseAt(i + 400) * Math.sin(Math.PI * t)
+  }
+  const source = ctx.createBufferSource()
+  source.buffer = buffer
+  const band = ctx.createBiquadFilter()
+  band.type = 'bandpass'
+  band.Q.value = 0.7
+  band.frequency.setValueAtTime(420, start)
+  band.frequency.linearRampToValueAtTime(1400, start + seconds * 0.62)
+  band.frequency.linearRampToValueAtTime(640, start + seconds)
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(0, start)
+  gain.gain.linearRampToValueAtTime(level, start + 0.04)
+  gain.gain.linearRampToValueAtTime(0, start + seconds)
+  source.connect(band)
+  band.connect(gain)
+  gain.connect(destination)
+  source.start(start)
+  source.stop(start + seconds + 0.02)
+}
+
+function playNamed(ctx: BaseAudioContext, destination: AudioNode, name: LessonSound, options: SoundOptions | undefined, when: number): void {
+  if (name === 'select') {
+    tone(ctx, destination, when, 680, 740, 0.006, 0.06, 0.22)
+    return
+  }
+  if (name === 'correct') {
+    tone(ctx, destination, when, 330, 370, 0.012, 0.16, 0.2)
+    tone(ctx, destination, when + 0.15, 440, 494, 0.012, 0.18, 0.2)
+    return
+  }
+  if (name === 'wrong') {
+    const muffled = ctx.createBiquadFilter()
+    muffled.type = 'lowpass'
+    muffled.frequency.value = 420
+    muffled.Q.value = 0.4
+    muffled.connect(destination)
+    tone(ctx, muffled, when, 156, 142, 0.03, 0.26, 0.214)
+    return
+  }
+  if (name === 'progress') {
+    const step = clampStep(options?.step)
+    const freq = 460 + (step - 1) * 85
+    tone(ctx, destination, when, freq, freq + 36, 0.005, 0.13, 0.2)
+    return
+  }
+  if (name === 'finish') {
+    const notes = [349, 440, 523, 659]
+    notes.forEach((freq, index) => {
+      tone(ctx, destination, when + index * 0.24, freq, freq * 1.02, 0.014, 0.26, 0.21)
+    })
+    return
+  }
+  if (name === 'flip') {
+    swish(ctx, destination, when, 0.22, 0.245)
+    tone(ctx, destination, when + 0.2, 880, 760, 0.004, 0.05, 0.2)
+    return
+  }
+  tone(ctx, destination, when, 590, 540, 0.004, 0.04, 0.214)
+}
+
+/** Schedules one sound onto `destination`. Returns when the tail has ended. */
+export function scheduleSound(
+  ctx: BaseAudioContext,
+  destination: AudioNode,
+  name: LessonSound,
+  options?: SoundOptions,
+  when = 0,
+): number {
+  const input = bus(ctx, destination)
+  const lead = 0.012
+  playNamed(ctx, input, name, options, when + lead)
+  return when + soundRenderSeconds(name)
+}
