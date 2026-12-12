@@ -125,10 +125,21 @@ export async function exchange(db: Db, form: Record<string, unknown>) {
     return { ok: true as const, tokens: await issueTokens(db, taken.connection.id) }
   }
   if (form.grant_type === 'refresh_token') {
-    const taken = await take(db, form.refresh_token, 'refresh')
-    if (!taken || (form.client_id !== undefined && taken.connection.clientId !== form.client_id))
+    if (typeof form.refresh_token !== 'string')
       return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
-    return { ok: true as const, tokens: await issueTokens(db, taken.connection.id) }
+    const hash = hashOf(form.refresh_token)
+    const [row] = await db.select().from(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh')))
+    if (!row || row.expiresAt < Date.now())
+      return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
+    const [connection] = await db.select().from(aiConnections).where(eq(aiConnections.id, row.connectionId))
+    if (!connection || connection.revokedAt)
+      return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
+    // Check the app before deleting. A wrong client id used to burn a still-valid token.
+    if (form.client_id !== undefined && connection.clientId !== form.client_id)
+      return fail('invalid_grant', 'The refresh token was issued to another app. Connect the app again.')
+    const [deleted] = await db.delete(oauthTokens).where(and(eq(oauthTokens.hash, hash), eq(oauthTokens.kind, 'refresh'))).returning()
+    if (!deleted) return fail('invalid_grant', 'The refresh token is unknown, used, expired or revoked. Connect the app again.')
+    return { ok: true as const, tokens: await issueTokens(db, connection.id) }
   }
   return fail('unsupported_grant_type', 'Use authorization_code or refresh_token.')
 }

@@ -22,6 +22,9 @@ export type Caller =
   | { userId: string; via: 'connection'; connectionId: string; app: string }
 export type AuthResult = { ok: true; caller: Caller } | { ok: false; reason: string }
 
+/** How far a token's expiry may disagree with this computer's clock. The live room uses the same allowance. */
+export const CLOCK_SKEW_MS = 5000
+
 /** Checks a Clerk session token: signature, time, the site it was made for and an active session. */
 export async function verifyClerkToken(token: unknown, config: AuthConfig): Promise<AuthResult> {
   if (typeof token !== 'string' || token.split('.').length !== 3) return { ok: false, reason: 'no Clerk session token was sent' }
@@ -31,7 +34,7 @@ export async function verifyClerkToken(token: unknown, config: AuthConfig): Prom
       jwtKey: config.jwtKey,
       secretKey: config.secretKey,
       authorizedParties: [...config.origins],
-      clockSkewInMs: 5000,
+      clockSkewInMs: CLOCK_SKEW_MS,
     })
     if (typeof payload.sub !== 'string' || !payload.sub) return { ok: false, reason: 'the token names nobody' }
     if (typeof payload.azp !== 'string' || !config.origins.includes(payload.azp))

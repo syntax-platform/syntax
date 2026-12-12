@@ -48,6 +48,19 @@ describe('auth', () => {
     const after = await t.call('GET', '/api/courses', fresh.access_token)
     assert.equal(after.status, 401)
     assert.equal((await refresh(fresh.refresh_token)).status, 400)
+
+    const again = await t.connect('user_ann')
+    const wrongApp = await t.app.request('/oauth/token', {
+      method: 'POST',
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: again.tokens.refresh_token, client_id: 'not-the-app' }),
+    })
+    assert.equal(wrongApp.status, 400)
+    const kept = await t.app.request('/oauth/token', {
+      method: 'POST',
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: again.tokens.refresh_token, client_id: again.clientId }),
+    })
+    assert.equal(kept.status, 200)
+    assert.match(((await kept.json()) as { access_token: string }).access_token, /^sat_/)
   })
 
   it('refuses a wrong PKCE verifier, an unregistered redirect, and a declined approval', async () => {
@@ -79,6 +92,10 @@ describe('auth', () => {
     assert.equal((await t.call('PUT', `/api/courses/${id}/members`, 'user_ann', { userId: 'user_bob', role: 'editor' })).status, 200)
     assert.equal((await t.call('POST', `/api/courses/${id}/ops`, 'user_bob', { ops: [setText('steeper', 'compare', 'x')] })).status, 200)
     assert.equal((await t.call('POST', `/api/courses/${id}/publish`, 'user_bob')).status, 403)
+    const forgot = await t.call('PUT', `/api/courses/${id}/members`, 'user_ann', { userId: 'user_bob' })
+    assert.equal(forgot.status, 400)
+    const members = await t.call('GET', `/api/courses/${id}/members`, 'user_ann')
+    assert.ok(members.body.members.some((m: { userId: string; role: string }) => m.userId === 'user_bob' && m.role === 'editor'))
     const mine = await t.call('GET', '/api/courses', 'user_bob')
     assert.ok(mine.body.courses.some((c: { id: string; role: string }) => c.id === id && c.role === 'editor'))
   })
@@ -92,6 +109,9 @@ describe('changes', () => {
     const stale = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { baseVersion: 1, ops: [setText('rise-over-run', 'intro', 'v3')] })
     assert.equal(stale.status, 409)
     assert.match(stale.body.error, /changes\?after=1/)
+    const broken = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [null] })
+    assert.equal(broken.status, 422)
+    assert.match(broken.body.error, /Each operation needs/)
     const bad = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [setText('no-such-lesson', 'intro', 'x')] })
     assert.equal(bad.status, 422)
     assert.match(bad.body.error, /There is no lesson "no-such-lesson"\. Lessons are: rise-over-run, steeper/)

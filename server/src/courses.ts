@@ -207,11 +207,19 @@ async function commit(
   })
 }
 
+const isOp = (op: unknown): op is OpCall =>
+  !!op && typeof op === 'object' && !Array.isArray(op) && typeof (op as { op?: unknown }).op === 'string'
+
 /** The one write: the core's ops, refused with a fix when stale (409) or when the core says no (422). */
 export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unknown, baseVersion?: number, summary?: string) {
   return commit(db, courseId, actor, async current => {
     if (!Array.isArray(ops) || ops.length === 0)
       return fail(422, 'Send "ops": a list of operations, like [{ "op": "course.rename", "args": { "name": "Slopes" } }].')
+    // A null or a bare string used to throw inside the course core and come back as a server error.
+    if (!ops.every(isOp)) {
+      log('warn', 'course.ops_refused', { courseId, fix: 'An operation was not an object with a name.' })
+      return fail(422, 'Each operation needs "op", its name, and "args".')
+    }
     if (baseVersion !== undefined && baseVersion !== current.version) {
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
       return fail(409, `The course is at version ${current.version}, not ${baseVersion}. Read GET /api/courses/${courseId}/changes?after=${baseVersion} and send the ops again.`)

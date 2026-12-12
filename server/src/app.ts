@@ -131,9 +131,13 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   app.put('/api/courses/:id/members', async c => {
     const refused = await gate(c, 'owner')
     if (refused) return refused
-    const { userId, role } = await json(c)
-    if (typeof userId !== 'string' || !userId) return c.json({ error: 'Send { userId, role }: the Clerk user id and editor, commenter, viewer or null.' }, 400)
-    return reply(c, await courses.setMember(db, c.req.param('id'), userId, role ?? null))
+    const body = await json(c)
+    const { userId, role } = body
+    if (typeof userId !== 'string' || !userId || !('role' in body)) {
+      log('warn', 'course.member_role_missing', { courseId: c.req.param('id') })
+      return c.json({ error: 'Send { userId, role }: the Clerk user id and editor, commenter, viewer or null.' }, 400)
+    }
+    return reply(c, await courses.setMember(db, c.req.param('id'), userId, role))
   })
 
   app.get('/api/courses/:id/runs', async c => {
