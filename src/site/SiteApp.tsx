@@ -1,3 +1,4 @@
+import { withDoc } from './courses/fromDoc'
 import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
@@ -260,7 +261,7 @@ function SiteAppInner({
     ]
     for (const item of fixtureItems) {
       if (byId.has(item.id)) continue
-      byId.set(item.id, {
+      byId.set(item.id, withDoc({
         id: item.id,
         name: item.name,
         subject: item.subject ?? null,
@@ -287,7 +288,7 @@ function SiteAppInner({
         enabled: !item.disabled,
         isSample: true,
         needsConnection: Boolean(item.needsConnection),
-      })
+      }))
     }
     return Array.from(byId.values())
   }, [allKnownCourses, resolvedHomeFixture])

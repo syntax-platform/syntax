@@ -88,6 +88,7 @@ function CanvasFrame({ intent, url }: { intent: CanvasIntent; url: string | null
           quietLine: draft.quietLine,
           cover: draft.cover,
           lessons: draft.lessons,
+          doc: draft.doc,
           source: 'device',
           isSample: false,
         })
