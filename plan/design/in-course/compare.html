@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>In-course mockup: four ways to lay out the lessons</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css">
+<style>
+  body { margin: 0; padding: 28px 32px 48px; background: var(--sx-tint-1); color: var(--sx-ink); font-family: var(--sx-font, system-ui); }
+  h1 { font-size: 26px; line-height: 32px; font-weight: 650; }
+  .note { margin-top: 6px; font-size: 15px; line-height: 22px; color: var(--sx-ink-muted); max-width: 900px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 22px; line-height: 28px; font-weight: 650; }
+  h2 span { display: inline-block; width: 30px; height: 30px; margin-right: 10px; border-radius: 15px; background: var(--sx-ink); color: var(--sx-bg); text-align: center; font-size: 17px; line-height: 30px; }
+  section p { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--sx-ink-muted); }
+  .row { display: flex; gap: 16px; margin-top: 14px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; line-height: 18px; color: var(--sx-ink-muted); margin-bottom: 4px; }
+  .frame { overflow: hidden; border-radius: 12px; border: 1px solid var(--sx-border); background: var(--sx-bg); }
+  .desk { width: 612px; height: 383px; } .desk iframe { width: 1440px; height: 900px; transform: scale(.425); }
+  .phone { width: 234px; height: 506px; border-radius: 22px; } .phone iframe { width: 390px; height: 844px; transform: scale(.6); }
+  iframe { border: 0; transform-origin: 0 0; display: block; }
+</style></head>
+<body>
+<h1>Four Ways to Lay Out a Course's Lessons</h1>
+<p class="note">Each one answers the same three questions: what are all the lessons, where am I, and what do I press next. Real courses: Springs and Pendulums, one lesson finished, and Circuits That Decide, not started. The pictures on the lessons are placeholders until the pixel art. Light only for now.</p>
+<div id="out"></div>
+<script>
+const L = [
+  ['shelf', 'The Shelf', 'Big lesson cards in one row you slide through. The next lesson sits in the middle, largest, with its button on it.'],
+  ['board', 'The Board', 'Every lesson at once, as a grid of tiles like a level select. The next one is raised. The button stays in the course panel.'],
+  ['now', 'The Next Lesson', 'One large card for the lesson to do next, with its button. Every lesson sits in a small strip under it.'],
+  ['map', 'The Map, the original\'s structure', 'The course panel, a heading, round stops on a winding line with the names under them, and the next lesson docked at the bottom with its button.'],
+]
+const f = (cls, cap, hash) => `<figure><figcaption>${cap}</figcaption><div class="frame ${cls}"><iframe loading="eager" src="layouts.html#${hash}" title="${cap}"></iframe></div></figure>`
+out.innerHTML = L.map(([k, t, p], i) => `<section><h2><span>${'ABCD'[i]}</span>${t}</h2><p>${p}</p><div class="row">
+  ${f('desk', 'Desk, Springs and Pendulums', k + ',springs,mid')}${f('desk', 'Desk, Circuits That Decide', k + ',circuits,new')}
+  ${f('phone', 'Phone, first screen', k + ',springs,mid')}${f('phone', 'Phone, scrolled to the lessons', k + ',circuits,new,lessons')}</div></section>`).join('')
+</script></body></html>

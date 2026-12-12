@@ -1,0 +1,150 @@
+/* Four layouts for the course page's lessons. Shared bits (tick, pages bar, card back, Sema) come from journey.css. */
+:root { --ground: color-mix(in srgb, var(--course) 9%, var(--sx-bg)); --cool: color-mix(in srgb, var(--sx-ink) 4%, var(--sx-bg)); }
+.eyebrow { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--sx-ink-muted); }
+.state { margin-top: 4px; }
+.now .eyebrow, .now .state { color: var(--course); }
+.icon.round { width: 44px; height: 44px; border: 2px solid var(--sx-border); border-radius: 22px; background: var(--sx-bg); display: grid; place-items: center; }
+.icon.round svg { width: 20px; fill: none; stroke: var(--sx-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+a { color: inherit; text-decoration: none; }
+
+/* Lesson material shared by every layout: a raised face on a darker lower edge. */
+.sc, .bc, .chip, .hero { border: 2px solid var(--sx-tile-line); box-shadow: 0 6px 0 var(--sx-tile-side); background: var(--sx-bg); border-radius: 24px; }
+.done.sc, .done.bc, .done.chip, .now.sc, .now.bc, .now.chip, .hero { border-color: var(--course); box-shadow: 0 6px 0 var(--course-side); }
+.sc-pic, .bc-pic, .chip-pic, .hero-pic { display: grid; place-items: center; background: var(--cool); }
+.done .sc-pic, .now .sc-pic, .done .bc-pic, .now .bc-pic, .done .chip-pic, .now .chip-pic, .hero-pic { background: var(--ground); }
+.sc-pic img, .bc-pic img, .chip-pic img, .hero-pic img { width: 100%; height: 100%; object-fit: contain; }
+.badge { z-index: 2; }
+
+/* ---------- A. The Shelf ---------- */
+.la { max-width: 1240px; margin: 0 auto; padding: 24px 0 96px; }
+.la-head { display: grid; grid-template-columns: 260px minmax(0, 560px); gap: 32px; align-items: center; justify-content: center; padding: 0 24px; }
+.la-art { width: 100%; aspect-ratio: 840 / 440; object-fit: contain; background: var(--ground); border-radius: 20px; }
+.la-head h1 { font-size: 32px; line-height: 38px; font-weight: 650; letter-spacing: -0.02em; }
+.la-head .lead { margin-top: 6px; font-size: 16px; line-height: 24px; color: var(--sx-ink-muted); }
+.la-head .small, .lc .small { margin-top: 8px; font-size: 13px; line-height: 18px; color: var(--sx-ink-muted); }
+.la-head .parts, .lc-progress .parts { margin-top: 14px; max-width: 320px; }
+.shelf { display: flex; gap: 24px; align-items: center; overflow-x: auto; scroll-snap-type: x mandatory; padding: 72px calc(50% - 170px) 28px; scrollbar-width: none; }
+.sc { position: relative; flex: none; width: 260px; scroll-snap-align: center; display: flex; flex-direction: column; overflow: visible; }
+.sc-pic { height: 180px; border-radius: 22px 22px 0 0; }
+.sc-body { padding: 14px 18px 18px; }
+.sc-body strong { display: block; margin-top: 2px; font-size: 19px; line-height: 25px; font-weight: 650; text-wrap: balance; }
+.sc.now { width: 340px; }
+.sc.now .sc-pic { height: 240px; }
+.sc.now strong { font-size: 24px; line-height: 30px; }
+.sc.now .key { width: 100%; margin-top: 16px; }
+.sc .sema { bottom: calc(100% - 10px); }
+.sc .badge { right: -9px; top: -9px; }
+.sc.prize { border: 0; box-shadow: none; background: none; align-items: center; }
+.sc.prize .card { width: 170px; margin: 0 auto 6px; }
+.sc.prize .sc-body { text-align: center; }
+.la-nav { display: flex; justify-content: center; align-items: center; gap: 20px; }
+.dots { display: flex; gap: 8px; }
+.dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--sx-tint-3); }
+.dots i.on { width: 24px; background: var(--course); }
+
+/* ---------- B. The Board ---------- */
+.course.lb { grid-template-columns: minmax(340px, 400px) minmax(0, 720px); }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 20px; padding-top: 52px; }
+.bc { position: relative; display: flex; flex-direction: column; transition: transform 120ms ease-out; }
+.bc-pic { aspect-ratio: 1; border-radius: 22px 22px 0 0; }
+.bc-body { padding: 12px 14px 16px; }
+.bc-body strong { display: block; margin-top: 2px; font-size: 17px; line-height: 22px; font-weight: 650; text-wrap: balance; }
+.bc.now { transform: translateY(-14px); outline: 6px solid var(--course-mid); outline-offset: 3px; }
+.bc .sema { bottom: calc(100% - 10px); height: 56px; }
+.bc .badge { right: -9px; top: -9px; }
+.bc .pages { margin-top: 8px; }
+.bc.prize { border: 0; box-shadow: none; background: none; align-items: center; justify-content: center; }
+.bc.prize .card { width: 64%; margin: 8px auto 6px; }
+.bc.prize .bc-body { text-align: center; }
+
+/* ---------- C. The Next Lesson ---------- */
+.lc { max-width: 960px; margin: 0 auto; padding: 24px 24px 96px; }
+.lc-head { display: grid; grid-template-columns: 132px minmax(0, 1fr) 280px; gap: 20px; align-items: center; }
+.lc-art { width: 132px; aspect-ratio: 840 / 440; object-fit: contain; background: var(--ground); border-radius: 16px; }
+.lc-head h1 { font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -0.015em; }
+.lc-progress .parts { margin-top: 0; }
+.hero { position: relative; margin-top: 64px; display: grid; grid-template-columns: 400px minmax(0, 1fr); overflow: visible; }
+.hero-pic { position: relative; height: 320px; border-radius: 22px 0 0 22px; }
+.hero-pic .sema { bottom: calc(100% - 12px); height: 64px; }
+.hero-body { padding: 36px 40px; display: flex; flex-direction: column; justify-content: center; }
+.hero-body .eyebrow { color: var(--course); font-size: 14px; }
+.hero-body h2 { margin-top: 6px; font-size: 32px; line-height: 38px; font-weight: 650; letter-spacing: -0.02em; text-wrap: balance; }
+.hero-body .pages { margin-top: 16px; max-width: 260px; }
+.hero-body .key { margin-top: 24px; }
+.card-pic .card { width: 160px; }
+.lc-title { margin: 48px 0 14px; font-size: 18px; line-height: 24px; font-weight: 650; }
+.strip { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.chip { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.chip-pic { height: 96px; }
+.chip-words { padding: 10px 12px 12px; }
+.chip-words small { display: block; font-size: 12px; line-height: 16px; color: var(--sx-ink-muted); }
+.chip-words b { display: block; margin-top: 2px; font-size: 14px; line-height: 19px; font-weight: 650; }
+.chip .state { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
+.chip.prize .chip-pic { background: none; }
+.chip.prize .card { width: 56px; rotate: -5deg; }
+
+/* ---------- D. The Map (the original's structure) ---------- */
+.course.ld { grid-template-columns: minmax(340px, 420px) minmax(0, 420px); }
+.road { position: relative; }
+.lvl { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; padding: 14px 20px; border: 2px solid var(--course); border-radius: 20px; box-shadow: 0 4px 0 var(--course-side); background: var(--sx-bg); }
+.lvl small { font-size: 13px; font-weight: 600; color: var(--course); text-transform: none; }
+.lvl b { font-size: 16px; font-weight: 650; }
+.line { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.line path { fill: none; stroke: var(--sx-border); stroke-width: 12; stroke-linecap: round; }
+.meds { position: relative; list-style: none; display: grid; gap: 28px; padding: 56px 0 180px; justify-items: center; }
+.meds li { translate: var(--x) 0; }
+.med { position: relative; display: grid; justify-items: center; gap: 8px; width: 160px; text-align: center; }
+.med b { font-size: 15px; line-height: 20px; font-weight: 650; background: var(--sx-bg); border-radius: 8px; padding: 0 4px; }
+.disc { width: 104px; height: 104px; border-radius: 52px; overflow: hidden; display: grid; place-items: center; background: var(--cool); border: 3px solid var(--sx-tile-line); box-shadow: 0 6px 0 var(--sx-tile-side); }
+.disc img { width: 120%; height: 120%; object-fit: contain; }
+.done .disc, .now .disc { background: var(--ground); border-color: var(--course); box-shadow: 0 6px 0 var(--course-side); }
+.med.now .disc { width: 124px; height: 124px; border-radius: 62px; outline: 6px solid var(--course-mid); outline-offset: 3px; }
+.med .badge { right: 22px; top: -4px; }
+.med .sema { bottom: calc(100% - 46px); left: 22px; translate: 0 0; height: 52px; }
+.med.prize .card { width: 92px; }
+.map-dock { position: sticky; bottom: 16px; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; text-align: left; padding: 16px 18px; border: 2px solid var(--sx-border); border-radius: 24px; background: var(--sx-bg); box-shadow: var(--sx-shadow-float); }
+.map-dock > div { min-width: 0; }
+.map-dock .eyebrow { color: var(--course); }
+.map-dock strong { display: block; font-size: 17px; line-height: 22px; font-weight: 650; }
+.map-dock .key { width: 160px; flex: none; }
+
+/* ---------- Phone ---------- */
+@media (max-width: 991px) {
+  .la { padding-top: 8px; }
+  .la-head { grid-template-columns: 1fr; gap: 14px; padding: 0 16px; }
+  .la-head h1 { font-size: 28px; line-height: 33px; }
+  .shelf { gap: 14px; padding: 64px calc(50% - 134px) 24px; }
+  .sc { width: 220px; }
+  .sc-pic { height: 140px; }
+  .sc.now { width: 268px; }
+  .sc.now .sc-pic { height: 190px; }
+  .sc.now strong { font-size: 21px; line-height: 27px; }
+  .la-nav { padding-bottom: 24px; }
+
+  .course.lb { display: block; }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 14px; padding-top: 72px; }
+  .bc-body strong { font-size: 16px; line-height: 21px; }
+
+  .lc { padding: 8px 16px 120px; }
+  .lc-head { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
+  .lc-art { width: 96px; }
+  .lc-head h1 { font-size: 22px; line-height: 27px; }
+  .lc-progress { grid-column: 1 / -1; }
+  .hero { margin-top: 56px; grid-template-columns: 1fr; }
+  .hero-pic { height: 220px; border-radius: 22px 22px 0 0; }
+  .hero-body { padding: 18px 18px 20px; }
+  .hero-body h2 { font-size: 24px; line-height: 30px; }
+  .hero-body .key { width: 100%; }
+  .lc-title { margin-top: 32px; }
+  .strip { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 16px 10px; scrollbar-width: none; }
+  .strip li { flex: none; width: 150px; }
+
+  .course.ld { display: block; }
+  .road { margin-top: 24px; }
+  .map-dock { bottom: 84px; }
+  .map-dock .key { width: 130px; }
+}
+.hero-pic img:not(.sema) { position: absolute; inset: 0; }
+.sc-pic, .bc-pic, .chip-pic { position: relative; overflow: hidden; }
+.sc-pic > img, .bc-pic > img, .chip-pic > img { position: absolute; inset: 0; }
+.chip.prize .chip-pic { overflow: visible; }
