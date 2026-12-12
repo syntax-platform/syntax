@@ -40,16 +40,16 @@ function map(o, list) {
   const c = o.course, i = list.findIndex(l => l.look === 'now'), l = list[i], won = i < 0
   const S = [0, 1, 0, -1]
   return `<main class="course ld">${panel(o, list, false)}
-    <section class="road" aria-label="Lessons">
+    <section class="map-lessons" aria-label="Lessons"><div class="road">
       <svg class="line" aria-hidden="true"></svg>
       <ol class="meds">${list.map((s, k) => `
         <li class="stop-${s.look}" style="--s:${S[k % 4]}"><a class="med ${s.look}" href="#"><span class="disc">${pic(s, k)}</span>${badge(s)}
           <span class="med-words"><small class="eyebrow">Lesson ${k + 1}${s.look === 'now' && s.part ? ` · ${s.line}` : ''}</small><b>${s.name}</b>${s.look === 'now' && !s.part ? `<small class="state">${s.line}</small>` : ''}</span></a></li>`).join('')}
         <li class="stop-prize" style="--s:${S[list.length % 4]}"><a class="med prize ${won ? 'won' : ''}" href="#"><span class="card">${cardFace(c, won)}</span>
-          <span class="med-words"><small class="eyebrow">At the End</small><b>Your Course Card</b><small class="state">${cardLine(list, won)}</small></span></a></li></ol>
-      <div class="map-dock"><span class="dock-pic">${won ? `<span class="card">${cardFace(c, true)}</span>` : pic(l, i)}</span>
+          <span class="med-words"><small class="eyebrow">At the End</small><b>Your Course Card</b><small class="state">${cardLine(list, won)}</small></span></a></li></ol></div>
+      <div class="map-foot"><div class="map-dock"><span class="dock-pic">${won ? `<span class="card">${cardFace(c, true)}</span>` : pic(l, i)}</span>
         <div><small class="eyebrow">${won ? 'Course Finished' : `Lesson ${i + 1}${l.part ? ` · ${l.line}` : ''}`}</small><strong>${won ? 'You earned the card' : l.name}</strong></div>
-        <button class="key is-course"><span>${word(o, l)}</span></button></div>
+        <button class="key is-course"><span>${word(o, l)}</span></button></div></div>
     </section></main>`
 }
 
@@ -76,7 +76,7 @@ function shelf(o, list) {
         <span class="sc-body"><small class="eyebrow">Lesson ${i + 1}</small><strong>${l.name}</strong>
         ${l.look === 'now' && l.part ? pagesBar(l) : ''}${status(l)}
         ${l.look === 'now' ? `<span class="key is-course"><span>${word(o, l)}</span></span>` : ''}</span></a>`).join('')}
-      <a class="sc prize ${won ? 'won' : ''}" href="#"><span class="card">${cardFace(c, won)}</span><span class="sc-body"><small class="eyebrow">At the End</small><strong>Your Course Card</strong><small class="state">${cardLine(list, won)}</small>${won ? `<span class="key is-course"><span>See Your Card</span></span>` : ''}</span></a>
+      <a class="sc prize ${won ? 'won' : ''}" href="#"><span class="sc-pic"><span class="card">${cardFace(c, won)}</span></span><span class="sc-body"><small class="eyebrow">At the End</small><strong>Your Course Card</strong><small class="state">${cardLine(list, won)}</small>${won ? `<span class="key is-course"><span>See Your Card</span></span>` : ''}</span></a>
     </div></div>
     <div class="la-nav"><button class="icon round" aria-label="Back">${ARROW(0)}</button><span class="dots">${[...list, null].map(l => `<i class="${(l ? l.look === 'now' : won) ? 'on' : ''}"></i>`).join('')}</span><button class="icon round" aria-label="Next">${ARROW(1)}</button></div>
   </main>`
@@ -122,6 +122,6 @@ function drawLayout() {
   const sh = document.querySelector('.shelf'), cur = document.querySelector('.shelf .now, .shelf .prize.won')
   if (sh && cur) sh.scrollLeft = cur.offsetLeft + cur.offsetWidth / 2 - sh.clientWidth / 2
   drawLine()
-  if (w.includes('lessons')) { const t = document.querySelector('.road, .board, .shelf-wrap, .hero'); scrollTo(0, t.getBoundingClientRect().top + scrollY - 72) }
+  if (w.includes('lessons')) { const t = document.querySelector('.road, .board, .shelf-wrap, .hero'); scrollTo(0, t.getBoundingClientRect().top + scrollY - 88) }
   if (w.includes('end')) { scrollTo(0, document.documentElement.scrollHeight); if (sh) sh.scrollLeft = sh.scrollWidth; const st = document.querySelector('.strip'); if (st) st.scrollLeft = st.scrollWidth }
 }
