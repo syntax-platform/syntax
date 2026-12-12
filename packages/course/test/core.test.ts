@@ -131,7 +131,39 @@ describe('applyOp', () => {
   it('lists every op with JSON Schema arguments, for the MCP', () => {
     const ops = listOps()
     expect(ops.map(op => op.op)).toContain('lesson.add')
+    expect(ops.map(op => op.op)).toContain('page.move')
     expect((ops.find(op => op.op === 'lesson.rename')!.args as any).required).toEqual(['lessonId', 'name'])
+  })
+
+  it('moves a page within its lesson and into another lesson, and undo puts it back', () => {
+    const before = sample()
+    before.lessons.push({ id: 'sign', name: 'The Sign', pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }] })
+    const within = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } }, kinds)
+    expect(within.ok).toBe(true)
+    if (!within.ok) return
+    expect(within.course.lessons[0]!.pages.map(page => page.id)).toEqual(['try', 'read'])
+    const back = applyOp(within.course, within.undo, kinds)
+    expect(back.ok && back.course).toEqual(before)
+
+    const across = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'sign', to: 0 } }, kinds)
+    expect(across.ok).toBe(true)
+    if (!across.ok) return
+    expect(across.course.lessons[0]!.pages.map(page => page.id)).toEqual(['read'])
+    expect(across.course.lessons[1]!.pages.map(page => page.id)).toEqual(['try', 'up'])
+    const restored = applyOp(across.course, across.undo, kinds)
+    expect(restored.ok && restored.course).toEqual(before)
+  })
+
+  it('refuses a move onto a missing page, and a move that would empty a lesson', () => {
+    const before = sample()
+    before.lessons.push({ id: 'sign', name: 'The Sign', pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }] })
+    const missing = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'nope', to: 0 } }, kinds)
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.fix).toMatch(/has no page "nope"/)
+
+    const emptied = applyOp(before, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, kinds)
+    expect(emptied.ok).toBe(false)
+    if (!emptied.ok) expect(emptied.fix).toMatch(/has no pages/)
   })
 })
 

@@ -199,6 +199,64 @@ const OPS = [
       }
     },
   }),
+  define({
+    op: 'page.move',
+    purpose: 'Move a page within its lesson, or into another lesson, at an index (0 is first).',
+    args: z
+      .object({
+        lessonId: z.string(),
+        pageId: z.string(),
+        toLessonId: z.string().optional(),
+        to: z.number().int().min(0),
+      })
+      .strict(),
+    apply(course, { lessonId, pageId, toLessonId, to }) {
+      const from = lessonIndex(course, lessonId)
+      if (from < 0) return noLesson(course, lessonId)
+      const source = course.lessons[from]!
+      const pageAt = source.pages.findIndex(page => page.id === pageId)
+      if (pageAt < 0) return refuse(`"${source.name}" has no page "${pageId}". Its pages are: ${source.pages.map(page => page.id).join(', ')}.`)
+      const destId = toLessonId ?? lessonId
+      const dest = lessonIndex(course, destId)
+      if (dest < 0) return noLesson(course, destId)
+      const target = course.lessons[dest]!
+      if (dest !== from && target.pages.some(page => page.id === pageId)) {
+        return refuse(`"${target.name}" already has a page "${pageId}". Choose another id, or move a different page.`)
+      }
+      const same = dest === from
+      const last = same ? source.pages.length - 1 : target.pages.length
+      if (to > last) {
+        return refuse(
+          same
+            ? `"to" is ${to}, but the last position is ${last}.`
+            : `"to" is ${to}, but "${target.name}" has ${target.pages.length} pages, so the last place a page can go is ${last}.`,
+        )
+      }
+      const page = source.pages[pageAt]!
+      if (same) {
+        const pages = [...source.pages]
+        pages.splice(pageAt, 1)
+        pages.splice(to, 0, page)
+        return {
+          ok: true,
+          course: replaceLesson(course, from, { ...source, pages }),
+          undo: { op: 'page.move', args: { lessonId, pageId, to: pageAt } },
+        }
+      }
+      const destPages = [...target.pages]
+      destPages.splice(to, 0, page)
+      const lessons = course.lessons.map((lesson, index) => {
+        if (index === from) return { ...lesson, pages: source.pages.filter((_, i) => i !== pageAt) }
+        if (index === dest) return { ...lesson, pages: destPages }
+        return lesson
+      })
+      return {
+        ok: true,
+        course: withLessons(course, lessons),
+        undo: { op: 'page.move', args: { lessonId: destId, pageId, toLessonId: lessonId, to: pageAt } },
+      }
+    },
+  }),
 ] as const
 
 const BY_NAME = new Map<string, OpDefinition<unknown>>(OPS.map(op => [op.op, op as OpDefinition<unknown>]))
