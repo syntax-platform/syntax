@@ -1,5 +1,6 @@
 // One store interface. Syntax backs it with the device and cloud sync, Canvas with its server, the CLI
 // with files, tests with memory. Progress is a second store keyed by the course's ids, never inside it.
+import type { LessonSave } from './lesson.js'
 import type { CourseDoc } from './doc.js'
 
 export type StoreChange = { type: 'saved'; course: CourseDoc } | { type: 'removed'; id: string }
@@ -15,6 +16,7 @@ export interface CourseStore {
 }
 
 export interface LessonProgress {
+  save?: LessonSave
   finished: boolean
   /** The page the learner was last on, by id. */
   pageId?: string
@@ -22,8 +24,8 @@ export interface LessonProgress {
 }
 
 export interface ProgressStore {
-  get(courseId: string): Promise<Record<string, LessonProgress>>
-  set(courseId: string, lessonId: string, progress: LessonProgress): Promise<void>
+  get(courseId: string): Record<string, LessonProgress>
+  set(courseId: string, lessonId: string, progress: LessonProgress): void
 }
 
 export class MemoryCourseStore implements CourseStore {
@@ -67,11 +69,22 @@ export class MemoryCourseStore implements CourseStore {
 export class MemoryProgressStore implements ProgressStore {
   private readonly byCourse = new Map<string, Record<string, LessonProgress>>()
 
-  async get(courseId: string) {
-    return { ...(this.byCourse.get(courseId) ?? {}) }
+  get(courseId: string) {
+    return structuredClone(this.byCourse.get(courseId) ?? {})
   }
 
-  async set(courseId: string, lessonId: string, progress: LessonProgress) {
-    this.byCourse.set(courseId, { ...(this.byCourse.get(courseId) ?? {}), [lessonId]: { ...progress } })
+  set(courseId: string, lessonId: string, progress: LessonProgress) {
+    const course = this.get(courseId)
+    course[lessonId] = mergeProgress(course[lessonId], progress)
+    this.byCourse.set(courseId, structuredClone(course))
+  }
+}
+
+/** A replay updates the draft. The first finish survives both replay and sync. */
+export function mergeProgress(previous: LessonProgress | undefined, next: LessonProgress): LessonProgress {
+  return {
+    ...previous, ...next,
+    finished: previous?.finished || next.finished,
+    finishedAt: previous?.finishedAt ?? next.finishedAt,
   }
 }

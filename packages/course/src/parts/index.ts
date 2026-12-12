@@ -48,21 +48,30 @@ export const NOT_WORKED =
  * out. Checked without the maths library: the author's fields and that "worked" is there. Working
  * it out again is `work`'s job, not the page's.
  */
-export function playedInput(authorInput: z.ZodType): z.ZodType {
+const keypadWork = z.object({
+  target: z.array(item).min(1), shown: z.array(item).min(1),
+  letters: z.array(z.string()), pad: z.enum(['numbers', 'expressions']),
+})
+const tileWork = z.object({
+  table: z.record(z.string(), z.looseObject({ is: z.enum(['right', 'wrong', 'undecided']) })),
+  right: z.array(z.string()).min(1),
+}).refine(w => w.right.every(key => w.table[key]?.is === 'right'))
+
+export function playedInput(authorInput: z.ZodType, work: z.ZodType): z.ZodType {
   const inner = (authorInput as unknown as { in?: { shape?: z.ZodRawShape } }).in
   const shape = inner?.shape
-  const worked = z.record(z.string(), z.unknown(), { error: NOT_WORKED })
+  const worked = z.record(z.string(), z.unknown(), { error: NOT_WORKED }).refine(value => work.safeParse(value).success, NOT_WORKED)
   if (!shape) return z.looseObject({ worked })
   return z.strictObject({ ...shape, worked })
 }
 
 function asPage<I extends { whyRight?: string }, A>(
   kind: keyof typeof WORKED_EXAMPLES, task: string, part: Kind<I, A>,
-  answer: z.ZodType<A>, valid?: (input: I, state: A) => boolean,
+  work: z.ZodType, answer: z.ZodType<A>, valid?: (input: I, state: A) => boolean,
 ): KindDeclaration<I, A> {
   return {
     kind, task, purpose: part.purpose,
-    input: playedInput(part.input) as z.ZodType<I>,
+    input: playedInput(part.input, work) as z.ZodType<I>,
     example: WORKED_EXAMPLES[kind] as I,
     advice: [...part.notes.use, ...part.notes.avoid],
     question: {
@@ -77,8 +86,8 @@ function asPage<I extends { whyRight?: string }, A>(
 
 export function partKindDeclarations(): KindDeclaration[] {
   return [
-    asPage('keypad', keypadTask, keypadEntry, keypadAnswer),
-    asPage('build-from-tiles', tilesTask, buildFromTiles, tilesAnswer, (q, a) => {
+    asPage('keypad', keypadTask, keypadEntry, keypadWork, keypadAnswer),
+    asPage('build-from-tiles', tilesTask, buildFromTiles, tileWork, tilesAnswer, (q, a) => {
       const ids = a.spaces.filter(id => id !== null)
       return a.spaces.length === buildFromTiles.begin(q).spaces.length &&
         ids.every(id => says(q, id) !== null) && (q.copies === 'any' || new Set(ids).size === ids.length)
