@@ -124,7 +124,7 @@ export function LessonMap(props: LessonsProps) {
           </span>
           <div>
             <small>{current ? lessonHeading(current) : 'Course Finished'}</small>
-            <strong>{current ? current.name : 'You Earned the Card'}</strong>
+            <strong data-testid={current ? 'course-next-name' : undefined}>{current ? current.name : 'You Earned the Card'}</strong>
           </div>
           <PrimaryKey primary={primary} />
         </div>
