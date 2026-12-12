@@ -74,7 +74,15 @@ function progressFor(doc, state) {
   const pages = doc.lessons[at].pages.map(p => p.id)
   return {
     progress: { completedLessonIds: done, lastOpenedLessonId: ids[at], lastOpenedAt: 1, finishedAt: null },
-    place: { key: `${doc.id}/${ids[at]}`, value: { state: { order: pages, script: pages, index: 2 }, answers: {} } },
+    // The lesson engine's save: two pages passed, the learner on page 3.
+    place: {
+      key: `${doc.id}/${ids[at]}`,
+      value: {
+        version: 2,
+        spent: 0,
+        visits: Object.fromEntries(pages.map((id, i) => [id, { phase: i < 2 ? 'passed' : 'read', answer: null, misses: 0, repeat: 0, note: '' }])),
+      },
+    },
   }
 }
 

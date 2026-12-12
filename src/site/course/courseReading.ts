@@ -2,7 +2,7 @@
 // The shape follows plan/design/in-course.md section 6 (CourseReading), worked out from today's
 // course document and progress, so any design of the page can sit on it.
 import type { SiteCourse } from '../courses'
-import { loadPlace } from '../lesson/loop/persist'
+import { LESSON_DRAFTS } from '../courses/deviceStore'
 
 export type LessonStanding = 'finished' | 'current' | 'opened' | 'new'
 
@@ -33,14 +33,41 @@ export interface CourseReading {
   next: { lessonId: string; word: 'Add and Start' | 'Start' | 'Continue' } | null
 }
 
-/** Where a learner is inside a lesson, from the lesson's saved place. Null when nothing usable is saved. */
+/**
+ * Where a learner is inside a lesson, 1-based, from the lesson's saved place on this device.
+ * The lesson engine's save (version 2) is read the way the engine finds its current page: the first
+ * page not yet passed, the earliest visit first. Older saves name their page by its place in an
+ * order. Null when nothing usable is saved; the page then shows the lesson's size instead.
+ */
 export function savedPage(courseId: string, lessonId: string, pageIds: readonly string[]): number | null {
-  const place = loadPlace(courseId, lessonId)
-  const state = place?.state as { order?: unknown; index?: unknown } | null | undefined
+  let raw: unknown
+  try {
+    const map = JSON.parse(localStorage.getItem(LESSON_DRAFTS) ?? '{}') as Record<string, unknown> | null
+    raw = map && typeof map === 'object' ? map[`${courseId}/${lessonId}`] : undefined
+  } catch {
+    return null
+  }
+  if (!raw || typeof raw !== 'object') return null
+  const save = raw as { version?: unknown; visits?: unknown; state?: { order?: unknown; index?: unknown } }
+  if (save.version === 2 && save.visits && typeof save.visits === 'object') {
+    const visits = save.visits as Record<string, { phase?: unknown; repeat?: unknown } | undefined>
+    let at = -1
+    let repeat = Infinity
+    pageIds.forEach((id, index) => {
+      const visit = visits[id]
+      if (!visit || visit.phase === 'passed') return
+      const r = typeof visit.repeat === 'number' ? visit.repeat : 0
+      if (r < repeat) {
+        repeat = r
+        at = index
+      }
+    })
+    return at < 0 ? null : at + 1
+  }
+  const state = save.state
   if (!state || !Array.isArray(state.order) || typeof state.index !== 'number') return null
   const id = state.order[state.index]
-  if (typeof id !== 'string') return null
-  const at = pageIds.indexOf(id)
+  const at = typeof id === 'string' ? pageIds.indexOf(id) : -1
   return at < 0 ? null : at + 1
 }
 
