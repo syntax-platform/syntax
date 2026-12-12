@@ -1,8 +1,8 @@
 .sx-create {
   position: relative;
-  width: min(760px, 100%);
+  width: min(720px, 100%);
   margin: 0 auto;
-  padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
+  padding: var(--sx-space-12) var(--sx-gutter) calc(var(--sx-space-12) * 2);
 }
 
 /* Sema waits in the margin beside the column, never over the words box. */
@@ -13,12 +13,16 @@
   pointer-events: none;
 }
 
+/* Narrower than the margin: Sema sits at the top right and the heading leaves it room. */
 @media (max-width: 1080px) {
   .sx-create-sema {
-    position: static;
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--sx-space-2);
+    left: auto;
+    right: var(--sx-gutter);
+    top: var(--sx-space-8);
+  }
+
+  .sx-create-head {
+    padding-right: 116px;
   }
 }
 
@@ -26,27 +30,57 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--sx-space-3);
+  gap: var(--sx-space-4);
 }
 
+/* Any screen placed inside another (New inside an empty Your Courses) takes the full column. */
+.sx-create-screen > .sx-create-screen {
+  width: 100%;
+}
+
+.sx-create-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+  width: 100%;
+  margin-bottom: var(--sx-space-4);
+}
+
+/* The one large line on each screen, and the only text at 600. */
 .sx-create-title {
   margin: 0;
-  max-width: 18ch;
-  font-size: clamp(1.75rem, 4vw, 2.125rem);
+  max-width: 20ch;
+  font-size: clamp(2rem, 4.6vw, 2.75rem);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* A learner's own sentence can be long; it stays the title, a size down. */
+.sx-create-title.is-long {
+  max-width: 30ch;
+  font-size: clamp(1.5rem, 3.4vw, 2rem);
+  line-height: 1.2;
 }
 
 .sx-create-lead,
-.sx-create-empty,
 .sx-create-say {
   margin: 0;
-  font-size: var(--sx-text-body);
+  max-width: 48ch;
+  font-size: 1.0625rem;
   font-weight: 400;
   line-height: var(--sx-leading-body);
   color: var(--sx-ink-muted);
+}
+
+.sx-create-lead a {
+  color: var(--sx-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-underline-offset: 3px;
 }
 
 .sx-create-say {
@@ -67,15 +101,24 @@
 
 .sx-create-ask {
   width: 100%;
-  margin-top: var(--sx-space-4);
-  border: 2px solid var(--sx-ink);
+  border: 1.5px solid var(--sx-border-strong);
   border-radius: var(--sx-radius-lg);
   background: var(--sx-bg);
+  box-shadow: 0 1px 0 var(--sx-tint-2);
+  transition:
+    border-color var(--sx-dur-press) var(--sx-ease-out),
+    box-shadow 0.25s var(--sx-ease-out);
 }
 
-.sx-create-ask.is-settled {
-  margin-top: 0;
-  padding: 14px 18px;
+/* One calm ring on the box, not a second outline on the text inside it. */
+.sx-create-ask:focus-within {
+  border-color: var(--sx-ink);
+  box-shadow: 0 0 0 4px var(--sx-tint-2);
+}
+
+.sx-create-ask-input:focus,
+.sx-create-ask-input:focus-visible {
+  outline: none;
 }
 
 .sx-create-ask-input {
@@ -90,8 +133,8 @@
   color: var(--sx-ink);
   font: inherit;
   font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1.35;
+  font-weight: 400;
+  line-height: 1.4;
   letter-spacing: -0.01em;
 }
 
@@ -106,25 +149,52 @@
   opacity: 0;
 }
 
-.sx-create-ask-words {
+.sx-create-examples,
+.sx-create-choices {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-3);
+}
+
+.sx-create-examples-label,
+.sx-create-enter,
+.sx-create-note {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 500;
-  line-height: 1.35;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+
+.sx-create-note {
+  margin-top: var(--sx-space-2);
+}
+
+.sx-create-example {
+  color: var(--sx-ink-muted);
+}
+
+@media (hover: hover) {
+  .sx-create-chip:hover:not([aria-pressed='true']) {
+    border-color: var(--sx-border-strong);
+    color: var(--sx-ink);
+  }
 }
 
 .sx-create-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sx-space-2);
+  gap: var(--sx-space-2) var(--sx-space-3);
   margin-top: var(--sx-space-2);
 }
 
 .sx-create-choice-label {
   width: 84px;
   font-size: var(--sx-text-body);
-  font-weight: 500;
+  font-weight: 400;
+  color: var(--sx-ink-muted);
 }
 
 .sx-create-chips {
@@ -138,8 +208,9 @@
   border-radius: var(--sx-radius-pill);
   background: var(--sx-bg);
   color: var(--sx-ink);
-  padding: 8px 14px;
-  min-height: 40px;
+  padding: 8px 16px;
+  min-height: 44px;
+  cursor: pointer;
   font: inherit;
   font-size: var(--sx-text-body);
   font-weight: 400;
@@ -205,6 +276,19 @@
 .sx-create-key.is-large {
   min-height: 52px;
   padding: 0 22px;
+  font-size: 1.05rem;
+}
+
+/* Paste is the one thing to press on Waiting, so it is filled. */
+.sx-create-paste {
+  flex: none;
+  min-height: 48px;
+  min-width: 120px;
+  padding: 0 24px;
+  border-color: transparent;
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--sx-accent) 55%, var(--sx-ink));
   font-size: 1.05rem;
 }
 
@@ -275,7 +359,7 @@
   border-radius: 18px;
   background: var(--sx-tint-1);
   padding: 14px;
-  min-height: 260px;
+  min-height: 200px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -336,18 +420,23 @@
 .sx-create-drop {
   width: 100%;
   margin-top: var(--sx-space-4);
-  border: 2px dashed var(--sx-border);
+  border: 1.5px dashed var(--sx-border-strong);
   border-radius: 20px;
-  padding: 20px;
+  padding: 20px 20px 20px 24px;
+  transition:
+    border-color 0.3s var(--sx-ease-out),
+    background-color 0.3s var(--sx-ease-out);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
 }
 
-.sx-create-drop.is-live {
+.sx-create-drop.is-live,
+.sx-create-drop[data-step='now'] {
   border-style: solid;
   border-color: var(--sx-accent);
+  background: color-mix(in srgb, var(--sx-accent) 6%, var(--sx-bg));
 }
 
 .sx-create-drop h2 {
@@ -361,6 +450,19 @@
   margin: 4px 0 0;
   color: var(--sx-ink-muted);
   font-weight: 400;
+}
+
+.sx-create-paste-box {
+  width: 100%;
+  min-height: 120px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--sx-accent);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: max(16px, 1rem);
+  resize: vertical;
 }
 
 .sx-create-paste-sink {
@@ -420,7 +522,8 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
+  padding: 0 12px;
 }
 
 .sx-create-list {
@@ -448,21 +551,44 @@
 }
 
 .sx-create-course-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--sx-text-meta);
   font-weight: 400;
   color: var(--sx-ink-muted);
 }
 
+/* A course still waiting for its answer breathes slowly, so the list shows it is not finished. */
+.sx-create-course-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  animation: sx-create-pulse 2.4s var(--sx-ease-out) infinite;
+}
+
 .sx-create-delete {
-  margin-top: 4px;
+  align-self: flex-start;
+  margin: 2px 0 0 -12px;
   border: 0;
+  border-radius: var(--sx-radius-pill);
   background: none;
-  padding: 0;
-  min-height: 32px;
+  padding: 0 12px;
+  min-height: 44px;
   color: var(--sx-ink-muted);
   font: inherit;
+  font-size: var(--sx-text-meta);
   font-weight: 400;
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-create-delete:hover {
+    background: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
 }
 
 .sx-create-course-head {
@@ -535,18 +661,57 @@
   font-weight: 500;
 }
 
-.sx-create-open,
 .sx-create-trail {
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
+/* The top bar door: a pill that reads as a button, a rainbow plus and the rainbow word. */
 .sx-create-open {
-  border: 0;
-  background-color: transparent;
-  font-size: var(--sx-text-body);
-  padding: 6px 2px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 8px;
+  border: 1.5px solid var(--sx-border-strong);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
   text-decoration: none;
+  transition:
+    border-color var(--sx-dur-press) var(--sx-ease-out),
+    background-color var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-create-open:hover {
+    border-color: var(--sx-ink);
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.sx-create-open:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-create-open-plus {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sx-rainbow-gradient);
+  background-size: 240% 240%;
+  color: #fff;
+  animation: sx-rainbow-flow 7s linear infinite;
+}
+
+.sx-create-open-word {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .sx-create-trail {
@@ -554,10 +719,93 @@
   font-size: var(--sx-text-title);
 }
 
-.sx-create-open.sx-mark-rainbow,
+.sx-create-open-word.sx-mark-rainbow,
 .sx-create-trail.sx-mark-rainbow {
   display: inline-block;
   animation: sx-rainbow-flow 7s linear infinite;
+}
+
+/* Hide the door while the phone search fills the bar, like the other bar items. */
+.sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-create-open,
+.sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-create-open {
+  display: none;
+}
+
+/* A box outside Create that carries a student's words in (Home). */
+.sx-create-door {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin-top: var(--sx-space-4);
+  padding: 4px 4px 4px 12px;
+  border: 1.5px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-bg);
+  transition:
+    border-color var(--sx-dur-press) var(--sx-ease-out),
+    box-shadow 0.25s var(--sx-ease-out);
+}
+
+.sx-create-door:focus-within {
+  border-color: var(--sx-ink);
+  box-shadow: 0 0 0 4px var(--sx-tint-2);
+}
+
+.sx-create-door-plus {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--sx-rainbow-gradient);
+  background-size: 240% 240%;
+  animation: sx-rainbow-flow 7s linear infinite;
+}
+
+.sx-create-door-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: max(16px, 1rem);
+  font-weight: 400;
+}
+
+.sx-create-door-input::placeholder {
+  color: var(--sx-ink-muted);
+}
+
+.sx-create-door-input:focus {
+  outline: none;
+}
+
+.sx-create-door-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-create-door:focus-within .sx-create-door-go,
+.sx-create-door-go:hover {
+  background: var(--sx-ink);
+  color: var(--sx-bg);
 }
 
 .sx-create-desk-nav {
@@ -578,14 +826,34 @@
 }
 
 @media (max-width: 720px) {
+  .sx-create {
+    padding-top: var(--sx-space-8);
+  }
+
   .sx-create-wait,
   .sx-create-cards,
   .sx-create-ais {
     grid-template-columns: 1fr;
   }
 
+  .sx-create-head {
+    padding-right: 72px;
+  }
+
+  .sx-create-title {
+    font-size: clamp(1.75rem, 8vw, 2.125rem);
+  }
+
+  .sx-create-title.is-long {
+    font-size: 1.375rem;
+  }
+
   .sx-create-choice-label {
     width: 100%;
+  }
+
+  .sx-create-chat {
+    min-height: 0;
   }
 
   .sx-create-drop,
@@ -596,11 +864,23 @@
   }
 
   .sx-create-sema {
-    position: static;
-    display: flex;
-    justify-content: center;
-    margin-bottom: var(--sx-space-2);
+    top: var(--sx-space-6);
   }
+
+  .sx-create-open {
+    height: 44px;
+    padding: 0 12px 0 8px;
+  }
+
+  /* On a phone the answer comes back by switching apps, so Paste sits right under the title. */
+  [data-testid='create-waiting'] > .sx-create-head { order: 0; }
+  [data-testid='create-waiting'] > .sx-create-drop { order: 1; margin-top: 0; }
+  [data-testid='create-waiting'] > .sx-create-paste-box,
+  [data-testid='create-waiting'] > .sx-create-say,
+  [data-testid='create-waiting'] > .sx-create-held,
+  [data-testid='create-waiting'] > [data-testid='create-copy-fix'] { order: 2; }
+  [data-testid='create-waiting'] > .sx-create-wait { order: 3; }
+  [data-testid='create-waiting'] > .sx-create-again { order: 4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -608,7 +888,10 @@
   .sx-create-key,
   .sx-create-chat-msg,
   .sx-create-chat-copy,
-  .sx-create-open.sx-mark-rainbow,
+  .sx-create-open-word.sx-mark-rainbow,
+  .sx-create-open-plus,
+  .sx-create-door-plus,
+  .sx-create-course-dot,
   .sx-create-trail.sx-mark-rainbow {
     animation: none;
     transition: none;

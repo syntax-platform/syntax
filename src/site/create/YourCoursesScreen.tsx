@@ -32,10 +32,10 @@ export function YourCoursesScreen({
   if (drafts.length === 0) {
     return (
       <div className="sx-create-screen" data-testid="create-courses">
-        <p className="sx-create-empty">Nothing here yet.</p>
         <StartScreen
           topic={topic}
-          showTitle={false}
+          title="Make Your First Course"
+          lead="The courses you make wait here. Say what you want to learn."
           writer={writer}
           store={store}
           onNavigate={onNavigate}
@@ -97,11 +97,14 @@ export function YourCoursesScreen({
                   showProgressLine={false}
                 />
                 <span className="sx-create-course-name">{title}</span>
-                <span className="sx-create-course-status">{draftStatus(draft)}</span>
+                <span className="sx-create-course-status" data-waiting={!draft.course || undefined}>
+                  {!draft.course && <span className="sx-create-course-dot" aria-hidden="true" />}
+                  {draftStatus(draft)}
+                </span>
               </a>
               <button
                 type="button"
-                className="sx-create-delete"
+                className="sx-create-delete sx-pressable"
                 aria-label={`Delete ${title}`}
                 onClick={() => {
                   const handle = store.remove(draft.id)

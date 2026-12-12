@@ -33,6 +33,7 @@ import {
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { LessonSteps } from './HomeDecor'
+import { CreateDoor } from '../create/CreateDoor'
 import type { AccountMode } from '../account/accountState'
 import './home.css'
 
@@ -668,20 +669,7 @@ export function HomePage({
                     </span>
                   </div>
                 </a>
-                {inProgressCount === 0 && (
-                  <a
-                    href="#/create"
-                    className="sx-home-make"
-                    data-testid="home-make-your-own"
-                    onClick={event => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
-                      onNavigate('/create')
-                    }}
-                  >
-                    Or Make Your Own
-                  </a>
-                )}
+                <CreateDoor onNavigate={onNavigate} source="home" testId="home-make-your-own" />
               </Island>
               </>
             )
@@ -755,18 +743,11 @@ export function HomePage({
                     >
                       Find a Course
                     </a>
-                    <a
-                      href="#/create"
-                      className="sx-home-make"
-                      data-testid="home-make-your-own"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/create')
-                      }}
-                    >
-                      Or Make Your Own
-                    </a>
+                    <CreateDoor
+                      onNavigate={onNavigate}
+                      source="home"
+                      testId="home-make-your-own"
+                    />
                   </div>
                 </Island>
               )
@@ -794,18 +775,11 @@ export function HomePage({
                     >
                       Add a Course
                     </a>
-                    <a
-                      href="#/create"
-                      className="sx-home-make"
-                      data-testid="home-make-your-own"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/create')
-                      }}
-                    >
-                      Or Make Your Own
-                    </a>
+                    <CreateDoor
+                      onNavigate={onNavigate}
+                      source="home"
+                      testId="home-make-your-own"
+                    />
                   </div>
                 </Island>
               )
