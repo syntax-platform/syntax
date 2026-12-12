@@ -161,13 +161,7 @@ export function CreateApp({
       <LayoutGroup id="create">
         {(screen.kind === 'new' || screen.kind === 'courses') && (
           <div className="sx-create-screen">
-            <ConnectPanel
-              topic={topic}
-              heading
-              writer={writer}
-              store={store}
-              onNavigate={onNavigate}
-            />
+            <ConnectPanel topic={topic} heading />
             <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
           </div>
         )}

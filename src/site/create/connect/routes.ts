@@ -1,57 +1,51 @@
-// How to set Syntax up inside each AI, once, so every course after that is one message in that AI.
-// Each AI keeps standing instructions in its own place: a project in ChatGPT and Claude, a Gem in
-// Gemini. Checked against each AI's own help pages on 2026-12-12. Where that place is missing (a
-// school or young person's account, a plan without it), the first message of a new chat does the same.
+// How a person connects each AI to Syntax, once: they add Syntax's link in their AI, sign in, and after
+// that they only ask. The steps use each company's own button names, read from its own help pages on
+// 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
 import type { AiName } from '../contract'
 
-export interface ConnectStep {
-  title: string
-  detail: string
-}
-
 export interface ConnectRoute {
-  /** Where "Open" goes: as close to making the place as the AI allows. */
+  /** Where Open goes: the page in that AI where the link is added. */
   openHref: string
-  /** Shown under the AI's name in the list. */
-  via: string
-  make: ConnectStep
-  paste: ConnectStep
-  ask: ConnectStep
-  /** What to do when the account has no such place, or the place will not hold the instructions. */
-  fallback: string
+  /** Who that company lets do this, in a few words, so nobody finds out at the last step. */
+  who: string
+  add: string
+  signIn: string
+  ask: string
+  /** The same rule in full. */
+  rules: string
 }
-
-const NEW_CHAT = 'Paste the instructions as the first message of a new chat instead, and keep using that chat.'
 
 export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
   chatgpt: {
-    openHref: 'https://chatgpt.com/',
-    via: 'With a ChatGPT project',
-    make: { title: 'Make a project called Syntax', detail: 'Open ChatGPT. In the sidebar, press New project.' },
-    paste: {
-      title: 'Paste the instructions into it',
-      detail: 'In the project, press the three dots, then Project settings. Paste into Instructions and save.',
-    },
-    ask: { title: 'Ask for a course', detail: 'Start a chat in the Syntax project and say what you want to learn.' },
-    fallback: `No projects on your account, or it says the text is too long? ${NEW_CHAT}`,
+    openHref: 'https://chatgpt.com/plugins',
+    who: 'School and work accounts',
+    add: 'Press the plus, then Add custom MCP server. Name it Syntax, paste the link and press Create as a plugin.',
+    signIn: 'Use your Syntax account when ChatGPT asks.',
+    ask: 'In a new chat, type @ and choose Syntax. Then say what you want to learn.',
+    rules:
+      'On a computer, with a Business, Enterprise or Edu account. Whoever runs the account may need to allow it first.',
   },
   gemini: {
-    openHref: 'https://gemini.google.com/gems/create',
-    via: 'With a Gemini Gem',
-    make: { title: 'Make a Gem called Syntax', detail: 'Open goes straight to a new Gem. Give it the name Syntax.' },
-    paste: { title: 'Paste the instructions into it', detail: 'Paste into Instructions, then press Save.' },
-    ask: { title: 'Ask for a course', detail: 'Open the Syntax Gem and say what you want to learn.' },
-    fallback: `No Gems on your account, or it says the text is too long? ${NEW_CHAT}`,
+    openHref: 'https://gemini.google.com/apps',
+    who: '18 and over, in the US',
+    add: 'Under Custom apps, press Add a custom app. Paste the link and press Next.',
+    signIn: 'Use your Syntax account when Gemini asks.',
+    ask: 'In a chat, type @ and choose Syntax. Then say what you want to learn.',
+    rules:
+      'Set it up on a computer, with your own Google account and History on. After that it works on your phone too.',
   },
   claude: {
-    openHref: 'https://claude.ai/projects',
-    via: 'With a Claude project',
-    make: { title: 'Make a project called Syntax', detail: 'Open goes to your projects. Press New project.' },
-    paste: {
-      title: 'Paste the instructions into it',
-      detail: 'In the project, press Set project instructions. Paste and save.',
-    },
-    ask: { title: 'Ask for a course', detail: 'Start a chat in the Syntax project and say what you want to learn.' },
-    fallback: `No projects on your account, or it says the text is too long? ${NEW_CHAT}`,
+    openHref: 'https://claude.ai/customize/connectors',
+    who: '18 and over, free accounts too',
+    add: 'Press Add, then Add custom connector. Paste the link, press Continue, then Add.',
+    signIn: 'Press Connect, then use your Syntax account.',
+    ask: 'In a chat, press the plus and turn Syntax on. Then say what you want to learn.',
+    rules: 'Set it up on a computer. A free account can have one connection of this kind.',
   },
+}
+
+/** Syntax's link for an AI, or null while this build has none to give. */
+export function connectLink(): string | null {
+  const raw = (import.meta.env.VITE_SYNTAX_CONNECT_URL as string | undefined)?.trim()
+  return raw || null
 }
