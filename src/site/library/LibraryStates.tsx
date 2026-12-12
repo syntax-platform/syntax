@@ -1,3 +1,4 @@
+import { Button } from '../ui/action'
 import { LoadingBlock, StateBlock } from '../ui/state'
 import { truncateSearchQuote } from './libraryModel'
 
@@ -61,6 +62,7 @@ export interface NothingFoundStateProps {
   onShowAllMatches: () => void
   onClearSearch: () => void
   onShowAllCourses: () => void
+  onMakeCourse: () => void
 }
 
 export function NothingFoundState({
@@ -72,6 +74,7 @@ export function NothingFoundState({
   onShowAllMatches,
   onClearSearch,
   onShowAllCourses,
+  onMakeCourse,
 }: NothingFoundStateProps) {
   const trimmed = query.trim()
 
@@ -118,17 +121,19 @@ export function NothingFoundState({
   }
 
   return (
-    <StateBlock
-      art="search"
-      title={`No course matches "${quoted}"`}
-      description="It may be one you don't have yet."
-      primaryAction={{
-        label: 'Search All of Syntax',
-        onClick: onSearchAllOfSyntax,
-        variant: 'outline',
-      }}
-      testId="library-state-nothing-found"
-    />
+    <div className="sx-lib-invite" data-testid="library-state-nothing-found">
+      <p className="sx-lib-invite-kicker">No course on this yet</p>
+      <h2 className="sx-lib-invite-words">{trimmed}</h2>
+      <p className="sx-lib-invite-copy">Make one with the AI you already use.</p>
+      <div className="sx-lib-invite-actions">
+        <Button variant="primary" onClick={onMakeCourse}>
+          Make This Course
+        </Button>
+        <Button variant="quiet" onClick={onSearchAllOfSyntax}>
+          Search All of Syntax
+        </Button>
+      </div>
+    </div>
   )
 }
 

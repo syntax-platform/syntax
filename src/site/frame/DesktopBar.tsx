@@ -11,7 +11,7 @@ import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { ConnectAiButton } from '../canvas/ConnectAiButton'
+import { CreateDeskNav, CreateOpenButton, CreateTrail } from '../create/CreateBar'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
@@ -396,6 +396,7 @@ export const DesktopBar = memo(function DesktopBar({
 }: DesktopBarProps) {
   const isPhone = useIsPhoneViewport()
   const isSettingsArea = route.area === 'settings'
+  const isCreateArea = route.area === 'create'
   const reducedMotion = Boolean(useReducedMotion())
   const innerRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
@@ -476,6 +477,7 @@ export const DesktopBar = memo(function DesktopBar({
             targetPath={logoTargetPath}
             onNavigate={onNavigate}
           />
+          {isCreateArea && <CreateTrail />}
 
           <Part
             id="frame.nav@1"
@@ -484,7 +486,9 @@ export const DesktopBar = memo(function DesktopBar({
           >
             <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
-              {isSettingsArea ? (
+              {isCreateArea ? (
+                <CreateDeskNav key="desk-create-nav" route={route} onNavigate={onNavigate} />
+              ) : isSettingsArea ? (
                 <DesktopSettingsNav
                   key="desk-settings-nav"
                   route={route}
@@ -523,7 +527,7 @@ export const DesktopBar = memo(function DesktopBar({
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
 
-          {(channel === 'dev' || channel === 'local') && <ConnectAiButton />}
+          {!isCreateArea && <CreateOpenButton onNavigate={onNavigate} />}
 
           {menu && (
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />
