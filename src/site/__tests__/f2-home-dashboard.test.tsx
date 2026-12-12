@@ -192,26 +192,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 
 describe('F2 donut states: empty, loading, and failed', () => {
   it('shows a quiet empty ring and one line when there are no finishes yet', () => {
-    render(
-      <HomePage
-        firstName="Ada"
-        signedIn={true}
-        onNavigate={vi.fn()}
-        fixture={{
-          firstName: 'Ada',
-          signedIn: true,
-          courses: SAMPLE_COURSES_THREE_IN_PROGRESS.map(c => ({
-            ...c,
-            completedLessons: 0,
-            hasOpenedLesson: true,
-          })),
-          tryNext: SAMPLE_TRY_NEXT_COURSES,
-          todayKey: FIXED_PREVIEW_TODAY,
-          activityRecords: [],
-          activityState: 'empty',
-        }}
-      />,
-    )
+    render(<ProgressDonut donut={{ mode: 'course', total: 0, slices: [] }} state="empty" />)
 
     expect(screen.getByTestId('donut-empty')).toBeTruthy()
     expect(screen.getByTestId('donut-center-count').textContent).toBe('0')
@@ -260,8 +241,6 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
       'home-greeting',
       'home-continue-island',
       'home-also-in-progress',
-      'home-stats-island',
-      'home-try-next',
     ]
     const elements = orderedTestIds.map(id => screen.getByTestId(id))
 
@@ -272,9 +251,8 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     }
 
     // Confirm island class is applied to dashboard cards and F1 elements are kept
-    for (const el of elements.slice(1)) {
-      expect(el.className).toContain('sx-island')
-    }
+    expect(elements[1]!.className).toContain('sx-island')
+    expect(elements[2]!.className).not.toContain('sx-island')
     expect(page.querySelector('.sx-home-welcome-tab')).toBeTruthy()
     expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
     expect(screen.getAllByTestId('course-progress-plate').length).toBeGreaterThan(0)
@@ -299,10 +277,9 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
       />,
     )
 
-    expect(screen.getByTestId('home-stats-island-grid')).toBeTruthy()
-    expect(screen.getByTestId('progress-donut')).toBeTruthy()
+    expect(screen.queryByTestId('home-stats-island')).toBeNull()
 
-    // Verify stylesheet responsive rules explicitly stack the 2-column stats grid and resize the donut on phones
+    // Profile still owns the donut. Its stylesheet keeps the phone stack.
     const donutCss = await readSiteCss('../components/progressDonut.css')
     const islandCss = await readSiteCss('../ui/island/island.css')
     const homeCss = await readSiteCss('../home/home.css')
@@ -336,12 +313,12 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     return { values, slices }
   }
 
-  it('shows identical totals and donut breakdown on Home and Profile with 40 sample courses', () => {
+  it('keeps lesson totals on Profile and off Home with 40 sample courses', () => {
     const homeLoc = memoryLocation({ path: '/' })
     const homeRender = render(
       <SiteApp channelOverride="dev" routerHook={homeLoc.hook} samplesOverride={true} />,
     )
-    const homeStats = readDisplayedStats(homeRender.container)
+    expect(homeRender.container.querySelector('[data-testid="home-stats-island"]')).toBeNull()
     homeRender.unmount()
 
     const profileLoc = memoryLocation({ path: '/profile' })
@@ -350,20 +327,8 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
-    expect({
-      lessonsFinished: profileStats.values.lessonsFinished,
-      totalLessons: profileStats.values.totalLessons,
-      coursesInLibrary: profileStats.values.coursesInLibrary,
-      coursesInProgress: profileStats.values.coursesInProgress,
-    }).toEqual({
-      lessonsFinished: homeStats.values.lessonsFinished,
-      totalLessons: homeStats.values.totalLessons,
-      coursesInLibrary: homeStats.values.coursesInLibrary,
-      coursesInProgress: homeStats.values.coursesInProgress,
-    })
-    expect(homeStats.slices).toEqual(profileStats.slices)
-    expect(Number(homeStats.values.lessonsFinished)).toBeGreaterThan(0)
-    expect(homeStats.slices.length).toBeGreaterThan(0)
+    expect(Number(profileStats.values.lessonsFinished)).toBeGreaterThan(0)
+    expect(profileStats.slices.length).toBeGreaterThan(0)
   })
 
   it('shows identical totals and donut breakdown on Home and Profile with real device-stored courses', () => {
@@ -411,7 +376,7 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     const homeRender = render(
       <SiteApp channelOverride="stable" routerHook={homeLoc.hook} samplesOverride={false} />,
     )
-    const homeStats = readDisplayedStats(homeRender.container)
+    expect(homeRender.container.querySelector('[data-testid="home-stats-island"]')).toBeNull()
     homeRender.unmount()
 
     const profileLoc = memoryLocation({ path: '/profile' })
@@ -420,30 +385,21 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     )
     const profileStats = readDisplayedStats(profileRender.container)
 
-    expect(homeStats.values).toEqual({
-      lessonsFinished: '5',
-      totalLessons: '6',
-      coursesInLibrary: '2',
-      coursesInProgress: '1',
-      coursesNotStarted: '0',
-      coursesFinished: '1',
-    })
     expect({
       lessonsFinished: profileStats.values.lessonsFinished,
       totalLessons: profileStats.values.totalLessons,
       coursesInLibrary: profileStats.values.coursesInLibrary,
       coursesInProgress: profileStats.values.coursesInProgress,
     }).toEqual({
-      lessonsFinished: homeStats.values.lessonsFinished,
-      totalLessons: homeStats.values.totalLessons,
-      coursesInLibrary: homeStats.values.coursesInLibrary,
-      coursesInProgress: homeStats.values.coursesInProgress,
+      lessonsFinished: '5',
+      totalLessons: '6',
+      coursesInLibrary: '2',
+      coursesInProgress: '1',
     })
     expect(profileStats.slices).toEqual([
       { label: 'Analytic Geometry', pct: '3' },
       { label: 'Wave Motion', pct: '2' },
     ])
-    expect(homeStats.slices).toEqual(profileStats.slices)
   })
 })
 
@@ -457,8 +413,9 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(welcomeIsland.className).toContain('sx-home-welcome-tab')
     expect(welcomeIsland.querySelector('button')).toBeNull()
     expect(screen.queryByRole('button', { name: /open library/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /open your library/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /quick search/i })).toBeNull()
-    expect(screen.getByTestId('home-welcome-summary')).toBeTruthy()
+    expect(screen.queryByTestId('home-welcome-summary')).toBeNull()
   })
 
   it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
@@ -517,8 +474,8 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
 
     const lead = screen.getByTestId('home-lead')
     expect(lead.querySelector('[data-testid="home-lead-sema"]')).toBeNull()
-    expect(screen.getByTestId('home-also-in-progress').querySelector('.sx-count-mark')).toBeTruthy()
-    expect(screen.getByTestId('home-try-next').querySelector('.sx-count-mark')).toBeTruthy()
+    expect(screen.getByTestId('home-also-in-progress').querySelector('.sx-course-card')).toBeTruthy()
+    expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
   it('enforces 5+3+4 grid, zero cover rotation/zoom (B34), lead hover outline+underline (B35), unclipped phone snap (B15), and 360px legend fit (B25)', async () => {
@@ -527,8 +484,8 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
       readSiteCss('../components/progressDonut.css'),
     ])
 
-    // Row 1 desktop Board grid: Welcome takes the streak's room (owner, 2026-12-09)
-    expect(homeCss).toContain("'w w w w w w w w p p p p'")
+    // Row 1: greeting and lead share the row. Progress is not a Home column.
+    expect(homeCss).toContain('flex-direction: column')
     // B34: no cover rotation or 1.04 scale zoom anywhere
     expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
     // B35: Lead hover outline and title underline
