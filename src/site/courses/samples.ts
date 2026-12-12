@@ -1,6 +1,7 @@
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import type { LessonFinishRecord } from './activityStore'
 import { sampleFinishedLessonRecords } from './finishedLessons'
+import { SAMPLE_LESSON_PAGES } from './sampleLessonPages'
 import type { SiteCourse } from './types'
 
 export const FIXED_PREVIEW_TODAY = '2026-12-07'
@@ -929,7 +930,10 @@ function blueprintToSiteCourse(bp: SampleCourseBlueprint): SiteCourse {
       art: bp.art,
       description: bp.coverDescription,
     },
-    lessons: bp.lessons,
+    lessons: bp.lessons.map(lesson => {
+      const pages = SAMPLE_LESSON_PAGES[lesson.id]
+      return pages ? { ...lesson, pages } : lesson
+    }),
     progress: {
       completedLessonIds,
       lastOpenedLessonId: bp.completedCount > 0 ? (nextLesson?.id ?? null) : null,
