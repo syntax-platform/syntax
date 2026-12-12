@@ -203,7 +203,7 @@ export function oauthRoutes(db: Db, urls: OAuthUrls) {
 
   app.post('/oauth/register', async c => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
-    const uris = body.redirect_uris
+    const uris = body?.redirect_uris
     if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every(redirectAllowed))
       return c.json({ error: 'invalid_redirect_uri', error_description: 'redirect_uris must be https, or http to localhost, or an app scheme.' }, 400)
     const name = typeof body.client_name === 'string' && body.client_name.trim() ? body.client_name.trim().slice(0, 60) : 'An AI app'

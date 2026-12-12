@@ -1,3 +1,4 @@
+import { isSyntaxKey, readBackupKeys } from './backupKeys'
 import { rereadDemoFlag } from '../../account/accountState'
 import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from '../../courses'
@@ -8,9 +9,6 @@ export interface ParsedSyntaxBackup {
   data: Record<string, string>
 }
 
-function isSyntaxKey(key: string): boolean {
-  return key.startsWith('syntax')
-}
 
 /**
  * A backup is the file Download Backup writes: version 1, and a map of
@@ -48,41 +46,33 @@ function rejectBackup(reason: string): null {
  * the keys that were here are put back.
  */
 export function applySyntaxBackup(data: Record<string, string>): boolean {
-  const snapshot = new Map<string, string>()
+  if (Object.entries(data).some(([key, value]) => !isSyntaxKey(key) || typeof value !== 'string')) {
+    rejectBackup('bad-entry')
+    return false
+  }
+  const undo: Array<() => void> = []
   try {
-    const existing: string[] = []
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (key && isSyntaxKey(key)) existing.push(key)
-    }
-    for (const key of existing) {
-      const value = localStorage.getItem(key)
-      if (value !== null) snapshot.set(key, value)
-    }
-    for (const key of existing) {
-      if (!(key in data)) localStorage.removeItem(key)
+    const before = readBackupKeys()
+    for (const [key, value] of Object.entries(before)) {
+      if (Object.hasOwn(data, key)) continue
+      localStorage.removeItem(key)
+      undo.push(() => localStorage.setItem(key, value))
     }
     for (const [key, value] of Object.entries(data)) {
-      if (!isSyntaxKey(key)) throw new Error('bad key')
+      const old = before[key]
+      if (old === value) continue
       localStorage.setItem(key, value)
+      undo.push(() => old === undefined ? localStorage.removeItem(key) : localStorage.setItem(key, old))
     }
     return true
   } catch (err) {
     let rollbackFailed = false
-    try {
-      const written = new Set<string>()
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i)
-        if (key && isSyntaxKey(key)) written.add(key)
+    for (const restore of undo.reverse()) {
+      try {
+        restore()
+      } catch {
+        rollbackFailed = true
       }
-      for (const key of written) {
-        if (!snapshot.has(key)) localStorage.removeItem(key)
-      }
-      for (const [key, value] of snapshot) {
-        localStorage.setItem(key, value)
-      }
-    } catch {
-      rollbackFailed = true
     }
     logWarn('profile', 'profile.backup_restore_failed', 'A backup could not replace what is saved on this device.', {
       error: err instanceof Error ? err.message : String(err),

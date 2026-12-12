@@ -295,12 +295,12 @@ export function resetSiteExtensionsForTest(): void {
 }
 
 export function readAllCourseProgress(): Record<string, SiteCourseProgress> {
+  const out: Record<string, SiteCourseProgress> = Object.create(null)
   try {
     const raw = localStorage.getItem(SITE_PROGRESS_STORAGE_KEY)
-    if (!raw) return {}
+    if (!raw) return out
     const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    const out: Record<string, SiteCourseProgress> = {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out
     for (const [courseId, val] of Object.entries(parsed as Record<string, unknown>)) {
       if (!val || typeof val !== 'object' || Array.isArray(val)) continue
       const rec = val as Record<string, unknown>
@@ -323,7 +323,7 @@ export function readAllCourseProgress(): Record<string, SiteCourseProgress> {
     }
     return out
   } catch {
-    return {}
+    return out
   }
 }
 
@@ -416,10 +416,10 @@ export function mergeRemoteCourseProgress(
 ): void {
   const local = readAllCourseProgress()
   let changed = false
-  const merged: Record<string, SiteCourseProgress> = { ...local }
+
 
   for (const [courseId, remote] of Object.entries(remoteMap)) {
-    const prev = merged[courseId]
+    const prev = local[courseId]
     const prevIds = prev?.completedLessonIds ?? []
     const combinedIds = Array.from(new Set([...prevIds, ...remote.completedLessonIds]))
     const remoteOpenedAt = remote.lastOpenedAt ?? null
@@ -427,9 +427,7 @@ export function mergeRemoteCourseProgress(
     const useRemoteOpened =
       remoteOpenedAt !== null && (localOpenedAt === null || remoteOpenedAt > localOpenedAt)
     const nextOpenedAt = useRemoteOpened ? remoteOpenedAt : localOpenedAt
-    const nextOpenedLessonId = useRemoteOpened
-      ? (remote.lastOpenedLessonId ?? prev?.lastOpenedLessonId ?? null)
-      : (prev?.lastOpenedLessonId ?? remote.lastOpenedLessonId ?? null)
+    const nextOpenedLessonId = (useRemoteOpened ? remote : prev)?.lastOpenedLessonId ?? null
     const nextFinishedAt =
       prev?.finishedAt !== undefined && prev?.finishedAt !== null
         ? prev.finishedAt
@@ -449,13 +447,13 @@ export function mergeRemoteCourseProgress(
       prev.lastOpenedLessonId !== nextEntry.lastOpenedLessonId ||
       prev.finishedAt !== nextEntry.finishedAt
     ) {
-      merged[courseId] = nextEntry
+      local[courseId] = nextEntry
       changed = true
     }
   }
 
   if (changed) {
-    writeAllCourseProgress(merged)
+    writeAllCourseProgress(local)
   }
 }
 
