@@ -5,6 +5,7 @@ import { copyText } from '../../core/copyText'
 import { logInfo, logWarn } from '../../core/log'
 import { AI_CHOICES, aiChoice, rememberAi, rememberedAi } from '../ai'
 import type { AiName, Ask, DraftStore, MessageWriter } from '../contract'
+import { isCreateOpen } from '../createSheetState'
 import { HeldMessage } from '../HeldMessage'
 import { isOwnMessage } from '../message/write'
 import { usePrefersReducedMotion } from '../useMedia'
@@ -50,7 +51,7 @@ export function ConnectPanel({
         exit: { opacity: 0, x: forward ? -28 : 28 },
         transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
       }
-  const paste = { topic, writer, store, onNavigate, onDone }
+  const paste = { topic, onPage: heading, writer, store, onNavigate, onDone }
 
   return (
     <div className="sx-connect" data-testid="create-start">
@@ -108,6 +109,8 @@ export function ConnectPanel({
 
 interface PasteProps {
   topic: string
+  /** On the Create page, which the pop-up can cover. */
+  onPage: boolean
   writer: MessageWriter
   store: DraftStore
   onNavigate: (path: string) => void
@@ -240,6 +243,7 @@ function Step({
 function PasteBack({
   ai,
   topic,
+  onPage,
   writer,
   store,
   onNavigate,
@@ -296,6 +300,7 @@ function PasteBack({
 
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
+      if (onPage && isCreateOpen()) return
       const target = event.target
       // A field the learner types in keeps its own paste.
       if (
@@ -312,7 +317,7 @@ function PasteBack({
     }
     window.addEventListener('paste', onPaste)
     return () => window.removeEventListener('paste', onPaste)
-  }, [])
+  }, [onPage])
 
   async function fromClipboard() {
     try {
