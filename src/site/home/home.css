@@ -1,0 +1,1140 @@
+/* ==========================================================================
+   Home Screen Styles (U3: Rebuilt to HOME-SPEC.md)
+   12-column Board (5+3+4 Row 1) of Thick tabs (Island), 24px desk / 16px phone
+   gaps, shared page entrance choreography, interactive Streak tile,
+   Lead course with Sema beside cover + outline/underline hover, level Lanes
+   with zero rotation and unclipped mandatory snap on phones.
+   ========================================================================== */
+
+.sx-home {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.sx-home-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.sx-home-loading-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Board layout uses the shell's common page entrance (no staggered mount
+   choreography on tiles; motion fires only on learner state changes).
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   Welcome Tile (Section 3.2)
+   -------------------------------------------------------------------------- */
+.sx-home-welcome-tab {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 168px;
+}
+
+/* Owner, 2026-12-09: "Welcome back" much bigger and more prominent, centred,
+   with Sema close beside the words. */
+.sx-home-welcome-identity {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sx-home-welcome-sema-wrap {
+  width: 88px;
+  height: 126px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sx-home-sema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+  user-select: none;
+}
+
+.sx-home-welcome-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.sx-home-welcome-title {
+  margin: 0;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: var(--sx-leading-snug);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.sx-home-welcome-sub {
+  margin: 6px 0 0;
+  min-height: 18px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+
+/* The week: seven round marks; finished days in a row join into one run. */
+
+/* The run: a band behind the marks from one finished day to the next. */
+
+/* Today, not yet counted: an open dashed ring waiting to be filled. */
+
+/* The flame is the tile's mark: the accent while a run is going. */
+
+/* What was finished on a day: a small card over the tile, its arrow on the day. */
+
+/* Nothing counted ever: "Start today" and the next lesson in place of the count. */
+
+/* Today already counted: the run fills in day by day, then today pops and
+   the flame flickers. Played once, when the tile is first seen. */
+
+/* Each band grows once its marks are full, so its flat end never shows. */
+
+/* The ring stays hidden until it pulses (no fill outside its run). */
+
+/* --------------------------------------------------------------------------
+   Lead Course / Resume Tile (Single inset/outline owner on Island, C6)
+   Full-island hit area via stretched ::after, Sema beside cover with clear
+   gap, cover outline + immediate title underline on hover, scale(0.99) press.
+   -------------------------------------------------------------------------- */
+.sx-home-island-lead {
+  overflow: visible;
+  transition: transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-home-lead-wrap {
+  position: relative;
+}
+
+.sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active) {
+  transform: scale(0.99);
+}
+
+/* The Thick tab itself never highlights: hover and keyboard focus mark only
+   the course (cover outline, title underline), like the course cards. */
+.sx-home-lead:focus-visible .sx-lib-cover {
+  outline-color: var(--sx-accent);
+}
+
+.sx-home-lead {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.sx-home-lead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sx-radius-tab);
+}
+
+.sx-home-lead:focus-visible {
+  outline: none;
+}
+
+.sx-home-lead[aria-disabled='true'] {
+  cursor: default;
+}
+
+.sx-home-lead[aria-disabled='true'] .sx-lib-cover {
+  opacity: 0.5;
+}
+
+.sx-home-lead-cover-col {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.sx-home-lead-cover-col .sx-lib-cover {
+  flex: 0 0 244px;
+  width: 244px;
+}
+
+.sx-home-lead .sx-lib-cover {
+  border-radius: var(--sx-radius-md);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-home-lead:not([aria-disabled='true']):hover .sx-lib-cover {
+    outline-color: var(--sx-ink-subtle);
+  }
+
+  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-lesson-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--sx-ink);
+  }
+
+  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-filled-word {
+    background-color: var(--sx-accent-hover);
+  }
+}
+
+.sx-home-lead-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sx-lead-title-stage {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
+.sx-lead-lesson-title {
+  margin: 0;
+  width: 100%;
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.sx-lead-lesson-title.is-rolling-in {
+  animation: sx-lead-roll-in var(--sx-dur-slow) var(--sx-ease-out) both;
+}
+
+.sx-lead-lesson-title-prev {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+  animation: sx-lead-roll-out var(--sx-dur-slow) var(--sx-ease-out) both;
+}
+
+@keyframes sx-lead-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sx-lead-roll-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+.sx-lead-meta {
+  display: flex;
+  align-items: baseline;
+  max-width: 100%;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+
+.sx-lead-meta-course {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-lead-meta-pos {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Lesson step bar (Section 3.4: 320px max, 8px height, 4px gap, 4px radius) */
+.sx-lesson-steps {
+  display: flex;
+  gap: 4px;
+  width: min(100%, 320px);
+  height: 8px;
+  margin: 2px 0;
+}
+
+.sx-lesson-step {
+  flex: 1 1 0;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
+  transform-origin: left center;
+}
+
+.sx-lesson-step.is-done {
+  background-color: var(--step-ink);
+}
+
+.sx-lesson-step.is-done.is-animating {
+  animation: sx-step-in var(--sx-dur-slow) var(--sx-ease-out)
+    calc(var(--i, 0) * var(--sx-stagger)) backwards;
+}
+
+.sx-lesson-step.is-next {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--step-ink);
+  background-image: linear-gradient(
+    90deg,
+    var(--step-ink) 0 50%,
+    transparent 50% 100%
+  );
+}
+
+.sx-lesson-steps.is-bar {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--step-ink) 16%, transparent);
+}
+
+.sx-lesson-step-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--step-ink);
+  transform-origin: left center;
+}
+
+@keyframes sx-step-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sx-lead-filled-word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-2);
+  height: 44px;
+  min-width: 144px;
+  padding: 0 28px;
+  margin-top: 4px;
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-lead-filled-word[data-unavailable='true'] {
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+}
+
+.sx-lead-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--sx-accent-ink) 32%, transparent);
+  border-top-color: var(--sx-accent-ink);
+  animation: sx-spin 650ms linear infinite;
+}
+
+@keyframes sx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   State Block (Empty / All finished / Load error)
+   -------------------------------------------------------------------------- */
+.sx-home-state-block {
+  min-height: 248px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.sx-home-state-heading {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+  max-width: 38ch;
+}
+
+.sx-home-state-copy {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+  max-width: 40ch;
+}
+
+.sx-home-state-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.sx-home-state-actions .sx-site-btn-primary {
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-home-quiet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--sx-radius-md);
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sx-home-quiet-btn:hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Lanes: Also in progress, Not started, Try next (Section 3.6, B15 & B34)
+   Zero rotation, zero hover zoom.
+   -------------------------------------------------------------------------- */
+.sx-home-row-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-home-row-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+
+.sx-home-row-heading-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sx-home-row-heading,
+.sx-home .sx-island-heading {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+}
+
+.sx-home-row-count {
+  margin-left: 8px;
+}
+
+.sx-home-see-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  margin-right: -10px;
+  border-radius: var(--sx-radius-sm);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  text-decoration: none;
+  transition:
+    color var(--sx-dur-fast) var(--sx-ease-out),
+    background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-home-see-all:hover {
+    color: var(--sx-ink);
+    background-color: var(--sx-tint-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+}
+
+.sx-home-card-list {
+  list-style: none;
+  margin: 0;
+  margin-inline: -6px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sx-home-card-item {
+  min-width: 0;
+}
+
+.sx-course-card {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  transform: none;
+}
+
+.sx-course-card .sx-lib-cover {
+  border-radius: var(--sx-radius-md);
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transform: none;
+  transition:
+    outline-color var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+.sx-course-card[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sx-course-card:focus-visible {
+  outline: none;
+}
+
+.sx-course-card:focus-visible .sx-lib-cover {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .sx-course-card:not([aria-disabled='true']):not(:focus-visible):hover .sx-lib-cover {
+    outline-color: var(--sx-ink-subtle);
+  }
+
+  .sx-course-card:not([aria-disabled='true']):hover .sx-course-card-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+}
+
+.sx-course-card:not([aria-disabled='true']):active .sx-lib-cover {
+  transform: scale(0.97);
+}
+
+/* The way to one more course. It takes whatever room the row has left, so the row never ends in a hole. */
+.sx-home-add-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  border: 2px dashed var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  text-decoration: none;
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out), color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-home-add-card:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .sx-home-add-card:hover {
+    border-color: var(--sx-ink-subtle);
+    color: var(--sx-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .sx-course-card:not([aria-disabled='true']):active .sx-lib-cover {
+    transform: scale(0.95);
+  }
+}
+
+.sx-course-card-name {
+  margin: 8px 0 0;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sx-course-card-meta {
+  margin-top: 4px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   Loading Skeletons (calm static placeholders, exact item rectangles)
+   -------------------------------------------------------------------------- */
+.sx-home-skeleton-sema,
+.sx-home-skeleton-bar,
+.sx-home-skeleton-cover,
+.sx-home-skeleton-pill,
+.sx-home-skeleton-heading,
+.sx-home-skeleton-card-cover,
+.sx-home-skeleton-card-line {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-home-skeleton-sema {
+  width: 88px;
+  height: 126px;
+  border-radius: 16px;
+  flex-shrink: 0;
+}
+
+.sx-home-skeleton-bar {
+  border-radius: 6px;
+}
+
+.sx-home-skeleton-welcome-title {
+  width: min(180px, 85%);
+  height: 26px;
+}
+
+.sx-home-skeleton-welcome-sub {
+  width: min(140px, 65%);
+  height: 14px;
+  margin-top: 10px;
+}
+
+.sx-home-skeleton-lead {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.sx-home-skeleton-cover {
+  flex: 0 0 256px;
+  width: 256px;
+  height: 192px;
+  border-radius: 14px;
+}
+
+.sx-home-skeleton-lead-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sx-home-skeleton-title {
+  height: 30px;
+  width: min(260px, 82%);
+}
+
+.sx-home-skeleton-meta {
+  height: 16px;
+  width: min(180px, 58%);
+}
+
+.sx-home-skeleton-steps {
+  height: 8px;
+  width: min(300px, 90%);
+  border-radius: 4px;
+}
+
+.sx-home-skeleton-pill {
+  height: 44px;
+  width: 144px;
+  margin-top: 4px;
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-home-skeleton-heading {
+  height: 24px;
+  width: 164px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+}
+
+.sx-home-skeleton-card-cover {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-home-skeleton-card-line {
+  height: 14px;
+  width: 78%;
+  margin-top: 8px;
+  border-radius: 6px;
+}
+
+.sx-home-skeleton-card-line-short {
+  height: 12px;
+  width: 52%;
+  margin-top: 6px;
+}
+
+/* Extension slots on Home */
+.sx-home-islands {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: inherit;
+  width: 100%;
+}
+
+.sx-home-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Desktop Board Grid (>= 1024px) — Section 3.1 (5 + 3 + 4 on Row 1)
+   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .sx-home[data-layout='full'],
+  .sx-home[data-layout='state'],
+  .sx-home[data-layout='loading'] {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .sx-home[data-layout='full'],
+  .sx-home[data-layout='loading'] {
+    grid-template-areas:
+      'w w w w w w w w p p p p'
+      'l l l l l l l l p p p p'
+      'n n n n n n n n n n n n';
+  }
+
+  .sx-home[data-layout='state'] {
+    grid-template-areas:
+      'w w w w w w w w w w w w'
+      'l l l l l l l l p p p p'
+      'n n n n n n n n n n n n';
+  }
+
+  /* Empty library (no courses): no days tile, so Welcome spans the row. */
+  .sx-home[data-layout='state']:not(:has(> .sx-home-days)) {
+    grid-template-areas:
+      'w w w w w w w w w w w w'
+      'l l l l l l l l p p p p'
+      'n n n n n n n n n n n n';
+  }
+
+  /* Signed out (owner, 2026-12-08): no days tile and no Your progress. The
+     greeting and the lead (or the first-course block) share the first row,
+     5 + 7, and the lanes run full width below. */
+  .sx-home[data-account='signed-out'][data-layout='full'] {
+    grid-template-areas:
+      'w w w w w l l l l l l l'
+      'n n n n n n n n n n n n';
+  }
+
+  .sx-home[data-account='signed-out'][data-layout='state'],
+  .sx-home[data-account='signed-out'][data-layout='state']:not(:has(> .sx-home-days)) {
+    grid-template-areas:
+      'w w w w w l l l l l l l'
+      'n n n n n n n n n n n n';
+  }
+
+  .sx-home[data-layout] .sx-home-loading-reveal,
+  .sx-home[data-layout] .sx-home-loading {
+    display: contents;
+  }
+
+  .sx-home[data-layout] .sx-home-welcome-tab {
+    grid-area: w;
+  }
+
+  .sx-home[data-layout] .sx-home-days {
+    grid-area: s;
+  }
+
+  .sx-home[data-layout] .sx-home-island-lead,
+  .sx-home[data-layout] .sx-home-state-block {
+    grid-area: l;
+  }
+
+  .sx-home[data-layout] .sx-stats-island {
+    grid-area: p;
+  }
+
+  .sx-home[data-layout] [data-testid='home-next-up'],
+  .sx-home[data-layout] [data-testid='home-try-next'],
+  .sx-home[data-layout] .sx-home-skeleton-lane-primary {
+    grid-area: n;
+  }
+
+  .sx-home[data-layout] .sx-slot {
+    grid-column: 1 / -1;
+  }
+
+  .sx-home[data-layout] .sx-slot:empty {
+    display: none;
+  }
+
+  /* Both Lanes use the same full-width 5-card artwork-card layout (C17/C72) */
+  .sx-home[data-layout] [data-testid='home-next-up'] .sx-home-card-list,
+  .sx-home[data-layout] [data-testid='home-try-next'] .sx-home-card-list,
+  .sx-home[data-layout='loading'] .sx-home-skeleton-lane-primary .sx-home-card-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  /* Your progress tile in 4-col right rail (Section 3.5) */
+  .sx-home[data-layout] .sx-stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .sx-home[data-layout] .sx-stats-metrics-col {
+    padding-left: 0;
+    padding-top: 20px;
+    border-left: 0;
+    border-top: 1px solid var(--sx-border);
+  }
+
+  /* The ring stands over its subjects, so the tall tile is filled. */
+  .sx-home[data-layout] .sx-stats-island {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sx-home[data-layout] .sx-stats-grid {
+    flex: 1;
+    align-content: center;
+  }
+
+  .sx-home[data-layout] .sx-donut-wrap:not(.sx-donut-wrap-state) {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sx-home[data-layout] .sx-donut-legend {
+    flex: none;
+    width: 100%;
+    gap: 2px;
+  }
+
+  .sx-home[data-layout] .sx-donut-stage {
+    width: 168px;
+    height: 168px;
+    flex-basis: 168px;
+  }
+
+  .sx-home[data-layout] .sx-home-add-item {
+    grid-column-end: -1;
+  }
+
+  .sx-home[data-layout] .sx-donut-center-count {
+    font-size: var(--sx-text-title);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Tablet breakpoint (640px to 1023px)
+   -------------------------------------------------------------------------- */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .sx-home-card-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Phone layout (< 640px) — Lead directly after greeting (C16), days tile
+   after Lead, Lanes snap with page gutter inset & unclipped outlines (C18/C72).
+   -------------------------------------------------------------------------- */
+@media (max-width: 639px) {
+  .sx-home,
+  .sx-home-loading,
+  .sx-home-loading-reveal {
+    gap: 16px;
+  }
+
+  .sx-home-loading-reveal,
+  .sx-home-loading {
+    display: contents;
+  }
+
+  .sx-home-welcome-tab {
+    order: 1;
+    min-height: 0;
+  }
+
+  .sx-home-island-lead,
+  .sx-home-state-block {
+    order: 2;
+  }
+
+  .sx-home-days {
+    order: 3;
+  }
+
+  [data-testid='home-next-up'],
+  [data-testid='home-try-next'],
+  .sx-home-skeleton-lane-primary {
+    order: 5;
+  }
+
+  .sx-stats-island {
+    order: 6;
+  }
+
+  .sx-home-islands,
+  .sx-home-slot {
+    order: 7;
+  }
+
+  /* Welcome on phone */
+  .sx-home-welcome-identity {
+    gap: 14px;
+  }
+
+  .sx-home-welcome-sema-wrap,
+  .sx-home-skeleton-sema {
+    width: 64px;
+    height: 92px;
+  }
+
+    /* Lead course on phone */
+  .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active) {
+    transform: scale(0.98);
+  }
+
+  .sx-home-lead {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    padding: 0;
+  }
+
+  .sx-home-lead-cover-col {
+    flex: 0 0 auto;
+    width: auto;
+    align-self: center;
+    gap: 10px;
+  }
+
+  .sx-home-lead-cover-col .sx-lib-cover {
+    flex: 0 0 172px;
+    width: 172px;
+  }
+
+  .sx-home-lead-body {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .sx-lead-lesson-title {
+    font-size: var(--sx-text-title);
+    line-height: var(--sx-leading-tight);
+  }
+
+  .sx-lesson-steps {
+    width: 100%;
+  }
+
+  .sx-lead-filled-word {
+    width: 100%;
+    height: 48px;
+    margin-top: 4px;
+  }
+
+  .sx-home-skeleton-lead {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .sx-home-skeleton-cover {
+    flex: 0 0 auto;
+    width: 172px;
+    height: 129px;
+    align-self: center;
+  }
+
+  .sx-home-skeleton-lead-body {
+    width: 100%;
+  }
+
+  .sx-home-skeleton-pill {
+    width: 100%;
+    height: 48px;
+  }
+
+  /* Lanes on phone: edge-to-edge inside Thick tab, gutter snap inset, unclipped outlines (C18/C72) */
+  .sx-home-see-all {
+    min-height: 44px;
+  }
+
+  .sx-home-card-list {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-inline: -18px;
+    padding-inline: var(--sx-gutter);
+    padding-block: 6px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--sx-gutter);
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .sx-home-card-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-home-card-item {
+    flex: 0 0 148px;
+    width: 148px;
+    scroll-snap-align: start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion: no animations, no press transforms
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sx-lead-lesson-title.is-rolling-in,
+  .sx-lead-lesson-title-prev,
+  .sx-lesson-step.is-done.is-animating {
+    animation: none;
+  }
+
+  .sx-home-island-lead,
+  .sx-home-lead .sx-lib-cover,
+  .sx-lead-filled-word,
+  .sx-course-card .sx-lib-cover {
+    transition: none;
+  }
+
+  .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active),
+  .sx-course-card:not([aria-disabled='true']):active .sx-lib-cover {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Offscreen work on first load (phone). The browser skips style, layout and
+   paint for these while they are far outside the viewport (content-visibility)
+   and renders them as they approach it, well before they can be scrolled into
+   view. Nothing on screen changes: they are only skipped while unseen.
+   `auto` in contain-intrinsic-size keeps the real size once rendered. Phone
+   only: on wider screens these islands sit on or near the first screen, so
+   there is nothing to skip.
+   -------------------------------------------------------------------------- */
+@media (max-width: 639px) {
+  .sx-home .sx-home-row-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 290px;
+  }
+
+  .sx-home .sx-stats-island {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 490px;
+  }
+
+  /* Cards past the right edge of a lane. The width comes from the card's
+     fixed flex basis and the height from the lane row, so a skipped card
+     holds exactly its place. The clip margin keeps the focus ring and its
+     offset visible (paint containment would otherwise clip it). */
+  .sx-home-card-item {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 148px auto 0px;
+    overflow-clip-margin: 8px;
+  }
+}

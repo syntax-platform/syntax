@@ -1,67 +1,69 @@
-<p align="center">
-  <a href="https://syntax-platform.github.io/syntax/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="app/public/assets/syntax-pixel-banner-dark.png" />
-      <source media="(prefers-color-scheme: light)" srcset="app/public/assets/syntax-pixel-banner-light.png" />
-      <img alt="Syntax" src="app/public/assets/syntax-pixel-banner-light.png" width="100%" />
-    </picture>
-  </a>
-</p>
-
-<h1 align="center">Syntax</h1>
-
-<p align="center">An open-source, extensible browser workspace and learning platform.</p>
+<a id="top"></a>
 
 <p align="center">
-  <a href="https://syntax-platform.github.io/syntax/"><img src="https://img.shields.io/badge/Launch_Syntax-456dff?style=for-the-badge" alt="Launch Syntax" /></a>
-  <a href="https://syntax-platform.github.io/syntax-dev/"><img src="https://img.shields.io/badge/Syntax_Dev-1c1c1c?style=for-the-badge" alt="Syntax Dev" /></a>
-  <a href="https://github.com/syntax-platform/syntax-sdks"><img src="https://img.shields.io/badge/SDKs-141414?style=for-the-badge&logo=typescript&logoColor=white" alt="Syntax SDKs" /></a>
-  <a href="https://github.com/syntax-platform/syntax-official-extensions"><img src="https://img.shields.io/badge/Official_Extensions-141414?style=for-the-badge&logo=github&logoColor=white" alt="Official Extensions" /></a>
-  <a href="https://syntax-platform.github.io/syntax-community/"><img src="https://img.shields.io/badge/Community_Hub-141414?style=for-the-badge" alt="Community Hub" /></a>
-  <a href="https://github.com/syntax-platform/syntax/releases"><img src="https://img.shields.io/badge/Releases-141414?style=for-the-badge&logo=github&logoColor=white" alt="Releases" /></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/assets/syntax-pixel-banner-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="public/assets/syntax-pixel-banner-light.png" />
+    <img alt="Syntax, with Sema the semicolon" src="public/assets/syntax-pixel-banner-dark.png" width="100%" />
+  </picture>
 </p>
 
-Syntax is a browser-native workspace built around isolated mods and courses. Study tools, interactive engines, and lessons install into the workspace without being hardcoded into the core app.
+<h3 align="center">Lessons you do, not lessons you read.</h3>
 
-## What is included
+---
 
-- **Core workspace shell**: Routing, Library, Mods manager (drag-and-drop `.syntax` bundles, URL install, and live local dev reload), command palette (`Ctrl+K` / `Cmd+K`), and rolling docs.
-- **Native mod runtime and official SDKs**: Full multi-file courses and mods run natively with shared live libraries (`@syntax/ui`, `@syntax/ui/math`, `@syntax/draw`), error-boundary isolation, tracked cleanup on disable, and Safe Mode recovery (`?safeMode=1`). Stable continues to support legacy v1 extensions cleanly.
-- **Accounts and sync**: Clerk authentication with cross-device preferences and legacy extension sync, plus workspace backup export and import. V3 packages and their data are stored in the local workspace.
-- **Sema**: Built-in companion that sits alongside the workspace.
+Syntax is a learning platform where you see an idea, touch it, get it wrong, and the lesson tells you exactly why. Courses are made from ready-made interactive pieces, so a teacher, a student or a small AI can make one that looks and works like the best.
 
-## Ecosystem
+> [!NOTE]
+> **This branch, `next`, is a rebuild from scratch.** The original app, the example of what to keep, stays at the tag `baseline-original` and on `main`. The live site at [syntax-platform.github.io/syntax](https://syntax-platform.github.io/syntax/) still runs the original from `main` until `next` is ready to replace it.
 
-| Repository | Purpose |
+## What is here
+
+| | |
 | :--- | :--- |
-| [`syntax`](https://github.com/syntax-platform/syntax) | Core web workspace, shell, Clerk sync, Library, Mods manager, and rolling docs |
-| [`syntax-sdks`](https://github.com/syntax-platform/syntax-sdks) | Official SDK and library monorepo (`@syntax/sdk`, `@syntax/ui`, `@syntax/ui/math`, `@syntax/draw`, `@syntax/vite-plugin`, `@syntax/cli`, and Storybook) |
-| [`syntax-official-extensions`](https://github.com/syntax-platform/syntax-official-extensions) | First-party courses and mods built with `syntax-sdks` (such as Analytic Geometry MPM2D) |
-| [`syntax-community`](https://github.com/syntax-platform/syntax-community) | Community discovery catalog |
-| [`syntax-dev`](https://github.com/syntax-platform/syntax-dev) | Nightly / Dev deployment target |
-| [`syntax-beta`](https://github.com/syntax-platform/syntax-beta) | Beta deployment target |
-| [`syntax-infra`](https://github.com/syntax-platform/syntax-infra) | PR preview deployment target |
+| **The website** | Home, Library, Profile, Search, Settings, Extensions and Add, in [`src/site/`](src/site). One frame for desk and phone, with tabs at the bottom on a phone that switch instantly. |
+| **Sema** | The pixel semicolon companion, drawn at sizes from 24 to 128 px, in [`src/site/sema/`](src/site/sema). Its eyes follow you, it reacts to touch and drag, and a test page at `#/dev/sema` shows every size. |
+| **Shared parts** | Thick tabs, the notched card, buttons, menus, sheets, dialogs, course cards, lanes and empty or error messages, in [`src/site/ui/`](src/site/ui). Every part is on the UI kit page at `#/dev/ui`. |
+| **Accounts** | Optional sign-in with Clerk and sync of progress across devices. Everything works without an account, saved on the device. |
+| **Places for extensions** | Named places on the screens where extensions add or replace parts, in [`src/site/slots/`](src/site/slots). The extension system itself is being designed and is not built yet. |
 
-## Development
+## How the work is run
+
+Everything about the rebuild lives in [`plan/`](plan):
+
+- [`VISION.md`](plan/VISION.md): what we are building and why.
+- [`STATE.md`](plan/STATE.md): what is happening now.
+- [`ROADMAP.md`](plan/ROADMAP.md): the milestones, each with a check and its evidence.
+- [`PROCESS.md`](plan/PROCESS.md): how work is planned, reviewed and proved.
+- [`DECISIONS.md`](plan/DECISIONS.md): every decision and the reason for it.
+
+Agents working on this repository start at [`AGENTS.md`](AGENTS.md).
+
+## Run it
 
 ```bash
 git clone https://github.com/syntax-platform/syntax.git
 cd syntax
-pnpm install
-pnpm dev
+git checkout next
+npm install
+npm run dev
 ```
 
-The repository is a pnpm workspace: the website is in `app/`, the docs site in `docs-site/`, and libraries go in `packages/`. Useful scripts, all run from the root:
+The site opens at http://localhost:5189/. Add `?homePreview=forty-samples` to see Home and Profile full of sample progress.
 
-- `pnpm test:unit`: Run Node unit tests for manifest validation, semver, stores, services, and documents.
-- `pnpm test:e2e`: Run the Chromium end-to-end suite. See the [browser test guide](tests/e2e/README.md) for Firefox and the published course.
-- `pnpm test:parity`: Check that the original app matches itself exactly (see `tests/parity/README.md`).
-- `pnpm build`: Type-check (`tsc -b`) and build the production bundle into `app/dist`.
+| Command | What it does |
+| :--- | :--- |
+| `npm run dev` | Starts the development server on port 5189. |
+| `npm run build` | Checks types (`tsc -b`) and builds the site. It must pass with no errors before a pull request. |
+| `npm test` | Runs the tests (Vitest). |
+| `npm run preview` | Serves the built site locally. |
 
 ## Contributing
 
-Bug reports, focused pull requests, and community mods are welcome. Open an issue before starting large architectural changes.
+Changes go to `next` through small pull requests, each with screenshots at desk and phone sizes in light and dark. Read [`AGENTS.md`](AGENTS.md) first: it says what is never compromised on and the words we use.
 
-## License
+## Licence
 
-MIT.
+The repository has no licence yet, so nobody else may copy, change or share the code. The owner will choose one (see [`plan/ROADMAP.md`](plan/ROADMAP.md), "For the owner").
+
+<p align="right"><a href="#top">Back to top</a></p>

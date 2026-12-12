@@ -1,0 +1,44 @@
+.sx-course-load-host {
+  position: relative;
+}
+
+.sx-course-loading {
+  position: relative;
+  display: grid;
+  place-content: start center;
+  justify-items: center;
+  gap: var(--sx-space-3);
+  min-height: 48vh;
+  padding-block: var(--sx-space-8);
+  color: var(--sx-ink-muted);
+  text-align: center;
+  transition: opacity 200ms ease-out;
+}
+
+.sx-course-loading-slot {
+  display: grid;
+  place-items: center;
+  inline-size: 112px;
+  block-size: 112px;
+}
+
+.sx-course-loading[data-fading] {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sx-course-loading-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--sx-space-2);
+  margin-block-start: var(--sx-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-course-loading {
+    transition: none;
+  }
+}

@@ -1,0 +1,503 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react'
+import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react'
+import { syncCoursesWithServer } from '../../courses/serverCourses'
+import { setSessionTokenGetter } from './sessionToken'
+import {
+  getClerkPublishableKey,
+  getSiteAccount,
+  isClerkConfigured,
+  sanitizeHandle,
+  setClerkActive,
+  setSessionStatus,
+  syncClerkUser,
+} from '../../account'
+import {
+  CLOUD_SYNC_DIRTY_EVENT,
+  clearAllLocalAccountData,
+  clearCloudAccountData,
+  collectLocalCloudSnapshot,
+  extractRemoteCloudPayload,
+  fingerprintCloudPayload,
+  mergeCloudIntoLocal,
+  pushCloudSnapshotToClerk,
+  setCloudSyncState,
+} from '../sync/clerkSync'
+import {
+  HOME_RECENCY_EVENT,
+  LESSON_ACTIVITY_EVENT,
+  SITE_COURSES_EVENT,
+  readAllCourseProgress,
+  readLocalLessonActivityRecords,
+} from '../../courses'
+import { isDemoActive, leaveDemo } from '../../account/accountState'
+import { openSignInWindow } from '../../account/signInWindowStore'
+import { clerkAppearance, clerkLocalization } from './clerkTheme'
+import { lazyClerkUi } from './clerkLazyUi'
+import { logInfo, logWarn } from '../log'
+import './clerkAppearance.css'
+
+export interface AuthActions {
+  isClerkActive: boolean
+  isLoaded: boolean
+  isSignedIn: boolean
+  openSignIn: () => void
+  openSignUp: () => void
+  openAccount: () => void
+  signOut: () => Promise<void>
+  syncNow: () => Promise<void>
+  deleteAccountData: () => Promise<void>
+}
+
+const DEFAULT_AUTH_ACTIONS: AuthActions = {
+  isClerkActive: false,
+  isLoaded: true,
+  isSignedIn: false,
+  // No account service here: the window says so, with the demo on Dev.
+  openSignIn: () => openSignInWindow('sign-in', 'auth'),
+  openSignUp: () => openSignInWindow('sign-up', 'auth'),
+  openAccount: () => openSignInWindow('sign-in', 'account'),
+  signOut: async () => {},
+  syncNow: async () => {},
+  deleteAccountData: async () => {
+    clearAllLocalAccountData()
+    logInfo('auth', 'auth.account_data_deleted', 'Cleared local data on this device.', {
+      scope: 'device',
+    })
+  },
+}
+
+const AuthActionsContext = createContext<AuthActions>(DEFAULT_AUTH_ACTIONS)
+
+const BASE_ALLOWED_REDIRECT_ORIGINS = [
+  'https://syntax-platform.github.io',
+  'https://i-am-drunk.github.io',
+  'http://localhost:5189',
+  'http://127.0.0.1:5189',
+  'http://localhost:5179',
+  'http://127.0.0.1:5179',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]
+
+let warnedMissingClerkKey = false
+
+/** How long Clerk may take to load before Sign in says it isn't loading. */
+export const CLERK_LOAD_TIMEOUT_MS = 10_000
+
+/**
+ * Fired once when someone signs in (not on a reload) while this device had
+ * saved progress of its own: that progress now belongs to the account.
+ * `detail.lessons` is the number of finished lessons it held.
+ */
+export const ACCOUNT_LOCAL_JOINED_EVENT = 'syntax:account-local-joined'
+
+function countLocalProgress(): { courses: number; lessons: number } {
+  const progress = readAllCourseProgress()
+  const courses = Object.values(progress).filter(
+    entry => entry.completedLessonIds.length > 0 || entry.lastOpenedAt !== null,
+  ).length
+  const lessons = readLocalLessonActivityRecords().length
+  return { courses, lessons }
+}
+
+export function resetMissingClerkKeyWarningForTest(): void {
+  warnedMissingClerkKey = false
+}
+
+function warnMissingClerkKeyOnce(): void {
+  if (warnedMissingClerkKey) return
+  warnedMissingClerkKey = true
+  logWarn(
+    'auth',
+    'auth.clerk_unconfigured',
+    'Clerk publishable key is not configured. Running signed out on this device.',
+  )
+}
+
+function resolveAllowedRedirectOrigins(): string[] {
+  const origins = new Set(BASE_ALLOWED_REDIRECT_ORIGINS)
+  if (typeof window !== 'undefined' && window.location.origin && window.location.origin !== 'null') {
+    origins.add(window.location.origin)
+  }
+  return [...origins]
+}
+
+export function useAuthActions(): AuthActions {
+  return useContext(AuthActionsContext)
+}
+
+function hasPendingClerkHandshake(): boolean {
+  if (typeof window === 'undefined') return false
+  const q = window.location.search
+  return q.includes('__clerk_') || window.location.hash.includes('__clerk_')
+}
+
+/** Where Clerk sends the person after signing in or up: this page, without its hash route. */
+export function resolveBaseRedirectUrl(): string {
+  const basePath = import.meta.env.BASE_URL || '/'
+  if (typeof window === 'undefined') return basePath
+  try {
+    if (basePath.startsWith('./') || basePath.startsWith('../')) {
+      const current = new URL(window.location.href)
+      current.search = ''
+      current.hash = ''
+      return current.toString()
+    }
+    return new URL(basePath, window.location.origin).toString()
+  } catch {
+    return basePath
+  }
+}
+
+function ClerkAccountBridge({ children }: { children: ReactNode }) {
+  const { user, isLoaded: userLoaded } = useUser()
+  const { isLoaded: authLoaded, isSignedIn, getToken } = useAuth()
+  const clerk = useClerk()
+
+  // Calls to the course server carry the session token. Once signed in, made courses are saved to the
+  // account and the account's courses are brought onto this device.
+  useEffect(() => {
+    if (!isSignedIn) {
+      setSessionTokenGetter(null)
+      return
+    }
+    setSessionTokenGetter(() => getToken())
+    void syncCoursesWithServer()
+    return () => setSessionTokenGetter(null)
+  }, [isSignedIn, getToken])
+
+  const signOutTimerRef = useRef<number>(0)
+  const syncTimerRef = useRef<number>(0)
+  const explicitSignOutRef = useRef(false)
+  const signedInUserIdRef = useRef<string | null>(null)
+  const hydratedUserIdRef = useRef<string | null>(null)
+  const lastPushedFingerprintRef = useRef<string>('')
+  // The account this device remembered when the page opened: a user with the
+  // same id is a reload, any other user is a fresh sign-in.
+  const startupUidRef = useRef<string | null>(getSiteAccount()?.uid ?? null)
+  const isLoaded = Boolean(userLoaded && authLoaded)
+
+  // 0. Clerk that never loads (script blocked, outage) must not leave Sign in
+  // hidden forever: after CLERK_LOAD_TIMEOUT_MS it is marked unavailable.
+  useEffect(() => {
+    if (isLoaded) return
+    const timer = window.setTimeout(() => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+      logWarn(
+        'auth',
+        'auth.clerk_load_failed',
+        offline
+          ? 'Sign-in could not load while offline.'
+          : 'Sign-in did not load in time. Its script may be blocked.',
+        { timeoutMs: CLERK_LOAD_TIMEOUT_MS, offline },
+      )
+      setSessionStatus('unavailable')
+    }, CLERK_LOAD_TIMEOUT_MS)
+    return () => window.clearTimeout(timer)
+  }, [isLoaded])
+
+  // 1. Sync Clerk identity into Syntax account store
+  useEffect(() => {
+    window.clearTimeout(signOutTimerRef.current)
+
+    if (!isLoaded) {
+      setSessionStatus('hydrating')
+      return
+    }
+
+    if (user) {
+      explicitSignOutRef.current = false
+      // A real account never sees the demo's samples, and they never reach
+      // the account: leave the demo (restoring this device) before anything
+      // is merged or pushed.
+      if (isDemoActive()) leaveDemo('clerk-user')
+      const email = user.primaryEmailAddress?.emailAddress
+      const rawHandle =
+        user.username || (email ? email.split('@')[0] : '') || user.firstName || 'learner'
+      const handle = sanitizeHandle(rawHandle) || 'learner'
+      const displayName = user.fullName || user.firstName || user.username || handle
+      syncClerkUser({
+        uid: user.id,
+        handle,
+        displayName,
+        firstName: user.firstName || undefined,
+        email,
+        avatarUrl: user.imageUrl || undefined,
+        provider: 'clerk',
+        createdAt: user.createdAt ? user.createdAt.toISOString() : new Date().toISOString(),
+      })
+      if (signedInUserIdRef.current !== user.id) {
+        signedInUserIdRef.current = user.id
+        logInfo('auth', 'auth.sign_in', `Signed in as ${displayName}.`, {
+          uid: user.id,
+        })
+      }
+      return
+    }
+
+    signedInUserIdRef.current = null
+    hydratedUserIdRef.current = null
+    lastPushedFingerprintRef.current = ''
+    setCloudSyncState({ status: 'local-only', lastSyncedAt: null, lastError: null })
+
+    if (explicitSignOutRef.current) {
+      syncClerkUser(null)
+      return
+    }
+
+    const cachedAccount = getSiteAccount()
+    if (cachedAccount?.provider === 'clerk') {
+      const waitMs = hasPendingClerkHandshake() ? 1800 : 500
+      signOutTimerRef.current = window.setTimeout(() => {
+        if (!clerk.user) {
+          logInfo('auth', 'auth.sign_out', 'Session confirmed signed out.')
+          syncClerkUser(null)
+        }
+      }, waitMs)
+      return () => window.clearTimeout(signOutTimerRef.current)
+    }
+
+    syncClerkUser(null)
+    return () => window.clearTimeout(signOutTimerRef.current)
+  }, [user, isLoaded, isSignedIn, clerk])
+
+  // 2. Push helper (deduplicated via content fingerprint)
+  const runCloudPush = useCallback(
+    async (force = false) => {
+      if (!user) return
+      if (isDemoActive()) {
+        logWarn('sync', 'sync.failed', 'Skipped cloud sync during the demo.', { reason: 'demo' })
+        return
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        logWarn('sync', 'sync.failed', 'Skipped cloud sync while offline.', {
+          reason: 'offline',
+        })
+        return
+      }
+      const snapshot = collectLocalCloudSnapshot()
+      const fp = fingerprintCloudPayload(snapshot)
+      if (!force && fp === lastPushedFingerprintRef.current) return
+
+      setCloudSyncState({ status: 'syncing', lastError: null })
+      logInfo('sync', 'sync.start', 'Starting cloud sync push.', { force })
+      try {
+        const result = await pushCloudSnapshotToClerk(user, snapshot)
+        if (result.skipped) {
+          setCloudSyncState({ status: 'error', lastError: 'Data is too large to sync' })
+          return
+        }
+        lastPushedFingerprintRef.current = fp
+        setCloudSyncState({
+          status: 'synced',
+          lastSyncedAt: snapshot.updatedAt,
+          lastError: null,
+        })
+        logInfo('sync', 'sync.done', 'Cloud sync completed.', {
+          bytes: result.bytes,
+        })
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err)
+        logWarn('sync', 'sync.failed', 'Cloud sync push failed.', { reason })
+        setCloudSyncState({ status: 'error', lastError: reason })
+      }
+    },
+    [user],
+  )
+
+  // 3. Initial hydration and merge when Clerk user signs in
+  useEffect(() => {
+    if (!isLoaded || !user) return
+    if (hydratedUserIdRef.current === user.id) return
+    hydratedUserIdRef.current = user.id
+
+    if (startupUidRef.current !== user.id) {
+      const local = countLocalProgress()
+      if (local.courses > 0 || local.lessons > 0) {
+        logInfo('sync', 'sync.local_joined', 'Progress saved on this device joined the account.', {
+          courses: local.courses,
+          lessons: local.lessons,
+        })
+        window.dispatchEvent(
+          new CustomEvent(ACCOUNT_LOCAL_JOINED_EVENT, { detail: { lessons: local.lessons } }),
+        )
+      }
+    }
+    startupUidRef.current = user.id
+
+    const remote = extractRemoteCloudPayload(user.unsafeMetadata as Record<string, unknown> | undefined)
+    if (remote) {
+      logInfo('sync', 'sync.start', 'Merging cloud data into this device.', { direction: 'pull' })
+      const merged = mergeCloudIntoLocal(remote)
+      const remoteFp = fingerprintCloudPayload(remote)
+      const mergedFp = fingerprintCloudPayload(merged)
+      setCloudSyncState({
+        status: 'synced',
+        lastSyncedAt: remote.updatedAt,
+        lastError: null,
+      })
+      logInfo('sync', 'sync.done', 'Merged cloud data into this device.', { direction: 'pull' })
+      if (mergedFp !== remoteFp) {
+        void runCloudPush(true)
+      } else {
+        lastPushedFingerprintRef.current = remoteFp
+      }
+    } else {
+      void runCloudPush(true)
+    }
+  }, [isLoaded, user, runCloudPush])
+
+  // 4. Debounced live auto-sync whenever progress, preferences, or theme change
+  useEffect(() => {
+    if (!user) return
+    const scheduleSync = () => {
+      window.clearTimeout(syncTimerRef.current)
+      syncTimerRef.current = window.setTimeout(() => {
+        void runCloudPush(false)
+      }, 2200)
+    }
+
+    const events = [
+      CLOUD_SYNC_DIRTY_EVENT,
+      SITE_COURSES_EVENT,
+      LESSON_ACTIVITY_EVENT,
+      HOME_RECENCY_EVENT,
+    ]
+    for (const ev of events) window.addEventListener(ev, scheduleSync)
+
+    return () => {
+      window.clearTimeout(syncTimerRef.current)
+      for (const ev of events) window.removeEventListener(ev, scheduleSync)
+    }
+  }, [user, runCloudPush])
+
+  const actions = useMemo<AuthActions>(
+    () => ({
+      isClerkActive: true,
+      isLoaded,
+      isSignedIn: Boolean(isSignedIn || user),
+      // Sign In and Sign Up open the Sign In window, which holds Clerk's own
+      // form (and says why when it cannot load).
+      openSignIn: () => {
+        if (isDemoActive()) leaveDemo('sign-in')
+        openSignInWindow('sign-in', 'auth')
+      },
+      openSignUp: () => {
+        if (isDemoActive()) leaveDemo('sign-in')
+        openSignInWindow('sign-up', 'auth')
+      },
+      openAccount: () => {
+        if (user || clerk.user) {
+          if (!clerk.loaded) return
+          clerk.openUserProfile()
+          return
+        }
+        openSignInWindow('sign-in', 'account')
+      },
+      signOut: async () => {
+        explicitSignOutRef.current = true
+        window.clearTimeout(signOutTimerRef.current)
+        window.clearTimeout(syncTimerRef.current)
+        logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        syncClerkUser(null)
+        try {
+          if (clerk.loaded) {
+            await clerk.signOut({ redirectUrl: resolveBaseRedirectUrl() })
+          }
+        } catch (err) {
+          logWarn('auth', 'auth.sign_out_warning', 'Clerk sign-out finished with a warning.', {
+            reason: err instanceof Error ? err.message : String(err),
+          })
+        }
+      },
+      syncNow: async () => {
+        await runCloudPush(true)
+      },
+      deleteAccountData: async () => {
+        window.clearTimeout(syncTimerRef.current)
+        if (user) {
+          logInfo('sync', 'sync.start', 'Clearing saved account data from cloud.', {
+            action: 'delete_account_data',
+          })
+          try {
+            await clearCloudAccountData(user)
+            lastPushedFingerprintRef.current = ''
+            setCloudSyncState({ status: 'idle', lastSyncedAt: null, lastError: null })
+            logInfo('sync', 'sync.done', 'Cleared saved account data from cloud.', {
+              action: 'delete_account_data',
+            })
+          } catch (err) {
+            const reason = err instanceof Error ? err.message : String(err)
+            logWarn('sync', 'sync.failed', 'Could not clear cloud account data.', { reason })
+            setCloudSyncState({ status: 'error', lastError: reason })
+            throw err
+          }
+        }
+        clearAllLocalAccountData()
+        logInfo('auth', 'auth.account_data_deleted', 'Cleared account and device data.', {
+          scope: user ? 'cloud_and_device' : 'device',
+        })
+      },
+    }),
+    [clerk, isLoaded, isSignedIn, user, runCloudPush],
+  )
+
+  return <AuthActionsContext.Provider value={actions}>{children}</AuthActionsContext.Provider>
+}
+
+export interface SyntaxAuthProviderProps {
+  children: ReactNode
+  publishableKeyOverride?: string
+}
+
+export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxAuthProviderProps) {
+  const publishableKey = getClerkPublishableKey(publishableKeyOverride)
+  const clerkEnabled = isClerkConfigured(publishableKeyOverride)
+  // The account state reads this to tell "not set up here" from "loading".
+  setClerkActive(clerkEnabled)
+  const redirectUrl = useMemo(() => resolveBaseRedirectUrl(), [])
+  const allowedRedirectOrigins = useMemo(() => resolveAllowedRedirectOrigins(), [])
+  // Clerk's UI bundle (sign-in and account modals) loads after the first
+  // screen settles instead of during it. See clerkLazyUi.ts.
+  const ui = useMemo(
+    () => (clerkEnabled ? lazyClerkUi(publishableKey) : undefined),
+    [clerkEnabled, publishableKey],
+  )
+
+  useEffect(() => {
+    if (!clerkEnabled) {
+      warnMissingClerkKeyOnce()
+    }
+  }, [clerkEnabled])
+
+  if (!clerkEnabled) {
+    return (
+      <AuthActionsContext.Provider value={DEFAULT_AUTH_ACTIONS}>
+        {children}
+      </AuthActionsContext.Provider>
+    )
+  }
+
+  return (
+    <ClerkProvider
+      publishableKey={publishableKey}
+      signInFallbackRedirectUrl={redirectUrl}
+      signUpFallbackRedirectUrl={redirectUrl}
+      afterSignOutUrl={redirectUrl}
+      allowedRedirectOrigins={allowedRedirectOrigins}
+      appearance={clerkAppearance}
+      localization={clerkLocalization}
+      ui={ui}
+    >
+      <ClerkAccountBridge>{children}</ClerkAccountBridge>
+    </ClerkProvider>
+  )
+}

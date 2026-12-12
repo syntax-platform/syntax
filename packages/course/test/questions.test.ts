@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest'
+import { applyOp, builtInKinds, checkCourse, kindReference, newCourse, taskOf, type CourseDoc } from '../src/index.js'
+import { chooseManyKind, judge as judgeChooseMany } from '../src/kinds/choose-many.js'
+import { matchPairsKind, judge as judgeMatchPairs } from '../src/kinds/match-pairs.js'
+import { putInOrderKind, judge as judgePutInOrder, shuffled } from '../src/kinds/put-in-order.js'
+import { courseKinds } from '../src/parts/index.js'
+
+const kinds = builtInKinds()
+
+const slope = 'Slope is how steep a line is.'
+const steeper = 'A steeper line rises more for the same run.'
+
+function course(): CourseDoc {
+  return {
+    ...newCourse('slope', 'Slope of a Line'),
+    lessons: [
+      {
+        id: 'rise',
+        name: 'Rise over run',
+        pages: [
+          { id: 'read', kind: 'text', input: { body: 'Slope is rise over run.' } },
+          {
+            id: 'try',
+            kind: 'choose-one',
+            input: {
+              prompt: 'Rise 2, run 4?',
+              choices: [
+                { id: 'a', label: '1/2' },
+                { id: 'b', label: '2' },
+              ],
+              answer: 'a',
+              why: 'Slope is rise over run.',
+            },
+          },
+        ],
+      },
+      {
+        id: 'sign',
+        name: 'Positive and negative',
+        pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }],
+      },
+    ],
+  }
+}
+
+describe('facts on the course card', () => {
+  it('sets up to three sentences through course.describe, and undo puts them back', () => {
+    const before = course()
+    const edited = applyOp(before, { op: 'course.describe', args: { facts: [slope, steeper] } }, kinds)
+    expect(edited.ok).toBe(true)
+    if (!edited.ok) return
+    expect(edited.course.facts).toEqual([slope, steeper])
+    expect(edited.course.description).toBeUndefined()
+    const back = applyOp(edited.course, edited.undo, kinds)
+    expect(back.ok && back.course).toEqual(before)
+  })
+
+  it('refuses a fact that is not one plain sentence, and a fourth fact', () => {
+    const short = applyOp(course(), { op: 'course.describe', args: { facts: ['Too short.'] } }, kinds)
+    expect(short.ok).toBe(false)
+    if (!short.ok) expect(short.fix).toMatch(/plain sentence of 20 to 140 characters/)
+
+    const bare = applyOp(course(), { op: 'course.describe', args: { facts: ['This fact never ends as a sentence at all'] } }, kinds)
+    expect(bare.ok).toBe(false)
+    if (!bare.ok) expect(bare.fix).toMatch(/full stop/)
+
+    const many = applyOp(course(), { op: 'course.describe', args: { facts: [slope, steeper, slope, steeper] } }, kinds)
+    expect(many.ok).toBe(false)
+    if (!many.ok) expect(many.fix).toMatch(/at most 3 facts/)
+
+    const empty = applyOp(course(), { op: 'course.describe', args: {} }, kinds)
+    expect(empty.ok).toBe(false)
+    if (!empty.ok) expect(empty.fix).toMatch(/description, a list of facts, or both/)
+  })
+})
+
+describe('page.move', () => {
+  it('moves a page within its lesson and into another lesson, and undo puts it back exactly', () => {
+    const before = course()
+    const within = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } }, kinds)
+    expect(within.ok).toBe(true)
+    if (!within.ok) return
+    expect(within.course.lessons[0]!.pages.map(page => page.id)).toEqual(['try', 'read'])
+    const back = applyOp(within.course, within.undo, kinds)
+    expect(back.ok && back.course).toEqual(before)
+
+    const across = applyOp(before, { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'sign', to: 0 } }, kinds)
+    expect(across.ok).toBe(true)
+    if (!across.ok) return
+    expect(across.course.lessons[0]!.pages.map(page => page.id)).toEqual(['read'])
+    expect(across.course.lessons[1]!.pages.map(page => page.id)).toEqual(['try', 'up'])
+    const restored = applyOp(across.course, across.undo, kinds)
+    expect(restored.ok && restored.course).toEqual(before)
+  })
+
+  it('refuses an unknown page or lesson, and a move that would empty a lesson', () => {
+    const missingPage = applyOp(course(), { op: 'page.move', args: { lessonId: 'rise', pageId: 'nope', to: 0 } }, kinds)
+    expect(missingPage.ok).toBe(false)
+    if (!missingPage.ok) expect(missingPage.fix).toMatch(/has no page "nope"/)
+
+    const missingLesson = applyOp(course(), { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', toLessonId: 'gone', to: 0 } }, kinds)
+    expect(missingLesson.ok).toBe(false)
+    if (!missingLesson.ok) expect(missingLesson.fix).toMatch(/no lesson "gone"/)
+
+    const only = course()
+    only.lessons[1] = { id: 'sign', name: 'Positive and negative', pages: [{ id: 'up', kind: 'text', input: { body: 'Up is positive.' } }] }
+    const emptied = applyOp(only, { op: 'page.move', args: { lessonId: 'sign', pageId: 'up', toLessonId: 'rise', to: 2 } }, kinds)
+    expect(emptied.ok).toBe(false)
+    if (!emptied.ok) expect(emptied.fix).toMatch(/has no pages/)
+  })
+})
+
+describe('choose-many, match-pairs and put-in-order', () => {
+  it('judges each kind and says the right answer in words', () => {
+    expect(judgeChooseMany(chooseManyKind.example, new Set(['two', 'four']))).toEqual({ right: true, rightAnswer: '2 and 4' })
+    expect(judgeChooseMany(chooseManyKind.example, new Set(['two'])).right).toBe(false)
+
+    expect(judgeMatchPairs(matchPairsKind.example, { half: 'half', one: 'one', two: 'two' }).right).toBe(true)
+    expect(judgeMatchPairs(matchPairsKind.example, { half: 'two', one: 'one', two: 'half' })).toMatchObject({
+      right: false,
+      rightAnswer: 'Rise 2, run 4 matches 1/2, Rise 3, run 3 matches 1, and Rise 6, run 3 matches 2',
+    })
+
+    expect(judgePutInOrder(putInOrderKind.example, ['rise', 'run', 'divide'])).toEqual({
+      right: true,
+      rightAnswer: 'Read the rise, Read the run, and Divide rise by run',
+    })
+    expect(judgePutInOrder(putInOrderKind.example, ['run', 'rise', 'divide']).right).toBe(false)
+  })
+
+  it('shuffles put-in-order without ever showing the right order', () => {
+    const order = putInOrderKind.example
+    const right = order.items.map(item => item.id)
+    expect(shuffled(order, 4)).toEqual(shuffled(order, 4))
+    for (let seed = -20; seed < 300; seed++) {
+      const mixed = shuffled(order, seed)
+      expect([...mixed].sort()).toEqual([...right].sort())
+      expect(mixed).not.toEqual(right)
+    }
+  })
+
+  it('refuses pairs that share a side, and a choose-many that marks every choice', () => {
+    const base = course()
+    base.lessons[0]!.pages.push({
+      id: 'pairs',
+      kind: 'match-pairs',
+      input: {
+        prompt: 'Match them.',
+        pairs: [
+          { id: 'a', left: 'Same', right: '1' },
+          { id: 'b', left: 'Same', right: '2' },
+          { id: 'c', left: 'Other', right: '3' },
+        ],
+        why: 'Because the sides differ.',
+      },
+    })
+    const pairs = checkCourse(base, kinds)
+    expect(pairs.ok).toBe(false)
+    if (!pairs.ok) expect(pairs.problems[0]!.message).toMatch(/same words on the left/)
+
+    base.lessons[0]!.pages[2]!.input = {
+      prompt: 'Which are even?',
+      choices: [
+        { id: 'two', label: '2' },
+        { id: 'three', label: '3' },
+        { id: 'four', label: '4' },
+      ],
+      answers: ['two', 'three', 'four'],
+      why: 'Not all of them.',
+    }
+    base.lessons[0]!.pages[2]!.kind = 'choose-many'
+    const every = checkCourse(base, kinds)
+    expect(every.ok).toBe(false)
+    if (!every.ok) expect(every.problems.map(problem => problem.message).join(' ')).toMatch(/Leave at least one choice out/)
+  })
+
+  it('warns when why is missing, and still opens the course', () => {
+    const old = course()
+    const input = old.lessons[0]!.pages[1]!.input as { why?: string }
+    delete input.why
+    const result = checkCourse(old, kinds)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.warnings).toEqual([
+      { at: 'lessons[0].pages[1].input.why', message: 'Add "why": one sentence the learner reads after answering.' },
+    ])
+
+    const fresh = course()
+    expect(checkCourse(fresh, kinds).warnings).toEqual([])
+  })
+})
+
+describe('task lines', () => {
+  it('uses the page line when it has one, and the kind line otherwise', () => {
+    const page = course().lessons[0]!.pages[1]!
+    expect(taskOf(page, kinds)).toBe('Choose the right answer')
+    expect(taskOf({ ...page, task: 'Pick the slope' }, kinds)).toBe('Pick the slope')
+    const all = courseKinds()
+    expect(taskOf({ kind: 'match-pairs' }, all)).toBe('Match the pairs')
+    expect(taskOf({ kind: 'put-in-order' }, all)).toBe('Put these in order')
+    expect(taskOf({ kind: 'choose-many' }, all)).toBe('Choose all that apply')
+    expect(taskOf({ kind: 'keypad' }, all)).toBe('Type the number')
+    expect(taskOf({ kind: 'build-from-tiles' }, all)).toBe('Build the expression')
+    expect(kindReference(kinds)).toContain('Usual task: Match the pairs')
+  })
+
+  it('sets a task line on a page, and undo clears it', () => {
+    const before = course()
+    const set = applyOp(
+      before,
+      { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'Read the idea', input: { body: 'Slope is rise over run.' } } },
+      kinds,
+    )
+    expect(set.ok).toBe(true)
+    if (!set.ok) return
+    expect(set.course.lessons[0]!.pages[0]!.task).toBe('Read the idea')
+    const back = applyOp(set.course, set.undo, kinds)
+    expect(back.ok && back.course).toEqual(before)
+
+    const tooLong = applyOp(
+      before,
+      { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'x'.repeat(61), input: { body: 'Slope is rise over run.' } } },
+      kinds,
+    )
+    expect(tooLong.ok).toBe(false)
+    if (!tooLong.ok) expect(tooLong.fix).toMatch(/at most 60 characters/)
+  })
+})

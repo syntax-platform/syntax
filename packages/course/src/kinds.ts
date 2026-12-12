@@ -1,0 +1,184 @@
+// The kinds a page can be. Each kind is declared once: its input schema, one example, and its advice
+// to an author. The checker, the JSON Schema, the reference page and the MCP's tool descriptions all
+// come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
+// registering a declaration here (and a renderer in the view registry), and nothing else.
+import { z } from 'zod'
+import { chooseManyKind } from './kinds/choose-many.js'
+import { matchPairsKind } from './kinds/match-pairs.js'
+import { putInOrderKind } from './kinds/put-in-order.js'
+import { plotKind } from './kinds/plot.js'
+
+export { judge as judgeChooseMany } from './kinds/choose-many.js'
+export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
+export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
+export { curvesAt, judgePlot, parseFormula, solvePlot, startValues, plotInput, type PlotInput } from './kinds/plot.js'
+
+import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
+
+export interface Question<I, A> {
+  answer: z.ZodType<A>
+  begin(input: I): A
+  graded?(input: I): boolean
+  valid?(input: I, answer: A): boolean
+  canCheck(input: I, answer: A): boolean
+  whyNoCheck?(input: I, answer: A): string
+  judge(input: I, answer: A): Verdict | null
+  retry?(input: I, answer: A): A
+  reveal?(input: I, answer: A): A
+  rightWords(input: I): string
+  why(input: I): string
+  act?(input: I, answer: A, call: ActionCall): Outcome<A>
+  offers?(input: I, answer: A): ActionOffer[]
+}
+
+export interface KindDeclaration<Input = unknown, Answer = unknown> {
+  question?: Question<Input, Answer>
+  /** The name a page uses in its `kind` field. */
+  kind: string
+  /** One sentence: what the learner does on this page. */
+  purpose: string
+  /** The usual one-line instruction. A page can replace it with its own `task`. */
+  task: string
+  /** The page's input. */
+  input: z.ZodType<Input>
+  /** A complete, correct input, used in the reference and as the starting point for a new page. */
+  example: Input
+  /** Short rules an author (or a small model) follows to use this kind well. */
+  advice: readonly string[]
+  /** An older page with no "why" still opens. The checker warns instead of refusing. */
+  warnWithoutWhy?: boolean
+}
+
+export class KindRegistry {
+  private readonly kinds = new Map<string, KindDeclaration>()
+
+  register<Input, Answer>(declaration: KindDeclaration<Input, Answer>): this {
+    if (this.kinds.has(declaration.kind)) {
+      throw new Error(`The kind "${declaration.kind}" is already registered. Give the new kind its own name.`)
+    }
+    const parsed = declaration.input.safeParse(declaration.example)
+    if (!parsed.success) {
+      throw new Error(`The example for "${declaration.kind}" does not match its own input schema: ${parsed.error.issues[0]?.message}`)
+    }
+    this.kinds.set(declaration.kind, declaration as KindDeclaration)
+    return this
+  }
+
+  get(kind: string): KindDeclaration | undefined {
+    return this.kinds.get(kind)
+  }
+
+  names(): string[] {
+    return [...this.kinds.keys()].sort()
+  }
+
+  list(): KindDeclaration[] {
+    return this.names().map(name => this.kinds.get(name)!)
+  }
+}
+
+/** Plain reading: a short title and the text. The smallest useful page. */
+export const textKind: KindDeclaration<{ title?: string; body: string }> = {
+  kind: 'text',
+  purpose: 'The learner reads a short piece of explanation.',
+  task: 'Read this',
+  input: z
+    .object({
+      title: z.string().max(80).optional(),
+      body: z.string().min(1, 'A text page needs a body.').max(1200, 'Keep a text page under 1200 characters; split it into two pages.'),
+    })
+    .strict(),
+  example: { title: 'Rise over run', body: 'Slope is how far a line rises for each step it runs.' },
+  advice: [
+    'One idea per page. If it needs a second paragraph, it is probably a second page.',
+    'Follow a text page with a page where the learner does something.',
+  ],
+}
+
+/** One question, a few answers, exactly one right. */
+export const chooseOneKind: KindDeclaration<{
+  prompt: string
+  choices: { id: string; label: string; hint?: string }[]
+  answer: string
+  why?: string
+  hint?: string
+}, string> = {
+  kind: 'choose-one',
+  question: {
+    answer: z.string(),
+    begin: () => '',
+    valid: (q, a) => !a || q.choices.some(c => c.id === a),
+    canCheck: (_, a) => !!a,
+    judge: (q, a) => a === q.answer ? { outcome: 'right' } :
+      { outcome: 'wrong', note: q.choices.find(c => c.id === a)?.hint || q.hint },
+    rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
+    why: q => q.why ?? '',
+  },
+  purpose: 'The learner picks the one right answer from two to five choices.',
+  task: 'Choose the right answer',
+  warnWithoutWhy: true,
+  input: z
+    .object({
+      prompt: z.string().min(1, 'The question cannot be empty.').max(400),
+      choices: z
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(120), hint: z.string().min(1).max(200).optional() }).strict())
+        .min(2, 'Give at least two choices.')
+        .max(5, 'Give at most five choices.'),
+      answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
+      why: z.string().max(400).optional(),
+      hint: z.string().max(200).optional(),
+    })
+    .strict()
+    .superRefine((input, ctx) => {
+      const ids = input.choices.map(choice => choice.id)
+      if (!ids.includes(input.answer)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['answer'],
+          message: `"answer" is "${input.answer}", which is not a choice. Use one of: ${ids.join(', ')}.`,
+        })
+      }
+      if (new Set(ids).size !== ids.length) {
+        ctx.addIssue({ code: 'custom', path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
+      }
+    }),
+  example: {
+    prompt: 'A line rises 2 for every 4 it runs. What is its slope?',
+    choices: [
+      { id: 'half', label: '1/2' },
+      { id: 'two', label: '2', hint: 'Put rise on top of run.' },
+      { id: 'four', label: '4', hint: 'Four is the run. Divide the rise by it.' },
+    ],
+    answer: 'half',
+    why: 'Slope is rise over run: 2 over 4 is 1/2.',
+  },
+  advice: [
+    'Every wrong choice should be a mistake a real learner makes, not a joke.',
+    'Say why in "why"; the learner sees it after answering.',
+    'Give each wrong choice a "hint" about that mistake. The page hint is the fallback.',
+  ],
+}
+
+/** The line the learner is told to do: the page's own task, or the kind's usual one. */
+export function taskOf(page: { kind: string; task?: string }, kinds: KindRegistry): string {
+  const written = page.task?.trim()
+  if (written) return written
+  return kinds.get(page.kind)?.task ?? ''
+}
+
+/** The kinds every Syntax install has. */
+export function builtInKinds(): KindRegistry {
+  return new KindRegistry()
+    .register(textKind)
+    .register(chooseOneKind)
+    .register(chooseManyKind)
+    .register(matchPairsKind)
+    .register(putInOrderKind)
+    .register(plotKind)
+}
+
+export type { ChooseManyInput } from './kinds/choose-many.js'
+export type { MatchPairsInput } from './kinds/match-pairs.js'
+export type { PutInOrderInput } from './kinds/put-in-order.js'
+export type ChooseOneInput = z.infer<typeof chooseOneKind.input>
+export type TextInput = z.infer<typeof textKind.input>

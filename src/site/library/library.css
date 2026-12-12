@@ -1,0 +1,432 @@
+/* ==========================================================================
+   Syntax Library Styles (UA5: shared ui/menu, ui/card, ui/state, ui/countMark)
+   Uses Slice 1 tokens strictly. Covers carry the page's colour.
+   ========================================================================== */
+
+.sx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sx-lib-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-lib-page {
+  width: 100%;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Header Row 1: Title + Count + Add a course (quiet 1px outline, 14px corners)
+   -------------------------------------------------------------------------- */
+.sx-lib-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-3);
+  margin-bottom: var(--sx-space-4);
+}
+
+.sx-lib-title {
+  margin: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+}
+
+.sx-lib-count-desk {
+  display: inline-flex;
+}
+
+.sx-lib-add-btn {
+  margin-left: auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  height: 44px;
+  padding: 0 var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background: transparent;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-lib-add-btn:hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-border-strong);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Header Row 2: States Strip + Combined Subject and Order Menu
+   -------------------------------------------------------------------------- */
+.sx-lib-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  margin-bottom: var(--sx-space-6);
+}
+
+.sx-lib-controls-row.is-count-only-phone {
+  display: none;
+}
+
+.sx-lib-count-phone {
+  display: none;
+}
+
+/* Outlined capsule strip + sliding pill + 44px edge scroll buttons (C31, C44) */
+.sx-capsule-item.sx-lib-strip-btn {
+  transition:
+    color var(--sx-dur-fast) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-press) var(--sx-ease-out);
+}
+
+/* C31: keep every strip label at >= 4.5:1 AA contrast (ink-subtle is 5.70:1 light, 6.03:1 dark) */
+.sx-lib-strip-btn.is-dimmed {
+  color: var(--sx-ink-subtle);
+  opacity: 1;
+}
+
+.sx-lib-strip-shell:not(.is-ready) .sx-lib-strip-btn {
+  transition: none !important;
+}
+
+/* The filter menu holds Subject (two to a line) and Order. */
+.sx-lib-menu-wrap .sx-filter-panel {
+  min-width: 288px;
+}
+
+/* Combined Subject and Order Menu trigger (popup shell owned by src/site/ui/menu) */
+.sx-lib-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Before-grid extension slot */
+.sx-lib-before-grid-slot {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: var(--sx-space-4);
+}
+
+/* --------------------------------------------------------------------------
+   Even Collection Grid (identical card size from 1 to 400 courses)
+   CourseCard look is owned by src/site/ui/card/card.css.
+   -------------------------------------------------------------------------- */
+.sx-lib-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-space-6) var(--sx-space-4);
+}
+
+/* C65: stationary cards on sort/filter with one short compositor opacity transition */
+.sx-lib-grid.is-updating {
+  animation: sx-lib-grid-settle var(--sx-dur-enter) var(--sx-ease-out) both;
+}
+
+@keyframes sx-lib-grid-settle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 920px) {
+  .sx-lib-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .sx-lib-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.sx-lib-grid-item {
+  min-width: 0;
+}
+
+/* Keep row height even across 1-line and 2-line titles */
+.sx-lib-card .sx-card-caption {
+  min-height: calc(
+    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
+    var(--sx-space-1) +
+    var(--sx-text-meta) * var(--sx-leading-snug)
+  );
+}
+
+.sx-lib-card .sx-card-meta {
+  font-variant-numeric: tabular-nums;
+  min-height: calc(var(--sx-text-meta) * var(--sx-leading-snug));
+}
+
+/* Search hand-over link after the last cover */
+.sx-lib-search-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--sx-space-4);
+  margin-left: -8px;
+  padding: 0 var(--sx-space-2);
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Loading Skeleton (C53: matches ready control band and card caption geometry)
+   -------------------------------------------------------------------------- */
+.sx-lib-skel-strip {
+  width: 340px;
+  max-width: 100%;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+}
+
+.sx-lib-skel-order {
+  width: 164px;
+  border-radius: var(--sx-radius-md);
+  margin-left: auto;
+}
+
+.sx-lib-skel-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-lib-skel-cover {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-lib-skel-cap {
+  margin-top: var(--sx-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-1);
+  min-height: calc(
+    var(--sx-text-body) * var(--sx-leading-snug) * 2 +
+    var(--sx-space-1) +
+    var(--sx-text-meta) * var(--sx-leading-snug)
+  );
+}
+
+.sx-lib-skel-title {
+  width: 78%;
+  border-radius: var(--sx-radius-sm);
+}
+
+.sx-lib-skel-meta {
+  width: 48%;
+  border-radius: var(--sx-radius-sm);
+}
+
+/* --------------------------------------------------------------------------
+   Hover states (mouse only)
+   -------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .sx-lib-search-more:hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Phone Layout (< 640px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 639px) {
+  .sx-lib-title-row {
+    align-items: center;
+    margin-bottom: var(--sx-space-3);
+  }
+
+  .sx-lib-count-desk {
+    display: none;
+  }
+
+  .sx-lib-add-btn {
+    height: 44px;
+    padding: 0 var(--sx-space-3);
+  }
+
+  .sx-lib-controls-row {
+    flex-wrap: wrap;
+    gap: var(--sx-space-2);
+    margin-bottom: var(--sx-space-4);
+  }
+
+  .sx-lib-controls-row.is-count-only-phone {
+    display: flex;
+  }
+
+  .sx-lib-strip-shell {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+  }
+
+  .sx-lib-strip-scroll {
+    scroll-padding-inline: 44px;
+  }
+
+  .sx-lib-strip-btn {
+    min-width: 44px;
+    padding: 0 11px;
+  }
+
+  .sx-lib-count-phone {
+    display: inline-flex;
+  }
+
+  .sx-lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sx-space-4) var(--sx-space-3);
+  }
+
+  .sx-lib-done-badge {
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .sx-lib-skel-strip {
+    width: 100%;
+  }
+
+  .sx-lib-skel-order {
+    height: 44px;
+  }
+}
+
+@media (max-width: 390px) {
+  .sx-lib-strip-btn {
+    min-width: 44px;
+    padding: 0 9px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sx-lib-strip-btn {
+    transition: none !important;
+  }
+
+  .sx-lib-grid.is-updating {
+    animation: none !important;
+  }
+
+  .sx-lib-strip-btn:active {
+    transform: none;
+  }
+}
+
+.sx-lib-make-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.sx-lib-make-tile-cover {
+  aspect-ratio: 1.35 / 1;
+  border-radius: var(--sx-radius-md);
+  border: 1.5px dashed var(--sx-border-strong);
+  background: var(--sx-bg);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transition:
+    border-color var(--sx-dur-press) var(--sx-ease-out),
+    background-color 0.25s var(--sx-ease-out);
+}
+/* The same rainbow plus as the Create door in the top bar, so the two read as one way in. */
+.sx-lib-make-tile-plus {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--sx-rainbow-gradient);
+  background-size: 240% 240%;
+  animation: sx-rainbow-flow 7s linear infinite;
+}
+@media (hover: hover) {
+  .sx-lib-make-tile:hover .sx-lib-make-tile-cover {
+    border-color: var(--sx-ink);
+    background: var(--sx-tint-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-lib-make-tile-plus {
+    animation: none;
+  }
+}
+.sx-lib-make-tile-name {
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+}
+.sx-lib-make-tile-meta {
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+.sx-lib-invite {
+  margin-top: var(--sx-space-8);
+  max-width: 36rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-3);
+}
+.sx-lib-invite-copy {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 1.0625rem;
+  line-height: var(--sx-leading-body);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+.sx-lib-invite-words {
+  margin: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.sx-lib-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+  margin-top: var(--sx-space-2);
+}

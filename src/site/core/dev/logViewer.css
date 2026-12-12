@@ -1,0 +1,299 @@
+/* ==========================================================================
+   Dev / Beta Log Viewer (Slice F4)
+   Small floating drawer opened from the dev tools button on Dev/Beta/local.
+   Never rendered on Stable.
+   ========================================================================== */
+
+.sx-log-viewer-root {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.sx-log-toggle-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-float-border);
+  background-color: var(--sx-float-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--sx-shadow-float);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+}
+
+.sx-log-toggle-btn.is-open {
+  border-color: var(--sx-accent);
+}
+
+.sx-log-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-2);
+  color: var(--sx-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sx-log-count-pill.has-error {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.sx-log-panel {
+  pointer-events: auto;
+  width: min(580px, calc(100vw - 32px));
+  max-height: min(460px, calc(100dvh - 110px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border-strong);
+  background-color: var(--sx-bg);
+  box-shadow: var(--sx-shadow-overlay);
+  overflow: hidden;
+}
+
+.sx-log-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+}
+
+.sx-log-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink);
+}
+
+.sx-log-panel-meta {
+  color: var(--sx-ink-muted);
+  font-family: var(--sx-font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-log-panel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sx-log-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sx-log-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink-muted);
+}
+
+.sx-log-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--sx-border);
+  flex-wrap: wrap;
+}
+
+.sx-log-level-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.sx-log-filter-chip {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: transparent;
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.sx-log-filter-chip.is-active {
+  background-color: var(--sx-ink);
+  border-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.sx-log-area-select {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.sx-log-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sx-log-empty {
+  margin: 24px 0;
+  text-align: center;
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-log-row {
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sx-log-row.is-warn {
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.sx-log-row.is-error {
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+.sx-log-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-family: var(--sx-font-mono);
+  font-size: 11px;
+}
+
+.sx-log-time {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-log-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 10px;
+  background-color: var(--sx-tint-2);
+  color: var(--sx-ink);
+}
+
+.sx-log-badge.is-warn {
+  background-color: rgba(217, 119, 6, 0.16);
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .sx-log-badge.is-warn {
+  color: #fbbf24;
+}
+
+.sx-log-badge.is-error {
+  background-color: rgba(220, 38, 38, 0.16);
+  color: #b91c1c;
+}
+
+:root[data-theme='dark'] .sx-log-badge.is-error {
+  color: #f87171;
+}
+
+.sx-log-area {
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-log-event {
+  color: var(--sx-accent);
+  font-weight: 500;
+}
+
+.sx-log-route {
+  margin-left: auto;
+  color: var(--sx-ink-subtle);
+}
+
+.sx-log-message {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--sx-ink);
+}
+
+.sx-log-data {
+  margin: 2px 0 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink-muted);
+  font-family: var(--sx-font-mono);
+  font-size: 11px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 639px) {
+  .sx-log-viewer-root {
+    left: 12px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-log-panel {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 180px);
+  }
+}

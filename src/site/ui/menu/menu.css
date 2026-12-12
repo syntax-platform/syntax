@@ -1,0 +1,319 @@
+/* ==========================================================================
+   Shared Menu Shell (src/site/ui/menu/)
+   C25 (viewport-bounded height + 44px phone rows), C63 (160ms 4px entrance),
+   C67 (14px radius, 1px border, 6px inset, 10px row corners).
+   ========================================================================== */
+
+.sx-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: var(--sx-z-popover);
+  min-width: 210px;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: min(440px, calc(100dvh - 32px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-float-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: var(--sx-shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+  --sx-overlay-y: -4px;
+  --sx-overlay-scale: 1;
+  animation: sx-overlay-in var(--sx-dur-fast) var(--sx-ease-out) both;
+}
+
+.sx-menu-panel[data-state='closed'] {
+  pointer-events: none;
+  animation: sx-overlay-out var(--sx-dur-exit) var(--sx-ease-in) both;
+}
+
+.sx-menu-panel.is-align-start {
+  left: 0;
+}
+
+.sx-menu-panel.is-align-end {
+  right: 0;
+}
+
+.sx-menu-group-label {
+  padding: 6px 10px 4px;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  user-select: none;
+}
+
+.sx-menu-item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--sx-radius-sm);
+  background: transparent;
+  color: var(--sx-ink);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  line-height: var(--sx-leading-snug);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (max-width: 639px) {
+  .sx-menu-item {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .sx-menu-item:not(:disabled):hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.sx-menu-item:not(:disabled):active {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-menu-item:disabled {
+  cursor: not-allowed;
+  color: var(--sx-disabled-ink);
+}
+
+.sx-menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-menu-item[aria-checked='true'] .sx-menu-item-icon {
+  color: var(--sx-accent);
+}
+
+.sx-menu-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-menu-item-hint {
+  flex-shrink: 0;
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+
+.sx-menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background-color: var(--sx-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-menu-panel {
+    animation: none !important;
+  }
+
+  .sx-menu-item {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Filter menu trigger (FilterMenu): the Library's Subject and Order control,
+   shared with Profile's Learning activity course filter.
+   -------------------------------------------------------------------------- */
+.sx-filter-menu {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.sx-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  max-width: 100%;
+  height: 40px;
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sx-filter-trigger > svg {
+  flex: none;
+}
+
+.sx-filter-trigger-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sx-filter-trigger.is-filtered {
+  border-color: var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-filter-trigger:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sx-filter-trigger:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-filter-chev {
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-filter-chev.is-open {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-filter-trigger:not(:disabled):hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-filter-trigger {
+    height: 44px;
+    padding: 0 var(--sx-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-filter-chev {
+    transition: none !important;
+  }
+}
+
+/* Filter menu rows hold one line each; a long course name ends in an ellipsis.
+   The row keeps the full name in its text, so screen readers read all of it. */
+.sx-filter-panel .sx-menu-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A named group of rows inside a filter menu. A compact group (the Library's
+   subjects) sets its rows two to a line, a little smaller than the rest. */
+.sx-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-filter-group.is-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.sx-menu-item.is-compact {
+  min-height: 32px;
+  padding: 5px 8px;
+  gap: 8px;
+  font-size: var(--sx-text-meta);
+}
+
+.sx-menu-item.is-compact .sx-menu-item-icon,
+.sx-menu-item.is-compact .sx-menu-item-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 639px) {
+  .sx-menu-item.is-compact {
+    min-height: 40px;
+  }
+}
+
+/* While the trigger narrows the view and can be cleared, trigger and "x"
+   read as one tinted control. */
+.sx-filter-menu.has-clear {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+}
+
+.sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+  height: 38px;
+  padding-right: var(--sx-space-1);
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.sx-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+
+.sx-filter-clear:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-filter-menu.has-clear .sx-filter-trigger:not(:disabled):hover {
+    background-color: transparent;
+  }
+
+  .sx-filter-clear:hover {
+    background-color: var(--sx-tint-2);
+    color: var(--sx-ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-filter-menu.has-clear .sx-filter-trigger.is-filtered {
+    height: 42px;
+  }
+
+  .sx-filter-clear {
+    width: 36px;
+    height: 36px;
+    margin-right: 3px;
+  }
+}

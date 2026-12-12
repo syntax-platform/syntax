@@ -1,0 +1,109 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { SiteMenu } from '../frame/SiteMenu'
+
+function setup(overrides: Partial<Parameters<typeof SiteMenu>[0]> = {}) {
+  const props = {
+    colorMode: 'light' as const,
+    onColorMode: vi.fn(),
+    soundOn: true,
+    onSound: vi.fn(),
+    showSema: true,
+    onShowSema: vi.fn(),
+    onNavigate: vi.fn(),
+    path: '/',
+    ...overrides,
+  }
+  const view = render(<SiteMenu {...props} />)
+  return { props, view }
+}
+
+async function flushFrame() {
+  await act(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => resolve(null)))
+  })
+}
+
+describe('Site menu', () => {
+  it('opens from the trigger, focuses the first item, and navigates to Settings', async () => {
+    const { props } = setup()
+    const trigger = screen.getByTestId('site-menu-trigger')
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    const settings = screen.getByRole('menuitem', { name: 'Settings' })
+    expect(document.activeElement).toBe(settings)
+    fireEvent.click(settings)
+    expect(props.onNavigate).toHaveBeenCalledWith('/settings')
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+  })
+
+  it('moves with arrow keys, wraps, and closes on Escape with focus back on the trigger', async () => {
+    setup()
+    const trigger = screen.getByTestId('site-menu-trigger')
+    fireEvent.keyDown(trigger, { key: 'ArrowUp' })
+    await flushFrame()
+    expect(document.activeElement).toBe(screen.getByTestId('site-menu-sema-on'))
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Settings' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await flushFrame()
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('chooses the next appearance word with the arrow keys', async () => {
+    const { props } = setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    await flushFrame()
+    const light = screen.getByRole('menuitemradio', { name: 'Light' })
+    light.focus()
+    fireEvent.keyDown(light, { key: 'ArrowRight' })
+    expect(props.onColorMode).toHaveBeenCalledWith('dark')
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Dark' }))
+  })
+
+  it('changes color mode, sounds and Sema without closing', async () => {
+    const { props } = setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    await flushFrame()
+    const dark = screen.getByRole('menuitemradio', { name: 'Dark' })
+    expect(screen.getByRole('menuitemradio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(dark)
+    expect(props.onColorMode).toHaveBeenCalledWith('dark')
+    fireEvent.click(screen.getByTestId('site-menu-sound-off'))
+    expect(props.onSound).toHaveBeenCalledWith(false)
+    fireEvent.click(screen.getByTestId('site-menu-sema-off'))
+    expect(props.onShowSema).toHaveBeenCalledWith(false)
+    // Pressing the chosen word again changes nothing
+    fireEvent.click(screen.getByTestId('site-menu-sound-on'))
+    expect(props.onSound).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
+  })
+
+  it('returns focus to the Menu button when that button closes the menu', async () => {
+    setup()
+    const trigger = screen.getByTestId('site-menu-trigger')
+    trigger.focus()
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(document.activeElement).not.toBe(trigger)
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('closes when the route changes or the pointer goes down outside', async () => {
+    const { view, props } = setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    await flushFrame()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    await flushFrame()
+    view.rerender(<SiteMenu {...props} path="/library" />)
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+  })
+})
