@@ -201,14 +201,6 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
   }
 }
 
-export function findSiteCourse(
-  courseId: string,
-  options?: { samples?: boolean },
-): SiteCourse | null {
-  const snapshot = getSiteCourses(options)
-  return snapshot.allKnown.find(course => course.id === courseId) ?? null
-}
-
 export function getNextLessonForCourse(course: SiteCourse): {
   lessonId: string
   lessonTitle: string

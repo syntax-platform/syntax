@@ -54,11 +54,6 @@ export function computeStreakStats(
   return { currentStreak, bestStreak }
 }
 
-/** Whether a lesson was finished on each of the last seven days, oldest first, today last. */
-export function lastSevenDays(records: readonly LessonFinishRecord[], todayKey: string): boolean[] {
-  return lastSevenDayCounts(records, todayKey).map(count => count > 0)
-}
-
 /** Number of lessons finished on each of the last seven days, oldest first, today last. */
 export function lastSevenDayCounts(
   records: readonly LessonFinishRecord[],
