@@ -79,7 +79,7 @@ describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab af
 
     // Open a course from Library -> transient course tab mounts
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
 
     // Return to Library via nav tab -> course tab unmounts and capsule temporarily resets data-ready so pill snaps instead of gliding from outside
@@ -116,7 +116,7 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     // F2: the page no longer repeats "Back to Library"; the frame keeps the Library origin
     expect(screen.queryByTestId('remake-back-library')).toBeNull()
     expect(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' })).toBeTruthy()
@@ -194,8 +194,8 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(row.textContent).toContain('Not in your Library yet.')
     expect(row.textContent).toContain('lessons finished')
     fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
     setSamplesEnabledForTest(null)
   })
 

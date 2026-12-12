@@ -1,4 +1,4 @@
-// Measures the course page against plan/design/in-course.md (PR 3) and the journey's alignment rules.
+// Measures the course page against plan/design/in-course.md (PR 3): the panel, the page frame and the journey's slot.
 // Every number comes from getBoundingClientRect, never by eye.
 //
 //   node scripts/verify-in-course.mjs                 starts Vite on 5391 and checks Chromium and Firefox
@@ -89,6 +89,8 @@ function cases() {
 }
 
 // ---- What the page measures in itself ----
+// The journey's layout is being chosen by the owner, so this measures the panel, the page frame and
+// the plain list in the journey's slot. The journey's own checks come back with its layout.
 function measure() {
   const r = el => {
     const b = el.getBoundingClientRect()
@@ -100,63 +102,30 @@ function measure() {
   const key = document.querySelector('[data-testid="course-primary-action"]')
   const bar = document.querySelector('.sx-phone-bottom-bar')
   const barTop = bar && getComputedStyle(bar).display !== 'none' && bar.getBoundingClientRect().height > 0 ? bar.getBoundingClientRect().top : innerHeight
-  const tiles = [...document.querySelectorAll('[data-testid="course-journey"] [data-tile]')]
-  const zones = [...document.querySelectorAll('[data-testid="course-journey"] .sx-jr-zone')]
-  const words = [...document.querySelectorAll('[data-testid="course-journey"] .sx-jr-words')]
-  const names = [...document.querySelectorAll('[data-testid="course-journey"] .sx-jr-name')]
-  const marks = [...document.querySelectorAll('[data-testid="course-journey"] .sx-jr-halo')]
-  const journey = document.querySelector('[data-testid="course-journey"]')
-  const swing = journey ? parseFloat(getComputedStyle(journey).getPropertyValue('--jr-amp')) : 0
-  // A plate's centre sideways; its face's centre up and down (the card has no face, so its plate).
-  const centres = tiles.map(t => {
-    const b = r(t), f = t.querySelector('.sx-jr-face')
-    const fb = f ? r(f) : b
-    return { x: b.left + b.width / 2, y: fb.top + fb.height / 2 }
-  })
-  const zoneMid = zones.map(z => { const b = r(z); return b.left + b.width / 2 })
-  const waveErr = Math.max(0, ...centres.map((c, i) => Math.abs(c.x - (zoneMid[i] + swing * Math.sin((i * Math.PI) / 2)))))
-  const steps = centres.slice(1).map((c, i) => c.y - centres[i].y)
-  const stepErr = steps.length ? Math.max(...steps) - Math.min(...steps) : 0
-  const lefts = words.map(w => r(w).left)
-  const leftErr = lefts.length ? Math.max(...lefts) - Math.min(...lefts) : 0
-  const centreErr = Math.max(0, ...words.map((w, i) => Math.abs(r(w).top + r(w).height / 2 - (centres[i]?.y ?? 0))))
-  const faces = tiles.map(t => r(t.querySelector('.sx-jr-face') ?? t.querySelector('.sx-jr-card') ?? t))
-  const markErr = marks.length
-    ? Math.max(...marks.map(m => {
-        const b = r(m), f = r(m.parentElement.querySelector('.sx-jr-face'))
-        // The halo's box runs 1 px under the face to cover its lower edge's top; centre it on the face sideways, and equal on top and sides.
-        return Math.max(Math.abs(b.left + b.width / 2 - (f.left + f.width / 2)), Math.abs((f.top - b.top) - (f.left - b.left)))
-      }))
-    : 0
-  const semas = [...document.querySelectorAll('[data-testid="course-journey"] .sx-jr-sema')].map(r)
+  const slot = document.querySelector('[data-testid="course-journey-slot"]')
+  const rows = [...document.querySelectorAll('[data-testid="course-journey"] [data-stop]')]
+  const names = [...document.querySelectorAll('[data-testid="course-journey"] strong')]
   let crossings = 0
-  words.forEach((w, i) => {
-    const wb = r(w)
-    faces.forEach(f => { if (overlap(wb, f)) crossings++ })
-    marks.forEach(m => { if (overlap(wb, r(m))) crossings++ })
-    semas.forEach(m => { if (overlap(wb, m)) crossings++ })
-    words.forEach((o, j) => { if (j > i && overlap(wb, r(o))) crossings++ })
-  })
+  rows.forEach((a, i) => rows.forEach((b, j) => { if (j > i && overlap(r(a), r(b))) crossings++ }))
   const clipped = names.filter(n => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1).length
-  const edge = Math.min(innerWidth - Math.max(0, ...words.map(w => r(w).right)), ...faces.map(f => f.left), ...marks.map(m => r(m).left), ...semas.map(m => m.left))
+  const edge = Math.min(innerWidth - Math.max(0, ...names.map(n => r(n).right)), ...names.map(n => r(n).left))
   const text = document.querySelector('[data-testid="page-course"]')?.innerText ?? ''
   const spinning = document.getAnimations().filter(a => {
     const t = a.effect?.target
-    return t && t.closest?.('[data-testid="page-course"]') && !t.closest('.sx-jr-sema') && a.effect.getComputedTiming().iterations === Infinity
+    return t && t.closest?.('[data-testid="page-course"]') && a.effect.getComputedTiming().iterations === Infinity
   }).length
   const keyStyle = key ? getComputedStyle(key.firstElementChild) : null
   return {
     aboutTop: about ? Math.round(r(about).top) : null,
-    journeyTop: journey ? Math.round(r(journey).top) : null,
+    slotTop: slot ? Math.round(r(slot).top) : null,
     titleVisible: title ? r(title).top >= 0 && r(title).bottom <= barTop : false,
     keyAboveBar: key ? r(key).top >= 0 && r(key).bottom <= barTop : null,
     sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    tiles: tiles.length,
-    waveErr, stepErr, leftErr, centreErr, markErr, crossings, clipped, edge,
+    rows: rows.length,
+    crossings, clipped, edge,
     words: { level: /\bLevel\b/.test(text), lessonsTo: /Lessons \d+ to/.test(text) },
     spinning,
     keyColours: keyStyle ? [keyStyle.backgroundColor, keyStyle.color] : null,
-    barTop,
   }
 }
 
@@ -209,12 +178,8 @@ try {
           check(`Panel top at scroll 0 (${at})`, Math.abs(m.aboutTop - wantTop) <= 1, `${m.aboutTop} (plan ${wantTop})`)
           if (w < 992) check(`Course name visible at scroll 0 (${at})`, m.titleVisible, String(m.titleVisible))
           check(`Sideways scroll (${at})`, m.sideways === 0, `${m.sideways}px`)
-          check(`Tiles on the wave (${at})`, m.waveErr <= 1, `${m.waveErr.toFixed(2)}px off`)
-          // 3.2 lets a row grow with its name and gives the current row room for Sema, so the step is reported, not judged.
-          results.push({ label: `Step spread, reported (${at})`, ok: true, detail: `${m.stepErr.toFixed(1)}px` })
-          check(`Names on one left edge (${at})`, m.leftErr <= 1, `${m.leftErr.toFixed(2)}px spread`)
-          check(`Names centred on tiles (${at})`, m.centreErr <= 2, `${m.centreErr.toFixed(2)}px off`)
-          check(`Halo even around the current tile (${at})`, m.markErr <= 1, `${m.markErr.toFixed(2)}px off`)
+          check(`Every lesson in the slot (${at})`, m.rows === c.lessons, `${m.rows} of ${c.lessons}`)
+          if (w >= 992) check(`Panel and slot start together (${at})`, Math.abs(m.slotTop - m.aboutTop) <= 1, `${m.aboutTop} and ${m.slotTop}`)
           check(`Nothing crossing (${at})`, m.crossings === 0, `${m.crossings} crossings`)
           check(`No name cut off (${at})`, m.clipped === 0, `${m.clipped} cut`)
           check(`16px from the screen edge (${at})`, m.edge >= 16 - 0.5, `${m.edge.toFixed(1)}px`)
@@ -228,7 +193,7 @@ try {
           await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
           await page.waitForTimeout(80)
           const end = await page.evaluate(() => {
-            const rows = document.querySelectorAll('[data-testid="course-journey"] .sx-jr-words')
+            const rows = document.querySelectorAll('[data-testid="course-journey"] [data-stop]')
             const last = rows[rows.length - 1]
             const bar = document.querySelector('.sx-phone-bottom-bar')
             const top = bar && bar.getBoundingClientRect().height > 0 ? bar.getBoundingClientRect().top : innerHeight

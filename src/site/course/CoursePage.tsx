@@ -26,7 +26,6 @@ export interface CoursePageProps {
   cameFromLesson: boolean
   /** Called once the page has read `cameFromLesson`. */
   onSeen?: () => void
-  showSema: boolean
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: { label: string; onPress: () => void }) => void
 }
@@ -35,8 +34,9 @@ const lessonPath = (courseId: string, lessonId: string) =>
   `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}`
 
 /** The course page: the panel with one button, and beside it the journey of lessons. */
-export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, onSeen, showSema, onNavigate, onNotice }: CoursePageProps) {
+export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
   const [removeOpen, setRemoveOpen] = useState(false)
+  // Read once: the wrapper forgets it after the first look.
   const [cameFromLesson] = useState(cameFromLessonProp)
   useEffect(() => {
     onSeen?.()
@@ -157,6 +157,7 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
         reading={reading}
         owned={owned}
         onPrimary={handlePrimary}
+        primaryHref={reading.next ? `#${lessonPath(course.id, reading.next.lessonId)}` : null}
         onAgain={() => {
           const first = reading.lessons[0]
           if (first) openLesson(first.id, 'course-again')
@@ -165,19 +166,12 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
         onAddToLibrary={handleAddToLibrary}
         onRemove={() => setRemoveOpen(true)}
       />
-      {reading.lessons.length > 0 && (
+      {/* A course turned off keeps its lessons closed until it is turned on. */}
+      {reading.lessons.length > 0 && reading.standing !== 'turned-off' && (
         <Journey
-          courseId={course.id}
           lessons={reading.lessons}
-          standing={reading.standing}
           hrefOf={id => `#${lessonPath(course.id, id)}`}
           onOpen={id => openLesson(id, 'course-journey')}
-          onCard={() => {
-            logInfo('course', 'course.card_opened', `Opened the card for ${course.name}.`, { courseId: course.id, source: 'journey' })
-            onNavigate('/library')
-          }}
-          centreCurrent={cameFromLesson && reading.standing === 'part-way'}
-          showSema={showSema}
         />
       )}
       <ConfirmDialog

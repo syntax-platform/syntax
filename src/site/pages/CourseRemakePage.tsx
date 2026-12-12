@@ -24,7 +24,7 @@ export interface CourseRemakePageProps {
   onGoBack?: () => void
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: CourseNoticeAction) => void
-  /** Sema stands on the journey's current tile (plan/design/in-course.md 3.2); the route's loading screen reads it too. */
+  /** Read only by the route's loading screen. */
   showSema?: boolean
   /** The lesson's top row can turn sounds off. Settings cannot be reached from inside a lesson. */
   soundOn?: boolean
@@ -44,7 +44,6 @@ export function CourseRemakePage({
   onGoBack,
   onNavigate,
   onNotice,
-  showSema,
   soundOn = true,
   onSoundChange,
 }: CourseRemakePageProps) {
@@ -142,7 +141,6 @@ export function CourseRemakePage({
       onSeen={() => {
         lastLessonCourseId = null
       }}
-      showSema={showSema !== false}
       onNavigate={onNavigate}
       onNotice={onNotice}
     />
