@@ -245,7 +245,7 @@ export function countRecordsByLocalDay(
 export function readHomeRecency(): HomeRecencyState {
   const fallback: HomeRecencyState = {
     firstLessonDay: null,
-    lastOpenedByCourse: {},
+    lastOpenedByCourse: Object.create(null),
     lastFinished: null,
   }
   try {
@@ -257,7 +257,7 @@ export function readHomeRecency(): HomeRecencyState {
       typeof parsed.firstLessonDay === 'string' && DAY_KEY_RE.test(parsed.firstLessonDay)
         ? parsed.firstLessonDay
         : null
-    const lastOpenedByCourse: HomeRecencyState['lastOpenedByCourse'] = {}
+    const lastOpenedByCourse: HomeRecencyState['lastOpenedByCourse'] = Object.create(null)
     if (
       parsed.lastOpenedByCourse &&
       typeof parsed.lastOpenedByCourse === 'object' &&
