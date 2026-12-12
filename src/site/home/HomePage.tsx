@@ -25,7 +25,7 @@ import {
   type LessonFinishRecord,
   type RecentFinishTransition,
 } from '../courses'
-import { CourseCover } from '../components/CourseCover'
+import { HomeSignedOutStart } from './HomeSignedOut'
 import {
   LearningStatsIsland,
   type ProgressStatsState,
@@ -573,6 +573,11 @@ export function HomePage({
                   <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
                     {welcomeSummaryLine}
                   </p>
+                  {resolvedMode === 'signed-out' && liveCourses.length > 0 && (
+                    <p className="sx-home-welcome-sub" data-testid="home-saved-on-device">
+                      Saved on this device. Sign In to keep it everywhere.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -850,44 +855,16 @@ export function HomePage({
               )
             }
             if (variant === 'empty-library' && resolvedMode === 'signed-out') {
-              // Signed out with nothing saved: a calm way in, to a course and
-              // its first lesson (owner, 2026-12-08). No sign-in prompt here.
               return (
                 <Island
                   className="sx-home-state-block sx-home-first-steps"
                   data-testid="home-state-first-course"
                 >
-                  <p className="sx-home-state-heading">Your First Course Starts Here</p>
+                  <p className="sx-home-state-heading">Welcome</p>
                   <p className="sx-home-state-copy">
-                    Add a course, then open its first lesson. Your progress is saved on this device.
+                    Start one course. It opens at the first lesson.
                   </p>
-                  <div className="sx-home-state-actions">
-                    <a
-                      href="#/add"
-                      className="sx-site-btn-primary sx-pressable"
-                      data-skip-target="true"
-                      data-testid="home-first-course-add"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/add')
-                      }}
-                    >
-                      Find a Course
-                    </a>
-                    <a
-                      href="#/library"
-                      className="sx-home-quiet-btn sx-pressable"
-                      data-testid="home-first-course-library"
-                      onClick={event => {
-                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                        event.preventDefault()
-                        onNavigate('/library')
-                      }}
-                    >
-                      Open Your Library
-                    </a>
-                  </div>
+                  <HomeSignedOutStart onNavigate={onNavigate} />
                 </Island>
               )
             }

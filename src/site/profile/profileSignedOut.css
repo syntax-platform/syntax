@@ -4,13 +4,13 @@
    what is saved on this device below. Text sizes: title, item, body, meta.
    ========================================================================== */
 
-.sx-profile-signed-out {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 880px;
-  margin-inline: auto;
+.sx-profile-signed-out .sx-profile-hero-orbit[data-at-rest='true'] {
+  transform: scale(0.82);
+  transform-origin: center top;
+}
+
+.sx-so-outline {
+  color: var(--sx-ink-muted);
 }
 
 /* --- Sign in: the top middle --------------------------------------------- */

@@ -2,7 +2,8 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent,
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
-import { useAccountMode } from '../account/accountState'
+import { useAccountMode, useAccountState } from '../account/accountState'
+import { openSignInWindow } from '../account/signInWindowStore'
 import type { SyntaxChannel } from '../core/channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
@@ -405,6 +406,8 @@ export const DesktopBar = memo(function DesktopBar({
   const go = onTabGo ?? localIntent.go
   const barRoom = useBarRoom(innerRef, leftRef, rightRef, [isPhone, route.area, route.cleanPath, route.courseName])
   const isDemo = useAccountMode() === 'demo'
+  const accountState = useAccountState()
+  const canOfferSignIn = accountState.signIn !== 'not-configured' || accountState.demoAvailable
 
   if (isPhone) return null
 
@@ -542,6 +545,15 @@ export const DesktopBar = memo(function DesktopBar({
                 renderProfileContent({ cue, blinkKey, shape: profileMenu.semaShape, expression: profileMenu.semaExpression })
               }
             />
+          ) : !account && !isDemo && canOfferSignIn ? (
+            <button
+              type="button"
+              className="sx-bar-sign-in sx-pressable"
+              data-testid="bar-sign-in"
+              onClick={() => openSignInWindow('sign-in', 'bar')}
+            >
+              Sign In
+            </button>
           ) : (
             <a
               href="#/profile"

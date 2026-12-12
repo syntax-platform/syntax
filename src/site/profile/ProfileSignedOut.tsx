@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Settings2, UserPlus } from 'lucide-react'
+import { Download, Settings2, User, UserPlus } from 'lucide-react'
 import { SignInButton } from '../account/SignInButton'
 import { openSignInWindow } from '../account/signInWindowStore'
 import { signInProblem, useAccountState } from '../account/accountState'
@@ -11,7 +11,6 @@ import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { logInfo } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
-import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
 import { CourseCard } from '../ui/card'
@@ -118,19 +117,7 @@ export function ProfileSignedOut({
 
   const avatar = (
     <div className="sx-profile-avatar-shell" data-testid="profile-avatar-shell">
-      <div className="sx-profile-avatar-sema" data-testid="profile-sema-avatar">
-        <Sema
-          variant="face"
-          state="idle"
-          shape={prefs.semaShape}
-          tail={prefs.semaTail}
-          expression={prefs.semaExpression}
-          size={avatarSize - 8}
-          interactive={true}
-          followCursor={true}
-          ariaLabel="Your Sema companion"
-        />
-      </div>
+      <User size={avatarSize * 0.46} strokeWidth={1.5} aria-hidden="true" className="sx-so-outline" />
     </div>
   )
 
@@ -158,7 +145,7 @@ export function ProfileSignedOut({
             }}
           >
             <UserPlus size={20} strokeWidth={2.2} aria-hidden="true" />
-            <span>Sign Up</span>
+            <span>Create an Account</span>
           </button>
           <SignInButton
             size="hero"
@@ -193,6 +180,8 @@ export function ProfileSignedOut({
         viewportHeight={viewportHeight}
         heightReserve={isPhone ? 280 : 260}
         grey={true}
+        atRest={true}
+        maxRings={isPhone ? { desk: 420, phone: 300 } : { desk: 460, phone: 320 }}
         above={signInBlock}
       />
 
@@ -209,9 +198,11 @@ export function ProfileSignedOut({
           <p className="sx-so-device-sub" data-testid="profile-device-summary">
             {courses.length === 0
               ? 'Nothing saved yet. Courses you add are kept in this browser.'
-              : `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}, ${lessonsDone} ${
-                  lessonsDone === 1 ? 'lesson' : 'lessons'
-                } finished. Kept in this browser.`}
+              : lessonsDone === 0
+                ? `${courses.length} ${courses.length === 1 ? 'course' : 'courses'} saved in this browser. No lessons finished yet.`
+                : `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}, ${lessonsDone} ${
+                    lessonsDone === 1 ? 'lesson' : 'lessons'
+                  } finished. Kept in this browser.`}
           </p>
         </div>
 

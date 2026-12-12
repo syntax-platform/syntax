@@ -27,6 +27,8 @@ export interface ProfileHeroProps {
   maxRings?: { desk: number; phone: number }
   /** Planets drawn in grey: nothing studied yet (signed out). */
   grey?: boolean
+  /** Signed out: the rings stay still and smaller. */
+  atRest?: boolean
   highlightedCategoryIds?: ReadonlySet<string> | null
   pinnedCategoryId?: string | null
   activeTooltipCategoryId?: string | null
@@ -59,6 +61,7 @@ export function ProfileHero({
   heightReserve,
   maxRings = { desk: 660, phone: 480 },
   grey = false,
+  atRest = false,
   highlightedCategoryIds = null,
   pinnedCategoryId = null,
   activeTooltipCategoryId = null,
@@ -147,7 +150,7 @@ export function ProfileHero({
       <div ref={measureRef} className="sx-profile-hero-measure" data-testid="profile-hero-measure" aria-hidden="true" />
       {above}
       <div className="sx-profile-hero-stage" data-testid="profile-orbit-seam" data-rings={ringsSize}>
-        <div className="sx-profile-hero-orbit" data-grey={grey ? 'true' : undefined}>
+        <div className="sx-profile-hero-orbit" data-grey={grey ? 'true' : undefined} data-at-rest={atRest ? 'true' : undefined}>
           <ProfileOrbitStage
             ringsSize={ringsSize}
             stageW={orbit.stageW}
@@ -162,7 +165,7 @@ export function ProfileHero({
             highlightedCategoryIds={highlightedCategoryIds}
             pinnedCategoryId={pinnedCategoryId}
             activeTooltipCategoryId={activeTooltipCategoryId}
-            paused={!visible}
+            paused={atRest || !visible}
             slowed={slowed}
             onPlanetHover={onPlanetHover}
             onPlanetFocus={onPlanetFocus}
