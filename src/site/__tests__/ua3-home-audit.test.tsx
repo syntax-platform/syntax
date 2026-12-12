@@ -80,7 +80,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(animated.querySelectorAll('.sx-lesson-step.is-next').length).toBe(1)
   })
 
-  it('C17/C72: Also in progress and Not started both render as sideways Lanes with up to 5 cards', () => {
+  it('C17/C72: Next Up is one sideways Lane of up to 5 cards that ends with Add a Course', () => {
     render(
       <HomePage
         firstName="Ada"
@@ -90,11 +90,9 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
       />,
     )
 
-    const alsoLane = screen.getByTestId('home-also-in-progress').querySelector('[data-lane="true"]')
-
-    expect(alsoLane).toBeTruthy()
-    expect(alsoLane?.querySelectorAll('.sx-course-card').length).toBe(2)
-    expect(screen.queryByTestId('home-not-started')).toBeNull()
+    const lane = screen.getByTestId('home-next-up').querySelector('[data-lane="true"]')
+    expect(lane?.querySelectorAll('.sx-course-card').length).toBe(4)
+    expect(lane?.lastElementChild?.querySelector('[data-testid="home-add-course"]')).toBeTruthy()
   })
 
   it('CourseCover animates progress fill via compositor transform scaleX', () => {

@@ -1,5 +1,5 @@
 // Make a Course: how a course gets made now (N71: connect your AI once, then ask it), shown by a scene
-// that plays by itself (N72 item 7). With less motion asked for it still plays, without the flying helpers.
+// that plays by itself (N73 item 7). With less motion asked for it still plays, without the flying helpers.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Laptop, Pause, Play, RotateCcw, UserRound } from 'lucide-react'
 import { AI_CHOICES } from '../../site/create/ai'

@@ -1,7 +1,7 @@
 // How a course gets made now (N71): the person connects their AI to Syntax once, then asks it for a
 // course in their AI's own chat, and the lessons land in Syntax, checked. There is no message to copy
 // and no answer to paste. The scene draws whatever moment it is given, from 0 (start) to 1 (finished);
-// the Make a Course page plays it on a clock (N72 item 7).
+// the Make a Course page plays it on a clock (N73 item 7).
 //
 // It is drawn in a fixed 460 by 540 space and scaled to fit, and every moving part is moved with
 // transform and opacity only.

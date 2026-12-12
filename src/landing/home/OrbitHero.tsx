@@ -6,7 +6,7 @@
 // Every frame writes only transform and opacity, straight to the elements, so React does not draw
 // per frame. The turning stops when the hero is off screen or the tab is hidden. When the computer
 // asks for less motion (Windows' "Animation effects" off, for one) it turns more slowly instead of
-// stopping, and a throw still coasts, because a still orbit reads as a broken page (N72 item 19).
+// stopping, and a throw still coasts, because a still orbit reads as a broken page (N73 item 19).
 import {
   useCallback,
   useEffect,

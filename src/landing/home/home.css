@@ -912,7 +912,7 @@
 }
 
 /* When the computer asks for less motion, the sky is calmer but not frozen: things fade in, the
-   sparkles glint without moving, and the plane still loops when you point at it (N72 item 19). */
+   sparkles glint without moving, and the plane still loops when you point at it (N73 item 19). */
 @media (prefers-reduced-motion: reduce) {
   .lp-sky-plane-body,
   .lp-sky-trail {

@@ -24,7 +24,7 @@ Five more pages in Syntax's own Vite build, beside the app: `landing/` (the land
 
 ## The bar, on every page
 
-The name with Sema's face, then the places to read: Courses and Make a Course. On the right, quieter and smaller, the way Linear and most product sites keep them: Changelog, then GitHub as its mark alone (its name and live star count are its label for screen readers and its tooltip). Then the color mode, a thin rule, Sign In and Start Learning. Open Source is in the footer only (N72 item 21). On a phone everything but Start Learning folds into a full-screen menu: large rows for the places and Changelog, GitHub and dark mode as chips, and Start Learning and Sign In at the bottom.
+The name with Sema's face, then the places to read: Courses and Make a Course. On the right, quieter and smaller, the way Linear and most product sites keep them: Changelog, then GitHub as its mark alone (its name and live star count are its label for screen readers and its tooltip). Then the color mode, a thin rule, Sign In and Start Learning. Open Source is in the footer only (N73 item 21). On a phone everything but Start Learning folds into a full-screen menu: large rows for the places and Changelog, GitHub and dark mode as chips, and Start Learning and Sign In at the bottom.
 
 ## The landing page, top to bottom
 
@@ -72,7 +72,7 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 - Words: plain enough for a grade 9 student. Say what you do on the page (drag, type, tap), never what Syntax "empowers". Only claim what the app does today. No "X, not Y" contrasts, no setups like "Here's the thing", no three-word fragments for drama; written against the public stop-slop and unslop checklists, read as references only.
 - Left aligned text, one column on phones. No long dashes, Title Case labels.
 - Things rise into place the first time they come on screen (`shared/Reveal.tsx`): opacity, 28px of rise and a slight scale, on one soft curve, a little after they are in view so the movement is seen, and one after another in a group. The first frame is drawn in place when scripts do not run.
-- Motion moves only transform and opacity. The orbit and the scene stop when they are off screen or the tab is hidden. With reduced motion the orbit turns slowly instead of stopping, a drag still coasts, reveals fade without rising, the scene still plays with the helpers hidden, and the fan does not travel (N72 item 19).
+- Motion moves only transform and opacity. The orbit and the scene stop when they are off screen or the tab is hidden. With reduced motion the orbit turns slowly instead of stopping, a drag still coasts, reveals fade without rising, the scene still plays with the helpers hidden, and the fan does not travel (N73 item 19).
 - The one landing-only touch: the main buttons' deeper bottom edge, which is a darker pill under the face, not a shadow.
 - Line drawings: one ink, white on the blue hero and Syntax blue elsewhere, 3px strokes, hatching for shade, filled with the ground so dotted lines pass behind them. Sparkles twinkle and planets drift only while their section is on screen (`useOnScreen`); with reduced motion the sparkles only glint and the plane and its trail fade in place.
 - The blue hero is #1d55ee in light mode and #1a49d2 in dark mode, with white words (5.9:1 and higher). The question band and Make a course's panel are light tints of the same blue instead of grey.
@@ -113,6 +113,6 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 - Make a Course names the four connect steps, jumps to a step from its button, sends Connect Your AI to Syntax Create, shows no prompt to copy, and has no long dashes.
 - Open Source shows the newest changes and the code, says when GitHub cannot be reached, counts changes by week and for the last month, and has no long dashes.
 
-## Round 5 (N72 items 18 to 22)
+## Round 5 (N73 items 18 to 22)
 
 The owner's fourth round: the planets did not move and were too close to the blue, Open Source was still in the bar, Make a Course still described a prompt that Syntax no longer makes, there were many polish issues, and "the worst thing is the mobile support". Brilliant is the reference. What changed: planets on white discs and Sema on a pale moon; a calm turn and real coasting with reduced motion; Make a Course rebuilt on N71's connect flow; Open Source in the footer only; a full-screen phone menu; the four subjects on `next` with a filter on Courses; and a phone pass on every page (chips on one line, the fan drawn whole, lessons folded on phone, the scene under its title, eight changes a day on the changelog with Show all, no zero star counts).
