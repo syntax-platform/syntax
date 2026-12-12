@@ -1,0 +1,178 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { z } from 'zod'
+import { checkCourse, LessonEngine, MemoryProgressStore, upgradeCourse, ViewRegistry, type PageDoc } from '../src/index.js'
+import { courseKinds } from '../src/parts/index.js'
+import { pieces } from '../src/parts/core/text.js'
+
+const kinds = courseKinds()
+const example = (kind: string): PageDoc => ({ id: kind, kind, input: kinds.get(kind)!.example })
+const choice = example('choose-one')
+const text = example('text')
+const wrong = {
+  'choose-one': 'two', 'choose-many': ['three'], 'put-in-order': ['run', 'rise', 'divide'],
+  'match-pairs': { one: 'one', half: 'two', two: 'half' },
+  plot: { m: 1, b: 0, 'P.x': 2, 'P.y': 3 },
+  keypad: { entry: ['3', '0'], cursor: { path: [], at: 2 }, tried: [] },
+  'build-from-tiles': { spaces: ['t1', 't2'], tried: [] },
+}
+
+function solution(page: PageDoc) {
+  const q = page.input as Record<string, any>
+  switch (page.kind) {
+    case 'choose-one': return q.answer
+    case 'choose-many': return q.answers
+    case 'put-in-order': return q.items.map((i: { id: string }) => i.id)
+    case 'match-pairs': return Object.fromEntries(q.pairs.map((i: { id: string }) => [i.id, i.id]))
+    default: {
+      const rules = kinds.get(page.kind)!.question!
+      return rules.reveal!(q, rules.begin(q))
+    }
+  }
+}
+
+it.each(Object.entries(wrong))('%s refuses incomplete work, hints and accepts a correction', (kind, value) => {
+  const engine = new LessonEngine([example(kind)], kinds)
+  expect(engine.send({ type: 'check' })).toMatchObject({ phase: 'ask', misses: 0, note: expect.any(String) })
+  expect(engine.read().note).toBeTruthy()
+  engine.send({ type: 'answer', value })
+  expect(engine.send({ type: 'check' })).toMatchObject({ phase: 'hint', misses: 1 })
+  if (kind === 'choose-one') expect(engine.read().note).toContain('rise on top')
+  const retry = engine.send({ type: 'try-again' })
+  if (kind === 'match-pairs') expect(retry.answer).toEqual({ one: 'one' })
+  engine.send({ type: 'answer', value: solution(retry.page!) })
+  expect(engine.send({ type: 'check' }).phase).toBe('right')
+  expect(engine.send({ type: 'continue' })).toMatchObject({ phase: 'done', firstRight: [] })
+})
+
+it('practises a third miss after the rest, with a clean answer and no first try credit', () => {
+  const e = new LessonEngine([choice, text], kinds)
+  for (let i = 1; i <= 3; i++) {
+    e.send({ type: 'answer', value: 'two' })
+    expect(e.send({ type: 'check' }).misses).toBe(i)
+    if (i < 3) e.send({ type: 'try-again' })
+  }
+  expect(e.read()).toMatchObject({ phase: 'reveal', rightWords: '1/2' })
+  expect(e.send({ type: 'continue' }).phase).toBe('read')
+  expect(e.send({ type: 'continue' })).toMatchObject({ repeat: true, answer: '', canCheck: false })
+  e.send({ type: 'answer', value: 'half' })
+  expect(e.send({ type: 'check' }).firstRight).toEqual([])
+  expect(e.send({ type: 'restart' })).toMatchObject({ repeat: false, misses: 0, mastered: [] })
+})
+
+it('keeps solved and interrupted pages after edits and stops the clock between sessions', () => {
+  let now = 10
+  const pad = example('keypad')
+  const e = new LessonEngine([text, choice, pad], kinds, { now: () => now })
+  e.send({ type: 'continue' })
+  e.send({ type: 'answer', value: 'half' })
+  e.send({ type: 'check' })
+  e.send({ type: 'continue' })
+  e.send({ type: 'act', call: { action: 'write', text: '21' } })
+  now = 42
+  const saved = JSON.parse(JSON.stringify(e.save()))
+  now = 99999
+  const resumed = new LessonEngine([{ ...text, input: { body: 'New' } }, pad, choice], kinds, { saved, now: () => now })
+  expect(resumed.read()).toMatchObject({ phase: 'read', spent: 32, mastered: [choice.id] })
+  expect(resumed.send({ type: 'continue' }).answer).toEqual(e.read().answer)
+  resumed.send({ type: 'act', call: { action: 'press', key: '6' } })
+  resumed.send({ type: 'check' })
+  expect(resumed.send({ type: 'continue' }).phase).toBe('done')
+})
+
+it('ignores broken versions, cursors, invented passes and bad answers', () => {
+  const pages = [example('keypad')]
+  const good = new LessonEngine(pages, kinds).save()
+  const visit = good.visits.keypad!
+  for (const saved of [1, [], {}, { ...good, version: 3 }, ...[
+    { answer: { ...visit.answer as object, cursor: { path: [7, 0], at: 0 } } },
+    { phase: 'passed' }, { misses: -1 }, { answer: null },
+  ].map(change => ({ ...good, visits: { keypad: { ...visit, ...change } } }))]) {
+    const player = new LessonEngine(pages, kinds, { saved })
+    expect(player.read()).toMatchObject({ phase: 'ask', canCheck: false, misses: 0 })
+    expect(player.notices.length).toBeGreaterThan(0)
+  }
+})
+
+it('adds an outside question and drawing, including a free undecided check', () => {
+  const registry = courseKinds().register({
+    kind: 'coin', purpose: 'Pick a side.', task: 'Pick', example: true, input: z.boolean(), advice: [],
+    question: {
+      answer: z.string(), begin: () => '', canCheck: (_, a) => !!a,
+      judge: (_, a) => a === '?' ? { outcome: 'undecided', note: 'Use heads or tails.' } :
+        { outcome: a === 'heads' ? 'right' : 'wrong' },
+      rightWords: () => 'heads', why: () => 'The face is up.',
+    },
+  })
+  const views = new ViewRegistry<string>().registerPage('coin', () => 'Heads or tails?')
+  const e = new LessonEngine([{ id: 'flip', kind: 'coin', input: true }], registry, { drawable: k => views.hasPage(k) })
+  expect(views.renderPage(e.read().page!, () => '')).toBe('Heads or tails?')
+  e.send({ type: 'answer', value: '?' })
+  expect(e.send({ type: 'check' })).toMatchObject({ misses: 0, note: 'Use heads or tails.' })
+  e.send({ type: 'answer', value: 'heads' })
+  expect(e.send({ type: 'check' }).firstRight).toEqual(['flip'])
+})
+
+it('plays random lessons across reloads to completion', () => {
+  let seed = 47
+  const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32
+  for (let n = 0; n < 50; n++) {
+    const pages = Array.from({ length: 8 }, (_, i) => ({ ...choice, id: String(i) }))
+    let e = new LessonEngine(pages, kinds)
+    for (let step = 0; step < 500 && e.read().phase !== 'done'; step++) {
+      if (random() < 0.2) e = new LessonEngine(pages, kinds, { saved: e.save() })
+      if (e.read().phase === 'ask') {
+        e.send({ type: 'answer', value: ['half', 'two', 'four'][Math.floor(random() * 3)] })
+        e.send({ type: 'check' })
+      } else e.send({ type: e.read().phase === 'hint' ? 'try-again' : 'continue' })
+    }
+    expect(e.read().phase).toBe('done')
+    expect(new Set(e.read().mastered).size).toBe(8)
+  }
+})
+
+it('opens, round trips and plays every supplied lesson', () => {
+  const dir = new URL('../../../courses/', import.meta.url)
+  const files = readdirSync(dir).filter(file => file.endsWith('.syntax'))
+  expect(files.length).toBeGreaterThanOrEqual(8)
+  for (const file of files) {
+    const raw = JSON.parse(readFileSync(new URL(file, dir), 'utf8'))
+    const checked = checkCourse(upgradeCourse(raw).input, kinds)
+    if (!checked.ok) throw Error(JSON.stringify(checked.problems))
+    expect(checkCourse(JSON.parse(JSON.stringify(checked.course)), kinds)).toEqual(checked)
+    for (const lesson of checked.course.lessons) {
+      const e = new LessonEngine(lesson.pages, kinds)
+      expect(e.skipped).toEqual([])
+      for (const page of lesson.pages) {
+        const s = e.read()
+        expect(s.page?.id).toBe(page.id)
+        if (s.phase === 'ask') {
+          e.send({ type: 'answer', value: solution(s.page!) })
+          expect(e.send({ type: 'check' }).phase, file + '/' + lesson.id + '/' + page.id).toBe('right')
+        }
+        e.send({ type: 'continue' })
+      }
+      expect(e.read().phase).toBe('done')
+    }
+  }
+})
+
+it('keeps a finish when starting over and isolates stored answers', () => {
+  const store = new MemoryProgressStore()
+  store.set('c', 'l', { finished: true, finishedAt: 'yesterday' })
+  const save = new LessonEngine([choice], kinds).save()
+  store.set('c', 'l', { finished: false, save })
+  save.visits = {}
+  expect(store.get('c').l?.finished).toBe(true)
+  expect(store.get('c').l?.save?.visits[choice.id]).toBeTruthy()
+  expect(pieces('**rise** $x$ [[run|across]]').map(p => p.kind)).toEqual(['bold', 'words', 'maths', 'words', 'term'])
+})
+
+it('rejects an empty answer key with a repair command', () => {
+  const pad = example('keypad')
+  const page = { ...pad, input: { ...pad.input as object, worked: {} } }
+  const result = checkCourse({ schemaVersion: 1, kind: 'course', id: 'c', name: 'C',
+    lessons: [{ id: 'l', name: 'L', pages: [page] }] }, kinds)
+  expect(result.problems[0]?.at).toContain('input.worked')
+  expect(result.problems[0]?.message).toContain('syntax-course work')
+})
