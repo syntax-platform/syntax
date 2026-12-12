@@ -62,12 +62,25 @@ export function shuffled(input: { items: readonly { id: string }[] }, seed: numb
   return out
 }
 
-export const putInOrderKind: KindDeclaration<PutInOrderInput> = {
+export const putInOrderKind: KindDeclaration<PutInOrderInput, string[]> = {
   kind: 'put-in-order',
   purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',
   task: 'Put these in order',
   warnWithoutWhy: true,
   input: putInOrderInput,
+  question: {
+    answer: z.array(z.string()),
+    begin: () => [],
+    valid: (q, a) => !a.length || (a.length === q.items.length && q.items.every(item => a.includes(item.id))),
+    canCheck: (q, a) => a.length === q.items.length,
+    judge(q, a) {
+      const placed = q.items.filter((item, i) => a[i] === item.id).length
+      return judge(q, a).right ? { outcome: 'right' } :
+        { outcome: 'wrong', note: `${placed} of ${q.items.length} are in the right place.` }
+    },
+    rightWords: q => judge(q, []).rightAnswer,
+    why: q => q.why ?? '',
+  },
   example: {
     prompt: 'Put these steps in order.',
     items: [
