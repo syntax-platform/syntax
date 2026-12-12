@@ -131,8 +131,7 @@ function backAndForth(faces: string[], windowFrames = 18) {
   return out
 }
 
-// Each site/head case is independent; run them together on CI runners.
-describe.concurrent('Sema face never glitches with the pointer (E1)', () => {
+describe('Sema face never glitches with the pointer (E1)', () => {
   for (const [siteIndex, site] of SITE_SIZES.entries()) {
     it(`not following, a wandering pointer changes no face pixel outside blinks: ${site.name}, every head`, () => {
       const bad: string[] = []
