@@ -46,13 +46,19 @@ export type HomeLeadChoice =
 
 export interface HomeViewModel {
   lead: HomeLeadChoice
-  alsoInProgress: HomeCourseItem[]
-  alsoInProgressTotal: number
-  hasMoreInProgress: boolean
-  lastRowKind: 'not-started' | 'try-next' | null
-  lastRowCourses: HomeCourseItem[]
-  lastRowTotal: number
-  lastRowShowSeeAll: boolean
+  /** The one row under the lead: the learner's other unfinished courses, or courses to add. */
+  rowKind: 'next-up' | 'try-next' | null
+  row: HomeCourseItem[]
+  rowTotal: number
+}
+
+type HomeRow = Pick<HomeViewModel, 'rowKind' | 'row' | 'rowTotal'>
+
+const ROW_SIZE = 5
+
+function rowOf(rowKind: 'next-up' | 'try-next', courses: readonly HomeCourseItem[]): HomeRow {
+  if (courses.length === 0) return { rowKind: null, row: [], rowTotal: 0 }
+  return { rowKind, row: courses.slice(0, ROW_SIZE), rowTotal: courses.length }
 }
 
 export function cleanDisplayWords(text: string): string {
@@ -135,47 +141,24 @@ export function buildHomeViewModel(input: {
   if (loadError) {
     return {
       lead: { kind: 'state', variant: 'load-error' },
-      alsoInProgress: [],
-      alsoInProgressTotal: 0,
-      hasMoreInProgress: false,
-      lastRowKind: null,
-      lastRowCourses: [],
-      lastRowTotal: 0,
-      lastRowShowSeeAll: false,
+      ...rowOf('try-next', []),
     }
   }
 
-  const availableTryNextPool = offline || tryNextFailed ? [] : tryNextCourses
-  const offer = availableTryNextPool[0] ?? null
+  const onOffer = offline || tryNextFailed ? [] : tryNextCourses
 
   if (libraryCourses.length === 0) {
+    // Nothing saved yet: lead with the first course on offer, so a visitor can try a lesson straight away.
+    const [offer, ...rest] = onOffer
     if (offer) {
       return {
-        lead: {
-          kind: 'lesson',
-          course: offer,
-          verb: 'Start',
-          unavailableOffline: false,
-          loadError: false,
-        },
-        alsoInProgress: [],
-        alsoInProgressTotal: 0,
-        hasMoreInProgress: false,
-        lastRowKind: null,
-        lastRowCourses: [],
-        lastRowTotal: 0,
-        lastRowShowSeeAll: false,
+        lead: { kind: 'lesson', course: offer, verb: 'Start', unavailableOffline: false, loadError: false },
+        ...rowOf('try-next', rest),
       }
     }
     return {
       lead: { kind: 'state', variant: 'empty-library' },
-      alsoInProgress: [],
-      alsoInProgressTotal: 0,
-      hasMoreInProgress: false,
-      lastRowKind: null,
-      lastRowCourses: [],
-      lastRowTotal: 0,
-      lastRowShowSeeAll: false,
+      ...rowOf('try-next', onOffer),
     }
   }
 
@@ -189,33 +172,13 @@ export function buildHomeViewModel(input: {
 
   const allFinished = inProgress.length === 0 && notStarted.length === 0
   if (allFinished) {
-    if (offer) {
-      return {
-        lead: {
-          kind: 'lesson',
-          course: offer,
-          verb: 'Start',
-          unavailableOffline: false,
-          loadError: false,
-        },
-        alsoInProgress: [],
-        alsoInProgressTotal: 0,
-        hasMoreInProgress: false,
-        lastRowKind: null,
-        lastRowCourses: [],
-        lastRowTotal: 0,
-        lastRowShowSeeAll: false,
-      }
-    }
     return {
-      lead: { kind: 'state', variant: 'all-finished-none' },
-      alsoInProgress: [],
-      alsoInProgressTotal: 0,
-      hasMoreInProgress: false,
-      lastRowKind: null,
-      lastRowCourses: [],
-      lastRowTotal: 0,
-      lastRowShowSeeAll: false,
+      lead: {
+        kind: 'state',
+        variant:
+          onOffer.length > 0 ? 'all-finished-with-try-next' : 'all-finished-none',
+      },
+      ...rowOf('try-next', onOffer),
     }
   }
 
@@ -255,14 +218,8 @@ export function buildHomeViewModel(input: {
     }
   }
 
-  const remainingInProgress = inProgress.filter(c => c.id !== leadCourse!.id)
-  const alsoInProgress = remainingInProgress.slice(0, 4)
-  const hasMoreInProgress = remainingInProgress.length > 4
-
-  const lastRowKind = null
-  const lastRowCourses: HomeCourseItem[] = []
-  const lastRowTotal = 0
-  const lastRowShowSeeAll = false
+  // One row, not two half-empty ones: what is under way first, then what is waiting.
+  const others = [...inProgress, ...notStarted].filter(c => c.id !== leadCourse!.id)
 
   return {
     lead: {
@@ -272,12 +229,6 @@ export function buildHomeViewModel(input: {
       unavailableOffline,
       loadError: Boolean(leadCourse!.loadFailed),
     },
-    alsoInProgress,
-    alsoInProgressTotal: remainingInProgress.length,
-    hasMoreInProgress,
-    lastRowKind,
-    lastRowCourses,
-    lastRowTotal,
-    lastRowShowSeeAll,
+    ...(others.length > 0 ? rowOf('next-up', others) : rowOf('try-next', onOffer)),
   }
 }

@@ -8,32 +8,44 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react'
+import { Plus } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
+  computeLearningStats,
   consumeRecentFinishTransition,
+  finishedLessonRecords,
+  getDefaultSampleActivityRecords,
+  parseLocalDayKey,
+  readHomeRecency,
+  readLocalLessonActivityRecords,
   recordCourseProgressOpened,
+  toLocalDayKey,
   useSiteCourses,
   type LessonActivityReadResult,
   type LessonFinishRecord,
   type RecentFinishTransition,
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
-import type { ProgressStatsState } from '../components/ProgressDonut'
+import {
+  LearningStatsIsland,
+  type ProgressStatsState,
+} from '../components/ProgressDonut'
 import { logError, logInfo, logWarn } from '../core/log'
 import { dismissNotice, notify } from '../notice/notify'
 import { Part, Slot } from '../slots/Part'
 import type { HomeIslandModel } from '../slots/targets'
 import { Island } from '../ui/island'
+import { CountMark } from '../ui/countMark'
 import {
   buildHomeViewModel,
   buildTryNextCandidates,
+  isCourseInProgress,
   readInstalledHomeCourses,
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { LessonSteps } from './HomeDecor'
-import { CreateDoor } from '../create/CreateDoor'
 import type { AccountMode } from '../account/accountState'
 import './home.css'
 
@@ -100,7 +112,7 @@ export function HomePage({
   samplesOverride,
   showSema = true,
 }: HomePageProps) {
-  const { courses: siteCourses, available: availableCourses } = useSiteCourses({
+  const { courses: siteCourses, available: availableCourses, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
 
@@ -117,8 +129,7 @@ export function HomePage({
         ? 'signed-in'
         : 'signed-out'
       : (accountMode ?? (signedIn ? 'signed-in' : 'signed-out'))
-  // Progress totals and the days-in-a-row count live on Profile. Home only
-  // points at the next lesson.
+  const showAccountTiles = resolvedMode !== 'signed-out'
 
   const [liveOffline, setLiveOffline] = useState<boolean>(getInitialOffline)
   const offline = fixture?.offline ?? liveOffline
@@ -130,6 +141,7 @@ export function HomePage({
   // The latest openLesson, so a notice's "Try Again" always runs the current one.
   const openLessonRef = useRef<((course: HomeCourseItem) => Promise<void>) | null>(null)
   const [leadRetried, setLeadRetried] = useState(false)
+  const [statsRetried, setStatsRetried] = useState(false)
   // Track online/offline live
   useEffect(() => {
     const onOff = () => setLiveOffline(true)
@@ -191,6 +203,49 @@ export function HomePage({
 
   const effectiveLoadError = Boolean(fixture?.loadError) || loadingTimedOut
 
+  // The one list of finished lessons (finishedLessonRecords), the same one
+  // Profile counts, so Home's days in a row and its day list agree with it.
+  const activityRecordsForStats = useMemo(() => {
+    if (fixture?.activityRecords) return fixture.activityRecords
+    void progressRev
+    const todayKey = toLocalDayKey()
+    const local = readLocalLessonActivityRecords()
+    const log =
+      !fixture && samplesEnabled && local.length === 0
+        ? getDefaultSampleActivityRecords({ samples: true, todayKey })
+        : local
+    return finishedLessonRecords({ courses: siteCourses, records: log, todayKey })
+  }, [fixture, samplesEnabled, progressRev, siteCourses])
+
+  const learningStats = useMemo(
+    () =>
+      computeLearningStats({
+        courses: liveCourses.map(course => ({
+          id: course.id,
+          name: course.name,
+          subject: course.subject,
+          hue: course.hue,
+          completedLessons: course.completedLessons,
+          totalLessons: course.totalLessons,
+          hasOpenedLesson: course.hasOpenedLesson,
+          enabled: !course.disabled,
+        })),
+        activityRecords: activityRecordsForStats,
+        groupBy: 'subject',
+        todayKey: fixture?.todayKey,
+      }),
+    [liveCourses, activityRecordsForStats, fixture?.todayKey],
+  )
+
+
+  const resolvedStatsState: ProgressStatsState = isFixtureLoading
+    ? 'loading'
+    : fixture?.statsState && !statsRetried
+      ? fixture.statsState
+      : learningStats.donut.total <= 0
+        ? 'empty'
+        : 'ready'
+
   const viewModel = useMemo(
     () =>
       buildHomeViewModel({
@@ -215,6 +270,30 @@ export function HomePage({
       return () => window.clearTimeout(timer)
     }
   }, [fixture, leadCourseId])
+
+  // Greeting quiet line logic (home.md section 5.2)
+  const quietGreetingLine = useMemo(() => {
+    if (fixture) {
+      if (!resolvedSignedIn && fixture.firstLessonStartedToday) {
+        return 'Your progress is saved on this device.'
+      }
+      if (resolvedSignedIn && fixture.noLessonsStartedOnDevice) {
+        return 'Progress is kept on each device, so this one starts fresh.'
+      }
+      return ''
+    }
+    void progressRev
+    const recency = readHomeRecency()
+    const today = toLocalDayKey()
+    const hasAnyProgress = liveCourses.some(c => c.completedLessons > 0 || c.hasOpenedLesson)
+    if (!resolvedSignedIn && recency.firstLessonDay === today) {
+      return 'Your progress is saved on this device.'
+    }
+    if (resolvedSignedIn && !recency.firstLessonDay && !hasAnyProgress) {
+      return 'Progress is kept on each device, so this one starts fresh.'
+    }
+    return ''
+  }, [fixture, resolvedSignedIn, liveCourses, progressRev])
 
   const openLesson = useCallback(
     async (course: HomeCourseItem) => {
@@ -278,6 +357,24 @@ export function HomePage({
     [liveCourses],
   )
 
+  const welcomeSummaryLine = useMemo(() => {
+    if (quietGreetingLine) return quietGreetingLine
+    if (liveCourses.length === 0) {
+      return resolvedMode === 'signed-out' ? 'Good to have you here.' : 'Add a course to begin.'
+    }
+    if (
+      viewModel.lead.kind === 'state' &&
+      (viewModel.lead.variant === 'all-finished-with-try-next' ||
+        viewModel.lead.variant === 'all-finished-none')
+    ) {
+      return 'Every course in your Library is finished.'
+    }
+    if (inProgressCount > 0) {
+      return 'Pick up where you left off.'
+    }
+    return 'Pick a course to start.'
+  }, [quietGreetingLine, liveCourses.length, viewModel.lead, inProgressCount, resolvedMode])
+
   const greetingText =
     resolvedSignedIn && resolvedFirstName
       ? `Welcome Back, ${resolvedFirstName}`
@@ -290,9 +387,7 @@ export function HomePage({
     ? 'loading'
     : viewModel.lead.kind !== 'lesson'
       ? 'state'
-      : viewModel.alsoInProgress.length > 0
-        ? 'full'
-        : 'single'
+      : 'full'
 
   const lookingAtStateButton = !isFixtureLoading && viewModel.lead.kind === 'state'
 
@@ -302,23 +397,42 @@ export function HomePage({
     heading: string
     courses: HomeCourseItem[]
     totalCount: number
-    kind: 'in-progress' | 'not-started' | 'try-next'
-    showSeeAll: boolean
+    kind: 'next-up' | 'try-next'
     seeAllPath: string
     seeAllAriaLabel: string
   }) {
     if (options.courses.length === 0) return null
 
     return (
-      <section
+      <Island
         className="sx-home-row-section"
         aria-labelledby={options.headingId}
         data-testid={options.testId}
       >
         <div className="sx-home-row-header">
-          <h2 id={options.headingId} className="sx-home-row-heading">
-            {options.heading}
-          </h2>
+          <div className="sx-home-row-heading-wrap">
+            <h2 id={options.headingId} className="sx-home-row-heading">
+              {options.heading}
+            </h2>
+            {options.totalCount > 0 && (
+              <CountMark className="sx-home-row-count">{options.totalCount}</CountMark>
+            )}
+          </div>
+          {options.totalCount > options.courses.length && (
+            <a
+              href={`#${options.seeAllPath}`}
+              className="sx-home-see-all sx-pressable"
+              aria-label={options.seeAllAriaLabel}
+              data-testid={`${options.testId}-see-all`}
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                onNavigate(options.seeAllPath)
+              }}
+            >
+              See All
+            </a>
+          )}
         </div>
 
         <ul
@@ -330,19 +444,19 @@ export function HomePage({
           {options.courses.map(course => {
             const cardUnavailable = offline && Boolean(course.needsConnection)
             const coursePath = `/course/${encodeURIComponent(course.id)}`
-            const showProgress = options.kind === 'in-progress'
+            const showProgress = options.kind === 'next-up' && isCourseInProgress(course)
 
             const quietLine = cardUnavailable
               ? 'Needs a connection'
-              : options.kind === 'in-progress'
+              : showProgress
                 ? `${course.completedLessons} of ${course.totalLessons} lessons`
-                : null
+                : `${course.totalLessons} lessons`
 
             const ariaLabel = cardUnavailable
               ? `${course.name}. Needs a connection.`
-              : options.kind === 'in-progress'
+              : showProgress
                 ? `${course.name}. ${course.completedLessons} of ${course.totalLessons} lessons finished.`
-                : options.kind === 'not-started'
+                : options.kind === 'next-up'
                   ? `${course.name}. Not started.`
                   : `${course.name}. Not in your Library yet.`
 
@@ -396,25 +510,28 @@ export function HomePage({
               </li>
             )
           })}
-          {options.showSeeAll && (
-            <li className="sx-home-card-item sx-home-see-all-item">
+          {options.kind === 'next-up' && options.courses.length < 5 && (
+            <li
+              className="sx-home-card-item sx-home-add-item"
+              style={{ gridColumnStart: options.courses.length + 1 }}
+            >
               <a
-                href={`#${options.seeAllPath}`}
-                className="sx-home-see-all sx-pressable"
-                aria-label={options.seeAllAriaLabel}
-                data-testid={`${options.testId}-see-all`}
+                href="#/add"
+                className="sx-home-add-card sx-pressable"
+                data-testid="home-add-course"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                   event.preventDefault()
-                  onNavigate(options.seeAllPath)
+                  onNavigate('/add')
                 }}
               >
-                See All
+                <Plus size={22} strokeWidth={2} aria-hidden="true" />
+                Add a Course
               </a>
             </li>
           )}
         </ul>
-      </section>
+      </Island>
     )
   }
 
@@ -473,6 +590,9 @@ export function HomePage({
                   <h1 className="sx-home-welcome-title" title={greetingText}>
                     {greetingText}
                   </h1>
+                  <p className="sx-home-welcome-sub" data-testid="home-quiet-line">
+                    {welcomeSummaryLine}
+                  </p>
                 </div>
               </div>
             </>
@@ -504,6 +624,15 @@ export function HomePage({
             </div>
           </Island>
 
+          {showAccountTiles && (
+            <LearningStatsIsland
+              stats={learningStats}
+              state="loading"
+              numbers={false}
+              onOpenProfile={() => onNavigate('/profile')}
+            />
+          )}
+
           <Island className="sx-home-row-section sx-home-skeleton-lane-primary" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
             <ul className="sx-home-card-list" role="list" data-lane="true">
@@ -512,18 +641,6 @@ export function HomePage({
                   <div className="sx-home-skeleton-card-cover" />
                   <div className="sx-home-skeleton-card-line" />
                   <div className="sx-home-skeleton-card-line sx-home-skeleton-card-line-short" />
-                </li>
-              ))}
-            </ul>
-          </Island>
-
-          <Island className="sx-home-row-section sx-home-skeleton-lane-secondary" aria-hidden="true">
-            <div className="sx-home-skeleton-heading" />
-            <ul className="sx-home-card-list" role="list" data-lane="true">
-              {[0, 1, 2, 3, 4].map(idx => (
-                <li key={idx} className="sx-home-card-item">
-                  <div className="sx-home-skeleton-card-cover" />
-                  <div className="sx-home-skeleton-card-line" />
                 </li>
               ))}
             </ul>
@@ -558,19 +675,7 @@ export function HomePage({
               void openLesson(course)
             }
 
-            const libraryFinished =
-              liveCourses.length > 0 &&
-              liveCourses.every(
-                item => item.totalLessons > 0 && item.completedLessons >= item.totalLessons,
-              )
-
             return (
-              <>
-              {libraryFinished && (
-                <p className="sx-home-finished-note" data-testid="home-state-all-finished">
-                  You&apos;ve finished every course in your Library.
-                </p>
-              )}
               <Island
                 as="div"
                 className="sx-home-island-lead sx-home-lead-wrap"
@@ -639,8 +744,15 @@ export function HomePage({
                         Needs a connection
                       </span>
                     ) : (
-                      <span className="sx-lead-meta" title={course.name} data-testid="home-lead-meta">
+                      <span
+                        className="sx-lead-meta"
+                        title={`${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}`}
+                        data-testid="home-lead-meta"
+                      >
                         <span className="sx-lead-meta-course">{course.name}</span>
+                        <span className="sx-lead-meta-pos">
+                          , lesson {course.nextLessonNumber} of {course.totalLessons}
+                        </span>
                       </span>
                     )}
 
@@ -669,9 +781,7 @@ export function HomePage({
                     </span>
                   </div>
                 </a>
-                <CreateDoor onNavigate={onNavigate} source="home" testId="home-make-your-own" />
               </Island>
-              </>
             )
           })() : (() => {
             const { variant } = viewModel.lead
@@ -714,6 +824,20 @@ export function HomePage({
                   <p className="sx-home-state-copy">
                     Any of them can be done again from your Library.
                   </p>
+                  <div className="sx-home-state-actions">
+                    <a
+                      href="#/library"
+                      className="sx-site-btn-primary sx-pressable"
+                      data-skip-target="true"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        onNavigate('/library')
+                      }}
+                    >
+                      Open Your Library
+                    </a>
+                  </div>
                 </Island>
               )
             }
@@ -743,11 +867,18 @@ export function HomePage({
                     >
                       Find a Course
                     </a>
-                    <CreateDoor
-                      onNavigate={onNavigate}
-                      source="home"
-                      testId="home-make-your-own"
-                    />
+                    <a
+                      href="#/library"
+                      className="sx-home-quiet-btn sx-pressable"
+                      data-testid="home-first-course-library"
+                      onClick={event => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        onNavigate('/library')
+                      }}
+                    >
+                      Open Your Library
+                    </a>
                   </div>
                 </Island>
               )
@@ -775,11 +906,6 @@ export function HomePage({
                     >
                       Add a Course
                     </a>
-                    <CreateDoor
-                      onNavigate={onNavigate}
-                      source="home"
-                      testId="home-make-your-own"
-                    />
                   </div>
                 </Island>
               )
@@ -807,6 +933,17 @@ export function HomePage({
                   >
                     Try Again
                   </button>
+                  <a
+                    href="#/library"
+                    className="sx-home-quiet-btn sx-pressable"
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      onNavigate('/library')
+                    }}
+                  >
+                    Open Your Library
+                  </a>
                 </div>
               </Island>
             )
@@ -815,19 +952,42 @@ export function HomePage({
           {/* Extension slot 1: after lead */}
           <Slot id="home.after-lead@1" model={{}} className="sx-home-slot" />
 
-          {/* Island 3: Also in progress */}
-          {renderCourseRow({
-            testId: 'home-also-in-progress',
-            headingId: 'sx-home-also-heading',
-            heading: 'Also in Progress',
-            courses: viewModel.alsoInProgress,
-            totalCount: viewModel.alsoInProgressTotal,
-            kind: 'in-progress',
-            showSeeAll: viewModel.hasMoreInProgress,
-            seeAllPath: '/library?show=in-progress',
-            seeAllAriaLabel: 'See all courses in progress',
-          })}
+          {/* Your Progress: the ring and its subjects. The rest of the numbers live on Profile. */}
+          {showAccountTiles && (!effectiveLoadError || fixture?.statsState) && (
+            <LearningStatsIsland
+              stats={learningStats}
+              state={resolvedStatsState}
+              numbers={false}
+              onRetry={() => {
+                setStatsRetried(true)
+                setProgressRev(n => n + 1)
+              }}
+              onOpenProfile={() => onNavigate('/profile')}
+            />
+          )}
 
+          {/* The one row: the learner's other courses, or courses to add. */}
+          {viewModel.rowKind === 'next-up'
+            ? renderCourseRow({
+                testId: 'home-next-up',
+                headingId: 'sx-home-next-up-heading',
+                heading: 'Next Up',
+                courses: viewModel.row,
+                totalCount: viewModel.rowTotal,
+                kind: 'next-up',
+                seeAllPath: '/library',
+                seeAllAriaLabel: 'See all your courses',
+              })
+            : renderCourseRow({
+                testId: 'home-try-next',
+                headingId: 'sx-home-try-next-heading',
+                heading: 'Try Next',
+                courses: viewModel.row,
+                totalCount: viewModel.rowTotal,
+                kind: 'try-next',
+                seeAllPath: '/add',
+                seeAllAriaLabel: 'See all courses you can add',
+              })}
         </div>
       )}
       </Part>

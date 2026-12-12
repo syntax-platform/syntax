@@ -160,12 +160,12 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome Back')
-    expect(screen.queryByText('Your progress is saved on this device.')).toBeNull()
+    expect(screen.getByText('Your progress is saved on this device.')).toBeTruthy()
     expect(screen.getByTestId('home-lead-title').textContent).toBe('Distance over time')
-    expect(screen.getByTestId('home-lead-meta').textContent).toBe('Circuits That Decide')
+    expect(screen.getByTestId('home-lead-meta').textContent).toContain('Circuits That Decide, lesson ')
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(screen.queryByTestId('home-also-in-progress')).toBeNull()
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    expect(screen.getByTestId('home-try-next')).toBeTruthy()
   })
 
   it('renders signed in on a fresh device with Start and does not repeat the lead in Not started', () => {
@@ -211,12 +211,12 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome Back, Ada')
+    expect(
+      screen.getByText('Progress is kept on each device, so this one starts fresh.'),
+    ).toBeTruthy()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.getByTestId('lead-cover').getAttribute('data-has-progress')).toBeNull()
-    expect(screen.queryByTestId('home-not-started')).toBeNull()
-    expect(screen.getByTestId('home-make-your-own').querySelector('input')?.getAttribute('placeholder')).toBe(
-      'What do you want to learn?',
-    )
+    expect(screen.getByTestId('home-next-up')).toBeTruthy()
   })
 
   it('caps each row to 5 cards and shows See all when more courses exist', () => {
@@ -256,12 +256,13 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    const alsoSection = screen.getByTestId('home-also-in-progress')
-    expect(alsoSection.querySelectorAll('.sx-course-card').length).toBe(4)
-    expect(screen.getByTestId('home-also-in-progress-see-all').getAttribute('aria-label')).toBe(
-      'See all courses in progress',
-    )
-    expect(screen.queryByTestId('home-not-started')).toBeNull()
+    // One row: what is under way first, then what is waiting, and the way to all of them.
+    const row = screen.getByTestId('home-next-up')
+    const names = [...row.querySelectorAll('.sx-course-card-name')].map(el => el.textContent)
+    expect(names).toHaveLength(5)
+    expect(names.every(name => name?.startsWith('In Progress'))).toBe(true)
+    expect(screen.getByTestId('home-next-up-see-all').getAttribute('aria-label')).toBe('See all your courses')
+    expect(screen.queryByTestId('home-add-course')).toBeNull()
   })
 
   it('renders every course finished with Try next', () => {
@@ -280,10 +281,10 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    expect(screen.getByText("You've finished every course in your Library.")).toBeTruthy()
-    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
-    expect(screen.getByTestId('home-make-your-own')).toBeTruthy()
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
+    expect(screen.getByText("You've finished every course in your Library")).toBeTruthy()
+    expect(screen.getByText('Pick another below, or add one.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Add a Course' })).toBeTruthy()
+    expect(screen.getByTestId('home-try-next')).toBeTruthy()
   })
 
   it('renders every course finished when nothing can be offered', () => {
@@ -305,7 +306,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     expect(screen.getByText("You've finished every course in your Library")).toBeTruthy()
     expect(screen.getByText('Any of them can be done again from your Library.')).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Open Your Library' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open Your Library' })).toBeTruthy()
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
@@ -326,10 +327,6 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
-    expect(screen.getByTestId('home-make-your-own').querySelector('input')?.getAttribute('placeholder')).toBe(
-      'What do you want to learn?',
-    )
-    expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
   it('renders loading shapes with spoken status and transitions to failure after 8 seconds', () => {
@@ -364,7 +361,7 @@ describe('Home Section 7 states render exact required words', () => {
       screen.getByText('Nothing is lost. They are still saved on this device.'),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Open Your Library' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open Your Library' })).toBeTruthy()
     expect(warnSpy).toHaveBeenCalled()
   })
 
@@ -542,8 +539,7 @@ describe('Home Section 7 states render exact required words', () => {
     )
 
     const meta = screen.getByTestId('home-lead-meta')
-    expect(meta.textContent).toBe('Reading Graphs and Charts in the Modern Quantitative World')
-    expect(screen.getByTestId('home-lead').getAttribute('aria-label')).toContain('lesson 5 of 16')
+    expect(meta.querySelector('.sx-lead-meta-pos')?.textContent).toBe(', lesson 5 of 16')
     expect(screen.getByTestId('plain-letter-cover').textContent).toBe('R')
   })
 })

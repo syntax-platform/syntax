@@ -420,6 +420,8 @@ export interface LearningStatsIslandProps {
   state?: ProgressStatsState
   onRetry?: () => void
   onOpenProfile?: () => void
+  /** The six counts beside the ring. Home leaves them to Profile. */
+  numbers?: boolean
   heading?: string
   testId?: string
   className?: string
@@ -431,6 +433,7 @@ export function LearningStatsIsland({
   state,
   onRetry,
   onOpenProfile,
+  numbers = true,
   heading = 'Your Progress',
   testId = 'home-stats-island',
   className,
@@ -493,33 +496,35 @@ export function LearningStatsIsland({
           <ProgressDonut donut={stats.donut} state={resolvedState} onRetry={onRetry} />
         </div>
 
-        <div className="sx-stats-metrics-col" data-testid={`${testId}-metrics`}>
-          {resolvedState === 'loading' ? (
-            <div className="sx-stats-metrics-grid" aria-hidden="true">
-              {metrics.map(item => (
-                <div key={item.key} className="sx-stats-metric-cell">
-                  <span className="sx-stats-skeleton-num" />
-                  <span className="sx-stats-skeleton-lbl" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <dl className="sx-stats-metrics-grid">
-              {metrics.map(item => (
-                <div
-                  key={item.key}
-                  className="sx-stats-metric-cell"
-                  data-testid={`stat-cell-${item.key}`}
-                >
-                  <dd className="sx-stats-metric-value" data-testid={`stat-value-${item.key}`}>
-                    {item.value}
-                  </dd>
-                  <dt className="sx-stats-metric-label">{item.label}</dt>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
+        {numbers && (
+          <div className="sx-stats-metrics-col" data-testid={`${testId}-metrics`}>
+            {resolvedState === 'loading' ? (
+              <div className="sx-stats-metrics-grid" aria-hidden="true">
+                {metrics.map(item => (
+                  <div key={item.key} className="sx-stats-metric-cell">
+                    <span className="sx-stats-skeleton-num" />
+                    <span className="sx-stats-skeleton-lbl" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <dl className="sx-stats-metrics-grid">
+                {metrics.map(item => (
+                  <div
+                    key={item.key}
+                    className="sx-stats-metric-cell"
+                    data-testid={`stat-cell-${item.key}`}
+                  >
+                    <dd className="sx-stats-metric-value" data-testid={`stat-value-${item.key}`}>
+                      {item.value}
+                    </dd>
+                    <dt className="sx-stats-metric-label">{item.label}</dt>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
       </div>
     </Island>
   )
