@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>In-course mockup: four ways to lay out the lessons</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>In-course mockup: four layouts for a course's lessons</title>
 <link rel="stylesheet" href="../../../src/site/core/theme/tokens.css">
 <style>
   body { margin: 0; padding: 28px 32px 48px; background: var(--sx-tint-1); color: var(--sx-ink); font-family: var(--sx-font, system-ui); }
   h1 { font-size: 26px; line-height: 32px; font-weight: 650; }
-  .note { margin-top: 6px; font-size: 15px; line-height: 22px; color: var(--sx-ink-muted); max-width: 900px; }
+  .note { margin-top: 6px; font-size: 15px; line-height: 22px; color: var(--sx-ink-muted); max-width: 1000px; }
   section { margin-top: 36px; }
   h2 { font-size: 22px; line-height: 28px; font-weight: 650; }
   h2 span { display: inline-block; width: 30px; height: 30px; margin-right: 10px; border-radius: 15px; background: var(--sx-ink); color: var(--sx-bg); text-align: center; font-size: 17px; line-height: 30px; }
-  section p { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--sx-ink-muted); }
+  h2 em { font-style: normal; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--sx-ink); color: var(--sx-bg); font-size: 13px; vertical-align: 3px; }
+  section > p { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--sx-ink-muted); }
   .row { display: flex; gap: 16px; margin-top: 14px; align-items: flex-start; }
   figure { margin: 0; }
   figcaption { font-size: 12px; line-height: 18px; color: var(--sx-ink-muted); margin-bottom: 4px; }
@@ -16,20 +17,36 @@
   .desk { width: 612px; height: 383px; } .desk iframe { width: 1440px; height: 900px; transform: scale(.425); }
   .phone { width: 234px; height: 506px; border-radius: 22px; } .phone iframe { width: 390px; height: 844px; transform: scale(.6); }
   iframe { border: 0; transform-origin: 0 0; display: block; }
+  /* How the choice looks in Settings. */
+  .setting { margin-top: 24px; max-width: 760px; padding: 20px 22px; border: 1px solid var(--sx-border); border-radius: 20px; background: var(--sx-bg); }
+  .setting b { font-size: 17px; line-height: 24px; font-weight: 650; }
+  .setting p { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
+  .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  .opt { border: 2px solid var(--sx-border-strong); border-radius: 16px; box-shadow: 0 4px 0 var(--sx-border-strong); padding: 12px 10px 10px; text-align: center; font-size: 14px; font-weight: 600; }
+  .opt.on { border-color: #b85707; box-shadow: 0 4px 0 #7d3c08; }
+  .opt svg { display: block; width: 100%; height: 58px; margin-bottom: 8px; }
+  .opt small { display: block; font-size: 12px; font-weight: 500; color: var(--sx-ink-muted); }
 </style></head>
 <body>
-<h1>Four Ways to Lay Out a Course's Lessons</h1>
-<p class="note">Each one answers the same three questions: what are all the lessons, where am I, and what do I press next. Real courses: Springs and Pendulums, one lesson finished, and Circuits That Decide, not started. The pictures on the lessons are placeholders until the pixel art. Light only for now.</p>
+<h1>Four Layouts for a Course's Lessons</h1>
+<p class="note">Each answers the same three questions: what are all the lessons, where am I, and what do I press next. The Map is the default, and each learner can switch to another in Settings. Real courses: Springs and Pendulums with one lesson finished, and Circuits That Decide not started and finished. The pictures on the lessons are placeholders until the pixel art. Light only here; dark works too.</p>
+<div class="setting"><b>Course Page Layout</b><p>How a course's lessons are laid out. Change it any time; your progress stays the same.</p>
+  <div class="opts">
+    <div class="opt on"><svg viewBox="0 0 120 58"><path d="M60 8 C60 20 80 20 80 30 C80 40 60 40 60 50" fill="none" stroke="#b85707" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="9" r="7" fill="#b85707"/><circle cx="80" cy="30" r="8" fill="#f3cfae" stroke="#b85707" stroke-width="2"/><circle cx="60" cy="50" r="7" fill="#e6e7ea"/></svg>Map<small>Default</small></div>
+    <div class="opt"><svg viewBox="0 0 120 58"><g fill="#e6e7ea"><rect x="22" y="6" width="22" height="20" rx="5"/><rect x="49" y="3" width="22" height="20" rx="5" fill="#f3cfae"/><rect x="76" y="6" width="22" height="20" rx="5"/><rect x="22" y="32" width="22" height="20" rx="5"/><rect x="49" y="32" width="22" height="20" rx="5"/></g></svg>Board<small>Every lesson at once</small></div>
+    <div class="opt"><svg viewBox="0 0 120 58"><g fill="#e6e7ea"><rect x="6" y="14" width="26" height="32" rx="6"/><rect x="88" y="14" width="26" height="32" rx="6"/></g><rect x="40" y="6" width="40" height="46" rx="7" fill="#f3cfae" stroke="#b85707" stroke-width="2"/></svg>Shelf<small>Slide through cards</small></div>
+    <div class="opt"><svg viewBox="0 0 120 58"><rect x="14" y="4" width="92" height="30" rx="7" fill="#f3cfae" stroke="#b85707" stroke-width="2"/><g fill="#e6e7ea"><rect x="14" y="40" width="16" height="14" rx="4"/><rect x="33" y="40" width="16" height="14" rx="4"/><rect x="52" y="40" width="16" height="14" rx="4"/><rect x="71" y="40" width="16" height="14" rx="4"/><rect x="90" y="40" width="16" height="14" rx="4"/></g></svg>Next Lesson<small>One big card</small></div>
+  </div></div>
 <div id="out"></div>
 <script>
 const L = [
-  ['shelf', 'The Shelf', 'Big lesson cards in one row you slide through. The next lesson sits in the middle, largest, with its button on it.'],
-  ['board', 'The Board', 'Every lesson at once, as a grid of tiles like a level select. The next one is raised. The button stays in the course panel.'],
-  ['now', 'The Next Lesson', 'One large card for the lesson to do next, with its button. Every lesson sits in a small strip under it.'],
-  ['map', 'The Map, the original\'s structure', 'The course panel, a heading, round stops on a winding line with the names under them, and the next lesson docked at the bottom with its button.'],
+  ['map', 'The Map', 'The original\'s structure: the course panel, round stops on one winding line with the names under them, the finished part of the line in the course colour, the course card at the end, and the lesson to do next docked at the bottom with its button.'],
+  ['board', 'The Board', 'Every lesson at once, as tiles like a level select, with the course card as the last tile. The one to do next is raised. The button stays in the course panel.'],
+  ['shelf', 'The Shelf', 'Large lesson cards in one row you slide through, fading at both ends. The one to do next sits in the middle, largest, with its button on it. The course card is the last card.'],
+  ['now', 'The Next Lesson', 'One large card for the lesson to do next, with its button. Every lesson, then the course card, sits in a strip under it.'],
 ]
 const f = (cls, cap, hash) => `<figure><figcaption>${cap}</figcaption><div class="frame ${cls}"><iframe loading="eager" src="layouts.html#${hash}" title="${cap}"></iframe></div></figure>`
-out.innerHTML = L.map(([k, t, p], i) => `<section><h2><span>${'ABCD'[i]}</span>${t}</h2><p>${p}</p><div class="row">
-  ${f('desk', 'Desk, Springs and Pendulums', k + ',springs,mid')}${f('desk', 'Desk, Circuits That Decide', k + ',circuits,new')}
-  ${f('phone', 'Phone, first screen', k + ',springs,mid')}${f('phone', 'Phone, scrolled to the lessons', k + ',circuits,new,lessons')}</div></section>`).join('')
+out.innerHTML = L.map(([k, t, p], i) => `<section><h2><span>${'ABCD'[i]}</span>${t}${i ? '' : '<em>Default</em>'}</h2><p>${p}</p><div class="row">
+  ${f('desk', 'Desk: Springs and Pendulums, part way', k + ',springs,mid')}${f('desk', 'Desk: Circuits That Decide, finished, at the card', k + ',circuits,done,end')}
+  ${f('phone', 'Phone: first screen', k + ',springs,mid')}${f('phone', 'Phone: the lessons', k + ',circuits,new,lessons')}${f('phone', 'Phone: the end', k + ',springs,mid,end')}</div></section>`).join('')
 </script></body></html>

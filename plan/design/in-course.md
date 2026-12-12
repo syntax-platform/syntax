@@ -8,11 +8,11 @@ Written 2026-12-12 to be built exactly. Where this file gives a number, a word o
 |---|---|---|
 | `pictures/lesson-desk.jpg`, `pictures/lesson-phone.jpg` | `lesson.html#<state>`, then `,dark` or `,rail`. It can be played | `ask picked wrong wrong2 right shown end` |
 | `pictures/bars.jpg` | `bars.html`, light and dark | both top bars, 5, 9 and 16 pages, three widths |
-| `pictures/journeys.jpg`, `pictures/course.jpg`, `pictures/course-phone.jpg` | `journeys.html` (every case, each in a different real course), `course.html#springs,4,mid` | a course (`springs sound circuits charts counting clocks orbits sorting`), `3 4 8`, `new mid done`, `long`, `bare`, `dark`; the 48 renders are in `art/` |
+| `pictures/layouts.jpg` | `compare.html` (all four side by side, and the setting), `layouts.html#map,springs,mid` | a layout (`map board shelf now`), a course (`springs sound circuits charts counting clocks orbits sorting`), `4 8`, `new mid done`, `long`, `bare`, `dark`; the 48 renders are in `art/`, placeholders until the pixel art |
 
 Run `npm ci` first (the pages read the font from `node_modules`). They use the real `tokens.css`. `in-course.css` holds the new tokens and every measurement below. The mockups are pictures: do not import them, and write no `in-course.css` in `src/`.
 
-**What this replaces:** the medallion path of N56, the three rings and the dock (N56 and later), the lesson's coloured band and its 640 px column, and UI-FINAL SM1 for these two screens only (Sema stands on the journey). It departs from screen rule 2 on purpose: on these two screens the thing you press has a hard lower edge, because the owner asked for 3D buttons. Bars, menus and panels still rest flat.
+**What this replaces:** the medallion path of N56, the three rings and the old floating dock (N56 and later; the Map's dock in 3.2 is a new part), the lesson's coloured band and its 640 px column, and UI-FINAL SM1 for these two screens only (Sema is on the lesson's end screen, and not on the course page). It departs from screen rule 2 on purpose: on these two screens the thing you press has a hard lower edge, because the owner asked for 3D buttons. Bars, menus and panels still rest flat.
 
 ## 1. Why ours feels bad, ranked
 
@@ -100,7 +100,7 @@ Every hard coded colour in `loop.css`, `pages.css` and the question parts goes; 
 
 The frame is the only box. The page inside it scrolls; the bar, the shelf and the button do not. Under the home bar of a phone add `env(safe-area-inset-bottom)` below the frame.
 
-**The tools are small keys:** 40 drawn in a 44 box, radius 13, border 2, lower edge 5, icon 20. Close, Previous Page, Hint and More are all the same part. A tool that is not needed is not drawn and the rest close up; nothing leaves a hole. **Sema is not in the bar.** She is on the end screen and on the journey.
+**The tools are small keys:** 40 drawn in a 44 box, radius 13, border 2, lower edge 5, icon 20. Close, Previous Page, Hint and More are all the same part. A tool that is not needed is not drawn and the rest close up; nothing leaves a hole. **Sema is not in the bar.** She is on the end screen.
 
 **The shelf carries the verdict.** It is one solid band across the foot of the frame, in `again-tint`, `right-tint` or `--sx-tint-1`, with a 3 px edge on top in the frame's colour (`again-fill`, `right-line`, `--sx-tint-3`). No glow, no fade, no box inside it. In it: a round sign 44 wide (36 on a phone; a turning arrow, a tick or an eye), the title 18/24/700, the reason 15/22, then the button. After a check it rises from the foot in 260 ms and the words follow 60 ms later. Before a check it has no colour.
 
@@ -212,7 +212,7 @@ A small pale wrong mark: here a solid 26 px badge (5.0 : 1), and the tile, frame
 
 ## 3. The course page
 
-One job: carry on. The first look is the course's picture and its button; the journey is beside it.
+One job: carry on. The first look is the course's picture and the button to the next lesson; the lessons are beside it or under it, in the layout the learner chose (3.2).
 
 **One hue.** `--course` is the course's line colour from `courseColors.ts`, one per theme. Every other course colour is mixed from it with `color-mix`, so all 13 hues work alike with no table: `--course-side` (32% black in light, 40% in dark), `--course-tint` (9% of the hue into the page colour, 16% in dark; the cover's ground and the tiles' warm ground), `--course-mid` (28%, 34% in dark) and `--course-ink` (white on light, `#111318` on dark). Every one of the 13 hues must give its label 4.5 : 1. Orange is 4.48 today, so the page uses `#b85707` (4.8). The button, the journey and the progress all use this hue. No blue, purple or green of any other thing appears.
 
@@ -232,7 +232,7 @@ Desk: 420 wide, sticky 24 below the site bar (not sticky when the window is unde
 | Next lesson's name 16/24/600 | | | |
 | `Key tone="course"`, full width of the panel | 360 x 52 | 318 x 52 | 252 x 52 |
 
-The button is **in the panel and nowhere else**. No dock, no floating bar, nothing sticky on a phone. On a first view of 320 x 640 the button must be whole and above the tab bar (it ends at y = 489 in the mockup, the bar starts at 568).
+There is **one button to the next lesson** on the page, and the layout says where (3.2): in the panel for the Board, docked under the lessons for the Map, on the current card for the Shelf and the Next Lesson. On a phone the panel folds into a short head: the picture, 84 x 84, beside the name (22/27), then the rest full width, so the lessons start on the first screen. On a first view of 320 x 640 and 390 x 844 the button must be whole and above the tab bar.
 
 | Standing | Line | Lesson name shown | Button |
 |---|---|---|---|
@@ -245,48 +245,39 @@ The button is **in the panel and nowhere else**. No dock, no floating bar, nothi
 
 More (three dots, 44 x 44, top right on the picture): "Remove from Library" or "Add to Library", as today.
 
-### 3.2 The journey: a wave of lesson tiles
+### 3.2 The lessons: four layouts, the Map by default
 
-Settled on 2026-12-12 between the designer and the course page builder, after the owner rejected the road. *Rejected:* the road (a drawn path misses the centres, and the finished stretch is a second piece), the stack of cards and the filling scene (see the commit history of `journeys.html`), and a plain table of contents with numbers only (calm, but nothing a 14 year old wants to press; its discipline is kept below, and its numbers are the fallback). In a second round the builder asked for, and got: an even step, see-through pictures, Sema in the middle of the tile, and a phone wave large enough to read as meant.
+The owner rejected the swaying column of tiles with names beside it (the road, the zigzag and the wave were the same layout restyled), saw four different structures side by side, and kept all four. The learner picks one in **Settings, "Course Page Layout"**: Map (Default), Board, Shelf, Next Lesson, each shown as a small drawing. It changes only the layout: the same lessons, the same standing, the same one button. It is saved with the other settings and applies to every course. *Rejected:* one layout for everyone (each suits a different learner, and the owner liked all four); a switch on the course page itself (the owner put it in Settings); Sema on the course page (the owner: she "does not need to be there").
 
-**Each lesson is a raised tile showing its own object.** The tile is a key, the same material as every button: a face on a darker lower edge that goes down when pressed. On the face stands the lesson's object, rendered in the course art house style (master plan, "Course identity": soft lit solid objects, rounded edges, one camera and one light). There is **no line** between the tiles. The tiles sway on one rule and the names sit on one left edge, so nothing can miss and nothing jumps.
+All four share one material and one set of facts. **Every lesson shows** its picture (a placeholder now; pixel art with motion and a hover effect later, a separate piece of work), "Lesson 2", its name in full (never cut off), and one status line. **The current lesson** is the larger one, with a 6 px `--course-mid` halo 3 px outside, its pages as a bar ("Page 3 of 9") or "Start Here". **A finished lesson** has a 34 px round tick at its top right. **Not started** is on the cool ground (4% of `--sx-ink` into the page, 7% in dark) with `--sx-tile-line` and `--sx-tile-side`; finished and current are on the warm ground (`--course-tint`) with `--course` and `--course-side`. **The course card is always the last stop**: its striped back with a lock until it is earned ("Finish all 4 lessons to earn it"), then its front, the course's object on a light face with a 3 px `--course` border ("Earned. Press to turn it over"). With no picture, a lesson shows its number, 36 to 44/750 in `--course`.
 
-| | Desk (992 and up) | Phone | Under 360 |
+**A. The Map (the default).** The original's structure. Desk: the panel (3.1, without its button) and beside it, at most 560 wide, round stops on one winding line with each name under its stop; phone: the folded head, then the same.
+
+| | Desk | Phone | Under 360 |
 |---|---|---|---|
-| Tile, its face and lower edge | 144 + 8 | 100 + 8 | 84 + 8 |
-| The lesson you are on | 168 + 8 | 116 + 8 | 96 + 8 |
-| Face radius, border | 28, 3 | 24, 3 | 24, 3 |
-| Tile zone (a column to the left of the names) | 256 | 172 | 116 |
-| Sway: centre of tile n is the zone's centre + A x sin(n x 90 degrees) | A = 40 | 28 | 0, a straight column |
-| Space between rows, and above the first | 28 | 24 | 24 |
-| Room at the top of every row (for Sema) | 20 | 16 | 16 |
-| Sema, standing in the middle of the current tile's top edge, feet 12 (10) into it | 60 tall | 50 | 46 |
-| Name | 21/27/650, the one you are on 24/30 | 17/22, 19/25 | the same |
+| Stop, the current stop | 112, 140 round, border 4, lower edge 6 | 92, 112 | 84, 100 |
+| Sideways step: stop n sits at the centre + A x (0, 1, 0, -1 for n = 0, 1, 2, 3, repeating) | A = 72 | 52 | 30 |
+| Space between one stop's name and the next stop | 76 | 60 | 60 |
+| Name under the stop | 16/21/650, the current 19/25, at most 220 wide, centred | 190 wide | 170 wide |
+| The card at the end | 132 wide | 112 | 112 |
 
-**Every row is as tall as the tallest** (`grid-auto-rows: 1fr`), so the step from tile to tile never changes and the wave stays a wave; a long name makes the whole list a little airier rather than one gap bigger. Every row keeps the same room at its top, so Sema fits above whichever tile is current without touching the row above or rising past the list. **No name is ever cut off** (no line clamp): an 80 letter name at 320 is five lines and that is fine. The zone is wide enough for the largest tile at full sway, so a tile can never touch a name, and no tile, tick or Sema comes within 16 px of the screen's edge. A sway smaller than 28 reads as a mistake, so under 360 the tiles stand straight instead.
+**The line** is one path through the centre of every stop to the card, 12 wide, round ends: `--course` from the first stop to the current one, `--sx-border-strong` after it. It runs behind the stops and passes under each name, where it **fades out softly just around the words** (a mask the size of the words plus 6 and 4, blurred 5 px), so the names are clear and the line still reads as joined. It is drawn from the stops' measured centres after layout and redrawn on resize.
 
-**The words**, on one left edge 12 px from the zone (4 on a phone): "Lesson 2" 14/18/600 muted; the name; then one status line 14/20 muted. On the lesson you are on, the eyebrow and status are `--course`, 650, and a row of its pages sits between them (one 8 px bar per page, 3 apart, at most 200 wide, done `--course`, to do `--course-mid`).
+**The dock**, sticky at the bottom of the lessons (16 above the window's edge on desk, 84 on a phone, above the tab bar): the current lesson's picture in a 56 (48) circle, "Lesson 2 · Page 3 of 9", its name, and the button, 150 (108) wide. What scrolls under it **fades out** over 64 px above it; below it is page colour down to the screen's edge. When the course is finished it says "Course Finished" with "See Your Card". The list has room at its foot so the card at the end scrolls clear of the dock.
 
-| Stop | Face | Border and lower edge | On it | Status |
-|---|---|---|---|---|
-| Finished | its object on the warm ground (`--course-tint`) | `--course`, `--course-side` | a 34 px round tick at the top right, `--course` with a 4 px ring of the page colour | tick, "Finished" |
-| The one you are on | its object on the warm ground; a 6 px `--course-mid` halo 3 px outside (5 on a phone) | `--course`, `--course-side` | **Sema stands in the middle of its top edge** | "Page 3 of 9" or "Start Here" |
-| Not started | its object on the cool ground (4% of `--sx-ink` into the page, 7% in dark) | `--sx-tile-line`, `--sx-tile-side` | nothing | "9 pages" |
-| Opened, not finished, not current | as not started | as not started | nothing | "Page 2 of 9" |
+**B. The Board.** The panel with its button; beside it, at most 720 wide, every lesson as a tile in a grid like a level select: 3 columns on desk, 2 on a phone, gaps 28 and 20 (22 and 14). A tile is the picture, square, over its words. The current tile is raised 10 px. The card is the last cell; on a phone, when it would sit alone, it spans both columns, centred.
 
-The object stays in full colour in every state, because every lesson may be opened; the ground and the edge tell the state, with the tick and the words.
+**C. The Shelf.** A head across the page (the picture 280 wide beside the name and description; folded on a phone), then large cards in one row you slide through: 264 wide (224 on a phone), the current one 340 (280) and in the middle, with its button on it. The row **fades at both ends** (120 px on desk, 28 on a phone) so a card leaving the screen reads as more to see, not as cut off. Under it, on desk, Back and Next buttons with one dot per card; on a phone, the dots only. The card at the end is the last card.
 
-**The pictures are see-through.** One per lesson and one per course, rendered once and saved, never drawn on the page. Each is rendered twice with the same light, on white and on black; the difference gives how much of the ground shows, so the object is solid and its shadow is a soft see-through dark that sits on any ground. The page draws the ground, so **one file serves all 13 hues and both themes**. A lesson's is 320 x 320 webp, 10 to 20 kB; the course's is 840 x 440 for the panel and 300 x 380 for its card. All 48 for the eight real courses are in `plan/design/in-course/art/`, named by lesson id and `course-<course id>`, `card-<course id>`. Each lesson in a course has its own object with its own outline, told apart at 100 px: never a second board or a second row of bars. They are made by the course art scene (`../syntax-next-planning/course-art/scene.js`, extended with the lesson objects and the see-through render). Until lessons have a `picture` field (section 6), the site keys them by lesson id in one table in `course/pictures.ts`. **With no picture, the face shows the lesson's number**, 44/750 (36 on a phone) in `--course` on the same ground. That is how a course made by an AI looks on its first day, and it must look intended.
+**D. The Next Lesson.** A short head (the picture, the name, the facts, the progress), then one large card for the lesson to do next: its picture 400 x 320 beside its name (32/38), pages bar and button (on a phone, the picture 200 tall over them). Under it, "All Lessons": every lesson and the card as small tiles, 5 across on desk, a row you slide on a phone with a fade at its right end. When the course is finished, the large card is the earned course card with "See Your Card".
 
-**One press opens the lesson.** There is no choosing first, and any lesson may be opened. Press: the face, the tick and Sema go down 8 px in 100 ms, sound `press`. Hover: the cool border darkens to `--sx-control-border`.
+**One press opens the lesson.** There is no choosing first, and any lesson may be opened. Press: the face and the tick go down 6 px in 100 ms, sound `press`. Hover: the cool border darkens to `--sx-control-border`.
 
 **Headings.** A course with named sections shows each name once above its rows, 16/24/600, 32 above and 8 below, no box. A course without them shows nothing. "Level 1", "Lessons 1 to 4" and the level goals are gone from the screen.
 
-**The end is the course's card**, in the tile zone on the same sway, 76% of the tile's width, 300 : 380, radius 16, leaning 5 degrees, with an 8 px lower edge in `--course-side`. Not yet earned, it shows its back: stripes in `--course` and a lighter mix, an inner line, and a lock in a round white seal. Words: "At the End", "Your Course Card", "Finish all 4 lessons to earn it". Earned: the front, the course's object on `--course-tint`, with a 3 px `--course` outline; Sema stands on it as on the current tile; "Earned. Press to turn it over", and pressing turns it over (the Library's own card part).
+**Arriving from a finished lesson**: the finished stop's border takes `--course`, its tick lands as a piece does in 2.3, and the halo moves to the next stop (on the Map the line's colour runs on to it over 500 ms). Played once, `transform` and `opacity` only (the line uses a dash offset). With reduced motion it is simply there.
 
-**Arriving from a finished lesson**: its tile's border takes `--course` from the top, the tick lands as a piece does in 2.3, then Sema hops from that tile to the next in one 500 ms arc and lands, the face dipping 4 px under her, and the halo fades in. Played once, `transform` and `opacity` only. With reduced motion it is simply there.
-
-**Scroll.** The page scrolls the window and starts at the top, except when coming back from a lesson in a course longer than the screen, where the current row is centred. No `bottom`, `inset` or fixed height on any part of it. Bottom room 120 px on a phone.
+**Scroll.** The page scrolls the window and starts at the top, except when coming back from a lesson in a course longer than the screen, where the current lesson is centred (on the Shelf, slid to the middle). No `bottom`, `inset` or fixed height on any part of it. Bottom room 120 px on a phone.
 
 **Keys and spoken words.** Tab goes panel button, then each lesson. Each tile and its words are one link: "Lesson 2, Where Does the Energy Go?, page 3 of 9". The list is named "Lessons". Up and down arrows also move between stops.
 
@@ -428,16 +419,17 @@ Needs `feat/lesson-core` and its website half on `next`, with the gaps of sectio
 | Reload in the middle of a typed answer | the same page, the same typing | |
 
 ### PR 3. The course page
-**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,Journey.tsx,pictures.ts,coursePage.css}` and the renders under `public/course-art/``; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
+**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,LessonMap.tsx,LessonBoard.tsx,LessonShelf.tsx,NextLesson.tsx,pictures.ts,coursePage.css}`, the "Course Page Layout" row in Settings, and the renders under `public/course-art/``; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
 
 | Check | Plan | Measured |
 |---|---|---|
 | Top of the panel at scroll 0: desk, 390, 320 | 88, 64, 64 | |
 | Course name fully visible at scroll 0, at 390 and 320, after a lesson and after a reload | yes | |
 | Sideways scroll at 320, 390, 768, 991, 992, 1440 | 0 px | |
-| Tile centre against A x sin(n x 90 degrees); the step from row to row; the names' left edge | 1 px or less; all equal; all equal | |
-| Sema against any other tile or card, and against the top of the list; any tile, tick or Sema against the 16 px edge | never touching | |
-| Names crossing a tile, the tick, Sema, the card or another name; any name cut off, with 80-letter names, 1, 3, 4, 8 and 24 lessons; not started, part way, finished | none (rectangles tested) | |
+| Every check below, in each of the four layouts, light and dark | yes | |
+| Names crossing a picture, a tick, a card or (on the Map) another name; any name cut off, with 80-letter names, 1, 4, 8 and 24 lessons; not started, part way, finished | none (rectangles tested) | |
+| Map: stops on the sideways step; the line drawn through every centre to the card; the card at the end clear of the dock at the bottom of the page; a stop or tile within 16 px of the screen's edge | 1 px or less; yes; yes; none | |
+| Changing the setting | the same lessons and standing, no reload, kept after a reload | |
 | Button whole above the tab bar on the first view at 320 x 640 and 390 x 844 | yes | |
 | Words "Level", "Lessons 1 to" and any spinning ring on the page | none | |
 | Label on the button in all 13 hues, both themes | 4.5 : 1 or more | |

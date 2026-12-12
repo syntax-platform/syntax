@@ -1244,3 +1244,17 @@ Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
 10. **Four subjects for now**: Math, Computing, Data and Science. A subject holding one course is a worse filter than none.
 
 Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.
+
+## N71. A course's lessons have four layouts, chosen in Settings; the Map is the default (2026-12-12)
+
+The owner rejected the course page's swaying column of lesson tiles with the names beside it. A road, a zigzag and a wave were the same structure restyled, and restyling a structure the owner dislikes is not a change. Shown four different structures side by side, the owner kept all four:
+
+1. **Four layouts:** the Map (round stops on one winding line, the names under them, the next lesson docked at the bottom, the original's structure), the Board (every lesson as a tile, like a level select), the Shelf (large cards in a row you slide through) and the Next Lesson (one large card with every lesson in a strip under it). `plan/design/in-course.md` section 3.2 says exactly how each looks.
+2. **The learner chooses** in Settings, "Course Page Layout". It applies to every course and changes only the layout, never the lessons, the standing or the one button.
+3. **The Map is the default.**
+4. **Sema is not on the course page.** She stays on the lesson's end screen.
+5. **The Map's line connects every stop to the card** and fades softly only around each name. It is never cut hard.
+6. **The course card is always the last stop**, in every layout.
+7. **The lesson pictures are placeholders.** Pixel art with motion and a hover effect replaces them as its own piece of work.
+
+Rejected: one layout for everyone (the owner liked each, and each suits a different learner); a layout switch on the course page itself (the owner put it in Settings); keeping the swaying column with new tiles (rejected by the owner three times).
