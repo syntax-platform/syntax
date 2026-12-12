@@ -235,7 +235,7 @@ export function ExtensionsPage({
             data-testid={`extension-remove-${item.id}`}
             onClick={() => setPendingRemove(item)}
           >
-            {account ? 'Remove from account' : 'Remove'}
+            {account ? 'Remove from Account' : 'Remove'}
           </button>
         </div>
       </li>
@@ -245,10 +245,10 @@ export function ExtensionsPage({
   return (
     <section className="sx-set-page" data-testid="page-extensions">
       <header className="sx-set-title-row">
-        <h1 className="sx-set-title">Extensions</h1>
+        <h1 className="sx-set-title">Courses and Tools</h1>
         {items.length > 0 && (
           <CountMark data-testid="extensions-count">
-            {formatCountWithUnit(items.length, items.length, false, 'extension', 'extensions')}
+            {formatCountWithUnit(items.length, items.length, false, 'in the Library', 'in the Library')}
           </CountMark>
         )}
       </header>
@@ -257,7 +257,7 @@ export function ExtensionsPage({
         <SettingsStateBlock
           art="empty"
           title="Nothing Added Yet"
-          subtitle="Courses and tools you add on this device show up here."
+          subtitle="Courses and tools you add live in your Library."
           primaryLabel="Add a Course"
           onPrimary={() => onNavigate('/add')}
           testId="extensions-state-empty"
@@ -271,7 +271,7 @@ export function ExtensionsPage({
               </h2>
               <CountMark>{courses.length}</CountMark>
             </div>
-            <ul className="sx-item-list" role="list" aria-label="Installed courses">
+            <ul className="sx-item-list" role="list" aria-label="Courses in your Library">
               {courses.map(renderRow)}
             </ul>
           </section>
@@ -283,13 +283,13 @@ export function ExtensionsPage({
               </h2>
               <CountMark>{tools.length}</CountMark>
             </div>
-            <ul className="sx-item-list" role="list" aria-label="Installed tools">
+            <ul className="sx-item-list" role="list" aria-label="Tools in your Library">
               {tools.map(renderRow)}
             </ul>
           </section>
         </>
       ) : (
-        <ul className="sx-item-list" role="list" aria-label="Installed extensions">
+        <ul className="sx-item-list" role="list" aria-label="Courses and tools on this device">
           {items.map(renderRow)}
         </ul>
       )}
@@ -304,7 +304,7 @@ export function ExtensionsPage({
             : ''
         }
         body={removeBody}
-        confirmLabel={account ? 'Remove from account' : 'Remove'}
+        confirmLabel={account ? 'Remove from Account' : 'Remove'}
         onConfirm={handleConfirmRemove}
         onCancel={() => setPendingRemove(null)}
         testId="extension-remove-dialog"

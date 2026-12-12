@@ -573,7 +573,7 @@ export function SearchField({
           <button
             type="button"
             className="sx-site-search-clear sx-pressable"
-            aria-label="Clear search"
+            aria-label="Clear Search"
             onClick={() => {
               onChange('')
               setExpandedGroupId(null)
