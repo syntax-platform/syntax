@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PenLine, Plus } from 'lucide-react'
-import { openCanvas } from '../canvas/canvasState'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../core/log'
@@ -577,6 +576,11 @@ export function LibraryPage({
           onShowAllMatches={handleShowAllMatches}
           onClearSearch={handleClearSearch}
           onShowAllCourses={handleResetFilters}
+          onMakeCourse={() => {
+            const words = searchValue.trim()
+            logInfo('library', 'library.make_course', 'Offered to make a course from a search that found nothing.', { words })
+            onNavigate(`/create?topic=${encodeURIComponent(words)}`)
+          }}
         />
       ) : (
         <>
@@ -600,28 +604,29 @@ export function LibraryPage({
                   registerCardRef={registerCardRef}
                 />
               ))}
+              {searchValue.trim().length === 0 && (
+                <li className="sx-lib-grid-item">
+                  <a
+                    href="#/create"
+                    className="sx-lib-make-tile sx-pressable"
+                    data-testid="library-make-course"
+                    onClick={event => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      logInfo('library', 'library.make_course', 'Opened Create from the end of the Library.', {})
+                      onNavigate('/create')
+                    }}
+                  >
+                    <span className="sx-lib-make-tile-cover" aria-hidden="true">
+                      <PenLine size={22} strokeWidth={1.75} />
+                    </span>
+                    <span className="sx-lib-make-tile-name">Make a Course</span>
+                    <span className="sx-lib-make-tile-meta">With the AI you already use</span>
+                  </a>
+                </li>
+              )}
             </ul>
           </Part>
-
-          {searchValue.trim().length === 0 && (
-            <aside className="sx-lib-make" data-testid="library-make-course">
-              <span className="sx-lib-make-mark" aria-hidden="true">
-                <PenLine size={18} strokeWidth={2} />
-              </span>
-              <span className="sx-lib-make-text">
-                <strong>Make Your Own Course</strong>
-                <span>Write lessons and questions in Syntax Canvas, then learn them here.</span>
-              </span>
-              <button
-                type="button"
-                className="sx-lib-make-btn sx-pressable"
-                data-testid="library-make-course-open"
-                onClick={() => openCanvas({ kind: 'new-course' })}
-              >
-                Open Syntax Canvas
-              </button>
-            </aside>
-          )}
 
           {searchValue.trim().length > 0 && (
             <button

@@ -8,6 +8,7 @@ import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { CreatePhoneBar } from '../create/CreateBar'
 import { pathToPhoneTab, useTabIntent } from './tabIntent'
 
 export interface PhoneTopBarProps {
@@ -83,6 +84,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
       route.cleanPath === '/profile')
 
   const isSettingsArea = route.area === 'settings'
+  const isCreateArea = route.area === 'create'
   const isAdd = route.cleanPath === '/add'
 
   const [settingsPillReady, setSettingsPillReady] = useState(false)
@@ -118,6 +120,10 @@ export const PhoneTopBar = memo(function PhoneTopBar({
       : isAdd
         ? 'add'
         : 'global'
+
+  if (isCreateArea) {
+    return <CreatePhoneBar route={route} onNavigate={onNavigate} menu={menu} />
+  }
 
   return (
     <div
@@ -290,11 +296,13 @@ export const PhoneBottomBar = memo(function PhoneBottomBar({
 
   const pendingTab = pathToPhoneTab(pendingPath)
   const inSettingsArea = route.area === 'settings'
+  const inCreate = route.area === 'create'
   // In the settings area the tab that led here stays marked; Profile when no
-  // tab did (Search, the Menu, a link). Map 5.
-  const activePhoneTab: PhoneTab | null =
-    pendingTab ??
-    (route.isNotHere ? null : inSettingsArea ? settingsOrigin.phoneTab : route.phoneTab)
+  // tab did (Search, the Menu, a link). Map 5. Create marks no tab.
+  const activePhoneTab: PhoneTab | null = inCreate
+    ? null
+    : pendingTab ??
+      (route.isNotHere ? null : inSettingsArea ? settingsOrigin.phoneTab : route.phoneTab)
   const activeIndex = activePhoneTab
     ? PHONE_TABS.findIndex(tab => tab.id === activePhoneTab)
     : -1
