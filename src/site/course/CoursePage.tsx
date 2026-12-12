@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type ComponentType, type CSSProperties } from 'react'
 import { coursePageHue } from '../components/courseColors'
 import {
   installSiteExtension,
@@ -13,13 +13,20 @@ import { logInfo, logWarn } from '../core/log'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
 import { ConfirmDialog } from '../ui/dialog'
 import { markHasHadCourse } from '../welcome/welcomeRule'
-import { CourseAbout } from './CourseAbout'
-import { Journey } from './Journey'
+import { CourseAbout, primaryWord, type AboutLook } from './CourseAbout'
+import { LessonBoard } from './LessonBoard'
+import { LessonMap } from './LessonMap'
+import { LessonShelf } from './LessonShelf'
+import { NextLesson } from './NextLesson'
+import type { CourseLayout } from './courseLayout'
+import type { LessonsProps, PrimaryAction } from './lessonParts'
 import { readCourse } from './courseReading'
 import './coursePage.css'
 
 export interface CoursePageProps {
   course: SiteCourse
+  /** The learner's choice in Settings, "Course Page Layout". */
+  layout: CourseLayout
   /** False for a course on the list that this device does not have yet. */
   owned: boolean
   /** True when the learner came back here from one of this course's lessons. */
@@ -34,7 +41,15 @@ const lessonPath = (courseId: string, lessonId: string) =>
   `/course/${encodeURIComponent(courseId)}/lesson/${encodeURIComponent(lessonId)}`
 
 /** The course page: the panel with one button, and beside it the journey of lessons. */
-export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
+/** Each layout, how its panel stands, and whether the one button stays in the panel (3.1, 3.2). */
+const LAYOUTS: Record<CourseLayout, { Lessons: ComponentType<LessonsProps>; look: AboutLook; buttonInPanel: boolean }> = {
+  map: { Lessons: LessonMap, look: 'panel', buttonInPanel: false },
+  board: { Lessons: LessonBoard, look: 'panel', buttonInPanel: true },
+  shelf: { Lessons: LessonShelf, look: 'head', buttonInPanel: false },
+  next: { Lessons: NextLesson, look: 'short-head', buttonInPanel: false },
+}
+
+export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLessonProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
   const [removeOpen, setRemoveOpen] = useState(false)
   // Read once: the wrapper forgets it after the first look.
   const [cameFromLesson] = useState(cameFromLessonProp)
@@ -50,9 +65,15 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
     logWarn('course', 'course.no_lessons', `${course.name} has no lessons yet.`, { courseId: course.id })
   }, [reading.standing, course.id, course.name])
 
-  // The page starts at the top, whatever the page before it scrolled to.
+  // The page starts at the top, whatever the page before it scrolled to. Back from a lesson in a
+  // course longer than the screen, the current lesson is centred instead (3.2, Scroll).
   useEffect(() => {
-    if (!cameFromLesson) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    const current = cameFromLesson ? document.querySelector<HTMLElement>('[data-testid="page-course"] [aria-current="step"]') : null
+    if (current && document.documentElement.scrollHeight > window.innerHeight) {
+      current.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' as ScrollBehavior })
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
   }, [course.id, cameFromLesson])
 
   const addToDevice = (source: 'course-lead' | 'course-menu'): boolean => {
@@ -137,6 +158,30 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
     if (!(course.isSample && areSamplesEnabled())) onNavigate('/library')
   }
 
+  const handleCard = () => {
+    if (reading.standing === 'finished') {
+      logInfo('course', 'course.card_opened', `Opened the card for ${course.name}.`, { courseId: course.id, source: 'course-card' })
+      onNavigate('/library')
+      return
+    }
+    logInfo('course', 'course.card_locked', `The card for ${course.name} is not earned yet.`, { courseId: course.id })
+    onNotice?.(reading.facts.lessons === 1 ? 'Finish the lesson to earn this card' : `Finish all ${reading.facts.lessons} lessons to earn this card`)
+  }
+
+  const word = primaryWord(reading)
+  const nextName = reading.next ? reading.lessons.find(item => item.id === reading.next?.lessonId)?.name : undefined
+  const primary: PrimaryAction | null = word
+    ? {
+        word,
+        href: reading.next ? `#${lessonPath(course.id, reading.next.lessonId)}` : null,
+        label: nextName ? `${word}, ${nextName}` : word,
+        onPress: handlePrimary,
+      }
+    : null
+  // A turned-off course keeps its lessons closed until it is turned on, so its button is in the panel.
+  const showLessons = reading.lessons.length > 0 && reading.standing !== 'turned-off'
+  const { Lessons, look, buttonInPanel } = LAYOUTS[layout]
+
   const style = {
     '--course-l': hue.light,
     '--course-d': hue.dark,
@@ -144,9 +189,10 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
 
   return (
     <div
-      className={`sx-cp sx-lib-hue-${course.cover.hue}`}
+      className={`sx-cp is-${layout} sx-lib-hue-${course.cover.hue}`}
       style={style}
       data-testid="page-course"
+      data-layout={layout}
       data-standing={reading.standing}
     >
       <CourseAbout
@@ -156,8 +202,8 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
         cover={cover}
         reading={reading}
         owned={owned}
-        onPrimary={handlePrimary}
-        primaryHref={reading.next ? `#${lessonPath(course.id, reading.next.lessonId)}` : null}
+        look={showLessons ? look : 'panel'}
+        primary={buttonInPanel || !showLessons ? primary : null}
         onAgain={() => {
           const first = reading.lessons[0]
           if (first) openLesson(first.id, 'course-again')
@@ -166,12 +212,16 @@ export function CoursePage({ course, owned, cameFromLesson: cameFromLessonProp, 
         onAddToLibrary={handleAddToLibrary}
         onRemove={() => setRemoveOpen(true)}
       />
-      {/* A course turned off keeps its lessons closed until it is turned on. */}
-      {reading.lessons.length > 0 && reading.standing !== 'turned-off' && (
-        <Journey
-          lessons={reading.lessons}
+      {showLessons && (
+        <Lessons
+          courseId={course.id}
+          courseName={course.name}
+          reading={reading}
+          primary={buttonInPanel ? null : primary}
           hrefOf={id => `#${lessonPath(course.id, id)}`}
           onOpen={id => openLesson(id, 'course-journey')}
+          onCard={handleCard}
+          cameFromLesson={cameFromLesson}
         />
       )}
       <ConfirmDialog

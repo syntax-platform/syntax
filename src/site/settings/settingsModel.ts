@@ -12,6 +12,7 @@ import {
   type OnboardingState,
 } from '../onboarding/onboardingModel'
 import type { ColorModePreference } from '../core/theme/colorMode'
+import { DEFAULT_COURSE_LAYOUT, readCourseLayout, type CourseLayout } from '../course/courseLayout'
 
 export type LogoClickTarget = 'home' | 'library'
 
@@ -21,6 +22,8 @@ export interface SitePrefs {
   semaShape: SemaShapeName
   semaTail: SemaTailName
   semaExpression: SemaExpressionName
+  /** How a course page lays out its lessons (DECISIONS N71). */
+  courseLayout: CourseLayout
   onboarding: OnboardingState
 }
 
@@ -41,6 +44,7 @@ export const DEFAULT_SITE_PREFS: SitePrefs = {
   semaShape: DEFAULT_SEMA_SHAPE,
   semaTail: DEFAULT_SEMA_TAIL,
   semaExpression: DEFAULT_SEMA_EXPRESSION,
+  courseLayout: DEFAULT_COURSE_LAYOUT,
   onboarding: { ...DEFAULT_ONBOARDING_STATE },
 }
 
@@ -70,6 +74,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
       ? (rec.semaExpression as SemaExpressionName)
       : DEFAULT_SEMA_EXPRESSION
 
+  const courseLayout = readCourseLayout(rec.courseLayout)
   const onboarding = normalizeOnboardingState(rec.onboarding)
 
   return {
@@ -78,6 +83,7 @@ function normalizePrefs(raw: unknown): SitePrefs {
     semaShape,
     semaTail,
     semaExpression,
+    courseLayout,
     onboarding,
   }
 }
@@ -129,7 +135,8 @@ export function isAtDefaultSettings(input: {
     input.prefs.showSema === DEFAULT_SHOW_SEMA &&
     input.prefs.semaShape === DEFAULT_SEMA_SHAPE &&
     input.prefs.semaTail === DEFAULT_SEMA_TAIL &&
-    input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION
+    input.prefs.semaExpression === DEFAULT_SEMA_EXPRESSION &&
+    input.prefs.courseLayout === DEFAULT_COURSE_LAYOUT
   )
 }
 

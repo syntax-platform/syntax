@@ -4,6 +4,14 @@ import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import { MenuItem, MenuPanel } from '../ui/menu'
 import { CoursePicture, hasCoursePicture } from './pictures'
 import { factsLine, progressLine, type CourseReading } from './courseReading'
+import { PrimaryKey, type PrimaryAction } from './lessonParts'
+
+/**
+ * How the panel stands on the page. `panel`: the tall card beside the lessons (Map, Board), folded
+ * into a short head on a phone. `head`: across the page, picture beside the words (Shelf).
+ * `short-head`: a short row, picture, name, facts and progress, no description (Next Lesson).
+ */
+export type AboutLook = 'panel' | 'head' | 'short-head'
 
 export interface CourseAboutProps {
   courseId: string
@@ -12,9 +20,9 @@ export interface CourseAboutProps {
   cover: CourseCoverCourse
   reading: CourseReading
   owned: boolean
-  onPrimary: () => void
-  /** Where the button goes when it opens a lesson, so it is a real link (a new tab works). */
-  primaryHref: string | null
+  look: AboutLook
+  /** The page's one button when this layout keeps it in the panel; null when it is elsewhere. */
+  primary: PrimaryAction | null
   onAgain: () => void
   onBackToLibrary: () => void
   onAddToLibrary: () => void
@@ -45,8 +53,8 @@ export function CourseAbout({
   cover,
   reading,
   owned,
-  onPrimary,
-  primaryHref,
+  look,
+  primary,
   onAgain,
   onBackToLibrary,
   onAddToLibrary,
@@ -55,12 +63,11 @@ export function CourseAbout({
   const [moreOpen, setMoreOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
-  const word = primaryWord(reading)
   const nextLesson = reading.next ? reading.lessons.find(item => item.id === reading.next?.lessonId) ?? null : null
   const showSteps = reading.lessons.length > 0 && reading.standing !== 'turned-off'
 
   return (
-    <section className="sx-cp-about" aria-labelledby="course-title" data-testid="course-about">
+    <section className={`sx-cp-about is-${look}`} aria-labelledby="course-title" data-testid="course-about" data-look={look}>
       <div className="sx-cp-cover">
         {hasCoursePicture(courseId) ? (
           <div className="sx-cp-cover-render" aria-hidden="true">
@@ -123,7 +130,7 @@ export function CourseAbout({
         <h1 id="course-title" className="sx-cp-title" data-testid="course-title">
           {name}
         </h1>
-        {description ? <p className="sx-cp-lead">{description}</p> : null}
+        {description && look !== 'short-head' ? <p className="sx-cp-lead">{description}</p> : null}
         <p className="sx-cp-facts" data-testid="course-subject-author">
           {factsLine(reading)}
         </p>
@@ -141,37 +148,12 @@ export function CourseAbout({
           <p className="sx-cp-count" data-testid="course-progress-line">
             {progressLine(reading)}
           </p>
-          {nextLesson && reading.standing !== 'turned-off' ? (
+          {primary && nextLesson && reading.standing !== 'turned-off' ? (
             <h2 className="sx-cp-next-name" data-testid="course-next-name">
               {nextLesson.name}
             </h2>
           ) : null}
-          {word && primaryHref ? (
-            <a
-              href={primaryHref}
-              className="sx-cp-key"
-              data-testid="course-primary-action"
-              data-lead-word={word}
-              aria-label={nextLesson ? `${word}, ${nextLesson.name}` : word}
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onPrimary()
-              }}
-            >
-              <span>{word}</span>
-            </a>
-          ) : word ? (
-            <button
-              type="button"
-              className="sx-cp-key"
-              data-testid="course-primary-action"
-              data-lead-word={word}
-              onClick={onPrimary}
-            >
-              <span>{word}</span>
-            </button>
-          ) : null}
+          {primary ? <PrimaryKey primary={primary} /> : null}
           {reading.standing === 'finished' ? (
             <button type="button" className="sx-cp-quiet" data-testid="course-again" onClick={onAgain}>
               Go Through It Again

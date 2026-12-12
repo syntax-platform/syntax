@@ -7,6 +7,7 @@ import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 import { NotHerePage } from './Placeholders'
+import { DEFAULT_COURSE_LAYOUT, type CourseLayout } from '../course/courseLayout'
 
 export interface CourseNoticeAction {
   label: string
@@ -26,6 +27,8 @@ export interface CourseRemakePageProps {
   onNotice?: (message: string, action?: CourseNoticeAction) => void
   /** Read only by the route's loading screen. */
   showSema?: boolean
+  /** How the course page lays out its lessons, from Settings. */
+  courseLayout?: CourseLayout
   /** The lesson's top row can turn sounds off. Settings cannot be reached from inside a lesson. */
   soundOn?: boolean
   onSoundChange?: (next: boolean) => void
@@ -41,6 +44,7 @@ export function CourseRemakePage({
   origin = DEFAULT_COURSE_ORIGIN,
   openedLessonFromCourse = false,
   isAvailableToAdd = false,
+  courseLayout = DEFAULT_COURSE_LAYOUT,
   onGoBack,
   onNavigate,
   onNotice,
@@ -136,6 +140,7 @@ export function CourseRemakePage({
   return (
     <CoursePage
       course={course}
+      layout={courseLayout}
       owned={!isAvailableToAdd}
       cameFromLesson={lastLessonCourseId === course.id}
       onSeen={() => {
