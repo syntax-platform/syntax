@@ -15,7 +15,7 @@ export const chooseManyInput = z
   .object({
     prompt: z.string().min(1, 'The question cannot be empty.').max(400),
     choices: z
-      .array(z.object({ id: ChoiceId, label: Label }).strict())
+      .array(z.object({ id: ChoiceId, label: Label, hint: z.string().min(1).max(200).optional() }).strict())
       .min(3, 'Give at least 3 choices.')
       .max(6, 'Give at most 6 choices.'),
     answers: z.array(z.string().min(1)).min(1, 'Name at least one right choice in "answers".'),
@@ -60,12 +60,30 @@ export function judge(input: ChooseManyInput, answer: ReadonlySet<string>): { ri
   return { right, rightAnswer: listed(labels) }
 }
 
-export const chooseManyKind: KindDeclaration<ChooseManyInput> = {
+export const chooseManyKind: KindDeclaration<ChooseManyInput, string[]> = {
   kind: 'choose-many',
   purpose: 'The learner selects every right choice. They are told "Choose all that apply".',
   task: 'Choose all that apply',
   warnWithoutWhy: true,
   input: chooseManyInput,
+  question: {
+    answer: z.array(z.string()),
+    begin: () => [],
+    valid: (q, a) => new Set(a).size === a.length && a.every(id => q.choices.some(c => c.id === id)),
+    canCheck: (_, a) => a.length > 0,
+    judge(q, a) {
+      if (judge(q, new Set(a)).right) return { outcome: 'right' }
+      const wrong = q.choices.filter(c => a.includes(c.id) && !q.answers.includes(c.id))
+      const missing = q.answers.filter(id => !a.includes(id)).length
+      const notes = [
+        wrong.length ? wrong.find(c => c.hint)?.hint || `${wrong.length} ${wrong.length === 1 ? 'choice is' : 'choices are'} not right.` : '',
+        missing ? `${missing} right ${missing === 1 ? 'choice is' : 'choices are'} missing.` : '',
+      ]
+      return { outcome: 'wrong', note: notes.filter(Boolean).join(' ') }
+    },
+    rightWords: q => judge(q, new Set(q.answers)).rightAnswer,
+    why: q => q.why ?? '',
+  },
   example: {
     prompt: 'Which of these numbers are even?',
     choices: [
