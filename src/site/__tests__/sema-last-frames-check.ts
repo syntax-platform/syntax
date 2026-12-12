@@ -51,6 +51,7 @@ function pullAndRelease(size: number, variant: 'full' | 'face', shape: string, m
   engine.setTail(resolveTailProfile('jenson'), 0)
   const { renderer } = probeRenderer()
   let hx = 0, hy = 0, vx = 0, vy = 0, quiet = 0, unstretched = 0
+  let sawStretch = false
   let last: { yaw: number; pitch: number; roll: number; open: number[] } | null = null
   for (let i = 0; i < 200; i++) {
     const clock = 1 + i / 60, held = i < 40, dt = 1 / 60
@@ -71,8 +72,11 @@ function pullAndRelease(size: number, variant: 'full' | 'face', shape: string, m
       || now.open.some((o, n) => Math.abs(o - (last!.open[n] ?? 0)) >= .004)
     quiet = moving ? 0 : quiet + 1
     unstretched = rig.stretch === 1 && !rig.dragging ? unstretched + 1 : 0
+    if (rig.stretch > 1.02 || rig.dragging) sawStretch = true
     last = now
     each({ i, eyes: renderer.faceParts.eyes, stretched: rig.stretch > 1.02 || rig.dragging, quiet: Math.min(quiet, unstretched) })
+    // Settled after a real pull: no need to simulate idle seconds the audit never watches.
+    if (sawStretch && !held && quiet >= SETTLE && unstretched >= SETTLE) break
   }
 }
 

@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react'
 
 /** No React DOM: skip jsdom boot and the split-page warm-up on every file. */
 const NODE_UNIT_TESTS = [
-  'src/site/__tests__/when-calm.test.ts',
   'src/site/__tests__/u2e-rings-planets.test.ts',
   'src/site/__tests__/sema-stretch-face.test.ts',
   'src/site/__tests__/sema-face-shapes.test.ts',
