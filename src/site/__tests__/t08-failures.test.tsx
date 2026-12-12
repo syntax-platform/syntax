@@ -249,3 +249,13 @@ describe('the error page next step', () => {
     expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
   })
 })
+
+it('keeps account replies out of offline storage', async () => {
+  const origin = 'https://example.test'
+  const url = origin + '/api/courses'
+  const worker = await runWorker(generateServiceWorkerSource({ version: 'private', precacheUrls: [] }), {
+    origin, files: { [url]: new Response('private') },
+  })
+  await worker.fetch({ url, mode: 'same-origin', online: true }).catch(() => undefined)
+  await expect(worker.fetch({ url, mode: 'same-origin', online: false })).rejects.toThrow()
+})
