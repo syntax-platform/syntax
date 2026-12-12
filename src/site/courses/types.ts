@@ -60,6 +60,8 @@ export interface SiteExtensionRecord {
   doc?: CourseDoc
   /** The course's id on Syntax's course server, once it is saved to the person's account. */
   serverId?: string
+  serverVersion?: number
+  pendingSave?: boolean
 }
 
 export interface SiteCourseSourceSnapshot {

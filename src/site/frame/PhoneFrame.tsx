@@ -155,7 +155,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 searchContext={searchContext}
               />
             </div>
-            <CreateOpenButton onNavigate={onNavigate} />
+            <CreateOpenButton />
             {menu && (
               <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
             )}

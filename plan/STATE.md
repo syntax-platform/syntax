@@ -2,6 +2,22 @@
 
 Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
+## Now (2026-12-12, later that night, N76)
+
+The owner has usage again and wants the work done properly. #362 (orbit, activity cards) and #363 (course page) were merged early and are taken back out of `next`. They land again from their own branches when they pass the rules in N76.
+
+| Work | Branch | Where it stands |
+|---|---|---|
+| Lesson screen (in-course plan, PR 1 then PR 2) | new | **Never built.** Only the lesson engine under it is on `next` (#348, #351). #366 is a small first pass, not to be merged as it is. |
+| Course page (in-course plan, PR 3) | `feat/course-road` | Built, not finished: the three dots menu, locked lessons, Shelf card height, the arrival motion, the two-browser check |
+| Profile: orbit and activity cards | `fix/profile-and-library` | Built, not looked at since its last change |
+| Create button's edges | new | Not started |
+| Home and Library redesign, then course cards | new | Design first: different structures side by side, the owner picks |
+| One saved list of unfinished lessons shared by every course | new | A lead, not confirmed |
+
+Merged and staying: #344, #350, #352, #353, #359, #360, #361, #365.
+Owed after these: the bug audit, the trig course, then the rest of the finish plan.
+
 ## Now (2026-12-12 evening, N73)
 
 Working through the owner's goal of 2026-12-12, in the order of the finish plan (planning folder). The owner said the lesson and the course page are the most important screens, so they come before the rest of step 4.

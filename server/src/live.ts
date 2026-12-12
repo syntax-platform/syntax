@@ -47,14 +47,24 @@ export class Live {
   constructor(db: Db, auth: AuthConfig) {
     this.db = db
     this.auth = auth
-    events.on('change', (courseId, change) => this.broadcast(courseId, { type: 'change', ...change } satisfies { type: 'change' } & Change))
-    events.on('access', courseId => void this.recheck(courseId))
-    events.on('published', (courseId, version) => this.broadcast(courseId, { type: 'published', version }))
+    events.on('change', this.changed)
+    events.on('access', this.access)
+    events.on('published', this.published)
+  }
+
+  private changed = (id: string, change: Change) => this.broadcast(id, { type: 'change', ...change })
+  private published = (id: string, version: number) => this.broadcast(id, { type: 'published', version })
+  private access = (id: string) => {
+    void this.recheck(id).catch(error => {
+      log('warn', 'live.recheck_failed', { courseId: id, error: String(error) })
+      for (const client of this.rooms.get(id) ?? []) this.drop(client, 1011, 'Please reopen this course.')
+    })
   }
 
   /** Attach a socket. Returns the handlers its transport calls. */
   connect(socket: LiveSocket): { message(data: string): Promise<void>; closed(): void } {
     let client: Client | undefined
+    let joining = false
     // Set when the socket closes, including during hello, before `client` is assigned.
     const gone = { left: false }
     const send = (data: object) => socket.send(JSON.stringify(data))
@@ -67,8 +77,9 @@ export class Live {
           return send({ type: 'error', error: 'Messages are JSON: hello { token, courseId, since }, here { lessonId, pageId } or reauth { token }.' })
         }
         if (parsed.type === 'hello') {
-          if (client) return send({ type: 'error', error: 'This socket already joined a course.' })
-          const joined = await this.join(socket, parsed, gone)
+          if (joining || client) return send({ type: 'error', error: 'This socket already joined a course.' })
+          joining = true
+          const joined = await this.join(socket, parsed, gone).finally(() => { joining = false })
           if (gone.left) {
             if (joined) this.leave(joined)
             return
@@ -228,6 +239,8 @@ export class Live {
 
   close(): void {
     for (const room of this.rooms.values()) for (const client of room) this.drop(client, 1001, 'The server is stopping.')
-    events.removeAllListeners()
+    events.off('change', this.changed)
+    events.off('access', this.access)
+    events.off('published', this.published)
   }
 }
