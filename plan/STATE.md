@@ -2,13 +2,15 @@
 
 Last updated 2026-12-12. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
-## Now (2026-12-12, N67)
+## Now (2026-12-12, N69)
 
-Landed tonight, each checked on GitHub and then together in Chromium and Firefox on desk and phone, light and dark: tabs that follow the browser's Back (#261, #314), three new kinds of question, facts and page moves in the course core (#316), lesson tones (#323), lighter text and fixes to keyboard focus, sign in, welcome, Library progress, Profile and the keypad (#311, #315, #317, #319, #321, #322), 1,900 unused lines removed (#313), six server bugs (#325).
+Milestone A, built and on the preview (`web-next`, commit ec3294e8), waiting for the owner's try: one real course played in the new lesson, and a second course made by paste and played.
 
-Being built, one pull request each: the lesson loop; drawing the three new kinds; Home with one Continue; the course page; the Library with pixel scenes; planets; one popup and a new activity tracker; the signed out site; the landing page (#324); Sema's face (#262); speed; plain words (#318); the offline page (#312); faster tests (#320); Syntax Create in three parts (the message, the first screens, every page at once); undo in the course core; eight real sample courses.
+Landed: #331 (a test that made `next` red), #326, #329, #330, #318, then the lesson loop with three new kinds (#332), five real courses read through the course core (#333), and Syntax Create, making a course by paste (#334).
 
-Next: one preview with the new lesson, Home and course page for the owner. Then the style clean up (one palette, one green for right, one layer scale), then moving files into their final folders, both only when nothing else is open.
+Kept for later on `wip/*-2026-12-12` branches: the landing page (#324, `wip/LAND`), Library pixel scenes and cards (`wip/OUT`, `wip/CARD`), exact undo in the course core (`wip/A04`), Sema's face (#262).
+
+Next after Milestone A: the interactive plot kind (sliders and points declared as data), then server hosting of course files, then the Library and course page work kept above.
 
 ## Milestones
 
