@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Search, X } from 'lucide-react'
 import { logInfo } from '../core/log'
@@ -118,24 +118,21 @@ export function SearchField({
     }
   }, [globalOpenSignal, inputRef])
 
-  useEffect(() => {
-    if (focusSignal > lastFocusSignalRef.current) {
-      lastFocusSignalRef.current = focusSignal
+  useLayoutEffect(() => {
+    if (focusSignal <= lastFocusSignalRef.current) return
+    if (collapsibleOnPhone && !phoneExpanded) {
+      // The collapsed search renders a button. Focus after the input mounts.
       setPhoneExpanded(true)
-      if (!isInPlaceMode) {
-        setOpen(true)
-      }
-      setExpandedGroupId(null)
-      setActiveIndex(0)
-      requestAnimationFrame(() => {
-        const input = inputRef.current
-        if (input) {
-          input.focus()
-          input.select()
-        }
-      })
+      return
     }
-  }, [focusSignal, isInPlaceMode, inputRef])
+
+    lastFocusSignalRef.current = focusSignal
+    if (!isInPlaceMode) setOpen(true)
+    setExpandedGroupId(null)
+    setActiveIndex(0)
+    inputRef.current?.focus({ preventScroll: true })
+    inputRef.current?.select()
+  }, [focusSignal, collapsibleOnPhone, phoneExpanded, isInPlaceMode, inputRef])
 
   useEffect(() => {
     if (!isInPlaceMode) {

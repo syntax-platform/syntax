@@ -198,6 +198,21 @@ describe('D1 profile dropdown', () => {
     expect(panel()).toBeNull()
   })
 
+  it('highlights the Profile trigger only while its menu is open', () => {
+    render(<DesktopBar {...barProps({ route: parseSiteRoute('/profile') })} />)
+    expect(button().getAttribute('aria-current')).toBeNull()
+    expect(button().hasAttribute('data-active')).toBe(false)
+    expect(button().hasAttribute('data-open')).toBe(false)
+
+    openByClick()
+    expect(button().getAttribute('aria-expanded')).toBe('true')
+    expect(button().getAttribute('data-open')).toBe('true')
+
+    fireEvent.click(button())
+    expect(button().getAttribute('aria-expanded')).toBe('false')
+    expect(button().hasAttribute('data-open')).toBe(false)
+  })
+
   it('a modifier-click keeps the link to #/profile and opens nothing', () => {
     render(<DesktopBar {...barProps()} />)
     expect(button().getAttribute('href')).toBe('#/profile')

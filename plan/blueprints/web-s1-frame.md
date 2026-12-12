@@ -168,3 +168,15 @@ What is deliberately left out of `src/site/slots/` in slice 1: manifest loading,
 2. Phone (`390x844`): floating bottom bar shows below 640px and hides on a lesson route (`/course/mpm2d-analytic-geometry/lesson/slope-basics`).
 3. Channel builds / query overrides: Dev mark shows `"Dev"` + rainbow class; Beta mark shows `"Beta"` + rainbow class; Stable shows plain mark; `prefers-reduced-motion: reduce` stops the rainbow animation (`animationName === 'none'` or `animationPlayState === 'paused'`).
 4. Screenshots saved to `/home/tjninja/syntax-web-work/D1/` at `1280x800` and `390x844`, light and dark, for Home, Library, Settings, and Dev and Beta marks.
+
+## Tab intent and browser history
+
+A press moves the tab indicator immediately. The intent is valid only while
+the route is still at the point of departure. Back, Forward and other route
+changes return control to the route. Repeated presses before a render use the
+last requested destination, so only reselecting the settled page scrolls it
+to the top. A keyboard shortcut on a phone focuses Search once its input
+has mounted.
+
+The Profile menu trigger reports whether its menu is expanded. The standalone
+signed-out Profile link still reports when it points to the current page.

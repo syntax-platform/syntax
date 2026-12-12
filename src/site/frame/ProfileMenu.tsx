@@ -37,8 +37,6 @@ export interface ProfileMenuModel {
 export interface ProfileMenuProps extends ProfileMenuModel {
   account: SiteAccount | null
   isDemo: boolean
-  /** Whether the current route is Profile (the button keeps its marks). */
-  isProfile: boolean
   /** The current path: a route change closes the panel. */
   path: string
   onNavigate: (path: string) => void
@@ -92,7 +90,6 @@ interface Row {
 export function ProfileMenu({
   account,
   isDemo,
-  isProfile,
   path,
   onNavigate,
   reducedMotion,
@@ -273,8 +270,6 @@ export function ProfileMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         data-demo={isDemo || undefined}
-        aria-current={isProfile ? 'page' : undefined}
-        data-active={isProfile || undefined}
         data-open={open || undefined}
         data-testid="profile-button"
         onClick={event => {
