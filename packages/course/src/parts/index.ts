@@ -5,8 +5,8 @@
 import { z } from 'zod'
 import { builtInKinds, KindRegistry, type KindDeclaration } from '../kinds.js'
 import type { Kind } from './core/contract.js'
-import { buildFromTiles } from './build-from-tiles/declaration.js'
-import { keypadEntry } from './keypad/declaration.js'
+import { buildFromTiles, tilesTask } from './build-from-tiles/declaration.js'
+import { keypadEntry, keypadTask } from './keypad/declaration.js'
 import { WORKED_EXAMPLES } from './worked-examples.js'
 
 export * from './core/contract.js'
@@ -26,6 +26,11 @@ export const PART_KINDS: Readonly<Record<'keypad' | 'build-from-tiles', Kind<any
   keypad: keypadEntry,
   'build-from-tiles': buildFromTiles,
 }
+
+const PART_TASK = {
+  keypad: keypadTask,
+  'build-from-tiles': tilesTask,
+} as const
 
 export const NOT_WORKED =
   'This question has not been worked out. A keypad or tiles page carries its worked answer ("worked"). Run `syntax-course work <file>` to work every such page out; never write "worked" by hand.'
@@ -50,6 +55,7 @@ export function partKindDeclarations(): KindDeclaration[] {
     return {
       kind,
       purpose: part.purpose,
+      task: PART_TASK[kind],
       input: playedInput(part.input as z.ZodType) as z.ZodType<unknown>,
       example: WORKED_EXAMPLES[kind],
       advice: [...part.notes.use, ...part.notes.avoid.map(line => line)],

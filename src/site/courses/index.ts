@@ -151,10 +151,22 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     .filter(record => record.kind === 'course')
     .map(record => extensionToSiteCourse(record, progressMap, recency.lastOpenedByCourse))
 
+  // A sample added again is stored on the device, which would hide the sample's
+  // own progress. Keep that progress and any newer progress on top of it.
+  const sampleById = samplesEnabled
+    ? new Map(getSampleCourses().map(sample => [sample.id, sample]))
+    : null
+
   const coursesById = new Map<string, SiteCourse>()
   for (const course of installedCourses) {
     if (leftLibrary.has(course.id)) continue
-    coursesById.set(course.id, course)
+    const sample = course.isSample ? sampleById?.get(course.id) : undefined
+    coursesById.set(
+      course.id,
+      sample
+        ? mergeSampleCourseWithDeviceState(sample, progressMap, recency.lastOpenedByCourse)
+        : course,
+    )
   }
 
   if (samplesEnabled) {
@@ -199,14 +211,6 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     extensions,
     samplesEnabled,
   }
-}
-
-export function findSiteCourse(
-  courseId: string,
-  options?: { samples?: boolean },
-): SiteCourse | null {
-  const snapshot = getSiteCourses(options)
-  return snapshot.allKnown.find(course => course.id === courseId) ?? null
 }
 
 export function getNextLessonForCourse(course: SiteCourse): {
