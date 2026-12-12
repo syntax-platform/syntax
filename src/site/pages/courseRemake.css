@@ -131,7 +131,7 @@
 
 .sx-remake-title {
   font-size: var(--sx-text-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.025em;
   color: var(--sx-ink);
@@ -255,4 +255,228 @@
 
 .sx-lesson-check .sx-action-btn {
   width: 9.5rem;
+}
+
+/* Progress lives on the course card so the path has one thing to press. */
+.sx-course-outline .sx-course-counts {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.sx-course-summary .sx-outline-fitness-dock {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.sx-course-summary .sx-outline-fitness-header {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.sx-course-summary .sx-outline-fitness-drawer {
+  top: calc(100% + 8px);
+  bottom: auto;
+  z-index: 5;
+}
+
+.sx-course-summary .sx-outline-fitness-bar-fill {
+  min-width: 0;
+}
+
+/* Names sit on the outer side of the curve, a short gap from the button, two lines at most. */
+.sx-course-outline .sx-path-journey-node-wrap {
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+}
+
+.sx-course-outline .sx-path-node-caption {
+  position: absolute;
+  top: 50%;
+  width: 112px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-weight: 500;
+  line-height: 1.25;
+  transform: translateY(-50%);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sx-course-outline .sx-path-journey-node-wrap[data-side='right'] .sx-path-node-caption {
+  left: calc(100% + 16px);
+  text-align: left;
+}
+
+.sx-course-outline .sx-path-journey-node-wrap[data-side='left'] .sx-path-node-caption {
+  right: calc(100% + 16px);
+  text-align: right;
+}
+
+.sx-course-outline .sx-course-summary-head {
+  position: relative;
+  display: block;
+}
+
+.sx-course-outline .sx-course-summary .sx-course-cover-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 0 0 16px;
+  border-radius: 16px;
+}
+
+.sx-course-outline .sx-outline-level-heading {
+  height: auto;
+  margin: 0;
+  padding: 0 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--sx-ink-muted);
+}
+
+.sx-course-outline .sx-outline-level-sticky-row {
+  background: var(--surface, var(--sx-bg));
+}
+
+@media (max-width: 991px) {
+  .sx-course-outline .sx-course-summary {
+    width: 100%;
+    max-width: none;
+    margin: 0 0 4px;
+    padding: 0 16px 4px;
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+  }
+
+  .sx-course-outline .sx-course-summary .sx-course-cover-art {
+    width: calc(100% + 32px);
+    margin: 0 -16px 12px;
+    border-radius: 0;
+    aspect-ratio: 2.4 / 1;
+  }
+
+  .sx-course-outline .sx-course-counts {
+    justify-content: flex-start;
+  }
+
+  .sx-course-outline .sx-outline-action {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 999px;
+  }
+
+  .sx-course-outline .sx-outline-action-head {
+    display: none;
+  }
+
+  .sx-course-outline .sx-outline-action .sx-outline-action-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sx-course-outline .sx-outline-course-actions {
+    flex: 0 0 auto;
+  }
+
+  .sx-course-outline .sx-course-button {
+    width: auto;
+    min-height: 40px;
+    padding: 8px 18px;
+  }
+
+  .sx-course-outline {
+    bottom: 176px;
+  }
+
+  .sx-course-outline .sx-path-journey-stage {
+    max-width: 168px;
+  }
+
+  .sx-course-outline .sx-path-node-caption {
+    width: 78px;
+  }
+
+  .sx-course-outline .sx-outline-footer-anchor {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 76px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    z-index: 70;
+  }
+
+  .sx-course-outline .sx-outline-action-clip {
+    position: static;
+    padding: 0;
+  }
+
+  .sx-course-outline .sx-outline-level:last-of-type {
+    padding-bottom: 24px;
+  }
+
+  .sx-course-summary .sx-outline-fitness-drawer {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
+}
+
+/* One title at 600. Names at 500. Everything else stays regular. */
+.sx-course-outline .sx-course-summary h1 {
+  font-weight: 600;
+}
+
+.sx-course-outline .sx-outline-action-title,
+.sx-course-outline .sx-outline-level-heading h2 {
+  font-weight: 500;
+}
+
+.sx-course-outline .sx-outline-level-heading > span,
+.sx-course-outline .sx-outline-action-kicker,
+.sx-course-outline .sx-course-counts,
+.sx-course-outline .sx-course-made,
+.sx-course-outline .sx-course-summary > p,
+.sx-course-outline .sx-outline-fitness-trigger-pct,
+.sx-course-outline .sx-outline-fitness-header,
+.sx-course-outline .sx-outline-fitness-row-top,
+.sx-course-outline .sx-outline-fitness-row-name,
+.sx-course-outline .sx-outline-fitness-row-pct,
+.sx-course-outline .sx-outline-fitness-row-caption {
+  font-weight: 400;
+}
+
+/* The start card stays on screen. Leave room to scroll the last name above it. */
+.sx-course-outline .sx-outline-level:last-of-type {
+  padding-bottom: 196px;
+}
+
+.sx-course-outline .sx-outline-level-sticky-row {
+  background: var(--surface, var(--sx-bg));
+  border-radius: 20px;
 }

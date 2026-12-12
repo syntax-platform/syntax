@@ -176,8 +176,11 @@ export function CourseRemakePage({
   const [answers, setAnswers] = useState<Record<string, PageAnswer>>({})
   const pageDriver = useRef<PageDriver | null>(null)
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
+  const [ringsOpen, setRingsOpen] = useState(false)
   const moreRef = useRef<HTMLButtonElement>(null)
+  const ringsRef = useRef<HTMLDivElement>(null)
   const moreMenuId = useId()
+  const ringsId = useId()
 
   useEffect(() => {
     setPageDone(Boolean(lessonId && course?.progress.completedLessonIds.includes(lessonId)))
@@ -188,6 +191,22 @@ export function CourseRemakePage({
     // Only when the lesson changes. A later render of the same lesson must not empty a bar that just filled.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, lessonId])
+
+  useEffect(() => {
+    if (!ringsOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setRingsOpen(false)
+    }
+    const onPointer = (event: PointerEvent) => {
+      if (!ringsRef.current?.contains(event.target as Node)) setRingsOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [ringsOpen])
 
   useEffect(() => {
     if (!isUnknownLesson || !course || !lessonId) return
@@ -753,10 +772,71 @@ export function CourseRemakePage({
           </div>
         </div>
         <h1>{courseName}</h1>
-        {course.cover.description ? <p>{course.cover.description}</p> : null}
+        {course.quietLine.trim() ? <p>{course.quietLine.trim()}</p> : null}
         <div className="sx-course-counts">
           <span data-testid="course-progress-line">{courseProgressLine || lessonsWord(totalCount)}</span>
-          <span>{levels.length === 1 ? '1 level' : `${levels.length} levels`}</span>
+          <div
+            className={`sx-outline-fitness-dock${ringsOpen ? ' is-open' : ''}`}
+            ref={ringsRef}
+          >
+            <button
+              type="button"
+              className="sx-outline-fitness-trigger"
+              aria-label={`Progress: ${coursePct}% of the course, ${levelPct}% of level ${chosenLevel}`}
+              aria-expanded={ringsOpen}
+              aria-controls={ringsId}
+              data-testid="course-progress-rings"
+              onClick={() => setRingsOpen(open => !open)}
+            >
+              <svg className="sx-outline-fitness-rings-svg" viewBox="0 0 40 40" aria-hidden="true">
+                {rings.map(ring => {
+                  const length = 2 * Math.PI * ring.r
+                  return (
+                    <g key={ring.key} className={`sx-of-ring-group sx-of-ring-${ring.key === 'mastery' ? 'mastery' : ring.key}`}>
+                      <circle className="sx-of-ring-track" cx="20" cy="20" r={ring.r} />
+                      <circle
+                        className="sx-of-ring-arc"
+                        cx="20"
+                        cy="20"
+                        r={ring.r}
+                        strokeDasharray={length.toFixed(2)}
+                        strokeDashoffset={(length * (1 - ring.pct / 100)).toFixed(2)}
+                      />
+                    </g>
+                  )
+                })}
+              </svg>
+              <span className="sx-outline-fitness-trigger-pct">{coursePct}%</span>
+            </button>
+            <div className="sx-outline-fitness-drawer" id={ringsId} role="region" aria-label="Progress">
+              <div className="sx-outline-fitness-drawer-inner">
+                <div className="sx-outline-fitness-header">
+                  <span>Progress</span>
+                  <span className="sx-outline-fitness-summary-pct">{coursePct}%</span>
+                </div>
+                <div className="sx-outline-fitness-rows">
+                  {rings.map(ring => (
+                    <div
+                      key={ring.key}
+                      className={`sx-outline-fitness-row is-${ring.key === 'mastery' ? 'mastery' : ring.key}`}
+                    >
+                      <div className="sx-outline-fitness-row-top">
+                        <span className="sx-outline-fitness-row-name">
+                          <span className="sx-outline-fitness-dot" aria-hidden="true" />
+                          {ring.label}
+                        </span>
+                        <span className="sx-outline-fitness-row-pct">{ring.pct}%</span>
+                      </div>
+                      <div className="sx-outline-fitness-bar-track" aria-hidden="true">
+                        <div className="sx-outline-fitness-bar-fill" style={{ width: `${ring.pct}%` }} />
+                      </div>
+                      <span className="sx-outline-fitness-row-caption">{ring.caption}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <p className="sx-course-made" data-testid="course-subject-author">
           {courseMadeLine(course)}
@@ -773,14 +853,31 @@ export function CourseRemakePage({
         testId="course-remove-dialog"
       />
 
-      <div className="sx-course-path" data-testid="course-lesson-list">
+      <div
+        className="sx-course-path"
+        data-testid="course-lesson-list"
+        onKeyDown={event => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          const target = event.target
+          if (!(target instanceof HTMLElement) || !target.closest('.sx-path-node-btn')) return
+          const ids = course.lessons.map(item => item.id)
+          const index = chosenId ? ids.indexOf(chosenId) : -1
+          const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
+          const next = ids[index + step]
+          if (!next) return
+          event.preventDefault()
+          setSelectedLessonId(next)
+          const safe = next.replace(/[^a-zA-Z0-9_-]/g, '')
+          const button = event.currentTarget.querySelector<HTMLButtonElement>(`[data-testid="course-lesson-${safe}"]`)
+          button?.focus()
+        }}
+      >
         {levels.map(level => (
           <section className="sx-outline-level" key={level.number} aria-labelledby={`course-level-${level.number}-title`}>
             <div className="sx-outline-level-sticky-row">
-              <div className="sx-outline-level-heading" id={`course-level-${level.number}-title`}>
-                <span>Level {level.number}</span>
-                <h2>{levelRange(level.lessons.map(item => item.number))}</h2>
-              </div>
+              <h2 className="sx-outline-level-heading" id={`course-level-${level.number}-title`}>
+                {`Level ${level.number}, ${levelRange(level.lessons.map(item => item.number))}`}
+              </h2>
             </div>
             <LevelPath
               level={level}
@@ -794,37 +891,6 @@ export function CourseRemakePage({
 
         {chosen && chosenPath ? (
           <div className="sx-outline-footer-anchor is-dock-visible">
-            <div className="sx-outline-floating-row" style={{ bottom: 172 }}>
-              <span />
-              <div className="sx-outline-fitness-dock">
-                <button
-                  type="button"
-                  className="sx-outline-fitness-trigger"
-                  aria-label={`Progress: ${coursePct}% of the course, ${levelPct}% of level ${chosenLevel}`}
-                  data-testid="course-progress-rings"
-                >
-                  <svg className="sx-outline-fitness-rings-svg" viewBox="0 0 40 40" aria-hidden="true">
-                    {rings.map(ring => {
-                      const length = 2 * Math.PI * ring.r
-                      return (
-                        <g key={ring.key} className={`sx-of-ring-group sx-of-ring-${ring.key === 'mastery' ? 'mastery' : ring.key}`}>
-                          <circle className="sx-of-ring-track" cx="20" cy="20" r={ring.r} />
-                          <circle
-                            className="sx-of-ring-arc"
-                            cx="20"
-                            cy="20"
-                            r={ring.r}
-                            strokeDasharray={length.toFixed(2)}
-                            strokeDashoffset={(length * (1 - ring.pct / 100)).toFixed(2)}
-                          />
-                        </g>
-                      )
-                    })}
-                  </svg>
-                  <span className="sx-outline-fitness-trigger-pct">{coursePct}%</span>
-                </button>
-              </div>
-            </div>
             <div className="sx-outline-action-clip">
               <div className="sx-outline-action is-visible" data-testid="course-dock">
                 <div className="sx-outline-action-head">
