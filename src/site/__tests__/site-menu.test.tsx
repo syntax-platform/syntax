@@ -53,6 +53,17 @@ describe('Site menu', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('chooses the next appearance word with the arrow keys', async () => {
+    const { props } = setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    await flushFrame()
+    const light = screen.getByRole('menuitemradio', { name: 'Light' })
+    light.focus()
+    fireEvent.keyDown(light, { key: 'ArrowRight' })
+    expect(props.onColorMode).toHaveBeenCalledWith('dark')
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Dark' }))
+  })
+
   it('changes color mode, sounds and Sema without closing', async () => {
     const { props } = setup()
     fireEvent.click(screen.getByTestId('site-menu-trigger'))
