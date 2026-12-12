@@ -58,14 +58,16 @@
           "id": "fall-twenty",
           "kind": "plot",
           "input": {
-            "prompt": "Across is the time since a stone was dropped, in seconds. Up is how far it has fallen, in metres. Set the time when it has fallen about 20 m.",
+            "prompt": "A stone is dropped. Set the time when it has fallen about 20 m.",
             "x": {
               "min": 0,
-              "max": 4
+              "max": 4,
+              "label": "Seconds since the drop"
             },
             "y": {
               "min": 0,
-              "max": 80
+              "max": 80,
+              "label": "Metres fallen"
             },
             "curves": [
               {
@@ -179,14 +181,16 @@
           "id": "other-worlds",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time in seconds, and up is distance fallen in metres. The slider is gravity's pull on each kilogram. Set it to 1.6 for the Moon, 9.8 for Earth and 24.8 for Jupiter. Notice how far each fall goes in 2 seconds.",
+            "prompt": "Set the pull to 1.6 for the Moon, 9.8 for Earth and 24.8 for Jupiter. How far does each fall go in 2 seconds?",
             "x": {
               "min": 0,
-              "max": 3
+              "max": 3,
+              "label": "Seconds since the drop"
             },
             "y": {
               "min": 0,
-              "max": 50
+              "max": 50,
+              "label": "Metres fallen"
             },
             "curves": [
               {
@@ -315,14 +319,16 @@
           "id": "find-quarter",
           "kind": "plot",
           "input": {
-            "prompt": "Across is distance from Earth's centre, counting the ground as 1. Up is the pull, counting the pull at the ground as 1. Find the distance where gravity is a quarter.",
+            "prompt": "Find the distance where gravity is a quarter of its pull at the ground.",
             "x": {
               "min": 0,
-              "max": 8
+              "max": 8,
+              "label": "Distance from Earth's centre (the ground is 1)"
             },
             "y": {
               "min": 0,
-              "max": 1.2
+              "max": 1.2,
+              "label": "Pull (at the ground it is 1)"
             },
             "curves": [
               {
@@ -451,14 +457,16 @@
           "id": "heavier-planet",
           "kind": "plot",
           "input": {
-            "prompt": "Across is distance from a planet's centre, counting its surface as 1. Up is the pull, with Earth's pull at its surface as 1. Change the planet's mass. Notice how its curve compares with Earth's.",
+            "prompt": "Change the planet's mass. How does its curve compare with Earth's?",
             "x": {
               "min": 0,
-              "max": 8
+              "max": 8,
+              "label": "Distance from the centre (the surface is 1)"
             },
             "y": {
               "min": 0,
-              "max": 4
+              "max": 4,
+              "label": "Pull (at Earth's surface it is 1)"
             },
             "curves": [
               {
@@ -489,14 +497,16 @@
           "id": "find-earth-pull",
           "kind": "plot",
           "input": {
-            "prompt": "A planet the size of Earth has 4 times Earth's mass. Across is distance from its centre, counting its surface as 1. How far out must you go for its pull to match Earth's pull at the ground?",
+            "prompt": "This planet is the size of Earth with 4 times the mass. How far out does its pull match Earth's pull at the ground?",
             "x": {
               "min": 0,
-              "max": 8
+              "max": 8,
+              "label": "Distance from its centre (the surface is 1)"
             },
             "y": {
               "min": 0,
-              "max": 5
+              "max": 5,
+              "label": "Pull (at Earth's surface it is 1)"
             },
             "curves": [
               {
@@ -667,14 +677,16 @@
           "id": "orbit-speeds",
           "kind": "plot",
           "input": {
-            "prompt": "Across is distance from Earth's centre, counting the ground as 1. Up is the speed a circular orbit needs, in km each second. Move the slider out. Notice how the speed changes.",
+            "prompt": "Move your orbit further out. What happens to the speed it needs?",
             "x": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Distance from Earth's centre (the ground is 1)"
             },
             "y": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Speed in km each second"
             },
             "curves": [
               {
@@ -705,14 +717,16 @@
           "id": "half-speed",
           "kind": "plot",
           "input": {
-            "prompt": "Find the orbit that needs half the speed of an orbit at the ground: about 3.95 km each second. GPS satellites fly near there.",
+            "prompt": "An orbit at the ground would need 7.9 km each second. Find the orbit that needs half of that, about 3.95.",
             "x": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Distance from Earth's centre (the ground is 1)"
             },
             "y": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Speed in km each second"
             },
             "curves": [
               {
@@ -935,7 +949,7 @@
           "id": "stretch-orbit",
           "kind": "plot",
           "input": {
-            "prompt": "Across and up are distances in the same units, and the dot is the Sun. The orbit is 10 units long. Stretch it until its closest point is 1 unit from the Sun.",
+            "prompt": "The dot is the Sun, and the orbit is 10 units long. Change its height until its closest point is 1 unit from the Sun.",
             "x": {
               "min": -10,
               "max": 4
@@ -1018,14 +1032,16 @@
           "id": "find-the-power",
           "kind": "plot",
           "input": {
-            "prompt": "Across is distance from the Sun, counting Earth's distance as 1. Up is a planet's year, in Earth years. Earth sits at 1, 1. Change the power until the curve passes through all three planets.",
+            "prompt": "Change the power until the curve passes through all three planets.",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Distance from the Sun (Earth is 1)"
             },
             "y": {
               "min": 0,
-              "max": 32
+              "max": 32,
+              "label": "Length of its year, in Earth years"
             },
             "curves": [
               {
