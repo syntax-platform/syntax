@@ -455,8 +455,9 @@ describe('Library section 7 states render exact words', () => {
       searchValue: 'trigonometry',
     })
     expect(screen.getByTestId('library-count').textContent).toBe('0 of 5 courses')
-    expect(screen.getByText('No course matches "trigonometry"')).toBeTruthy()
-    expect(screen.getByText("It may be one you don't have yet.")).toBeTruthy()
+    expect(screen.getByText('No course on this yet')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'trigonometry' })).toBeTruthy()
+    expect(screen.getByText('Make one with the AI you already use.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Search All of Syntax' }))
     expect(onSearchAllOfSyntax).toHaveBeenCalledTimes(1)
 
@@ -575,7 +576,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
     })
 
-    // Pressing "Search all of Syntax" opens the frame's search popover with the same letters
+    // Pressing "Search All of Syntax" opens the frame's search popover with the same letters
     fireEvent.click(screen.getByTestId('library-search-all'))
     expect(screen.getAllByTestId('search-results-panel').length).toBeGreaterThan(0)
 

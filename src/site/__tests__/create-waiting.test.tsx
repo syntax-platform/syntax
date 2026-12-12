@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import type { Answer, Draft, DraftStore, MessageWriter } from '../create/contract'
+import { WaitingScreen } from '../create/WaitingScreen'
+import { onePageCourse } from '../create/flow/samples'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+function draft(): Draft {
+  return {
+    id: 'd1',
+    ask: { words: 'how volcanoes erupt', forWhom: 'me', length: 'half' },
+    ai: 'chatgpt',
+    marks: {},
+    past: [],
+    createdAt: 1,
+    changedAt: 1,
+  } as unknown as Draft
+}
+
+function setup() {
+  const read = vi.fn((): Answer => ({ ok: true, course: onePageCourse(), mended: [] }) as unknown as Answer)
+  const writer: MessageWriter = { first: () => 'message', change: () => 'message', read }
+  const store = { save: vi.fn(() => ({ ok: true as const })) } as unknown as DraftStore
+  const onNavigate = vi.fn()
+  render(<WaitingScreen draft={draft()} writer={writer} store={store} onNavigate={onNavigate} onLanded={() => {}} />)
+  return { read, onNavigate }
+}
+
+function paste(target: EventTarget, text: string) {
+  const event = new Event('paste', { bubbles: true, cancelable: true }) as Event & { clipboardData: unknown }
+  event.clipboardData = { getData: (type: string) => (type === 'text/plain' ? text : '') }
+  target.dispatchEvent(event)
+}
+
+describe('WaitingScreen paste', () => {
+  it('takes a paste anywhere on the page and opens the course', async () => {
+    const { read, onNavigate } = setup()
+    paste(document.body, 'the answer')
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/create/course/d1'))
+    expect(read).toHaveBeenCalledWith('the answer', undefined)
+  })
+
+  it('takes a paste while the read-only message box still has focus after a failed copy', async () => {
+    const { read } = setup()
+    const held = document.createElement('textarea')
+    held.readOnly = true
+    document.body.appendChild(held)
+    paste(held, 'the answer')
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+    held.remove()
+  })
+
+  it('leaves a paste into another box you can type in alone', () => {
+    const { read } = setup()
+    const other = document.createElement('textarea')
+    document.body.appendChild(other)
+    paste(other, 'my own words')
+    expect(read).not.toHaveBeenCalled()
+    other.remove()
+  })
+
+  it('ignores an empty paste', () => {
+    const { read } = setup()
+    paste(document.body, '')
+    expect(read).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Nothing was pasted/)).toBeNull()
+  })
+})

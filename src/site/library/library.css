@@ -349,46 +349,58 @@
   }
 }
 
-/* N56: a small, quiet way to make a course, under the grid. It opens Syntax Canvas over Syntax. */
-.sx-lib-make {
-  margin-top: var(--sx-space-8);
+.sx-lib-make-tile {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--sx-border);
-  border-radius: 18px;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
 }
-.sx-lib-make-mark {
-  width: 40px;
-  height: 40px;
-  flex: none;
+.sx-lib-make-tile-cover {
+  aspect-ratio: 1.35 / 1;
+  border-radius: var(--sx-radius-md);
+  border: 1px dashed var(--sx-control-border);
+  background: var(--sx-tint-1);
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: var(--sx-tint-1);
-  color: var(--sx-ink);
+  color: var(--sx-ink-muted);
 }
-.sx-lib-make-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
-.sx-lib-make-text strong { color: var(--sx-ink); font-size: 15px; font-weight: 500; }
-.sx-lib-make-btn {
-  flex: none;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--sx-border);
-  border-radius: 999px;
-  background: var(--sx-bg);
-  color: var(--sx-ink);
-  font: inherit;
-  font-size: 14px;
+.sx-lib-make-tile-name {
+  font-size: var(--sx-text-body);
   font-weight: 500;
-  cursor: pointer;
+  line-height: var(--sx-leading-snug);
 }
-.sx-lib-make-btn:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) {
-  .sx-lib-make-btn:hover { background: var(--sx-tint-1); }
+.sx-lib-make-tile-meta {
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
 }
-@media (max-width: 639px) {
-  .sx-lib-make { flex-wrap: wrap; }
-  .sx-lib-make-btn { width: 100%; height: 44px; }
+.sx-lib-invite {
+  margin-top: var(--sx-space-8);
+  max-width: 36rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sx-space-3);
+}
+.sx-lib-invite-kicker,
+.sx-lib-invite-copy {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+.sx-lib-invite-words {
+  margin: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.sx-lib-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+  margin-top: var(--sx-space-2);
 }
