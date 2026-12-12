@@ -28,8 +28,6 @@ export interface LessonsProps {
   onOpen: (lessonId: string) => void
   /** A press on the course card at the end: earned shows it, locked says what earns it. */
   onCard: () => void
-  /** True when the learner came back from one of this course's lessons. */
-  cameFromLesson: boolean
 }
 
 const plainClick = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
@@ -73,7 +71,8 @@ export function PrimaryKey({ primary, className = '' }: { primary: PrimaryAction
 
 /** What a lesson link says to a screen reader: "Lesson 2, Where Does the Energy Go?, page 3 of 9". */
 export function lessonLabel(lesson: LessonReading): string {
-  return `Lesson ${lesson.number}, ${lesson.name}, ${lessonLine(lesson).toLowerCase()}`
+  const locked = lesson.standing === 'locked' ? ', opens when the lesson before it is finished' : ''
+  return `Lesson ${lesson.number}, ${lesson.name}, ${lessonLine(lesson).toLowerCase()}${locked}`
 }
 
 /**
@@ -96,7 +95,7 @@ export function LessonLink({
   return (
     <a
       href={href}
-      className={`${className} is-${lesson.standing}`}
+      className={`${className} is-${lesson.standing}${arrivalClass(lesson)}`}
       aria-label={lessonLabel(lesson)}
       aria-current={lesson.standing === 'current' ? 'step' : undefined}
       data-stop={lesson.id}
@@ -113,11 +112,22 @@ export function LessonLink({
   )
 }
 
-/** A lesson's picture. The pictures are placeholders until the pixel art, so today it is the number. */
+/** Plays the way back from a finished lesson (3.2): its tick lands, and the next lesson opens. */
+export const arrivalClass = (lesson: LessonReading) => (lesson.arrival ? ` is-arrival-${lesson.arrival}` : '')
+
+/** The class for whatever wears the current lesson's halo, so it leaves one and comes to the other. */
+export const haloClass = (lesson: LessonReading) =>
+  lesson.arrival === 'opening' ? ' sx-cp-halo' : lesson.arrival === 'finished' ? ' sx-cp-halo-left' : ''
+
+/**
+ * A lesson's picture. The pictures are placeholders until the pixel art, so today it is the number,
+ * or a lock while the lesson is closed. A lesson opening now shows its lock going.
+ */
 export function LessonFace({ lesson }: { lesson: LessonReading }) {
   return (
-    <span className="sx-cp-num" aria-hidden="true">
-      {lesson.number}
+    <span className={`sx-cp-num${arrivalClass(lesson)}`} aria-hidden="true">
+      {lesson.standing === 'locked' ? null : <span>{lesson.number}</span>}
+      {lesson.standing === 'locked' || lesson.arrival === 'opening' ? <Lock strokeWidth={2.4} /> : null}
     </span>
   )
 }
@@ -188,10 +198,11 @@ export function CardStop({
   children: ReactNode
 }) {
   const earned = reading.standing === 'finished'
+  const opening = earned && reading.lessons.some(lesson => lesson.arrival)
   return (
     <button
       type="button"
-      className={`${className} is-card${earned ? ' is-earned' : ''}`}
+      className={`${className} is-card${earned ? ' is-earned' : ''}${opening ? ' is-arrival-opening' : ''}`}
       aria-label={`Your Course Card, ${cardLine(reading).toLowerCase()}`}
       data-stop="card"
       data-earned={earned ? 'true' : 'false'}

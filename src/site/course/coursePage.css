@@ -35,6 +35,12 @@
   background: linear-gradient(var(--sx-bg), transparent);
   pointer-events: none;
 }
+@media (max-width: 991px) {
+  /* No taller than the space above the panel, or it washes out the picture before any scrolling. */
+  .sx-site-root:has(.sx-cp) :is(.sx-desk-bar, .sx-phone-header-shell)::after {
+    max-height: 8px;
+  }
+}
 
 /* ---- The panel ---- */
 .sx-cp-about {
@@ -42,16 +48,21 @@
   top: 88px;
   border: 2px solid var(--sx-border);
   border-radius: 24px;
-  overflow: hidden;
   background: var(--sx-bg);
 }
+/* Only the picture is cut to the corners. The panel and this box must not cut, or they hide the menu. */
 .sx-cp-cover {
   position: relative;
   height: 220px;
   background: var(--course-tint);
   display: grid;
   place-items: center;
+  border-radius: 22px 22px 0 0;
+}
+.sx-cp-cover-art,
+.sx-cp-cover-render {
   overflow: hidden;
+  border-radius: inherit;
 }
 .sx-cp-cover-art {
   width: 100%;
@@ -83,10 +94,12 @@
 .sx-cp-cover-art .sx-lib-done-badge {
   display: none;
 }
-.sx-cp-more {
+.sx-cp-more-spot {
   position: absolute;
   top: 8px;
   right: 8px;
+}
+.sx-cp-more {
   width: 44px;
   height: 44px;
   display: grid;
@@ -239,7 +252,6 @@
   align-items: center;
   border: none;
   border-radius: 0;
-  overflow: visible;
 }
 .sx-cp-about:is(.is-head, .is-short-head) .sx-cp-next {
   padding-top: 0;
@@ -294,6 +306,11 @@
   }
   .is-short-head .sx-cp-cover {
     border-radius: 16px;
+  }
+  /* Beside the words there is more room to the right of the dots than to the left. */
+  .sx-cp-about:not(.is-panel) .sx-menu-panel {
+    left: 0;
+    right: auto;
   }
   .is-head .sx-cp-title {
     font-size: 32px;
@@ -392,7 +409,7 @@
     grid-area: auto / 1 / auto / -1;
     margin-top: 14px;
   }
-  .is-short-head .sx-cp-more {
+  .is-short-head .sx-cp-more-spot {
     top: 0;
     right: 0;
   }

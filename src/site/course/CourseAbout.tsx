@@ -78,53 +78,56 @@ export function CourseAbout({
             <CourseCover course={cover} size="lead" showBadgeSlot={false} showProgressLine={false} />
           </div>
         )}
-        <button
-          ref={moreRef}
-          type="button"
-          className="sx-cp-more"
-          aria-label="More"
-          aria-haspopup="menu"
-          aria-expanded={moreOpen}
-          aria-controls={moreOpen ? menuId : undefined}
-          data-testid="course-more"
-          onClick={() => setMoreOpen(open => !open)}
-        >
-          <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
-        </button>
-        <MenuPanel
-          open={moreOpen}
-          onClose={restoreFocus => {
-            setMoreOpen(false)
-            if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
-          }}
-          id={menuId}
-          ariaLabel={`${name} menu`}
-          align="end"
-          anchorRef={moreRef}
-          testId="course-more-menu"
-        >
-          {owned ? (
-            <MenuItem
-              onSelect={() => {
-                setMoreOpen(false)
-                onRemove()
-              }}
-              testId="course-remove-from-library"
-            >
-              Remove from Library
-            </MenuItem>
-          ) : (
-            <MenuItem
-              onSelect={() => {
-                setMoreOpen(false)
-                onAddToLibrary()
-              }}
-              testId="course-add-to-library"
-            >
-              Add to Library
-            </MenuItem>
-          )}
-        </MenuPanel>
+        {/* The menu hangs from the dots, so both sit in one small box of their own. */}
+        <div className="sx-cp-more-spot">
+          <button
+            ref={moreRef}
+            type="button"
+            className="sx-cp-more"
+            aria-label="More"
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-controls={moreOpen ? menuId : undefined}
+            data-testid="course-more"
+            onClick={() => setMoreOpen(open => !open)}
+          >
+            <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+          </button>
+          <MenuPanel
+            open={moreOpen}
+            onClose={restoreFocus => {
+              setMoreOpen(false)
+              if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
+            }}
+            id={menuId}
+            ariaLabel={`${name} menu`}
+            align="end"
+            anchorRef={moreRef}
+            testId="course-more-menu"
+          >
+            {owned ? (
+              <MenuItem
+                onSelect={() => {
+                  setMoreOpen(false)
+                  onRemove()
+                }}
+                testId="course-remove-from-library"
+              >
+                Remove from Library
+              </MenuItem>
+            ) : (
+              <MenuItem
+                onSelect={() => {
+                  setMoreOpen(false)
+                  onAddToLibrary()
+                }}
+                testId="course-add-to-library"
+              >
+                Add to Library
+              </MenuItem>
+            )}
+          </MenuPanel>
+        </div>
       </div>
       <div className="sx-cp-body">
         <h1 id="course-title" className="sx-cp-title" data-testid="course-title">

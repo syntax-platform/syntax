@@ -42,8 +42,25 @@
   color: var(--course);
   font-variant-numeric: tabular-nums;
 }
-.is-new .sx-cp-num,
-.is-opened .sx-cp-num {
+.sx-cp-num {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+:is(.is-new, .is-opened, .is-locked) > * > .sx-cp-num {
+  color: var(--sx-ink-muted);
+}
+.sx-cp-num svg {
+  width: 0.82em;
+  height: 0.82em;
+}
+
+/* Locked: a lock for a picture, quiet words, and flat on the page where an open lesson stands up. */
+.sx-cp[data-layout] [data-stop].is-locked,
+.sx-cp[data-layout] [data-stop].is-locked .sx-cp-disc {
+  box-shadow: none;
+}
+.sx-cp [data-stop].is-locked [data-name] {
   color: var(--sx-ink-muted);
 }
 
@@ -138,6 +155,81 @@
   line-height: 1;
   font-weight: 750;
   color: var(--course);
+}
+
+/* ---- Back from a finished lesson (plan 3.2) ----
+   The tick lands on the lesson just finished, its halo leaves, the Map's line runs on, then the
+   next lesson's lock goes and it grows out of the page as the halo arrives. Played once. */
+.sx-cp {
+  --cp-open-at: 520ms;
+}
+.sx-cp.is-map {
+  --cp-open-at: 860ms;
+}
+.sx-cp-num.is-arrival-opening svg {
+  position: absolute;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-arrival-finished .sx-cp-tick {
+    animation: sx-cp-land 320ms ease-out 180ms backwards;
+  }
+  .sx-cp-num.is-arrival-opening svg {
+    animation: sx-cp-unlock 300ms ease-in var(--cp-open-at) backwards;
+  }
+  .sx-cp-num.is-arrival-opening > span {
+    animation: sx-cp-grow 380ms ease-out calc(var(--cp-open-at) + 220ms) backwards;
+  }
+  .sx-cp-halo {
+    /* The still halo waits until the arriving one has landed on the same spot. */
+    animation:
+      sx-cp-rise 420ms ease-out calc(var(--cp-open-at) + 180ms) backwards,
+      sx-cp-no-halo calc(var(--cp-open-at) + 620ms);
+  }
+  .is-card.is-arrival-opening .sx-cp-card {
+    animation: sx-cp-rise 420ms ease-out calc(var(--cp-open-at) + 180ms) backwards;
+  }
+  .sx-cp-halo::after,
+  .sx-cp-halo-left::after {
+    content: '';
+    position: absolute;
+    inset: var(--cp-halo-inset, -11px);
+    border: 6px solid var(--course-mid);
+    border-radius: var(--cp-halo-round, 33px);
+    pointer-events: none;
+  }
+  .sx-cp-halo::after {
+    animation: sx-cp-halo-in 320ms ease-out calc(var(--cp-open-at) + 300ms) both;
+  }
+  .sx-cp-halo-left::after {
+    animation: sx-cp-halo-out 300ms ease-out 160ms both;
+  }
+}
+@keyframes sx-cp-land {
+  from { transform: scale(0); }
+  60% { transform: scale(1.5); }
+}
+@keyframes sx-cp-unlock {
+  from { opacity: 1; }
+  45% { opacity: 1; transform: translateY(-3px) scale(1.18); }
+  to { opacity: 0; transform: translateY(-10px) scale(0.6); }
+}
+@keyframes sx-cp-grow {
+  from { opacity: 0; transform: scale(0.5); }
+  60% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes sx-cp-rise {
+  from { scale: 0.94; }
+  55% { scale: 1.05; }
+}
+@keyframes sx-cp-no-halo {
+  from, to { outline-color: transparent; }
+}
+@keyframes sx-cp-halo-in {
+  from { opacity: 0; transform: scale(1.08); }
+}
+@keyframes sx-cp-halo-out {
+  to { opacity: 0; transform: scale(1.08); }
 }
 
 @media (prefers-reduced-motion: reduce) {
