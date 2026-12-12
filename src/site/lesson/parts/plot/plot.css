@@ -13,6 +13,11 @@
   touch-action: none;
   user-select: none;
 }
+/* What each axis measures, as page text so it stays readable when the drawing shrinks on a phone. */
+.sx-plot-frame { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 560px; align-self: center; }
+.sx-plot-axis { margin: 0; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
+.sx-plot-axis[data-axis='x'] { text-align: right; }
+
 .sx-plot[data-mark='right'] .sx-plot-canvas { border-color: #29cc57; }
 .sx-plot[data-mark='wrong'] .sx-plot-canvas { border-color: var(--sx-danger-line); }
 
@@ -47,6 +52,9 @@
 .sx-plot-slider-value { font-variant-numeric: tabular-nums; text-align: right; font-weight: 500; color: var(--sx-ink); }
 
 @media (max-width: 480px) {
+  /* The drawing is scaled to about 0.7 here, so its own words are set larger to read at 11px. */
+  .sx-plot-ticks text { font-size: 15px; }
+  .sx-plot-label { font-size: 17px; }
   .sx-plot-slider { grid-template-columns: 1fr 48px; grid-template-areas: 'name value' 'range range'; gap: 0 12px; }
   .sx-plot-slider-name { grid-area: name; }
   .sx-plot-slider-value { grid-area: value; }

@@ -8,6 +8,8 @@ import './plot.css'
 const W = 480
 const H = 360
 const PAD = 28
+/** The left margin is wider, so the numbers up the side sit beside the axis and not on it. */
+const LEFT = 56
 
 /** The page's input, or null when it is not a plot the core accepts. */
 export function readPlot(raw: unknown): PlotInput | null {
@@ -55,7 +57,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   const clip = useId()
   const [dragging, setDragging] = useState<string | null>(null)
 
-  const sx = (x: number) => PAD + ((x - input.x.min) / (input.x.max - input.x.min)) * (W - 2 * PAD)
+  const sx = (x: number) => LEFT + ((x - input.x.min) / (input.x.max - input.x.min)) * (W - LEFT - PAD)
   const sy = (y: number) => H - PAD - ((y - input.y.min) / (input.y.max - input.y.min)) * (H - 2 * PAD)
 
   const set = (key: string, value: number) => {
@@ -100,7 +102,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
     if (!svg || !matrix) return null
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
     return {
-      x: input.x.min + ((point.x - PAD) / (W - 2 * PAD)) * (input.x.max - input.x.min),
+      x: input.x.min + ((point.x - LEFT) / (W - LEFT - PAD)) * (input.x.max - input.x.min),
       y: input.y.min + ((H - PAD - point.y) / (H - 2 * PAD)) * (input.y.max - input.y.min),
     }
   }
@@ -129,12 +131,14 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   return (
     <div className="sx-plot" data-testid="page-plot" data-mark={mark}>
       <p className="sx-page-prompt">{input.prompt}</p>
+      <div className="sx-plot-frame">
+      {input.y.label ? <p className="sx-plot-axis" data-axis="y"><span aria-hidden="true">↑</span> {input.y.label}</p> : null}
       <svg
         ref={svgRef}
         className="sx-plot-canvas"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`${input.prompt} ${input.curves.map(curve => curve.label ?? curve.formula).join(', ')}`}
+        aria-label={`${input.prompt} ${input.x.label ? `Across: ${input.x.label}. ` : ''}${input.y.label ? `Up: ${input.y.label}. ` : ''}${input.curves.map(curve => curve.label ?? curve.formula).join(', ')}`}
         onPointerMove={event => {
           if (!dragging) return
           const at = toPlot(event)
@@ -149,7 +153,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
             <line key={`x${x}`} x1={sx(x)} x2={sx(x)} y1={PAD} y2={H - PAD} data-axis={x === 0 ? '' : undefined} />
           ))}
           {ys.map(y => (
-            <line key={`y${y}`} x1={PAD} x2={W - PAD} y1={sy(y)} y2={sy(y)} data-axis={y === 0 ? '' : undefined} />
+            <line key={`y${y}`} x1={LEFT} x2={W - PAD} y1={sy(y)} y2={sy(y)} data-axis={y === 0 ? '' : undefined} />
           ))}
         </g>
         <g className="sx-plot-ticks" aria-hidden="true">
@@ -159,14 +163,14 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
             </text>
           ))}
           {ys.filter(y => y !== 0).map(y => (
-            <text key={`ty${y}`} x={Math.min(W - PAD - 4, Math.max(PAD + 14, sx(0) - 6))} y={sy(y) + 4} textAnchor="end">
+            <text key={`ty${y}`} x={Math.min(W - PAD - 4, Math.max(LEFT - 7, sx(0) - 7))} y={sy(y) + 4} textAnchor="end">
               {format(y)}
             </text>
           ))}
         </g>
         {/* A steep curve stops at the plot's edge instead of running over the margins. */}
         <clipPath id={clip}>
-          <rect x={PAD} y={PAD} width={W - 2 * PAD} height={H - 2 * PAD} />
+          <rect x={LEFT} y={PAD} width={W - LEFT - PAD} height={H - 2 * PAD} />
         </clipPath>
         <g clipPath={`url(#${clip})`}>
           {paths.map((d, i) => (
@@ -205,6 +209,8 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
           )
         })}
       </svg>
+      {input.x.label ? <p className="sx-plot-axis" data-axis="x">{input.x.label} <span aria-hidden="true">→</span></p> : null}
+      </div>
       {input.curves.some(curve => curve.label) ? (
         <ul className="sx-plot-legend" aria-label="Curves">
           {input.curves.map((curve, i) =>
