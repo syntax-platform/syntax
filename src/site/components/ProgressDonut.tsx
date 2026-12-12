@@ -16,6 +16,7 @@ import {
   buildDonutSegments,
 } from './donutGeometry'
 import { Island, IslandHeader } from '../ui/island'
+import { Popup } from '../ui/popup'
 import './progressDonut.css'
 
 export type ProgressStatsState = 'ready' | 'empty' | 'loading' | 'error'
@@ -390,6 +391,26 @@ export function ProgressDonut({
           )
         })}
       </ul>
+      <Popup
+        open={internalActiveId !== null}
+        anchor={
+          internalActiveId
+            ? (wrapRef.current?.querySelector<HTMLElement>(`[data-slice-id="${internalActiveId}"]`) ?? null)
+            : null
+        }
+        body={
+          activeSlice && internalActiveId
+            ? { kind: 'slice', name: activeSlice.label, total: activeSlice.count }
+            : null
+        }
+        input={hoveredId ? 'mouse' : focusedId ? 'keyboard' : 'touch'}
+        testId="donut-popup"
+        onClose={() => {
+          setHoveredId(null)
+          setFocusedId(null)
+          setPinnedId(null)
+        }}
+      />
     </div>
   )
 }
