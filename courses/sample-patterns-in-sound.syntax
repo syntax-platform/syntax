@@ -123,14 +123,16 @@
           "id": "thunder-two-km",
           "kind": "plot",
           "input": {
-            "prompt": "Across is the time since a lightning flash, in seconds. Up is how far its sound has travelled, in metres. Set the time when the thunder reaches someone 2 km (2,000 m) away.",
+            "prompt": "Lightning flashes 2 km (2,000 m) away. Set the time when its thunder arrives.",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Seconds since the flash"
             },
             "y": {
               "min": 0,
-              "max": 4000
+              "max": 4000,
+              "label": "Metres the sound has gone"
             },
             "curves": [
               {
@@ -205,14 +207,16 @@
           "id": "air-and-water",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time in seconds, and up is distance in metres. The slider is the speed of sound. Set it to 340 for air, then 1,480 for water. Notice when the line reaches 3,000 m each time.",
+            "prompt": "Set the speed of sound to 340 for air, then 1,480 for water. When does it reach 3,000 m each time?",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Time in seconds"
             },
             "y": {
               "min": 0,
-              "max": 6000
+              "max": 6000,
+              "label": "Metres the sound has gone"
             },
             "curves": [
               {
@@ -311,14 +315,16 @@
           "id": "amplitude-explore",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time, in thousandths of a second. Up is the push on your ear. Move the amplitude slider. Notice what happens to the height of the peaks, and to how far apart they are.",
+            "prompt": "Change the amplitude. What happens to the height of the peaks, and to the gaps between them?",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -344,14 +350,16 @@
           "id": "match-loudness",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time, in thousandths of a second. Up is the push on your ear. Set the amplitude so your sound is exactly as loud as the target.",
+            "prompt": "Set the amplitude so your sound is exactly as loud as the target.",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -479,14 +487,16 @@
           "id": "walk-away",
           "kind": "plot",
           "input": {
-            "prompt": "Across is your distance from a small speaker, in metres. Up is the push at your ear, which is 4 at 1 m. Find the distance where the push is a quarter of that.",
+            "prompt": "At 1 m from a small speaker the push on your ear is 4. Find the distance where it is a quarter of that.",
             "x": {
               "min": 0,
-              "max": 9
+              "max": 9,
+              "label": "Metres from the speaker"
             },
             "y": {
               "min": 0,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -595,14 +605,16 @@
           "id": "frequency-explore",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time, in thousandths of a second. Up is the push on your ear. Move the frequency slider. Notice what happens to the peaks.",
+            "prompt": "Change the frequency. What happens to the peaks?",
             "x": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -628,14 +640,16 @@
           "id": "match-pitch",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time, in thousandths of a second. Set the frequency so your sound is the same note as the target.",
+            "prompt": "Set the frequency so your sound is the same note as the target.",
             "x": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -739,14 +753,16 @@
           "id": "match-both",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time, in thousandths of a second. Set both sliders so your sound matches the target: just as loud, and the same note.",
+            "prompt": "Match the target with both sliders: just as loud, and the same note.",
             "x": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -900,14 +916,16 @@
           "id": "line-up",
           "kind": "plot",
           "input": {
-            "prompt": "Two notes of 200 Hz play together. Across is time, in thousandths of a second. Delay the second note until their sum is as loud as it can be.",
+            "prompt": "Two notes of 200 Hz play together. Delay the second until their sum is as loud as it can be.",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -957,11 +975,13 @@
             "prompt": "Now delay the second note until the two cancel and the sum goes flat.",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Time in thousandths of a second"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Push on your ear"
             },
             "curves": [
               {
@@ -1051,14 +1071,16 @@
           "id": "two-beats",
           "kind": "plot",
           "input": {
-            "prompt": "This picture is slowed down: real notes shake hundreds of times a second. Across is time in seconds. One note shakes 10 times a second. Set the other so the sound swells twice each second.",
+            "prompt": "One note shakes 10 times a second, slowed down so you can see it. Set the other so the sound swells twice each second.",
             "x": {
               "min": 0,
-              "max": 2
+              "max": 2,
+              "label": "Time in seconds"
             },
             "y": {
               "min": -3,
-              "max": 3
+              "max": 3,
+              "label": "Push on your ear"
             },
             "curves": [
               {

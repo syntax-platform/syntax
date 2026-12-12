@@ -58,14 +58,16 @@
           "id": "stretch-to-six",
           "kind": "plot",
           "input": {
-            "prompt": "This spring pulls back 2 N for every cm you stretch it. Across is the stretch in cm, and up is the pull in N. Stretch the spring until it pulls back with 6 N.",
+            "prompt": "This spring pulls back 2 N for every cm you stretch it. Stretch it until it pulls back with 6 N.",
             "x": {
               "min": 0,
-              "max": 7
+              "max": 7,
+              "label": "Stretch in cm"
             },
             "y": {
               "min": 0,
-              "max": 14
+              "max": 14,
+              "label": "Pull in N"
             },
             "curves": [
               {
@@ -139,14 +141,16 @@
           "id": "find-stiffness",
           "kind": "plot",
           "input": {
-            "prompt": "A spring's stiffness is how many N it pulls back for each cm of stretch. A spring stretched 4 cm pulls back with 10 N. Set the stiffness so the line passes through that point.",
+            "prompt": "Stiffness is how many N a spring pulls back for each cm of stretch. This one gives 10 N at 4 cm. Set its stiffness.",
             "x": {
               "min": 0,
-              "max": 7
+              "max": 7,
+              "label": "Stretch in cm"
             },
             "y": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Pull in N"
             },
             "curves": [
               {
@@ -332,14 +336,16 @@
           "id": "energy-curve",
           "kind": "plot",
           "input": {
-            "prompt": "This spring has a stiffness of 100 N per metre. Across is the stretch in metres, and up is the stored energy in J. Stretch it to 0.2 m, then to 0.4 m. Notice how many times bigger the energy gets.",
+            "prompt": "Stretch the spring to 0.2 m, then to 0.4 m. How many times bigger does the energy get?",
             "x": {
               "min": 0,
-              "max": 0.6
+              "max": 0.6,
+              "label": "Stretch in metres"
             },
             "y": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Stored energy in J"
             },
             "curves": [
               {
@@ -373,11 +379,13 @@
             "prompt": "A spring stretched 0.2 m stores 4 J. Set its stiffness so the energy curve passes through that point.",
             "x": {
               "min": 0,
-              "max": 0.4
+              "max": 0.4,
+              "label": "Stretch in metres"
             },
             "y": {
               "min": 0,
-              "max": 20
+              "max": 20,
+              "label": "Stored energy in J"
             },
             "curves": [
               {
@@ -629,14 +637,16 @@
           "id": "pull-further",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time in seconds. Up is how far the weight is from its resting place, in cm. Change how far you pull it before letting go. Notice when the peaks come.",
+            "prompt": "Change how far you pull the weight before letting go. Do the peaks come any sooner?",
             "x": {
               "min": 0,
-              "max": 8
+              "max": 8,
+              "label": "Time in seconds"
             },
             "y": {
               "min": -6,
-              "max": 6
+              "max": 6,
+              "label": "Distance from rest, in cm"
             },
             "curves": [
               {
@@ -689,14 +699,16 @@
           "id": "match-target",
           "kind": "plot",
           "input": {
-            "prompt": "Your weight is 1 kg on a spring of 4 N per metre. The target bobs half as often. Across is time in seconds. Choose a mass, in kg, that bobs in step with the target.",
+            "prompt": "The target bobs half as often as a 1 kg weight on your spring. Choose a mass that bobs in step with it.",
             "x": {
               "min": 0,
-              "max": 14
+              "max": 14,
+              "label": "Time in seconds"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Distance from rest, in cm"
             },
             "curves": [
               {
@@ -896,14 +908,16 @@
           "id": "two-second",
           "kind": "plot",
           "input": {
-            "prompt": "Across is a pendulum's length in metres, and up is its period in seconds. Find the length that swings there and back once every 2 seconds.",
+            "prompt": "Find the length that swings there and back once every 2 seconds.",
             "x": {
               "min": 0,
-              "max": 5
+              "max": 5,
+              "label": "Length in metres"
             },
             "y": {
               "min": 0,
-              "max": 5
+              "max": 5,
+              "label": "Seconds for one swing there and back"
             },
             "curves": [
               {
@@ -1010,14 +1024,16 @@
           "id": "length-and-mass",
           "kind": "plot",
           "input": {
-            "prompt": "Across is time in seconds, and up is how far the pendulum is from hanging straight down. Move both sliders. Notice which one changes the timing of the swings and which changes nothing.",
+            "prompt": "Move both sliders. Which one changes the timing of the swings, and which changes nothing?",
             "x": {
               "min": 0,
-              "max": 10
+              "max": 10,
+              "label": "Time in seconds"
             },
             "y": {
               "min": -5,
-              "max": 5
+              "max": 5,
+              "label": "Distance from hanging straight down"
             },
             "curves": [
               {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { messageWriter } from '../create/message'
 import type { Ask } from '../create/contract'
+import { linesFromPlot } from '../create/message/plotLines'
+import { realCourses } from '../courses/realCourses'
+import { plotInput } from '@syntax-platform/course'
 
 const ask: Ask = { words: 'how slopes work', who: 'me', length: 'ten-minutes' } as Ask
 
@@ -98,5 +101,41 @@ why: x.`),
     expect(read.ok).toBe(true)
     if (!read.ok) return
     expect(read.left![0]!.why).toMatch(/"b" is not a slider/)
+  })
+
+  it('reads what each axis measures', () => {
+    const read = messageWriter.read(
+      answer(`plot: Stretch the spring until it pulls back with 6 N.
+x: 0 to 7 | Stretch in cm
+y: 0 to 14 | Pull in N
+curve: f = 2x
+slider: s | Stretch in cm | 0 to 6 | step 0.5 | start 0
+goal: f(s) = 6
+why: Two N for each cm.`),
+    )
+    expect(read.ok).toBe(true)
+    if (!read.ok) return
+    const input = read.course.lessons[0]!.pages.find(item => item.kind === 'plot')!.input as any
+    expect(input.x).toEqual({ min: 0, max: 7, label: 'Stretch in cm' })
+    expect(input.y).toEqual({ min: 0, max: 14, label: 'Pull in N' })
+  })
+
+  it("writes every plot page of Syntax's courses as lines, and reads back the same page", () => {
+    let count = 0
+    for (const course of realCourses().values()) {
+      for (const lesson of course.lessons) {
+        for (const page of lesson.pages.filter(item => item.kind === 'plot')) {
+          const lines = linesFromPlot(page.input as Record<string, unknown>).join('\n')
+          const read = messageWriter.read(answer(lines))
+          expect(read.ok, `${course.id} ${page.id}`).toBe(true)
+          if (!read.ok) return
+          expect(read.left, `${course.id} ${page.id}`).toBeUndefined()
+          const back = read.course.lessons[0]!.pages.find(item => item.kind === 'plot')!.input
+          expect(plotInput.parse(back), `${course.id} ${page.id}`).toEqual(plotInput.parse(page.input))
+          count += 1
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(20)
   })
 })

@@ -33,6 +33,14 @@ describe('the plot page', () => {
     expect(action().disabled).toBe(false)
   })
 
+  it('says what each axis measures, beside the plot and to a screen reader', () => {
+    const named = { ...line, x: { min: -5, max: 5, label: 'Time in seconds' }, y: { min: -5, max: 5, label: 'Height in metres' } }
+    const course = lesson([{ id: 'p', kind: 'plot', input: named }])
+    render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    expect([...document.querySelectorAll('.sx-plot-axis')].map(el => el.textContent)).toEqual(['↑ Height in metres', 'Time in seconds →'])
+    expect(document.querySelector('.sx-plot-canvas')!.getAttribute('aria-label')).toContain('Across: Time in seconds. Up: Height in metres.')
+  })
+
   it('a steep line stops at the edge of the plot', () => {
     const course = lesson([{ id: 'p', kind: 'plot', input: line }])
     render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)

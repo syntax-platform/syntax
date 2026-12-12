@@ -212,7 +212,12 @@ const Name = z
   .regex(/^[A-Za-z][A-Za-z0-9_]{0,15}$/, 'A name is a letter, then letters, digits or _ (at most 16): "m", "b", "A".')
 const Short = (most: number) => z.string().trim().min(1).max(most)
 const Range = z
-  .object({ min: z.number().finite(), max: z.number().finite() })
+  .object({
+    min: z.number().finite(),
+    max: z.number().finite(),
+    /** What the axis measures, with its unit: "Stretch in cm". Shown beside the axis. */
+    label: Short(60).optional(),
+  })
   .strict()
   .refine(range => range.max > range.min, '"max" must be more than "min".')
 
@@ -470,8 +475,8 @@ export const plotKind: KindDeclaration<PlotInput> = {
   input: plotInput as unknown as z.ZodType<PlotInput>,
   example: {
     prompt: 'Move the sliders so the line passes through the point (2, 3).',
-    x: { min: -5, max: 5 },
-    y: { min: -5, max: 5 },
+    x: { min: -5, max: 5, label: 'x' },
+    y: { min: -5, max: 5, label: 'y' },
     curves: [{ name: 'f', formula: 'm*x + b', label: 'y = mx + b' }],
     sliders: [
       { name: 'm', label: 'Slope m', min: -3, max: 3, step: 0.5, start: 0 },
@@ -486,6 +491,7 @@ export const plotKind: KindDeclaration<PlotInput> = {
     'Use a plot when moving something teaches more than reading about it: slopes, shifts, stretches, where curves meet.',
     'A formula uses x, the slider names and points as A.x and A.y: "m*x + b", "a*(x - h)^2 + k", "sin(x)". Write 2x or 2*x.',
     'Each part of a goal is a formula that must equal a number: "f(2)" equals 3 means the curve f passes through (2, 3).',
+    'When the axes measure something, name it on the axis with its unit, "x": {"min": 0, "max": 7, "label": "Stretch in cm"}, and keep the prompt to what to do.',
     'Start the sliders away from the goal. The checker refuses a goal already met at the start, or one no setting can reach.',
     'Without a goal the page is for exploring: say in the prompt what to notice.',
   ],
