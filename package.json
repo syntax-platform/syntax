@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "reports": "node scripts/reports.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest run --maxWorkers=6",
