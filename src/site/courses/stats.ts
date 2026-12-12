@@ -175,6 +175,8 @@ export function computeLearningStats(input: {
   courses: readonly LearningCourseStatInput[]
   activityRecords?: readonly LessonFinishRecord[]
   todayKey?: string
+  /** Left out, few courses are shown one by one and many are grouped by subject. */
+  groupBy?: 'course' | 'subject'
 }): LearningStatsSummary {
   const enabledCourses = input.courses.filter(c => c.enabled !== false)
 
@@ -212,7 +214,7 @@ export function computeLearningStats(input: {
   const daysActive = new Set(validRecords.map(r => r.localDay)).size
 
   const mode: 'course' | 'subject' =
-    coursesWithFinishes.length > MAX_COURSE_SLICES ? 'subject' : 'course'
+    input.groupBy ?? (coursesWithFinishes.length > MAX_COURSE_SLICES ? 'subject' : 'course')
 
   interface RawSlice {
     id: string

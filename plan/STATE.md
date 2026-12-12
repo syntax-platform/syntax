@@ -12,7 +12,7 @@ Working through the owner's goal of 2026-12-12, in the order of the finish plan 
 | 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Owed: a proof of a signed-in person's course arriving on a second device. |
 | 2. The language | Done: the plot kind (#342), plot lines in the message and asking again for left-out pages (#343) |
 | 3. Courses | Eight real courses for everyone and the pretend ones removed (this change). Owed: plot pages in the five older courses where they teach better, and removing the old `graph` kind. |
-| 4. Website | Create remade as a pop-up (#341, #344). Not started: pixel scenes (`wip/CARD`), signed-out site (`wip/OUT`), landing page (#324, `wip/LAND`), the course screen after a paste, the title under the top bar on the phone course page, style clean-up, file moves. |
+| 4. Website | Home's tile board restored and simplified (N72). Being built by helpers: the course data layer and lesson engine (`feat/lesson-core`), the in-course screens (`plan/in-course`), logging (`feat/see-what-broke`), storage, sync and server reliability (`fix/glue-map`). Create remade as a pop-up (#341, #344). Not started: pixel scenes (`wip/CARD`), signed-out site (`wip/OUT`), landing page (#324, `wip/LAND`), the course screen after a paste, the title under the top bar on the phone course page, style clean-up, file moves. |
 | 5. Proof | Not started: Firefox with a real clipboard, a full ChatGPT round trip, every screen in both browsers |
 | 6. The link, then the MCP | Waits for the owner's word that the site is right |
 
