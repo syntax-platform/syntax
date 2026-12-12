@@ -9,10 +9,10 @@
 .site .tabs .on { background: var(--sx-tint-2); color: var(--sx-ink); font-weight: 500; }
 .site .fill { flex: 1; }
 
-.course { display: grid; grid-template-columns: 420px 500px; gap: 56px; justify-content: center; align-items: start; padding: 24px 24px 96px; }
+.course { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 520px); gap: clamp(32px, 4vw, 64px); justify-content: center; align-items: start; padding: 24px 24px 96px; }
 .about { position: sticky; top: 88px; border: 2px solid var(--sx-border); border-radius: 24px; overflow: hidden; background: var(--sx-bg); }
-.cover { position: relative; height: 188px; background: var(--course-tint); display: grid; place-items: center; }
-.cover svg.art { height: 150px; }
+.cover { position: relative; height: 220px; background: var(--course-tint); display: grid; place-items: center; }
+.cover img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cover .icon { position: absolute; top: 8px; right: 8px; }
 .about-body { padding: 24px 28px 28px; }
 .about h1 { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
@@ -26,10 +26,6 @@
 .next h2 { font-size: 16px; line-height: 24px; font-weight: 600; margin-bottom: 12px; }
 .next .key { width: 100%; }
 
-/* B holds the button in its open card, so the panel does not repeat it. */
-[data-journey='b'] .next h2, [data-journey='b'] .next .key { display: none; }
-[data-journey='b'] .next .small { margin: 0; }
-
 .tabbar { display: none; }
 @media (max-width: 991px) {
   .site { height: 56px; padding: 0 8px; gap: 4px; }
@@ -38,7 +34,6 @@
   .course { display: block; max-width: 560px; margin: 0 auto; padding: 8px 16px 120px; }
   .about { position: static; }
   .cover { height: 132px; }
-  .cover svg.art { height: 108px; }
   .about-body { padding: 18px 18px 20px; }
   .about h1 { font-size: 28px; line-height: 33px; }
   .about .lead { line-height: 24px; }
@@ -51,7 +46,6 @@
 @media (min-width: 992px) and (max-height: 739px) { .about { position: static; } }
 @media (max-width: 359px) {
   .cover { height: 88px; }
-  .cover svg.art { height: 76px; }
   .about-body { padding: 14px 16px 18px; }
   .about h1 { font-size: 22px; line-height: 28px; }
   .next { margin-top: 14px; padding-top: 14px; }

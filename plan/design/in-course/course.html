@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="journey.css">
 </head>
 <body>
-<!-- Open with #a, #b or #c, then any of: 3 4 8, new mid done, long, dark -->
+<!-- Open with any of: 3 4 8, new mid done, long, bare (no pictures), dark -->
 <header class="site">
   <button class="icon phone" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <span class="here">Springs and Pendulums</span>
@@ -22,7 +22,7 @@
 <main class="course">
   <section class="about">
     <div class="cover">
-      <svg class="art" viewBox="24 8 200 130" aria-hidden="true"><path d="M36 122h168" stroke="var(--course-mid)" stroke-width="3" stroke-linecap="round"/><path d="M44 122Q118 16 192 122" fill="none" stroke="var(--course)" stroke-width="5" stroke-linecap="round" stroke-dasharray="7 7"/><path d="M118 68h40M150 60l10 8-10 8" fill="none" stroke="var(--course)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="118" cy="68" r="11" fill="var(--course)"/></svg>
+      <img class="art" id="art" src="art/course-springs-light.webp" alt="">
       <button class="icon" aria-label="More"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
     </div>
     <div class="about-body">
@@ -45,8 +45,8 @@
   const $ = id => document.getElementById(id)
   const draw = () => {
     const o = readHash(), list = lessonsFor(o), now = list.find(l => l.look === 'now'), done = list.filter(l => l.look === 'done').length
-    document.body.dataset.journey = o.which
-    document.querySelector('.path').innerHTML = DRAW[o.which](list, innerWidth < 992)
+    document.querySelector('.path').innerHTML = journey(list)
+    $('art').src = `art/course-springs-${theme()}.webp`
     document.querySelector('.parts').innerHTML = list.map(l => `<i style="--p:${l.part * 100}%"></i>`).join('')
     $('facts').textContent = `Science · ${o.n} lessons · ${o.n * 9} pages`
     $('count').textContent = o.state === 'new' ? `${o.n} lessons` : now ? `${done} of ${o.n} lessons finished` : `All ${o.n} lessons finished`

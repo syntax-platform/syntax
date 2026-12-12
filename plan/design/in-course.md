@@ -8,7 +8,7 @@ Written 2026-12-12 to be built exactly. Where this file gives a number, a word o
 |---|---|---|
 | `pictures/lesson-desk.jpg`, `pictures/lesson-phone.jpg` | `lesson.html#<state>`, then `,dark` or `,rail`. It can be played | `ask picked wrong wrong2 right shown end` |
 | `pictures/bars.jpg` | `bars.html`, light and dark | both top bars, 5, 9 and 16 pages, three widths |
-| `pictures/journeys.jpg`, `pictures/course.jpg`, `pictures/course-phone.jpg` | `journeys.html`, `course.html#a,4,mid` | `a b c`, `3 4 8`, `new mid done`, `long`, `dark` |
+| `pictures/journeys.jpg`, `pictures/course.jpg`, `pictures/course-phone.jpg` | `journeys.html` (every case), `course.html#4,mid` | `3 4 8`, `new mid done`, `long`, `bare`, `dark`; the renders are in `art/` |
 
 Run `npm ci` first (the pages read the font from `node_modules`). They use the real `tokens.css`. `in-course.css` holds the new tokens and every measurement below. The mockups are pictures: do not import them, and write no `in-course.css` in `src/`.
 
@@ -218,11 +218,11 @@ One job: carry on. The first look is the course's picture and its button; the jo
 
 ### 3.1 The panel
 
-Desk: 420 wide, sticky 24 below the site bar (not sticky when the window is under 740 tall), border 2 `--sx-border`, radius 24. Beside it a 56 gap and the 500 wide journey, the pair centred. Under 992 px wide: one column, at most 560, sides 16, panel first.
+Desk: 420 wide, sticky 24 below the site bar (not sticky when the window is under 740 tall), border 2 `--sx-border`, radius 24. Beside it a gap of 64 (at least 32) and the journey, at most 520 wide, the pair centred. Under 992 px wide: one column, at most 560, sides 16, panel first.
 
 | Part | Desk | Phone 390 | Phone 320 |
 |---|---|---|---|
-| Picture, full width, on `--course-tint` | 188 tall | 132 | 88 |
+| The course's object, full width, rendered on its warm ground | 220 tall | 132 | 88 |
 | Inside padding | 24 28 28 | 18 18 20 | 14 16 18 |
 | Course name | 28/34/600 | 28/33/600 | 22/28/600 |
 | Description | 16/25, muted, all of it | 16/24 | 16/24, at most 4 lines |
@@ -245,52 +245,51 @@ The button is **in the panel and nowhere else**. No dock, no floating bar, nothi
 
 More (three dots, 44 x 44, top right on the picture): "Remove from Library" or "Add to Library", as today.
 
-### 3.2 The journey: a road you walk
+### 3.2 The journey: a wave of lesson tiles
 
-**Picked: A, The Road.** It is the only one of the three that feels like going somewhere, which is why a 14 year old presses it. Every stop shows what its lesson is about, and done, here and waiting differ in shape, colour and size. It works for any course as it is, while C needs a new scene drawn for every course.
-*Rejected:* B, The Stack (clear, but it is a list, and it moves the button away from the panel) and C, The Scene (lovely for a spring, unreadable at 8 lessons, and an author or an AI cannot make one). All three can be opened: `course.html#a`, `#b`, `#c`, and side by side in `journeys.html`.
+Settled on 2026-12-12 between the designer and the course page builder, after the owner rejected the road. *Rejected:* the road (a drawn path misses the centres, and the finished stretch is a second piece), the stack of cards and the filling scene (see the commit history of `journeys.html`), and a plain table of contents with numbers only (calm, but nothing a 14 year old wants to press; its discipline is kept below, and its numbers are the fallback).
 
-**The ground.** The journey lies on its own panel, the twin of the one on the left: `--land`, border 2 `--land-line`, radius 24. The page is never white behind it. Under the road runs a soft verge, 84 wide, `--land-line` at 60%.
+**Each lesson is a raised tile showing its own object.** The tile is a key, the same material as every button: a face on a darker lower edge that goes down when pressed. On the face stands the lesson's object, rendered in the course art house style (master plan, "Course identity": soft lit solid objects, rounded edges, one camera and one light, a pale ground). There is **no line** between the tiles. The tiles sway on one rule and the names sit on one left edge, so nothing can miss and nothing jumps.
 
-| | Desk | Phone |
-|---|---|---|
-| Space between stops | 164 | 148 |
-| Stop: an oval disc, lying flat | 116 x 88, side 14 | 96 x 72, side 12 |
-| Centres, left then right | 86 and 134 | 66 and 96 (60 and 80 under 360) |
-| First centre from the top | 104 | 92 |
-| Road | 34 wide, its side 9 lower | the same |
-| Words start at | 224, every row | 166 (154 under 360) |
-| Name | 17/22/650, at most 3 lines | the same, at most 4 |
-| Second line | 14/20 muted | the same |
-
-The road is **one path through the exact centre of every stop** (each piece a cubic with upright ends), drawn behind them: side first, then top. Walked: `--lit` and `--lit-side`. Ahead: `--land-top` and `--land-side`. The stops are placed by row number and a fixed row height, the words by one left edge, so nothing can touch.
-
-| Stop | Disc | On it | Second line |
+| | Desk (992 and up) | Phone | Under 360 |
 |---|---|---|---|
-| Finished | `--lit`, side `--lit-side`, an inner rim in `--lit-edge` | the lesson's picture in `--course-ink`; a 34 px round tick at its top right | Finished |
-| Here | the same, with a ring 11 px outside it, 7 thick, filled from the top by how far the lesson is | **Sema stands on it**, 96 tall (80 on a phone); she is the playing piece, so there is no picture | "Page 3 of 9" or "Start Here", in `--course`, 650 |
-| Waiting | `--land-top`, side `--land-side` | the lesson's picture in `--course`, 52 (42 on a phone) | "9 pages" |
-| Opened, not finished, not here | as waiting, with the ring | the picture | "Page 2 of 9" |
+| Tile, its face and lower edge | 144 + 8 | 100 + 8 | 84 + 8 |
+| The lesson you are on | 168 + 8 | 116 + 8 | 96 + 8 |
+| Face radius, border | 28, 3 | 24, 3 | 24, 3 |
+| Tile zone (a column to the left of the names) | 256 | 148 | 116 |
+| Sway: centre of tile n is the zone's centre + A x sin(n x 90 degrees) | A = 40 | 14 | 8 |
+| Space under each row | 36 | 26 | 26 |
+| Space above the row you are on (for Sema) | 52 | 44 | 44 |
+| Name | 21/27/650, the one you are on 24/30 | 17/22, 19/25 | the same |
 
-The words of the stop you are on sit in a raised bubble (`--land-top`, radius 16, side 5) that points at the disc. The stop and its words are one link.
+Rows are in the page's flow, one `li` each. A row is as tall as its tile or its words, whichever is more, so a long name makes its own row taller and nothing else. **No name is ever cut off** (no line clamp): an 80 letter name at 320 is five lines and that is fine. The zone is wide enough for the largest tile at full sway, so a tile can never touch a name.
 
-**New colours, from the course's hue.** Orange, light / dark: `--land` `#fdf3e8` / `#1d1813`, `--land-line` `#f3dcc4` / `#3a2c1f`, `--land-top` `#ffffff` / `#3a3027`, `--land-side` `#e6c7a6` / `#120e0a`, `--lit` `#de6d0d` / `#f4a85d`, `--lit-side` `#9c4705` / `#a9672a`, `--lit-edge` `#f3a45c` / `#ffd0a0`. For the other 12 hues keep the same lightness steps; the picture on `--lit` must reach 3 : 1. `--lit` never carries words.
+**The words**, on one left edge 12 px from the zone (4 on a phone): "Lesson 2" 14/18/600 muted; the name; then one status line 14/20 muted. On the lesson you are on, the eyebrow and status are `--course`, 650, and a row of its pages sits between them (one 8 px bar per page, 3 apart, at most 200 wide, done `--course`, to do `--course-mid`).
 
-**Each lesson names its picture.** New optional field `picture` on a lesson, one name from a set kept in `course/pictures.tsx`. A picture is 48 x 48, two tones (`p1`, `p2`), 4 px round strokes, filled shapes, at most five shapes, our own drawing. Eight are in `journey.js`; the eight real courses need 24 more, drawn to the same rule. With no name or an unknown one, the disc shows the lesson's number, 30/750. The same picture may be used in the lesson's link card later.
+| Stop | Face | Border and lower edge | On it | Status |
+|---|---|---|---|---|
+| Finished | its object on the warm ground | `--course`, `--course-side` | a 34 px round tick at the top right, `--course` with a 4 px ring of the page colour | tick, "Finished" |
+| The one you are on | its object on the warm ground; a 6 px `--course-mid` halo 3 px outside | `--course`, `--course-side` | **Sema stands on its top left corner**, 80 tall (64 on a phone), away from the words | "Page 3 of 9" or "Start Here" |
+| Not started | its object on the cool ground | `--sx-tile-line`, `--sx-tile-side` | nothing | "9 pages" |
+| Opened, not finished, not current | as not started | as not started | nothing | "Page 2 of 9" |
 
-**One press opens the lesson.** There is no choosing first. Any lesson may be opened. Press: the top of the disc and what is on it go down 10 px in 100 ms, sound `press`.
+The object stays in full colour in every state, because every lesson may be opened; the ground and the edge tell the state, with the tick and the words.
+
+**The pictures.** One per lesson and one per course, rendered once and saved, never drawn on the page: a lesson's is 320 x 320 webp, about 6 kB, in four grounds (warm and cool, light and dark: `#fff4e8`, `#f3f4f6`, `#2a2018`, `#1f2126`). The course's is 840 x 440 for the panel and 300 x 380 for its card, light and dark. The eight in `plan/design/in-course/art/` are made by the course art scene (`../syntax-next-planning/course-art/scene.js`, extended with lesson objects); the other 24 lessons and 7 courses are made the same way, one object each, never shared. Until lessons have a `picture` field (section 6), the site keys them by lesson id in one table in `course/pictures.ts`. **With no picture, the face shows the lesson's number**, 44/750 (36 on a phone) in `--course` on the same ground. That is how a course made by an AI looks on its first day, and it must look intended.
+
+**One press opens the lesson.** There is no choosing first, and any lesson may be opened. Press: the face, the tick and Sema go down 8 px in 100 ms, sound `press`. Hover: the cool border darkens to `--sx-control-border`.
 
 **Headings.** A course with named sections shows each name once above its rows, 16/24/600, 32 above and 8 below, no box. A course without them shows nothing. "Level 1", "Lessons 1 to 4" and the level goals are gone from the screen.
 
-**The road ends at the course's card**, standing on the last disc: 76 x 98 (64 x 82), dashed 3 px, its picture in grey. Words: "Your Course Card", "Finish all 4 to earn it". When earned: the disc is `--lit`, the card is in colour and leans 4 degrees, Sema stands beside it, "Earned", and pressing it turns the card over (the Library's own card part).
+**The end is the course's card**, in the tile zone on the same sway, 76% of the tile's width, 300 : 380, radius 16, leaning 5 degrees, with an 8 px lower edge in `--course-side`. Not yet earned, it shows its back: stripes in `--course` and a lighter mix, an inner line, and a lock in a round white seal. Words: "At the End", "Your Course Card", "Finish all 4 lessons to earn it". Earned: the front, the course's object, with a 3 px `--course` outline; Sema stands to its left; "Earned. Press to turn it over", and pressing turns it over (the Library's own card part).
 
-**Arriving from a finished lesson**: the old disc takes the colour from left to right and its tick lands, as in 2.3; the road to the next stop fills over 500 ms; Sema hops along it in two hops over 600 ms and lands, the disc dipping 6 px under her; the bubble opens. Played once, `transform` and `opacity` only (the road fills by moving a mask). With reduced motion it is simply there.
+**Arriving from a finished lesson**: its tile's border takes `--course` from the top, the tick lands as a piece does in 2.3, then Sema hops from that tile to the next in one 500 ms arc and lands, the face dipping 4 px under her, and the halo fades in. Played once, `transform` and `opacity` only. With reduced motion it is simply there.
 
 **Scroll.** The page scrolls the window and starts at the top, except when coming back from a lesson in a course longer than the screen, where the current row is centred. No `bottom`, `inset` or fixed height on any part of it. Bottom room 120 px on a phone.
 
-**Keys and spoken words.** Tab goes panel button, then each lesson. Each stop is a link: "Lesson 2, Where Does the Energy Go?, page 3 of 9". The list is named "Lessons". Up and down arrows also move between stops.
+**Keys and spoken words.** Tab goes panel button, then each lesson. Each tile and its words are one link: "Lesson 2, Where Does the Energy Go?, page 3 of 9". The list is named "Lessons". Up and down arrows also move between stops.
 
-**Loading:** the panel with bars in `--sx-tint-2` and the ground with four blank stops after 300 ms. **Not found:** today's page stays.
+**Loading:** the panel with bars in `--sx-tint-2` and four blank tiles in `--sx-tint-2` after 300 ms. **Not found:** today's page stays.
 
 ## 4. Writing rules
 
@@ -428,15 +427,15 @@ Needs `feat/lesson-core` and its website half on `next`, with the gaps of sectio
 | Reload in the middle of a typed answer | the same page, the same typing | |
 
 ### PR 3. The course page
-**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,Journey.tsx,pictures.tsx,coursePage.css}`; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
+**Files:** new `src/site/course/{CoursePage.tsx,CourseAbout.tsx,Journey.tsx,pictures.ts,coursePage.css}` and the renders under `public/course-art/``; `components/courseColors.ts` (the page's hue set). **Delete:** `course/LevelPath.tsx`, `course/coursePath.css`, `pages/courseRemake.css`, and the rings, dock and levels in `CourseRemakePage.tsx` (what remains is the route's small wrapper).
 
 | Check | Plan | Measured |
 |---|---|---|
 | Top of the panel at scroll 0: desk, 390, 320 | 88, 64, 64 | |
 | Course name fully visible at scroll 0, at 390 and 320, after a lesson and after a reload | yes | |
 | Sideways scroll at 320, 390, 768, 991, 992, 1440 | 0 px | |
-| Road's line at each stop | through its centre, 1 px or less | |
-| Names crossing a stop, its ring or another name, with 80-letter names, 1, 3, 4, 8 and 24 lessons; not started, part way, finished | none (rectangles tested) | |
+| Tile centre against A x sin(n x 90 degrees) | 1 px or less | |
+| Names crossing a tile, the tick, Sema, the card or another name; any name cut off, with 80-letter names, 1, 3, 4, 8 and 24 lessons; not started, part way, finished | none (rectangles tested) | |
 | Button whole above the tab bar on the first view at 320 x 640 and 390 x 844 | yes | |
 | Words "Level", "Lessons 1 to" and any spinning ring on the page | none | |
 | Label on the button in all 13 hues, both themes | 4.5 : 1 or more | |
