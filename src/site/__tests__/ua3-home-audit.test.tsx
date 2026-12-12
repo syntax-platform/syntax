@@ -91,12 +91,10 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     )
 
     const alsoLane = screen.getByTestId('home-also-in-progress').querySelector('[data-lane="true"]')
-    const notStartedLane = screen.getByTestId('home-not-started').querySelector('[data-lane="true"]')
 
     expect(alsoLane).toBeTruthy()
-    expect(notStartedLane).toBeTruthy()
-    expect(alsoLane?.querySelectorAll('.sx-course-card').length).toBe(5)
-    expect(notStartedLane?.querySelectorAll('.sx-course-card').length).toBe(5)
+    expect(alsoLane?.querySelectorAll('.sx-course-card').length).toBe(4)
+    expect(screen.queryByTestId('home-not-started')).toBeNull()
   })
 
   it('CourseCover animates progress fill via compositor transform scaleX', () => {
