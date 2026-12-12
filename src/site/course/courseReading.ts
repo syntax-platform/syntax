@@ -4,7 +4,8 @@
 import type { SiteCourse } from '../courses'
 import { LESSON_DRAFTS } from '../courses/deviceStore'
 
-export type LessonStanding = 'finished' | 'current' | 'opened' | 'new'
+/** `locked`: the lesson before it is not finished yet (DECISIONS N76). */
+export type LessonStanding = 'finished' | 'current' | 'opened' | 'new' | 'locked'
 
 /** The six standings of the course page (plan 3.1). */
 export type CourseStanding = 'not-added' | 'not-started' | 'part-way' | 'finished' | 'turned-off' | 'no-lessons'
@@ -20,6 +21,8 @@ export interface LessonReading {
   /** The page the learner is on, 1-based, when the lesson has a saved place. */
   page: number | null
   standing: LessonStanding
+  /** Set once, on the way back from a lesson just finished: that lesson, and the one it opened. */
+  arrival: 'finished' | 'opening' | null
 }
 
 export interface CourseReading {
@@ -71,13 +74,30 @@ export function savedPage(courseId: string, lessonId: string, pageIds: readonly 
   return at < 0 ? null : at + 1
 }
 
+/**
+ * The lesson to finish before this one opens, or null when this one is open. The one place the lock
+ * is worked out. A lesson already finished, saved part way or opened last is never shut again, and
+ * a lesson with no pages cannot be finished, so it holds nothing back.
+ */
+export function lessonToFinishFirst(course: SiteCourse, lessonId: string): { number: number; name: string } | null {
+  const { completedLessonIds, lastOpenedLessonId } = course.progress
+  const at = course.lessons.findIndex(item => item.id === lessonId)
+  if (at < 1 || completedLessonIds.includes(lessonId) || lessonId === lastOpenedLessonId) return null
+  let before = at - 1
+  while (before >= 0 && !course.lessons[before].pages?.length) before--
+  if (before < 0 || completedLessonIds.includes(course.lessons[before].id)) return null
+  const pageIds = (course.lessons[at].pages ?? []).map(page => page.id)
+  if (savedPage(course.id, lessonId, pageIds) !== null) return null
+  return { number: before + 1, name: course.lessons[before].name }
+}
+
 /** Syntax wrote it, so its name is left off the facts line. */
 function authorOf(course: SiteCourse): string | null {
   const author = course.author.trim()
   return author && author.toLowerCase() !== 'syntax' ? author : null
 }
 
-export function readCourse(course: SiteCourse, options: { owned: boolean }): CourseReading {
+export function readCourse(course: SiteCourse, options: { owned: boolean; justFinished?: string | null }): CourseReading {
   const completed = new Set(course.progress.completedLessonIds)
   const lastOpened = course.progress.lastOpenedLessonId
   const base = course.lessons.map((lesson, index) => {
@@ -99,9 +119,18 @@ export function readCourse(course: SiteCourse, options: { owned: boolean }): Cou
         ? 'current'
         : page !== null || lesson.id === lastOpened
           ? 'opened'
-          : 'new'
+          : lessonToFinishFirst(course, lesson.id)
+            ? 'locked'
+            : 'new'
     const pagesDone = finished ? pages : page !== null ? Math.min(pages, page - 1) : 0
-    return { id: lesson.id, name: lesson.name, number: index + 1, pages, pagesDone, page, standing }
+    const arrival = !options.justFinished
+      ? null
+      : lesson.id === options.justFinished
+        ? 'finished'
+        : standing === 'current'
+          ? 'opening'
+          : null
+    return { id: lesson.id, name: lesson.name, number: index + 1, pages, pagesDone, page, standing, arrival }
   })
 
   const finishedCount = lessons.filter(item => item.standing === 'finished').length
@@ -168,6 +197,7 @@ export function progressLine(reading: CourseReading): string {
 /** The second line of a lesson in the journey (plan 3.2). */
 export function lessonLine(lesson: LessonReading): string {
   if (lesson.standing === 'finished') return 'Finished'
+  if (lesson.standing === 'locked') return 'Locked'
   if (lesson.page !== null && lesson.pages > 0) return `Page ${Math.min(lesson.page, lesson.pages)} of ${lesson.pages}`
   if (lesson.standing === 'current') return 'Start Here'
   if (lesson.standing === 'opened') return 'Started'

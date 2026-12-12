@@ -97,14 +97,14 @@
 .sx-cp-chip .sx-cp-card {
   width: 64px;
 }
-.sx-cp .sx-cp-chip:is(.is-new, .is-opened, .is-card:not(.is-earned)) {
+.sx-cp .sx-cp-chip:is(.is-new, .is-opened, .is-locked, .is-card:not(.is-earned)) {
   border-color: var(--cp-tile-line);
   box-shadow: 0 6px 0 var(--cp-tile-side);
 }
-.sx-cp-chip:is(.is-new, .is-opened, .is-card:not(.is-earned)) [data-face] {
+.sx-cp-chip:is(.is-new, .is-opened, .is-locked, .is-card:not(.is-earned)) [data-face] {
   background: var(--cp-cool);
 }
-.sx-cp .sx-cp-chip:is(.is-new, .is-opened, .is-card:not(.is-earned)):hover {
+.sx-cp .sx-cp-chip:is(.is-new, .is-opened, .is-locked, .is-card:not(.is-earned)):hover {
   border-color: var(--cp-tile-hover);
 }
 .sx-cp-chip.is-current {

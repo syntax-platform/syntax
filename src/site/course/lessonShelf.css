@@ -14,6 +14,7 @@
   --fade: 120px;
   --wide: 340px;
   --regular: 264px;
+  --tall: 308px;
   display: flex;
   gap: 24px;
   align-items: center;
@@ -37,6 +38,14 @@
   width: var(--regular);
   scroll-snap-align: center;
   transition: transform 100ms ease-out;
+}
+/* Every card but the current one is the same height, the course card too: the picture gives way to a
+   longer name, down to 120, and only then does a card grow. */
+.sx-cp-shelf-row > .sx-cp-shelf-card:not(.is-current) {
+  min-height: var(--tall);
+}
+.sx-cp-shelf-row > .sx-cp-shelf-card:not(.is-current) [data-face] {
+  flex: 1 0 120px;
 }
 .sx-cp-shelf-row > .is-current {
   width: var(--wide);
@@ -190,6 +199,7 @@
     --fade: 28px;
     --wide: 280px;
     --regular: 224px;
+    --tall: 276px;
     gap: 14px;
     padding-block: 22px 28px;
   }

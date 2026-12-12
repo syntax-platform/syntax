@@ -20,7 +20,7 @@ import { LessonShelf } from './LessonShelf'
 import { NextLesson } from './NextLesson'
 import type { CourseLayout } from './courseLayout'
 import type { LessonsProps, PrimaryAction } from './lessonParts'
-import { readCourse } from './courseReading'
+import { lessonToFinishFirst, readCourse } from './courseReading'
 import './coursePage.css'
 
 export interface CoursePageProps {
@@ -29,9 +29,9 @@ export interface CoursePageProps {
   layout: CourseLayout
   /** False for a course on the list that this device does not have yet. */
   owned: boolean
-  /** True when the learner came back here from one of this course's lessons. */
-  cameFromLesson: boolean
-  /** Called once the page has read `cameFromLesson`. */
+  /** The lesson the learner came back here from, and whether they finished it on that visit. */
+  cameFrom: { lessonId: string; finishedNow: boolean } | null
+  /** Called once the page has read `cameFrom`. */
   onSeen?: () => void
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: { label: string; onPress: () => void }) => void
@@ -49,14 +49,16 @@ const LAYOUTS: Record<CourseLayout, { Lessons: ComponentType<LessonsProps>; look
   next: { Lessons: NextLesson, look: 'short-head', buttonInPanel: false },
 }
 
-export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLessonProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
+export function CoursePage({ course, layout, owned, cameFrom: cameFromProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
   const [removeOpen, setRemoveOpen] = useState(false)
   // Read once: the wrapper forgets it after the first look.
-  const [cameFromLesson] = useState(cameFromLessonProp)
+  const [cameFrom] = useState(cameFromProp)
+  const cameFromLesson = cameFrom !== null
+  const justFinished = cameFrom?.finishedNow ? cameFrom.lessonId : null
   useEffect(() => {
     onSeen?.()
   }, [onSeen])
-  const reading = useMemo(() => readCourse(course, { owned }), [course, owned])
+  const reading = useMemo(() => readCourse(course, { owned, justFinished }), [course, owned, justFinished])
   const cover = useMemo(() => siteCourseToLibraryCourse(course), [course])
   const hue = coursePageHue(course.cover.hue)
 
@@ -105,6 +107,12 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
     if (!lesson) {
       logWarn('course', 'course.lesson_missing', `A lesson on ${course.name} could not be found.`, { courseId: course.id, lessonId })
       onNotice?.("That lesson couldn't open. Try another")
+      return
+    }
+    const first = lessonToFinishFirst(course, lesson.id)
+    if (first) {
+      logInfo('course', 'course.lesson_locked', `Lesson "${lesson.name}" opens after lesson ${first.number}.`, { courseId: course.id, lessonId })
+      onNotice?.(`Finish Lesson ${first.number} and this one opens`)
       return
     }
     if (!owned && !addToDevice('course-lead')) return
@@ -221,7 +229,6 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
           hrefOf={id => `#${lessonPath(course.id, id)}`}
           onOpen={id => openLesson(id, 'course-journey')}
           onCard={handleCard}
-          cameFromLesson={cameFromLesson}
         />
       )}
       <ConfirmDialog

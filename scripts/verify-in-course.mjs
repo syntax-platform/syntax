@@ -5,6 +5,11 @@
 //   BASE_URL=http://127.0.0.1:5189/ node scripts/...  uses a server that is already running
 //   BROWSERS=chromium SHOTS=out/dir node scripts/...  one browser; pictures go to SHOTS (default: verify-in-course-shots)
 //   LAYOUT=board node scripts/...                     one layout; by default runs all four
+//   ONLY=proof|measure|press node scripts/...         one part; by default all three
+//
+// proof:   breaks the page on purpose, one thing at a time, and fails if the matching check stays quiet.
+// measure: every check in every layout, size, theme and case.
+// press:   every button on the page, the locks, and the way back from a finished lesson.
 //
 // It exits 1 when any check fails and prints a table for the pull request.
 import { spawn } from 'node:child_process'
@@ -18,6 +23,7 @@ const LAYOUTS = ['map', 'board', 'shelf', 'next']
 if (process.env.LAYOUT && !LAYOUTS.includes(process.env.LAYOUT)) {
   throw new Error(`Unknown LAYOUT: ${process.env.LAYOUT}`)
 }
+const parts = process.env.ONLY ? [process.env.ONLY] : ['proof', 'measure', 'press']
 const layouts = process.env.LAYOUT ? [process.env.LAYOUT] : LAYOUTS
 mkdirSync(SHOTS, { recursive: true })
 
@@ -35,7 +41,10 @@ async function waitFor(url, ms = 30000) {
 async function startServer() {
   if (process.env.BASE_URL) return { url: process.env.BASE_URL, stop: async () => {} }
   const vite = path.resolve('node_modules/vite/bin/vite.js')
-  const child = spawn(process.execPath, [vite, '--port', '5391', '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore' })
+  const child = spawn(process.execPath, [vite, '--port', '5391', '--strictPort', '--host', '127.0.0.1'], {
+    stdio: 'ignore',
+    env: { ...process.env, VITE_SYNTAX_SAMPLES: '1' },
+  })
   const url = 'http://127.0.0.1:5391/'
   await waitFor(url)
   return { url, stop: async () => child.kill() }
@@ -250,10 +259,22 @@ function hardClips({ layout, barTop }) {
     .find(el => el.getBoundingClientRect().height > 0)?.getBoundingClientRect()
   const dock = course.querySelector('[data-testid="course-dock"]')
   const dockBox = dock?.getBoundingClientRect()
+  // The page scrolls under these, which is fine where they fade it out and a hard cut where they do not.
+  const fades = el => {
+    for (let at = el, up = 0; at && up < 3; at = at.parentElement, up++) {
+      for (const pseudo of [null, '::before', '::after']) {
+        const style = getComputedStyle(at, pseudo)
+        if (pseudo && style.content === 'none') continue
+        if (style.backgroundImage.includes('gradient') || style.maskImage.includes('gradient')) return true
+      }
+    }
+    return false
+  }
+  const topBarEl = [...document.querySelectorAll('.sx-desk-bar, .sx-phone-header-shell')].find(el => el.getBoundingClientRect().height > 0)
   const bars = [
-    ['site bar', topBar],
-    ['course dock', dockBox],
-    ['tab bar', barTop === null ? null : { left: 0, right: innerWidth, top: barTop, bottom: innerHeight }],
+    ['site bar', topBarEl && (fades(topBarEl) || fades(course.querySelector('.sx-cp-map'))) ? null : topBar],
+    ['course dock', dock && fades(dock) ? null : dockBox],
+    ['tab bar', barTop === null || fades(document.querySelector('.sx-phone-bottom-fade')) ? null : { left: 0, right: innerWidth, top: barTop, bottom: innerHeight }],
   ]
   const hits = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
@@ -324,7 +345,8 @@ const check = (group, scenario, label, plan, ok, measured) => {
 
 async function openCase(page, base, { doc, state, theme, layout, extra = {} }) {
   const { progress, place } = progressFor(doc, state)
-  if (!page.url().startsWith(base)) await page.goto(base)
+  // The saved state is written from a page where the app is not running, or the app could write over it.
+  await page.goto(`${base}package.json`)
   await page.evaluate(({ rec, progress, place, theme, layout, extra }) => {
     localStorage.clear()
     sessionStorage.clear()
@@ -338,15 +360,319 @@ async function openCase(page, base, { doc, state, theme, layout, extra = {} }) {
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v)
   }, { rec: record(doc, extra.enabled !== 'false'), progress, place, theme, layout, extra: Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'enabled')) })
   await page.goto(`${base}#/course/${doc.id}`)
-  await page.reload()
   await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
   await page.evaluate(t => { document.documentElement.dataset.theme = t }, theme)
   await page.evaluate(() => document.fonts?.ready)
   await page.waitForTimeout(200)
+  // The page slides in as it opens. Measure it once it is still.
+  await page.waitForFunction(() => document.getAnimations().every(a =>
+    a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity), null, { timeout: 5000 })
+}
+
+/** Every measured check on the course page as it stands now. `report` gets each result. */
+async function checkPage(page, report, { layout, at, w, h, lessons, state }) {
+  const barTop = await page.evaluate(phoneBarTop)
+  const m = await page.evaluate(measure, { layout, barTop })
+  const wantTop = w >= 992 ? 88 : 64
+  report(layout, at, 'Top of the panel at scroll 0', `${wantTop}`, Math.abs(m.aboutTop - wantTop) <= 1, m.aboutTop)
+  if (w < 992) report(layout, at, 'Course name visible at scroll 0', 'yes', m.titleVisible, m.titleVisible)
+  report(layout, at, 'Sideways scroll', '0 px', m.sideways === 0, `${m.sideways} px`)
+  report(layout, at, 'Layout as chosen', layout, m.layouts.every(x => x === layout), m.layouts.join(', '))
+  report(layout, at, 'Every lesson, then the card last', `${lessons} + card`, m.stops.length === lessons + 1 && m.stops.at(-1) === 'card', `${m.stops.length - 1} + ${m.stops.at(-1)}`)
+  report(layout, at, 'Names crossing a picture, tick or name', 'none', m.crossings === 0, m.crossings)
+  report(layout, at, 'Names cut off', 'none', m.clipped === 0, m.clipped)
+  if (m.edge !== null) report(layout, at, 'Stops 16 px or more from the edge', '16 px', m.edge >= 15.5, `${m.edge.toFixed(1)} px`)
+  report(layout, at, 'One button', '1', m.keys === 1, m.keys)
+  if (w < 992 && h >= 640 && state !== 'done') report(layout, at, 'Button whole above the tab bar, first view', 'yes', m.keyAboveBar, m.keyRect ? `bottom ${m.keyRect.bottom.toFixed(0)}, bar ${m.barTop?.toFixed(0)}` : 'none')
+  report(layout, at, 'No "Level", "Lessons 1 to" or spinning ring', 'none', !m.words.level && !m.words.lessonsTo && m.spinning === 0, JSON.stringify({ ...m.words, spinning: m.spinning }))
+  if (m.keyColours) report(layout, at, 'Button label contrast', '4.5 : 1', contrast(...m.keyColours) >= 4.5, contrast(...m.keyColours).toFixed(2))
+  if (layout === 'map') {
+    const g = await page.evaluate(mapGeometry)
+    const steps = g.errors.slice(0, -1).map(e => e.step ?? 99)
+    const lines = g.errors.map(e => e.line ?? 99)
+    report(layout, at, 'Map: stops on the sideways step', '1 px', Math.max(...steps) <= 1, `${Math.max(...steps).toFixed(1)} px`)
+    report(layout, at, 'Map: line through every centre to the card', '1 px', Math.max(...lines) <= 1, `${Math.max(...lines).toFixed(1)} px`)
+  }
+  if (layout === 'shelf' && m.shelfOffset !== null) {
+    report(layout, at, 'Shelf: current card in the middle', '2 px', m.shelfOffset <= 2, `${m.shelfOffset.toFixed(1)} px`)
+    if (w < 992 && m.hasShelfNeighbours) report(layout, at, 'Shelf: even peek both sides', '1 px', Math.abs(m.shelfPeek[0] - m.shelfPeek[1]) <= 1, m.shelfPeek.map(x => x?.toFixed(1)).join(' and '))
+    if (m.shelfHeights) report(layout, at, 'Shelf: course card as tall as a lesson card', '1 px', Math.abs(m.shelfHeights[0] - m.shelfHeights[1]) <= 1, m.shelfHeights.map(x => x.toFixed(0)).join(' and '))
+  }
+  const clipsTop = await page.evaluate(hardClips, { layout, barTop })
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForTimeout(80)
+  const clipsEnd = await page.evaluate(hardClips, { layout, barTop })
+  const cut = [...clipsTop.ancestors, ...clipsTop.bars, ...clipsEnd.ancestors, ...clipsEnd.bars]
+  report(layout, at, 'Nothing clipped hard', 'none', cut.length === 0, cut.slice(0, 2).join('; ') || 'none')
+  // At the bottom of the page the last stop is clear of everything that floats.
+  const clear = await page.evaluate(barTop => {
+    const card = document.querySelector('[data-stop="card"]').getBoundingClientRect().bottom
+    const dock = document.querySelector('[data-testid="course-dock"]')?.getBoundingClientRect().top
+    return Math.min(dock ?? Infinity, barTop ?? Infinity, innerHeight) - card
+  }, barTop)
+  report(layout, at, 'Card at the end clear of the dock and the tab bar', '0 px or more', clear >= 0, `${clear.toFixed(1)} px`)
+  const locks = await page.evaluate(() => {
+    const stops = [...document.querySelectorAll('[data-stop]')].filter(stop => stop.dataset.standing)
+    return {
+      wrong: stops.filter((stop, i) => {
+        const before = stops[i - 1]
+        const shouldLock = i > 0 && before.dataset.standing !== 'finished' && !['finished', 'current', 'opened'].includes(stop.dataset.standing)
+        return shouldLock !== (stop.dataset.standing === 'locked')
+      }).length,
+      bare: stops.filter(stop => stop.dataset.standing === 'locked' && !stop.querySelector('[data-face] svg')).length,
+      locked: stops.filter(stop => stop.dataset.standing === 'locked').length,
+    }
+  })
+  report(layout, at, 'Locked until the one before is finished, and shows a lock', 'all', locks.wrong === 0 && locks.bare === 0, `${locks.locked} locked, ${locks.wrong} wrong, ${locks.bare} without a lock`)
+}
+
+// ---- Proof: a check that cannot fail proves nothing ----
+// Each entry breaks one thing. The check must pass before and fail after.
+const SABOTAGE = [
+  ['Top of the panel at scroll 0', 'board', 390, '[data-testid="course-about"] { top: 88px !important }'],
+  ['Course name visible at scroll 0', 'board', 390, '[data-testid="course-title"] { transform: translateY(-120px) }'],
+  ['Sideways scroll', 'board', 390, '[data-testid="course-journey"] { width: 150vw !important }'],
+  ['One button', 'board', 390, null, () => {
+    const key = document.querySelector('[data-testid="course-primary-action"]')
+    key.after(key.cloneNode(true))
+  }],
+  ['Every lesson, then the card last', 'board', 390, null, () => document.querySelector('[data-stop="card"]').parentElement.prepend(document.querySelector('[data-stop="card"]'))],
+  ['Names crossing a picture, tick or name', 'map', 1440, '[data-name] { transform: translateY(-70px) }'],
+  ['Names cut off', 'board', 390, '[data-name] { overflow: hidden; height: 12px }'],
+  ['Stops 16 px or more from the edge', 'board', 390, '[data-testid="course-journey"] { margin-left: -12px !important }'],
+  ['Button whole above the tab bar, first view', 'board', 390, '[data-testid="course-primary-action"] { transform: translateY(420px) }'],
+  ['Button label contrast', 'board', 1440, '[data-testid="course-primary-action"] > span { color: #d08040 !important }'],
+  ['No "Level", "Lessons 1 to" or spinning ring', 'board', 1440, null, () => document.querySelector('[data-testid="course-title"]').append(' Level 1')],
+  ['Map: stops on the sideways step', 'map', 1440, '[data-testid="course-journey"] li:nth-child(2) { translate: 60px 0 !important }'],
+  ['Map: line through every centre to the card', 'map', 1440, '.sx-cp-map-line { transform: translateY(9px) }'],
+  ['Shelf: current card in the middle', 'shelf', 390, null, () => {
+    const row = document.querySelector('.sx-cp-shelf-row')
+    row.style.scrollSnapType = 'none'
+    row.scrollLeft += 25
+  }],
+  ['Shelf: even peek both sides', 'shelf', 390, '.sx-cp-shelf-card.is-current { margin-right: 14px }'],
+  ['Shelf: course card as tall as a lesson card', 'shelf', 1440, '[data-stop="card"] { min-height: 340px !important }'],
+  ['Nothing clipped hard', 'board', 1440, '[data-testid="course-journey"] { overflow: hidden }'],
+  ['Nothing clipped hard', 'shelf', 390, '.sx-cp-shelf-row { mask-image: none !important }'],
+  ['Nothing clipped hard', 'map', 390, '.sx-cp-dock::before, .sx-cp-dock::after { content: none !important }'],
+  ['Card at the end clear of the dock and the tab bar', 'map', 390, '.sx-cp-map ol { padding-bottom: 0 !important }'],
+  ['Locked until the one before is finished, and shows a lock', 'board', 1440, '', () => { document.querySelector('[data-standing="locked"]').dataset.standing = 'new' }],
+]
+async function prove(browser, which) {
+  for (const [label, layout, w, css, act] of SABOTAGE) {
+    const h = w === 1440 ? 900 : 844
+    const context = await browser.newContext({ viewport: { width: w, height: h } })
+    const page = await context.newPage()
+    const read = async () => {
+      const seen = []
+      await checkPage(page, (_, __, name, ___, pass, measured) => { if (name === label) seen.push({ pass: Boolean(pass), measured }) }, { layout, at: '', w, h, lessons: 4, state: 'mid' })
+      return seen[0] ?? { pass: null, measured: 'not run' }
+    }
+    await openCase(page, server.url, { doc: makeDoc('check-proof', 4), state: 'mid', theme: 'light', layout })
+    const before = await read()
+    await page.evaluate(() => scrollTo(0, 0))
+    if (css) await page.addStyleTag({ content: css })
+    if (act) await page.evaluate(act)
+    await page.waitForTimeout(150)
+    const after = await read()
+    const caught = before.pass === true && after.pass === false
+    proofs.push({ label, how: css || 'changed in the page', which, layout, before: before.measured, after: after.measured, caught })
+    if (!caught) fail.push(`proof: "${label}" in ${which} ${layout} ${w}: before ${before.measured}, after ${after.measured}`)
+    await context.close()
+  }
+}
+
+// ---- Press: every button, as a person would ----
+async function press(browser, which) {
+  for (const layout of layouts) for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const context = await browser.newContext({ viewport: { width: w, height: h } })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', error => { if (!/dynamically imported module/.test(error.message)) errors.push(error.message) })
+    const at = `${which} ${w}`
+    const t = id => `[data-testid="${id}"]`
+    const doc = makeDoc('check-press', 4)
+    const open = (state = 'mid', extra = {}) => openCase(page, server.url, { doc, state, theme: 'light', layout, extra })
+    const hash = () => page.evaluate(() => decodeURIComponent(location.hash))
+    const notice = async () => (await page.waitForSelector(t('site-notice'), { timeout: 3000 }).catch(() => null))?.innerText() ?? 'no notice'
+    const step = async (label, plan, run) => {
+      let pass = false
+      let measured
+      try {
+        const result = await run()
+        pass = result[0]
+        measured = result[1]
+      } catch (error) {
+        measured = error.message.split('\n')[0]
+      }
+      ok(layout, at, label, plan, pass, measured)
+    }
+    const goes = async (selector, to) => {
+      await page.click(selector)
+      await page.waitForFunction(to => decodeURIComponent(location.hash).endsWith(to), to, { timeout: 4000 }).catch(() => {})
+      const now = await hash()
+      return [now.endsWith(to), now]
+    }
+
+    await step('Press: the dots open a whole menu right under them', 'yes', async () => {
+      await open()
+      await page.click(t('course-more'))
+      await page.waitForTimeout(350)
+      const menu = await page.evaluate(() => {
+        const dots = document.querySelector('[data-testid="course-more"]').getBoundingClientRect()
+        const panel = document.querySelector('[data-testid="course-more-menu"]')
+        const box = panel.getBoundingClientRect()
+        const seen = [...panel.querySelectorAll('[role="menuitem"]')].every(item => {
+          const r = item.getBoundingClientRect()
+          const y = r.top + r.height / 2
+          return [r.left + 3, r.left + r.width / 2, r.right - 3].every(x => item.contains(document.elementFromPoint(x, y)))
+        })
+        return { gap: box.top - dots.bottom, seen, inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight }
+      })
+      return [menu.gap >= 0 && menu.gap <= 12 && menu.seen && menu.inside, `${menu.gap.toFixed(0)} px under, ${menu.seen ? 'whole' : 'cut'}`]
+    })
+    await step('Press: Escape closes the menu and the dots keep the focus', 'yes', async () => {
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(350)
+      const now = await page.evaluate(() => [Boolean(document.querySelector('[data-testid="course-more-menu"]')), document.activeElement.dataset.testid])
+      return [!now[0] && now[1] === 'course-more', now.join(', ')]
+    })
+    await step('Press: Remove from Library asks first, then removes', 'Library', async () => {
+      await page.click(t('course-more'))
+      await page.click(t('course-remove-from-library'))
+      const dialog = page.locator(t('course-remove-dialog'))
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await dialog.waitFor({ state: 'detached', timeout: 3000 })
+      await page.click(t('course-more'))
+      await page.click(t('course-remove-from-library'))
+      await dialog.getByRole('button', { name: 'Remove' }).click()
+      await page.waitForFunction(() => location.hash.endsWith('/library'), null, { timeout: 4000 })
+      return [true, await notice()]
+    })
+    await step('Press: a locked lesson says what opens it', 'stays, with a message', async () => {
+      await open()
+      await page.click(t('course-lesson-lesson-3'))
+      const said = await notice()
+      return [said.includes('Finish Lesson 2') && !(await hash()).includes('/lesson/'), said]
+    })
+    await step('Press: Enter on a locked lesson says the same', 'stays, with a message', async () => {
+      await open()
+      await page.focus(t('course-lesson-lesson-4'))
+      await page.keyboard.press('Enter')
+      const said = await notice()
+      return [said.includes('Finish Lesson 3') && !(await hash()).includes('/lesson/'), said]
+    })
+    await step("Press: a locked lesson's address is refused, and opens nothing", 'a page with a way back', async () => {
+      await open()
+      await page.goto(`${server.url}#/course/${doc.id}/lesson/lesson-4`)
+      await page.reload()
+      await page.waitForSelector(t('page-lesson-locked'), { timeout: 8000 })
+      const words = (await page.innerText(t('page-lesson-locked'))).replace(/\s+/g, ' ')
+      const last = await page.evaluate(id => JSON.parse(localStorage.getItem('syntax.site.progress.v1'))[id].lastOpenedLessonId, doc.id)
+      await page.click(t('lesson-locked-back'))
+      await page.waitForSelector(t('page-course'), { timeout: 4000 })
+      const still = await page.getAttribute(t('course-lesson-lesson-4'), 'data-standing')
+      return [last === 'lesson-2' && still === 'locked', `"${words}" then ${still}`]
+    })
+    await step('Press: later progress made before the locks is kept open', 'opens', async () => {
+      const later = { version: 2, spent: 0, visits: { 'page-1': { phase: 'passed', answer: null, misses: 0, repeat: 0, note: '' }, 'page-2': { phase: 'read', answer: null, misses: 0, repeat: 0, note: '' } } }
+      await open('new', { 'syntax.lesson.loop.v1': JSON.stringify({ [`${doc.id}/lesson-4`]: later }) })
+      return goes(t('course-lesson-lesson-4'), '/lesson/lesson-4')
+    })
+    await step('Press: a finished lesson opens again', '1 press', async () => { await open(); return goes(t('course-lesson-lesson-1'), '/lesson/lesson-1') })
+    await step('Press: the current lesson opens', '1 press', async () => { await open(); return goes(t('course-lesson-lesson-2'), '/lesson/lesson-2') })
+    await step('Press: Continue', '1 press', async () => { await open(); return goes(t('course-primary-action'), '/lesson/lesson-2') })
+    await step('Press: Start', '1 press', async () => { await open('new'); return goes(t('course-primary-action'), '/lesson/lesson-1') })
+    await step('Press: the card before it is earned', 'stays, with a message', async () => {
+      await open()
+      await page.click(t('course-card'))
+      const said = await notice()
+      return [said.includes('Finish all 4 lessons'), said]
+    })
+    await step('Press: the earned card', 'Library', async () => { await open('done'); return goes(t('course-card'), '/library') })
+    await step('Press: See Your Card', 'Library', async () => { await open('done'); return goes(t('course-primary-action'), '/library') })
+    await step('Press: Go Through It Again', 'lesson 1', async () => { await open('done'); return goes(t('course-again'), '/lesson/lesson-1') })
+    await step('Press: Turn On', 'the lessons come back', async () => {
+      await open('mid', { enabled: 'false' })
+      await page.click(t('course-primary-action'))
+      await page.waitForSelector(t('course-journey'), { timeout: 4000 })
+      return [true, await notice()]
+    })
+    await step('Press: Back to Library, with no lessons', 'Library', async () => {
+      await openCase(page, server.url, { doc: makeDoc('check-none', 0), state: 'new', theme: 'light', layout })
+      return goes(t('course-empty-back'), '/library')
+    })
+    const sample = 'sample-springs-and-pendulums'
+    const openSample = async () => {
+      await open()
+      await page.goto(`${server.url}#/course/${sample}`)
+      await page.waitForSelector(`${t('page-course')}[data-standing="not-added"]`, { timeout: 8000 })
+    }
+    await step('Press: Add to Library', 'added, with a message', async () => {
+      await openSample()
+      await page.click(t('course-more'))
+      await page.click(t('course-add-to-library'))
+      await page.waitForSelector(`${t('page-course')}[data-standing="not-started"]`, { timeout: 4000 })
+      return [true, (await notice()).replace(/\s+/g, ' ')]
+    })
+    await step('Press: Add and Start', '1 press', async () => { await openSample(); return goes(t('course-primary-action'), `/course/${sample}/lesson/${await page.evaluate(() => document.querySelector('[data-stop]').dataset.stop)}`) })
+    if (layout === 'shelf' && w === 1440) {
+      await step('Press: Next and Back slide the shelf by a card', 'there and back', async () => {
+        await open()
+        const left = () => page.evaluate(() => Math.round(document.querySelector('.sx-cp-shelf-row').scrollLeft))
+        const start = await left()
+        await page.getByRole('button', { name: 'Next', exact: true }).click()
+        await page.waitForTimeout(900)
+        const there = await left()
+        await page.locator('.sx-cp-shelf-nav').getByRole('button', { name: 'Back' }).click()
+        await page.waitForTimeout(900)
+        const back = await left()
+        return [there > start + 100 && Math.abs(back - start) <= 2, `${start}, ${there}, ${back}`]
+      })
+    }
+    for (const motion of ['no-preference', 'reduce']) {
+      await step(`Back from a finished lesson${motion === 'reduce' ? ', motion reduced' : ''}`, motion === 'reduce' ? 'simply there' : 'tick lands, next one opens, once', async () => {
+        await page.emulateMedia({ reducedMotion: motion })
+        await open()
+        await goes(t('course-primary-action'), '/lesson/lesson-2')
+        await page.waitForTimeout(300)
+        await page.evaluate(async id => {
+          const store = await import('/src/site/courses/deviceStore.ts')
+          store.markCourseLessonFinished(id, 'lesson-2', 4)
+        }, doc.id)
+        await page.evaluate(id => { location.hash = `#/course/${id}` }, doc.id)
+        await page.waitForSelector(t('page-course'), { timeout: 4000 })
+        await page.waitForTimeout(60)
+        const moving = await page.evaluate(() => {
+          const own = document.getAnimations().filter(a => /^sx-cp-/.test(a.animationName ?? ''))
+          const props = new Set(own.flatMap(a => a.effect.getKeyframes().flatMap(f => Object.keys(f))))
+          for (const k of ['offset', 'computedOffset', 'easing', 'composite']) props.delete(k)
+          return { n: own.length, props: [...props].sort(), endless: own.some(a => a.effect.getComputedTiming().iterations === Infinity) }
+        })
+        if (motion === 'no-preference' && SHOTS) for (const ms of [0, 250, 250, 250, 250, 250, 600]) {
+          await page.waitForTimeout(ms)
+          frames[`${which}-${layout}-${w}`] = (frames[`${which}-${layout}-${w}`] ?? 0) + 1
+          await page.screenshot({ path: path.join(SHOTS, `back-${which}-${layout}-${w}-${frames[`${which}-${layout}-${w}`]}.png`) })
+        }
+        await page.waitForTimeout(1200)
+        const end = await page.evaluate(() => ({
+          standing: [...document.querySelectorAll('[data-stop]')].map(x => x.dataset.standing).filter(Boolean).join(' '),
+          left: document.getAnimations().filter(a => /^sx-cp-/.test(a.animationName ?? '') && a.playState === 'running').length,
+        }))
+        const allowed = moving.props.every(x => ['transform', 'opacity', 'scale', 'strokeDashoffset', 'outlineColor'].includes(x))
+        const played = motion === 'reduce' ? moving.n === 0 : moving.n >= 4 && !moving.endless && allowed
+        return [played && end.left === 0 && end.standing === 'finished finished current locked', `${moving.n} moves (${moving.props.join(', ')}), then ${end.standing}`]
+      })
+    }
+    ok(layout, at, 'Errors on the page while pressing', 'none', errors.length === 0, errors[0] ?? 'none')
+    await context.close()
+  }
 }
 
 const server = await startServer()
 const fail = []
+const proofs = []
+const frames = {}
 const ok = (layout, scenario, label, plan, pass, measured) => {
   check(results[layout], scenario, label, plan, pass, measured)
   if (pass === false) fail.push(`${layout}: ${label} (${scenario}): ${measured}`)
@@ -354,7 +680,9 @@ const ok = (layout, scenario, label, plan, pass, measured) => {
 try {
   for (const which of BROWSERS) {
     const browser = await (which === 'firefox' ? firefox : chromium).launch()
-    for (const layout of layouts) {
+    if (parts.includes('proof')) await prove(browser, which)
+    if (parts.includes('press')) await press(browser, which)
+    if (parts.includes('measure')) for (const layout of layouts) {
       for (const [w, h] of SIZES) {
         for (const theme of ['light', 'dark']) {
           const context = await browser.newContext({ viewport: { width: w, height: h } })
@@ -362,56 +690,13 @@ try {
           for (const c of cases()) {
             const at = `${which} ${w} ${theme} ${c.name}`
             await openCase(page, server.url, { doc: c.doc, state: c.state, theme, layout })
-            const barTop = await page.evaluate(phoneBarTop)
-            const m = await page.evaluate(measure, { layout, barTop })
-            const wantTop = w >= 992 ? 88 : 64
-            ok(layout, at, 'Top of the panel at scroll 0', `${wantTop}`, Math.abs(m.aboutTop - wantTop) <= 1, m.aboutTop)
-            if (w < 992) ok(layout, at, 'Course name visible at scroll 0', 'yes', m.titleVisible, m.titleVisible)
-            ok(layout, at, 'Sideways scroll', '0 px', m.sideways === 0, `${m.sideways} px`)
-            ok(layout, at, 'Layout as chosen', layout, m.layouts.every(x => x === layout), m.layouts.join(', '))
-            ok(layout, at, 'Every lesson, then the card last', `${c.lessons} + card`, m.stops.length === c.lessons + 1 && m.stops.at(-1) === 'card', `${m.stops.length - 1} + ${m.stops.at(-1)}`)
-            ok(layout, at, 'Names crossing a picture, tick or name', 'none', m.crossings === 0, m.crossings)
-            ok(layout, at, 'Names cut off', 'none', m.clipped === 0, m.clipped)
-            if (m.edge !== null) ok(layout, at, 'Stops 16 px or more from the edge', '16 px', m.edge >= 15.5, `${m.edge.toFixed(1)} px`)
-            ok(layout, at, 'One button', '1', m.keys === 1, m.keys)
-            if (w < 992 && h >= 640 && c.state !== 'done') ok(layout, at, 'Button whole above the tab bar, first view', 'yes', m.keyAboveBar, m.keyRect ? `bottom ${m.keyRect.bottom.toFixed(0)}, bar ${m.barTop?.toFixed(0)}` : 'none')
-            ok(layout, at, 'No "Level", "Lessons 1 to" or spinning ring', 'none', !m.words.level && !m.words.lessonsTo && m.spinning === 0, JSON.stringify({ ...m.words, spinning: m.spinning }))
-            if (m.keyColours) ok(layout, at, 'Button label contrast', '4.5 : 1', contrast(...m.keyColours) >= 4.5, contrast(...m.keyColours).toFixed(2))
-            if (layout === 'map') {
-              const g = await page.evaluate(mapGeometry)
-              const steps = g.errors.slice(0, -1).map(e => e.step ?? 99)
-              const lines = g.errors.map(e => e.line ?? 99)
-              ok(layout, at, 'Map: stops on the sideways step', '1 px', Math.max(...steps) <= 1, `${Math.max(...steps).toFixed(1)} px`)
-              ok(layout, at, 'Map: line through every centre to the card', '1 px', Math.max(...lines) <= 1, `${Math.max(...lines).toFixed(1)} px`)
-            }
-            if (layout === 'shelf' && m.shelfOffset !== null) {
-              ok(layout, at, 'Shelf: current card in the middle', '2 px', m.shelfOffset <= 2, `${m.shelfOffset.toFixed(1)} px`)
-              if (w < 992 && m.hasShelfNeighbours) ok(layout, at, 'Shelf: even peek both sides', '1 px', Math.abs(m.shelfPeek[0] - m.shelfPeek[1]) <= 1, m.shelfPeek.map(x => x?.toFixed(1)).join(' and '))
-              if (m.shelfHeights) ok(layout, at, 'Shelf: course card as tall as a lesson card', '1 px', Math.abs(m.shelfHeights[0] - m.shelfHeights[1]) <= 1, m.shelfHeights.map(x => x.toFixed(0)).join(' and '))
-            }
-            const clipsTop = await page.evaluate(hardClips, { layout, barTop })
-            await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-            await page.waitForTimeout(80)
-            const clipsEnd = await page.evaluate(hardClips, { layout, barTop })
-            // Scrolled to the end, content passing under the site bar is the page scrolling, not a cut;
-            // under the Map's dock it fades. At scroll 0 nothing may sit under any bar.
-            const cut = [...clipsTop.ancestors, ...clipsTop.bars, ...clipsEnd.ancestors,
-              ...clipsEnd.bars.filter(x => !/site bar/.test(x) && !(layout === 'map' && /course dock/.test(x)))]
-            ok(layout, at, 'Nothing clipped hard', 'none', cut.length === 0, cut.slice(0, 2).join('; ') || 'none')
-            if (layout === 'map') {
-              const clear = await page.evaluate(() => {
-                const card = document.querySelector('[data-stop="card"] [data-face]')
-                const dock = document.querySelector('[data-testid="course-dock"]')
-                return card && dock ? dock.getBoundingClientRect().top - card.getBoundingClientRect().bottom : null
-              })
-              if (clear !== null) ok(layout, at, 'Map: card at the end clears the dock', '0 px or more', clear >= 0, `${clear.toFixed(1)} px`)
-            }
-            if (which === 'chromium' && w !== 320 && (c.name === '4-mid' || c.name === '4-done')) {
+            await checkPage(page, ok, { layout, at, w, h, lessons: c.lessons, state: c.state })
+            if (w !== 320 && (c.name === '4-mid' || c.name === '4-done')) {
               await page.evaluate(() => scrollTo(0, 0))
-              await page.screenshot({ path: path.join(SHOTS, `${layout}-${w}-${theme}-${c.name}-top.png`) })
+              await page.screenshot({ path: path.join(SHOTS, `${which}-${layout}-${w}-${theme}-${c.name}-top.png`) })
               await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
               await page.waitForTimeout(80)
-              await page.screenshot({ path: path.join(SHOTS, `${layout}-${w}-${theme}-${c.name}-end.png`) })
+              await page.screenshot({ path: path.join(SHOTS, `${which}-${layout}-${w}-${theme}-${c.name}-end.png`) })
             }
           }
           if (theme === 'light' && w === 1440) {
@@ -421,19 +706,13 @@ try {
               const sw = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
               ok(layout, `${which} ${width}`, 'Sideways scroll', '0 px', sw <= 0, `${sw} px`)
             }
-            await page.setViewportSize({ width: w, height: h })
-            await openCase(page, server.url, { doc: makeDoc('check-press', 4), state: 'mid', theme, layout })
-            await page.click('[data-testid="course-lesson-lesson-3"]')
-            await page.waitForTimeout(300)
-            const hash = await page.evaluate(() => location.hash)
-            ok(layout, `${which} ${w}`, 'Presses from the course page to a lesson', '1', hash.includes('/lesson/lesson-3'), hash)
           }
           await context.close()
         }
       }
     }
     // The setting: changes the layout with no reload, keeps the standings, survives a reload.
-    if (which === 'chromium' && layouts.length === 4) {
+    if (parts.includes('measure') && layouts.length === 4) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
       const page = await context.newPage()
       const doc = makeDoc('check-setting', 4)
@@ -446,17 +725,17 @@ try {
       await page.waitForSelector('[data-testid="page-course"][data-layout="board"]', { timeout: 10000 })
       const after = await page.evaluate(() => [...document.querySelectorAll('[data-stop]')].map(s => `${s.dataset.stop}:${s.dataset.standing ?? ''}`).join(','))
       const marker = await page.evaluate(() => window.__marker)
-      settings.push({ label: 'Changing the setting: same lessons and standing, no reload', pass: after === before && marker === 1, measured: `${after === before ? 'same' : 'different'}, marker ${marker}` })
+      settings.push({ which, label: 'Changing the setting: same lessons and standing, no reload', pass: after === before && marker === 1, measured: `${after === before ? 'same' : 'different'}, marker ${marker}` })
       await page.reload()
       await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
       const kept = await page.evaluate(() => document.querySelector('[data-testid="page-course"]').dataset.layout)
-      settings.push({ label: 'Changing the setting: kept after a reload', pass: kept === 'board', measured: kept })
+      settings.push({ which, label: 'Changing the setting: kept after a reload', pass: kept === 'board', measured: kept })
       await page.evaluate(() => localStorage.setItem('syntax.site.prefs.v1', JSON.stringify({ courseLayout: 'spiral' })))
       await page.reload()
       await page.waitForSelector('[data-testid="page-course"]', { timeout: 20000 })
       const fallback = await page.evaluate(() => document.querySelector('[data-testid="page-course"]').dataset.layout)
-      settings.push({ label: 'A saved layout this version does not know shows the Map', pass: fallback === 'map', measured: fallback })
-      for (const s of settings) if (!s.pass) fail.push(`setting: ${s.label}: ${s.measured}`)
+      settings.push({ which, label: 'A saved layout this version does not know shows the Map', pass: fallback === 'map', measured: fallback })
+      for (const s of settings.filter(s => s.which === which)) if (!s.pass) fail.push(`setting ${which}: ${s.label}: ${s.measured}`)
       await context.close()
     }
     await browser.close()
@@ -467,7 +746,9 @@ try {
 
 // ---- Report ----
 const lines = []
+if (proofs.length) lines.push('\n### Proof: each check notices a page broken on purpose\n', '| Check | Where | Before | Broken | Noticed |', '|---|---|---|---|---|', ...proofs.map(x => `| ${x.label} | ${x.which} ${x.layout} | ${x.before} | ${x.after} | ${x.caught ? 'yes' : 'NO'} |`))
 for (const layout of layouts) {
+  if (!results[layout].length) continue
   const groups = new Map()
   for (const r of results[layout]) {
     const g = groups.get(r.label) ?? { plan: r.plan, runs: 0, failed: [], sample: r.measured }
@@ -478,10 +759,10 @@ for (const layout of layouts) {
   lines.push(`\n### ${layout}\n`, '| Check | Plan | Runs | Measured |', '|---|---|---|---|')
   for (const [label, g] of groups) lines.push(`| ${label} | ${g.plan} | ${g.runs} | ${g.failed.length ? `${g.failed.length} failed: ${g.failed.slice(0, 2).join('; ')}` : `all pass (e.g. ${g.sample})`} |`)
 }
-if (settings.length) lines.push('\n### The setting\n', '| Check | Measured |', '|---|---|', ...settings.map(s => `| ${s.label} | ${s.pass ? 'pass' : 'FAIL'}: ${s.measured} |`))
+if (settings.length) lines.push('\n### The setting\n', '| Check | Measured |', '|---|---|', ...settings.map(s => `| ${s.which}: ${s.label} | ${s.pass ? 'pass' : 'FAIL'}: ${s.measured} |`))
 const report = lines.join('\n')
 writeFileSync(path.join(SHOTS, 'report.md'), report + '\n')
-writeFileSync(path.join(SHOTS, 'results.json'), JSON.stringify({ results, settings }, null, 2))
+writeFileSync(path.join(SHOTS, 'results.json'), JSON.stringify({ results, settings, proofs, fail }, null, 2))
 console.log(report)
 console.log(fail.length ? `\n${fail.length} checks failed.` : '\nEvery check passed.')
 process.exit(fail.length ? 1 : 0)

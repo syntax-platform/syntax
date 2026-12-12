@@ -9,6 +9,7 @@ import {
   PrimaryKey,
   Tick,
   cardLine,
+  haloClass,
   moveBetweenStops,
   type LessonsProps,
 } from './lessonParts'
@@ -25,7 +26,7 @@ export function LessonBoard({ reading, courseId, courseName, hrefOf, onOpen, onC
     >
       {primary && <PrimaryKey primary={primary} />}
       {reading.lessons.map(lesson => (
-        <LessonLink key={lesson.id} lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen} className="sx-cp-tile">
+        <LessonLink key={lesson.id} lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen} className={`sx-cp-tile${haloClass(lesson)}`}>
           <span data-face>
             <LessonFace lesson={lesson} />
           </span>

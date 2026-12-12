@@ -22,6 +22,7 @@ import { AgentationHost } from './core/dev/AgentationHost'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, setLogChannel, setLogRoute } from './core/log'
 import type { SiteSearchContext } from './components/SearchField'
+import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
 import {
   DEFAULT_COURSE_ORIGIN,
@@ -518,7 +519,9 @@ function SiteAppInner({
           const matchedLesson = lessonsRef.current.find(
             l => l.courseId === route.courseId && l.id === route.lessonId,
           )
-          if (matchedLesson) {
+          // A locked lesson's address only says it is locked: opening it must not count as being in it.
+          const locked = matchedRouteCourse && lessonToFinishFirst(matchedRouteCourse, route.lessonId)
+          if (matchedLesson && !locked) {
             recordCourseProgressOpened(route.courseId, route.lessonId)
             recordRecentSearch({
               id: `lesson:${matchedLesson.courseId}:${matchedLesson.id}`,
