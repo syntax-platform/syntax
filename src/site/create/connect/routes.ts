@@ -17,7 +17,7 @@ export interface ConnectRoute {
   make: ConnectStep
   paste: ConnectStep
   ask: ConnectStep
-  /** What to do when the account has no such place. */
+  /** What to do when the account has no such place, or the place will not hold the instructions. */
   fallback: string
 }
 
@@ -33,7 +33,7 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
       detail: 'In the project, press the three dots, then Project settings. Paste into Instructions and save.',
     },
     ask: { title: 'Ask for a course', detail: 'Start a chat in the Syntax project and say what you want to learn.' },
-    fallback: `No projects on your account? ${NEW_CHAT}`,
+    fallback: `No projects on your account, or it says the text is too long? ${NEW_CHAT}`,
   },
   gemini: {
     openHref: 'https://gemini.google.com/gems/create',
@@ -41,7 +41,7 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
     make: { title: 'Make a Gem called Syntax', detail: 'Open goes straight to a new Gem. Give it the name Syntax.' },
     paste: { title: 'Paste the instructions into it', detail: 'Paste into Instructions, then press Save.' },
     ask: { title: 'Ask for a course', detail: 'Open the Syntax Gem and say what you want to learn.' },
-    fallback: `No Gems on your account? ${NEW_CHAT}`,
+    fallback: `No Gems on your account, or it says the text is too long? ${NEW_CHAT}`,
   },
   claude: {
     openHref: 'https://claude.ai/projects',
@@ -52,6 +52,6 @@ export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
       detail: 'In the project, press Set project instructions. Paste and save.',
     },
     ask: { title: 'Ask for a course', detail: 'Start a chat in the Syntax project and say what you want to learn.' },
-    fallback: `No projects on your account? ${NEW_CHAT}`,
+    fallback: `No projects on your account, or it says the text is too long? ${NEW_CHAT}`,
   },
 }

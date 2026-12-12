@@ -7,7 +7,7 @@ import type { Draft, DraftStore, MessageWriter } from './contract'
 import { clearHandoff, peekHandoff, type CreateHandoff } from './handoff'
 import { HeldMessage } from './HeldMessage'
 import { isOwnMessage } from './message/write'
-import { openCreate } from './createSheetState'
+import { isCreateOpen, openCreate } from './createSheetState'
 import { usePhone } from './useMedia'
 
 const STEPS = [
@@ -76,6 +76,7 @@ export function WaitingScreen({
 
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
+      if (isCreateOpen()) return
       const target = event.target
       // A box you can type in keeps its own paste. The read-only message box does not: after a
       // failed copy it still has focus when the learner comes back and presses Ctrl V.
