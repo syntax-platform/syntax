@@ -159,6 +159,19 @@ interface PlacedNode {
   tone: Tone
   glyph: Glyph
   isTrophy: boolean
+  /** Outer side of the curve, so the name sits clear of the line. */
+  side: 'left' | 'right'
+}
+
+function labelSide(index: number, count: number, flip: number): 'left' | 'right' {
+  if (count <= 1) return 'right'
+  const offset = WINDING_OFFSETS[index % WINDING_OFFSETS.length]! * flip
+  if (offset > 0) return 'right'
+  if (offset < 0) return 'left'
+  const next = WINDING_OFFSETS[(index + 1) % WINDING_OFFSETS.length]! * flip
+  if (next > 0) return 'left'
+  if (next < 0) return 'right'
+  return 'right'
 }
 
 function curve(x1: number, y1: number, x2: number, y2: number): string {
@@ -203,6 +216,7 @@ export function LevelPath({ level, stateOf, selectedId, onSelect, onOpen }: Leve
         tone: TONE_OF[state],
         glyph: glyphFor(lesson, state),
         isTrophy: false,
+        side: labelSide(index, level.lessons.length, flip),
       })
       if (previous) curves.push({ id: `to-${lesson.id}`, d: curve(previous.x, previous.y, x, y), done: previous.done && reached })
       previous = { x, y, done: state === 'finished' || state === 'in-progress' }
@@ -225,6 +239,7 @@ export function LevelPath({ level, stateOf, selectedId, onSelect, onOpen }: Leve
         tone: allDone ? 'trophy-done' : 'trophy-locked',
         glyph: 'trophy',
         isTrophy: true,
+        side: (previous && previous.x > center ? 'left' : 'right'),
       })
     }
 
@@ -259,6 +274,7 @@ export function LevelPath({ level, stateOf, selectedId, onSelect, onOpen }: Leve
           <div
             key={node.id}
             className={`sx-path-journey-node-wrap is-main${selected ? ' is-open' : ''}`}
+            data-side={node.side}
             style={{ left: `${(node.x / STAGE_WIDTH) * 100}%`, top: node.y }}
           >
             <button
@@ -275,8 +291,7 @@ export function LevelPath({ level, stateOf, selectedId, onSelect, onOpen }: Leve
                   if (next) onSelect(next.id)
                   return
                 }
-                if (selected) onOpen(node.id)
-                else onSelect(node.id)
+                onOpen(node.id)
               }}
             >
               <Medallion tone={node.tone} glyph={node.glyph} selected={selected} />
