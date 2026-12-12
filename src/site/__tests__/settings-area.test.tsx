@@ -241,36 +241,36 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('page-add')).toBeTruthy()
     const listBefore = screen.getByTestId('add-catalog-list')
     const initialRows = within(listBefore).getAllByRole('listitem').length
-    expect(initialRows).toBe(5)
+    expect(initialRows).toBe(3)
     expect(screen.getByTestId('add-kind-filter')).toBeTruthy()
     // F2 (map 7): the count carries its thing
-    expect(screen.getByTestId('add-count').textContent).toBe('5 courses and tools')
+    expect(screen.getByTestId('add-count').textContent).toBe('3 courses and tools')
 
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'machine' } })
+    fireEvent.change(searchInput, { target: { value: 'charts' } })
 
     expect(within(deskBar).queryByTestId('search-results-panel')).toBeNull()
     const narrowedRows = within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')
     expect(narrowedRows.length).toBe(1)
-    expect(screen.getByTestId('add-count').textContent).toBe('1 of 5 courses and tools')
+    expect(screen.getByTestId('add-count').textContent).toBe('1 of 3 courses and tools')
 
     // F2 (rules 1 and 14): a card with its cover, no Add button, no subject or author line
-    const card = screen.getByTestId('add-card-sample-small-machines')
+    const card = screen.getByTestId('add-card-sample-charts-that-tell-truth')
     expect(card.tagName).toBe('A')
     expect(card.querySelector('.sx-lib-cover')).toBeTruthy()
     expect(card.textContent).not.toMatch(/by Syntax/)
-    expect(screen.queryByTestId('add-action-sample-small-machines')).toBeNull()
+    expect(screen.queryByTestId('add-action-sample-charts-that-tell-truth')).toBeNull()
 
     fireEvent.click(card)
     expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     const lead = screen.getByTestId('course-primary-action')
     expect(lead.getAttribute('data-lead-word')).toBe('Add and start')
-    expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(false)
+    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(false)
 
     fireEvent.click(lead)
-    expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(true)
+    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(true)
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })
 
@@ -291,13 +291,13 @@ describe('Add screen (/add)', () => {
     expect(screen.getByTestId('add-card-sample-pen-studio').textContent).toContain('Added')
 
     // A course not yet added: "Add to Library" in its More menu, then the notice's Start
-    fireEvent.click(screen.getByTestId('add-card-sample-small-machines'))
+    fireEvent.click(screen.getByTestId('add-card-sample-charts-that-tell-truth'))
     fireEvent.click(screen.getByTestId('course-more'))
     fireEvent.click(screen.getByTestId('course-add-to-library'))
-    expect(readInstalledExtensions().some(r => r.id === 'sample-small-machines')).toBe(true)
+    expect(readInstalledExtensions().some(r => r.id === 'sample-charts-that-tell-truth')).toBe(true)
     // The earlier notice gives way to this one; find the one with "Start".
     const start = await screen.findByRole('button', { name: 'Start' })
-    expect(start.closest('[data-testid="site-notice"]')?.textContent).toContain('Small Machines added')
+    expect(start.closest('[data-testid="site-notice"]')?.textContent).toContain('Charts That Fool You added')
     fireEvent.click(start)
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
   })

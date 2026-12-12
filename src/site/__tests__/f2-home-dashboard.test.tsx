@@ -16,7 +16,8 @@ import { ProgressDonut } from '../components/ProgressDonut'
 import {
   computeIntegerPercentages,
   computeLearningStats,
-  getSampleLibraryCourses,
+  buildSampleSiteCourses,
+  sampleFinishedLessonRecords,
   installSiteExtension,
   markCourseLessonFinished,
   siteCoursesToStatInputs,
@@ -140,10 +141,12 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     expect(threeStats.donut.slices).toHaveLength(3)
     expect(threeStats.donut.slices.reduce((sum, s) => sum + s.percentage, 0)).toBe(100)
 
-    const fortyCourses = siteCoursesToStatInputs(getSampleLibraryCourses())
+    // Enough courses that more than five of them have finishes.
+    const many = buildSampleSiteCourses(40)
+    const fortyCourses = siteCoursesToStatInputs(many)
     const fortyStats = computeLearningStats({
       courses: fortyCourses,
-      activityRecords: SAMPLE_ACTIVITY_RECORDS,
+      activityRecords: sampleFinishedLessonRecords(many, FIXED_PREVIEW_TODAY),
       todayKey: FIXED_PREVIEW_TODAY,
     })
     expect(fortyStats.donut.mode).toBe('subject')
@@ -169,14 +172,14 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     const countSum = countNodes.reduce((sum, el) => sum + Number.parseInt(el.textContent || '0', 10), 0)
     expect(countSum).toBe(stats.donut.total)
 
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('7')
+    expect(screen.getByTestId('donut-center-count').textContent).toBe('5')
     expect(screen.getByTestId('donut-center-label').textContent).toBe('lessons')
 
-    const firstRow = screen.getByTestId('donut-legend-row-sample-curves-and-motion')
+    const firstRow = screen.getByTestId('donut-legend-row-sample-boolean-circuits')
     fireEvent.click(firstRow)
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('3')
-    expect(screen.getByTestId('donut-center-label').textContent).toBe('Curves in Motion')
-    expect(screen.getByTestId('donut-segment-sample-curves-and-motion').getAttribute('class')).toContain(
+    expect(screen.getByTestId('donut-center-count').textContent).toBe('2')
+    expect(screen.getByTestId('donut-center-label').textContent).toBe('Circuits That Decide')
+    expect(screen.getByTestId('donut-segment-sample-boolean-circuits').getAttribute('class')).toContain(
       'is-active',
     )
     expect(screen.getByTestId('donut-segment-sample-patterns-in-sound').getAttribute('class')).toContain(
@@ -185,7 +188,7 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
 
     // Clicking again unpins and restores total
     fireEvent.click(firstRow)
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('7')
+    expect(screen.getByTestId('donut-center-count').textContent).toBe('5')
     expect(screen.getByTestId('donut-center-label').textContent).toBe('lessons')
   })
 })

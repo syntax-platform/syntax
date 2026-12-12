@@ -21,6 +21,7 @@ import {
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
 import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
 import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
+import { realCourses } from './realCourses'
 
 export * from './types'
 export * from './activityStore'
@@ -63,8 +64,9 @@ function extensionToSiteCourse(
   progressMap: ReturnType<typeof readAllCourseProgress>,
   recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
 ): SiteCourse {
+  // Syntax's own courses always read the current file, so a fix reaches people who added it earlier.
   // Courses saved before documents were stored get one made from their names and lessons.
-  const doc = record.doc ?? docFromLegacy(record)
+  const doc = (record.isSample ? realCourses().get(record.id) : undefined) ?? record.doc ?? docFromLegacy(record)
   const saved = progressMap[record.id]
   const recency = recencyMap[record.id]
   const lessonCount = doc.lessons.length
@@ -127,10 +129,15 @@ function mergeSampleCourseWithDeviceState(
   }
 }
 
+/** Syntax's own courses, from the course files, as nobody has started them. */
+export function officialCourses(): SiteCourse[] {
+  return [...realCourses().values()].map(doc => siteCourseFromDoc(doc, { isSample: true }))
+}
+
 /**
  * Single course source function called by every screen in the new site.
  * Outside the demo it returns only courses and extensions saved on this
- * device (empty for a new visitor).
+ * device, with Syntax's own courses waiting in `available` to be added.
  */
 export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
   const samplesEnabled = areSamplesEnabled(options?.samples)
@@ -182,6 +189,14 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     for (const sample of getSampleAvailableCourses()) pushAvailable(sample)
     for (const sample of getSampleLibraryCourses()) {
       if (leftLibrary.has(sample.id)) pushAvailable(sample)
+    }
+  }
+
+  // Outside the demo, Syntax's own courses are there for everyone to find and add.
+  if (!samplesEnabled) {
+    for (const official of officialCourses()) {
+      if (coursesById.has(official.id)) continue
+      available.push(mergeSampleCourseWithDeviceState(official, progressMap, recency.lastOpenedByCourse))
     }
   }
 

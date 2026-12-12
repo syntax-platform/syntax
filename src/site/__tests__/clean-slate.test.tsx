@@ -1,3 +1,4 @@
+import { realCourses } from '../courses/realCourses'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
@@ -97,21 +98,22 @@ describe('Real build without samples shows each screen empty state', () => {
     const snapshot = getSiteCourses()
     expect(snapshot.samplesEnabled).toBe(false)
     expect(snapshot.courses).toEqual([])
-    expect(snapshot.available).toEqual([])
+    // Syntax's own courses are there to add for everyone, demo or not.
+    expect(snapshot.available.length).toBeGreaterThan(0)
+    expect(snapshot.available.every(course => course.isSample)).toBe(true)
     expect(snapshot.extensions).toEqual([])
   })
 
-  it('shows designed empty states on Home, Library, Add, and Extensions without samples', () => {
+  it("offers Syntax's courses on Home and Add, and shows designed empty states in Library and Extensions", () => {
     // First visit to / without samples shows onboarding; skipping leads to Home empty state
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
     expect(screen.getByTestId('page-welcome')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
-    // Signed out with nothing saved: the calm first-course block, no days
-    // tile and no Your progress (owner, 2026-12-08).
-    expect(screen.getByTestId('home-state-first-course')).toBeTruthy()
-    expect(screen.getByText('Your First Course Starts Here')).toBeTruthy()
+    // Signed out with nothing saved: the first lesson of one of Syntax's courses, no days tile and
+    // no Your progress (owner, 2026-12-08).
+    expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('stats-island')).toBeNull()
     expect(document.body.textContent).not.toContain('Analytic Geometry')
@@ -131,9 +133,8 @@ describe('Real build without samples shows each screen empty state', () => {
     const addLoc = memoryLocation({ path: '/add' })
     render(<SiteApp channelOverride="stable" routerHook={addLoc.hook} />)
     expect(screen.getByTestId('page-add')).toBeTruthy()
-    expect(screen.getByTestId('add-state-empty')).toBeTruthy()
-    expect(screen.getByText('Nothing in the List Yet')).toBeTruthy()
-    expect(screen.queryByTestId('add-catalog-list')).toBeNull()
+    // Every one of Syntax's courses can be found here, with no account and no demo.
+    for (const id of realCourses().keys()) expect(screen.getByTestId(`add-card-${id}`)).toBeTruthy()
     cleanup()
 
     // Extensions
@@ -146,14 +147,13 @@ describe('Real build without samples shows each screen empty state', () => {
 })
 
 describe('Samples appear only with the flag and every sample is marked', () => {
-  it('loads invented sample courses only when samples are enabled and marks each as a sample', () => {
+  it('puts courses in the Library only in the demo, and every course is a real one', () => {
     const withoutSamples = getSiteCourses({ samples: false })
     expect(withoutSamples.courses).toHaveLength(0)
-    expect(withoutSamples.available).toHaveLength(0)
 
     const withSamples = getSiteCourses({ samples: true })
     expect(withSamples.samplesEnabled).toBe(true)
-    expect(withSamples.allKnown.length).toBe(40)
+    expect(withSamples.allKnown.map(course => course.id).sort()).toEqual([...realCourses().keys()].sort())
 
     const forbiddenOldNames = [
       'Analytic Geometry',

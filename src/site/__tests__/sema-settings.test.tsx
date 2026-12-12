@@ -83,7 +83,7 @@ describe('Show Sema setting', () => {
 
     const rafSpy = vi.spyOn(window, 'requestAnimationFrame')
 
-    for (const path of ['/', '/welcome', '/course/sample-curves-and-motion', '/settings']) {
+    for (const path of ['/', '/welcome', '/course/sample-boolean-circuits', '/settings']) {
       rafSpy.mockClear()
       const loc = memoryLocation({ path })
       render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)

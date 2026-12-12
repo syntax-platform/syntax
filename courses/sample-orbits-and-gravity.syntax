@@ -1,0 +1,1217 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-orbits-and-gravity",
+  "name": "Orbits and Gravity",
+  "description": "Why things fall, and why the Moon keeps falling without ever landing. Follow gravity as it fades with distance, find the speed for an orbit, and spot Kepler's patterns.",
+  "facts": [
+    "The International Space Station circles Earth about every 92 minutes, at roughly 7.7 km each second.",
+    "Astronauts on the space station still feel close to 90 percent of the gravity they feel on the ground.",
+    "The Moon drifts about 3.8 cm further from Earth every year."
+  ],
+  "subject": "Science",
+  "author": "Syntax",
+  "colour": "indigo",
+  "picture": "orbit",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "why-fall-together",
+      "name": "Why Does Everything Fall Together?",
+      "pages": [
+        {
+          "id": "hammer-feather",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "An astronaut on the Moon, where there is no air, drops a hammer and a feather from the same height at the same moment. Which lands first?",
+            "choices": [
+              {
+                "id": "together",
+                "label": "They land together"
+              },
+              {
+                "id": "feather",
+                "label": "The feather, because it is lighter"
+              },
+              {
+                "id": "hammer",
+                "label": "The hammer, because it is heavier"
+              },
+              {
+                "id": "float",
+                "label": "Neither. There is no gravity on the Moon."
+              }
+            ],
+            "answer": "together",
+            "why": "On Earth, air slows the feather. With no air in the way, gravity speeds every object up at the same rate, so they land together. An Apollo 15 astronaut tried it in 1971."
+          }
+        },
+        {
+          "id": "gravity",
+          "kind": "text",
+          "input": {
+            "title": "Gravity",
+            "body": "Gravity is a pull between any two things. Earth pulls everything toward its centre. With no air in the way, everything near the ground falls the same way, heavy or light, speeding up as it goes."
+          }
+        },
+        {
+          "id": "fall-twenty",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is the time since a stone was dropped, in seconds. Up is how far it has fallen, in metres. Set the time when it has fallen about 20 m.",
+            "x": {
+              "min": 0,
+              "max": 4
+            },
+            "y": {
+              "min": 0,
+              "max": 80
+            },
+            "curves": [
+              {
+                "name": "fall",
+                "formula": "4.9x^2",
+                "label": "Distance fallen"
+              },
+              {
+                "name": "now",
+                "formula": "fall(t)",
+                "label": "Fallen by your time"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "t",
+                "label": "Seconds since the drop",
+                "min": 0,
+                "max": 4,
+                "step": 0.1,
+                "start": 0
+              }
+            ],
+            "goal": {
+              "say": "After 2 seconds a dropped stone has fallen about 20 m.",
+              "all": [
+                {
+                  "value": "fall(t)",
+                  "equals": 20,
+                  "within": 0.5
+                }
+              ]
+            },
+            "why": "It falls about 5 m in the first second, but 20 m in two, because it keeps speeding up.",
+            "hint": "The curve gets steeper as the stone speeds up."
+          }
+        },
+        {
+          "id": "two-seconds",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A dropped stone falls about 5 m in its first second. About how far has it fallen after 2 seconds?",
+            "choices": [
+              {
+                "id": "ten",
+                "label": "10 m"
+              },
+              {
+                "id": "fifteen",
+                "label": "15 m"
+              },
+              {
+                "id": "twenty",
+                "label": "20 m"
+              },
+              {
+                "id": "forty",
+                "label": "40 m"
+              }
+            ],
+            "answer": "twenty",
+            "why": "It is going faster in the second second, so it covers more ground then. Twice the time gives 2 × 2 = 4 times the distance: 20 m."
+          }
+        },
+        {
+          "id": "weight",
+          "kind": "text",
+          "input": {
+            "title": "Weight",
+            "body": "Your mass is how much stuff you are made of, in kilograms. Your weight is how hard gravity pulls on you, in newtons (N). On Earth that is about 9.8 N for every kilogram. On the Moon, about 1.6 N."
+          }
+        },
+        {
+          "id": "student-weight",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A student has a mass of 50 kg. On Earth, gravity pulls 9.8 N on every kilogram. What is the student's weight, in newtons?",
+            "sameAs": "50 \\times 9.8",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "50",
+                "say": "That is the mass, in kilograms. Weight is the pull of gravity, in newtons."
+              },
+              {
+                "entry": "59.8",
+                "say": "That adds the two. Each of the 50 kilograms is pulled with 9.8 N."
+              }
+            ],
+            "whyRight": "$50 \\times 9.8 = 490$ N.",
+            "worked": {
+              "target": [
+                "5",
+                "0",
+                "×",
+                "9",
+                ".",
+                "8"
+              ],
+              "shown": [
+                "4",
+                "9",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "other-worlds",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time in seconds, and up is distance fallen in metres. The slider is gravity's pull on each kilogram. Set it to 1.6 for the Moon, 9.8 for Earth and 24.8 for Jupiter. Notice how far each fall goes in 2 seconds.",
+            "x": {
+              "min": 0,
+              "max": 3
+            },
+            "y": {
+              "min": 0,
+              "max": 50
+            },
+            "curves": [
+              {
+                "name": "earth",
+                "formula": "4.9x^2",
+                "label": "Earth"
+              },
+              {
+                "name": "world",
+                "formula": "0.5*g*x^2",
+                "label": "Your world"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "g",
+                "label": "Pull in N per kg",
+                "min": 1.6,
+                "max": 25,
+                "step": 0.2,
+                "start": 1.6
+              }
+            ],
+            "why": "In 2 seconds a stone falls about 3 m on the Moon, 20 m on Earth and 50 m by Jupiter's cloud tops. Stronger gravity speeds things up faster."
+          }
+        },
+        {
+          "id": "earth-to-moon",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "You travel from Earth to the Moon. Which of these change?",
+            "choices": [
+              {
+                "id": "weight",
+                "label": "Your weight"
+              },
+              {
+                "id": "mass",
+                "label": "Your mass"
+              },
+              {
+                "id": "speedup",
+                "label": "How fast a dropped ball speeds up"
+              },
+              {
+                "id": "order",
+                "label": "Which of two dropped balls lands first"
+              }
+            ],
+            "answers": [
+              "weight",
+              "speedup"
+            ],
+            "why": "You are made of the same stuff, so your mass stays. The Moon pulls each kilogram less, so your weight drops and things fall more gently. Without air, both balls still land together."
+          }
+        },
+        {
+          "id": "moon-scale",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "An astronaut's bathroom scale reads 700 N on Earth. What would it read on the Moon?",
+            "choices": [
+              {
+                "id": "same",
+                "label": "700 N"
+              },
+              {
+                "id": "zero",
+                "label": "0 N"
+              },
+              {
+                "id": "big",
+                "label": "About 1,120 N"
+              },
+              {
+                "id": "moon",
+                "label": "About 114 N"
+              }
+            ],
+            "answer": "moon",
+            "why": "700 N on Earth means a mass of about 700 ÷ 9.8 = 71 kg. On the Moon each kilogram is pulled with 1.6 N, so 71 × 1.6 is about 114 N."
+          }
+        }
+      ]
+    },
+    {
+      "id": "gravity-with-distance",
+      "name": "How Does Gravity Fade With Distance?",
+      "pages": [
+        {
+          "id": "twice-as-far",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Earth's centre is about 6,400 km below your feet. Imagine standing on a tower 6,400 km tall, twice as far from the centre. How would Earth's pull on you change?",
+            "choices": [
+              {
+                "id": "half",
+                "label": "It would be half as strong."
+              },
+              {
+                "id": "quarter",
+                "label": "It would be a quarter as strong."
+              },
+              {
+                "id": "same",
+                "label": "It would not change."
+              },
+              {
+                "id": "none",
+                "label": "It would be gone, so high up."
+              }
+            ],
+            "answer": "quarter",
+            "why": "Gravity weakens with the square of the distance from the centre. Twice as far means 2 × 2 = 4 times weaker."
+          }
+        },
+        {
+          "id": "inverse-square",
+          "kind": "text",
+          "input": {
+            "title": "Spreading out",
+            "body": "Gravity gets weaker the further you are from a planet's centre. Double the distance and the pull drops to a quarter. Triple it, and it drops to a ninth. This is called the inverse square law."
+          }
+        },
+        {
+          "id": "find-quarter",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is distance from Earth's centre, counting the ground as 1. Up is the pull, counting the pull at the ground as 1. Find the distance where gravity is a quarter.",
+            "x": {
+              "min": 0,
+              "max": 8
+            },
+            "y": {
+              "min": 0,
+              "max": 1.2
+            },
+            "curves": [
+              {
+                "name": "pull",
+                "formula": "1/x^2",
+                "label": "Pull at each distance"
+              },
+              {
+                "name": "now",
+                "formula": "pull(r)",
+                "label": "Pull where you are"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "r",
+                "label": "Distance from the centre",
+                "min": 1,
+                "max": 8,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "goal": {
+              "say": "At twice the distance, the pull is a quarter.",
+              "all": [
+                {
+                  "value": "pull(r)",
+                  "equals": 0.25
+                }
+              ]
+            },
+            "why": "At 2 the pull is 1 ÷ (2 × 2) = 1/4. Doubling the distance spreads gravity's pull four times thinner.",
+            "hint": "A quarter is 0.25. Watch the flat line fall."
+          }
+        },
+        {
+          "id": "ninth",
+          "kind": "keypad",
+          "input": {
+            "prompt": "You are 3 times as far from Earth's centre as the ground is. What fraction of the ground's pull is left?",
+            "sameAs": "\\frac{1}{3^2}",
+            "form": "fraction",
+            "mistakes": [
+              {
+                "entry": "1/3",
+                "say": "That divides by the distance once. Divide by the distance times itself."
+              },
+              {
+                "entry": "1/6",
+                "say": "That is 1 over 3 + 3. Square the 3: 3 × 3."
+              }
+            ],
+            "whyRight": "$3 \\times 3 = 9$, so the pull is $\\frac{1}{9}$ of the pull at the ground.",
+            "worked": {
+              "target": [
+                {
+                  "box": "fraction",
+                  "rows": [
+                    [
+                      "1"
+                    ],
+                    [
+                      "3",
+                      {
+                        "box": "power",
+                        "rows": [
+                          [
+                            "2"
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ],
+              "shown": [
+                {
+                  "box": "fraction",
+                  "rows": [
+                    [
+                      "1"
+                    ],
+                    [
+                      "9"
+                    ]
+                  ]
+                }
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "match-distances",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each distance from Earth's centre, counting the ground as 1, with the pull left there.",
+            "pairs": [
+              {
+                "id": "two",
+                "left": "2",
+                "right": "1/4 of the pull"
+              },
+              {
+                "id": "three",
+                "left": "3",
+                "right": "1/9 of the pull"
+              },
+              {
+                "id": "four",
+                "left": "4",
+                "right": "1/16 of the pull"
+              },
+              {
+                "id": "ten",
+                "left": "10",
+                "right": "1/100 of the pull"
+              }
+            ],
+            "why": "Divide 1 by the distance times itself: 2 × 2 = 4, 3 × 3 = 9, 4 × 4 = 16, 10 × 10 = 100."
+          }
+        },
+        {
+          "id": "heavier-planet",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is distance from a planet's centre, counting its surface as 1. Up is the pull, with Earth's pull at its surface as 1. Change the planet's mass. Notice how its curve compares with Earth's.",
+            "x": {
+              "min": 0,
+              "max": 8
+            },
+            "y": {
+              "min": 0,
+              "max": 4
+            },
+            "curves": [
+              {
+                "name": "earth",
+                "formula": "1/x^2",
+                "label": "Earth"
+              },
+              {
+                "name": "planet",
+                "formula": "M/x^2",
+                "label": "Your planet"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "M",
+                "label": "Mass, in Earths",
+                "min": 0.5,
+                "max": 4,
+                "step": 0.5,
+                "start": 2
+              }
+            ],
+            "why": "Twice the mass pulls twice as hard at every distance, but the pull still fades just as quickly. Gravity grows with mass and shrinks with distance squared."
+          }
+        },
+        {
+          "id": "find-earth-pull",
+          "kind": "plot",
+          "input": {
+            "prompt": "A planet the size of Earth has 4 times Earth's mass. Across is distance from its centre, counting its surface as 1. How far out must you go for its pull to match Earth's pull at the ground?",
+            "x": {
+              "min": 0,
+              "max": 8
+            },
+            "y": {
+              "min": 0,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "pull",
+                "formula": "4/x^2",
+                "label": "Pull of the heavy planet"
+              },
+              {
+                "name": "ground",
+                "formula": "1",
+                "label": "Earth's pull at the ground"
+              },
+              {
+                "name": "now",
+                "formula": "pull(r)",
+                "label": "Pull where you are"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "r",
+                "label": "Distance from the centre",
+                "min": 1,
+                "max": 8,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "goal": {
+              "say": "At twice its own radius, the heavy planet pulls just as hard as Earth does at the ground.",
+              "all": [
+                {
+                  "value": "pull(r)",
+                  "equals": 1
+                }
+              ]
+            },
+            "why": "The planet starts 4 times stronger. Going twice as far divides the pull by 4, which brings it back to 1.",
+            "hint": "What distance makes a pull 4 times weaker?"
+          }
+        },
+        {
+          "id": "stronger-pull",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these make gravity's pull on you stronger?",
+            "choices": [
+              {
+                "id": "mass",
+                "label": "Standing on a planet with more mass"
+              },
+              {
+                "id": "closer",
+                "label": "Moving closer to the planet's centre"
+              },
+              {
+                "id": "further",
+                "label": "Moving twice as far from the centre"
+              },
+              {
+                "id": "air",
+                "label": "Rising above the air, which was holding you up"
+              }
+            ],
+            "answers": [
+              "mass",
+              "closer"
+            ],
+            "why": "Gravity grows with the planet's mass and shrinks with distance from its centre. Air does not hold you up against gravity, so leaving it changes nothing."
+          }
+        },
+        {
+          "id": "satellite-pull",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A satellite weighs 980 N on the ground. It orbits 4 times as far from Earth's centre as the ground is. How hard does Earth pull on it up there?",
+            "choices": [
+              {
+                "id": "ground",
+                "label": "980 N"
+              },
+              {
+                "id": "quarter",
+                "label": "245 N"
+              },
+              {
+                "id": "sixteenth",
+                "label": "About 61 N"
+              },
+              {
+                "id": "zero",
+                "label": "0 N"
+              }
+            ],
+            "answer": "sixteenth",
+            "why": "4 times as far means 4 × 4 = 16 times weaker: 980 ÷ 16 is about 61 N. It is weaker, but far from zero."
+          }
+        }
+      ]
+    },
+    {
+      "id": "why-the-moon-stays-up",
+      "name": "Why Doesn't the Moon Fall Down?",
+      "pages": [
+        {
+          "id": "floating",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "The space station flies about 400 km up, where gravity is still about 90 percent as strong as on the ground. So why do astronauts float inside it?",
+            "choices": [
+              {
+                "id": "falling",
+                "label": "They and the station are falling together."
+              },
+              {
+                "id": "nogravity",
+                "label": "There is no gravity in space."
+              },
+              {
+                "id": "far",
+                "label": "Gravity is too weak to reach that far up."
+              },
+              {
+                "id": "engines",
+                "label": "Its engines push up and cancel gravity."
+              }
+            ],
+            "answer": "falling",
+            "why": "Gravity still pulls hard up there. The station and everyone in it fall at the same rate, so nothing presses them to the floor and they float."
+          }
+        },
+        {
+          "id": "falling-around",
+          "kind": "text",
+          "input": {
+            "title": "Falling around",
+            "body": "To orbit is to fall while moving sideways so fast that the ground curves away beneath you. You keep falling toward Earth, but you never get any closer."
+          }
+        },
+        {
+          "id": "cannon",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Picture a cannon on a mountain so tall it is above the air. It fires a ball sideways. Which shot goes into orbit?",
+            "choices": [
+              {
+                "id": "up",
+                "label": "A shot aimed straight up instead"
+              },
+              {
+                "id": "heavy",
+                "label": "A ball heavy enough to resist gravity"
+              },
+              {
+                "id": "above",
+                "label": "Any shot at all, since it starts above the air"
+              },
+              {
+                "id": "fast",
+                "label": "A shot so fast the ground curves away as it falls"
+              }
+            ],
+            "answer": "fast",
+            "why": "Every ball falls. A slow one hits the ground nearby. A fast enough one falls just as quickly as the ground curves away, so it never lands."
+          }
+        },
+        {
+          "id": "orbit-speeds",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is distance from Earth's centre, counting the ground as 1. Up is the speed a circular orbit needs, in km each second. Move the slider out. Notice how the speed changes.",
+            "x": {
+              "min": 0,
+              "max": 20
+            },
+            "y": {
+              "min": 0,
+              "max": 10
+            },
+            "curves": [
+              {
+                "name": "speed",
+                "formula": "7.9/sqrt(x)",
+                "label": "Speed needed"
+              },
+              {
+                "name": "now",
+                "formula": "speed(r)",
+                "label": "Speed at your orbit"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "r",
+                "label": "Distance from the centre",
+                "min": 1,
+                "max": 20,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "why": "Close to the ground an orbit needs about 7.9 km each second. Further out, gravity is weaker and bends the path less, so a slower speed is enough."
+          }
+        },
+        {
+          "id": "half-speed",
+          "kind": "plot",
+          "input": {
+            "prompt": "Find the orbit that needs half the speed of an orbit at the ground: about 3.95 km each second. GPS satellites fly near there.",
+            "x": {
+              "min": 0,
+              "max": 20
+            },
+            "y": {
+              "min": 0,
+              "max": 10
+            },
+            "curves": [
+              {
+                "name": "speed",
+                "formula": "7.9/sqrt(x)",
+                "label": "Speed needed"
+              },
+              {
+                "name": "now",
+                "formula": "speed(r)",
+                "label": "Speed at your orbit"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "r",
+                "label": "Distance from the centre",
+                "min": 1,
+                "max": 20,
+                "step": 0.5,
+                "start": 10
+              }
+            ],
+            "goal": {
+              "say": "At 4 times the ground's distance, an orbit needs half the speed.",
+              "all": [
+                {
+                  "value": "speed(r)",
+                  "equals": 3.95,
+                  "within": 0.02
+                }
+              ]
+            },
+            "why": "Halving the speed takes 4 times the distance, not twice. The speed falls with the square root of the distance, and the square root of 4 is 2.",
+            "hint": "Half the speed is further in than you might think. Try between 2 and 6."
+          }
+        },
+        {
+          "id": "ninth-distance",
+          "kind": "keypad",
+          "input": {
+            "prompt": "Orbit speed falls with the square root of the distance. An orbit is 9 times as far from Earth's centre as the ground. What fraction of the ground-level orbit speed does it need?",
+            "sameAs": "\\frac{1}{\\sqrt{9}}",
+            "form": "fraction",
+            "mistakes": [
+              {
+                "entry": "1/9",
+                "say": "That is how much gravity weakens. The speed falls more gently, with the square root."
+              },
+              {
+                "entry": "1/81",
+                "say": "That squares the distance. Take its square root instead."
+              }
+            ],
+            "whyRight": "The square root of 9 is 3, so the orbit needs $\\frac{1}{3}$ of the speed.",
+            "worked": {
+              "target": [
+                {
+                  "box": "fraction",
+                  "rows": [
+                    [
+                      "1"
+                    ],
+                    [
+                      {
+                        "box": "root",
+                        "rows": [
+                          [
+                            "9"
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ],
+              "shown": [
+                {
+                  "box": "fraction",
+                  "rows": [
+                    [
+                      "1"
+                    ],
+                    [
+                      "3"
+                    ]
+                  ]
+                }
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "slow-moon",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "The space station races round at about 7.7 km each second. The Moon moves at only about 1 km each second. Why can the Moon go so slowly?",
+            "choices": [
+              {
+                "id": "heavy",
+                "label": "It is so heavy that it needs less speed."
+              },
+              {
+                "id": "far",
+                "label": "It is much further away, where gravity is weaker."
+              },
+              {
+                "id": "outside",
+                "label": "It is outside Earth's gravity."
+              },
+              {
+                "id": "own",
+                "label": "Its own gravity holds it up."
+              }
+            ],
+            "answer": "far",
+            "why": "The Moon is about 60 times further from Earth's centre than the ground. Gravity there is weak, so a slow speed keeps it falling around. Its mass does not change the speed needed."
+          }
+        },
+        {
+          "id": "fastest-first",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Put these in order of orbit speed, fastest first.",
+            "items": [
+              {
+                "id": "station",
+                "label": "The space station, 400 km up"
+              },
+              {
+                "id": "gps",
+                "label": "A GPS satellite, 20,200 km up"
+              },
+              {
+                "id": "weather",
+                "label": "A weather satellite that hovers over one spot, 35,800 km up"
+              },
+              {
+                "id": "moon",
+                "label": "The Moon, about 380,000 km away"
+              }
+            ],
+            "why": "The closer the orbit, the stronger the pull, and the faster it must go to keep from falling in. So speed drops as the distance grows."
+          }
+        },
+        {
+          "id": "astronaut-truths",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these are true for an astronaut floating in the space station?",
+            "choices": [
+              {
+                "id": "pulled",
+                "label": "Earth is still pulling on them strongly."
+              },
+              {
+                "id": "falling",
+                "label": "They are falling around Earth with the station."
+              },
+              {
+                "id": "beyond",
+                "label": "They float because they are beyond gravity."
+              },
+              {
+                "id": "engines",
+                "label": "The station's engines must run nonstop to stay up."
+              }
+            ],
+            "answers": [
+              "pulled",
+              "falling"
+            ],
+            "why": "Gravity is close to full strength there. The station stays up by moving sideways fast enough, and it only fires engines now and then to make up for thin air slowing it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "keplers-patterns",
+      "name": "What Patterns Did Kepler Find?",
+      "pages": [
+        {
+          "id": "mars-year",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Earth takes a year to go round the Sun. Mars is about 1.5 times as far from the Sun. How long is a year on Mars?",
+            "choices": [
+              {
+                "id": "one",
+                "label": "One Earth year, like every planet"
+              },
+              {
+                "id": "onehalf",
+                "label": "1.5 Earth years"
+              },
+              {
+                "id": "nearly-two",
+                "label": "About 1.9 Earth years"
+              },
+              {
+                "id": "three",
+                "label": "About 3.4 Earth years"
+              }
+            ],
+            "answer": "nearly-two",
+            "why": "Mars has further to go and, being further out, moves more slowly. Both make its year longer, so it grows faster than its distance: about 1.9 Earth years."
+          }
+        },
+        {
+          "id": "three-patterns",
+          "kind": "text",
+          "input": {
+            "title": "Kepler's patterns",
+            "body": "About 400 years ago, Johannes Kepler found three patterns in the planets. Orbits are ellipses, stretched circles, with the Sun off-centre. A planet moves faster when closer to the Sun. And further planets have much longer years."
+          }
+        },
+        {
+          "id": "stretch-orbit",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across and up are distances in the same units, and the dot is the Sun. The orbit is 10 units long. Stretch it until its closest point is 1 unit from the Sun.",
+            "x": {
+              "min": -10,
+              "max": 4
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "orbit",
+                "formula": "b*sqrt(1 - (x + sqrt(25 - b^2))^2/25)",
+                "label": "Orbit"
+              },
+              {
+                "name": "under",
+                "formula": "-orbit(x)"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "b",
+                "label": "Orbit height",
+                "min": 2,
+                "max": 4.5,
+                "step": 0.5,
+                "start": 4.5
+              }
+            ],
+            "points": [
+              {
+                "name": "Sun",
+                "label": "Sun",
+                "x": 0,
+                "y": 0,
+                "drag": "none"
+              }
+            ],
+            "goal": {
+              "say": "With a height of 3, the orbit passes 1 unit from the Sun and swings out to 9 units on the far side.",
+              "all": [
+                {
+                  "value": "5 - sqrt(25 - b^2)",
+                  "equals": 1
+                }
+              ]
+            },
+            "why": "The Sun stays put while the orbit stretches out to one side. A stretched orbit brings the planet close on one side and carries it far away on the other.",
+            "hint": "A flatter orbit reaches nearer the Sun."
+          }
+        },
+        {
+          "id": "comet-speed",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A comet's stretched orbit takes it close to the Sun, then far away. Where does it move fastest?",
+            "choices": [
+              {
+                "id": "near",
+                "label": "At its closest point to the Sun"
+              },
+              {
+                "id": "even",
+                "label": "At the same speed all the way round"
+              },
+              {
+                "id": "halfway",
+                "label": "Halfway between near and far"
+              },
+              {
+                "id": "far",
+                "label": "At its furthest point from the Sun"
+              }
+            ],
+            "answer": "near",
+            "why": "As the comet falls toward the Sun, gravity speeds it up. As it climbs away, gravity slows it down. So it is fastest at its closest point."
+          }
+        },
+        {
+          "id": "find-the-power",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is distance from the Sun, counting Earth's distance as 1. Up is a planet's year, in Earth years. Earth sits at 1, 1. Change the power until the curve passes through all three planets.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": 0,
+              "max": 32
+            },
+            "curves": [
+              {
+                "name": "year",
+                "formula": "x^p",
+                "label": "Year = distance to the power p"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "p",
+                "label": "Power p",
+                "min": 1,
+                "max": 2.5,
+                "step": 0.1,
+                "start": 1
+              }
+            ],
+            "points": [
+              {
+                "name": "Mars",
+                "label": "Mars",
+                "x": 1.52,
+                "y": 1.88,
+                "drag": "none"
+              },
+              {
+                "name": "Jupiter",
+                "label": "Jupiter",
+                "x": 5.2,
+                "y": 11.86,
+                "drag": "none"
+              },
+              {
+                "name": "Saturn",
+                "label": "Saturn",
+                "x": 9.54,
+                "y": 29.46,
+                "drag": "none"
+              }
+            ],
+            "goal": {
+              "say": "A power of 1.5 fits every planet: the year is the distance times its own square root.",
+              "all": [
+                {
+                  "value": "year(5.2)",
+                  "equals": 11.86,
+                  "within": 0.3
+                },
+                {
+                  "value": "year(9.54)",
+                  "equals": 29.46,
+                  "within": 0.5
+                }
+              ]
+            },
+            "why": "A power of 1.5 means distance times its square root. Kepler found this pattern in 1619, and it fits every planet.",
+            "hint": "A power of 1 is too flat, and 2 is too steep."
+          }
+        },
+        {
+          "id": "four-times-out",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A planet is 4 times as far from the Sun as Earth. Its year, in Earth years, is its distance times the square root of its distance. How many Earth years is its year?",
+            "sameAs": "4\\sqrt{4}",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "4",
+                "say": "That makes the year grow in step with the distance. Multiply by the square root too."
+              },
+              {
+                "entry": "16",
+                "say": "That is 4 × 4. Multiply by the square root of 4, which is 2."
+              }
+            ],
+            "whyRight": "The square root of 4 is 2, so the year is $4 \\times 2 = 8$ Earth years.",
+            "worked": {
+              "target": [
+                "4",
+                {
+                  "box": "root",
+                  "rows": [
+                    [
+                      "4"
+                    ]
+                  ]
+                }
+              ],
+              "shown": [
+                "8"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "match-years",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each planet's distance from the Sun, counting Earth's as 1, with the length of its year.",
+            "pairs": [
+              {
+                "id": "quarter",
+                "left": "1/4",
+                "right": "1/8 of an Earth year"
+              },
+              {
+                "id": "one",
+                "left": "1",
+                "right": "1 Earth year"
+              },
+              {
+                "id": "four",
+                "left": "4",
+                "right": "8 Earth years"
+              },
+              {
+                "id": "nine",
+                "left": "9",
+                "right": "27 Earth years"
+              }
+            ],
+            "why": "Multiply the distance by its square root: 1/4 × 1/2 = 1/8, 1 × 1 = 1, 4 × 2 = 8 and 9 × 3 = 27."
+          }
+        },
+        {
+          "id": "kepler-true",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these are true about planets going round the Sun?",
+            "choices": [
+              {
+                "id": "ellipse",
+                "label": "Orbits are ellipses with the Sun off-centre"
+              },
+              {
+                "id": "faster",
+                "label": "A planet moves faster when it is nearer the Sun"
+              },
+              {
+                "id": "same-year",
+                "label": "Every planet takes one Earth year to go round"
+              },
+              {
+                "id": "double",
+                "label": "A planet twice as far out has a year twice as long"
+              }
+            ],
+            "answers": [
+              "ellipse",
+              "faster"
+            ],
+            "why": "Those are Kepler's first two patterns. Years differ from planet to planet, and twice the distance gives about 2.8 times the year, not 2."
+          }
+        },
+        {
+          "id": "jupiter-moons",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Kepler's pattern works for moons going round a planet too. Two moons circle Jupiter, one 4 times as far out as the other. The near moon takes 2 days per lap. How long does the far one take?",
+            "choices": [
+              {
+                "id": "eight",
+                "label": "8 days"
+              },
+              {
+                "id": "thirtytwo",
+                "label": "32 days"
+              },
+              {
+                "id": "two",
+                "label": "2 days"
+              },
+              {
+                "id": "sixteen",
+                "label": "16 days"
+              }
+            ],
+            "answer": "sixteen",
+            "why": "4 times as far gives 4 × 2 = 8 times the lap time, just as for planets. 8 × 2 days is 16 days."
+          }
+        }
+      ]
+    }
+  ]
+}

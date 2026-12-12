@@ -33,6 +33,14 @@ describe('the plot page', () => {
     expect(action().disabled).toBe(false)
   })
 
+  it('a steep line stops at the edge of the plot', () => {
+    const course = lesson([{ id: 'p', kind: 'plot', input: line }])
+    render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
+    const group = document.querySelector('.sx-plot-curve')!.closest('g[clip-path]')
+    const id = /^url\(#(.+)\)$/.exec(group?.getAttribute('clip-path') ?? '')?.[1]
+    expect(document.getElementById(id!)?.querySelector('rect')).toBeTruthy()
+  })
+
   it('a wrong setting gets a hint, and the right one is right', () => {
     const course = lesson([{ id: 'p', kind: 'plot', input: line }])
     render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)

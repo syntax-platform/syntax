@@ -1,0 +1,1155 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-patterns-in-sound",
+  "name": "Patterns in Sound",
+  "description": "What a sound really is, and how to see it as a wave. Make it louder, make it higher, then add two sounds together and hear them beat.",
+  "facts": [
+    "Sound crosses about 343 metres a second in air at 20 °C, and more than four times faster in water.",
+    "The A that orchestras tune to shakes the air 440 times every second.",
+    "Young ears hear from about 20 to 20,000 shakes a second, and the top end drops with age."
+  ],
+  "subject": "Science",
+  "author": "Syntax",
+  "colour": "teal",
+  "picture": "wave",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "what-moves",
+      "name": "What Moves When You Hear a Sound?",
+      "pages": [
+        {
+          "id": "hum",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Rest your fingers on the front of your throat and hum. What do you feel?",
+            "choices": [
+              {
+                "id": "buzz",
+                "label": "A fast buzzing shake"
+              },
+              {
+                "id": "warm",
+                "label": "Your throat getting warmer"
+              },
+              {
+                "id": "air",
+                "label": "Air rushing out past your fingers"
+              },
+              {
+                "id": "nothing",
+                "label": "Nothing, since sound cannot be felt"
+              }
+            ],
+            "answer": "buzz",
+            "why": "Your voice box shakes back and forth very fast to make the hum, and your fingers feel it. Every sound starts with something shaking."
+          }
+        },
+        {
+          "id": "sound-is-a-shake",
+          "kind": "text",
+          "input": {
+            "title": "Sound is a shake",
+            "body": "Every sound starts with something shaking, or vibrating. Each shake pushes the air beside it, which pushes the air beyond. The push travels to your ear, but the air itself only jiggles in place."
+          }
+        },
+        {
+          "id": "drum-journey",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Put the journey of a drum's sound in order, from the stick to your ear.",
+            "items": [
+              {
+                "id": "hit",
+                "label": "The stick hits the drum skin"
+              },
+              {
+                "id": "skin",
+                "label": "The skin shakes back and forth"
+              },
+              {
+                "id": "near",
+                "label": "The skin pushes the air touching it"
+              },
+              {
+                "id": "far",
+                "label": "Each patch of air pushes the next"
+              },
+              {
+                "id": "ear",
+                "label": "Your eardrum starts to shake"
+              }
+            ],
+            "why": "Each step needs the one before it: no shaking skin means no push on the air, and no push in the air means nothing reaches your ear."
+          }
+        },
+        {
+          "id": "bell-jar",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "An electric bell rings inside a glass jar. A pump slowly takes the air out of the jar. What do you hear?",
+            "choices": [
+              {
+                "id": "louder",
+                "label": "The ringing gets louder, with nothing in the way"
+              },
+              {
+                "id": "higher",
+                "label": "The ringing gets higher"
+              },
+              {
+                "id": "same",
+                "label": "The ringing stays the same"
+              },
+              {
+                "id": "fades",
+                "label": "The ringing fades away"
+              }
+            ],
+            "answer": "fades",
+            "why": "Sound needs something to pass the shaking along. The bell keeps shaking, but with less and less air around it, less and less reaches your ear."
+          }
+        },
+        {
+          "id": "speed-of-sound",
+          "kind": "text",
+          "input": {
+            "title": "How fast?",
+            "body": "In air, sound travels about 340 metres each second. Light is so fast it arrives almost at once. So after a flash of lightning, count the seconds until the thunder: every 3 seconds is about 1 km."
+          }
+        },
+        {
+          "id": "thunder-two-km",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is the time since a lightning flash, in seconds. Up is how far its sound has travelled, in metres. Set the time when the thunder reaches someone 2 km (2,000 m) away.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": 0,
+              "max": 4000
+            },
+            "curves": [
+              {
+                "name": "far",
+                "formula": "340x",
+                "label": "Distance the sound has gone"
+              },
+              {
+                "name": "now",
+                "formula": "far(t)",
+                "label": "Distance at your time"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "t",
+                "label": "Seconds since the flash",
+                "min": 0,
+                "max": 10,
+                "step": 0.5,
+                "start": 0
+              }
+            ],
+            "goal": {
+              "say": "After about 6 seconds, the sound has gone about 2,000 m.",
+              "all": [
+                {
+                  "value": "far(t)",
+                  "equals": 2000,
+                  "within": 60
+                }
+              ]
+            },
+            "why": "Every 3 seconds is about 1 km, so 2 km takes about 6 seconds: 6 × 340 is 2,040 m.",
+            "hint": "Every 3 seconds is about 1 km."
+          }
+        },
+        {
+          "id": "count-nine",
+          "kind": "keypad",
+          "input": {
+            "prompt": "You count 9 seconds between a lightning flash and its thunder. Sound goes about 340 metres each second. How many metres away was the lightning?",
+            "sameAs": "340 \\times 9",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "349",
+                "say": "That adds the 9 seconds. Each of the 9 seconds carries the sound another 340 m."
+              }
+            ],
+            "whyRight": "$340 \\times 9 = 3060$ m, about 3 km. That fits the rule of 3 seconds for each km.",
+            "worked": {
+              "target": [
+                "3",
+                "4",
+                "0",
+                "×",
+                "9"
+              ],
+              "shown": [
+                "3",
+                "0",
+                "6",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "air-and-water",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time in seconds, and up is distance in metres. The slider is the speed of sound. Set it to 340 for air, then 1,480 for water. Notice when the line reaches 3,000 m each time.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": 0,
+              "max": 6000
+            },
+            "curves": [
+              {
+                "name": "far",
+                "formula": "v*x",
+                "label": "Distance the sound has gone"
+              },
+              {
+                "name": "mark",
+                "formula": "3000",
+                "label": "3,000 m"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "v",
+                "label": "Speed in metres each second",
+                "min": 340,
+                "max": 1500,
+                "step": 20,
+                "start": 340
+              }
+            ],
+            "why": "In air the sound takes almost 9 seconds to reach 3,000 m. In water it takes about 2. Water is far harder to squash than air, so each bit passes the push on to the next much sooner."
+          }
+        },
+        {
+          "id": "space-bang",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "In a film, a spaceship explodes and the crew of a ship nearby hears a huge bang. Out in space, what would they really hear?",
+            "choices": [
+              {
+                "id": "quiet",
+                "label": "A quieter bang, weakened by the distance"
+              },
+              {
+                "id": "nothing",
+                "label": "Nothing, with no air to carry it"
+              },
+              {
+                "id": "higher",
+                "label": "The same bang, since sound goes anywhere"
+              },
+              {
+                "id": "later",
+                "label": "The same bang, but a few seconds later"
+              }
+            ],
+            "answer": "nothing",
+            "why": "Space is almost empty, so there is nothing to pass the shake along. They would see the flash and hear nothing, unless bits of the wreck hit their ship."
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-makes-it-louder",
+      "name": "What Makes a Sound Louder?",
+      "pages": [
+        {
+          "id": "pluck-harder",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You pluck a guitar string gently, then the same string hard. What changes most in the sound?",
+            "choices": [
+              {
+                "id": "higher",
+                "label": "It plays a higher note"
+              },
+              {
+                "id": "lower",
+                "label": "It plays a lower note"
+              },
+              {
+                "id": "louder",
+                "label": "It gets louder, on the same note"
+              },
+              {
+                "id": "other",
+                "label": "It starts to sound like another instrument"
+              }
+            ],
+            "answer": "louder",
+            "why": "A harder pluck makes the string swing further each way, so it pushes the air harder. It still shakes the same number of times each second, so the note stays the same."
+          }
+        },
+        {
+          "id": "see-a-sound",
+          "kind": "text",
+          "input": {
+            "title": "Seeing a sound",
+            "body": "We can draw a sound as a wave. Across is time. Up is how hard the air pushes on your ear at that moment. The height of the peaks is the amplitude. A bigger amplitude is a louder sound."
+          }
+        },
+        {
+          "id": "amplitude-explore",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time, in thousandths of a second. Up is the push on your ear. Move the amplitude slider. Notice what happens to the height of the peaks, and to how far apart they are.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "w",
+                "formula": "a*sin(2*pi*0.3*x)",
+                "label": "Your sound"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "a",
+                "label": "Amplitude",
+                "min": 0.5,
+                "max": 4.5,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "why": "The peaks grow taller, but they stay just as far apart. Amplitude changes how loud a sound is, not which note it is."
+          }
+        },
+        {
+          "id": "match-loudness",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time, in thousandths of a second. Up is the push on your ear. Set the amplitude so your sound is exactly as loud as the target.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "target",
+                "formula": "3*sin(2*pi*0.3*x)",
+                "label": "Target"
+              },
+              {
+                "name": "w",
+                "formula": "a*sin(2*pi*0.3*x)",
+                "label": "Your sound"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "a",
+                "label": "Amplitude",
+                "min": 0.5,
+                "max": 4.5,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "goal": {
+              "say": "An amplitude of 3 matches the target.",
+              "all": [
+                {
+                  "value": "a",
+                  "equals": 3
+                }
+              ]
+            },
+            "why": "Equal peak heights mean equal pushes on your ear, so the two sounds are equally loud.",
+            "hint": "Line up the tops of the peaks."
+          }
+        },
+        {
+          "id": "taller-peaks",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Two sound waves have their peaks equally far apart. Wave A's peaks are twice as tall as wave B's. Which is right?",
+            "choices": [
+              {
+                "id": "louder",
+                "label": "A is louder, on the same note as B."
+              },
+              {
+                "id": "both",
+                "label": "A is louder and also a higher note."
+              },
+              {
+                "id": "same",
+                "label": "They sound exactly the same."
+              },
+              {
+                "id": "higher",
+                "label": "A is a higher note than B."
+              }
+            ],
+            "answer": "louder",
+            "why": "Peak height is loudness. The peaks are equally far apart, so both shake the air equally often and play the same note."
+          }
+        },
+        {
+          "id": "match-pushes",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each sound with what happens to the air.",
+            "pairs": [
+              {
+                "id": "whisper",
+                "left": "A whisper",
+                "right": "Tiny pushes on the air"
+              },
+              {
+                "id": "shout",
+                "left": "A shout",
+                "right": "Big pushes on the air"
+              },
+              {
+                "id": "drum",
+                "left": "Hitting a drum harder",
+                "right": "The skin swings further each way"
+              },
+              {
+                "id": "walk",
+                "left": "Walking away from a speaker",
+                "right": "The push spreads out and weakens"
+              }
+            ],
+            "why": "Loudness comes from how hard the air is pushed. The push gets weaker as it spreads, so a sound fades with distance."
+          }
+        },
+        {
+          "id": "make-louder",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these make a guitar sound louder to you?",
+            "choices": [
+              {
+                "id": "harder",
+                "label": "Plucking the string harder"
+              },
+              {
+                "id": "closer",
+                "label": "Moving closer to the guitar"
+              },
+              {
+                "id": "tighter",
+                "label": "Tightening the string"
+              },
+              {
+                "id": "shorter",
+                "label": "Pressing the string to make it shorter"
+              }
+            ],
+            "answers": [
+              "harder",
+              "closer"
+            ],
+            "why": "Plucking harder makes bigger pushes, and being closer catches them before they spread. Tightening or shortening the string changes the note instead."
+          }
+        },
+        {
+          "id": "walk-away",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is your distance from a small speaker, in metres. Up is the push at your ear, which is 4 at 1 m. Find the distance where the push is a quarter of that.",
+            "x": {
+              "min": 0,
+              "max": 9
+            },
+            "y": {
+              "min": 0,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "push",
+                "formula": "4/x",
+                "label": "Push at each distance"
+              },
+              {
+                "name": "now",
+                "formula": "push(d)",
+                "label": "Push where you stand"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "d",
+                "label": "Distance in metres",
+                "min": 1,
+                "max": 8,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "goal": {
+              "say": "At 4 m the push is 1, a quarter of the push at 1 m.",
+              "all": [
+                {
+                  "value": "push(d)",
+                  "equals": 1
+                }
+              ]
+            },
+            "why": "Out in the open, the push halves each time you double your distance: 4 at 1 m, 2 at 2 m, 1 at 4 m.",
+            "hint": "Try 2 m first. What fraction of the push is left?"
+          }
+        },
+        {
+          "id": "harder-and-further",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A drummer plays twice as hard, making twice the push at every distance. At the same time, you move twice as far away. Compared with before, the push at your ear is...",
+            "choices": [
+              {
+                "id": "twice",
+                "label": "Twice as big"
+              },
+              {
+                "id": "four",
+                "label": "Four times as big"
+              },
+              {
+                "id": "half",
+                "label": "Half as big"
+              },
+              {
+                "id": "same",
+                "label": "About the same"
+              }
+            ],
+            "answer": "same",
+            "why": "Playing harder doubles the push. Twice the distance halves it again. Doubled and halved, it ends where it started."
+          }
+        }
+      ]
+    },
+    {
+      "id": "faster-sounds-higher",
+      "name": "Why Do Faster Shakes Sound Higher?",
+      "pages": [
+        {
+          "id": "fly-and-mosquito",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A housefly beats its wings roughly 150 times a second. A mosquito beats its wings roughly 500 times a second. Whose buzz sounds higher?",
+            "choices": [
+              {
+                "id": "fly",
+                "label": "The fly's, since it is the bigger insect"
+              },
+              {
+                "id": "mosquito",
+                "label": "The mosquito's"
+              },
+              {
+                "id": "same",
+                "label": "Neither. Wings make the same sound."
+              },
+              {
+                "id": "louder",
+                "label": "Whichever insect is closer to you"
+              }
+            ],
+            "answer": "mosquito",
+            "why": "Faster shaking makes a higher sound. The mosquito beats its wings about three times as often, so its whine is higher than the fly's buzz."
+          }
+        },
+        {
+          "id": "frequency",
+          "kind": "text",
+          "input": {
+            "title": "Frequency and pitch",
+            "body": "Frequency is how many shakes happen each second, counted in hertz (Hz). 200 Hz means 200 shakes a second. How high or low a sound seems is its pitch. More hertz, higher pitch."
+          }
+        },
+        {
+          "id": "frequency-explore",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time, in thousandths of a second. Up is the push on your ear. Move the frequency slider. Notice what happens to the peaks.",
+            "x": {
+              "min": 0,
+              "max": 20
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "w",
+                "formula": "2*sin(2*pi*f*x/1000)",
+                "label": "Your sound"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "f",
+                "label": "Frequency in Hz",
+                "min": 100,
+                "max": 800,
+                "step": 50,
+                "start": 200
+              }
+            ],
+            "why": "A higher frequency crowds the peaks closer together, since more shakes fit in the same time. Their height stays the same, so the sound gets higher, not louder."
+          }
+        },
+        {
+          "id": "match-pitch",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time, in thousandths of a second. Set the frequency so your sound is the same note as the target.",
+            "x": {
+              "min": 0,
+              "max": 20
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "target",
+                "formula": "2*sin(2*pi*300*x/1000)",
+                "label": "Target"
+              },
+              {
+                "name": "w",
+                "formula": "2*sin(2*pi*f*x/1000)",
+                "label": "Your sound"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "f",
+                "label": "Frequency in Hz",
+                "min": 100,
+                "max": 800,
+                "step": 50,
+                "start": 100
+              }
+            ],
+            "goal": {
+              "say": "300 Hz matches the target: 6 peaks in 20 thousandths of a second.",
+              "all": [
+                {
+                  "value": "f",
+                  "equals": 300
+                }
+              ]
+            },
+            "why": "The target fits 6 shakes into 20 thousandths of a second. That is 300 shakes in a whole second, or 300 Hz.",
+            "hint": "Count the target's peaks, then make yours fit the same number."
+          }
+        },
+        {
+          "id": "octave",
+          "kind": "keypad",
+          "input": {
+            "prompt": "Going up an octave, to the same note sung higher, doubles the frequency. The A that orchestras tune to is 440 Hz. What is the A one octave above it, in Hz?",
+            "sameAs": "2 \\times 440",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "220",
+                "say": "That halves it, which is the A one octave lower."
+              },
+              {
+                "entry": "442",
+                "say": "That adds 2. An octave doubles the frequency."
+              }
+            ],
+            "whyRight": "Doubling 440 Hz gives $2 \\times 440 = 880$ Hz.",
+            "worked": {
+              "target": [
+                "2",
+                "×",
+                "4",
+                "4",
+                "0"
+              ],
+              "shown": [
+                "8",
+                "8",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "more-peaks",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Two waves are equally tall. In the same time, wave A has 3 peaks and wave B has 6. Which is right?",
+            "choices": [
+              {
+                "id": "a-higher",
+                "label": "A is the higher note, with fewer peaks."
+              },
+              {
+                "id": "b-louder",
+                "label": "B is louder, with more peaks."
+              },
+              {
+                "id": "b-higher",
+                "label": "B is the higher note, equally loud."
+              },
+              {
+                "id": "same",
+                "label": "They are the same note, since they are equally tall."
+              }
+            ],
+            "answer": "b-higher",
+            "why": "More peaks in the same time means more shakes each second, which is a higher frequency. Equal heights mean equal loudness."
+          }
+        },
+        {
+          "id": "match-both",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time, in thousandths of a second. Set both sliders so your sound matches the target: just as loud, and the same note.",
+            "x": {
+              "min": 0,
+              "max": 20
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "target",
+                "formula": "3*sin(2*pi*400*x/1000)",
+                "label": "Target"
+              },
+              {
+                "name": "w",
+                "formula": "a*sin(2*pi*f*x/1000)",
+                "label": "Your sound"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "a",
+                "label": "Amplitude",
+                "min": 0.5,
+                "max": 4.5,
+                "step": 0.5,
+                "start": 1
+              },
+              {
+                "name": "f",
+                "label": "Frequency in Hz",
+                "min": 100,
+                "max": 800,
+                "step": 50,
+                "start": 200
+              }
+            ],
+            "goal": {
+              "say": "An amplitude of 3 and a frequency of 400 Hz match the target.",
+              "all": [
+                {
+                  "value": "a",
+                  "equals": 3
+                },
+                {
+                  "value": "f",
+                  "equals": 400
+                }
+              ]
+            },
+            "why": "Amplitude sets the height of the peaks and frequency sets how close together they are. Each slider fixes one, without touching the other.",
+            "hint": "Match the heights first, then count the peaks."
+          }
+        },
+        {
+          "id": "match-changes",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each change in the shaking with what you hear.",
+            "pairs": [
+              {
+                "id": "more",
+                "left": "More shakes each second",
+                "right": "A higher pitch"
+              },
+              {
+                "id": "fewer",
+                "left": "Fewer shakes each second",
+                "right": "A lower pitch"
+              },
+              {
+                "id": "bigger",
+                "left": "Bigger shakes",
+                "right": "A louder sound"
+              },
+              {
+                "id": "smaller",
+                "left": "Smaller shakes",
+                "right": "A quieter sound"
+              }
+            ],
+            "why": "How often something shakes sets the pitch. How far it shakes sets the loudness. The two are separate."
+          }
+        },
+        {
+          "id": "dog-whistle",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "People hear from about 20 Hz to 20,000 Hz. A dog whistle sounds silent to people, but dogs come running. Which are true?",
+            "choices": [
+              {
+                "id": "above",
+                "label": "Its frequency is above 20,000 Hz"
+              },
+              {
+                "id": "shakes",
+                "label": "It shakes the air, like any other sound"
+              },
+              {
+                "id": "no-wave",
+                "label": "It makes no sound wave at all"
+              },
+              {
+                "id": "zero",
+                "label": "Its amplitude is zero, so people cannot hear it"
+              }
+            ],
+            "answers": [
+              "above",
+              "shakes"
+            ],
+            "why": "The whistle pushes the air like any sound. Its frequency is just too high for human ears, though not for a dog's."
+          }
+        }
+      ]
+    },
+    {
+      "id": "when-two-sounds-meet",
+      "name": "What Happens When Two Sounds Meet?",
+      "pages": [
+        {
+          "id": "headphones",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Noise-cancelling headphones listen to the noise around you and play a sound of their own into your ears. How can adding a sound make things quieter?",
+            "choices": [
+              {
+                "id": "opposite",
+                "label": "It pushes when the noise pulls, so the two cancel."
+              },
+              {
+                "id": "high",
+                "label": "It plays a high note that covers up low ones."
+              },
+              {
+                "id": "drown",
+                "label": "It is loud enough that you stop noticing the noise."
+              },
+              {
+                "id": "suck",
+                "label": "It draws the noise out of the air in your ear."
+              }
+            ],
+            "answer": "opposite",
+            "why": "Two sounds in the same place add together. A push and an equal pull at the same moment add to nothing, so the noise is cancelled."
+          }
+        },
+        {
+          "id": "adding-waves",
+          "kind": "text",
+          "input": {
+            "title": "Adding waves",
+            "body": "When two sounds meet, their pushes add at every moment. Peaks that line up make a taller wave. A peak meeting a dip of the same size cancels to nothing. This is called interference."
+          }
+        },
+        {
+          "id": "line-up",
+          "kind": "plot",
+          "input": {
+            "prompt": "Two notes of 200 Hz play together. Across is time, in thousandths of a second. Delay the second note until their sum is as loud as it can be.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "one",
+                "formula": "2*sin(2*pi*0.2*x)",
+                "label": "First note"
+              },
+              {
+                "name": "two",
+                "formula": "2*sin(2*pi*0.2*(x - s))",
+                "label": "Second note"
+              },
+              {
+                "name": "both",
+                "formula": "one(x) + two(x)",
+                "label": "Both together"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "s",
+                "label": "Delay in thousandths of a second",
+                "min": 0,
+                "max": 5,
+                "step": 0.5,
+                "start": 1.5
+              }
+            ],
+            "goal": {
+              "say": "With no delay, or a delay of one whole shake (5), the peaks line up and the sum reaches 4.",
+              "all": [
+                {
+                  "value": "both(1.25)",
+                  "equals": 4,
+                  "within": 0.01
+                }
+              ]
+            },
+            "why": "When peak meets peak, the pushes add: 2 + 2 = 4. That needs the waves to be in step.",
+            "hint": "Slide until the second note's peaks sit on top of the first note's peaks."
+          }
+        },
+        {
+          "id": "cancel",
+          "kind": "plot",
+          "input": {
+            "prompt": "Now delay the second note until the two cancel and the sum goes flat.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "one",
+                "formula": "2*sin(2*pi*0.2*x)",
+                "label": "First note"
+              },
+              {
+                "name": "two",
+                "formula": "2*sin(2*pi*0.2*(x - s))",
+                "label": "Second note"
+              },
+              {
+                "name": "both",
+                "formula": "one(x) + two(x)",
+                "label": "Both together"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "s",
+                "label": "Delay in thousandths of a second",
+                "min": 0,
+                "max": 5,
+                "step": 0.5,
+                "start": 0
+              }
+            ],
+            "goal": {
+              "say": "A delay of 2.5, half a shake, puts every peak on a dip and the sum goes flat.",
+              "all": [
+                {
+                  "value": "both(1.25)",
+                  "equals": 0,
+                  "within": 0.01
+                },
+                {
+                  "value": "both(0)",
+                  "equals": 0,
+                  "within": 0.01
+                }
+              ]
+            },
+            "why": "One shake takes 5 thousandths of a second. Half of that, 2.5, moves each peak onto a dip, and every push meets an equal pull.",
+            "hint": "One whole shake takes 5. Try half of that."
+          }
+        },
+        {
+          "id": "which-cancel",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "A push is written as a positive number and a pull as a negative one. Which pairs, arriving at the same moment, add to silence?",
+            "choices": [
+              {
+                "id": "a",
+                "label": "3 and -3"
+              },
+              {
+                "id": "b",
+                "label": "3 and 3"
+              },
+              {
+                "id": "c",
+                "label": "-2 and 2"
+              },
+              {
+                "id": "d",
+                "label": "4 and -2"
+              }
+            ],
+            "answers": [
+              "a",
+              "c"
+            ],
+            "why": "Silence needs the total to be 0. 3 and -3 make 0, and so do -2 and 2. 3 and 3 make 6, and 4 and -2 leave 2."
+          }
+        },
+        {
+          "id": "beats",
+          "kind": "text",
+          "input": {
+            "title": "Beats",
+            "body": "Two notes a little apart drift in and out of step. In step they add, out of step they cancel, so the sound swells and fades. Each swell is a beat. The beats per second equal the difference in frequency."
+          }
+        },
+        {
+          "id": "two-beats",
+          "kind": "plot",
+          "input": {
+            "prompt": "This picture is slowed down: real notes shake hundreds of times a second. Across is time in seconds. One note shakes 10 times a second. Set the other so the sound swells twice each second.",
+            "x": {
+              "min": 0,
+              "max": 2
+            },
+            "y": {
+              "min": -3,
+              "max": 3
+            },
+            "curves": [
+              {
+                "name": "both",
+                "formula": "sin(2*pi*10*x) + sin(2*pi*g*x)",
+                "label": "Both notes together"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "g",
+                "label": "Second note in shakes a second",
+                "min": 10,
+                "max": 14,
+                "step": 0.5,
+                "start": 10.5
+              }
+            ],
+            "goal": {
+              "say": "12 shakes a second is 2 more than 10, so the sound swells twice each second.",
+              "all": [
+                {
+                  "value": "abs(g - 10)",
+                  "equals": 2
+                }
+              ]
+            },
+            "why": "Every second, the faster note gains 2 shakes on the slower one. Each shake gained takes them out of step and back in once, which is one swell.",
+            "hint": "Beats per second are the difference between the two."
+          }
+        },
+        {
+          "id": "tuning-fork",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A guitar string plays 438 Hz next to a tuning fork playing 440 Hz. How many beats a second do you hear?",
+            "sameAs": "440 - 438",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "878",
+                "say": "That adds them. Beats come from the difference between the two notes."
+              }
+            ],
+            "whyRight": "The beats per second equal the difference: $440 - 438 = 2$.",
+            "worked": {
+              "target": [
+                "4",
+                "4",
+                "0",
+                "-",
+                "4",
+                "3",
+                "8"
+              ],
+              "shown": [
+                "2"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "slowing-beats",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A player tunes a string against a 440 Hz fork. As they turn the peg, the beats slow from 3 a second to 1 a second. What does that tell them?",
+            "choices": [
+              {
+                "id": "done",
+                "label": "The string is now perfectly in tune"
+              },
+              {
+                "id": "apart",
+                "label": "The two notes are getting further apart"
+              },
+              {
+                "id": "louder",
+                "label": "The string is now louder than the fork"
+              },
+              {
+                "id": "closer",
+                "label": "The notes are closer, so keep turning the same way"
+              }
+            ],
+            "answer": "closer",
+            "why": "Fewer beats means a smaller difference in frequency. When the beats stop altogether, the string matches the fork."
+          }
+        }
+      ]
+    }
+  ]
+}

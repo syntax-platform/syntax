@@ -81,7 +81,8 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     const continueBtn = screen.getByTestId('onboarding-step2-continue') as HTMLButtonElement
     expect(continueBtn.disabled).toBe(true)
 
-    fireEvent.click(screen.getByTestId('onboarding-subject-math'))
+    // Logic is a subject none of Syntax's courses cover yet.
+    fireEvent.click(screen.getByTestId('onboarding-subject-logic'))
     fireEvent.click(screen.getByTestId('onboarding-goal-explore'))
     expect(continueBtn.disabled).toBe(false)
     fireEvent.click(continueBtn)
@@ -91,12 +92,12 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     fireEvent.click(screen.getByTestId('onboarding-hint-toggle'))
     expect(screen.getByTestId('onboarding-hint-text')).toBeTruthy()
 
-    // Answer the math question correctly
-    fireEvent.click(screen.getByTestId('onboarding-answer-b'))
-    expect(screen.getByTestId('onboarding-prompt-feedback').textContent).toContain('(2, 8)')
+    // Answer the logic question correctly
+    fireEvent.click(screen.getByTestId('onboarding-answer-a'))
+    expect(screen.getByTestId('onboarding-prompt-feedback').textContent).toContain('Shape A must be one')
     fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
 
-    // Step 4: Show the route (no courses build -> Add a course is highlighted first)
+    // Step 4: Show the route (no course for the subject -> Add a course is highlighted first)
     expect(screen.getByTestId('onboarding-step-4')).toBeTruthy()
     expect(screen.getByTestId('onboarding-no-course')).toBeTruthy()
     const firstRoute = screen.getByTestId('onboarding-route-add-courses')

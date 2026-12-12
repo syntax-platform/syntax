@@ -2,15 +2,21 @@
 
 Last updated 2026-12-12. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
-## Now (2026-12-12, N69)
+## Now (2026-12-12, N70)
 
-Milestone A, built and on the preview (`web-next`, commit ec3294e8), waiting for the owner's try: one real course played in the new lesson, and a second course made by paste and played.
+Working through the owner's goal of 2026-12-12, in the order of the finish plan (planning folder).
 
-Landed: #331 (a test that made `next` red), #326, #329, #330, #318, then the lesson loop with three new kinds (#332), five real courses read through the course core (#333), and Syntax Create, making a course by paste (#334).
+| Step | Where it stands |
+|---|---|
+| Milestone A | Done: the lesson loop (#332), real courses (#333), Create by paste (#334) |
+| 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Owed: a proof of a signed-in person's course arriving on a second device. |
+| 2. The language | Done: the plot kind (#342), plot lines in the message and asking again for left-out pages (#343) |
+| 3. Courses | Eight real courses for everyone and the pretend ones removed (this change). Owed: plot pages in the five older courses where they teach better, and removing the old `graph` kind. |
+| 4. Website | Create remade as a pop-up (#341, #344). Not started: pixel scenes (`wip/CARD`), signed-out site (`wip/OUT`), landing page (#324, `wip/LAND`), the course screen after a paste, the title under the top bar on the phone course page, style clean-up, file moves. |
+| 5. Proof | Not started: Firefox with a real clipboard, a full ChatGPT round trip, every screen in both browsers |
+| 6. The link, then the MCP | Waits for the owner's word that the site is right |
 
-Kept for later on `wip/*-2026-12-12` branches: the landing page (#324, `wip/LAND`), Library pixel scenes and cards (`wip/OUT`, `wip/CARD`), exact undo in the course core (`wip/A04`), Sema's face (#262).
-
-Next after Milestone A: the interactive plot kind (sliders and points declared as data), then server hosting of course files, then the Library and course page work kept above.
+Kept for later on `wip/*-2026-12-12` branches: Sema's face (#262).
 
 ## Milestones
 

@@ -95,14 +95,14 @@ describe('Home lead and course navigation', () => {
 
     const lead = screen.getByTestId('home-lead')
     expect(lead.getAttribute('aria-label')).toBe(
-      'Continue Turning points. Curves in Motion, lesson 4 of 8.',
+      'Continue Is One Wire Enough?. Circuits That Decide, lesson 3 of 4.',
     )
     fireEvent.click(lead)
-    expect(onNavigate).toHaveBeenCalledWith('/course/sample-curves-and-motion/lesson/cm-4')
+    expect(onNavigate).toHaveBeenCalledWith('/course/sample-boolean-circuits/lesson/is-one-enough')
 
     const secondCard = screen.getByTestId('course-card-sample-patterns-in-sound')
     expect(secondCard.getAttribute('aria-label')).toBe(
-      'Patterns in Sound. 2 of 6 lessons finished.',
+      'Patterns in Sound. 2 of 4 lessons finished.',
     )
     fireEvent.click(secondCard)
     expect(onNavigate).toHaveBeenCalledWith('/course/sample-patterns-in-sound')
@@ -143,12 +143,12 @@ describe('Home Section 7 states render exact required words', () => {
           firstLessonStartedToday: true,
           courses: [
             makeCourse({
-              id: 'sample-curves-and-motion',
-              name: 'Curves in Motion',
+              id: 'sample-boolean-circuits',
+              name: 'Circuits That Decide',
               completedLessons: 0,
               totalLessons: 8,
               hasOpenedLesson: true,
-              nextLessonId: 'cm-1',
+              nextLessonId: 'when-is-a-wire-on',
               nextLessonTitle: 'Distance over time',
               nextLessonNumber: 1,
             }),
@@ -162,7 +162,7 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome Back')
     expect(screen.queryByText('Your progress is saved on this device.')).toBeNull()
     expect(screen.getByTestId('home-lead-title').textContent).toBe('Distance over time')
-    expect(screen.getByTestId('home-lead-meta').textContent).toBe('Curves in Motion')
+    expect(screen.getByTestId('home-lead-meta').textContent).toBe('Circuits That Decide')
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(screen.queryByTestId('home-also-in-progress')).toBeNull()
     expect(screen.queryByTestId('home-try-next')).toBeNull()
@@ -171,12 +171,12 @@ describe('Home Section 7 states render exact required words', () => {
   it('renders signed in on a fresh device with Start and does not repeat the lead in Not started', () => {
     const courses = [
       makeCourse({
-        id: 'sample-curves-and-motion',
-        name: 'Curves in Motion',
+        id: 'sample-boolean-circuits',
+        name: 'Circuits That Decide',
         completedLessons: 0,
         totalLessons: 8,
         hasOpenedLesson: false,
-        nextLessonId: 'cm-1',
+        nextLessonId: 'when-is-a-wire-on',
         nextLessonTitle: 'Distance over time',
         nextLessonNumber: 1,
         installedAt: 2000,
@@ -437,7 +437,7 @@ describe('Home Section 7 states render exact required words', () => {
     })
 
     const notice = screen.getByTestId('home-lesson-notice')
-    expect(notice.textContent).toContain("Turning points didn't open")
+    expect(notice.textContent).toContain("Is One Wire Enough? didn't open")
     expect(notice.textContent).toContain('Try Again')
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(errSpy).toHaveBeenCalled()
@@ -462,7 +462,7 @@ describe('Home Section 7 states render exact required words', () => {
             }),
             makeCourse({
               id: 'local-course',
-              name: 'Curves in Motion',
+              name: 'Circuits That Decide',
               needsConnection: false,
               lastOpenedAt: 2000,
               nextLessonTitle: 'Turning points',
@@ -692,29 +692,29 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
   it('deduplicates local lesson finishes by (courseId, lessonId, localDay) and supports per-course delete', () => {
     expect(
       recordLessonFinish({
-        courseId: 'sample-curves-and-motion',
-        lessonId: 'cm-1',
+        courseId: 'sample-boolean-circuits',
+        lessonId: 'when-is-a-wire-on',
         localDay: '2026-12-07',
       }),
     ).toBe(true)
     expect(
       recordLessonFinish({
-        courseId: 'sample-curves-and-motion',
-        lessonId: 'cm-1',
+        courseId: 'sample-boolean-circuits',
+        lessonId: 'when-is-a-wire-on',
         localDay: '2026-12-07',
       }),
     ).toBe(false)
     expect(
       recordLessonFinish({
-        courseId: 'sample-curves-and-motion',
-        lessonId: 'cm-2',
+        courseId: 'sample-boolean-circuits',
+        lessonId: 'both-have-to-be-on',
         localDay: '2026-12-07',
       }),
     ).toBe(true)
     expect(
       recordLessonFinish({
-        courseId: 'sample-curves-and-motion',
-        lessonId: 'cm-1',
+        courseId: 'sample-boolean-circuits',
+        lessonId: 'when-is-a-wire-on',
         localDay: '2026-12-08',
       }),
     ).toBe(true)
@@ -731,7 +731,7 @@ describe('Reduced motion, Sema accessibility, extension slot isolation, and loca
     expect(counts['2026-12-07']).toBe(3)
     expect(counts['2026-12-08']).toBe(1)
 
-    deleteCourseLessonActivity('sample-curves-and-motion')
+    deleteCourseLessonActivity('sample-boolean-circuits')
     const afterDelete = countRecordsByLocalDay(readLocalLessonActivityRecords())
     expect(afterDelete['2026-12-07']).toBe(1)
     expect(afterDelete['2026-12-08']).toBeUndefined()

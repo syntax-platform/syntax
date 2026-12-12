@@ -1,6 +1,6 @@
 // A plot the learner changes: sliders under it, points to drag on it, curves that follow. The page's
 // data and its goal come from the course core (kinds/plot.ts); this file only draws and handles hands.
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { curvesAt, plotInput, solvePlot, startValues, type PlotInput } from '@syntax-platform/course'
 import type { PageContext } from '../../../course/pageTypes'
 import './plot.css'
@@ -52,6 +52,7 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
   const locked = answer.evaluation !== 'unsubmitted'
   const values = revealed && solution ? solution : { ...start, ...(answer.values ?? {}) }
   const svgRef = useRef<SVGSVGElement>(null)
+  const clip = useId()
   const [dragging, setDragging] = useState<string | null>(null)
 
   const sx = (x: number) => PAD + ((x - input.x.min) / (input.x.max - input.x.min)) * (W - 2 * PAD)
@@ -163,9 +164,15 @@ function Plot({ input, context }: { input: PlotInput; context: PageContext }) {
             </text>
           ))}
         </g>
-        {paths.map((d, i) => (
-          <path key={input.curves[i]!.name} className="sx-plot-curve" data-index={i} d={d} />
-        ))}
+        {/* A steep curve stops at the plot's edge instead of running over the margins. */}
+        <clipPath id={clip}>
+          <rect x={PAD} y={PAD} width={W - 2 * PAD} height={H - 2 * PAD} />
+        </clipPath>
+        <g clipPath={`url(#${clip})`}>
+          {paths.map((d, i) => (
+            <path key={input.curves[i]!.name} className="sx-plot-curve" data-index={i} d={d} />
+          ))}
+        </g>
         {input.points.map(point => {
           const x = values[`${point.name}.x`]!
           const y = values[`${point.name}.y`]!
