@@ -1,0 +1,614 @@
+/* The course page (plan/design/in-course.md 3): the panel with one button, and the journey beside it.
+   One hue, the course's own, carries the page. No `bottom`, `inset` or fixed height on any part. */
+
+.sx-cp {
+  --course: var(--course-l);
+  --course-side: color-mix(in srgb, var(--course), #000 32%);
+  --course-ink: #ffffff;
+  /* One hue per theme drives everything (3.2): the warm ground, the lower edge and the halo mix from it. */
+  --course-tint: color-mix(in srgb, var(--course) 9%, var(--sx-bg));
+  --course-mid: color-mix(in srgb, var(--course) 28%, var(--sx-bg));
+  display: grid;
+  grid-template-columns: minmax(340px, 420px) minmax(0, 520px);
+  gap: clamp(32px, 4vw, 64px);
+  justify-content: center;
+  align-items: start;
+  padding: 24px 24px 96px;
+  color: var(--sx-ink);
+}
+:root[data-theme='dark'] .sx-cp {
+  --course: var(--course-d);
+  --course-side: color-mix(in srgb, var(--course), #000 40%);
+  --course-ink: #111318;
+  --course-tint: color-mix(in srgb, var(--course) 16%, var(--sx-bg));
+  --course-mid: color-mix(in srgb, var(--course) 34%, var(--sx-bg));
+}
+
+/* ---- The panel ---- */
+.sx-cp-about {
+  position: sticky;
+  top: 88px;
+  border: 2px solid var(--sx-border);
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--sx-bg);
+}
+.sx-cp-cover {
+  position: relative;
+  height: 220px;
+  background: var(--course-tint);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.sx-cp-cover-art {
+  width: 100%;
+  height: 100%;
+}
+/* The Library's cover, drawn bare: its picture on the panel's own ground, no card around it. */
+.sx-cp-cover-art .sx-lib-cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.sx-cp-cover-art .sx-lib-cover-art {
+  width: auto;
+  height: 100%;
+  margin: 0 auto;
+}
+.sx-cp-cover-render {
+  position: absolute;
+  inset: 0;
+}
+.sx-cp-cover-render .sx-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sx-cp-cover-art .sx-lib-done-badge {
+  display: none;
+}
+.sx-cp-more {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--sx-ink);
+  cursor: pointer;
+}
+.sx-cp-more:hover {
+  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
+}
+.sx-cp-body {
+  padding: 24px 28px 28px;
+}
+.sx-cp-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sx-cp-lead {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 25px;
+  color: var(--sx-ink-muted);
+  text-wrap: pretty;
+}
+.sx-cp-facts,
+.sx-cp-count {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sx-ink-muted);
+}
+.sx-cp-next {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sx-border);
+}
+.sx-cp-steps {
+  display: flex;
+  gap: 4px;
+  height: 10px;
+  margin-bottom: 8px;
+}
+.sx-cp-steps i {
+  flex: 1;
+  border-radius: 5px;
+  background: var(--sx-tint-3);
+  overflow: hidden;
+}
+.sx-cp-steps i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--course);
+  border-radius: 5px;
+}
+.sx-cp-next .sx-cp-count {
+  margin: 0 0 18px;
+}
+.sx-cp-next-name {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The one button: a raised key in the course's colour. One box: 48 of face and 4 of side. */
+.sx-cp-key {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.sx-cp-key > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  background: var(--course);
+  color: var(--course-ink);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 var(--course-side), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out;
+}
+.sx-cp-key:active > span {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--course-side), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
+}
+.sx-cp-key:focus-visible,
+.sx-cp-quiet:focus-visible,
+.sx-cp-more:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+.sx-cp-quiet {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  cursor: pointer;
+}
+.sx-cp-quiet:hover {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+/* ---- The journey: a gentle wave of raised lesson tiles (3.2) ----
+   One rule places the tiles (--jr-sway, -1 to 1, times --jr-amp). The names share one left edge.
+   Every row is as tall as the tallest, so the step between tiles never changes, and every row keeps
+   the same room at its top for Sema. */
+.sx-jr {
+  --jr-tile: 144px;
+  --jr-now: 168px;
+  --jr-zone-plan: 256px;
+  --jr-amp: 40px;
+  --jr-gap: 28px;
+  --jr-room: 20px;
+  --jr-radius: 28px;
+  --jr-halo: 6px;
+  --jr-face: var(--course-tint);
+  --jr-face-wait: color-mix(in srgb, var(--sx-ink) 4%, var(--sx-bg));
+  list-style: none;
+  margin: 0;
+  padding: var(--jr-gap) 0 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  row-gap: var(--jr-gap);
+}
+:root[data-theme='dark'] .sx-jr {
+  --jr-face-wait: color-mix(in srgb, var(--sx-ink) 7%, var(--sx-bg));
+}
+.sx-jr-row {
+  padding-top: var(--jr-room);
+  display: flex;
+}
+.sx-jr-link {
+  flex: 1;
+  display: grid;
+  /* The plan's zone, widened only when needed so the current tile's halo at full sway never reaches the words. */
+  grid-template-columns: max(var(--jr-zone-plan), calc(var(--jr-now) + var(--jr-amp) * 2 + (var(--jr-halo) + 3px) * 2)) minmax(0, 1fr);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jr-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sx-jr-link:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 6px;
+}
+.sx-jr-prize[aria-disabled='true'] {
+  cursor: default;
+}
+.sx-jr-zone {
+  display: grid;
+  justify-items: center;
+  /* Balances the plate's 8 px lower edge, so the face's centre is the row's centre and the words'. */
+  padding-top: 8px;
+}
+/* The plate: a key, the same material as every button. Its centre sways; its size never changes with the name. */
+.sx-jr-plate {
+  --t: var(--jr-tile);
+  position: relative;
+  width: var(--t);
+  height: calc(var(--t) + 8px);
+  translate: calc(var(--jr-sway, 0) * var(--jr-amp)) 0;
+}
+.is-now .sx-jr-plate {
+  --t: var(--jr-now);
+}
+.sx-jr-face {
+  --t-face: var(--jr-face-wait);
+  --t-line: var(--sx-tile-line);
+  --t-side: var(--sx-tile-side);
+  position: absolute;
+  inset: 0 0 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--jr-radius);
+  background: var(--t-face);
+  border: 3px solid var(--t-line);
+  box-shadow: 0 8px 0 var(--t-side);
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, border-color 150ms ease;
+}
+.is-warm .sx-jr-face {
+  --t-face: var(--jr-face);
+  --t-line: var(--course);
+  --t-side: var(--course-side);
+}
+.sx-jr-link:not(.is-warm):hover .sx-jr-face {
+  --t-line: var(--sx-control-border);
+}
+.sx-jr-face .sx-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sx-jr-number {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--course);
+  font-variant-numeric: tabular-nums;
+}
+.sx-jr-link:not(.is-warm) .sx-jr-number {
+  color: var(--sx-ink-muted);
+}
+/* The one mark on the lesson you are on: an even halo, 3 px outside the face. */
+.sx-jr-halo {
+  position: absolute;
+  inset: calc((var(--jr-halo) + 3px) * -1);
+  bottom: calc(8px - var(--jr-halo) - 3px);
+  border: var(--jr-halo) solid var(--course-mid);
+  border-radius: calc(var(--jr-radius) + var(--jr-halo) + 3px);
+  pointer-events: none;
+  transition: transform 100ms ease-out;
+}
+.sx-jr-badge {
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: var(--course);
+  color: var(--course-ink);
+  box-shadow: 0 0 0 4px var(--sx-bg);
+  transition: transform 100ms ease-out;
+}
+.sx-jr-tick {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Sema stands in the middle of the current tile's top edge, feet 12 px into it. */
+.sx-jr-sema {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(100% - var(--jr-feet, 12px));
+  line-height: 0;
+  pointer-events: none;
+  transition: transform 100ms ease-out;
+  z-index: 1;
+}
+.is-prize .sx-jr-sema {
+  bottom: calc(100% - var(--jr-feet, 12px) + 8px);
+}
+/* One press: the face, the tick and Sema go down 8 px in 100 ms. */
+.sx-jr-link:active .sx-jr-face {
+  transform: translateY(8px);
+  box-shadow: 0 0 0 var(--t-side);
+}
+.sx-jr-link:active .sx-jr-badge,
+.sx-jr-link:active .sx-jr-sema,
+.sx-jr-link:active .sx-jr-halo {
+  transform: translateY(8px);
+}
+
+/* The words: one left edge, one size, nothing cut off. */
+.sx-jr-words {
+  display: block;
+  min-width: 0;
+  padding: 4px 0 4px 12px;
+}
+.sx-jr-eyebrow {
+  display: block;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--sx-ink-muted);
+}
+.sx-jr-name {
+  display: block;
+  margin-top: 2px;
+  font-size: 21px;
+  line-height: 27px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sx-jr-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sx-ink-muted);
+}
+.sx-jr-state .sx-jr-tick {
+  width: 15px;
+  flex: none;
+  stroke: var(--course);
+}
+.is-now .sx-jr-eyebrow,
+.is-now .sx-jr-state {
+  color: var(--course);
+  font-weight: 650;
+}
+.is-now .sx-jr-name {
+  font-size: 24px;
+  line-height: 30px;
+}
+.sx-jr-pages {
+  display: flex;
+  gap: 3px;
+  max-width: 200px;
+  margin-top: 10px;
+}
+.sx-jr-pages i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--course-mid);
+}
+.sx-jr-pages i.is-done {
+  background: var(--course);
+}
+
+/* The prize: the course's own card, at the end of the wave, leaning a little. */
+.is-prize .sx-jr-plate {
+  height: auto;
+}
+.is-prize .sx-jr-zone {
+  padding-top: 0;
+}
+.sx-jr-card {
+  position: relative;
+  display: block;
+  width: 76%;
+  aspect-ratio: 300 / 380;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  rotate: -5deg;
+  box-shadow: 0 8px 0 var(--course-side);
+}
+.sx-jr-card .sx-art {
+  background: var(--course-tint);
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.is-earned .sx-jr-card {
+  outline: 3px solid var(--course);
+}
+.sx-jr-card-back,
+.sx-jr-card-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.sx-jr-card-back {
+  background: repeating-linear-gradient(135deg, var(--course) 0 9px, color-mix(in srgb, var(--course) 82%, #fff) 9px 18px);
+}
+.sx-jr-card-back::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 10px;
+  border: 2px solid color-mix(in srgb, #fff 55%, transparent);
+}
+.sx-jr-card-back svg {
+  position: relative;
+  width: 44%;
+  padding: 9%;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--sx-bg);
+  fill: none;
+  stroke: var(--course);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sx-jr-card-front {
+  background: var(--course-tint);
+  color: var(--course);
+}
+.sx-jr-card-front .sx-jr-tick {
+  width: 40%;
+}
+
+/* ---- The state pages (a lesson not in this course) ---- */
+.sx-cp-state {
+  width: 100%;
+  max-width: calc(720px + var(--sx-gutter) * 2);
+  margin-inline: auto;
+  padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
+}
+
+@media (min-width: 992px) and (max-height: 739px) {
+  .sx-cp-about {
+    position: static;
+  }
+}
+
+@media (max-width: 991px) {
+  .sx-cp {
+    display: block;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 8px 16px 24px;
+  }
+  .sx-cp-about {
+    position: static;
+  }
+  .sx-cp-cover {
+    height: 132px;
+  }
+  .sx-cp-body {
+    padding: 18px 18px 20px;
+  }
+  .sx-cp-title {
+    line-height: 33px;
+  }
+  .sx-cp-lead {
+    line-height: 24px;
+  }
+  .sx-cp-next {
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+  .sx-jr {
+    margin-top: 0;
+    --jr-tile: 100px;
+    --jr-now: 116px;
+    --jr-zone-plan: 172px;
+    --jr-amp: 28px;
+    --jr-gap: 24px;
+    --jr-room: 16px;
+    --jr-radius: 24px;
+    --jr-halo: 5px;
+    --jr-feet: 10px;
+  }
+  .sx-jr-number {
+    font-size: 36px;
+  }
+  .sx-jr-name {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .is-now .sx-jr-name {
+    font-size: 19px;
+    line-height: 25px;
+  }
+  .sx-jr-words {
+    padding-left: 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .sx-cp-cover {
+    height: 88px;
+  }
+  .sx-cp-body {
+    padding: 14px 16px 18px;
+  }
+  .sx-cp-title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .sx-cp-lead {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sx-cp-next {
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  .sx-cp-next .sx-cp-count {
+    margin-bottom: 10px;
+  }
+  .sx-cp-next-name {
+    margin-bottom: 8px;
+  }
+  .sx-jr {
+    --jr-tile: 84px;
+    --jr-now: 96px;
+    --jr-zone-plan: 116px;
+    /* A sway under 28 reads as a mistake, so the tiles stand straight here. */
+    --jr-amp: 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-jr-face,
+  .sx-jr-badge,
+  .sx-jr-sema,
+  .sx-cp-key > span {
+    transition: none;
+  }
+}
