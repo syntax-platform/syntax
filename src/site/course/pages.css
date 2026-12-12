@@ -1,5 +1,6 @@
 /* Pages inside the lesson surface (text and choose-one), in the original lesson's type and colours. */
 
+.sx-page-task { margin: 0 0 8px; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--sx-accent); }
 .sx-page-text,
 .sx-page-choose { display: flex; flex-direction: column; gap: 16px; font-size: 16px; line-height: 26px; }
 .sx-page-text p,

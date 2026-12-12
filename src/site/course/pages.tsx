@@ -1,12 +1,14 @@
 // How this site draws each page kind, registered in the course core's view registry, and how a page
 // that asks something is judged. A mod that adds a kind registers both here and in kinds.ts.
 import type { ReactNode } from 'react'
-import { ViewRegistry, type PageDoc } from '@syntax-platform/course'
-import * as coursePackage from '@syntax-platform/course'
+import { judgeChooseMany, judgeMatchPairs, judgePutInOrder, taskOf, ViewRegistry, type PageDoc } from '@syntax-platform/course'
 import { LessonMotion } from '../lesson/LessonMotion'
 import type { PageAnswer, PageContext } from './pageTypes'
 import { siteCourseKinds } from './kinds'
 import { PartPage, partFor, partPageKinds } from './partPages'
+import { ChooseManyPage, readChooseMany } from '../lesson/parts/choose-many/ChooseMany'
+import { MatchPairsPage, readMatchPairs } from '../lesson/parts/match-pairs/MatchPairs'
+import { PutInOrderPage, readPutInOrder } from '../lesson/parts/put-in-order/PutInOrder'
 import './pages.css'
 
 export { EMPTY_ANSWER } from './pageTypes'
@@ -100,6 +102,11 @@ export const sitePageViews = new ViewRegistry<PageRender>()
     </div>
   ))
 
+sitePageViews
+  .registerPage('choose-many', page => context => <ChooseManyPage page={page} context={context} />)
+  .registerPage('match-pairs', page => context => <MatchPairsPage page={page} context={context} />)
+  .registerPage('put-in-order', page => context => <PutInOrderPage page={page} context={context} />)
+
 function textOf(input: unknown, field: string): string {
   if (!input || typeof input !== 'object') return ''
   const value = (input as Record<string, unknown>)[field]
@@ -156,35 +163,59 @@ const JUDGES: Record<string, PageJudge> = {
       return input.choices.find(choice => choice.id === input.answer)?.label ?? ''
     },
     why: page => textOf(page.input, 'why'),
-    hint: page => {
-      const hint = textOf(page.input, 'hint')
-      return hint || null
+    hint: page => textOf(page.input, 'hint') || null,
+  },
+  'choose-many': {
+    canCheck: (_page, answer) => (answer.picked?.length ?? 0) > 0,
+    isRight: (page, answer) => {
+      const input = readChooseMany(page.input)
+      return input ? judgeChooseMany(input, new Set(answer.picked ?? [])).right : false
     },
+    rightWords: page => {
+      const input = readChooseMany(page.input)
+      return input ? judgeChooseMany(input, new Set(input.answers)).rightAnswer : ''
+    },
+    why: page => textOf(page.input, 'why'),
+    hint: () => null,
+  },
+  'match-pairs': {
+    canCheck: (page, answer) => {
+      const input = readMatchPairs(page.input)
+      if (!input) return false
+      return input.pairs.every(pair => Boolean(answer.links?.[pair.id]))
+    },
+    isRight: (page, answer) => {
+      const input = readMatchPairs(page.input)
+      return input ? judgeMatchPairs(input, answer.links ?? {}).right : false
+    },
+    rightWords: page => {
+      const input = readMatchPairs(page.input)
+      return input ? judgeMatchPairs(input, {}).rightAnswer : ''
+    },
+    why: page => textOf(page.input, 'why'),
+    hint: () => null,
+  },
+  'put-in-order': {
+    canCheck: page => readPutInOrder(page.input) !== null,
+    isRight: (page, answer) => {
+      const input = readPutInOrder(page.input)
+      return input ? judgePutInOrder(input, answer.order ?? []).right : false
+    },
+    rightWords: page => {
+      const input = readPutInOrder(page.input)
+      return input ? judgePutInOrder(input, input.items.map(item => item.id)).rightAnswer : ''
+    },
+    why: page => textOf(page.input, 'why'),
+    hint: () => null,
   },
 }
 
-const TASK_FALLBACK: Record<string, string> = {
-  text: 'Read this',
-  graph: 'Drag this',
-  'choose-one': 'Pick one',
-  keypad: 'Type this',
-  'build-from-tiles': 'Build this',
-}
-
-/** The one line for this page: its own task, or the kind's usual line from taskOf. */
+/** One short line for the page. The lesson shell draws it above the question. */
 export function taskFor(page: PageDoc): string {
-  const written = (page as { task?: string }).task?.trim()
-  if (written) return written
-  const taskOf = (coursePackage as { taskOf?: (page: { kind: string; task?: string }, kinds: unknown) => string }).taskOf
-  if (typeof taskOf === 'function') {
-    const line = taskOf(page, siteCourseKinds).trim()
-    if (line) return line
-  }
-  const declared = siteCourseKinds.get(page.kind) as { task?: string } | undefined
-  return declared?.task?.trim() || TASK_FALLBACK[page.kind] || 'Do this'
+  return taskOf(page, siteCourseKinds) || 'Do this'
 }
 
-const DRAWN = new Set<string>(['text', 'choose-one', 'graph', ...partPageKinds()])
+const DRAWN = new Set<string>(['text', 'choose-one', 'graph', 'choose-many', 'match-pairs', 'put-in-order', ...partPageKinds()])
 
 /** False when no renderer is registered for this kind. */
 export function canDrawPage(kind: string): boolean {
