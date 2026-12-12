@@ -1,3 +1,4 @@
+import { installSiteExtension } from '../courses/deviceStore'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -325,4 +326,22 @@ describe('the dev route', () => {
     expect(await screen.findByTestId('flow-dev')).toBeTruthy()
     expect(screen.getByTestId('flow-course-name').textContent).toBe(LONG_NAME)
   })
+})
+
+it('offers Update again when saving the edited copy failed', () => {
+  const initial = tiny()
+  const course = initial.course!
+  installSiteExtension({ id: course.id, kind: 'course', name: course.name, doc: course })
+  const draft = { ...initial, libraryId: course.id, course: { ...course, name: 'Changed' } }
+  render(<CourseFlow draft={draft} onChange={vi.fn()} onAddToLibrary={vi.fn()} onAskForChanges={vi.fn()} />)
+  const button = screen.getByTestId('flow-library')
+  expect(button.textContent).toBe('Update')
+  fireEvent.click(button)
+  expect(screen.getByTestId('flow-library').textContent).toBe('Update')
+})
+
+it('does not offer to open a removed course', () => {
+  const draft = tiny()
+  render(<Host initial={{ ...draft, libraryId: draft.course!.id }} />)
+  expect(screen.getByTestId('flow-library').textContent).toBe('Add to My Library')
 })
