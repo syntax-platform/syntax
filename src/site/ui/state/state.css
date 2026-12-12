@@ -1,0 +1,96 @@
+/* ==========================================================================
+   Shared StateBlock & LoadingBlock (src/site/ui/state/)
+   C54 (centered state, 12px content gap, 32px top inset, stable reserved area),
+   C66 (lightweight opacity-only loading skeleton paused offscreen & reduced motion),
+   C71 (144x100 art slot, 22/400 heading, at most two actions).
+   ========================================================================== */
+
+.sx-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-8) var(--sx-space-4) var(--sx-space-6);
+  min-height: 360px;
+  width: 100%;
+}
+
+.sx-state.is-compact {
+  min-height: 180px;
+  padding: var(--sx-space-6) var(--sx-space-4);
+}
+
+.sx-state-art {
+  width: 144px;
+  height: 100px;
+  color: var(--sx-ink-subtle);
+  flex-shrink: 0;
+}
+
+.sx-state-art-accent {
+  stroke: var(--sx-accent);
+}
+
+.sx-state-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+  max-width: 28ch;
+}
+
+.sx-state-description {
+  margin: 0;
+  font-size: var(--sx-text-body);
+  font-weight: 400;
+  line-height: var(--sx-leading-body);
+  color: var(--sx-ink-muted);
+  max-width: 42ch;
+}
+
+.sx-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-3);
+  margin-top: var(--sx-space-1);
+}
+
+/* Shared lightweight loading skeleton (opacity-only, compositor-promoted, pauses offscreen) */
+.sx-loading-block {
+  display: block;
+  width: 100%;
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-tint-1);
+  contain: layout paint style;
+  will-change: opacity;
+  animation: sx-loading-pulse 1800ms ease-in-out infinite;
+  animation-play-state: running;
+}
+
+.sx-loading-block[data-offscreen='true'] {
+  animation-play-state: paused;
+  will-change: auto;
+}
+
+@keyframes sx-loading-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-loading-block {
+    animation: none !important;
+    will-change: auto;
+    opacity: 1;
+  }
+}

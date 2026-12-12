@@ -1,0 +1,840 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-charts-that-tell-truth",
+  "name": "Charts That Fool You",
+  "description": "Learn to spot a chart that cuts off the axis, a picture that swells in two directions, an average that hides a split, and two lines that rise together for some other reason.",
+  "facts": [
+    "In 2023, average US household income was $114,500, while the middle household made $80,610.",
+    "A 2014 Reuters chart put zero at the top, so Florida gun deaths rising from 521 to 825 looked like a fall.",
+    "A 2012 study found countries that eat more chocolate also win more Nobel prizes per person."
+  ],
+  "subject": "Data",
+  "colour": "rose",
+  "picture": "sort",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "where-does-the-axis-start",
+      "name": "Where Does the Axis Start?",
+      "pages": [
+        {
+          "id": "guess-the-jump",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A shop sold 48 lemonades on Monday and 52 on Tuesday. Chart A draws both bars up from 0. Chart B draws them up from 40, so only the top of each bar shows. Which chart makes Tuesday look like a huge jump?",
+            "choices": [
+              {
+                "id": "from-zero",
+                "label": "Chart A, which draws both bars from 0"
+              },
+              {
+                "id": "from-forty",
+                "label": "Chart B, which starts at 40 and shows only the tops"
+              },
+              {
+                "id": "both",
+                "label": "Both charts, since 52 is more than 48 either way"
+              }
+            ],
+            "answer": "from-forty",
+            "why": "The real gap is 4 cups. Chart A sets that 4 against bars near 50. Chart B starts at 40, so the picture is only the last part, and Tuesday looks far ahead."
+          }
+        },
+        {
+          "id": "how-many-more",
+          "kind": "keypad",
+          "input": {
+            "prompt": "Monday was 48 cups and Tuesday was 52 cups. How many more cups were sold on Tuesday?",
+            "sameAs": "52 - 48",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "100",
+                "say": "That adds the two days. The question asks how many more Tuesday had than Monday."
+              }
+            ],
+            "whyRight": "$52 - 48 = 4$. Tuesday was only 4 cups ahead.",
+            "figure": {
+              "type": "bars",
+              "title": "Lemonades sold, axis from 0",
+              "unit": "cups",
+              "bars": [
+                {
+                  "label": "Monday",
+                  "value": 48
+                },
+                {
+                  "label": "Tuesday",
+                  "value": 52
+                }
+              ]
+            },
+            "worked": {
+              "target": [
+                "5",
+                "2",
+                "-",
+                "4",
+                "8"
+              ],
+              "shown": [
+                "4"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "missing-bottom",
+          "kind": "text",
+          "input": {
+            "title": "The missing bottom",
+            "body": "The numbers up the side are the axis. If the axis starts above zero, the empty part of every bar is cut off. A small gap can then fill the picture."
+          }
+        },
+        {
+          "id": "same-scores",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Two charts show the same scores, 70 and 76. Chart A runs from 0 to 100. Chart B runs from 68 to 80. Which chart makes the two scores look far apart?",
+            "choices": [
+              {
+                "id": "wide",
+                "label": "Chart A, because its top number is 100"
+              },
+              {
+                "id": "tight",
+                "label": "Chart B, because it starts near both scores"
+              },
+              {
+                "id": "neither",
+                "label": "Neither, because 76 minus 70 is 6 on both"
+              }
+            ],
+            "answer": "tight",
+            "why": "The gap is 6 points either way. Chart A sets that 6 on a scale of 100, so the bars look close. Chart B sets it on a scale of 12, so they look far apart."
+          }
+        },
+        {
+          "id": "match-the-axis",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "The amounts are 48 and 52. Match each axis with what the two bars will look like.",
+            "pairs": [
+              {
+                "id": "from-zero",
+                "left": "Axis from 0 to 60",
+                "right": "Tuesday is only a little taller"
+              },
+              {
+                "id": "from-forty",
+                "left": "Axis from 40 to 60",
+                "right": "Tuesday looks much taller"
+              },
+              {
+                "id": "from-forty-eight",
+                "left": "Axis from 48 to 52",
+                "right": "Monday looks like an empty bar"
+              }
+            ],
+            "why": "The amounts never change. Starting higher throws away the shared part, so the leftover gap takes over the picture."
+          }
+        },
+        {
+          "id": "read-the-lowest",
+          "kind": "text",
+          "input": {
+            "title": "Read the lowest number",
+            "body": "Before you trust a jump, read the lowest number on the axis. If it is not zero, ask how big the change is in the units, not in the picture."
+          }
+        },
+        {
+          "id": "which-axes",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "The bars are 90 and 94, a gap of 4. Which axes cut off the bottom so that gap looks large?",
+            "choices": [
+              {
+                "id": "from-eighty",
+                "label": "Axis from 80 to 100"
+              },
+              {
+                "id": "from-zero",
+                "label": "Axis from 0 to 100"
+              },
+              {
+                "id": "from-eighty-five",
+                "label": "Axis from 85 to 100"
+              },
+              {
+                "id": "from-zero-wide",
+                "label": "Axis from 0 to 200"
+              }
+            ],
+            "answers": [
+              "from-eighty",
+              "from-eighty-five"
+            ],
+            "why": "Starting at 80 or 85 drops the shared part of both bars, so a gap of 4 fills the picture. Starting at 0 keeps the whole 90 and 94, and a taller top makes the gap look even smaller."
+          }
+        },
+        {
+          "id": "check-in-order",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "One bar looks much taller than the other. Put these checks in the order you should do them.",
+            "items": [
+              {
+                "id": "lowest",
+                "label": "Read the lowest number on the axis"
+              },
+              {
+                "id": "amounts",
+                "label": "Read the two amounts in units"
+              },
+              {
+                "id": "subtract",
+                "label": "Subtract to get the real change"
+              },
+              {
+                "id": "compare",
+                "label": "Compare that change with the picture"
+              }
+            ],
+            "why": "The picture comes last. The axis tells you if the bottom is missing, and the subtraction tells you the change the picture may be stretching."
+          }
+        }
+      ]
+    },
+    {
+      "id": "when-a-picture-swells",
+      "name": "When Does a Picture Swell?",
+      "pages": [
+        {
+          "id": "two-squares",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A poster draws sales as squares. Last month had 4 sales, drawn as a square 2 cm on each side. This month had 8 sales, drawn as a square 4 cm on each side. What went wrong?",
+            "choices": [
+              {
+                "id": "nothing",
+                "label": "Nothing. The side doubled, and the sales doubled."
+              },
+              {
+                "id": "four-times",
+                "label": "The picture is four times as big, but sales only doubled."
+              },
+              {
+                "id": "eight-times",
+                "label": "The picture is eight times as big, but sales only doubled."
+              }
+            ],
+            "answer": "four-times",
+            "why": "A square 2 cm by 2 cm covers 4 square cm. A square 4 cm by 4 cm covers 16. The picture grew four times, while sales grew from 4 to 8, which is two times."
+          }
+        },
+        {
+          "id": "square-area",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A square is 4 cm on each side. How many square centimetres does it cover? Multiply the side by itself.",
+            "sameAs": "4 \\times 4",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "8",
+                "say": "That doubles the side. Area uses the side twice, once for width and once for height."
+              }
+            ],
+            "whyRight": "$4 \\times 4 = 16$. The square covers 16 square centimetres.",
+            "worked": {
+              "target": [
+                "4",
+                "×",
+                "4"
+              ],
+              "shown": [
+                "1",
+                "6"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "two-directions",
+          "kind": "text",
+          "input": {
+            "title": "Two directions at once",
+            "body": "A bar grows in one direction, its height. A picture that grows taller and wider grows in two directions, so its area jumps by both."
+          }
+        },
+        {
+          "id": "person-icon",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A club had 3 members, then 6. The poster draws a person twice as tall and twice as wide. What will the picture make most people think?",
+            "choices": [
+              {
+                "id": "four",
+                "label": "The club became four times as big"
+              },
+              {
+                "id": "two",
+                "label": "The club became two times as big"
+              },
+              {
+                "id": "same",
+                "label": "The club stayed the same size"
+              }
+            ],
+            "answer": "four",
+            "why": "The icon is twice as tall and twice as wide, so it covers four times the space. Eyes follow that area, even though the club only went from 3 members to 6."
+          }
+        },
+        {
+          "id": "both-ways",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "Both the width and the height become 2 times as big. How many times as much space is that? Put a tile in the space so the line is true.",
+            "line": "2 \\times 2 = ?",
+            "tiles": [
+              "2",
+              "4",
+              "8",
+              "1"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "2"
+                ],
+                "say": "That counts only one direction. Width and height both became 2 times as big."
+              },
+              {
+                "tiles": [
+                  "8"
+                ],
+                "say": "That multiplies by 2 three times. Only the width and the height changed."
+              }
+            ],
+            "whyRight": "$2 \\times 2 = 4$. The space becomes 4 times as big.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "4",
+                  "right": "2"
+                },
+                "1": {
+                  "is": "right"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "4",
+                  "right": "8"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "4",
+                  "right": "1"
+                }
+              },
+              "right": [
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "id": "match-the-drawing",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "The count went from 10 to 20. Match each drawing with the story a viewer will take from it.",
+            "pairs": [
+              {
+                "id": "bar",
+                "left": "A bar twice as tall, same width",
+                "right": "The count looks doubled"
+              },
+              {
+                "id": "icon",
+                "left": "An icon twice as tall and twice as wide",
+                "right": "The count looks four times as big"
+              },
+              {
+                "id": "dots",
+                "left": "Ten equal dots beside twenty equal dots",
+                "right": "The count looks doubled, one mark each"
+              }
+            ],
+            "why": "Length and a count of equal marks stay honest when only one direction changes. Growing both ways multiplies the area a second time."
+          }
+        },
+        {
+          "id": "trust-length",
+          "kind": "text",
+          "input": {
+            "title": "Trust length",
+            "body": "When you compare amounts, use length or a count of equal marks. Do not use a picture that gets taller and wider together."
+          }
+        },
+        {
+          "id": "which-drawings",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "A town had 10 trees, then 20. Which drawings show a doubling, and only a doubling?",
+            "choices": [
+              {
+                "id": "bars",
+                "label": "Two bars of equal width, with heights 10 and 20"
+              },
+              {
+                "id": "fat-tree",
+                "label": "A tree 10 cm by 10 cm, then one 20 cm by 20 cm"
+              },
+              {
+                "id": "dots",
+                "label": "Ten equal dots, then twenty equal dots"
+              },
+              {
+                "id": "areas",
+                "label": "A square of area 10, then a square of area 40"
+              }
+            ],
+            "answers": [
+              "bars",
+              "dots"
+            ],
+            "why": "Equal-width bars and equal dots grow in one direction, from 10 to 20. The fat tree and the area-40 square both cover four times the space."
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-the-average-hides",
+      "name": "What Does the Average Hide?",
+      "pages": [
+        {
+          "id": "five-friends",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Five friends scored 2, 2, 2, 2, and 92 on a quiz out of 100. Add the scores and you get 100. Share 100 into 5 equal parts and each part is 20. Is 20 close to what most of them scored?",
+            "choices": [
+              {
+                "id": "typical",
+                "label": "Yes. 20 is the typical score in this group."
+              },
+              {
+                "id": "pulled",
+                "label": "No. Four scored 2, and the 92 pulled the share up."
+              },
+              {
+                "id": "must-appear",
+                "label": "No. That share has to be one of the scores, and 20 is not."
+              }
+            ],
+            "answer": "pulled",
+            "why": "Four friends scored 2. The 92 is one person's score, but it is large enough to drag the equal share up to 20. Most of the group is nowhere near 20."
+          }
+        },
+        {
+          "id": "find-the-average",
+          "kind": "keypad",
+          "input": {
+            "prompt": "The scores are 2, 2, 2, 2, and 92. Add them, then divide by 5. What is each equal share?",
+            "sameAs": "(2 + 2 + 2 + 2 + 92) \\div 5",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "100",
+                "say": "That is the total of the scores. The average splits that total into 5 equal shares."
+              },
+              {
+                "entry": "2",
+                "say": "That is what most friends scored. The equal share also has to count the 92."
+              }
+            ],
+            "whyRight": "The total is 100, and $100 \\div 5 = 20$. That equal share is called the average.",
+            "worked": {
+              "target": [
+                "(",
+                "2",
+                "+",
+                "2",
+                "+",
+                "2",
+                "+",
+                "2",
+                "+",
+                "9",
+                "2",
+                ")",
+                "÷",
+                "5"
+              ],
+              "shown": [
+                "2",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "one-pulls",
+          "kind": "text",
+          "input": {
+            "title": "One number can pull",
+            "body": "The average adds every value, then shares the total equally. One very large value raises every share, even for people who scored far less."
+          }
+        },
+        {
+          "id": "three-of-four",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A class scored 70, 72, 74, and 96. The average is 78. Where do three of the four scores sit?",
+            "choices": [
+              {
+                "id": "above",
+                "label": "Above 78"
+              },
+              {
+                "id": "below",
+                "label": "Below 78"
+              },
+              {
+                "id": "on-it",
+                "label": "Exactly on 78"
+              }
+            ],
+            "answer": "below",
+            "why": "70, 72, and 74 are all under 78. The single 96 is high enough that the equal share lands above those three scores."
+          }
+        },
+        {
+          "id": "match-the-summary",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each list with the honest one-line summary.",
+            "pairs": [
+              {
+                "id": "pulled",
+                "left": "2, 2, 2, 2, 92",
+                "right": "Most scored 2; the average is 20"
+              },
+              {
+                "id": "tight",
+                "left": "10, 11, 12, 13",
+                "right": "The scores sit together near 12"
+              },
+              {
+                "id": "split",
+                "left": "1, 1, 1, 100, 100, 100",
+                "right": "Two clumps, and the average is in the gap"
+              }
+            ],
+            "why": "A single average is safe when the values sit together. When one value is huge, or the list splits into two clumps, the average can land where almost nobody is."
+          }
+        },
+        {
+          "id": "which-lists",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "In which lists is the average far from where most of the values sit?",
+            "choices": [
+              {
+                "id": "quiz",
+                "label": "2, 2, 2, 2, 92"
+              },
+              {
+                "id": "temps",
+                "label": "18, 19, 20, 21, 22"
+              },
+              {
+                "id": "pay",
+                "label": "5, 5, 5, 5, 80"
+              },
+              {
+                "id": "split",
+                "label": "1, 1, 1, 100, 100, 100"
+              }
+            ],
+            "answers": [
+              "quiz",
+              "pay",
+              "split"
+            ],
+            "why": "The temperatures sit around their average of 20. In the other lists most values are low, or they split into two clumps, and the average lands away from the crowd."
+          }
+        },
+        {
+          "id": "who-is-typical",
+          "kind": "text",
+          "input": {
+            "title": "Ask who is typical",
+            "body": "After you hear an average, ask what most of the values are. If they sit far from that average, it is hiding a split or one extreme."
+          }
+        },
+        {
+          "id": "two-teams",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Team A has 2 players, each scoring 90. Team B has 8 players, each scoring 50. The average of all 10 players is 58. Which team pulls that 58 more?",
+            "choices": [
+              {
+                "id": "high",
+                "label": "Team A, because 90 is the higher score"
+              },
+              {
+                "id": "both",
+                "label": "Both equally, because both scores are used"
+              },
+              {
+                "id": "crowd",
+                "label": "Team B, because more players scored 50"
+              }
+            ],
+            "answer": "crowd",
+            "why": "Eight players at 50 outweigh two players at 90. The equal share lands at 58, close to 50 and far from 90. The bigger group pulls harder."
+          }
+        },
+        {
+          "id": "middle-of-the-line",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Line up 2, 2, 2, 2, and 92 from smallest to largest. The middle score in that line is 2. The average is 20. Which number tells you about a typical friend?",
+            "choices": [
+              {
+                "id": "average",
+                "label": "20, because an average uses every score"
+              },
+              {
+                "id": "middle",
+                "label": "2, because four of the five friends scored it"
+              },
+              {
+                "id": "top",
+                "label": "92, because it is the score that stands out"
+              }
+            ],
+            "answer": "middle",
+            "why": "The middle of the lined-up list sits with the crowd. The average of 20 is the equal share after the 92 has pulled, so it describes a score nobody got."
+          }
+        }
+      ]
+    },
+    {
+      "id": "did-one-cause-the-other",
+      "name": "Did One Cause the Other?",
+      "pages": [
+        {
+          "id": "ice-cream",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Ice cream sales and drowning both rise in July and both fall in January. What is the careful reading?",
+            "choices": [
+              {
+                "id": "ice",
+                "label": "Buying ice cream causes people to drown"
+              },
+              {
+                "id": "heat",
+                "label": "Hot weather can raise both, with neither causing the other"
+              },
+              {
+                "id": "drown",
+                "label": "Drowning causes people to buy more ice cream"
+              }
+            ],
+            "answer": "heat",
+            "why": "Summer heat sends people swimming and also sells ice cream. The two counts rise together because of the weather, not because one creates the other."
+          }
+        },
+        {
+          "id": "together-is-not-cause",
+          "kind": "text",
+          "input": {
+            "title": "Together is not a cause",
+            "body": "Two things can rise and fall together because a third thing moves both. Rising together does not, by itself, mean one causes the other."
+          }
+        },
+        {
+          "id": "match-the-third",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each pair that rises together with a third thing that can move both.",
+            "pairs": [
+              {
+                "id": "swim",
+                "left": "Ice cream sales and drowning",
+                "right": "Hot weather"
+              },
+              {
+                "id": "coat",
+                "left": "Coat sales and heating bills",
+                "right": "Cold weather"
+              },
+              {
+                "id": "shade",
+                "left": "Sunglasses sold and ice cream sold",
+                "right": "Sunny days"
+              }
+            ],
+            "why": "Each pair shares a season or a kind of day. That shared cause moves both numbers, even when neither number causes the other."
+          }
+        },
+        {
+          "id": "trees-and-cafes",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A town plants more trees every year, and the number of cafes rises every year too. What can you say from that alone?",
+            "choices": [
+              {
+                "id": "trees",
+                "label": "The new trees are causing the cafes to open"
+              },
+              {
+                "id": "growing",
+                "label": "The town may be growing, so both counts rise"
+              },
+              {
+                "id": "cafes",
+                "label": "The new cafes are causing the trees to be planted"
+              }
+            ],
+            "answer": "growing",
+            "why": "A growing town can plant trees and open cafes in the same years. The chart only shows that both went up. It does not show which, if either, caused the other."
+          }
+        },
+        {
+          "id": "how-many-times",
+          "kind": "keypad",
+          "input": {
+            "prompt": "In year 1 a town had 10 cafes. In year 2 it had 20 cafes. The tree-planting days also went from 10 to 20. How many times as many cafes is year 2?",
+            "sameAs": "20 \\div 10",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "10",
+                "say": "That is how many more cafes, the difference. The question asks how many times as many."
+              },
+              {
+                "entry": "30",
+                "say": "That adds the two years. Year 2 has 20 cafes, compared with 10 in year 1."
+              }
+            ],
+            "whyRight": "$20 \\div 10 = 2$. The cafes doubled. The tree days doubled too, and doubling together is still not a cause.",
+            "worked": {
+              "target": [
+                "2",
+                "0",
+                "÷",
+                "1",
+                "0"
+              ],
+              "shown": [
+                "2"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "which-way",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Bigger fires have more firefighters at the scene. The two numbers rise together. Which reading fits?",
+            "choices": [
+              {
+                "id": "crews",
+                "label": "The firefighters are making the fires bigger"
+              },
+              {
+                "id": "fires",
+                "label": "Bigger fires bring more firefighters to the scene"
+              },
+              {
+                "id": "unrelated",
+                "label": "The two numbers have nothing to do with each other"
+              }
+            ],
+            "answer": "fires",
+            "why": "The size of the fire comes first and pulls in more people. The counts rise together, but the arrow runs from the fire to the crew, not the other way."
+          }
+        },
+        {
+          "id": "three-questions",
+          "kind": "text",
+          "input": {
+            "title": "Three questions",
+            "body": "When two lines rise together, ask what else changed, which way the arrow might run, and whether you have only the picture. Stop if you cannot answer."
+          }
+        },
+        {
+          "id": "screens-and-glasses",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Over ten years, homes have more screens, and more children wear glasses. Both counts rise the whole time. What is fair to say?",
+            "choices": [
+              {
+                "id": "screens",
+                "label": "The extra screens caused the extra glasses"
+              },
+              {
+                "id": "must",
+                "label": "They rose together, so one of them must be the cause"
+              },
+              {
+                "id": "only",
+                "label": "They rose together, and that alone does not show a cause"
+              }
+            ],
+            "answer": "only",
+            "why": "Rising together starts a question. Screens might matter, or hours of study, or how often eyes are tested. The chart does not say which."
+          }
+        },
+        {
+          "id": "which-stories",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Two counts rose together. In which cases should you refuse to say that the first caused the second?",
+            "choices": [
+              {
+                "id": "shoes",
+                "label": "Older children have bigger shoes and also read harder books"
+              },
+              {
+                "id": "crews",
+                "label": "Bigger fires are the ones with more firefighters on scene"
+              },
+              {
+                "id": "study",
+                "label": "A class that studied more hours also scored higher"
+              },
+              {
+                "id": "summer",
+                "label": "Ice cream sales and drowning both rise in hot months"
+              }
+            ],
+            "answers": [
+              "shoes",
+              "crews",
+              "summer"
+            ],
+            "why": "Age can grow shoes and reading together. Fire size calls the crew. Heat lifts ice cream and swimming. Extra study is a real reason a score might rise, so that one you do not throw out."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1391 @@
+/* ==========================================================================
+   Syntax Site Frame Styles (Slice 1)
+   Desk sticky bar (no hairline, no shadow), outlined capsule with raised
+   sliding pill, settings back bubble, search field + stub results,
+   floating gutter-to-gutter phone bottom bar with top fade scrim.
+   ========================================================================== */
+
+.sx-site-root {
+  min-height: 100dvh;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+  display: flex;
+  flex-direction: column;
+}
+
+.sx-site-fullscreen {
+  min-height: 100dvh;
+}
+
+/* Skip to content link (first keyboard stop) */
+.sx-skip-link {
+  position: fixed;
+  top: var(--sx-space-2);
+  left: var(--sx-space-2);
+  z-index: var(--sx-z-skip);
+  padding: var(--sx-space-2) var(--sx-space-4);
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  transform: translateY(-200%);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-skip-link:focus {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   The Mark (matched to origin/main .sx-app-header .brand-lockup .wordmark)
+   -------------------------------------------------------------------------- */
+.sx-mark {
+  width: auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--sx-ink);
+  flex-shrink: 0;
+  padding: var(--sx-space-1) 2px;
+  border-radius: var(--sx-radius-sm);
+  white-space: nowrap;
+}
+
+.sx-mark-compact {
+  font-size: var(--sx-text-title);
+}
+
+@media (max-width: 1120px) {
+  .sx-mark {
+    font-size: var(--sx-text-title);
+  }
+}
+
+@media (max-width: 768px) {
+  .sx-mark {
+    font-size: 22px;
+  }
+}
+
+/* The mark's press area is 40px high on the phone (rule 6). */
+@media (max-width: 639px) {
+  .sx-mark {
+    min-height: 40px;
+    align-items: center;
+  }
+
+  /* In the settings area the phone top bar already names the screen (map 5),
+     so the page's own heading stays for screen readers only. */
+  .sx-site-root .sx-set-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .sx-mark,
+  .sx-mark-compact {
+    font-size: var(--sx-text-title);
+  }
+}
+
+.sx-mark-channel {
+  margin-left: 5px;
+  padding-right: 1px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
+/* A press used to scale the mark while "Dev" sat on its own layer (the
+   rainbow's paint box). The two words moved apart. Dim the whole mark
+   instead, so Syntax and Dev stay one word. */
+.sx-mark.sx-pressable:active {
+  transform: none;
+  opacity: 0.64;
+}
+
+/* --------------------------------------------------------------------------
+   Desktop Bar (sticky, page background, zero hairline, zero shadow)
+   -------------------------------------------------------------------------- */
+.sx-desk-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--sx-z-bar);
+  background-color: var(--sx-bg);
+  height: var(--sx-bar-height);
+  display: flex;
+  align-items: center;
+}
+
+.sx-desk-bar-inner {
+  width: 100%;
+  max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--sx-gutter);
+  /* Two sides. The mark and the tabs keep their natural width and never
+     shrink; the search field on the right gives up room first, and only a
+     long course name in the course tab may shorten. */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-6);
+}
+
+.sx-desk-bar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-6);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sx-desk-bar-left > *,
+.sx-desk-nav-stage > .sx-capsule,
+.sx-desk-settings-group > * {
+  flex-shrink: 0;
+}
+
+.sx-desk-nav-stage {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Little room (useBarRoom in DesktopBar.tsx): the search field folds into an
+   icon; when it opens it takes the bar's room and the tabs step aside.
+   Absolute so they keep their size (the pill stays put) without holding
+   the width the search needs. */
+.sx-desk-bar-inner:has(.sx-search-field-shell.is-phone-expanded) .sx-desk-nav-stage {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sx-desk-bar-right > .sx-search-field-shell.is-phone-expanded {
+  flex: 0 1 400px;
+}
+
+/* Tight: the back button keeps its arrow only, a long course name shortens. */
+.sx-desk-bar[data-room='tight'] .sx-back-bubble-label {
+  display: none;
+}
+
+.sx-desk-bar[data-room='tight'] .sx-tab-label-course {
+  max-width: 10ch;
+}
+
+.sx-desk-bar[data-room='tight'] .sx-capsule-item {
+  padding-inline: var(--sx-space-3);
+}
+
+.sx-desk-settings-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  min-width: 0;
+}
+
+.sx-desk-bar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sx-space-3);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sx-desk-bar-right > * {
+  flex-shrink: 0;
+}
+
+/* The search field is the one thing in the bar that gives up room. */
+.sx-desk-bar-right > .sx-search-field-shell:not(.is-phone-collapsed) {
+  flex: 0 1 248px;
+  min-width: 132px;
+}
+
+.sx-desk-bar-right .sx-search-wrap:not(.is-open) {
+  width: 100%;
+}
+
+/* The tabs use the shared capsule (components/capsule/capsule.css); the frame
+   adds only the phone's equal columns and the course tab's width. */
+
+.sx-capsule.sx-tab-capsule-full {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+.sx-capsule-item.sx-tab-item-equal {
+  padding-inline: var(--sx-space-2);
+  height: 38px;
+}
+
+.sx-capsule-item.sx-tab-item-course {
+  max-width: 22ch;
+}
+
+.sx-tab-label-course {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18ch;
+}
+
+
+/* Settings back button. Owner, 2026-12-09: the thick squircle looked worse;
+   it wears the same flat look as the bar's capsule. */
+.sx-back-bubble.sx-back-bubble {
+  max-width: 18ch;
+  height: 40px;
+  padding-inline: var(--sx-space-3) var(--sx-space-4);
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+  box-shadow: none;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .sx-back-bubble.sx-back-bubble:hover {
+    background-color: var(--sx-tint-2, var(--sx-tint-1));
+    border-color: var(--sx-control-border-hover, var(--sx-border));
+  }
+}
+
+.sx-back-bubble.sx-back-bubble::before,
+.sx-back-bubble.sx-back-bubble::after {
+  display: none;
+}
+
+.sx-back-bubble-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Round Profile button */
+.sx-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Owner, 2026-12-09: no lasting white ring while on Profile. */
+
+.sx-profile-btn:has(.sx-profile-sign-in-dot) {
+  position: relative;
+  overflow: visible;
+  color: var(--sx-ink-muted);
+}
+
+.sx-profile-sign-in-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-accent);
+  box-shadow: 0 0 0 2px var(--sx-bg);
+}
+
+@media (hover: hover) {
+  .sx-profile-btn:hover {
+    background-color: var(--sx-tint-2);
+  }
+}
+
+.sx-profile-sema {
+  /* The whole pixel Sema sits centred in the round button with an even margin.
+     Its head edge is drawn smooth (PixelSema edge="smooth"), so the button needs
+     no clipping and no ring of its own around Sema. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-profile-sema > * {
+  flex: none;
+  pointer-events: none;
+}
+
+.sx-profile-sema .sx-pixel-sema-face {
+  background: transparent;
+}
+
+.sx-profile-sema .sx-pixel-sema-face::after {
+  display: none;
+}
+
+/* The profile dropdown (D1). Same surface family as the bar: the frosted float
+   tint, the 1px border, the float shadow. It grows from the button's top right
+   corner (framer-motion sets the transform; transform-origin is inline). */
+.sx-profile-menu {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.sx-profile-btn[data-open] {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -4px;
+  z-index: var(--sx-z-popover);
+  width: 328px;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  border-radius: var(--sx-radius-lg);
+  border: 1px solid var(--sx-border);
+  /* Opaque: nothing on the page may show through the account panel. */
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: var(--sx-shadow-overlay);
+  outline: none;
+}
+
+.sx-profile-panel-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 12px;
+  align-items: center;
+  padding: 14px 14px 14px 10px;
+  margin-bottom: 6px;
+  border-radius: calc(var(--sx-radius-lg) - 8px);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--sx-accent) 16%, transparent) 0%, transparent 62%),
+    var(--sx-tint-1);
+  overflow: hidden;
+}
+
+.sx-profile-panel-sema {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 76px;
+  line-height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sx-profile-panel-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sx-profile-panel-name {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-profile-panel-sub {
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-profile-panel-stats {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sx-profile-panel-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+  box-shadow: var(--sx-shadow-pill);
+  font-size: var(--sx-text-meta);
+  line-height: 1.2;
+  color: var(--sx-ink-muted);
+  white-space: nowrap;
+}
+
+.sx-profile-panel-stat strong {
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The panel itself takes focus when opened by pointer; the rows show the ring. */
+.sx-site-root .sx-profile-panel:focus-visible {
+  outline: none;
+}
+
+.sx-profile-panel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sx-profile-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--sx-radius-md);
+  background: transparent;
+  color: var(--sx-ink);
+  font-family: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 550;
+  line-height: var(--sx-leading-snug);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-panel-row:focus-visible {
+  background-color: var(--sx-tint-1);
+  box-shadow: inset 0 0 0 2px var(--sx-accent);
+}
+
+@media (hover: hover) {
+  .sx-profile-panel-row:hover {
+    background-color: var(--sx-tint-1);
+  }
+  .sx-profile-panel-row:hover .sx-profile-panel-row-icon {
+    background-color: var(--sx-bg);
+    color: var(--sx-ink);
+  }
+  .sx-profile-panel-row:hover .sx-profile-panel-row-chevron {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .sx-profile-panel-row.is-farewell:hover {
+    background-color: var(--sx-danger-tint);
+    color: var(--sx-danger-ink);
+  }
+  .sx-profile-panel-row.is-farewell:hover .sx-profile-panel-row-icon {
+    color: var(--sx-danger-ink);
+  }
+}
+
+.sx-profile-panel-row:active {
+  background-color: var(--sx-tint-2);
+}
+
+.sx-profile-panel-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background-color: var(--sx-border);
+}
+
+.sx-profile-panel-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--sx-radius-sm);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  transition:
+    background-color var(--sx-dur-fast) var(--sx-ease-out),
+    color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-profile-panel-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sx-profile-panel-row-chevron {
+  display: inline-flex;
+  color: var(--sx-ink-subtle);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-profile-panel-row-chevron {
+    transform: none;
+  }
+}
+
+.sx-profile-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sx-profile-initial {
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Search Field + Stub Results
+   -------------------------------------------------------------------------- */
+.sx-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 248px;
+  height: 40px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  padding-inline: var(--sx-space-3);
+  gap: var(--sx-space-2);
+  transition:
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .sx-search-wrap:hover {
+    background-color: var(--sx-tint-2);
+  }
+}
+
+.sx-search-wrap:focus-within {
+  background-color: var(--sx-bg);
+  border-color: var(--sx-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sx-accent) 18%, transparent);
+}
+
+.sx-site-search-icon {
+  position: static;
+  color: var(--sx-ink-muted);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.sx-search-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  outline: none;
+}
+
+.sx-search-input::placeholder {
+  color: var(--sx-ink-subtle);
+}
+
+.sx-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sx-search-kbd {
+  font-family: var(--sx-font-sans);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  color: var(--sx-ink-subtle);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sx-site-search-clear {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Slots
+   -------------------------------------------------------------------------- */
+.sx-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+}
+
+.sx-slot-error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  padding: 4px 10px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  white-space: nowrap;
+}
+
+.sx-slot-retry {
+  background: transparent;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Status Strips (offline, safe mode)
+   -------------------------------------------------------------------------- */
+.sx-status-strip {
+  background-color: var(--sx-tint-1);
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.sx-status-strip-inner {
+  max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+  margin-inline: auto;
+  padding: var(--sx-space-2) var(--sx-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-status-strip-action {
+  color: var(--sx-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Phone Top Bar & Floating Bottom Bar (< 640px)
+   -------------------------------------------------------------------------- */
+.sx-phone-header-shell {
+  display: none;
+}
+
+.sx-phone-bottom-dock {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .sx-desk-bar {
+    display: none;
+  }
+
+  .sx-phone-header-shell {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: var(--sx-z-bar);
+    background-color: var(--sx-bg);
+  }
+
+  .sx-phone-top-bar {
+    position: relative;
+    height: var(--sx-phone-bar-height);
+    padding-inline: var(--sx-gutter);
+    display: flex;
+    align-items: center;
+    gap: var(--sx-space-3);
+  }
+
+  .sx-phone-search-slot {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sx-phone-search-slot .sx-search-wrap {
+    width: 100%;
+    height: 44px;
+  }
+
+  .sx-phone-search-slot .sx-search-input {
+    font-size: max(16px, 1rem);
+    height: 100%;
+    min-height: 44px;
+  }
+
+  /* 44x44 tap target for Clear search without enlarging the 24px visual disc */
+  .sx-phone-search-slot .sx-site-search-clear {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    background: transparent;
+  }
+
+  .sx-phone-search-slot .sx-site-search-clear::before {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--sx-radius-pill);
+    background: var(--sx-tint-2);
+    z-index: 0;
+  }
+
+  .sx-phone-search-slot .sx-site-search-clear > svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sx-phone-top-action {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding-inline: var(--sx-space-2);
+    font-size: var(--sx-text-body);
+    font-weight: 500;
+    color: var(--sx-ink);
+    flex-shrink: 0;
+  }
+
+  .sx-phone-back-btn {
+    margin-left: -10px;
+    color: var(--sx-ink);
+  }
+
+  .sx-phone-top-title {
+    font-size: var(--sx-text-item);
+    font-weight: 600;
+    color: var(--sx-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sx-phone-settings-subbar {
+    padding: 0 var(--sx-gutter);
+  }
+
+  .sx-phone-settings-pill {
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    transform: translateX(calc(var(--sx-settings-pill-index, 0) * 100%));
+    will-change: transform;
+  }
+
+  .sx-phone-settings-pill[data-ready='true'] {
+    transition: transform var(--sx-dur-nav) var(--sx-ease-out);
+  }
+
+  .sx-phone-bottom-dock {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--sx-z-phone-nav);
+    pointer-events: none;
+  }
+
+  .sx-phone-bottom-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(108px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(
+      to top,
+      var(--sx-bg) 0%,
+      color-mix(in srgb, var(--sx-bg) 88%, transparent) 52%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .sx-phone-bottom-bar {
+    position: relative;
+    margin: 0 var(--sx-gutter) calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: var(--sx-radius-lg);
+    border: 1px solid var(--sx-float-border);
+    /* No backdrop blur: the bar is 92% opaque, so the blur was barely
+       visible, yet the phone had to re-blur the page under it on every
+       scrolled frame. */
+    background-color: var(--sx-float-bg);
+    box-shadow: var(--sx-shadow-float);
+    pointer-events: auto;
+  }
+
+  .sx-phone-tab {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    border-radius: calc(var(--sx-radius-lg) - 4px);
+    color: var(--sx-ink-muted);
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--sx-dur-enter) var(--sx-ease-out);
+  }
+
+  .sx-phone-tab[data-active='true'] {
+    color: var(--sx-ink);
+  }
+
+  .sx-phone-tab-pill {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    border-radius: calc(var(--sx-radius-lg) - 4px);
+    background-color: var(--sx-tint-1);
+    box-shadow: var(--sx-shadow-pill);
+    z-index: 1;
+    pointer-events: none;
+    transform: translateX(calc(var(--sx-pill-index, 0) * 100%));
+    will-change: transform;
+  }
+
+  .sx-phone-tab-pill[data-ready='true'] {
+    transition: transform var(--sx-dur-nav) var(--sx-ease-out);
+  }
+
+  :root[data-theme='dark'] .sx-phone-tab-pill {
+    background-color: var(--sx-pill-bg);
+  }
+
+  .sx-phone-tab-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .sx-phone-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--sx-dur-press) var(--sx-ease-out);
+    will-change: transform;
+  }
+
+  .sx-phone-tab:active .sx-phone-tab-icon {
+    transform: scale(0.92);
+  }
+
+  .sx-phone-tab-label {
+    font-size: var(--sx-text-meta);
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  /* "Its word is stronger" (map 5), but not bold: semibold is for titles (rule 5). */
+  .sx-phone-tab[data-active='true'] .sx-phone-tab-label {
+    font-weight: 500;
+    color: var(--sx-ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Main Content Area & Placeholder / State Screens
+   -------------------------------------------------------------------------- */
+.sx-site-main {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--sx-content-max) + var(--sx-gutter) * 2);
+  margin-inline: auto;
+  padding: var(--sx-space-8) var(--sx-gutter) var(--sx-space-12);
+  outline: none;
+}
+
+.sx-site-main-course {
+  max-width: none;
+  padding: 0;
+}
+
+/* A lesson is one screen under the bar. The page does not add its own padding. */
+.sx-site-main-lesson {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: calc(100dvh - var(--sx-bar-height));
+  padding: 0;
+  overflow: hidden;
+}
+
+.sx-site-main-lesson > .sx-page-motion,
+.sx-site-main-lesson .sx-page-enter,
+.sx-site-main-lesson .sx-course-load-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Dev and Beta: the feedback button (desk only, 44px at 20px from the bottom
+   right) floats; the page ends clear of it so it never covers the last row
+   (rule 2). Logs live in the Menu, so nothing else floats. */
+@media (min-width: 769px) {
+  .sx-site-root[data-dev-tools='true'] .sx-site-main:not(.sx-site-main-course):not(.sx-site-main-lesson) {
+    padding-bottom: 88px;
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-site-main {
+    padding-top: var(--sx-space-6);
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-site-main-course {
+    padding-top: 0;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sx-site-main-lesson {
+    height: calc(100dvh - var(--sx-phone-bar-height));
+    padding: 0;
+  }
+}
+
+.sx-page-motion {
+  min-width: 0;
+}
+
+.sx-keepalive-pane {
+  min-width: 0;
+}
+
+.sx-keepalive-pane[hidden] {
+  display: block;
+  content-visibility: hidden;
+  contain-intrinsic-size: auto 0px;
+  height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* backwards, not both: the transform must not stay after the entrance, or
+   position: fixed children would be placed against the pane. */
+.sx-page-enter {
+  animation: sx-page-fade-in var(--sx-dur-page) var(--sx-ease-out) backwards;
+}
+
+/* Reserved lazy route loading region (C52) */
+.sx-page-loading {
+  min-height: 48vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+}
+
+/* Shared page title row */
+.sx-page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sx-space-4);
+  margin-bottom: var(--sx-space-6);
+}
+
+.sx-page-title {
+  font-size: var(--sx-text-display);
+  font-weight: 600;
+  line-height: var(--sx-leading-tight);
+  letter-spacing: -0.025em;
+  color: var(--sx-ink);
+}
+
+.sx-page-action-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--sx-space-3);
+  border-radius: var(--sx-radius-pill);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+  color: var(--sx-ink);
+}
+
+@media (hover: hover) {
+  .sx-page-action-link:hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-desk-only-action {
+    display: none;
+  }
+}
+
+/* Placeholder & State Blocks (no boxes, generous space, calm hierarchy) */
+.sx-placeholder-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-6);
+  width: 100%;
+}
+
+.sx-placeholder-lead {
+  font-size: var(--sx-text-title);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink);
+}
+
+.sx-placeholder-copy {
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+  max-width: 48ch;
+}
+
+.sx-state-block {
+  min-height: 48vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--sx-space-3);
+  padding: var(--sx-space-8) 0;
+}
+
+.sx-state-heading {
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-state-copy {
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink-muted);
+  max-width: 40ch;
+}
+
+.sx-state-actions {
+  margin-top: var(--sx-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-3);
+}
+
+/* Buttons (calm neutral + single accent primary, 14px radius per C34) */
+.sx-site-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 var(--sx-space-6);
+  border-radius: var(--sx-radius-md);
+  background-color: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  border: 0;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .sx-site-btn-primary:hover {
+    background-color: var(--sx-accent-hover);
+  }
+}
+
+.sx-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-control-border);
+  background-color: transparent;
+  color: var(--sx-ink);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .sx-btn-outline:hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-control-border-hover);
+  }
+}
+
+.sx-btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 var(--sx-space-4);
+  border-radius: var(--sx-radius-md);
+  background: transparent;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .sx-btn-quiet:hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+/* Quick course links on slice 1 placeholders */
+.sx-course-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-3);
+}
+
+/* Color mode selector on Settings */
+.sx-setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+  padding-top: var(--sx-space-2);
+}
+
+.sx-setting-label {
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  color: var(--sx-ink);
+}
+
+.sx-setting-help {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}
+
+.sx-setting-capsule {
+  width: fit-content;
+}
+
+/* --------------------------------------------------------------------------
+   Site menu (SiteMenu.tsx). Built on ui/menu (MenuPanel, MenuItem,
+   MenuGroupLabel, MenuSeparator), ui/action (IconButton, Switch), and the
+   shared Switch row (components/capsule).
+   -------------------------------------------------------------------------- */
+.sx-site-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.sx-site-menu-trigger {
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+}
+
+.sx-site-menu-trigger[data-open] {
+  background-color: var(--sx-tint-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-site-menu-trigger:hover {
+    background-color: var(--sx-tint-2);
+  }
+}
+
+/* Three lines that fold into a cross while the menu is open. */
+.sx-pancake {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 12px;
+}
+
+.sx-pancake > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transition:
+    transform var(--sx-dur-base) var(--sx-ease-out),
+    opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-pancake > span:nth-child(1) { top: 0; }
+.sx-pancake > span:nth-child(2) { top: 5px; transform: scaleX(0.7); transform-origin: left; }
+.sx-pancake > span:nth-child(3) { top: 10px; }
+
+.sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+.sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.sx-site-menu-trigger[data-open] .sx-pancake > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+
+.sx-site-dropdown {
+  width: 288px;
+}
+
+/* Shared 44px Switch row for Appearance inside the menu (C14, C40) */
+.sx-site-menu-modes-wrap {
+  padding: 2px 4px 6px;
+}
+
+.sx-site-menu-modes {
+  width: 100%;
+}
+
+.sx-site-menu-modes-track {
+  width: 100%;
+  min-inline-size: 0;
+}
+
+.sx-site-menu-mode {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+
+.sx-site-menu-mode[data-menu-mode='system'] {
+  flex: 1 1 auto;
+}
+
+.sx-site-menu-mode[aria-checked='true'] {
+  color: var(--sx-ink);
+  font-weight: 500;
+}
+
+/* On/Off rows: label on the left, the same On/Off capsule as Settings on the
+   right, so one control has one look and the frame stays neutral (rule 1). */
+.sx-site-menu-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-3);
+  min-height: 44px;
+  padding: 2px 4px 2px 10px;
+  font-size: var(--sx-text-body);
+  color: var(--sx-ink);
+}
+
+.sx-site-menu-onoff {
+  flex-shrink: 0;
+}
+
+.sx-site-menu-onoff-item {
+  min-inline-size: 52px;
+  padding: 0 12px;
+}
+
+.sx-site-menu-foot {
+  margin: 4px 10px 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sx-border);
+  font-size: var(--sx-text-meta);
+  font-weight: 400;
+  line-height: var(--sx-leading-snug);
+  color: var(--sx-ink-subtle);
+}
+
+/* On phones the menu opens below the top bar with 16px outer clearance (C25, C67). */
+@media (max-width: 639px) {
+  .sx-site-dropdown {
+    position: fixed;
+    top: calc(var(--sx-phone-bar-height) + 8px);
+    left: var(--sx-gutter);
+    right: var(--sx-gutter);
+    width: auto;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-skip-link,
+  .sx-search-wrap,
+  .sx-pressable,
+  .sx-site-menu-trigger,
+  .sx-pancake > span,
+  .sx-phone-tab,
+  .sx-phone-tab-pill[data-ready='true'],
+  .sx-phone-tab-icon,
+  .sx-phone-settings-pill[data-ready='true'],
+  .sx-back-bubble,
+  .sx-profile-btn,
+  .sx-site-btn-primary,
+  .sx-btn-outline,
+  .sx-btn-quiet {
+    transition: none !important;
+  }
+
+  .sx-phone-tab:active .sx-phone-tab-icon {
+    transform: none;
+  }
+
+  .sx-page-enter {
+    animation: none !important;
+  }
+}
+
+
+
+
+
+

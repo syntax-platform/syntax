@@ -1,6 +1,11 @@
 name: Release
 
 on:
+  push:
+    tags:
+      - "v*.*.*"
+      - "!v*-nightly.*"
+      - "!v*-preview.*"
   schedule:
     # Avoid minute zero, when GitHub scheduled runners are busiest.
     - cron: "8 */6 * * *"
@@ -16,11 +21,7 @@ on:
           - stable
           - preview
       version:
-        description: "Optional Stable version override (for example 0.3.0)."
-        required: false
-        type: string
-      commit:
-        description: "Stable only. Full commit SHA explicitly approved for Stable."
+        description: "Optional stable version override (for example 0.3.0). Defaults to latest nightly's base version."
         required: false
         type: string
 
@@ -66,8 +67,7 @@ jobs:
         env:
           DISPATCH_CHANNEL: ${{ github.event.inputs.channel }}
           DISPATCH_VERSION: ${{ github.event.inputs.version }}
-          DISPATCH_COMMIT: ${{ inputs.commit }}
-          STABLE_APPROVED_SHA: ${{ vars.SYNTAX_STABLE_APPROVED_SHA }}
+          RUN_STARTED_AT: ${{ github.run_started_at }}
           RUN_NUMBER: ${{ github.run_number }}
         with:
           script: |
@@ -84,7 +84,7 @@ jobs:
               ? 'nightly'
               : context.eventName === 'workflow_dispatch'
                 ? (process.env.DISPATCH_CHANNEL || 'nightly')
-                : '';
+                : 'stable';
 
             const releases = await mod.listPublishedReleases({ github, owner, repo });
             const latestStable = mod.findLatestRelease(releases, tag => mod.isStableTag(tag));
@@ -114,7 +114,7 @@ jobs:
                 latestStableTag: latestStable?.tagName,
                 pkgVersion: pkg.version,
               });
-              const dateStr = new Date()
+              const dateStr = new Date(process.env.RUN_STARTED_AT || Date.now())
                 .toISOString()
                 .slice(0, 10)
                 .replace(/-/g, '');
@@ -133,7 +133,7 @@ jobs:
                 latestStableTag: latestStable?.tagName,
                 pkgVersion: pkg.version,
               });
-              const dateStr = new Date()
+              const dateStr = new Date(process.env.RUN_STARTED_AT || Date.now())
                 .toISOString()
                 .slice(0, 10)
                 .replace(/-/g, '');
@@ -147,36 +147,41 @@ jobs:
               releaseName = `Syntax Preview ${version} (${targetSha.slice(0, 8)})`;
               isPrerelease = 'true';
               makeLatest = 'false';
-            } else if (channel === 'stable') {
-              targetSha = mod.selectStableCommit({
-                eventName: context.eventName,
-                eventRef: context.ref,
-                defaultBranch,
-                requestedSha: process.env.DISPATCH_COMMIT,
-                approvedSha: process.env.STABLE_APPROVED_SHA,
-              });
-              await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
-
-              version = (process.env.DISPATCH_VERSION || mod.resolveNextBaseVersion({
-                latestStableTag: latestStable?.tagName,
-                pkgVersion: pkg.version,
-              })).replace(/^v/, '');
+            } else {
+              // Stable channel: tag push OR manual promotion of the latest published nightly
+              let nightlyVersion = null;
+              if (context.eventName === 'workflow_dispatch') {
+                if (context.ref !== `refs/heads/${defaultBranch}`) {
+                  throw new Error(`Stable releases must be dispatched from ${defaultBranch}.`);
+                }
+                const promoted = await mod.resolveLatestNightlyCommit({ github, owner, repo, releases, core });
+                if (promoted) {
+                  targetSha = promoted.sha;
+                  nightlyVersion = promoted.version;
+                  core.notice(`Promoting latest nightly ${promoted.tag} (${targetSha.slice(0, 8)}) to Stable.`);
+                }
+                await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
+                version = (process.env.DISPATCH_VERSION || nightlyVersion || mod.resolveNextBaseVersion({
+                  latestStableTag: latestStable?.tagName,
+                  pkgVersion: pkg.version,
+                })).replace(/^v/, '');
+              } else {
+                version = context.ref.replace(/^refs\/tags\/v?/, '');
+                await mod.assertCommitOnDefaultBranch({ github, owner, repo, defaultBranch, sha: targetSha });
+              }
 
               if (!/^\d+\.\d+\.\d+$/.test(version)) {
                 throw new Error(`Invalid stable semver version: ${version}`);
               }
               tag = `v${version}`;
-              await mod.assertStableTagTarget({ github, owner, repo, tag, sha: targetSha });
               releaseName = `Syntax v${version}`;
               isPrerelease = 'false';
               makeLatest = 'true';
-            } else {
-              throw new Error(`Unsupported release channel: ${channel}`);
             }
 
             const previousTag = mod.resolvePreviousTag({ releases, channel, currentTag: tag });
             const viteBase = channel === 'stable' ? '/syntax/' : '/syntax-dev/';
-            const viteChannel = channel === 'nightly' ? 'dev' : channel;
+            const viteChannel = channel === 'stable' ? 'stable' : 'dev';
 
             core.setOutput('should_release', 'true');
             core.setOutput('channel', channel);
@@ -203,31 +208,17 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.ref }}
 
-      - name: Detect the layout of the commit being built
-        id: layout
-        # Commits before the monorepo move are npm projects that build to dist/. Remove after S10 (DECISIONS B8).
-        run: |
-          if [ -f pnpm-workspace.yaml ]; then
-            { echo "pm=pnpm"; echo "install=pnpm install --frozen-lockfile"; echo "dist=app/dist"; } >> "$GITHUB_OUTPUT"
-          elif [ -f package.json ]; then
-            { echo "pm=npm"; echo "install=npm ci"; echo "dist=dist"; } >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::Commit $(git rev-parse --short HEAD) has neither pnpm-workspace.yaml nor a root package.json, so it cannot be built. It is likely the rename-only step of the monorepo move; choose the commit after it." >&2
-            exit 1
-          fi
-
-      - name: Setup pnpm
-        if: steps.layout.outputs.pm == 'pnpm'
-        uses: pnpm/action-setup@v4
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: ${{ steps.layout.outputs.pm }}
+          node-version: 20
+          cache: npm
 
       - name: Install dependencies
-        run: ${{ steps.layout.outputs.install }}
+        run: npm ci
+
+      - name: Verify all 335 GeoScenes
+        run: npm run verify:graphs
 
       - name: Build production bundle
         env:
@@ -235,34 +226,12 @@ jobs:
           VITE_CHANNEL: ${{ needs.resolve.outputs.vite_channel }}
           VITE_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
-        run: ${{ steps.layout.outputs.pm }} run build
-
-      - name: Build rolling Nightly docs
-        if: needs.resolve.outputs.channel == 'nightly'
-        env:
-          SYNTAX_DOCS_BASE_PATH: /syntax-dev/docs
-          SYNTAX_DOCS_COMMIT: ${{ needs.resolve.outputs.ref }}
-          SYNTAX_DOCS_RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
-          PM: ${{ steps.layout.outputs.pm }}
-          DIST: ${{ steps.layout.outputs.dist }}
-        run: |
-          if [ "$PM" = pnpm ]; then
-            pnpm docs:build
-          else
-            npm --prefix docs-site ci
-            npm --prefix docs-site run build
-          fi
-          mv docs-site/out "$DIST/docs"
-          printf '%s\n' "$SYNTAX_DOCS_COMMIT" > "$DIST/docs/release-commit.txt"
+        run: npm run build
 
       - name: Prepare static site archive
-        env:
-          DEPLOY_COMMIT: ${{ needs.resolve.outputs.ref }}
-          DIST: ${{ steps.layout.outputs.dist }}
         run: |
-          touch "$DIST/.nojekyll"
-          printf '%s\n' "$DEPLOY_COMMIT" > "$DIST/release-commit.txt"
-          tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C "$DIST" .
+          touch dist/.nojekyll
+          tar -czf "site-${{ needs.resolve.outputs.channel }}.tar.gz" -C dist .
 
       - name: Upload release bundle artifact
         uses: actions/upload-artifact@v4
@@ -276,7 +245,7 @@ jobs:
         if: needs.resolve.outputs.channel == 'stable'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./${{ steps.layout.outputs.dist }}
+          path: ./dist
 
   release:
     name: Publish GitHub Release
@@ -349,19 +318,6 @@ jobs:
           MAKE_LATEST: ${{ needs.resolve.outputs.make_latest }}
         run: |
           set -euo pipefail
-          if [[ "$CHANNEL" == stable ]]; then
-            refs=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
-            if [[ -z "$refs" ]]; then
-              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-                -f "ref=refs/tags/$TAG" -f "sha=$TARGET_REF" --silent
-            fi
-            refs=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}")
-            tagged_sha=$(awk '/\^\{\}$/ { peeled = $1 } !/\^\{\}$/ { direct = $1 } END { print (peeled ? peeled : direct) }' <<< "$refs")
-            if [[ "$tagged_sha" != "$TARGET_REF" ]]; then
-              echo "Stable tag $TAG does not point to the approved commit." >&2
-              exit 1
-            fi
-          fi
           EXTRA_ARGS=()
           if [[ "$IS_PRERELEASE" == "true" ]]; then
             EXTRA_ARGS+=(--prerelease)
@@ -384,23 +340,11 @@ jobs:
             gh release edit "$TAG" --title "$RELEASE_NAME" "${EXTRA_ARGS[@]}"
             gh release upload "$TAG" release-assets/*.tar.gz --clobber
           else
-            if [[ "$CHANNEL" == stable ]]; then
-              EXTRA_ARGS+=(--verify-tag)
-            fi
             gh release create "$TAG" release-assets/*.tar.gz \
               --target "$TARGET_REF" \
               --title "$RELEASE_NAME" \
               "${EXTRA_ARGS[@]}"
           fi
-
-      - name: Upload release notes artifact
-        if: needs.resolve.outputs.channel == 'nightly' && always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-notes
-          path: release-notes.md
-          if-no-files-found: ignore
-          retention-days: 3
 
   deploy_stable:
     name: Deploy Syntax Stable (syntax-platform.github.io/syntax)
@@ -431,21 +375,11 @@ jobs:
           name: site-bundle
           path: bundle
 
-      - name: Download generated release notes
-        uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: release-notes
-          path: release-notes
-
-      - name: Deploy and tag the Nightly in syntax-dev
+      - name: Cross-repo deploy to syntax-platform/syntax-dev (gh-pages)
         env:
-          GH_TOKEN: ${{ github.token }}
           DEPLOY_KEY: ${{ secrets.SYNTAX_DEV_DEPLOY_KEY }}
           TAG: ${{ needs.resolve.outputs.tag }}
-          RELEASE_NAME: ${{ needs.resolve.outputs.release_name }}
           SHORT_SHA: ${{ needs.resolve.outputs.short_sha }}
-          DEPLOY_COMMIT: ${{ needs.resolve.outputs.ref }}
         run: |
           set -euo pipefail
           if [[ -z "${DEPLOY_KEY:-}" ]]; then
@@ -456,16 +390,10 @@ jobs:
           mkdir -p "$HOME/.ssh" deploy-site
           printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/syntax_dev_key"
           chmod 600 "$HOME/.ssh/syntax_dev_key"
-          curl --fail --silent --show-error --retry 3 \
-            -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/meta |
-            jq -er '.ssh_keys[] | "github.com " + .' > "$HOME/.ssh/known_hosts"
-          test -s "$HOME/.ssh/known_hosts"
+          ssh-keyscan -t ed25519 github.com >> "$HOME/.ssh/known_hosts" 2>/dev/null
 
           tar -xzf bundle/site-nightly.tar.gz -C deploy-site
           touch deploy-site/.nojekyll
-          if [[ -f release-notes/release-notes.md ]]; then
-            cp release-notes/release-notes.md deploy-site/RELEASE_NOTES.md
-          fi
 
           cd deploy-site
           git init -b gh-pages
@@ -473,20 +401,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add -A
           git commit -m "deploy(dev): ${TAG} (${SHORT_SHA})"
-          git tag -f -a "${TAG}" -m "${RELEASE_NAME}"
           GIT_SSH_COMMAND="ssh -i $HOME/.ssh/syntax_dev_key -o IdentitiesOnly=yes" \
             git push --force git@github.com:syntax-platform/syntax-dev.git gh-pages:gh-pages
-          GIT_SSH_COMMAND="ssh -i $HOME/.ssh/syntax_dev_key -o IdentitiesOnly=yes" \
-            git push --force git@github.com:syntax-platform/syntax-dev.git "refs/tags/${TAG}:refs/tags/${TAG}"
-
-          for attempt in {1..24}; do
-            all_match=true
-            for path in release-commit.txt docs/release-commit.txt; do
-              actual=$(curl --silent --fail --max-time 10 "https://syntax-platform.github.io/syntax-dev/$path?run=$GITHUB_RUN_ID" || true)
-              if [[ "$actual" != "$DEPLOY_COMMIT" ]]; then all_match=false; fi
-            done
-            if [[ "$all_match" == true ]]; then exit 0; fi
-            sleep 10
-          done
-          echo 'Dev and docs did not both serve the expected Nightly commit.' >&2
-          exit 1

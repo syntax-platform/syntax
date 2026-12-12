@@ -1,0 +1,1 @@
+// Pure unit tests: no jsdom, no split-page warm-up (see site-app-warm.ts for full-app tests).

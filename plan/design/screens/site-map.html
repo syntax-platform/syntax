@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syntax site map</title>
+<style>
+/* The site map. One self-contained page, shown inside a conversation: no page background, no outer card. */
+:root { color-scheme: light dark; }
+body { margin: 0; }
+.sm {
+  --fg: var(--foreground, #1b1b1f);
+  --muted: var(--muted-foreground, #62626e);
+  --line: var(--border, rgb(128 128 128 / .3));
+  --focus: var(--ring, #3f66fa);
+  --note: var(--info, #3f66fa);
+  --r: var(--radius, 10px);
+  --tint-1: color-mix(in srgb, var(--fg) 5%, transparent);
+  --tint-2: color-mix(in srgb, var(--fg) 9%, transparent);
+  --tint-3: color-mix(in srgb, var(--fg) 16%, transparent);
+  --pill: var(--background, Canvas);
+  font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 21px;
+  -webkit-font-smoothing: antialiased;
+  max-width: 728px;
+  margin: 0 auto;
+  overflow-wrap: break-word;
+}
+@media (prefers-color-scheme: dark) {
+  .sm { --fg: var(--foreground, #f2f2f4); --muted: var(--muted-foreground, #a6a6b0); --focus: var(--ring, #8aa2ff); --note: var(--info, #8aa2ff); }
+}
+.sm *, .sm *::before, .sm *::after { box-sizing: border-box; }
+.sm :where(h1, h2, h3, p, ol, ul) { margin: 0; padding: 0; }
+.sm ol, .sm ul { list-style: none; }
+.sm :focus { outline: none; }
+.sm :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.sm h1 { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.02em; }
+.lead { color: var(--muted); margin-top: 4px; max-width: 560px; }
+.sm h2 { font-size: 18px; line-height: 24px; font-weight: 500; letter-spacing: -.01em; margin: 32px 0 12px; }
+.grp { font-size: 12px; line-height: 16px; color: var(--muted); margin: 14px 0 0; align-self: end; }
+.grp.first { margin-top: 4px; }
+
+/* ---------- The frame, drawn small ---------- */
+.frames { display: grid; grid-template-columns: minmax(0, 1fr) 176px; gap: 12px 16px; align-items: stretch; }
+.frames .desks { display: grid; gap: 10px; align-content: start; }
+.frames .phone-wrap { display: flex; flex-direction: column; }
+.frames .phone { flex: 1 1 auto; }
+.frames .pbody { flex: 1 1 auto; }
+.fr-label { font-size: 12px; line-height: 16px; color: var(--muted); margin-bottom: 6px; }
+.desk, .phone { border: 1px solid var(--line); border-radius: var(--r); font-size: 11px; line-height: 14px; }
+.desk { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.mk { font-weight: 700; font-size: 12px; letter-spacing: -.01em; flex: none; }
+.mk i { font-style: normal; color: var(--note); }
+.tbs { display: flex; align-items: center; gap: 1px; min-width: 0; flex: 0 1 auto; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--tint-1); }
+.tb { position: relative; padding: 3px 8px; color: var(--muted); border-radius: 7px; flex: none; }
+.tb.long { flex: 0 1 auto; min-width: 34px; overflow: hidden; text-overflow: ellipsis; }
+.tb.on { color: var(--fg); font-weight: 600; background: var(--pill); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .12); }
+.bk { padding: 4px 9px 4px 7px; border-radius: 999px; background: var(--tint-2); margin-right: 6px; flex: none; }
+.sp { flex: 1 1 0; min-width: 0; }
+.srch { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px 0 8px; border-radius: 7px; background: var(--tint-1); color: var(--muted); flex: none; }
+.srch.on { box-shadow: inset 0 0 0 1.5px var(--focus); color: var(--fg); }
+.srch kbd { font: inherit; font-size: 10px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; }
+.av { width: 22px; height: 22px; border-radius: 50%; background: var(--tint-3); flex: none; display: grid; place-items: center; }
+.av svg { width: 13px; height: 13px; display: block; }
+.av.on { box-shadow: 0 0 0 2px var(--bg-ring, transparent), 0 0 0 1.5px var(--fg); }
+.desk.lesson { gap: 10px; }
+.x { width: 18px; height: 18px; flex: none; position: relative; }
+.x::before, .x::after { content: ""; position: absolute; left: 3px; right: 3px; top: 8px; height: 1.6px; border-radius: 2px; background: var(--fg); }
+.x::before { transform: rotate(45deg); } .x::after { transform: rotate(-45deg); }
+.bar { flex: 1 1 0; height: 6px; border-radius: 6px; background: var(--tint-3); overflow: hidden; min-width: 0; }
+.bar b { display: block; width: 34%; height: 100%; border-radius: inherit; background: var(--fg); }
+.tools { display: flex; gap: 4px; flex: none; }
+.tools i { width: 16px; height: 16px; border-radius: 5px; background: var(--tint-2); }
+
+.phone { display: flex; flex-direction: column; overflow: hidden; }
+.ptop { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; white-space: nowrap; }
+.ptop .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ptop .end { margin-left: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--tint-3); flex: none; }
+.psecs { display: flex; padding: 0 6px 6px; }
+.psecs .tbs { max-width: 100%; }
+.psecs .tb { padding: 2px 4px; font-size: 9.5px; letter-spacing: -.01em; flex: 0 1 auto; }
+.sm.dk { --pill: color-mix(in srgb, var(--fg) 20%, transparent); }
+.sm.dk .tb.on { box-shadow: none; }
+.pbody { min-height: 44px; margin: 0 10px 8px; border-radius: 6px; background: var(--tint-2); }
+.ptabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding: 4px 2px; }
+.ptab { display: grid; justify-items: center; gap: 1px; font-size: 9.5px; line-height: 12px; color: var(--muted); }
+.ptab svg { width: 16px; height: 16px; display: block; padding: 0; }
+.ptab .ic { display: grid; place-items: center; width: 30px; height: 18px; border-radius: 999px; }
+.ptab.on { color: var(--fg); font-weight: 600; }
+.ptab.on .ic { background: var(--tint-2); }
+.ptabs.gone { display: block; text-align: center; color: var(--muted); font-size: 10px; line-height: 14px; padding: 7px 4px; border-top-style: dashed; }
+.cap { color: var(--muted); font-size: 13px; line-height: 19px; margin-top: 14px; text-wrap: pretty; }
+.key { color: var(--muted); font-size: 12px; line-height: 16px; margin: -4px 0 14px; }
+.key .pips { margin-right: 6px; vertical-align: 1px; }
+
+/* ---------- Tiles ---------- */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: baseline; align-content: start; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--tint-1); border: 0; border-radius: var(--r); padding: 12px 14px; cursor: pointer; transition: background-color 150ms ease-out, transform 100ms ease-out; -webkit-tap-highlight-color: transparent; }
+.tile .nm { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; }
+.tile .st { font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.pips { display: inline-flex; gap: 2px; }
+.pips i { width: 5px; height: 5px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--muted); }
+.pips i.on { background: var(--fg); box-shadow: none; }
+.tile .ds { grid-column: 1 / -1; font-size: 13px; line-height: 19px; color: var(--muted); text-wrap: pretty; }
+.tile:active { transform: scale(.985); }
+.tile[aria-expanded="true"] { background: var(--tint-2); box-shadow: inset 0 0 0 1.5px var(--fg); }
+@media (hover: hover) and (pointer: fine) { .tile:hover { background: var(--tint-2); } }
+
+/* ---------- The summary of one screen ---------- */
+.detail { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: var(--r); padding: 16px; animation: open 180ms ease-out both; }
+@keyframes open { from { opacity: 0; transform: translateY(-4px); } }
+.dn { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 10px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 176px; gap: 16px 20px; margin-top: 16px; align-items: start; }
+.lbl { font-size: 12px; line-height: 16px; color: var(--muted); margin: 0 0 6px; }
+.blk + .blk { margin-top: 16px; }
+.eye li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; }
+.eye li + li { margin-top: 4px; }
+.eye .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.eye li:first-child { font-weight: 600; }
+.eye li:first-child .n { font-weight: 400; }
+.reg li { padding: 8px 0; border-top: 1px solid var(--line); }
+.reg li:first-child { border-top: 0; padding-top: 0; }
+.reg li:last-child { padding-bottom: 0; }
+.reg b { font-weight: 600; display: block; }
+.reg span { color: var(--muted); font-size: 13px; line-height: 19px; display: block; }
+.say { font-size: 13px; line-height: 19px; color: var(--muted); margin-top: 8px; }
+.file { font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* ---------- Journeys ---------- */
+.jr > li { padding: 12px 0; border-top: 1px solid var(--line); }
+.jr > li:last-child { border-bottom: 1px solid var(--line); }
+.jh { display: flex; align-items: baseline; gap: 12px; }
+.jh h3 { font-size: 15px; line-height: 20px; font-weight: 600; flex: 1 1 auto; min-width: 0; }
+.taps { flex: none; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.taps b { color: var(--fg); font-size: 22px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; margin-right: 3px; font-variant-numeric: tabular-nums; }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; line-height: 18px; }
+.path .scr { padding: 3px 8px; border-radius: 6px; background: var(--tint-2); font-weight: 500; }
+.path .tap { display: inline-flex; align-items: center; gap: 5px; }
+.path .tap i { font-style: normal; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--fg); font-size: 10.5px; line-height: 1; font-weight: 700; }
+.path .ar { color: var(--muted); }
+.path .seg { display: inline-flex; align-items: center; gap: 6px; }
+.jn { color: var(--muted); font-size: 13px; line-height: 19px; margin-top: 8px; text-wrap: pretty; }
+.foot { color: var(--muted); font-size: 12px; line-height: 18px; margin-top: 20px; }
+
+@media (max-width: 519px) {
+  .frames, .cols { grid-template-columns: minmax(0, 1fr); }
+  .frames .phone-wrap { width: 200px; margin: 0 auto; }
+  .frames .pbody { min-height: 56px; }
+  .cols .phone-wrap { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 0 14px; align-items: start; }
+  .cols .phone-wrap .lbl, .cols .phone-wrap .phone { grid-column: 1; }
+  .cols .phone-wrap .says { grid-column: 2; grid-row: 2; }
+  .cols .phone-wrap .say:first-child { margin-top: 0; }
+  .srch kbd { display: none; }
+  .srch { padding: 0 6px; }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .srch span { display: none; }
+  .desk { gap: 6px; padding: 0 8px; }
+  .tb { padding: 3px 5px; }
+  .bk { margin-right: 2px; }
+  .detail { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sm *, .sm *::before, .sm *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="sm" id="sm">
+  <h1>Syntax, every screen</h1>
+  <p class="lead">Ten screens in one frame. Each is a first draft, written down before anything is built. Tap a screen to see what is on it.</p>
+
+  <h2>The frame</h2>
+  <div class="frames" id="frames"></div>
+  <p class="cap">On a desk, one bar: the Syntax mark, the tabs, search, and you. The tabs sit in an outlined capsule, and a raised pill slides to the one you are on. Only those tabs ever change. On a phone, four tabs at the bottom, each with its word, the same on every screen. There is no hidden menu behind three lines, and Sema is not in the bar.</p>
+
+  <h2>The screens</h2>
+  <p class="key"><span class="pips" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>Every screen is at the first of four stages: first draft, reviewed, golden, built.</p>
+  <div class="tiles" id="groups"></div>
+
+  <h2>Five journeys</h2>
+  <ol class="jr" id="jr"></ol>
+  <p class="foot">A tap is counted from the moment Syntax is open. Typing a word is not counted. The whole map, with the words Syntax uses and the reasons, is in SITE.md.</p>
+</div>
+
+<script>
+(() => {
+  /* A light text colour means a dark page: the chosen tab is then lifted by a lighter fill. */
+  const root = document.getElementById('sm');
+  const shade = () => { const m = getComputedStyle(root).color.match(/[\d.]+/g) || [0, 0, 0]; root.classList.toggle('dk', (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) > 140); };
+  shade();
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', shade); new MutationObserver(shade).observe(document.documentElement, { attributes: true }); } catch (e) {}
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const IC = {
+    Home: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
+    Library: '<rect x="4" y="4" width="4.5" height="16" rx="1.2"/><rect x="10.5" y="4" width="4.5" height="16" rx="1.2"/><path d="m17 5.4 2.9-.7 1.6 14.4-2.9.7z"/>',
+    Search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+    Profile: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c1.3-3.4 4-5 7.2-5s5.9 1.6 7.2 5"/>'
+  };
+  const icon = (n, on) => '<svg viewBox="0 0 24 24" fill="' + (on && n !== 'Search' ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="' + (on && n === 'Search' ? 2.8 : 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
+
+  /* What the frame looks like on each screen. */
+  const FR = {
+    home:      { tabs: ['Home', 'Library'], on: 'Home', ptab: 'Home' },
+    welcome:   { tabs: ['Home', 'Library'], on: 'Home', ptab: 'Home' },
+    library:   { tabs: ['Home', 'Library'], on: 'Library', ptab: 'Library' },
+    course:    { tabs: ['Home', 'Library', 'Analytic Geometry'], on: 'Analytic Geometry', ptab: 'Library', pback: 'Analytic Geometry' },
+    lesson:    { lesson: true },
+    search:    { tabs: ['Home', 'Library'], on: '', ptab: 'Search', srch: true },
+    you:       { tabs: ['Home', 'Library'], on: '', ptab: 'Profile', av: true, pend: true },
+    settings:  { back: 'Profile', tabs: ['Settings', 'Extensions', 'Add'], on: 'Settings', ptab: 'Profile', pback: 'Settings', psecs: true },
+    extensions:{ back: 'Profile', tabs: ['Settings', 'Extensions', 'Add'], on: 'Extensions', ptab: 'Profile', pback: 'Extensions', psecs: true },
+    add:       { back: 'Library', tabs: ['Settings', 'Extensions', 'Add'], on: 'Add', ptab: 'Library', pback: 'Add', psecs: true }
+  };
+  const tabsHTML = f => (f.back ? '<span class="bk">&larr; ' + esc(f.back) + '</span>' : '') + f.tabs.map(t => '<span class="tb' + (t === f.on ? ' on' : '') + (t.length > 12 ? ' long' : '') + '">' + esc(t) + '</span>').join('');
+  function deskHTML(k) {
+    const f = FR[k];
+    if (f.lesson) return '<div class="desk lesson" aria-hidden="true"><span class="x"></span><span class="bar"><b></b></span><span class="tools"><i></i><i></i><i></i></span></div>';
+    return '<div class="desk" aria-hidden="true"><span class="mk">Syntax<i>;</i></span><span class="tbs">' + tabsHTML(f) + '</span><span class="sp"></span><span class="srch' + (f.srch ? ' on' : '') + '">' + icon('Search').replace('<svg', '<svg width="12" height="12" style="flex:none"') + '<span>Search</span><kbd>Ctrl K</kbd></span><span class="av' + (f.av ? ' on' : '') + '">' + icon('Profile') + '</span></div>';
+  }
+  function phoneHTML(k) {
+    const f = FR[k];
+    const top = f.lesson ? '<div class="ptop"><span class="x"></span><span class="bar"><b></b></span></div>'
+      : '<div class="ptop">' + (f.pback ? '<span>&larr;</span><span class="nm">' + esc(f.pback) + '</span>' : '<span class="mk">Syntax<i>;</i></span>') + (f.pend ? '<span class="end"></span>' : '') + '</div>';
+    const secs = f.psecs ? '<div class="psecs"><span class="tbs">' + f.tabs.map(t => '<span class="tb' + (t === f.on ? ' on' : '') + '">' + esc(t) + '</span>').join('') + '</span></div>' : '';
+    const tabs = f.lesson ? '<div class="ptabs gone">Tabs hidden in a lesson</div>'
+      : '<div class="ptabs">' + ['Home', 'Library', 'Search', 'Profile'].map(t => '<span class="ptab' + (t === f.ptab ? ' on' : '') + '"><span class="ic">' + icon(t, t === f.ptab) + '</span>' + t + '</span>').join('') + '</div>';
+    return '<div class="phone" aria-hidden="true">' + top + secs + '<div class="pbody"></div>' + tabs + '</div>';
+  }
+  document.getElementById('frames').innerHTML =
+    '<div class="desks">' +
+      '<div><div class="fr-label">On a desk</div>' + deskHTML('home') + '</div>' +
+      '<div><div class="fr-label">With a course open, its name joins the tabs</div>' + deskHTML('course') + '</div>' +
+      '<div><div class="fr-label">In the settings area, the tabs become its three sections</div>' + deskHTML('settings') + '</div>' +
+    '</div>' +
+    '<div class="phone-wrap"><div class="fr-label">On a phone</div>' + phoneHTML('home') + '</div>';
+
+  /* The screens. */
+  const S = [
+    { g: 'Always in reach', k: 'home', n: 'Home', f: 'Gets you into your next lesson in one tap.',
+      eye: ['The "Continue" button on your next lesson', 'That lesson\'s name and its course\'s cover', 'The greeting, with Sema beside it'],
+      reg: [['Greeting', '"Welcome back, Ada" with Sema beside it, and one quiet line: "3 days in a row"'],
+            ['Your next lesson', 'The course\'s cover, "Next: Right Triangles", "4 of 16 lessons", and the one filled button: "Continue"'],
+            ['Also in progress', 'Up to two more courses you have started. Each is a cover, a name and one line, and the whole card is pressed'],
+            ['Try next', 'A short row of covers for courses you do not have yet. "See all" leads to Add']],
+      ph: 'Home is marked. It is the home of the app.' },
+    { g: 'Always in reach', k: 'library', n: 'Library', f: 'Shows every course you have, each with where you left off.',
+      eye: ['The cover of the course you opened last', 'The other covers', 'The title and the count: "2 courses on this device"'],
+      reg: [['Title line', '"Library", "2 courses on this device", and at the right a quiet "Add a course"'],
+            ['Your courses', 'A cover, a name and one line for each: "4 of 16 lessons". No button. The whole card is pressed and opens the course'],
+            ['More courses', 'One row of covers for courses you do not have yet, with "See all"'],
+            ['Changed on your word', 'No "Continue" button, far less text on a card, and no sentence about finding courses']],
+      ph: 'Library is marked. Two covers to a row. "More courses" is a sideways row.' },
+    { g: 'Always in reach', k: 'search', n: 'Search', f: 'Finds anything in Syntax by name and takes you there.',
+      eye: ['The field, with the cursor already in it', 'The first result, already chosen, so Enter opens it', 'The names of the groups'],
+      reg: [['The field', '"Search courses, lessons and settings". Ctrl K opens it from anywhere'],
+            ['Before you type', '"Recent": the last five places you opened'],
+            ['As you type', 'Results in groups: "Your courses", "Lessons", "More to add", "Settings"'],
+            ['Nothing found', '"Nothing called "trigonometry"" and one step: "Add from a file or a link"']],
+      ph: 'Search is marked. It fills the screen and the keyboard comes up.' },
+    { g: 'Always in reach', k: 'you', n: 'Profile', f: 'Shows how your learning is going, who you are signed in as, and what is saved on this device.',
+      eye: ['Your name, and this week in one line', 'Your year, as a grid of days', 'Each course with "4 of 16 lessons"'],
+      reg: [['Who', 'Your picture and name, or "Not signed in" with one "Sign in". "Settings" sits at the right'],
+            ['This week', 'Three numbers with their words: lessons this week, days in a row, lessons in all'],
+            ['Your year', 'One square for each day. Darker means more lessons finished'],
+            ['Your courses', 'Each course with its progress'],
+            ['Saved on this device', 'A row for each course with "Delete", then "Download a backup" and "Restore from a backup"']],
+      ph: 'Profile is marked. "Settings" sits at the top right.' },
+    { g: 'Reached from those', k: 'welcome', n: 'Welcome', f: 'Gets a newcomer into a first lesson in one tap, with no account.',
+      eye: ['The "Start learning" button', 'The first course\'s cover and the name of its first lesson', 'Sema, and the line "Learn by doing."'],
+      reg: [['Hello', 'Sema, "Learn by doing.", and one sentence on what Syntax is'],
+            ['Your first lesson', 'One course, its first lesson, "about 5 minutes", and the one filled button: "Start learning"'],
+            ['Or pick another', 'Two more courses to begin with'],
+            ['Last line', '"Have a course as a file or a link? Add it" and "Used Syntax before? Sign in"']],
+      ph: 'Home is marked. This page stands in for Home until a first lesson has been started.' },
+    { g: 'Reached from those', k: 'course', n: 'Course', f: 'Shows one course\'s lessons in order and gets you into the right one.',
+      eye: ['The "Continue" button, with the lesson it opens named beside it', 'The cover and the course\'s name', 'The next lesson, marked in the list'],
+      reg: [['About the course', 'Cover, name, "by Syntax", two lines about it, "4 of 16 lessons", and the one filled button, "Continue"'],
+            ['Lessons', 'Every lesson in order, under its unit. Each has a mark: finished, in progress, next, or not started. Nothing is locked'],
+            ['Tools', '"Comes with" and "Works with": the tools this course uses'],
+            ['If you do not have it yet', 'The same page. The button reads "Add and start"']],
+      ph: 'Library stays marked. The top shows a back arrow and the course\'s name.' },
+    { g: 'Reached from those', k: 'lesson', n: 'Lesson', f: 'Holds a lesson with nothing else on screen, and at its end marks the finish and sends you on.',
+      eye: ['The lesson itself. The frame stays out of its way', 'At the end: the "Next lesson" button', 'At the end: the lesson you finished, with a tick'],
+      reg: [['Top row', 'Close at the left, a bar that fills page by page, and room at the right for the lesson\'s own tools'],
+            ['The lesson', 'Not designed here. The questions and their buttons are being rebuilt separately'],
+            ['The end', 'Sema, "You finished Slopes & Lines", and the course moving on to "5 of 16 lessons"'],
+            ['What next', '"Up next: Midpoint, about 6 minutes" with the one filled button, "Next lesson", and a quiet "Back to course"']],
+      ph: 'The tabs are hidden while a lesson is open. Close is the way out.' },
+    { g: 'The settings area', k: 'settings', n: 'Settings', f: 'Changes how Syntax looks, sounds and behaves, and how Sema looks.',
+      eye: ['The title, and the three sections beside it', 'The first group, "Look"', 'Sema, live, in the Sema group'],
+      reg: [['Look', 'Color mode, tab style, and where the Syntax mark leads. Each has a small "Reset" beside it'],
+            ['Sound', 'One switch: "Sounds"'],
+            ['Sema', 'Sema, live, with a shape, tail, expression and motion to choose, and "Reset Sema"'],
+            ['About', 'The version, "See the welcome page again", and where to report a problem']],
+      ph: 'The tab you came in by stays marked. The three sections are a row under the title.' },
+    { g: 'The settings area', k: 'extensions', n: 'Extensions', f: 'Lists every course and tool added to Syntax on this device, to turn off, remove or repair.',
+      eye: ['Anything that needs you, at the top, with a caution mark', 'The two groups: "Courses" and "Tools"', 'The one action on each row'],
+      reg: [['Needs attention', 'Only when something does: "Turned off because it stopped working", with "Turn on" and "See what happened"'],
+            ['Courses', 'Each course you have added, with "Open" and "Remove"'],
+            ['Tools', 'Each tool, the courses that use it, and a switch: on or off'],
+            ['Last line', '"Removing keeps your progress. To delete progress, go to Profile."']],
+      ph: 'The tab you came in by stays marked.',
+      wait: 'Much of this screen waits on how extensions will work.' },
+    { g: 'The settings area', k: 'add', n: 'Add', f: 'Finds a course or tool and adds it: from the list, from a file, or from a link.',
+      eye: ['The covers of courses you could add', 'The first of them', 'The one line for a file or a link'],
+      reg: [['Being rethought from nothing', 'You called the last version of this page awful. What follows is a new first position, not the old page'],
+            ['Courses', 'Covers and names only. Pressing one opens its course page, where the one button is "Add and start"'],
+            ['Tools', 'The same, under their own heading'],
+            ['A file or a link', 'One quiet line at the end: "Add from a file or a link"']],
+      ph: 'The tab you came in by stays marked: Library, if you pressed "Add a course" there.',
+      wait: 'What the list is, and who keeps it, is not decided yet.' }
+  ];
+  const groups = document.getElementById('groups');
+  const order = [];
+  S.forEach(s => { if (!order.includes(s.g)) order.push(s.g); });
+  const detail = document.createElement('div');
+  detail.className = 'detail'; detail.id = 'detail'; detail.setAttribute('role', 'region');
+  let open = null;
+  const PIPS = '<span class="pips" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>';
+
+  /* Where each thing sits on a desk: [row, column]. The first group is two by two. The other two stand side by side. */
+  const cells = [];
+  order.forEach((g, gi) => {
+    const h = document.createElement('p'); h.className = 'grp' + (gi === 0 ? ' first' : ''); h.textContent = g; groups.appendChild(h);
+    cells.push({ el: h, row: gi === 0 ? 1 : 4, col: gi === 0 ? '1 / -1' : String(gi) });
+    S.filter(s => s.g === g).forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tile'; b.dataset.k = s.k;
+      b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'detail');
+      b.innerHTML = '<span class="nm">' + esc(s.n) + '</span><span class="st">' + PIPS + 'first draft</span><span class="ds">' + esc(s.f) + '</span>';
+      b.addEventListener('click', () => toggle(s, b));
+      groups.appendChild(b);
+      cells.push(gi === 0 ? { el: b, row: 2 + Math.floor(i / 2), col: String(1 + i % 2) } : { el: b, row: 5 + i, col: String(gi) });
+    });
+  });
+
+  function layout() {
+    const wide = getComputedStyle(groups).gridTemplateColumns.split(' ').filter(Boolean).length > 1;
+    const openCell = open && cells.find(c => c.el.dataset && c.el.dataset.k === open);
+    cells.forEach(c => {
+      c.el.style.gridColumn = wide ? c.col : '';
+      c.el.style.gridRow = wide ? String(c.row + (openCell && c.row > openCell.row ? 1 : 0)) : '';
+    });
+    detail.style.gridRow = wide && openCell ? String(openCell.row + 1) : '';
+  }
+  function toggle(s, b) {
+    document.querySelectorAll('#groups .tile').forEach(t => t.setAttribute('aria-expanded', 'false'));
+    if (open === s.k) { open = null; detail.remove(); layout(); return; }
+    open = s.k;
+    b.setAttribute('aria-expanded', 'true');
+    detail.setAttribute('aria-label', s.n + ', what is on it');
+    detail.innerHTML =
+      '<h3 class="dn">' + esc(s.n) + '</h3><p class="lbl">The frame on a desk</p>' + deskHTML(s.k) +
+      '<div class="cols"><div>' +
+        '<div class="blk"><p class="lbl">What the eye lands on</p><ol class="eye">' + s.eye.map((e, i) => '<li><span class="n">' + (i + 1) + '</span><span>' + esc(e) + '</span></li>').join('') + '</ol></div>' +
+        '<div class="blk"><p class="lbl">Top to bottom</p><ul class="reg">' + s.reg.map(r => '<li><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></li>').join('') + '</ul></div>' +
+      '</div><div class="phone-wrap">' +
+        '<p class="lbl">On a phone</p>' + phoneHTML(s.k) +
+        '<div class="says"><p class="say">' + esc(s.ph) + '</p>' + (s.wait ? '<p class="say">' + esc(s.wait) + '</p>' : '') + '</div>' +
+      '</div></div>' +
+      '<p class="file">First draft. File: drafts/' + s.k + '.U1.md</p>';
+    detail.style.animation = 'none'; b.after(detail); layout(); void detail.offsetWidth; detail.style.animation = '';
+  }
+  addEventListener('resize', layout);
+  layout();
+
+  /* The five journeys. */
+  const J = [
+    { n: 'A first visit, to a first lesson', c: 1, p: [['s', 'Welcome'], ['t', 'Start learning'], ['s', 'Lesson']],
+      note: 'No account, no dialog, no choices first. The first answer is the next tap. The original took 3 taps to get this far.' },
+    { n: 'Coming back, to your next lesson', c: 1, p: [['s', 'Home'], ['t', 'Continue'], ['s', 'Lesson']],
+      note: 'It opens on the page where you stopped. At the end, "Next lesson" is one more tap.' },
+    { n: 'Finding and adding a course', c: 2, p: [['s', 'Home'], ['t', 'a course under "Try next"'], ['s', 'Course'], ['t', 'Add and start'], ['s', 'Lesson']],
+      note: 'By its name, through Search: 3. From a link someone sent: 1. From a file: 5, because you look at what it holds before adding it. The original took 4 and a sign-in.' },
+    { n: 'Looking at your own progress', c: 1, p: [['s', 'anywhere'], ['t', 'Profile'], ['s', 'Profile']],
+      note: 'Each course also shows its progress on its card in the Library. Both earlier builds took 2.' },
+    { n: 'Changing a setting', c: 3, p: [['s', 'anywhere'], ['t', 'Profile'], ['t', 'Settings'], ['s', 'Settings'], ['t', 'the switch']],
+      note: 'Or 2 by name: Search, then "Turn sounds off". This is the one journey that got longer: sound used to be one tap in the bar. Reviewers will be asked to attack it.' }
+  ];
+  document.getElementById('jr').innerHTML = J.map(j => {
+    let n = 0;
+    const path = j.p.map((x, i) => '<span class="seg">' + (i ? '<span class="ar" aria-hidden="true">&rarr;</span>' : '') + (x[0] === 's' ? '<span class="scr">' + esc(x[1]) + '</span>' : '<span class="tap"><i>' + (++n) + '</i>' + esc(x[1]) + '</span>') + '</span>').join('');
+    return '<li><div class="jh"><h3>' + esc(j.n) + '</h3><span class="taps"><b>' + j.c + '</b>' + (j.c === 1 ? 'tap' : 'taps') + '</span></div><div class="path">' + path + '</div><p class="jn">' + esc(j.note) + '</p></li>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

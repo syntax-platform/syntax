@@ -1,0 +1,60 @@
+/* Dev-only demo mod styles (lazy-loaded only when ?mods=... is active on Dev, Beta, or local). */
+
+.sx-demo-grid-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-3);
+}
+
+.sx-demo-grid-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-2);
+  padding: 10px 14px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+}
+
+.sx-demo-grid-banner-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+  flex-wrap: wrap;
+}
+
+.sx-demo-island-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--sx-radius-sm);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sx-demo-island-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-space-2);
+}
+
+.sx-demo-cover-initial {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sx-demo-cover-caption {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
+}

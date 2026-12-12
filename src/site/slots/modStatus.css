@@ -1,0 +1,89 @@
+/* Every extension root isolates layout and stacking so fixed overlays cannot cover the shell. */
+[data-extension] {
+  contain: layout;
+  position: relative;
+  z-index: 0;
+}
+
+.sx-mod-root.is-inline {
+  display: inline-block;
+}
+
+/* Host portal keeps data-extension for scoped styles while staying below the host top bar. */
+.sx-mod-portal[data-extension] {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 150;
+}
+
+.sx-mod-portal[data-extension] > * {
+  pointer-events: auto;
+}
+
+.sx-mod-status-stack {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sx-space-2);
+  margin-bottom: var(--sx-space-4);
+  width: 100%;
+}
+
+.sx-mod-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sx-space-2);
+  padding: 10px 14px;
+  border-radius: var(--sx-radius-md);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+}
+
+.sx-mod-notice.is-error {
+  border-color: color-mix(in srgb, #dc2626 38%, var(--sx-border));
+}
+
+.sx-mod-notice.is-warn {
+  border-color: color-mix(in srgb, #d97706 42%, var(--sx-border));
+}
+
+.sx-mod-notice-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sx-mod-notice-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--sx-radius-sm);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sx-mod-notice-btn.is-active {
+  border-color: var(--sx-accent);
+  color: var(--sx-accent);
+}
+
+.sx-lib-cover-slot-frame {
+  position: relative;
+  width: 100%;
+}
+
+.sx-part-token-scope {
+  display: contents;
+}

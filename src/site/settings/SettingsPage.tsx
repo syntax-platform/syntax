@@ -1,0 +1,529 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  SEMA_EXPRESSIONS,
+  SEMA_SHAPES,
+  SEMA_TAILS,
+  type SemaExpressionName,
+} from '../sema/bloub'
+import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { logInfo } from '../core/log'
+import { Slot } from '../slots/Part'
+import type { ColorModePreference } from '../core/theme/colorMode'
+import { SettingsSema } from './SettingsSema'
+import { ConfirmDialog } from '../ui/dialog'
+import {
+  DEFAULT_LOGO_TARGET,
+  isAtDefaultSettings,
+  type LogoClickTarget,
+  type SitePrefs,
+} from './settingsModel'
+import './settings.css'
+
+export interface SettingsPageProps {
+  colorMode: ColorModePreference
+  onChangeColorMode: (next: ColorModePreference) => void
+  soundOn: boolean
+  onChangeSound: (next: boolean) => void
+  prefs: SitePrefs
+  onPatchPrefs: (patch: Partial<SitePrefs>) => void
+  onResetAllSettings: () => void
+  onNavigate: (path: string) => void
+}
+
+type SoundChoice = 'on' | 'off'
+
+const COLOR_MODE_CHOICES: readonly CapsuleChoice<ColorModePreference>[] = [
+  { value: 'system', label: 'Match device' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
+const SOUND_CHOICES: readonly CapsuleChoice<SoundChoice>[] = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+
+const SHOW_SEMA_CHOICES: readonly CapsuleChoice<SoundChoice>[] = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+]
+
+const LOGO_TARGET_CHOICES: readonly CapsuleChoice<LogoClickTarget>[] = [
+  { value: 'home', label: 'Home' },
+  { value: 'library', label: 'Library' },
+]
+
+interface OverflowSwitchRowProps<T extends string> {
+  choices: readonly CapsuleChoice<T>[]
+  value: T
+  onChange: (next: T) => void
+  ariaLabel: string
+  testId: string
+}
+
+function OverflowSwitchRow<T extends string>({
+  choices,
+  value,
+  onChange,
+  ariaLabel,
+  testId,
+}: OverflowSwitchRowProps<T>) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  const syncOverflow = useCallback(() => {
+    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
+    if (!scroller) return
+    const maxScroll = scroller.scrollWidth - scroller.clientWidth
+    setCanScrollLeft(scroller.scrollLeft > 2)
+    setCanScrollRight(maxScroll - scroller.scrollLeft > 2)
+  }, [])
+
+  useEffect(() => {
+    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
+    if (!scroller) return
+
+    syncOverflow()
+
+    let settleTimer: number | null = null
+    const onScroll = () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer)
+      }
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null
+        syncOverflow()
+      }, 120)
+    }
+
+    const onScrollEnd = () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer)
+        settleTimer = null
+      }
+      syncOverflow()
+    }
+
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    scroller.addEventListener('scrollend', onScrollEnd, { passive: true })
+
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncOverflow)
+      ro.observe(scroller)
+    }
+
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      scroller.removeEventListener('scrollend', onScrollEnd)
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer)
+      }
+      ro?.disconnect()
+    }
+  }, [syncOverflow, choices.length, value])
+
+  const scrollByStep = (direction: -1 | 1) => {
+    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
+    if (!scroller) return
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    scroller.scrollBy({
+      left: direction * 160,
+      behavior: reduced ? 'auto' : 'smooth',
+    })
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      className="sx-set-overflow-switch"
+      data-overflow-left={canScrollLeft ? 'true' : undefined}
+      data-overflow-right={canScrollRight ? 'true' : undefined}
+      data-testid={`${testId}-overflow`}
+    >
+      {canScrollLeft && (
+        <button
+          type="button"
+          className="sx-set-overflow-btn is-left sx-pressable"
+          aria-label={`Scroll ${ariaLabel.toLowerCase()} left`}
+          data-testid={`${testId}-scroll-left`}
+          onClick={() => scrollByStep(-1)}
+        >
+          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
+      <CapsuleControl
+        choices={choices}
+        value={value}
+        onChange={onChange}
+        ariaLabel={ariaLabel}
+        size="small"
+        testId={testId}
+      />
+      {canScrollRight && (
+        <button
+          type="button"
+          className="sx-set-overflow-btn is-right sx-pressable"
+          aria-label={`Scroll ${ariaLabel.toLowerCase()} right`}
+          data-testid={`${testId}-scroll-right`}
+          onClick={() => scrollByStep(1)}
+        >
+          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function SettingsPage({
+  colorMode,
+  onChangeColorMode,
+  soundOn,
+  onChangeSound,
+  prefs,
+  onPatchPrefs,
+  onResetAllSettings,
+  onNavigate,
+}: SettingsPageProps) {
+  const [savedMessage, setSavedMessage] = useState<string>('')
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false)
+  const savedTimerRef = useRef<number | null>(null)
+
+  const announceSaved = useCallback((message = 'Saved') => {
+    setSavedMessage(message)
+    if (savedTimerRef.current !== null) {
+      window.clearTimeout(savedTimerRef.current)
+    }
+    savedTimerRef.current = window.setTimeout(() => {
+      setSavedMessage('')
+      savedTimerRef.current = null
+    }, 2400)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current)
+      }
+    }
+  }, [])
+
+  const shapeChoices = useMemo(
+    () => SEMA_SHAPES.map(item => ({ value: item.id, label: item.label })),
+    [],
+  )
+  const tailChoices = useMemo(
+    () => SEMA_TAILS.map(item => ({ value: item.id, label: item.label })),
+    [],
+  )
+  const expressionChoices = useMemo(
+    () => SEMA_EXPRESSIONS.map(item => ({ value: item.id, label: item.label })),
+    [],
+  )
+
+  const markTargetChanged = prefs.logoClickTarget !== DEFAULT_LOGO_TARGET
+  const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
+
+  const handleColorMode = (next: ColorModePreference) => {
+    onChangeColorMode(next)
+    announceSaved('Saved')
+    logInfo('settings', 'settings.color_mode_changed', `Color mode changed to ${next}.`, {
+      colorMode: next,
+    })
+  }
+
+  const handleSound = (next: SoundChoice) => {
+    const enabled = next === 'on'
+    onChangeSound(enabled)
+    announceSaved('Saved')
+    logInfo('settings', 'settings.sound_changed', `Sounds turned ${next}.`, { soundOn: enabled })
+  }
+
+  const handleSemaPatch = (patch: Partial<SitePrefs>) => {
+    onPatchPrefs(patch)
+    announceSaved('Saved')
+    logInfo('settings', 'settings.sema_changed', 'Updated Sema appearance.', patch)
+  }
+
+  const handleShowSema = (next: SoundChoice) => {
+    const enabled = next === 'on'
+    onPatchPrefs({ showSema: enabled })
+    announceSaved('Saved')
+    logInfo('settings', 'settings.sema_visibility_changed', `Sema turned ${next}.`, {
+      showSema: enabled,
+    })
+  }
+
+  const handleLogoTarget = (next: LogoClickTarget) => {
+    onPatchPrefs({ logoClickTarget: next })
+    announceSaved('Saved')
+    logInfo('settings', 'settings.mark_target_changed', `Mark target set to ${next}.`, {
+      logoClickTarget: next,
+    })
+  }
+
+  const handleResetLogoTarget = () => {
+    onPatchPrefs({ logoClickTarget: DEFAULT_LOGO_TARGET })
+    announceSaved('Saved')
+    logInfo('settings', 'settings.mark_target_reset', 'Mark target reset to Home.')
+  }
+
+  const handleConfirmResetAll = () => {
+    setConfirmResetOpen(false)
+    onResetAllSettings()
+    announceSaved('Settings reset')
+    logInfo('settings', 'settings.reset_all', 'Reset all settings to defaults.')
+  }
+
+  return (
+    <section className="sx-set-page sx-set-page-narrow" data-testid="page-settings">
+      <header className="sx-set-title-row">
+        <h1 className="sx-set-title">Settings</h1>
+        <span
+          className={`sx-set-saved-note${savedMessage ? ' is-visible' : ''}`}
+          role="status"
+          aria-live="polite"
+          data-testid="settings-saved-status"
+        >
+          {savedMessage}
+        </span>
+      </header>
+
+      {/* Section 1: Appearance and sound */}
+      <section className="sx-set-section" aria-labelledby="set-appearance-heading">
+        <h2 id="set-appearance-heading" className="sx-set-section-title">
+          Appearance and Sound
+        </h2>
+
+        <div className="sx-set-list">
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Color Mode</div>
+              <p className="sx-set-row-help">Follows your device until you pick light or dark</p>
+            </div>
+            <div className="sx-set-row-control">
+              <CapsuleControl
+                choices={COLOR_MODE_CHOICES}
+                value={colorMode}
+                onChange={handleColorMode}
+                ariaLabel="Color Mode"
+                testId="settings-color-mode"
+              />
+            </div>
+          </div>
+
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Sounds</div>
+              <p className="sx-set-row-help">Plays short chimes during lessons</p>
+            </div>
+            <div className="sx-set-row-control">
+              <CapsuleControl
+                choices={SOUND_CHOICES}
+                value={soundOn ? 'on' : 'off'}
+                onChange={handleSound}
+                ariaLabel="Sounds"
+                testId="settings-sound"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Sema */}
+      <section className="sx-set-section" aria-labelledby="set-sema-heading">
+        <h2 id="set-sema-heading" className="sx-set-section-title">
+          Sema
+        </h2>
+
+        <div className="sx-set-list">
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Show Sema</div>
+              <p className="sx-set-row-help">Shows Sema on Home, Welcome, and course pages</p>
+            </div>
+            <div className="sx-set-row-control">
+              <CapsuleControl
+                choices={SHOW_SEMA_CHOICES}
+                value={prefs.showSema ? 'on' : 'off'}
+                onChange={handleShowSema}
+                ariaLabel="Show Sema"
+                testId="settings-show-sema"
+              />
+            </div>
+          </div>
+
+          {prefs.showSema && (
+            <div className="sx-set-sema-layout">
+              <SettingsSema
+                shape={prefs.semaShape}
+                tail={prefs.semaTail}
+                expression={prefs.semaExpression}
+              />
+
+              <div className="sx-set-sema-controls">
+                <div className="sx-set-sema-row">
+                  <div className="sx-set-row-label">Shape</div>
+                  <OverflowSwitchRow
+                    choices={shapeChoices}
+                    value={prefs.semaShape}
+                    onChange={next => handleSemaPatch({ semaShape: next })}
+                    ariaLabel="Sema shape"
+                    testId="settings-sema-shape"
+                  />
+                </div>
+
+                <div className="sx-set-sema-row">
+                  <div className="sx-set-row-label">Tail</div>
+                  <OverflowSwitchRow
+                    choices={tailChoices}
+                    value={prefs.semaTail}
+                    onChange={next => handleSemaPatch({ semaTail: next })}
+                    ariaLabel="Sema tail"
+                    testId="settings-sema-tail"
+                  />
+                </div>
+
+                <div className="sx-set-sema-row">
+                  <label htmlFor="settings-sema-expression-select" className="sx-set-row-label">
+                    Expression
+                  </label>
+                  <div className="sx-set-select-wrap">
+                    <select
+                      id="settings-sema-expression-select"
+                      className="sx-set-select"
+                      value={prefs.semaExpression}
+                      aria-label="Sema expression"
+                      data-testid="settings-sema-expression"
+                      onChange={event =>
+                        handleSemaPatch({
+                          semaExpression: event.target.value as SemaExpressionName,
+                        })
+                      }
+                    >
+                      {expressionChoices.map(choice => (
+                        <option key={choice.value} value={choice.value}>
+                          {choice.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={2}
+                      className="sx-set-select-chevron"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Section 3: Navigation and reset */}
+      <section className="sx-set-section" aria-labelledby="set-navigation-heading">
+        <h2 id="set-navigation-heading" className="sx-set-section-title">
+          Navigation and Reset
+        </h2>
+
+        <div className="sx-set-list">
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Where the Syntax Mark Goes</div>
+              <p className="sx-set-row-help">Chooses where Syntax in the top bar takes you</p>
+            </div>
+            <div className="sx-set-row-control sx-set-row-control-pair">
+              <CapsuleControl
+                choices={LOGO_TARGET_CHOICES}
+                value={prefs.logoClickTarget}
+                onChange={handleLogoTarget}
+                ariaLabel="Where the Syntax Mark Goes"
+                testId="settings-mark-target"
+              />
+              <button
+                type="button"
+                className="sx-set-reset-inline sx-pressable"
+                disabled={!markTargetChanged}
+                title={!markTargetChanged ? 'Already set to Home' : undefined}
+                aria-label={!markTargetChanged ? 'Reset mark target (already set to Home)' : 'Reset'}
+                data-testid="settings-mark-target-reset"
+                onClick={handleResetLogoTarget}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Welcome</div>
+              <p className="sx-set-row-help">Walk through the first-visit guide with Sema again</p>
+            </div>
+            <div className="sx-set-row-control">
+              <a
+                href="#/welcome?from=settings"
+                className="sx-btn-outline sx-pressable"
+                data-testid="settings-see-welcome"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  onNavigate('/welcome?from=settings')
+                }}
+              >
+                Show Welcome Again
+              </a>
+            </div>
+          </div>
+
+          <div className="sx-set-row">
+            <div className="sx-set-row-copy">
+              <div className="sx-set-row-label">Reset All Settings</div>
+              <p className="sx-set-row-help">
+                Returns color mode, sounds, Sema, and the mark to the way Syntax starts
+              </p>
+              {atDefaults && (
+                <p
+                  id="set-reset-all-reason"
+                  className="sx-set-row-reason"
+                  data-testid="settings-reset-all-reason"
+                >
+                  Already the Defaults
+                </p>
+              )}
+            </div>
+            <div className="sx-set-row-control">
+              <button
+                type="button"
+                className="sx-btn-outline sx-pressable"
+                disabled={atDefaults}
+                aria-describedby={atDefaults ? 'set-reset-all-reason' : undefined}
+                data-testid="settings-reset-all"
+                onClick={() => setConfirmResetOpen(true)}
+              >
+                Reset All Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Slot id="settings.end@1" model={{}} className="sx-settings-end-slot" />
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="Reset All Settings?"
+        body="This returns color mode, sounds, Sema, and where the Syntax mark goes to the way Syntax starts. Your courses stay in your Library."
+        confirmLabel="Reset All Settings"
+        onConfirm={handleConfirmResetAll}
+        onCancel={() => setConfirmResetOpen(false)}
+        testId="settings-reset-dialog"
+      />
+    </section>
+  )
+}
