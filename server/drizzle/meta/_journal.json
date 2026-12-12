@@ -8,6 +8,13 @@
       "when": 1797028066479,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797103881368,
+      "tag": "0001_equal_the_hunter",
+      "breakpoints": true
     }
   ]
 }

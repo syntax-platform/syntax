@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
+import { openCreate } from '../create/createSheetState'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../core/log'
@@ -579,7 +580,7 @@ export function LibraryPage({
           onMakeCourse={() => {
             const words = searchValue.trim()
             logInfo('library', 'library.make_course', 'Offered to make a course from a search that found nothing.', { words })
-            onNavigate(`/create?topic=${encodeURIComponent(words)}`)
+            openCreate('library-search', words)
           }}
         />
       ) : (
@@ -614,7 +615,7 @@ export function LibraryPage({
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       event.preventDefault()
                       logInfo('library', 'library.make_course', 'Opened Create from the end of the Library.', {})
-                      onNavigate('/create')
+                      openCreate('library-end')
                     }}
                   >
                     <span className="sx-lib-make-tile-cover" aria-hidden="true">

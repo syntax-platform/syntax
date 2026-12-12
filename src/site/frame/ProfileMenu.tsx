@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useId,
@@ -8,12 +9,12 @@ import {
   type ReactNode,
 } from 'react'
 import { AnimatePresence, m, type Variants } from 'framer-motion'
-import { ChevronRight, DoorOpen, LogOut, Settings, User } from 'lucide-react'
+import { ChevronRight, DoorOpen, LogOut, Settings, User, type LucideIcon } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import type { SemaExpressionName, SemaShapeName, SemaTailName } from '../sema/bloub'
 import { Sema } from '../sema/Sema'
 import { lookAtForGaze, type SemaCue } from '../sema/pixel/profileSemaEngine'
-import { useProfileSema } from '../sema/pixel/useProfileSema'
+import { useProfileSema, type ProfileSemaControl } from '../sema/pixel/useProfileSema'
 import { logInfo } from '../core/log'
 
 /**
@@ -80,12 +81,89 @@ const FADE_VARIANTS: Variants = {
 
 const STILL_ROW: Variants = { closed: { opacity: 1 }, open: { opacity: 1 } }
 
+type RowId = 'profile' | 'settings' | 'sign-out'
+
 interface Row {
-  id: 'profile' | 'settings' | 'sign-out'
+  id: RowId
   label: string
-  icon: ReactNode
-  farewell: boolean
+  Icon: LucideIcon
 }
+
+const ROWS: Row[] = [
+  { id: 'profile', label: 'Your Profile', Icon: User },
+  { id: 'settings', label: 'Settings', Icon: Settings },
+]
+const SIGN_OUT: Row = { id: 'sign-out', label: 'Sign Out', Icon: LogOut }
+const LEAVE_DEMO: Row = { id: 'sign-out', label: 'Leave the Demo', Icon: DoorOpen }
+
+/** The same height as a row in frame.css. */
+const ROW_HEIGHT = 46
+
+/**
+ * The rows, and the one light that slides between them. They are drawn apart from the two Semas: each row the pointer
+ * reaches makes Sema look at it, and redrawing the rows with Sema every time made the light stutter.
+ */
+const ProfileRows = memo(function ProfileRows({
+  leave,
+  react,
+  onChoose,
+  reducedMotion,
+}: {
+  leave: 'demo' | 'account' | null
+  react: ProfileSemaControl['react']
+  onChoose: (id: RowId) => void
+  reducedMotion: boolean
+}) {
+  const lightRef = useRef<HTMLSpanElement>(null)
+  const rows = leave === null ? ROWS : [...ROWS, leave === 'demo' ? LEAVE_DEMO : SIGN_OUT]
+
+  const reach = (index: number) => {
+    const light = lightRef.current
+    if (light) {
+      light.toggleAttribute('data-arriving', !light.hasAttribute('data-on'))
+      light.style.transform = `translateY(${index * ROW_HEIGHT}px)`
+      light.toggleAttribute('data-on', true)
+    }
+    react(rows[index]?.id === 'sign-out' ? 'farewell' : 'row', { row: index, rowCount: rows.length })
+  }
+  const leaveRows = () => {
+    lightRef.current?.removeAttribute('data-on')
+    react('attend')
+  }
+
+  return (
+    <div className="sx-profile-panel-rows" role="none" onPointerLeave={leaveRows}>
+      <span ref={lightRef} className="sx-profile-panel-light" aria-hidden="true" />
+      {rows.map(({ id, label, Icon }, index) => (
+        <m.button
+          key={id}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className={`sx-profile-panel-row${id === 'sign-out' ? ' is-farewell' : ''}`}
+          data-testid={`profile-menu-${id}`}
+          variants={reducedMotion ? STILL_ROW : ROW_VARIANTS}
+          onPointerEnter={() => reach(index)}
+          onFocus={() => reach(index)}
+          onBlur={event => {
+            if (!event.currentTarget.closest('.sx-profile-panel')?.contains(event.relatedTarget as Node | null)) leaveRows()
+          }}
+          onClick={() => onChoose(id)}
+        >
+          <span className="sx-profile-panel-row-icon">
+            <Icon size={18} strokeWidth={2} aria-hidden="true" />
+          </span>
+          <span className="sx-profile-panel-row-label">{label}</span>
+          {id !== 'sign-out' && (
+            <span className="sx-profile-panel-row-chevron" aria-hidden="true">
+              <ChevronRight size={16} strokeWidth={2} />
+            </span>
+          )}
+        </m.button>
+      ))}
+    </div>
+  )
+})
 
 export function ProfileMenu({
   account,
@@ -110,25 +188,6 @@ export function ProfileMenu({
   const menuId = useId()
   const sema = useProfileSema(semaExpression)
   const { react } = sema
-
-  const rows: Row[] = [
-    { id: 'profile', label: 'Your Profile', icon: <User size={16} strokeWidth={2} aria-hidden="true" />, farewell: false },
-    { id: 'settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" />, farewell: false },
-    ...(onSignOut
-      ? [
-          {
-            id: 'sign-out' as const,
-            label: isDemo ? 'Leave the Demo' : 'Sign Out',
-            icon: isDemo ? (
-              <DoorOpen size={16} strokeWidth={2} aria-hidden="true" />
-            ) : (
-              <LogOut size={16} strokeWidth={2} aria-hidden="true" />
-            ),
-            farewell: true,
-          },
-        ]
-      : []),
-  ]
 
   const close = useCallback(
     (reason: 'escape' | 'outside' | 'route' | 'select' | 'toggle' | 'tab', returnFocus: boolean) => {
@@ -241,16 +300,16 @@ export function ProfileMenu({
     }
   }
 
-  const choose = (row: Row) => {
+  const choose = (id: RowId) => {
     close('select', true)
-    if (row.id === 'profile') onNavigate('/profile')
-    else if (row.id === 'settings') onNavigate('/settings')
+    if (id === 'profile') onNavigate('/profile')
+    else if (id === 'settings') onNavigate('/settings')
     else onSignOut?.()
   }
-
-  const lookAtRow = (row: Row, index: number) => {
-    react(row.farewell ? 'farewell' : 'row', { row: index, rowCount: rows.length })
-  }
+  // The rows draw once per opening, so they call the newest choose through a ref.
+  const chooseRef = useRef(choose)
+  chooseRef.current = choose
+  const onChoose = useCallback((id: RowId) => chooseRef.current(id), [])
 
   const buttonCue = sema.snapshot.cues.button
   const headerCue = sema.snapshot.cues.header
@@ -348,38 +407,12 @@ export function ProfileMenu({
               )}
             </m.div>
 
-            <div
-              className="sx-profile-panel-rows"
-              role="none"
-              onPointerLeave={() => react('attend')}
-            >
-              {rows.map((row, index) => [
-                row.farewell ? <div key="divider" className="sx-profile-panel-divider" role="separator" /> : null,
-                <m.button
-                  key={row.id}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  className={`sx-profile-panel-row${row.farewell ? ' is-farewell' : ''}`}
-                  data-testid={`profile-menu-${row.id}`}
-                  variants={rowVariants}
-                  onPointerEnter={() => lookAtRow(row, index)}
-                  onFocus={() => lookAtRow(row, index)}
-                  onBlur={event => {
-                    if (!panelRef.current?.contains(event.relatedTarget as Node | null)) react('attend')
-                  }}
-                  onClick={() => choose(row)}
-                >
-                  <span className="sx-profile-panel-row-icon">{row.icon}</span>
-                  <span className="sx-profile-panel-row-label">{row.label}</span>
-                  {!row.farewell && (
-                    <span className="sx-profile-panel-row-chevron" aria-hidden="true">
-                      <ChevronRight size={16} strokeWidth={2} />
-                    </span>
-                  )}
-                </m.button>,
-              ])}
-            </div>
+            <ProfileRows
+              leave={onSignOut ? (isDemo ? 'demo' : 'account') : null}
+              react={react}
+              onChoose={onChoose}
+              reducedMotion={reducedMotion}
+            />
           </m.div>
         )}
       </AnimatePresence>

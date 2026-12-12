@@ -284,3 +284,32 @@ describe('more than one signing key', () => {
     assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: other })).ok, false)
   })
 })
+
+it('refuses a broken undo request without undoing the latest edit', async () => {
+  const path = '/api/courses/' + await made()
+  const user = 'user_ann'
+  await t.call('POST', path + '/ops', user, { ops: [setText('steeper', 'compare', 'Keep')] })
+  for (const body of ['{', 'null', '[]', '1', '"oops"']) {
+    const res = await t.app.request(path + '/undo', {
+      method: 'POST', headers: { authorization: 'Bearer ' + await token(user) }, body,
+    })
+    assert.equal(res.status, 400)
+  }
+  assert.equal((await t.call('GET', path, user)).body.version, 2)
+  assert.equal((await t.call('POST', path + '/undo', user)).status, 200)
+})
+
+it('returns a refusal for null registration details', async () => {
+  assert.equal((await t.call('POST', '/oauth/register', undefined, null)).status, 400)
+})
+
+it('bounds requests before any handler can make a change', async () => {
+  const path = '/api/courses/' + await made()
+  const body = 'x'.repeat(8 * 1024 * 1024 + 1)
+  for (const route of ['/oauth/register', '/oauth/token', '/api/check-page', '/api/connect', '/api/courses',
+    path + '/ops', path + '/undo', path + '/redo', path + '/publish', path + '/members', path + '/runs/a', path + '/link']) {
+    const method = /\/(members|runs\/a|link)$/.test(route) ? 'PUT' : 'POST'
+    const result = await t.app.request(route, { method, body })
+    assert.equal(result.status, 413, route)
+  }
+})
