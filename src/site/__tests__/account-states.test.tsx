@@ -238,8 +238,8 @@ describe('Pages in each state', () => {
     expect(screen.getByTestId('home-state-first-course')).toBeTruthy()
     expect(screen.queryByTestId('home-days')).toBeNull()
     expect(screen.queryByTestId('home-stats-island')).toBeNull()
-    fireEvent.click(screen.getByTestId('home-first-course-library'))
-    expect(loc.history.at(-1)).toContain('/library')
+    fireEvent.click(screen.getByTestId('home-first-course-add'))
+    expect(loc.history.at(-1)).toContain('/add')
   })
 
   it('signed out with one lesson finished: the lead shows, still no account tiles', () => {
@@ -253,7 +253,7 @@ describe('Pages in each state', () => {
     expect(screen.queryByTestId('home-stats-island')).toBeNull()
   })
 
-  it('signed in: Home has the days tile and Your progress', () => {
+  it('signed in: Home greets by name and leaves progress on Profile', () => {
     skipWelcome()
     addLocalCourse(1)
     syncClerkUser({ uid: 'u1', displayName: 'Ada Lovelace', firstName: 'Ada', provider: 'clerk' })
@@ -263,7 +263,7 @@ describe('Pages in each state', () => {
     expect(screen.getByTestId('home-greeting').textContent).toContain('Welcome Back, Ada')
     // The streak is off Home for now (owner, 2026-12-09).
     expect(screen.queryByTestId('home-days')).toBeNull()
-    expect(screen.getByTestId('home-stats-island')).toBeTruthy()
+    expect(screen.queryByTestId('home-stats-island')).toBeNull()
   })
 
   it('signed out, Profile is its own page: Sign in at the top, grey orbit, no activity, progress or days', async () => {

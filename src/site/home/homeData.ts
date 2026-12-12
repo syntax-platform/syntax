@@ -146,18 +146,36 @@ export function buildHomeViewModel(input: {
   }
 
   const availableTryNextPool = offline || tryNextFailed ? [] : tryNextCourses
-  const availableTryNext = availableTryNextPool.slice(0, 5)
+  const offer = availableTryNextPool[0] ?? null
 
   if (libraryCourses.length === 0) {
+    if (offer) {
+      return {
+        lead: {
+          kind: 'lesson',
+          course: offer,
+          verb: 'Start',
+          unavailableOffline: false,
+          loadError: false,
+        },
+        alsoInProgress: [],
+        alsoInProgressTotal: 0,
+        hasMoreInProgress: false,
+        lastRowKind: null,
+        lastRowCourses: [],
+        lastRowTotal: 0,
+        lastRowShowSeeAll: false,
+      }
+    }
     return {
       lead: { kind: 'state', variant: 'empty-library' },
       alsoInProgress: [],
       alsoInProgressTotal: 0,
       hasMoreInProgress: false,
-      lastRowKind: availableTryNext.length > 0 ? 'try-next' : null,
-      lastRowCourses: availableTryNext,
-      lastRowTotal: availableTryNextPool.length,
-      lastRowShowSeeAll: availableTryNext.length > 0,
+      lastRowKind: null,
+      lastRowCourses: [],
+      lastRowTotal: 0,
+      lastRowShowSeeAll: false,
     }
   }
 
@@ -171,19 +189,33 @@ export function buildHomeViewModel(input: {
 
   const allFinished = inProgress.length === 0 && notStarted.length === 0
   if (allFinished) {
+    if (offer) {
+      return {
+        lead: {
+          kind: 'lesson',
+          course: offer,
+          verb: 'Start',
+          unavailableOffline: false,
+          loadError: false,
+        },
+        alsoInProgress: [],
+        alsoInProgressTotal: 0,
+        hasMoreInProgress: false,
+        lastRowKind: null,
+        lastRowCourses: [],
+        lastRowTotal: 0,
+        lastRowShowSeeAll: false,
+      }
+    }
     return {
-      lead: {
-        kind: 'state',
-        variant:
-          availableTryNext.length > 0 ? 'all-finished-with-try-next' : 'all-finished-none',
-      },
+      lead: { kind: 'state', variant: 'all-finished-none' },
       alsoInProgress: [],
       alsoInProgressTotal: 0,
       hasMoreInProgress: false,
-      lastRowKind: availableTryNext.length > 0 ? 'try-next' : null,
-      lastRowCourses: availableTryNext,
-      lastRowTotal: availableTryNextPool.length,
-      lastRowShowSeeAll: availableTryNext.length > 0,
+      lastRowKind: null,
+      lastRowCourses: [],
+      lastRowTotal: 0,
+      lastRowShowSeeAll: false,
     }
   }
 
@@ -224,27 +256,13 @@ export function buildHomeViewModel(input: {
   }
 
   const remainingInProgress = inProgress.filter(c => c.id !== leadCourse!.id)
-  const alsoInProgress = remainingInProgress.slice(0, 5)
-  const hasMoreInProgress = remainingInProgress.length > 5
+  const alsoInProgress = remainingInProgress.slice(0, 4)
+  const hasMoreInProgress = remainingInProgress.length > 4
 
-  const remainingNotStarted = notStarted.filter(c => c.id !== leadCourse!.id)
-
-  let lastRowKind: 'not-started' | 'try-next' | null = null
-  let lastRowCourses: HomeCourseItem[] = []
-  let lastRowTotal = 0
-  let lastRowShowSeeAll = false
-
-  if (remainingNotStarted.length > 0) {
-    lastRowKind = 'not-started'
-    lastRowCourses = remainingNotStarted.slice(0, 5)
-    lastRowTotal = remainingNotStarted.length
-    lastRowShowSeeAll = remainingNotStarted.length > 5
-  } else if (availableTryNext.length > 0) {
-    lastRowKind = 'try-next'
-    lastRowCourses = availableTryNext
-    lastRowTotal = availableTryNextPool.length
-    lastRowShowSeeAll = true
-  }
+  const lastRowKind = null
+  const lastRowCourses: HomeCourseItem[] = []
+  const lastRowTotal = 0
+  const lastRowShowSeeAll = false
 
   return {
     lead: {
