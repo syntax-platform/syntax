@@ -15,11 +15,29 @@ export const Id = z
 
 const Name = z.string().trim().min(1, 'A name cannot be empty.').max(80, 'A name is at most 80 characters.')
 
+/** One plain sentence for the back of the course card: 20 to 140 characters. */
+export const Fact = z
+  .string()
+  .trim()
+  .min(20, 'A fact is one plain sentence of 20 to 140 characters.')
+  .max(140, 'A fact is one plain sentence of 20 to 140 characters.')
+  .refine(
+    value => !/[\r\n]/.test(value) && /[.!?]$/.test(value) && /[\p{L}\p{N}]/u.test(value),
+    'A fact is one plain sentence of 20 to 140 characters, ending with a full stop, a question mark or an exclamation mark.',
+  )
+
 export const Page = z
   .object({
     id: Id,
     /** The component kind, as declared in the kind registry: "text", "choose-one", "keypad". */
     kind: z.string().min(1, 'A page needs a kind.'),
+    /** One line telling the learner what to do. Left out, the kind's usual line is used. */
+    task: z
+      .string()
+      .trim()
+      .min(1, 'A task line cannot be empty. Leave it out to use the usual line for this kind.')
+      .max(60, 'A task line is at most 60 characters.')
+      .optional(),
     /** The kind's own input. Its shape is checked against the kind's declared schema. */
     input: z.unknown(),
   })
@@ -40,6 +58,8 @@ export const Course = z
     id: Id,
     name: Name,
     description: z.string().max(280, 'A description is at most 280 characters.').optional(),
+    /** Up to three plain sentences on the back of the course card. */
+    facts: z.array(Fact).max(3, 'A course has at most 3 facts.').optional(),
     subject: z.string().max(40).optional(),
     author: z.string().max(80).optional(),
     /** How many lessons make a level on the course path. The original's path uses four. */
