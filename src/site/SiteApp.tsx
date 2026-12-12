@@ -1182,7 +1182,7 @@ function SiteAppInner({
           </Suspense>
         </div>
       )}
-      <CreateSheetHost onNavigate={navigate} />
+      <CreateSheetHost />
       <AgentationHost channel={channel} />
       <SignInWindow
         signIn={accountState.signIn}

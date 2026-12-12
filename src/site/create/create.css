@@ -147,7 +147,7 @@
 }
 
 /*
- * How to connect your AI: a list of the three AIs, then one AI's own steps. Each step is a short title,
+ * How to connect an AI: a list of the three AIs, then one AI's own steps. Each step is a short title,
  * one quiet line under it, and at most one button.
  */
 .sx-connect {
@@ -227,32 +227,9 @@
   letter-spacing: -0.01em;
 }
 
-.sx-connect-ai-via {
+.sx-connect-ai-who {
   font-size: var(--sx-text-meta);
   color: var(--sx-ink-muted);
-}
-
-.sx-connect-have {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: var(--sx-space-4);
-  padding-top: var(--sx-space-4);
-  border-top: 1px solid var(--sx-border);
-}
-
-.sx-connect-have-words {
-  flex: 1 1 220px;
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
-.sx-connect-have-words strong {
-  font-weight: 500;
-  color: var(--sx-ink);
 }
 
 .sx-connect-route-head {
@@ -371,12 +348,6 @@
   cursor: pointer;
 }
 
-.sx-connect-action.is-main {
-  border-color: var(--sx-ink);
-  background: var(--sx-ink);
-  color: var(--sx-bg);
-}
-
 .sx-connect-action:disabled {
   opacity: 0.45;
   cursor: default;
@@ -388,30 +359,11 @@
   }
 }
 
-.sx-connect-paste {
-  grid-column: 2 / -1;
-  flex-basis: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.sx-connect-paste .sx-create-paste-box {
-  width: 100%;
-}
-
-.sx-connect-say {
-  margin: 0;
-  font-size: var(--sx-text-meta);
-  line-height: 1.45;
-}
-
 .sx-connect-held {
   padding: 0 0 14px 42px;
 }
 
-.sx-connect-fallback {
+.sx-connect-rules {
   margin: var(--sx-space-2) 0 0;
   padding: 12px 14px;
   border-radius: var(--sx-radius-md);

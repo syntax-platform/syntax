@@ -29,11 +29,6 @@ export function closeCreate(): void {
   emit()
 }
 
-/** A page under the pop-up leaves pastes to it, so one paste never makes two courses. */
-export function isCreateOpen(): boolean {
-  return current !== null
-}
-
 export function useCreateSheet(): CreateSheetRequest | null {
   return useSyncExternalStore(
     listener => {

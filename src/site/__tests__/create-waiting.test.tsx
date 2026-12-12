@@ -85,17 +85,6 @@ describe('WaitingScreen paste', () => {
     expect(screen.getByPlaceholderText('Press and hold here, then choose Paste.')).toBeTruthy()
   })
 
-  it('leaves a paste to the Create pop-up while it is open over the page', async () => {
-    const { closeCreate, openCreate } = await import('../create/createSheetState')
-    const { read } = setup()
-    openCreate('waiting')
-    paste(document.body, 'the answer')
-    expect(read).not.toHaveBeenCalled()
-    closeCreate()
-    paste(document.body, 'the answer')
-    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1))
-  })
-
   it('ignores an empty paste', () => {
     const { read } = setup()
     paste(document.body, '')
