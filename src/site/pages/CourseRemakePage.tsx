@@ -12,7 +12,7 @@ import {
   setSiteExtensionEnabled,
   type SiteCourse,
 } from '../courses'
-import { LessonLoop } from '../lesson/loop/LessonLoop'
+import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } from '../course/LevelPath'
 import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
@@ -419,7 +419,7 @@ export function CourseRemakePage({
 
   if (isLessonView && lessonId) {
     return (
-      <LessonLoop
+      <LessonScreen
         key={lessonId}
         course={course}
         lessonId={lessonId}

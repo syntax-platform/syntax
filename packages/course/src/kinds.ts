@@ -25,6 +25,8 @@ export interface Question<I, A> {
   judge(input: I, answer: A): Verdict | null
   retry?(input: I, answer: A): A
   reveal?(input: I, answer: A): A
+  /** Every wrong answer has been tried. Nobody is asked to press the only one left. */
+  spent?(input: I, tried: readonly unknown[]): boolean
   rightWords(input: I): string
   why(input: I): string
   act?(input: I, answer: A, call: ActionCall): Outcome<A>
@@ -111,6 +113,10 @@ export const chooseOneKind: KindDeclaration<{
     canCheck: (_, a) => !!a,
     judge: (q, a) => a === q.answer ? { outcome: 'right' } :
       { outcome: 'wrong', note: q.choices.find(c => c.id === a)?.hint || q.hint },
+    // A choice already tried is closed, so trying again starts with nothing picked.
+    retry: () => '',
+    reveal: q => q.answer,
+    spent: (q, tried) => q.choices.length - new Set(tried).size <= 1,
     rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
     why: q => q.why ?? '',
   },
