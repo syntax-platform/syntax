@@ -333,6 +333,23 @@ export function parseSiteRoute(
     }
   }
 
+  if (allowDevRoutes && cleanPath === '/dev/flow') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'dev-flow',
+      screenTitle: 'Every Page',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   return {
     cleanPath,
     area: 'main',

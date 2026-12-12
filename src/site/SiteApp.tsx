@@ -92,6 +92,7 @@ const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').t
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
 const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+const FlowDevPage = lazyPage('Every page', () => import('./create/flow/FlowDevPage').then(mod => mod.FlowDevPage))
 export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
 
 const MemoHomePage = memo(HomePage)
@@ -1145,6 +1146,11 @@ function SiteAppInner({
               {isDevBuild && (
                 <Route path="/dev/planets">
                   <DevPlanetsPage />
+                </Route>
+              )}
+              {isDevBuild && (
+                <Route path="/dev/flow">
+                  <FlowDevPage />
                 </Route>
               )}
 
