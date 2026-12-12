@@ -72,29 +72,30 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect([...getLessonMarks(makeCourse(), { owned: false }).values()].every(m => m === 'not-started')).toBe(true)
   })
 
-  it('an in-progress lesson says the page it is on', () => {
+  it('an in-progress lesson says its state to a screen reader', () => {
     const course = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
     render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
-    const row = screen.getByTestId('course-lesson-l2')
-    expect(row.textContent).toContain('Page 1 of 1')
-    expect(row.textContent).toContain('In progress')
-    expect(row.textContent).not.toContain('In Progress')
+    const node = screen.getByTestId('course-lesson-l2')
+    expect(node.getAttribute('data-mark')).toBe('in-progress')
+    expect(node.getAttribute('aria-label')).toBe('Lesson 2, Average speed, in progress')
   })
 
-  it('renders the lesson list as one list with marks and spoken states, no boxed rows and no Sema', () => {
+  it('renders the lessons as a path in levels with marks and spoken states, and no Sema', () => {
     const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
     render(
       <CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />,
     )
-    const list = screen.getByTestId('course-lesson-list')
-    const rows = list.querySelectorAll('li')
-    expect(rows).toHaveLength(5)
-    expect(rows[0]!.querySelector('[data-mark="finished"]')).toBeTruthy()
-    expect(rows[3]!.querySelector('[data-mark="next"]')).toBeTruthy()
-    expect(rows[0]!.textContent).toContain('Distance over time, Finished')
-    expect(list.textContent).not.toMatch(/Lesson \d/)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Turning points')
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('Curves in Motion, lesson 4 of 5')
+    const path = screen.getByTestId('course-lesson-list')
+    expect(within(path).getByTestId('course-level-1')).toBeTruthy()
+    expect(within(path).getByTestId('course-level-2')).toBeTruthy()
+    expect(screen.getByTestId('course-lesson-l1').getAttribute('data-mark')).toBe('finished')
+    expect(screen.getByTestId('course-lesson-l4').getAttribute('data-mark')).toBe('next')
+    expect(screen.getByTestId('course-lesson-l1').getAttribute('aria-label')).toBe('Lesson 1, Distance over time, finished')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('3 of 5 lessons finished')
+    const dock = screen.getByTestId('course-dock')
+    expect(dock.textContent).toContain('Level 1 · Lesson 4')
+    expect(dock.textContent).toContain('Turning points')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     expect(screen.queryByText('Back to Library')).toBeNull()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
@@ -161,6 +162,23 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
   })
 
+  it('Finish fills the bar, marks the lesson finished and returns to the course', async () => {
+    vi.useFakeTimers()
+    try {
+      const course = makeCourse()
+      const onNavigate = vi.fn()
+      render(<CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={onNavigate} />)
+      fireEvent.click(screen.getByTestId('lesson-finish'))
+      expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
+      expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
+      expect(onNavigate).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(400)
+      expect(onNavigate).toHaveBeenCalledWith('/course/f2-course')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a lesson can turn sounds off without leaving', () => {
     const onSoundChange = vi.fn()
     render(
@@ -173,10 +191,15 @@ describe('F2: Course page and Add (J2 findings)', () => {
         onNavigate={vi.fn()}
       />,
     )
-    const sounds = screen.getByTestId('lesson-sounds')
-    expect(sounds.getAttribute('aria-label')).toBe('Sounds')
-    fireEvent.click(within(sounds).getByRole('button', { name: 'Off' }))
+    // The lesson's top row has a menu, not an On/Off switch; Sounds is a row in it.
+    expect(screen.queryByTestId('lesson-sounds')).toBeNull()
+    fireEvent.click(screen.getByTestId('lesson-menu'))
+    const sounds = screen.getByTestId('lesson-menu-sounds')
+    expect(sounds.textContent).toContain('Sounds')
+    expect(sounds.textContent).toContain('On')
+    fireEvent.click(sounds)
     expect(onSoundChange).toHaveBeenCalledWith(false)
+    expect(screen.getByTestId('lesson-menu-restart').hasAttribute('disabled')).toBe(true)
     expect(screen.queryByTestId('page-course-remake')).toBeNull()
   })
 
@@ -225,8 +248,9 @@ describe('F2: Course page and Add (J2 findings)', () => {
       />,
     )
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Distance over time')
-    expect(screen.getByTestId('course-progress-line').textContent).toBe('Curves in Motion, lesson 1 of 5')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('5 lessons')
+    expect(screen.getByTestId('course-dock').textContent).toContain('Distance over time')
     expect(screen.getByTestId('course-more').getAttribute('aria-label')).toBe('More')
   })
 

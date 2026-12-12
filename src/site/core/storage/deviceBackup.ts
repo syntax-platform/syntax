@@ -1,8 +1,8 @@
-import { rereadDemoFlag } from './account/accountState'
-import { CLOUD_SYNC_APPLIED_EVENT } from './clerkSync'
-import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from './courses'
-import { logInfo, logWarn } from './log'
-import { applyColorMode, readColorModePreference } from './theme/colorMode'
+import { rereadDemoFlag } from '../../account/accountState'
+import { CLOUD_SYNC_APPLIED_EVENT } from '../sync/clerkSync'
+import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT, SITE_COURSES_EVENT } from '../../courses'
+import { logInfo, logWarn } from '../log'
+import { applyColorMode, readColorModePreference } from '../theme/colorMode'
 
 export interface ParsedSyntaxBackup {
   data: Record<string, string>

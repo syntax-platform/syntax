@@ -1044,3 +1044,151 @@ The lesson page is that graph. Curves in Motion uses the graph for the lesson: t
 The study player is not the page. N53 and N54 put it there. This replaces that.
 
 Rejected: a question on the lesson; the course icon on the lesson; a page the graph does not fit on.
+
+## N56. Inside a course is the original's again; one course core; Syntax Canvas opens over Syntax (2026-12-11)
+
+The owner, dictated, after using `next`: inside a course it "looks immediately bad", "way, way worse than the original". The original's course page and lesson screen were designed with the owner and approved; `next`'s list of small circles is scrapped. Courses are made only through a schema and tools that strong authors make, so a weak model can make a good course in one go. Syntax Canvas, the course maker built on Doop, must feel like the same site: same sign-in, same profile menu, opened over Syntax with a smooth way back. `syntax-sdks` is retired into a stricter repository. Mods stay separate from courses. The owner asked for the work to be done without subagents.
+
+> 1. The course page and the lesson screen are the original's, taken from its code under Syntax's names and driven by course data. This overrides AGENTS.md's caution about copying the original's code for these two screens only; its content (text, pictures, the MPM2D unit) does not come back.
+> 2. One course core, `syntax-course`, holds the schema, the checker, the renderers and the CLI. Syntax and Canvas both use it.
+> 3. Syntax Canvas is its own repository, `syntax-canvas`, under Doop's AGPL with Doop credited. It opens in a full-window layer over Syntax and talks to it through a small typed message set. One Clerk application signs in both.
+> 4. The order and the shapes are in `plan/design/course-core-and-canvas.md`.
+
+Rejected: Canvas inside Syntax's repository or build (the AGPL would cover Syntax, and Doop needs a server); a separate Canvas website with its own accounts (the owner: it would disconnect people); keeping `next`'s course list and restyling it.
+
+## N57. The course core is primitives: document, store, checked operations, view registry (2026-12-11)
+
+The owner asked for a really extensible way to render and manage courses, with courses and extensions as different systems, and a data layer of good primitives that Canvas shares and the MCP later exposes.
+
+1. The course core (`syntax-course`) is four primitives: the course document, one store interface, a list of named checked operations, and a registry of views. They are written down in `plan/design/course-core-and-canvas.md`, part 1a.
+2. Every change to a course, from Syntax, Canvas, the CLI or the MCP, is one of those operations. The MCP's tools are that list.
+3. The course system does not import the extension runtime. Mods add a page component kind by declaring its schema and registering its renderer.
+4. Progress lives in its own store keyed by the course's ids, never inside the course document.
+
+Rejected: letting Canvas keep its own course model and converting at the edge (two truths); giving the MCP its own write path (it would skip the checks).
+
+## N58. A course file ends in `.syntax` (2026-12-11)
+
+The owner, dictated, on seeing a course file named `parts.syntaxcourse`: "no it should be .syntax" (heard as ".sytax"; read for sense).
+
+1. A Syntax course file is named `<course-id>.syntax`. It is the JSON course document of the course core (`syntax-course`).
+2. Add from a file offers `.syntax` first. `.syntaxcourse` and `.json` files still open, so nothing already saved stops working.
+3. The core's README and examples use `.syntax`.
+
+Rejected: dropping `.syntaxcourse` at once (files people already have would stop opening); a different extension per kind of file (the owner named one).
+
+## N59. Clerk on both: Canvas signs in with Syntax's Clerk itself (2026-12-11)
+
+The owner, dictated, on a first blueprint that had Syntax hand a token to Canvas while Canvas kept its own sign-in form: "no we use clerk on both".
+
+1. Canvas runs Clerk with Syntax's Clerk application, Syntax's appearance and Syntax's Sign In window. Its own email form shows only when no Clerk key is set (a self-hosted Canvas).
+2. Canvas's server checks the Clerk session token with public keys only and opens its own session record for the Clerk person (`sub`, never an email), so the rest of Canvas is unchanged.
+3. Log Out in Canvas signs out of both; a Clerk sign-out closes the Canvas session.
+
+Blueprint: `plan/design/canvas-sign-in.md`. Built in syntax-canvas #14.
+
+Rejected: the token handoff over the bridge (two sign-in screens for one account); replacing Better Auth inside Canvas (every Canvas feature reads its session).
+
+## N60. The foundation first: one course system, Canvas remade on it (2026-12-11)
+
+The owner, dictated on the evening of 2026-12-11: the most important thing is Canvas, the CLI and the course data primitives; understand Doop first; reorganise the codebase and its logs; remake Canvas (much to remove, much to add); the course and its player are the worst part and are redesigned; the MCP is a separate, larger system for later; the AI button gets its window as interface only; the changelog comes from a library and is live, never hand-written.
+
+1. The course core's operations are the only way a course changes, everywhere. The core gains a page renderer (learn and author modes) and numbered releases.
+2. In Canvas a course is a canvas, a lesson is a page, a course page is a frame whose HTML wraps the page's JSON for the core's renderer, so Doop's live room, versions, comments and roles keep working. Doop's raw HTML tools refuse course frames.
+3. Canvas loses its apps, plugins, integrations and design-tool features; it keeps auth, the frame model, the room, comments, roles and the resident agent; it gains course frames, a course-first shell, Publish and the people on a course.
+4. Syntax is reorganised by what a person does, with one structured logger. The AI window is interface only until the MCP.
+5. The changelog: release-please writes it, the page reads GitHub releases live (`plan/design/landing.md`, parked).
+6. The landing page waits behind the foundation.
+
+Blueprint: `plan/design/foundation.md`; the study: `plan/research/doop-system.md`.
+
+Rejected: a separate course store beside Canvas (two places a course lives); courses as plain frame HTML (no checks); the MCP as Canvas's own tools (the owner: the MCP is larger and separate); rebuilding Canvas from an empty repository (loses the working room, versions and roles that are the reason to use Doop).
+
+## N61. Rework what can serve courses, remove only the rest (2026-12-11)
+
+The owner, dictated, as the first prune landed: there are many features to simplify; remember the audience; improve the interface and fit it to Syntax; Doop's clickable prototypes could be reworked to fit the course system.
+
+1. Each Doop feature is judged by course authors and learners. If it can serve them once reshaped, it stays and is reworked; only what has no use for them is removed.
+2. Reworked: prototypes (page flow and interactions inside a lesson), components and libraries (reusable course parts), tokens, themes and fonts (a course's look), image and icon search, PDF export (printable lessons), guidelines and skills (the course's style guide for the AI), the CLI.
+3. Removed: the apps and plugins, the desktop shell's web code, the team integrations, automations, design sync and import tools.
+4. Every kept screen is restyled to Syntax.
+
+Blueprint: `plan/design/foundation.md` section 3.
+
+Rejected: removing every design-tool feature (it throws away working parts a course needs, such as page links and themes).
+
+## N62. Canvas and the core move into Syntax; course work only; one data layer (2026-12-11)
+
+The owner, dictated: make this a monorepo within Syntax with just the course work; the other rendering is old; getting in shows only the courses, as the cover with its name, plus the AI button with three icons; redesign the rest in Syntax's look. Then: "this is not what I want at all" (to a from-scratch editor of forms), and "the data layer between is bad... you've been doing this in circles".
+
+1. `canvas/` and `packages/course/` move into the Syntax repository with their history.
+2. Everything that is not course work is cut in big pieces. Page flow, themes and the like come back only when a course needs them, built inside the course system (this narrows N61).
+3. Kept: Clerk sign-in, course pages as windows on the canvas, the AI's edits live, the room, history, people and publishing.
+4. The data layer: one checked course document per course with an ordered change log, served through one endpoint to Canvas, the AI, the CLI, the MCP and Syntax. Frames are views written from it.
+5. Getting in shows only the course cards; the chrome inside a course is redesigned in Syntax's look; the app is made fast.
+
+Blueprint: `plan/design/monorepo.md`.
+
+Rejected: pruning the fork in many small PRs (slow); a from-scratch editor of forms (loses the live windows); keeping course data inside frame HTML (three places to read one course).
+
+## N63. Rewrite the course editor inside Syntax; the old Canvas leaves the repo (2026-12-11)
+
+The owner, dictated, after opening a course in the preview: "the interface is not simplified at all, why is there HTML there; the AI button should just show the AI steps, not sending a message to it, because it will be an extension of MCP for AIs in the browser; layers massively simplified; I actually click on the stuff, the system needs to be reworked; the whole UI when you're in one still hasn't been reworked to look like Syntax". Then: "just rewrite it at this point with the original as reference, so we get only the features we want, actually properly, and that it looks good"; "so research completely"; "and Canvas will be in Syntax, so actually fix the codebase and remove it from Syntax, do this properly".
+
+1. The course editor is written new, inside the Syntax website (`src/`), as part of the one app. It is not a separate app and not a fork.
+2. Doop is a reference only. Its ideas are studied; its code is ported only where a piece is small, good and its licence allows it.
+3. Only what a course needs is built: the course outline (lessons, then pages), page windows drawn by Syntax's own player pieces, selecting course things (a page, its prompt, a choice) and editing them in plain fields, live changes from people and AIs, undo from the change log, people and sharing, publishing. No HTML anywhere.
+4. The AI button keeps its three icons and only shows the AI's steps, read-only. AIs make changes through MCP, including AIs in the browser.
+5. It looks like Syntax: the website's tokens and components, with editor parts added to the same set.
+6. The old `canvas/` folder leaves the repository now. It stays in git history and in the archived `syntax-canvas` fork for reference. The course data layer of N62 (one checked document per course and an ordered change log) carries into the rewrite.
+7. Research comes first: five studies in `plan/research/editor/` (Doop's client, Doop's server and data, other products, technology, AI over MCP and Syntax's look). A plan with every screen is written from them before building.
+
+Blueprint: `plan/design/editor-rewrite.md`.
+
+Rejected: restyling and cutting the old Canvas (slow, and it stays an HTML design tool underneath); a separate editor app beside the website (two apps to keep in step).
+
+## N64. The course editor's stack, and the questions the research left open (2026-12-11)
+
+From the five studies in `plan/research/editor/` (N63). The owner is not asked; these are decided here and can be overturned.
+
+1. **Server:** one small Node 26 service in `server/` at the repo root, written with Hono, Postgres through drizzle, PGlite in tests. It is Syntax's first server. It runs as a plain Node service (the preview runs it on the review machine); Hono keeps a later move to Workers a deployment change. No Durable Objects and no paid hosted service now.
+2. **Data:** the N62 data layer carries over: `courses` (with link access and the published version), `course_changes` (with the inverse operations stored, so undo works after a reload and for anyone), `course_members`, `api_keys`. Our own change log over one websocket room per course; the server has the final say and the core may refuse a change with a fix. No CRDT.
+3. **Auth:** Syntax's Clerk only. The server checks the Clerk token on every request, websocket and MCP call; Better Auth and the bridge are not carried over.
+4. **AIs:** an MCP endpoint on the same server with the eight tools of `doop-server.md` and `ai-and-look.md`. WebMCP (`navigator.modelContext`) is registered too, only where the browser has it.
+5. **Editor:** inside the website, a lazy `/edit/*` route with its code in its own folder; learners download none of it, checked in CI. A small custom viewport with CSS transforms; page windows are real React components drawn by the website's own player pieces, no iframes. Zustand for the editor's state. The page inspector builds its fields from the core's schemas.
+6. **Look:** the website's tokens and `ui` parts, with the editor parts proposed in `ai-and-look.md` added to the same set. Publish is the one filled button.
+7. **React 19** for the whole website first, as its own PR.
+8. **Undo of an AI's run** after someone else edited the same page: allowed when the inverse still applies; otherwise refused with a plain reason. History only grows.
+9. **No offline editing** for now.
+10. **Licence:** only files Syntax wrote inside the fork (the course files, the Clerk token check) are ported. Everything else of Doop's is rewritten from the idea, never copied.
+11. **Speed budget:** zero editor bytes on learner pages; under 150 KB compressed for the editor's course list; under 300 KB for a course open in the editor. A build check fails when one is broken.
+
+## N65. The editor lives inside Syntax's account; course documents get a tab on Profile (2026-12-11)
+
+**Rejected by the owner on 2026-12-11 at 22:26** with the plan it pointed to (see the note at the top of `plan/design/editor-rewrite.md`). Kept only as a record.
+
+The owner, dictated, while the editor's screens were being planned: "we already have Clerk and the Profile in Syntax; there should be a new Documents tab in Profile for these settings, etc. It needs to be deeply planned and thought out how we are deeply integrating it, and we already have done a lot of research."
+
+1. The editor adds no account or settings screens of its own. Sign-in is Syntax's Clerk as it is today; the server checks the same Clerk token.
+2. The courses you author (the course documents), their people and roles, link access, publishing state, and the API keys that AIs and the CLI use, all live in a new Thick tab, "Your Documents", on Syntax's existing Profile page. The editor's Share and Publish dialogs show the same settings and link to it.
+3. The plan's centre is how the editor meets the rest of Syntax: Profile, the course page (an Edit button for authors; learners see only the published release), the Library, Home, the header and AI button, Clerk ids, cloud sync and preferences, routing, Sema, notices and the phone. Each choice cites the plan or study it comes from.
+4. Course documents never go into the Clerk metadata sync; only two small editor preferences join it.
+
+Blueprint: `plan/design/editor-rewrite.md`, "How the editor lives inside Syntax" and section 2.9; mockup `plan/design/screens/editor-mockup.html`.
+
+Rejected: an editor settings page of its own (a second place for account things); a row of tab buttons on Profile (Profile is a column of Thick tabs; "tab" is read as Thick tab, and only the frame changes if the owner meant otherwise).
+
+## N66. Canvas is built apart and opened over Syntax, connected for real (2026-12-11)
+
+The owner rejected the plan of N63 to N65 at 22:26 ("it did not listen to anything I said, it's so disconnected"; "the people using this don't know what an API is"; "remember this is integrated in Syntax, and you're missing the dozens of messages I sent"). All 31 of the owner's messages about Canvas were collected word for word and a new plan written from them, then checked by three critics.
+
+1. Canvas is its own app in the monorepo (`canvas/`, written new, Doop as reference), with its own build outside Syntax's, served at `/canvas/`. It renders inside Syntax's own React tree with Syntax's one React, one Clerk, one router and one course core, shared through fixed files and an import map. This replaces N63 item 1 and N64 item 5 (an `/edit` route in the website's build), and the iframe layer of N56.
+2. It opens over Syntax in the same window from "Make a Course" (Library, profile dropdown), shows "Loading Syntax Canvas", and the back arrow, the browser's Back or Escape return to Syntax exactly as it was.
+3. Inside a course: the lessons and pages on the left, the course as Doop's canvas of page windows drawn exactly as learners see them, click through any page large, change things by clicking them, the AI's changes live, Share and Publish. No HTML, no layers, no agents panel, no on and off switches, a pancake menu.
+4. Settings per course live in a new tab, Your Courses, in the Your Account window the profile dropdown opens, with the same settings reachable from Share inside a course. N65 stays rejected.
+5. No technical words on any screen. AIs are connected like signing in, with Allow.
+6. The foundation comes first, as the owner ranked it: the course core, the `.syntax` file, the server (#306), the command-line tool replacing the SDK repository, the codebase reorganised with one logger, and the player back to the approved Stable design, with one renderer shared by the player and Canvas's windows.
+
+Blueprint: `plan/design/canvas-in-syntax.md`.
+
+Rejected: an `/edit` area in the website's build; the iframe layer; two copies of React or Clerk; module federation; a three-column form editor.

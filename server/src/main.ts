@@ -1,0 +1,40 @@
+// Starts the server: HTTP on PORT, the live rooms at /api/live on the same port.
+import { serve } from '@hono/node-server'
+import { WebSocketServer } from 'ws'
+import type { Server } from 'node:http'
+import { createApp } from './app.ts'
+import { openDb } from './db/index.ts'
+import { Live } from './live.ts'
+import { log } from './log.ts'
+import { sweepTokens } from './oauth.ts'
+
+const env = process.env
+const auth = {
+  jwtKey: env.CLERK_JWT_KEY?.replace(/\\n/g, '\n'),
+  secretKey: env.CLERK_SECRET_KEY,
+  origins: (env.SYNTAX_ORIGINS ?? 'http://localhost:5189').split(',').map(o => o.trim()).filter(Boolean),
+}
+if (!auth.jwtKey && !auth.secretKey) log('warn', 'boot.no_clerk_key', { hint: 'Set CLERK_JWT_KEY or CLERK_SECRET_KEY; every signed-in call is refused until then.' })
+
+const { db, close } = await openDb(env.DATABASE_URL || './data/pg')
+const port = Number(env.PORT ?? 8787)
+const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
+const app = createApp(db, auth, urls)
+setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
+const live = new Live(db, auth)
+
+const server = serve({ fetch: app.fetch, port }, info => log('info', 'boot.listening', { port: info.port, origins: auth.origins })) as Server
+const sockets = new WebSocketServer({ server, path: '/api/live', maxPayload: 16 * 1024 })
+sockets.on('connection', socket => {
+  const handlers = live.connect({ send: data => socket.send(data), close: (code, reason) => socket.close(code, reason) })
+  socket.on('message', data => void handlers.message(String(data)).catch(error => log('error', 'live.message_failed', { error: String(error) })))
+  socket.on('close', () => handlers.closed())
+})
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.once(signal, () => {
+    log('info', 'boot.stopping', { signal })
+    live.close()
+    sockets.close()
+    server.close(() => void close().then(() => process.exit(0)))
+  })

@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [next]
+  push:
+    branches: [next]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      website: ${{ steps.paths.outputs.website }}
+      course: ${{ steps.paths.outputs.course }}
+      server: ${{ steps.paths.outputs.server }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            BASE=$(git hash-object -t tree -w /dev/null)
+          fi
+
+          changed() {
+            if git diff --quiet "$BASE" HEAD -- "$@"; then
+              echo false
+            else
+              local status=$?
+              if [[ "$status" != 1 ]]; then return "$status"; fi
+              echo true
+            fi
+          }
+
+          shared=(packages/course/ .github/workflows/ci.yml)
+          website=$(changed "${shared[@]}" src/ public/ scripts/ index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
+          course=$(changed "${shared[@]}")
+          server=$(changed "${shared[@]}" server/)
+          printf 'website=%s\ncourse=%s\nserver=%s\n' "$website" "$course" "$server" >> "$GITHUB_OUTPUT"
+
+  website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  course:
+    needs: changes
+    if: needs.changes.outputs.course == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/course
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run check
+
+
+  server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm run course
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

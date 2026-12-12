@@ -1,3 +1,5 @@
+import { checkCourse, upgradeCourse } from '@syntax-platform/course'
+import { siteCourseKinds } from '../course/kinds'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import { recordCourseOpened as recordActivityCourseOpened, recordLessonFinish } from './activityStore'
@@ -465,6 +467,22 @@ export type ParseExtensionResult =
   | { ok: true; draft: ParsedExtensionDraft }
   | { ok: false; errors: string[] }
 
+function checkCourseFile(obj: Record<string, unknown>): { ok: true; lessons: SiteCourseLesson[] } | { ok: false; errors: string[] } {
+  const upgraded = upgradeCourse(obj)
+  const result = checkCourse(upgraded.input, siteCourseKinds)
+  if (!result.ok) {
+    return { ok: false, errors: result.problems.slice(0, 8).map(problem => `${problem.at}: ${problem.message}`) }
+  }
+  return {
+    ok: true,
+    lessons: result.course.lessons.map(lesson => ({
+      id: lesson.id,
+      name: lesson.name,
+      pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, input: page.input })),
+    })),
+  }
+}
+
 export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, errors: ['Expected a JSON object.'] }
@@ -520,7 +538,14 @@ export function validateExtensionPayload(raw: unknown): ParseExtensionResult {
   const coverCandidate =
     obj.cover && typeof obj.cover === 'object' ? (obj.cover as Partial<SiteCourseCover>) : undefined
 
-  const lessons = kind === 'course' ? normalizeLessons(obj.lessons) : undefined
+  let lessons = kind === 'course' ? normalizeLessons(obj.lessons) : undefined
+  // A course file in the course core's format (it names its schemaVersion) is read by the core:
+  // older exports are upgraded, and every problem comes back with where it is and what to write.
+  if (kind === 'course' && obj.schemaVersion !== undefined) {
+    const checked = checkCourseFile(obj)
+    if (!checked.ok) return { ok: false, errors: checked.errors }
+    lessons = checked.lessons
+  }
 
   return {
     ok: true,

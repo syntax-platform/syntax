@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { logInfo, logWarn } from '../log'
+import { logInfo, logWarn } from '../core/log'
 
 /**
  * The Sign In window's state, and the one place that lends it the address bar.

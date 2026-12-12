@@ -8,8 +8,8 @@ import {
   UserCog,
   Wrench,
 } from 'lucide-react'
-import { useAuthActions } from '../clerkAuth'
-import { useCloudSync } from '../clerkSync'
+import { useAuthActions } from '../core/auth/clerkAuth'
+import { useCloudSync } from '../core/sync/clerkSync'
 import { ProgressDonut } from '../components/ProgressDonut'
 import {
   computeLearningStats,
@@ -26,7 +26,7 @@ import {
 } from '../courses'
 import { computeStreakStats, lastSevenDayCounts } from '../courses/streak'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'

@@ -6,7 +6,7 @@ import {
   type ParsedExtensionDraft,
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
-import { logWarn } from '../log'
+import { logWarn } from '../core/log'
 import { Sheet } from '../ui/sheet'
 import {
   buildCoverCourseForExtension,
@@ -147,7 +147,7 @@ export function AddImportPanel({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".syntaxcourse,.json"
+              accept=".syntax,.syntaxcourse,.json"
               className="sx-import-file-input"
               tabIndex={-1}
               aria-hidden="true"
@@ -178,7 +178,7 @@ export function AddImportPanel({
             type="url"
             value={linkUrl}
             onChange={event => setLinkUrl(event.target.value)}
-            placeholder="https://example.org/course.json"
+            placeholder="https://example.org/course.syntax"
             aria-label="Course or tool link"
             className="sx-import-input"
             disabled={isOffline || checking}

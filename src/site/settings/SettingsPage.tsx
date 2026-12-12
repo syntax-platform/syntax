@@ -7,9 +7,9 @@ import {
   type SemaExpressionName,
 } from '../sema/bloub'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import { Slot } from '../slots/Part'
-import type { ColorModePreference } from '../theme/colorMode'
+import type { ColorModePreference } from '../core/theme/colorMode'
 import { SettingsSema } from './SettingsSema'
 import { ConfirmDialog } from '../ui/dialog'
 import {

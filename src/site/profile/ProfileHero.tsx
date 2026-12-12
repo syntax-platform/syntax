@@ -48,7 +48,7 @@ const noop = () => {}
  * planet and profile in the centre bigger"; it gets smaller as the page
  * scrolls, with the orbit).
  */
-export const AVATAR_PX = { desk: 184, phone: 136 } as const
+export const AVATAR_PX = { desk: 184, phone: 116 } as const
 
 export function ProfileHero({
   avatar,
@@ -119,10 +119,10 @@ export function ProfileHero({
     heightReserve,
     planetMax,
     clearance,
-    // On a phone, below about 360 the avatar pushes the three rings into a
-    // band a few pixels wide and they stop reading as separate rings. Desk
-    // was already at this floor.
-    min: 360,
+    // The whole orbit fits the screen (owner, 2026-12-11: "cut off on
+    // mobile"). A phone measures the full screen width (profile.css), so a
+    // 390 screen still gets rings near 300 with the avatar clear of them.
+    min: isPhone ? 240 : 360,
     max: isPhone ? maxRings.phone : maxRings.desk,
   })
   const ringRatio = useMemo(

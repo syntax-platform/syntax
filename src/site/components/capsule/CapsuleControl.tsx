@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { CapsuleArrows, useCapsuleOverflow } from './CapsuleArrows'
 import { useSlidingPill } from './useSlidingPill'
 import './capsule.css'
 
@@ -8,12 +9,15 @@ export interface CapsuleChoice<T extends string> {
   ariaLabel?: string
 }
 
+export type CapsuleSize = 'small' | 'regular' | 'large'
+
 export interface CapsuleControlProps<T extends string> {
   choices: readonly CapsuleChoice<T>[]
   value: T
   onChange: (next: T) => void
   ariaLabel: string
-  size?: 'regular' | 'small'
+  /** small inside cards, regular for the frame's tabs, large for a screen's own row of choices. */
+  size?: CapsuleSize
   className?: string
   disabled?: boolean
   testId?: string
@@ -21,8 +25,8 @@ export interface CapsuleControlProps<T extends string> {
 
 /**
  * A segmented control: the outlined capsule with the raised pill under the
- * chosen word. It scrolls sideways when the words do not fit and keeps the
- * chosen word in view.
+ * chosen word. When the words do not fit it scrolls sideways, keeps the chosen
+ * word in view, and shows a glass arrow at each end that has more.
  */
 export function CapsuleControl<T extends string>({
   choices,
@@ -37,59 +41,57 @@ export function CapsuleControl<T extends string>({
   const scrollerRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const pill = useSlidingPill<T>(value, [scrollerRef, trackRef])
+  const overflow = useCapsuleOverflow(scrollerRef, trackRef)
   const { itemFor } = pill
+  const { reveal, sync } = overflow
 
-  // Keep the chosen word in view when it changes.
+  // Keep the chosen word in view when it changes, clear of the arrows.
   useLayoutEffect(() => {
-    const scroller = scrollerRef.current
-    const item = itemFor(value)
-    if (!scroller || !item) return
-    const left = item.offsetLeft
-    const right = left + item.offsetWidth
-    if (left < scroller.scrollLeft) {
-      scroller.scrollLeft = left
-    } else if (right > scroller.scrollLeft + scroller.clientWidth) {
-      scroller.scrollLeft = right - scroller.clientWidth + 6
-    }
-  }, [value, itemFor])
+    sync()
+    reveal(itemFor(value) ?? null)
+  }, [value, itemFor, reveal, sync, choices])
 
   return (
     <div
-      ref={scrollerRef}
       className={`sx-capsule${className ? ` ${className}` : ''}`}
       role="group"
       aria-label={ariaLabel}
       aria-disabled={disabled || undefined}
-      data-scroll="true"
-      data-size={size === 'small' ? 'small' : undefined}
+      data-overflow="true"
+      data-left={overflow.hasLeft ? 'true' : undefined}
+      data-right={overflow.hasRight ? 'true' : undefined}
+      data-size={size === 'regular' ? undefined : size}
       data-ready={pill.ready ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
       data-testid={testId}
     >
-      <div ref={trackRef} className="sx-capsule-track">
-        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
-        {choices.map(choice => {
-          const active = choice.value === value
-          return (
-            <button
-              key={choice.value}
-              ref={pill.register(choice.value)}
-              type="button"
-              className="sx-capsule-item"
-              aria-pressed={active}
-              aria-label={choice.ariaLabel}
-              disabled={disabled}
-              data-choice={choice.value}
-              onClick={() => {
-                if (disabled || active) return
-                onChange(choice.value)
-              }}
-            >
-              {choice.label}
-            </button>
-          )
-        })}
+      <div ref={scrollerRef} className="sx-capsule-scroll">
+        <div ref={trackRef} className="sx-capsule-track">
+          <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
+          {choices.map(choice => {
+            const active = choice.value === value
+            return (
+              <button
+                key={choice.value}
+                ref={pill.register(choice.value)}
+                type="button"
+                className="sx-capsule-item"
+                aria-pressed={active}
+                aria-label={choice.ariaLabel}
+                disabled={disabled}
+                data-choice={choice.value}
+                onClick={() => {
+                  if (disabled || active) return
+                  onChange(choice.value)
+                }}
+              >
+                {choice.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
+      <CapsuleArrows overflow={overflow} testIdPrefix={testId} />
     </div>
   )
 }
