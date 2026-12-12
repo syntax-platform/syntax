@@ -62,15 +62,14 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       />,
     )
 
-    // Stage uses shared Island
+    // Slice 1 (N56): the course card holds the More menu; the dock holds the one primary link
     const page = screen.getByTestId('page-course-remake')
-    const stage = page.querySelector('.sx-remake-lead-tab')
-    expect(stage?.classList.contains('sx-island')).toBe(true)
+    const stage = page.querySelector('.sx-course-summary')
+    expect(stage).toBeTruthy()
 
-    // F2 (rule 3): the whole lead is one link; its filled word is a label with no press of its own
     const primary = screen.getByTestId('course-primary-action')
     expect(primary.tagName).toBe('A')
-    expect(primary.querySelector('.sx-action-btn.is-primary')?.textContent).toMatch(/^(Start|Continue|Review)$/)
+    expect(primary.textContent?.trim()).toMatch(/^(Start|Continue|Review)$/)
     expect(primary.querySelectorAll('button')).toHaveLength(0)
     expect(stage!.querySelector('[data-testid="course-more"]')).toBeTruthy()
     expect(primary.contains(stage!.querySelector('[data-testid="course-more"]'))).toBe(false)
@@ -103,7 +102,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
 
     const backLink = screen.getByTestId('remake-back-course')
-    expect(backLink.classList.contains('sx-remake-close')).toBe(true)
+    expect(backLink.classList.contains('sx-lesson-close')).toBe(true)
+    expect(backLink.closest('.sx-lesson-navigation')).toBeTruthy()
     expect(backLink.getAttribute('aria-label')).toBe('Close')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
@@ -155,16 +155,13 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
   })
 
   it('C13, C22, C23, C64: CSS contracts enforce 22/400 heading, top-anchored back row, 90ms press, and 2px focus', async () => {
-    const courseCss = await readSiteCss('../pages/courseRemake.css')
+    const lessonCss = await readSiteCss('../lesson/lessonShell.css')
     const welcomeCss = await readSiteCss('../welcome/welcome.css')
 
-    // C13: 22/400 lesson section heading
-    expect(courseCss).toMatch(/\.sx-remake-lessons-heading\s*\{[\s\S]*?font-size:\s*var\(--sx-text-title\);[\s\S]*?font-weight:\s*400;/)
-    // C23: fullscreen lesson is not vertically centered
-    expect(courseCss).not.toMatch(/\.sx-remake-fullscreen\s*\{[^}]*?justify-content:\s*center;/)
-    // C64: lesson row 90ms press + 2px focus
-    expect(courseCss).toMatch(/\.sx-remake-lesson-link:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(courseCss).toMatch(/\.sx-remake-lesson-link:active\s*\{[\s\S]*?transform:\s*scale\(0\.99\);/)
+    // N56: the lesson is the original's shell; its Close and page arrows keep the 2px focus
+    expect(lessonCss).toMatch(/\.sx-lesson-close:focus-visible,\s*\.sx-lesson-page-arrow:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--sx-accent\);/)
+    // C23: the lesson shell is not vertically centered
+    expect(lessonCss).not.toMatch(/\.sx-lesson-shell\s*\{[^}]*?justify-content:\s*center;/)
     // C4 & C64: Welcome lead uses 14px CTA radius and 90ms press on Island
     expect(welcomeCss).toMatch(/\.sx-welcome-lead-cta\s*\{[\s\S]*?border-radius:\s*var\(--sx-radius-md\);/)
     expect(welcomeCss).toMatch(/\.sx-welcome-lead-island:has\(\.sx-welcome-lead:active\)\s*\{[\s\S]*?transform:\s*scale\(0\.99\);/)

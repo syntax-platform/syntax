@@ -5,9 +5,9 @@ import { RefreshCw, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { Sema, type SemaShapeName } from '../sema/Sema'
 import { lockBodyScroll } from '../ui/dialog/scrollLock'
-import { resolveBaseRedirectUrl, useAuthActions } from '../clerkAuth'
-import { clerkEmbedAppearance } from '../clerkTheme'
-import { logInfo, logWarn } from '../log'
+import { resolveBaseRedirectUrl, useAuthActions } from '../core/auth/clerkAuth'
+import { clerkEmbedAppearance } from '../core/auth/clerkTheme'
+import { logInfo, logWarn } from '../core/log'
 import { signInProblem, startDemo, type SignInAvailability } from './accountState'
 import {
   closeSignInWindow,
@@ -55,22 +55,34 @@ const DEMO_TAB: CapsuleChoice<SignInTab> = { value: 'demo', label: 'Demo' }
 export const CLERK_MOUNT_TIMEOUT_MS = 12_000
 const HEIGHT_KEY = 'syntax.sign-in.form-height.v1'
 const DEFAULT_FORM_HEIGHT = { 'sign-in': 392, 'sign-up': 452 } as const
+/** Two columns (signInWindow.css): the form is shorter, so it keeps its own height. */
+const DEFAULT_WIDE_FORM_HEIGHT = { 'sign-in': 260, 'sign-up': 330 } as const
+const WIDE_QUERY = '(min-width: 900px) and (min-height: 560px)'
+
+function isWideWindow(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches
+}
+
+function heightSlot(tab: 'sign-in' | 'sign-up'): string {
+  return isWideWindow() ? `${tab}:wide` : tab
+}
 
 function readFormHeight(tab: 'sign-in' | 'sign-up'): number {
+  const fallback = isWideWindow() ? DEFAULT_WIDE_FORM_HEIGHT[tab] : DEFAULT_FORM_HEIGHT[tab]
   try {
-    const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Partial<Record<SignInTab, number>>
-    const value = raw[tab]
+    const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Record<string, number>
+    const value = raw[heightSlot(tab)]
     if (typeof value === 'number' && value >= 200 && value <= 900) return Math.round(value)
   } catch {
     // Fall back to the usual height.
   }
-  return DEFAULT_FORM_HEIGHT[tab]
+  return fallback
 }
 
 function writeFormHeight(tab: 'sign-in' | 'sign-up', height: number): void {
   try {
     const raw = JSON.parse(localStorage.getItem(HEIGHT_KEY) ?? '{}') as Record<string, number>
-    raw[tab] = Math.round(height)
+    raw[heightSlot(tab)] = Math.round(height)
     localStorage.setItem(HEIGHT_KEY, JSON.stringify(raw))
   } catch {
     // The next open reserves the usual height instead.

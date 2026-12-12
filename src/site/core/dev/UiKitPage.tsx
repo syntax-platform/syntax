@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, Settings, SlidersHorizontal, X } from 'lucide-react'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
-import type { CourseCoverCourse } from '../components/CourseCover'
+import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
+import type { CourseCoverCourse } from '../../components/CourseCover'
 import type { ColorModePreference } from '../theme/colorMode'
-import { Button, IconButton, Switch, TextInput } from '../ui/action'
-import { CourseCard } from '../ui/card'
-import { CountMark } from '../ui/countMark'
-import { ConfirmDialog } from '../ui/dialog'
-import { Island, IslandHeader, NotchedIsland } from '../ui/island'
-import { Lane } from '../ui/lane'
-import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../ui/menu'
-import { Sheet } from '../ui/sheet'
-import { LoadingBlock, StateBlock } from '../ui/state'
+import { Button, IconButton, Switch, TextInput } from '../../ui/action'
+import { CourseCard } from '../../ui/card'
+import { CountMark } from '../../ui/countMark'
+import { ConfirmDialog } from '../../ui/dialog'
+import { Island, IslandHeader, NotchedIsland } from '../../ui/island'
+import { Lane } from '../../ui/lane'
+import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
+import { Sheet } from '../../ui/sheet'
+import { LoadingBlock, StateBlock } from '../../ui/state'
 import './uiKit.css'
 
 export interface UiKitPageProps {
@@ -24,6 +24,10 @@ const YEAR_CHOICES: readonly CapsuleChoice<string>[] = [
   { value: '2026', label: '2026' },
   { value: '2025', label: '2025' },
 ]
+
+const SUBJECT_CHOICES: readonly CapsuleChoice<string>[] = [
+  'Math', 'Physics', 'Chemistry', 'Biology', 'Computing', 'Music', 'Writing', 'History',
+].map(name => ({ value: name.toLowerCase(), label: name }))
 
 const PERIOD_CHOICES: readonly CapsuleChoice<string>[] = [
   { value: 'week', label: 'Week' },
@@ -87,6 +91,7 @@ const DEMO_COURSES: readonly CourseCoverCourse[] = [
 
 export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
   const [yearChoice, setYearChoice] = useState('rolling')
+  const [subjectChoice, setSubjectChoice] = useState('math')
   const [periodChoice, setPeriodChoice] = useState('week')
   const [soundsOn, setSoundsOn] = useState(false)
   const [semaOn, setSemaOn] = useState(true)
@@ -294,7 +299,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             <TextInput
               id="uikit-link-input"
               type="url"
-              placeholder="https://example.org/course.json"
+              placeholder="https://example.org/course.syntax"
               value={linkInput}
               onChange={e => setLinkInput(e.target.value)}
               data-testid="uikit-text-input"
@@ -454,7 +459,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
       >
         <TextInput
           type="url"
-          placeholder="https://example.org/course.json"
+          placeholder="https://example.org/course.syntax"
           aria-label="Course link"
         />
         <div className="sx-uikit-action-row">
@@ -505,6 +510,28 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
             onChange={onChangeColorMode}
             ariaLabel="Theme"
             testId="uikit-switch-theme"
+          />
+        </div>
+        <div className="sx-uikit-switches" data-testid="uikit-switch-sizes">
+          {(['small', 'regular', 'large'] as const).map(size => (
+            <CapsuleControl
+              key={size}
+              choices={PERIOD_CHOICES}
+              value={periodChoice}
+              onChange={setPeriodChoice}
+              ariaLabel={`Chart period, ${size}`}
+              size={size}
+              testId={`uikit-switch-size-${size}`}
+            />
+          ))}
+        </div>
+        <div className="sx-uikit-switch-narrow" style={{ maxWidth: 300 }}>
+          <CapsuleControl
+            choices={SUBJECT_CHOICES}
+            value={subjectChoice}
+            onChange={setSubjectChoice}
+            ariaLabel="Subject"
+            testId="uikit-switch-overflow"
           />
         </div>
       </Island>

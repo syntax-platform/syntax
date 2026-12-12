@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { MoreHorizontal, X } from 'lucide-react'
-import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
+import { ArrowLeft, ArrowRight, Menu as MenuIcon, MoreHorizontal, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { CourseCover, type CourseCoverCourse } from '../components/CourseCover'
 import {
   areSamplesEnabled,
   getNextLessonForCourse,
   installSiteExtension,
+  markCourseLessonFinished,
   markLeftLibrary,
   recordCourseProgressOpened,
   removeSiteExtension,
@@ -13,13 +13,18 @@ import {
   type SiteCourse,
 } from '../courses'
 import { LessonMotion } from '../lesson/LessonMotion'
+import '../lesson/lessonShell.css'
+import { Sema } from '../sema/Sema'
+import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../course/pages'
+import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } from '../course/LevelPath'
+import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo, logWarn } from '../log'
+import { logInfo, logWarn } from '../core/log'
 import { Button } from '../ui/action'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island } from '../ui/island'
-import { MenuItem, MenuPanel } from '../ui/menu'
+import { MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 import { StateBlock } from '../ui/state'
 import { markHasHadCourse } from '../welcome/welcomeRule'
 import { NotHerePage } from './Placeholders'
@@ -50,11 +55,6 @@ export interface CourseRemakePageProps {
 
 /** The four marks of a lesson in a list (map 8 "On a lesson in a list"). */
 export type LessonMarkState = 'finished' | 'in-progress' | 'next' | 'not-started'
-
-const SOUND_CHOICES: readonly CapsuleChoice<'on' | 'off'>[] = [
-  { value: 'on', label: 'On' },
-  { value: 'off', label: 'Off' },
-]
 
 const LESSON_MARK_SPOKEN: Record<LessonMarkState, string> = {
   finished: 'Finished',
@@ -133,6 +133,14 @@ function LessonMark({ state }: { state: LessonMarkState }) {
   )
 }
 
+/** The lessons a level holds, in words: "Lesson 5" or "Lessons 1 to 4". */
+function levelRange(numbers: number[]): string {
+  const first = numbers[0]
+  const last = numbers[numbers.length - 1]
+  if (first === undefined || last === undefined) return ''
+  return first === last ? `Lesson ${first}` : `Lessons ${first} to ${last}`
+}
+
 function isModifiedClick(event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) {
   return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
 }
@@ -159,11 +167,24 @@ export function CourseRemakePage({
   const [moreOpen, setMoreOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [pageDone, setPageDone] = useState(false)
+  const [finishing, setFinishing] = useState(false)
+  const [lessonMenuOpen, setLessonMenuOpen] = useState(false)
+  const lessonMenuRef = useRef<HTMLButtonElement>(null)
+  const lessonMenuId = useId()
+  const [pageIndex, setPageIndex] = useState(0)
+  const [furthestPage, setFurthestPage] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, PageAnswer>>({})
+  const pageDriver = useRef<PageDriver | null>(null)
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
   const moreRef = useRef<HTMLButtonElement>(null)
   const moreMenuId = useId()
 
   useEffect(() => {
     setPageDone(Boolean(lessonId && course?.progress.completedLessonIds.includes(lessonId)))
+    setFinishing(false)
+    setPageIndex(0)
+    setFurthestPage(0)
+    setAnswers({})
     // Only when the lesson changes. A later render of the same lesson must not empty a bar that just filled.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, lessonId])
@@ -399,13 +420,52 @@ export function CourseRemakePage({
   }
 
   if (isLessonView && lessonId) {
+    const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
+    const lessonLevel = Math.floor(Math.max(0, lessonIndex) / LESSONS_PER_LEVEL) + 1
+    const closeHref = `#${openedLessonFromCourse ? coursePath : origin.path}`
+    const pages = matchedLesson?.pages ?? []
+    const pageCount = Math.max(1, pages.length)
+    const shownIndex = Math.min(pageIndex, pageCount - 1)
+    const page = pages[shownIndex] ?? null
+    const answer = page ? answers[page.id] ?? EMPTY_ANSWER : EMPTY_ANSWER
+    const judge = page ? judgeFor(page) : null
+    const isLastPage = shownIndex >= pageCount - 1
+    const setAnswer = (next: PageAnswer) => {
+      if (page) setAnswers(current => ({ ...current, [page.id]: next }))
+    }
+    const goToPage = (index: number) => {
+      const target = Math.max(0, Math.min(index, pageCount - 1))
+      setPageIndex(target)
+      setFurthestPage(current => Math.max(current, target))
+    }
+    const progressPct = pageDone ? 100 : pageCount <= 1 ? 0 : (shownIndex / (pageCount - 1)) * 100
+    const footerLabel =
+      judge && answer.evaluation === 'incorrect-retry'
+        ? 'Try again'
+        : judge && answer.evaluation === 'unsubmitted'
+          ? 'Check'
+          : isLastPage
+            ? 'Finish'
+            : 'Continue'
+    const footerEvaluation = pageDone ? 'correct' : answer.evaluation
+    const handleFinish = () => {
+      if (finishing) return
+      setFinishing(true)
+      setPageDone(true)
+      markCourseLessonFinished(course.id, lessonId, course.lessons.length)
+      logInfo('navigation', 'course.lesson_finished', `Finished lesson "${lessonName ?? lessonId}".`, {
+        courseId: course.id,
+        lessonId,
+      })
+      // The bar fills first (200ms), then the course path shows the new check.
+      window.setTimeout(() => onNavigate(coursePath), 360)
+    }
     return (
-      <section className="sx-remake-page sx-remake-fullscreen" data-testid="page-lesson-remake">
-        {/* Map 5: a lesson's way out is a Close at the left of its top row. */}
-        <div className="sx-remake-back-row">
+      <section className="sx-lesson-shell" data-testid="page-lesson-remake" aria-label={lessonName ?? courseName}>
+        <header className="sx-lesson-navigation">
           <a
-            href={`#${openedLessonFromCourse ? coursePath : origin.path}`}
-            className="sx-remake-close sx-pressable"
+            href={closeHref}
+            className="sx-lesson-close"
             aria-label="Close"
             title="Close"
             data-testid="remake-back-course"
@@ -417,137 +477,291 @@ export function CourseRemakePage({
           >
             <X size={20} strokeWidth={2} aria-hidden="true" />
           </a>
-          <div
-            className="sx-remake-page-bar"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={1}
-            aria-valuenow={pageDone ? 1 : 0}
-            aria-valuetext="Page 1 of 1"
-            data-testid="lesson-page-bar"
-            data-done={pageDone ? 'true' : 'false'}
-          >
-            <span className="sx-remake-page-bar-fill" />
+          <nav className="sx-lesson-progress-navigation" aria-label="Lesson pages">
+            <button
+              className="sx-lesson-page-arrow"
+              type="button"
+              aria-label="Previous page"
+              disabled={shownIndex === 0}
+              onClick={() => goToPage(shownIndex - 1)}
+            >
+              <ArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+            <div
+              className="sx-lesson-progress-track"
+              role="progressbar"
+              aria-label="Lesson progress"
+              aria-valuemin={0}
+              aria-valuemax={pageCount}
+              aria-valuenow={pageDone ? pageCount : pages.length > 0 ? shownIndex : 0}
+              aria-valuetext={`Page ${shownIndex + 1} of ${pageCount}`}
+              data-testid="lesson-page-bar"
+              data-done={pageDone ? 'true' : 'false'}
+            >
+              <div style={{ width: `${progressPct}%` }} />
+            </div>
+            <button
+              className="sx-lesson-page-arrow"
+              type="button"
+              aria-label="Next page"
+              disabled={shownIndex >= furthestPage}
+              onClick={() => goToPage(shownIndex + 1)}
+            >
+              <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          </nav>
+          <div className="sx-lesson-nav-actions">
+            <span className="sx-lesson-sema" aria-hidden="true">
+              <Sema size={26} state="idle" interactive={false} decorative={true} />
+            </span>
+            <div className="sx-lesson-menu-wrap">
+              <button
+                ref={lessonMenuRef}
+                type="button"
+                className="sx-lesson-menu-btn"
+                aria-label="Lesson menu"
+                aria-haspopup="menu"
+                aria-expanded={lessonMenuOpen}
+                aria-controls={lessonMenuOpen ? lessonMenuId : undefined}
+                data-testid="lesson-menu"
+                onClick={() => setLessonMenuOpen(open => !open)}
+              >
+                <MenuIcon size={20} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <MenuPanel
+                open={lessonMenuOpen}
+                onClose={restoreFocus => {
+                  setLessonMenuOpen(false)
+                  if (restoreFocus) requestAnimationFrame(() => lessonMenuRef.current?.focus())
+                }}
+                id={lessonMenuId}
+                ariaLabel="Lesson menu"
+                align="end"
+                anchorRef={lessonMenuRef}
+                testId="lesson-menu-panel"
+              >
+                <MenuItem
+                  icon={soundOn ? <Volume2 size={16} strokeWidth={2} /> : <VolumeX size={16} strokeWidth={2} />}
+                  hint={soundOn ? 'On' : 'Off'}
+                  onSelect={() => onSoundChange?.(!soundOn)}
+                  testId="lesson-menu-sounds"
+                >
+                  Sounds
+                </MenuItem>
+                <MenuItem
+                  icon={<RotateCcw size={16} strokeWidth={2} />}
+                  disabled={pages.length === 0 || (shownIndex === 0 && Object.keys(answers).length === 0)}
+                  onSelect={() => {
+                    setLessonMenuOpen(false)
+                    setPageIndex(0)
+                    setAnswers({})
+                    logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName ?? lessonId}" over.`, {
+                      courseId: course.id,
+                      lessonId,
+                    })
+                  }}
+                  testId="lesson-menu-restart"
+                >
+                  Start Over
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem
+                  icon={<X size={16} strokeWidth={2} />}
+                  onSelect={() => {
+                    setLessonMenuOpen(false)
+                    handleCloseLesson()
+                  }}
+                  testId="lesson-menu-close"
+                >
+                  Close Lesson
+                </MenuItem>
+              </MenuPanel>
+            </div>
           </div>
-          <CapsuleControl
-            choices={SOUND_CHOICES}
-            value={soundOn ? 'on' : 'off'}
-            onChange={next => onSoundChange?.(next === 'on')}
-            ariaLabel="Sounds"
-            size="small"
-            testId="lesson-sounds"
-          />
-        </div>
+        </header>
 
-        <div className="sx-remake-lesson-stage">
-          <h1 className="sx-remake-lesson-name-line">{lessonName ?? courseName}</h1>
-          <LessonMotion lessonId={lessonId} />
+        <div
+          className="sx-lesson-surface"
+          data-evaluation={footerEvaluation === 'unsubmitted' ? undefined : footerEvaluation}
+        >
+          <div className="sx-lesson-surface-inner">
+            <div className="sx-lesson-page" data-page-kind="explore">
+              <div className="sx-lesson-content">
+                <div className="sx-lesson-kicker-line">
+                  Level {lessonLevel} · {page ? `Page ${shownIndex + 1} of ${pageCount}` : 'Interactive Lab'}
+                </div>
+                <div className="sx-lesson-copy">
+                  <h1>{lessonName ?? courseName}</h1>
+                </div>
+                {page ? (
+                  <div className="sx-lesson-page-body" key={page.id} data-testid="lesson-page" data-kind={page.kind}>
+                    {renderPage(page, { answer, setAnswer, driver: pageDriver })}
+                  </div>
+                ) : (
+                  <div className="sx-remake-lesson-stage">
+                    <LessonMotion lessonId={lessonId} />
+                  </div>
+                )}
+              </div>
+            </div>
+            <footer className="sx-lesson-footer" data-evaluation={footerEvaluation}>
+              <span className="sx-lesson-sr" role="status">
+                {finishing ? 'Lesson finished' : answer.evaluation === 'correct' && judge ? 'Correct' : ''}
+              </span>
+              <div className="sx-lesson-footer-buttons">
+                <button
+                  type="button"
+                  className="sx-lesson-action"
+                  data-testid={footerLabel === 'Finish' ? 'lesson-finish' : 'lesson-action'}
+                  data-label={footerLabel}
+                  disabled={finishing || (footerLabel === 'Check' && !!page && !!judge && !judge.canCheck(page, answer))}
+                  onClick={() => {
+                    if (footerLabel === 'Check' && page && judge && !judge.isRight) {
+                      // The page's part judges itself; it reports the verdict back through setAnswer.
+                      pageDriver.current?.check()
+                      logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
+                        courseId: course.id,
+                        lessonId,
+                        pageId: page.id,
+                      })
+                    } else if (footerLabel === 'Check' && page && judge?.isRight) {
+                      const right = judge.isRight(page, answer)
+                      setAnswer({ ...answer, evaluation: right ? 'correct' : 'incorrect-retry' })
+                      logInfo('navigation', 'course.page_checked', `Checked page "${page.id}".`, {
+                        courseId: course.id,
+                        lessonId,
+                        pageId: page.id,
+                        right,
+                      })
+                    } else if (footerLabel === 'Try again') {
+                      if (pageDriver.current) pageDriver.current.retry()
+                      else setAnswer(EMPTY_ANSWER)
+                    } else if (footerLabel === 'Continue') {
+                      goToPage(shownIndex + 1)
+                    } else {
+                      handleFinish()
+                    }
+                  }}
+                >
+                  <span>{footerLabel}</span>
+                </button>
+              </div>
+            </footer>
+          </div>
         </div>
       </section>
     )
   }
 
   const marks = getLessonMarks(course, { owned })
-  // Map 8, the lead: the lesson's name, then the course and its place, then one word.
-  const placeLine =
-    leadLesson && totalCount > 0
-      ? `${courseName}, lesson ${leadLesson.lessonNumber} of ${totalCount}`
-      : ''
-  const leadLabel = leadLesson ? `${leadWord}, ${leadLesson.lessonTitle}. ${placeLine}` : undefined
+  const stateOf = (id: string): PathLessonState => marks.get(id) ?? 'not-started'
+  const levels = groupIntoLevels(course.lessons)
+  const chosenId =
+    selectedLessonId && course.lessons.some(item => item.id === selectedLessonId)
+      ? selectedLessonId
+      : leadLesson?.lessonId ?? firstLesson?.id ?? null
+  const chosenIndex = chosenId ? course.lessons.findIndex(item => item.id === chosenId) : -1
+  const chosen = chosenIndex >= 0 ? course.lessons[chosenIndex]! : null
+  const chosenLevel = chosenIndex >= 0 ? Math.floor(chosenIndex / LESSONS_PER_LEVEL) + 1 : 1
+  const chosenState = chosen ? stateOf(chosen.id) : 'not-started'
+  const chosenWord = !owned
+    ? 'Add and start'
+    : chosenState === 'finished'
+      ? 'Review'
+      : chosenState === 'in-progress' || (chosenState === 'next' && doneCount > 0)
+        ? 'Continue'
+        : 'Start'
+  const chosenPath = chosen
+    ? `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(chosen.id)}`
+    : null
+
+  const levelLessons = levels[chosenLevel - 1]?.lessons ?? []
+  const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
+  const coursePct = percent(doneCount, totalCount)
+  const levelPct = percent(levelLessons.filter(item => stateOf(item.id) === 'finished').length, levelLessons.length)
+  const lessonPct = chosenState === 'finished' ? 100 : chosenState === 'in-progress' ? 50 : 0
+  const rings = [
+    { key: 'course', label: 'Course', pct: coursePct, r: 17, caption: courseProgressLine || lessonsWord(totalCount) },
+    { key: 'mastery', label: `Level ${chosenLevel}`, pct: levelPct, r: 12.5, caption: `${levelLessons.length} lessons in this level` },
+    { key: 'lesson', label: 'This lesson', pct: lessonPct, r: 8, caption: chosen ? chosen.name : '' },
+  ] as const
+
+  const openLesson = (id: string, source: 'course-path' | 'course-primary') => {
+    const lesson = course.lessons.find(item => item.id === id)
+    if (!lesson) return
+    if (!owned && !addCourseToDevice('course-lead')) return
+    const path = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(lesson.id)}`
+    recordCourseProgressOpened(course.id, lesson.id)
+    logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, {
+      courseId: course.id,
+      lessonId: lesson.id,
+      lessonName: lesson.name,
+      source: owned ? source : 'course-add-and-start',
+    })
+    onNavigate(path)
+  }
 
   return (
-    <section className="sx-remake-page" data-testid="page-course-remake">
-      <Island
-        as="div"
-        className="sx-remake-lead-tab"
-        interactive={Boolean(leadLessonPath)}
-        flush={Boolean(leadLessonPath)}
-      >
-        {/* Rule 3, map 8 "Lead": the whole lead is one control; the filled word is its label. */}
-        {leadLessonPath ? (
-          <a
-            href={`#${leadLessonPath}`}
-            className="sx-remake-stage sx-remake-lead"
-            aria-label={leadLabel}
-            data-testid="course-primary-action"
-            data-lead-word={leadWord}
-            onClick={event => {
-              if (isModifiedClick(event)) return
-              event.preventDefault()
-              handleOpenLead()
-            }}
-          >
-            {cover}
-            <div className="sx-remake-copy">
-              <h1 className="sx-remake-title">{leadLesson ? leadLesson.lessonTitle : courseName}</h1>
-              {placeLine ? (
-                <p className="sx-remake-notice" data-testid="course-progress-line">
-                  {placeLine}
-                </p>
-              ) : null}
-              <span className="sx-action-btn is-primary sx-remake-lead-word" aria-hidden="true">
-                {leadWord}
-              </span>
-            </div>
-          </a>
-        ) : (
-          <div className="sx-remake-stage">
-            {cover}
-            <div className="sx-remake-copy">
-              <h1 className="sx-remake-title">{courseName}</h1>
-              {courseProgressLine && (
-                <p className="sx-remake-notice" data-testid="course-progress-line">
-                  {courseProgressLine}
-                </p>
-              )}
-            </div>
+    <section className="sx-course-outline" data-testid="page-course-remake">
+      <aside className="sx-course-summary">
+        <div className="sx-course-summary-head">
+          <div className="sx-course-cover-art" aria-hidden="true">
+            <CourseCover course={coverCourse} size="lead" showBadgeSlot={false} showProgressLine={false} />
           </div>
-        )}
-
-        <div className="sx-remake-more">
-          <button
-            ref={moreRef}
-            type="button"
-            className="sx-remake-more-btn sx-pressable"
-            aria-label="More"
-            aria-haspopup="menu"
-            aria-expanded={moreOpen}
-            aria-controls={moreOpen ? moreMenuId : undefined}
-            data-testid="course-more"
-            onClick={() => setMoreOpen(open => !open)}
-          >
-            <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
-          </button>
-          <MenuPanel
-            open={moreOpen}
-            onClose={restoreFocus => {
-              setMoreOpen(false)
-              if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
-            }}
-            id={moreMenuId}
-            ariaLabel={`${courseName} menu`}
-            align="end"
-            anchorRef={moreRef}
-            testId="course-more-menu"
-          >
-            {owned ? (
-              <MenuItem
-                onSelect={() => {
-                  setMoreOpen(false)
-                  setRemoveOpen(true)
-                }}
-                testId="course-remove-from-library"
-              >
-                Remove from Library
-              </MenuItem>
-            ) : (
-              <MenuItem onSelect={handleAddToLibrary} testId="course-add-to-library">
-                Add to Library
-              </MenuItem>
-            )}
-          </MenuPanel>
+          <div className="sx-remake-more">
+            <button
+              ref={moreRef}
+              type="button"
+              className="sx-remake-more-btn sx-pressable"
+              aria-label="More"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              aria-controls={moreOpen ? moreMenuId : undefined}
+              data-testid="course-more"
+              onClick={() => setMoreOpen(open => !open)}
+            >
+              <MoreHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <MenuPanel
+              open={moreOpen}
+              onClose={restoreFocus => {
+                setMoreOpen(false)
+                if (restoreFocus) requestAnimationFrame(() => moreRef.current?.focus())
+              }}
+              id={moreMenuId}
+              ariaLabel={`${courseName} menu`}
+              align="end"
+              anchorRef={moreRef}
+              testId="course-more-menu"
+            >
+              {owned ? (
+                <MenuItem
+                  onSelect={() => {
+                    setMoreOpen(false)
+                    setRemoveOpen(true)
+                  }}
+                  testId="course-remove-from-library"
+                >
+                  Remove from Library
+                </MenuItem>
+              ) : (
+                <MenuItem onSelect={handleAddToLibrary} testId="course-add-to-library">
+                  Add to Library
+                </MenuItem>
+              )}
+            </MenuPanel>
+          </div>
         </div>
-      </Island>
+        <h1>{courseName}</h1>
+        {course.cover.description ? <p>{course.cover.description}</p> : null}
+        <div className="sx-course-counts">
+          <span data-testid="course-progress-line">{courseProgressLine || lessonsWord(totalCount)}</span>
+          <span>{levels.length === 1 ? '1 level' : `${levels.length} levels`}</span>
+        </div>
+        <p className="sx-course-made" data-testid="course-subject-author">
+          {courseMadeLine(course)}
+        </p>
+      </aside>
 
       <ConfirmDialog
         open={removeOpen}
@@ -559,49 +773,86 @@ export function CourseRemakePage({
         testId="course-remove-dialog"
       />
 
-      <div className="sx-remake-lessons">
-        <p className="sx-remake-course-facts" data-testid="course-subject-author">
-          {courseMadeLine(course)}
-        </p>
-        {course.lessons.length > 0 && (
-          <>
-            <h2 className="sx-remake-lessons-heading">Lessons in this course</h2>
-            <ol className="sx-remake-lessons-list" data-testid="course-lesson-list">
-              {course.lessons.map(lesson => {
-                const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(lesson.id)}`
-                const mark = marks.get(lesson.id) ?? 'not-started'
-                return (
-                  <li key={lesson.id} data-mark={mark}>
-                    <a
-                      href={`#${lessonPath}`}
-                      className="sx-remake-lesson-link"
-                      data-testid={`course-lesson-${lesson.id}`}
-                      onClick={event => {
-                        if (isModifiedClick(event)) return
-                        event.preventDefault()
-                        recordCourseProgressOpened(course.id, lesson.id)
-                        logInfo('course', 'course.lesson_opened', `Opened lesson "${lesson.name}".`, {
-                          courseId: course.id,
-                          lessonId: lesson.id,
-                          lessonName: lesson.name,
-                          source: 'course-page',
-                        })
-                        onNavigate(lessonPath)
-                      }}
-                    >
-                      <LessonMark state={mark} />
-                      <span className="sx-remake-lesson-name">{lesson.name}</span>
-                      {mark === 'in-progress' ? (
-                        <span className="sx-remake-lesson-page">{LESSON_PAGE_WORDS}</span>
-                      ) : null}
-                      <span className="sx-remake-sr">, {LESSON_MARK_SPOKEN[mark]}</span>
-                    </a>
-                  </li>
-                )
-              })}
-            </ol>
-          </>
-        )}
+      <div className="sx-course-path" data-testid="course-lesson-list">
+        {levels.map(level => (
+          <section className="sx-outline-level" key={level.number} aria-labelledby={`course-level-${level.number}-title`}>
+            <div className="sx-outline-level-sticky-row">
+              <div className="sx-outline-level-heading" id={`course-level-${level.number}-title`}>
+                <span>Level {level.number}</span>
+                <h2>{levelRange(level.lessons.map(item => item.number))}</h2>
+              </div>
+            </div>
+            <LevelPath
+              level={level}
+              stateOf={stateOf}
+              selectedId={chosenId}
+              onSelect={setSelectedLessonId}
+              onOpen={id => openLesson(id, 'course-path')}
+            />
+          </section>
+        ))}
+
+        {chosen && chosenPath ? (
+          <div className="sx-outline-footer-anchor is-dock-visible">
+            <div className="sx-outline-floating-row" style={{ bottom: 172 }}>
+              <span />
+              <div className="sx-outline-fitness-dock">
+                <button
+                  type="button"
+                  className="sx-outline-fitness-trigger"
+                  aria-label={`Progress: ${coursePct}% of the course, ${levelPct}% of level ${chosenLevel}`}
+                  data-testid="course-progress-rings"
+                >
+                  <svg className="sx-outline-fitness-rings-svg" viewBox="0 0 40 40" aria-hidden="true">
+                    {rings.map(ring => {
+                      const length = 2 * Math.PI * ring.r
+                      return (
+                        <g key={ring.key} className={`sx-of-ring-group sx-of-ring-${ring.key === 'mastery' ? 'mastery' : ring.key}`}>
+                          <circle className="sx-of-ring-track" cx="20" cy="20" r={ring.r} />
+                          <circle
+                            className="sx-of-ring-arc"
+                            cx="20"
+                            cy="20"
+                            r={ring.r}
+                            strokeDasharray={length.toFixed(2)}
+                            strokeDashoffset={(length * (1 - ring.pct / 100)).toFixed(2)}
+                          />
+                        </g>
+                      )
+                    })}
+                  </svg>
+                  <span className="sx-outline-fitness-trigger-pct">{coursePct}%</span>
+                </button>
+              </div>
+            </div>
+            <div className="sx-outline-action-clip">
+              <div className="sx-outline-action is-visible" data-testid="course-dock">
+                <div className="sx-outline-action-head">
+                  <span className="sx-outline-action-kicker">
+                    Level {chosenLevel} · Lesson {chosenIndex + 1}
+                  </span>
+                </div>
+                <h2 className="sx-outline-action-title">{chosen.name}</h2>
+                <div className="sx-outline-course-actions">
+                  <a
+                    href={`#${chosenPath}`}
+                    className="sx-course-button"
+                    aria-label={`${chosenWord}, ${chosen.name}. ${courseName}, lesson ${chosenIndex + 1} of ${totalCount}`}
+                    data-testid="course-primary-action"
+                    data-lead-word={chosenWord}
+                    onClick={event => {
+                      if (isModifiedClick(event)) return
+                      event.preventDefault()
+                      openLesson(chosen.id, 'course-primary')
+                    }}
+                  >
+                    {chosenWord}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   )

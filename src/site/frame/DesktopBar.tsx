@@ -3,7 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
 import type { SiteAccount } from '../account'
 import { useAccountMode } from '../account/accountState'
-import type { SyntaxChannel } from '../channel'
+import type { SyntaxChannel } from '../core/channel'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
@@ -11,6 +11,7 @@ import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
+import { ConnectAiButton } from '../canvas/ConnectAiButton'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
@@ -24,7 +25,7 @@ import { DEFAULT_SEMA_EXPRESSION, DEFAULT_SEMA_SHAPE } from '../settings/setting
 export interface DesktopBarProps {
   route: RouteState
   settingsOrigin: SettingsOrigin
-  searchRef: RefObject<HTMLInputElement>
+  searchRef: RefObject<HTMLInputElement | null>
   searchValue: string
   onSearchChange: (next: string) => void
   onNavigate: (path: string) => void
@@ -528,6 +529,8 @@ export const DesktopBar = memo(function DesktopBar({
           />
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
+
+          {(channel === 'dev' || channel === 'local') && <ConnectAiButton />}
 
           {menu && (
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />

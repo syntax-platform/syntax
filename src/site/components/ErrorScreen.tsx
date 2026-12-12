@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
-import { getChannel, type SyntaxChannel } from '../channel'
-import { copyText } from '../copyText'
+import { getChannel, type SyntaxChannel } from '../core/channel'
+import { copyText } from '../core/copyText'
 import { Button } from '../ui/action'
 import {
   formatLogEntriesForReport,
   getLogSessionId,
   getRecentLogEntries,
   type LogEntry,
-} from '../log'
+} from '../core/log'
 import './errorScreen.css'
 
 export interface ErrorScreenProps {

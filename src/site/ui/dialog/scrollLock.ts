@@ -1,4 +1,4 @@
-import { logWarn } from '../../log'
+import { logWarn } from '../../core/log'
 
 interface SavedScrollLockState {
   scrollX: number

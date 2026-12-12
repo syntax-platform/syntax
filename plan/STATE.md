@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-10, evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-11. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
 ## Milestones
 
@@ -18,6 +18,11 @@ Last updated 2026-12-10, evening. This file says where things stand now. The his
 | 10 to 14. Extensions, author's kit, skills, MCP | Wait (N36). The MCP waits until the owner says the website is right. |
 | A, B. Organisation page and repositories | Banners done and with the owner. README, issue forms, templates done. Owed: the reorganisation (proposal R2 shown, nothing moved), other READMEs. |
 
+## The foundation (N60, `plan/design/foundation.md`)
+
+- F1 done 2026-12-11 (syntax-canvas #16): a course is a canvas, its pages are frames drawn by the new course renderer, and only the course core changes them. A change sent to the server showed in two open tabs without a reload. There are 8 server tests, and a raw HTML write is refused (409).
+- Next: F2, prune Canvas area by area. The note on Canvas's slow tests and weight is at the end of the foundation plan.
+
 ## The website on `next`
 
 Preview: `web-next` on the private preview server, with `?homePreview=forty-samples` (the address is in `LINKS.md` in the planning folder; rebuilt after #190; the Dev mark's tooltip and `<meta name="syntax-build">` now name the commit).
@@ -32,6 +37,25 @@ What landed, in short:
 
 - Judge J2 (2026-12-08, private `scratch/J2/REPORT.md`): every page at 1440 and 390, light and dark, keyboard, the five journeys. Top findings fixed in #188 (Add shows covers and opens Course pages, one search, Course page lead is one control, lesson state marks, Sema off the course cover, Close on the lesson page), #189 (Profile's numbers from one list of finished lessons, the orbit centre back to f980f19 as the owner asked, 120 px avatar on phones, progress title instead of "Guest learner", one left edge, a highlighted planet slows the orbit to a quarter speed instead of stopping it) and #190 (five text sizes on Home and Library, neutral "days in a row" tile, Library strip with subjects and glass arrows, Profile marked in the Settings area on phones, Logs in the Menu, build commit shown). Still open from J2: the lesson page is the "being remade" page until milestones 6 and 7.
 
+## 2026-12-11: the owner's new order (N56, N57)
+
+The owner's message of 2026-12-11 set a new order, in `plan/design/course-core-and-canvas.md`. No subagents for now: the owner asked for the work to be done in the main conversation to save usage.
+
+- Slice 1, done (#264): inside a course is the original's path again. Course card on the left, lessons in levels of four, winding medallions with a trophy per level, the docked Start card with rings. The old list and Island lead are gone. Preview `path`.
+- Slice 2, done (#266): a lesson opens in the original's shell (Close, page arrows, progress track, Sema and Sounds, one bordered surface, the raised button). Finish marks the lesson finished and returns to the path; before this a lesson could not be finished. Preview `lesson`.
+- The plan (#263, #265): one course core of four primitives (document, store, checked operations, view registry) shared by Syntax, Syntax Canvas, the CLI and later the MCP. Courses and extensions are separate systems.
+- Slice 3, started: `syntax-platform/syntax-course` exists (public, no licence until the owner picks one). It holds the four primitives: the document (`Course`, levels worked out in fours), the checker (every problem with where and what to write), the checked edits (`applyOp`, ten ops, each returns its undo and is refused if it adds a problem; `listOps()` is the MCP's tool list), the store and progress interfaces with memory stores, the view registry, JSON Schema and a kind reference built from the kind declarations (text and choose-one to start), and the CLI (`new`, `check`, `apply`, `ops`, `schema`, `kinds`). Syntax's first export (`body` on a lesson) opens through `upgradeCourse`. 12 tests pass.
+- Syntax reads course files through the core (#269): a file naming `schemaVersion` is upgraded and checked when added, broken files are refused with where and what to write, and lessons with pages play them in the lesson shell (text, choose-one; Check, Try again, Continue, Finish). Preview `pages`, with a real course file (now `.syntax`, N58) imported through Add from a file.
+- `syntax-sdks` is archived (2026-12-11) with a README pointing at `syntax-course`. Its uncommitted drawing workspace work on the laptop was saved first to the branch `wip/draw-workspace-2026-12-11` without touching the local folder.
+- Slice 4, started: `syntax-platform/syntax-canvas` exists (public, AGPL-3.0 as GitHub reads it). Its `main` is Doop's full history (990 commits) plus one commit holding the syntax-canvas work that was uncommitted on the laptop (Syntax course pages and lesson graph inside Doop, the course bar, the account surface linking back to Syntax, course scope, the AI brand marks). The README opens with the credit to Doop. Three font files from private reference material were left out and the stylesheet uses Syntax's own font stack instead; nothing private is in the repository. The laptop's Doop checkout keeps its uncommitted work as it was (its history was fetched in full so the push could carry it).
+- Slice 4, sign-in done: Canvas signs in with Syntax's Clerk application itself, in Syntax's Sign In window (N59, `plan/design/canvas-sign-in.md`, syntax-canvas #14). Its server checks the Clerk token with public keys and opens Canvas's own session for that Clerk person; Log Out signs out of both. Screens checked locally in light and dark, desk and phone. Owed: a live sign-in with an agreed Clerk test user, and the profile menu becoming Syntax's with Canvas settings under Your Account.
+- Slice 5, both halves merged: Syntax opens Canvas in a full-window layer with a back arrow and "Loading Syntax Canvas" (#272); a broken or silent Canvas gets a plain message and Try Again; a build without `VITE_SYNTAX_CANVAS_URL` says Canvas is not set up. The Library ends with "Make Your Own Course". Canvas announces itself, follows Syntax's theme and sends saved courses (syntax-canvas #12); Syntax checks them with the core and adds them to the Library. Canvas lessons are the core's new `graph` kind, which Syntax draws with the designed graphs (#274). Proved end to end on 2026-12-11 on the laptop (Canvas server with its embedded database, Canvas web, Syntax dev with `VITE_SYNTAX_CANVAS_URL`): Make Your Own Course opens Canvas, Canvas answers, a throwaway local account signs up, Canvas starts the course by itself (syntax-canvas #13, Syntax sends an opening id), Syntax checks it with the core and adds it to the Library, and a reload inside the layer makes no second course. Not yet at a shared preview: that needs Canvas hosted where the preview can reach it. The AI button (three AI marks and a plus, opening Canvas to connect an AI) is in the Dev and local top bar (#276); Canvas does not act on that request yet.
+- The lesson's top row has a pancake menu (Sounds, Start Over, Close Lesson) instead of the On/Off switch the owner questioned (#273). The product study was not read for it: no Syntax agent reads the other company's code before the origin check.
+- Slice 7, tabs (#277): every capsule switch scrolls when its row is too narrow, with acrylic arrows that page it, and comes in three sizes. The Library's subject strip uses the same overflow. The top bar's own row keeps its room logic.
+- Slice 8, site bugs, started. Profile (#278): on a phone the orbit spans the screen edge to edge and fits whole (it was cut off on the right); a dragged planet stays under the finger instead of trailing it; the Account card's buttons wrap. Sign in (#279): on wide screens the window is two columns, 760 by 399 instead of 440 by 474. Still owed: icons and the other bugs on the owner's list.
+- Slice 3, the question parts (#281, syntax-course #1, this change): keypad and build-from-tiles are course page kinds. Their declarations and the maths checker live in `syntax-course` (`/parts` with no maths library, `/work` with it); Syntax's copies are now re-exports, so each file exists once. An author writes the question without an answer and runs `syntax-course work <file>`; a page never worked out is refused with that command. In the lesson shell the part's own button is hidden and the shell's Check and Try Again drive it. Preview `parts`. Still owed in slice 3: `LevelPath` into the core as the path view; the drawing and maths pieces when a kind needs them.
+- The owner's schema research was searched for on 2026-12-11 (planning folder, repositories, Downloads, T3 threads) and is not on this machine. When it turns up, it wins where it disagrees with the core.
+
 ## Running now
 
 - The Sign In window is on `next`: the first CRT, Sema in the bar, Sign In and Sign Up with Clerk's form inside. On Dev, a small centered Syntax Dev seat sits under the window. Clicking it shows a Demo tab. Choosing Sign In or Sign Up shrinks that tab away with the highlight. The seat stays that size.
@@ -39,13 +63,13 @@ What landed, in short:
 - Resizing the window no longer throws while the profile rings repaint. The ring pixels are read from the view the browser returns, and the hero measures a width probe instead of the orbit box it is sizing.
 - Pressing the Syntax Dev mark dims the whole word. Syntax and Dev no longer move apart.
 - A grab starts on a planet and slides it along its own ring, so the drag stays on the orbit. Letting go keeps that flick as a prepared spin: a slow glide, a middle orbit, or a fast globe, and it winds down. The planet does not leave the screen to chase the pointer. The rings are not highlighted. A planet shows a small gray outline while the pointer is on it or holding it, and a dragged planet comes in front.
-- On a wide desk the Profile's right column is Your Progress and the account again, as in #132 to #170. The activity and its charts stay on the left. On a phone the orbit sits to the left, the planets are larger, and a click pins a planet. A short press does not throw the orbit off its axes.
+- On a wide desk the Profile's right column is Your Progress and the account again, as in #132 to #170. The activity and its charts stay on the left. On a phone the orbit fits the screen width (#278) and a click pins a planet. A short press does not throw the orbit off its axes.
 - The Syntax Dev seat starts the demo at once. It does not open a Demo tab, and Sema does not smile for it. Sema smiles when a real sign-in finishes.
 - A tap still pins a planet. On a phone the rings stay at least 360px across so they stay apart, and the line is a little stronger. The picture is still drawn every frame.
 - A course's More menu can take it out of the Library. The progress stays, and a sample course can be added again. Under Saved on This Device, that course's row says it is not in the Library yet, and pressing the row opens the course so it can be added back with that progress. Copy link stays off until a link to a course that is on no list is decided.
 - Profile can restore a backup. The file is checked first. A Syntax backup asks once, then replaces what is saved on this device and reloads. Any other file is refused and nothing is changed.
 - Delete on a saved-progress row asks once. The dialog says the progress is deleted for good. Cancel leaves it.
-- The Course page lead is the next lesson: its name, then the course and its place, and one word (Start, Continue, Review, or Add and start). Under that, one quiet line says the subject and who made it ("Math, by Syntax"). A lesson in progress in that list says Page 1 of 1, because a lesson is one page until the player has more.
+- The Course page lead is the next lesson: its name, then the course and its place, and one word (Start, Continue, Review, or Add and start). Under that, one quiet line says the subject and who made it ("Math, by Syntax"). (Replaced on 2026-12-11 by the original's path, #264.)
 - A lesson in Search uses the same four marks as the course list: Finished, In progress with Page 1 of 1, Next, and Not started. The old "Next up" line is gone.
 - On a phone, Add's search is the one field in the top bar, in the place of the screen name. Typing narrows that list where it stands. Settings and Extensions keep the name.
 - A lesson is the graph that was designed (N55). Curves in Motion has one graph per lesson, starting with the distance slider. The course cover is not on the lesson. The graph is centered and the page is one screen. The study player is not the page. Milestone 6 is not done. Preview `web-next`.
@@ -56,6 +80,7 @@ Merged on 2026-12-09 (rulings in N47): #202 (Sign in out of the top bar, streak 
 
 ## Next
 
+0. The nine slices of `plan/design/course-core-and-canvas.md`, in order, from slice 3. Open PRs #261 (B1 top bar) and #262 (S11 Sema) still wait for review and merge.
 1. Merge S11, C1 and B1 when they report, checking real screenshots; rebuild the snapshot preview.
 2. The top bar Sema: a finer ball with the face unchanged, once S11 is merged.
 3. Milestone 6: the five seats and the council on the shared shape, then the owner's look at the workbench; then 7 and 8.

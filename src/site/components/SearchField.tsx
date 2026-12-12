@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Search, X } from 'lucide-react'
-import { logInfo } from '../log'
+import { logInfo } from '../core/log'
 import {
   buildSearchGroups,
   extractCourseIdFromPath,
@@ -31,7 +31,7 @@ export interface SiteSearchContext {
 }
 
 export interface SearchFieldProps {
-  inputRef: RefObject<HTMLInputElement>
+  inputRef: RefObject<HTMLInputElement | null>
   value: string
   onChange: (next: string) => void
   mode: 'global' | 'library' | 'add'

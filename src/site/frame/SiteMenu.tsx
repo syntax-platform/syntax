@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Blocks, LogOut, Plus, Settings, Terminal } from 'lucide-react'
-import { openLogViewer } from '../dev/logViewerControl'
+import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
-import type { ColorModePreference } from '../theme/colorMode'
+import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
 

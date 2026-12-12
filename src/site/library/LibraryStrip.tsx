@@ -267,11 +267,14 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
     <div
       className={`sx-capsule sx-lib-strip-shell${ready ? ' is-ready' : ''}${hasLeft ? ' has-left' : ''}${hasRight ? ' has-right' : ''}`}
       data-ready={ready ? 'true' : undefined}
+      data-overflow="true"
+      data-left={hasLeft ? 'true' : undefined}
+      data-right={hasRight ? 'true' : undefined}
       data-testid="library-strip"
     >
       <div
         ref={scrollRef}
-        className="sx-lib-strip-scroll"
+        className="sx-capsule-scroll sx-lib-strip-scroll"
         data-testid="library-strip-scroll"
       >
         <div
@@ -319,7 +322,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
 
       <button
         type="button"
-        className="sx-lib-strip-arrow is-prev"
+        className="sx-capsule-arrow is-prev"
         aria-label="Show previous filters"
         tabIndex={hasLeft ? 0 : -1}
         aria-hidden={hasLeft ? undefined : 'true'}
@@ -332,7 +335,7 @@ export function LibraryStrip({ states, activeState, onSelect }: LibraryStripProp
 
       <button
         type="button"
-        className="sx-lib-strip-arrow is-next"
+        className="sx-capsule-arrow is-next"
         aria-label="Show more filters"
         tabIndex={hasRight ? 0 : -1}
         aria-hidden={hasRight ? undefined : 'true'}

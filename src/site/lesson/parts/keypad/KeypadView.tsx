@@ -11,7 +11,7 @@
 //   screen reader      the slot says what it holds in words; each key says what it does; each key
 //                      press and cursor move is said in a status line.
 import katex from 'katex'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react'
 import { isSettled } from '../core/contract'
 import { Cross, Tick } from '../core/Marks'
 import { Tex } from '../core/Rich'
