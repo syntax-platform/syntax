@@ -9,6 +9,8 @@
 //   syntax-course schema                     print the course format as JSON Schema
 //   syntax-course kinds                      print the reference for every kind
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createInterface } from 'node:readline'
+import { LessonEngine } from './lesson.js'
 import { checkCourse } from './check.js'
 import { newCourse, type CourseDoc } from './doc.js'
 import { courseKinds } from './parts/index.js'
@@ -20,6 +22,7 @@ const kinds = courseKinds()
 const USAGE = `Usage:
   syntax-course new <id> "<Name>"
   syntax-course check <file>
+  syntax-course play <file> [lesson-id] [save-file]
   syntax-course work <file>
   syntax-course apply <file> <ops.json>
   syntax-course ops | schema | kinds`
@@ -56,6 +59,61 @@ switch (command) {
     const result = checkCourse(course, kinds)
     if (!result.ok) fail(result.problems.map(p => `${p.at}: ${p.message}`).join('\n'))
     process.stdout.write(`${JSON.stringify(course, null, 2)}\n`)
+    break
+  }
+  case 'play': {
+    const [file, id, saveFile] = args
+    if (!file) fail(USAGE)
+    const checked = checkCourse(upgradeCourse(readJson(file, 'course')).input, kinds)
+    if (!checked.ok) fail(checked.problems.map(p => `${p.at}: ${p.message}`).join('\n'))
+    const lessons = checked.course.lessons
+    const lesson = id ? lessons.find(l => l.id === id) : lessons[0]
+    if (!lesson) fail(`Choose a lesson from ${lessons.map(l => l.id).join(', ')}.`)
+    let saved: unknown
+    if (saveFile) {
+      try {
+        const record = JSON.parse(readFileSync(saveFile, 'utf8'))
+        if (record?.course !== checked.course.id || record.lesson !== lesson.id || !record.save) {
+          fail('This file is not a save for this lesson. Choose a new save file.')
+        }
+        saved = record.save
+      }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') fail('Cannot read the save. Choose another save file.')
+      }
+    }
+    const engine = new LessonEngine(lesson.pages, kinds, { saved })
+    console.log(lesson.name, ...engine.notices)
+    console.log('Enter a JSON answer or action, then check, try-again, show-answer, continue, restart or quit.')
+    function show() {
+      const s = engine.read()
+      const page = s.page
+      if (page) {
+        const { answer, answers, worked, why, whyRight, mistakes, sameAs, ...prompt } = page.input as Record<string, unknown>
+        console.log(page.id, page.kind, JSON.stringify(page.before ?? []), JSON.stringify(prompt))
+        console.log('Work:', JSON.stringify(s.answer), JSON.stringify(s.offers))
+      }
+      console.log(s.phase, s.note, s.rightWords, s.why, s.button)
+      if (s.phase === 'done') console.log(`${s.firstRight.length} of ${s.graded.length} right first time.`)
+    }
+    show()
+    const lines = createInterface({ input: process.stdin })
+    for await (const line of lines) {
+      const command = line.trim()
+      if (command === 'quit') break
+      if (command === 'check' || command === 'try-again' || command === 'show-answer' || command === 'continue' || command === 'restart') {
+        engine.send({ type: command })
+      } else {
+        try {
+          const value = JSON.parse(command)
+          engine.send(value?.action ? { type: 'act', call: value } : { type: 'answer', value })
+        } catch { console.error('Enter JSON, such as "half" or ["a","b"], or a command.') }
+      }
+      if (saveFile) writeFileSync(saveFile, JSON.stringify({ course: checked.course.id, lesson: lesson.id, save: engine.save() }))
+      show()
+      if (engine.read().phase === 'done') break
+    }
+    lines.close()
     break
   }
   case 'check': {

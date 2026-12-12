@@ -1,6 +1,6 @@
 // Courses for the dev route only. Every kind the player can draw, plus the awkward cases the
 // flow has to keep calm: a long name, an empty lesson, one page, and a page with no drawing.
-import { newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
+import { motionPage, newCourse, type CourseDoc, type PageDoc } from '@syntax-platform/course'
 import { WORKED_EXAMPLES } from '@syntax-platform/course/parts'
 import type { Draft } from '../contract'
 
@@ -38,7 +38,7 @@ export function everyKindCourse(): CourseDoc {
           { id: 'read', kind: 'text', input: { body: 'Rise is how far up. Run is how far across.' } },
           choose('pick', 'A line rises 2 for every 4 it runs. What is its slope?'),
           { id: 'soon', kind: 'sketch', input: { note: 'Still to draw' } },
-          { id: 'curve', kind: 'graph', input: { graph: 'cm-4' } },
+          motionPage('curve', 'cm-4'),
           { id: 'keys', kind: 'keypad', input: WORKED_EXAMPLES.keypad },
           { id: 'tiles', kind: 'build-from-tiles', input: WORKED_EXAMPLES['build-from-tiles'] },
         ],
