@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { publishCourse } from '../src/courses.ts'
-import { ORIGIN, sampleCourse, setText, setup, token } from './helpers.ts'
+import { exportSPKI, generateKeyPair } from 'jose'
+import { verifyClerkToken } from '../src/auth.ts'
+import { auth, ORIGIN, sampleCourse, setText, setup, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
@@ -271,5 +273,14 @@ describe('the website calling from its own address', () => {
     assert.equal((await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.name, 'Slopes Made Again')
     assert.equal((await t.call('POST', `/api/courses/${id}/undo`, 'user_ann')).status, 200)
     assert.equal((await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.name, sampleCourse().name)
+  })
+})
+
+describe('more than one signing key', () => {
+  it('accepts a token signed by any of the keys given, and still refuses one signed by none', async () => {
+    const other = await exportSPKI((await generateKeyPair('RS256')).publicKey)
+    const good = await token('user_ann')
+    assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: `${other}\n${auth.jwtKey}` })).ok, true)
+    assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: other })).ok, false)
   })
 })
