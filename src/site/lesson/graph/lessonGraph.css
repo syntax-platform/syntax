@@ -67,7 +67,7 @@
 
 .bg-axis-name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   fill: var(--bg-ink);
   font-family: var(--sx-font-sans, system-ui, sans-serif);
 }

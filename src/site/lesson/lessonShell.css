@@ -33,9 +33,9 @@
 .sx-lesson-surface-inner { height: 100%; min-height: 0; position: relative; overflow: hidden; border-radius: inherit; background: #fff; z-index: 1; }
 .sx-lesson-page { height: 100%; padding: 20px 20px 100px; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; outline: none; box-sizing: border-box; }
 .sx-lesson-content { width: 100%; max-width: 540px; margin: auto; flex: none; display: flex; flex-direction: column; gap: 16px; }
-.sx-lesson-kicker-line { font-family: var(--sx-font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #7f56d9; }
+.sx-lesson-kicker-line { font-family: var(--sx-font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #7f56d9; }
 .sx-lesson-copy { display: flex; flex-direction: column; gap: 16px; padding-block: 8px 0; font-size: 16px; line-height: 26px; }
-.sx-lesson-copy h1 { font-size: 32px; line-height: 40px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+.sx-lesson-copy h1 { font-size: 32px; line-height: 40px; font-weight: 600; margin: 0; letter-spacing: -0.02em; }
 
 /* The lesson's graph sits in the page, full width of the column. */
 .sx-lesson-content .sx-remake-lesson-stage { flex: none; display: block; }
@@ -44,7 +44,7 @@
 
 .sx-lesson-footer { position: absolute; bottom: 16px; left: 0; width: 100%; padding-inline: 20px; pointer-events: none; box-sizing: border-box; z-index: 2; }
 .sx-lesson-footer-buttons { max-width: 367px; width: 100%; display: flex; gap: 8px; margin: auto; pointer-events: auto; }
-.sx-lesson-action { height: 48px; min-width: 100px; flex: 1; padding: 0; border: 0; border-radius: 48px; background: var(--lesson-action-shadow, #000); font: inherit; font-weight: 700; line-height: 24px; cursor: pointer; }
+.sx-lesson-action { height: 48px; min-width: 100px; flex: 1; padding: 0; border: 0; border-radius: 48px; background: var(--lesson-action-shadow, #000); font: inherit; font-weight: 500; line-height: 24px; cursor: pointer; }
 .sx-lesson-action > span { display: flex; align-items: center; justify-content: center; height: 100%; padding: 12px 24px; border-radius: inherit; color: var(--lesson-action-text, white); background: var(--lesson-action-face, #383838); transform: translateY(-4px); transition: transform 100ms; box-sizing: border-box; }
 .sx-lesson-action:active:enabled > span { transform: translateY(0); }
 .sx-lesson-action:hover:enabled { opacity: .85; }

@@ -1,7 +1,7 @@
 /* The player: a prompt, the part, the place where things are said, and the bar.
    The bar holds still: one main button, one size, one place, whatever the standing. */
 .sx-problem { container-type: inline-size; max-width: 540px; margin: 0 auto; }
-.sx-prompt { margin: 0 0 16px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -.005em; text-wrap: pretty; }
+.sx-prompt { margin: 0 0 16px; font-size: 18px; line-height: 26px; font-weight: 500; letter-spacing: -.005em; text-wrap: pretty; }
 
 /* Where things are said. It always has room for the tallest sentence this problem could say:
    every possible sentence is drawn unseen in the same cell, and what is said now lies on top. */
@@ -18,8 +18,8 @@
 .sx-say-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; }
 .sx-say-live { animation: sx-arrive 200ms ease-out both; }
 .sx-hint { align-self: end; margin: 0; text-align: center; color: var(--ink-2); font-size: 14px; line-height: 20px; }
-.sx-hint[data-nudge] { color: var(--ink); font-weight: 600; animation: sx-nudge 240ms var(--ease); }
-.sx-say-head { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.sx-hint[data-nudge] { color: var(--ink); font-weight: 500; animation: sx-nudge 240ms var(--ease); }
+.sx-say-head { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .sx-badge { flex: none; width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; }
 .sx-say[data-mood="good"] .sx-badge { background: var(--good); color: var(--on-good); }
 .sx-say[data-mood="wrong"] .sx-badge { background: var(--wrong); color: var(--on-wrong); }
@@ -27,12 +27,12 @@
 .sx-say-body { margin: 0; padding-right: 8px; font-size: 15px; line-height: 22px; text-wrap: pretty; }
 
 /* The quiet second action, always in the same corner of the verdict. */
-.sx-second { flex: none; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; transition: background-color var(--mid) var(--ease); }
+.sx-second { flex: none; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 14px; font-weight: 400; cursor: pointer; text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; transition: background-color var(--mid) var(--ease); }
 .sx-second:active { background: var(--step-3); }
 
 /* The bar. */
 .sx-bar { margin-top: 12px; display: flex; justify-content: center; }
-.sx-main { width: 100%; max-width: 340px; height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color var(--fast) var(--ease), color var(--mid) var(--ease); }
+.sx-main { width: 100%; max-width: 340px; height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color var(--fast) var(--ease), color var(--mid) var(--ease); }
 /* A press darkens the button. It does not shrink it: the bar holds still, even under a finger. */
 .sx-main:active { background: var(--accent-deep); }
 .sx-main[aria-disabled="true"] { background: var(--step-2); color: var(--ink-2); cursor: default; }
