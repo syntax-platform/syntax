@@ -39,7 +39,7 @@
 .sx-set-title {
   margin: 0;
   font-size: var(--sx-text-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.025em;
   color: var(--sx-ink);
@@ -168,7 +168,7 @@
 
 .sx-set-row-label {
   font-size: var(--sx-text-item);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
 }
@@ -616,7 +616,7 @@
 .sx-item-title {
   margin: 0;
   font-size: var(--sx-text-item);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
   overflow: hidden;
@@ -919,7 +919,7 @@
 .sx-import-preview-name {
   margin: 0;
   font-size: var(--sx-text-item);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sx-ink);
 }
 
