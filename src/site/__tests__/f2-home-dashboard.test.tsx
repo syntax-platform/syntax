@@ -28,7 +28,7 @@ import {
   SAMPLE_COURSES_THREE_IN_PROGRESS,
   SAMPLE_TRY_NEXT_COURSES,
 } from '../home/homeFixtures'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
