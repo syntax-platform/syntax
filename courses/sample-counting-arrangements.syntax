@@ -1,0 +1,1150 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-counting-arrangements",
+  "name": "Counting Arrangements",
+  "description": "Count lunches, lineups, teams, and city-block paths. You multiply choices, then undo the times you counted the same thing twice.",
+  "facts": [
+    "A 52-card deck can be shuffled into more than 10^67 different orders.",
+    "There are 2,598,960 five-card hands in a 52-card deck when order does not matter.",
+    "In any group of 13 people, at least two share a month of the 12-month calendar."
+  ],
+  "subject": "Counting",
+  "colour": "rose",
+  "picture": "dots",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "how-many-lunches",
+      "name": "How Many Lunches Can You Pack?",
+      "pages": [
+        {
+          "id": "lunch-guess",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A lunch is one sandwich and one drink. Sandwiches: cheese or hummus. Drinks: milk, juice, or water. Every sandwich can go with every drink. How many different lunches?",
+            "choices": [
+              {
+                "id": "five",
+                "label": "5, from 2 + 3"
+              },
+              {
+                "id": "six",
+                "label": "6, from 2 × 3"
+              },
+              {
+                "id": "two",
+                "label": "2, only the sandwiches"
+              },
+              {
+                "id": "three",
+                "label": "3, only the drinks"
+              }
+            ],
+            "answer": "six",
+            "why": "Each sandwich goes with each drink, so you get 2 groups of 3, which is 6. Adding 2 and 3 counts foods, not lunches."
+          }
+        },
+        {
+          "id": "lunch-rule",
+          "kind": "text",
+          "input": {
+            "title": "Match every pair",
+            "body": "Each sandwich can go with every drink. Two sandwiches, and three drinks for each, makes six lunches. When you take one thing from each list, and every match is allowed, multiply the list sizes."
+          }
+        },
+        {
+          "id": "hats-scarves",
+          "kind": "keypad",
+          "input": {
+            "prompt": "An outfit is one hat and one scarf. You have 4 hats and 5 scarves, and every hat can go with every scarf. How many outfits?",
+            "sameAs": "4 \\times 5",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "9",
+                "say": "That adds the hats and the scarves. Each hat can go with every scarf."
+              },
+              {
+                "entry": "4",
+                "say": "That is only the hats. Each hat still needs a scarf."
+              }
+            ],
+            "whyRight": "Each of the 4 hats goes with each of the 5 scarves, so $4 \\times 5 = 20$.",
+            "worked": {
+              "target": [
+                "4",
+                "×",
+                "5"
+              ],
+              "shown": [
+                "2",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "snack-or",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A snack is one piece of fruit or one cracker, not both. There are 3 fruits and 2 crackers. How many snacks?",
+            "choices": [
+              {
+                "id": "six",
+                "label": "6, from 3 × 2"
+              },
+              {
+                "id": "three",
+                "label": "3, only the fruits"
+              },
+              {
+                "id": "five",
+                "label": "5, from 3 + 2"
+              },
+              {
+                "id": "two",
+                "label": "2, only the crackers"
+              }
+            ],
+            "answer": "five",
+            "why": "You take a fruit or a cracker, not one of each, so the lists do not pair up. Add 3 and 2 to get 5."
+          }
+        },
+        {
+          "id": "add-or-multiply",
+          "kind": "text",
+          "input": {
+            "title": "Pair, or pick one list",
+            "body": "Multiply when every item in one list can go with every item in the other. Add when you pick from one list or the other, and you cannot pick both."
+          }
+        },
+        {
+          "id": "which-count",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each story with the number of choices.",
+            "pairs": [
+              {
+                "id": "ties",
+                "left": "5 shirts and 2 ties, one of each",
+                "right": "10"
+              },
+              {
+                "id": "pens",
+                "left": "3 pens or 5 pencils, not both",
+                "right": "8"
+              },
+              {
+                "id": "sauce",
+                "left": "2 breads, 3 fillings, and 2 sauces",
+                "right": "12"
+              }
+            ],
+            "why": "One of each means multiply: 5 × 2 = 10, and 2 × 3 × 2 = 12. One list or the other means add: 3 + 5 = 8."
+          }
+        },
+        {
+          "id": "sundaes",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "A sundae is one flavor, one size, and one topping. There are 3 flavors, 2 sizes, and 4 toppings, and every mix is allowed. Put the right tile in the space.",
+            "line": "3 \\times 2 \\times 4 = ?",
+            "tiles": [
+              "24",
+              "9",
+              "6",
+              "12",
+              "8"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "9"
+                ],
+                "say": "That adds 3, 2, and 4. Every mix is allowed, so the lists pair up."
+              },
+              {
+                "tiles": [
+                  "6"
+                ],
+                "say": "That is 3 × 2, the flavors and sizes only. Each of those still needs a topping."
+              },
+              {
+                "tiles": [
+                  "12"
+                ],
+                "say": "That is 3 × 4. The 2 sizes are still a choice."
+              },
+              {
+                "tiles": [
+                  "8"
+                ],
+                "say": "That is 2 × 4. The 3 flavors are still a choice."
+              }
+            ],
+            "whyRight": "Three choices, and every mix is allowed, so $3 \\times 2 \\times 4 = 24$.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "24",
+                  "right": "9"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "24",
+                  "right": "6"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "24",
+                  "right": "12"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "24",
+                  "right": "8"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "desk-code",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A desk code is one letter from A, B, or C, then one digit from 1, 2, 3, or 4, then either a star or no star. Every mix is allowed. How many codes?",
+            "choices": [
+              {
+                "id": "nine",
+                "label": "9, from 3 + 4 + 2"
+              },
+              {
+                "id": "twelve",
+                "label": "12, from 3 × 4"
+              },
+              {
+                "id": "seven",
+                "label": "7, from 3 + 4"
+              },
+              {
+                "id": "twentyfour",
+                "label": "24, from 3 × 4 × 2"
+              }
+            ],
+            "answer": "twentyfour",
+            "why": "The letter, the digit, and the star are three choices, and every mix is allowed. Multiply 3, 4, and 2 to get 24. Stopping at 3 × 4 leaves out the star."
+          }
+        },
+        {
+          "id": "two-songs",
+          "kind": "keypad",
+          "input": {
+            "prompt": "You pick a first song and a different second song from 6 songs. The first song has 6 choices, and the second has 5 left. How many ways can the two songs go?",
+            "sameAs": "6 \\times 5",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "11",
+                "say": "That adds 6 and 5. The second song is chosen after the first, from what is left."
+              },
+              {
+                "entry": "36",
+                "say": "That is 6 × 6. The second song has to be different, so only 5 are left."
+              }
+            ],
+            "whyRight": "Six choices, then five that are left, so $6 \\times 5 = 30$.",
+            "worked": {
+              "target": [
+                "6",
+                "×",
+                "5"
+              ],
+              "shown": [
+                "3",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "does-the-lineup-change",
+      "name": "Does the Lineup Change the Photo?",
+      "pages": [
+        {
+          "id": "photo-guess",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Amina, Bo, and Chen line up for a photo. A different order is a different photo, and nobody stands twice. How many different photos?",
+            "choices": [
+              {
+                "id": "three",
+                "label": "3, one per friend"
+              },
+              {
+                "id": "nine",
+                "label": "9, from 3 × 3"
+              },
+              {
+                "id": "six",
+                "label": "6, from 3 × 2 × 1"
+              },
+              {
+                "id": "one",
+                "label": "1, the same three friends"
+              }
+            ],
+            "answer": "six",
+            "why": "The first spot has 3 choices, the next has 2 people left, and the last has 1. That is 6. Multiplying 3 × 3 would put the same person in two spots."
+          }
+        },
+        {
+          "id": "spots",
+          "kind": "text",
+          "input": {
+            "title": "Fill one spot at a time",
+            "body": "Order changes the photo: Amina then Bo then Chen is not Chen then Bo then Amina. Fill one spot at a time, and never reuse a person."
+          }
+        },
+        {
+          "id": "four-songs",
+          "kind": "keypad",
+          "input": {
+            "prompt": "You play 4 different songs, each song once. How many orders can that playlist go in?",
+            "sameAs": "4 \\times 3 \\times 2 \\times 1",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "16",
+                "say": "That is 4 × 4. A song would play twice."
+              },
+              {
+                "entry": "12",
+                "say": "That is 4 × 3. Two songs are still left to place."
+              },
+              {
+                "entry": "4",
+                "say": "That is how many songs, not how many orders."
+              }
+            ],
+            "whyRight": "Four choices, then 3, then 2, then 1. $4 \\times 3 \\times 2 \\times 1 = 24$.",
+            "worked": {
+              "target": [
+                "4",
+                "×",
+                "3",
+                "×",
+                "2",
+                "×",
+                "1"
+              ],
+              "shown": [
+                "2",
+                "4"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "two-medals",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Five runners race. Only first and second get medals, and swapping the two medals makes a different result. How many medal results?",
+            "choices": [
+              {
+                "id": "onetwenty",
+                "label": "120, a line of all five"
+              },
+              {
+                "id": "twenty",
+                "label": "20, from 5 × 4"
+              },
+              {
+                "id": "nine",
+                "label": "9, from 5 + 4"
+              },
+              {
+                "id": "ten",
+                "label": "10, pairs with no order"
+              }
+            ],
+            "answer": "twenty",
+            "why": "Gold has 5 choices and silver has 4 people left, so 5 × 4 = 20. The other runners get no medal, so you stop. Gold and silver are different, so the pair is not unordered."
+          }
+        },
+        {
+          "id": "stop-at-places",
+          "kind": "text",
+          "input": {
+            "title": "Stop when the places run out",
+            "body": "Stop when the places run out. Two medals use two places: 5 choices, then 4. You do not keep multiplying for runners who get no medal."
+          }
+        },
+        {
+          "id": "two-prizes",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "Six people, and two prizes: first and second. Swapping the prizes makes a different result. Put the right tile in the space.",
+            "line": "6 \\times 5 = ?",
+            "tiles": [
+              "30",
+              "11",
+              "15",
+              "6",
+              "25"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "11"
+                ],
+                "say": "That adds 6 and 5. Second place is chosen from the people still left."
+              },
+              {
+                "tiles": [
+                  "15"
+                ],
+                "say": "That would be the number of pairs if order did not matter. Here first and second are different."
+              },
+              {
+                "tiles": [
+                  "6"
+                ],
+                "say": "That is the number of people, not the number of prize results."
+              },
+              {
+                "tiles": [
+                  "25"
+                ],
+                "say": "That is 5 × 5. First place has 6 people to choose from."
+              }
+            ],
+            "whyRight": "First place has 6 choices and second has 5 left, so $6 \\times 5 = 30$.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "30",
+                  "right": "11"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "30",
+                  "right": "15"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "30",
+                  "right": "6"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "30",
+                  "right": "25"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "lineup-steps",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Put these steps in the order you use them to count a lineup.",
+            "items": [
+              {
+                "id": "first",
+                "label": "Count the choices for the first spot"
+              },
+              {
+                "id": "next",
+                "label": "Count who is left for the next spot"
+              },
+              {
+                "id": "stop",
+                "label": "Stop when every spot is filled"
+              },
+              {
+                "id": "multiply",
+                "label": "Multiply those counts"
+              }
+            ],
+            "why": "You read the first spot before you know who is left, you fill every spot before you multiply, and you multiply only the counts you kept."
+          }
+        },
+        {
+          "id": "what-order-changes",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these change if you swap two people? Choose all that apply.",
+            "choices": [
+              {
+                "id": "photo",
+                "label": "A photo lineup of 4 people"
+              },
+              {
+                "id": "team",
+                "label": "A team of 2 with no captain"
+              },
+              {
+                "id": "medals",
+                "label": "Who gets gold and who gets silver"
+              },
+              {
+                "id": "bag",
+                "label": "Three songs loose in a bag"
+              }
+            ],
+            "answers": [
+              "photo",
+              "medals"
+            ],
+            "why": "Swapping people makes a new photo and swaps the medals. A team with no captain, and songs loose in a bag, stay the same team and the same bag."
+          }
+        },
+        {
+          "id": "digit-lock",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A lock code is 3 different digits, chosen from 0 through 9. The first digit has 10 choices. How many codes?",
+            "sameAs": "10 \\times 9 \\times 8",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "1000",
+                "say": "That is 10 × 10 × 10. A digit would repeat, and this lock does not allow that."
+              },
+              {
+                "entry": "10",
+                "say": "That fills only the first place. Two digits are still open."
+              },
+              {
+                "entry": "27",
+                "say": "That is 3 × 3 × 3. Each place is chosen from 10 digits, not from 3."
+              }
+            ],
+            "whyRight": "Ten choices, then 9 left, then 8 left. $10 \\times 9 \\times 8 = 720$.",
+            "worked": {
+              "target": [
+                "1",
+                "0",
+                "×",
+                "9",
+                "×",
+                "8"
+              ],
+              "shown": [
+                "7",
+                "2",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "how-many-teams",
+      "name": "How Many Teams of Three?",
+      "pages": [
+        {
+          "id": "pair-guess",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A coach picks 2 of Amina, Bo, and Chen for a team with no captain. Amina with Bo is the same team as Bo with Amina. How many different teams?",
+            "choices": [
+              {
+                "id": "six",
+                "label": "6, every order of two names"
+              },
+              {
+                "id": "three",
+                "label": "3, each pair once"
+              },
+              {
+                "id": "two",
+                "label": "2, drop one player"
+              },
+              {
+                "id": "one",
+                "label": "1, one group of friends"
+              }
+            ],
+            "answer": "three",
+            "why": "The teams are Amina-Bo, Amina-Chen, and Bo-Chen. Listing both orders of a pair makes 6 lists, but the team does not change."
+          }
+        },
+        {
+          "id": "divide-by-two",
+          "kind": "text",
+          "input": {
+            "title": "A team has no order",
+            "body": "A team has no order inside it. If you count lines, you count each team twice, once for each way to say the two names. Divide that line count by 2."
+          }
+        },
+        {
+          "id": "teams-of-two",
+          "kind": "keypad",
+          "input": {
+            "prompt": "How many teams of 2 can you pick from 5 players, if the team has no captain and no order?",
+            "sameAs": "(5 \\times 4) \\div 2",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "20",
+                "say": "That is the number of ordered pairs. Each team was counted twice, once for each order."
+              },
+              {
+                "entry": "5",
+                "say": "That is the number of players, not the number of pairs."
+              }
+            ],
+            "whyRight": "There are $5 \\times 4 = 20$ ordered pairs, and each team matches 2 of them, so divide by 2 to get 10.",
+            "worked": {
+              "target": [
+                "(",
+                "5",
+                "×",
+                "4",
+                ")",
+                "÷",
+                "2"
+              ],
+              "shown": [
+                "1",
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "teams-of-three",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "How many teams of 3 can you pick from 5 players, if the team has no order? Lines of 3 give 5 × 4 × 3 = 60, and one team can be listed in 3 × 2 × 1 = 6 orders.",
+            "choices": [
+              {
+                "id": "sixty",
+                "label": "60, the lines"
+              },
+              {
+                "id": "six",
+                "label": "6, the orders of one team"
+              },
+              {
+                "id": "twenty",
+                "label": "20, from 60 ÷ 3"
+              },
+              {
+                "id": "ten",
+                "label": "10, from 60 ÷ 6"
+              }
+            ],
+            "answer": "ten",
+            "why": "Each team was listed 6 times, so divide 60 by 6 to get 10. Dividing by 3 only removes one of the ways to rearrange the team."
+          }
+        },
+        {
+          "id": "divide-by-six",
+          "kind": "text",
+          "input": {
+            "title": "Divide by every order",
+            "body": "A team of 3 can be written in 3 × 2 × 1 = 6 orders. Divide the line count by 6, not by 3. Dividing by 3 only removes one swap."
+          }
+        },
+        {
+          "id": "build-ten",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "Teams of 3 from 5 players, with no order inside the team. Put the right tile in the space.",
+            "line": "(5 \\times 4 \\times 3) \\div (3 \\times 2 \\times 1) = ?",
+            "tiles": [
+              "10",
+              "60",
+              "20",
+              "6",
+              "5"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "60"
+                ],
+                "say": "That is the line count. Each team was written once for every order of its three names."
+              },
+              {
+                "tiles": [
+                  "20"
+                ],
+                "say": "That divides by 3 only. A team of 3 can be written in 6 orders, not 3."
+              },
+              {
+                "tiles": [
+                  "6"
+                ],
+                "say": "That is how many orders one team has, not how many teams."
+              },
+              {
+                "tiles": [
+                  "5"
+                ],
+                "say": "That is the number of players, not the number of teams."
+              }
+            ],
+            "whyRight": "There are 60 lines and 6 orders for each team, so $60 \\div 6 = 10$.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "10",
+                  "right": "60"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "10",
+                  "right": "20"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "10",
+                  "right": "6"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "10",
+                  "right": "5"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "order-or-not",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each story with its count.",
+            "pairs": [
+              {
+                "id": "captains",
+                "left": "5 players: a captain and a co-captain",
+                "right": "20"
+              },
+              {
+                "id": "pair",
+                "left": "5 players: a team of 2, no order",
+                "right": "10"
+              },
+              {
+                "id": "songs",
+                "left": "4 songs on a shelf, every order",
+                "right": "24"
+              },
+              {
+                "id": "trio",
+                "left": "4 friends: a team of 3, no order",
+                "right": "4"
+              }
+            ],
+            "why": "Captain then co-captain is 5 × 4 = 20. A team of 2 divides that by 2, so 10. Four songs in order: 4 × 3 × 2 × 1 = 24. A team of 3 from 4 is 4, since leaving one friend out names the team."
+          }
+        },
+        {
+          "id": "committee",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A club of 6 picks a committee of 2. The committee has no chair, so order does not matter. How many committees?",
+            "choices": [
+              {
+                "id": "thirty",
+                "label": "30, from 6 × 5"
+              },
+              {
+                "id": "fifteen",
+                "label": "15, from 30 ÷ 2"
+              },
+              {
+                "id": "six",
+                "label": "6, one per member"
+              },
+              {
+                "id": "twelve",
+                "label": "12, from 6 × 2"
+              }
+            ],
+            "answer": "fifteen",
+            "why": "There are 6 × 5 = 30 ordered pairs. A committee has no order, so each committee was counted twice. 30 ÷ 2 = 15."
+          }
+        },
+        {
+          "id": "poster-pairs",
+          "kind": "keypad",
+          "input": {
+            "prompt": "Eight students pick a pair to paint a poster. The pair has no order. Then the pair picks 1 of 3 colors. How many results?",
+            "sameAs": "((8 \\times 7) \\div 2) \\times 3",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "168",
+                "say": "That is 8 × 7 × 3. The pair was counted twice, once for each order of the two names."
+              },
+              {
+                "entry": "28",
+                "say": "That is the number of pairs. Each pair still picks 1 of 3 colors."
+              },
+              {
+                "entry": "18",
+                "say": "That adds 8, 7, and 3. The pair is chosen, then a color is chosen for that pair."
+              }
+            ],
+            "whyRight": "Unordered pairs: $(8 \\times 7) \\div 2 = 28$. Each pair has 3 colors, so $28 \\times 3 = 84$.",
+            "worked": {
+              "target": [
+                "(",
+                "(",
+                "8",
+                "×",
+                "7",
+                ")",
+                "÷",
+                "2",
+                ")",
+                "×",
+                "3"
+              ],
+              "shown": [
+                "8",
+                "4"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "paths-across-the-grid",
+      "name": "How Many Paths Across the Grid?",
+      "pages": [
+        {
+          "id": "two-east",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A shortest walk is exactly two steps east and one step north, in some order. The two east steps look the same, so swapping them does not make a new walk. How many different walks?",
+            "choices": [
+              {
+                "id": "two",
+                "label": "2, one per east step"
+              },
+              {
+                "id": "six",
+                "label": "6, as if all steps differed"
+              },
+              {
+                "id": "three",
+                "label": "3, three places for north"
+              },
+              {
+                "id": "one",
+                "label": "1, only east and north"
+              }
+            ],
+            "answer": "three",
+            "why": "The north step can be first, second, or third, giving NEE, ENE, and EEN. That is 3. Counting 6 treats a swap of the two east steps as a new walk."
+          }
+        },
+        {
+          "id": "same-steps",
+          "kind": "text",
+          "input": {
+            "title": "Same steps, same walk",
+            "body": "A shortest walk is only the steps you need, in some order. If two steps look the same, swapping them does not make a new walk."
+          }
+        },
+        {
+          "id": "three-east",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A walk has 4 steps: three east and one north. If all 4 steps looked different, there would be 4 × 3 × 2 × 1 orders. The three east steps look the same. How many different walks?",
+            "sameAs": "(4 \\times 3 \\times 2 \\times 1) \\div (3 \\times 2 \\times 1)",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "24",
+                "say": "That counts a swap of the east steps as a new walk. Those swaps look the same."
+              },
+              {
+                "entry": "6",
+                "say": "That is how many ways the three east steps can swap, not how many walks."
+              }
+            ],
+            "whyRight": "There are 24 orders if every step looked different, and 6 swaps of the east steps look the same, so $24 \\div 6 = 4$.",
+            "worked": {
+              "target": [
+                "(",
+                "4",
+                "×",
+                "3",
+                "×",
+                "2",
+                "×",
+                "1",
+                ")",
+                "÷",
+                "(",
+                "3",
+                "×",
+                "2",
+                "×",
+                "1",
+                ")"
+              ],
+              "shown": [
+                "4"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "two-and-two",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A walk has 4 steps: two east and two north. If all 4 looked different, there would be 24 orders. Swapping the two east steps changes nothing, and neither does swapping the two north steps. How many walks?",
+            "choices": [
+              {
+                "id": "twentyfour",
+                "label": "24, with no dividing"
+              },
+              {
+                "id": "six",
+                "label": "6, divide by 2 and by 2"
+              },
+              {
+                "id": "twelve",
+                "label": "12, divide by 2 once"
+              },
+              {
+                "id": "four",
+                "label": "4, one per step"
+              }
+            ],
+            "answer": "six",
+            "why": "Divide by 2 for the east swap and by 2 for the north swap. 24 ÷ 2 ÷ 2 = 6. Dividing only once leaves each walk counted twice."
+          }
+        },
+        {
+          "id": "each-divide",
+          "kind": "text",
+          "input": {
+            "title": "Divide once per repeat",
+            "body": "Each repeated step needs its own divide. Two identical steps can swap in 2 ways. Do that for the east steps and again for the north steps."
+          }
+        },
+        {
+          "id": "build-six",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "Two east steps and two north steps. If the steps all looked different, there would be 24 orders. Put the right tile in the space.",
+            "line": "(4 \\times 3 \\times 2 \\times 1) \\div (2 \\times 2) = ?",
+            "tiles": [
+              "6",
+              "24",
+              "12",
+              "4",
+              "2"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "24"
+                ],
+                "say": "That is the count before you remove swaps. The east steps look the same, and so do the north steps."
+              },
+              {
+                "tiles": [
+                  "12"
+                ],
+                "say": "That divides by 2 once. The north swap is still counting each walk twice."
+              },
+              {
+                "tiles": [
+                  "4"
+                ],
+                "say": "That is the number of steps, not the number of walks."
+              },
+              {
+                "tiles": [
+                  "2"
+                ],
+                "say": "That is one swap by itself. You still have to use it on the 24 orders."
+              }
+            ],
+            "whyRight": "Divide 24 by 2 for the east steps and by 2 for the north steps: $24 \\div 4 = 6$.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "6",
+                  "right": "24"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "6",
+                  "right": "12"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "6",
+                  "right": "4"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "6",
+                  "right": "2"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "path-steps",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Put these steps in the order you use them to count shortest walks.",
+            "items": [
+              {
+                "id": "list",
+                "label": "Count how many steps of each kind you need"
+              },
+              {
+                "id": "multiply",
+                "label": "Multiply as if every step looked different"
+              },
+              {
+                "id": "divide",
+                "label": "Divide by the swaps of each repeated kind"
+              }
+            ],
+            "why": "You need the step counts before the full order count exists, and you divide only after that full count, to remove the swaps that look the same."
+          }
+        },
+        {
+          "id": "small-grids",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each shortest walk with how many different ones there are. Steps of the same letter look the same.",
+            "pairs": [
+              {
+                "id": "en",
+                "left": "1 east and 1 north",
+                "right": "2"
+              },
+              {
+                "id": "een",
+                "left": "2 east and 1 north",
+                "right": "3"
+              },
+              {
+                "id": "eeen",
+                "left": "3 east and 1 north",
+                "right": "4"
+              },
+              {
+                "id": "eenn",
+                "left": "2 east and 2 north",
+                "right": "6"
+              }
+            ],
+            "why": "One north step among 2, 3, or 4 steps can sit in 2, 3, or 4 places. Two east and two north: 24 ÷ 2 ÷ 2 = 6."
+          }
+        },
+        {
+          "id": "three-and-two",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A walk needs three east steps and two north steps, so 5 steps. If all 5 looked different, there would be 120 orders. The three east steps look the same, and the two north steps look the same. How many walks?",
+            "choices": [
+              {
+                "id": "onetwenty",
+                "label": "120, with no dividing"
+              },
+              {
+                "id": "twenty",
+                "label": "20, divide by 6 only"
+              },
+              {
+                "id": "sixty",
+                "label": "60, divide by 2 only"
+              },
+              {
+                "id": "ten",
+                "label": "10, divide by 6 and by 2"
+              }
+            ],
+            "answer": "ten",
+            "why": "The three east steps swap in 3 × 2 × 1 = 6 ways, and the two north steps swap in 2 ways. 120 ÷ 6 ÷ 2 = 10."
+          }
+        }
+      ]
+    }
+  ]
+}
