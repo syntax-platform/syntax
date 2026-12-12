@@ -583,6 +583,8 @@ function SiteAppInner({
           ? `${path}?`
           : path
       if (target !== locationRef.current || (typeof window !== 'undefined' && window.location.search && !hasQuery)) {
+        // Another tab press can arrive before the router renders this location.
+        locationRef.current = path.split('?')[0] || '/'
         setLocation(target)
       }
     },

@@ -6,7 +6,7 @@
 .sx-tiles-line { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 6px; min-height: 48px; padding: 10px 36px; border: 2px solid transparent; border-radius: 16px; font-size: 18px; line-height: 28px; transition: border-color var(--mid) var(--ease), background-color var(--mid) var(--ease); }
 /* A group that is kept together. Only a group too long for a whole row wraps inside itself. */
 .sx-tiles-step { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 6px; min-width: 0; max-width: 100%; }
-.sx-tiles-fixed { min-width: 0; white-space: nowrap; }
+.sx-tiles-fixed { min-width: 0; max-width: 100%; white-space: nowrap; overflow-x: auto; }
 
 /* One face for a tile wherever it is. */
 .sx-tile-face { display: flex; align-items: center; justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 10px; white-space: nowrap; }
@@ -69,7 +69,7 @@
 .sx-space:disabled:not([data-holds])::before { border-color: var(--edge-closed); }
 
 .sx-tiles-foot { display: flex; justify-content: center; margin-top: -8px; }
-.sx-tiles-clear { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color var(--mid) var(--ease), color var(--mid) var(--ease); }
+.sx-tiles-clear { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 14px; font-weight: 400; cursor: pointer; transition: background-color var(--mid) var(--ease), color var(--mid) var(--ease); }
 .sx-tiles-clear[aria-disabled="true"], .sx-tiles-clear:disabled { color: var(--ink-3); cursor: default; }
 .sx-tiles-clear:disabled { visibility: hidden; }
 .sx-tiles-clear:active:not([aria-disabled="true"]) { background: var(--step-3); }

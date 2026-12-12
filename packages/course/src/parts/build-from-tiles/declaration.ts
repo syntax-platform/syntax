@@ -391,6 +391,9 @@ const notesFor = new WeakMap<object, string[]>()
 
 // ---- The kind --------------------------------------------------------------------------------
 
+/** The usual task line when this kind is a course page. */
+export const tilesTask = 'Build the expression'
+
 export const buildFromTiles: Kind<Q, TilesState, TilesValue, TilesInPlay> = {
   id: 'build-from-tiles',
   name: 'Build an answer from tiles',

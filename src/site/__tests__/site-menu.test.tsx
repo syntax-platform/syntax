@@ -53,6 +53,17 @@ describe('Site menu', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('chooses the next appearance word with the arrow keys', async () => {
+    const { props } = setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    await flushFrame()
+    const light = screen.getByRole('menuitemradio', { name: 'Light' })
+    light.focus()
+    fireEvent.keyDown(light, { key: 'ArrowRight' })
+    expect(props.onColorMode).toHaveBeenCalledWith('dark')
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Dark' }))
+  })
+
   it('changes color mode, sounds and Sema without closing', async () => {
     const { props } = setup()
     fireEvent.click(screen.getByTestId('site-menu-trigger'))
@@ -69,6 +80,19 @@ describe('Site menu', () => {
     fireEvent.click(screen.getByTestId('site-menu-sound-on'))
     expect(props.onSound).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('site-menu-dropdown')).toBeTruthy()
+  })
+
+  it('returns focus to the Menu button when that button closes the menu', async () => {
+    setup()
+    const trigger = screen.getByTestId('site-menu-trigger')
+    trigger.focus()
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(document.activeElement).not.toBe(trigger)
+    fireEvent.click(trigger)
+    await flushFrame()
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
   })
 
   it('closes when the route changes or the pointer goes down outside', async () => {

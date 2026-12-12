@@ -4,8 +4,8 @@
 .sx-keypad { display: grid; gap: 16px; }
 
 /* The line that holds the slot, with any maths either side of it. */
-.sx-answer-line { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; font-size: 20px; line-height: 28px; }
-.sx-answer-side { flex: none; white-space: nowrap; }
+.sx-answer-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-width: 0; font-size: 20px; line-height: 28px; }
+.sx-answer-side { flex: none; max-width: 100%; white-space: nowrap; }
 .sx-answer-side .katex { font-size: 1.1em; }
 
 /* The slot. Room for the verdict mark is kept at its right end from the start. */
@@ -41,9 +41,10 @@
 /* The keypad: a grid of keys, as wide as it needs and no wider. */
 /* The digits take the first three columns; an empty column of no width after them doubles the gap, so
    digits and the other keys read as two groups without counting places (KeypadView puts it there). */
-.sx-pad { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)) 0 repeat(var(--sx-pad-rest), minmax(44px, 1fr)); gap: 8px; width: 100%; max-width: calc(var(--sx-pad-columns) * 72px + 8px); margin: 0 auto; }
+/* Keys share the width of the page. A fixed 44px floor made a six-column pad wider than a phone. */
+.sx-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 0 repeat(var(--sx-pad-rest), minmax(0, 1fr)); grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; min-width: 0; max-width: calc(var(--sx-pad-columns) * 72px + 8px); margin: 0 auto; }
 .sx-keypad[data-pad="numbers"] .sx-pad { max-width: 328px; }
-.sx-key { display: flex; align-items: center; justify-content: center; min-width: 44px; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--tile); box-shadow: inset 0 0 0 1.5px var(--edge), 0 1.5px 0 var(--edge); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), box-shadow var(--mid) var(--ease), color var(--mid) var(--ease); }
+.sx-key { display: flex; align-items: center; justify-content: center; min-width: 0; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: var(--tile); box-shadow: inset 0 0 0 1.5px var(--edge), 0 1.5px 0 var(--edge); color: var(--ink); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background-color var(--fast) var(--ease), box-shadow var(--mid) var(--ease), color var(--mid) var(--ease); }
 .sx-key .katex { font-size: 1.15em; }
 .sx-key-sign { font-size: 22px; line-height: 1; }
 /* Signs and boxes on a tinted ground, a different face from the digits', so the two groups read apart. */

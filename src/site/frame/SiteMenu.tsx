@@ -177,7 +177,11 @@ export function SiteMenu({
         event.key === 'ArrowRight'
           ? (index + 1) % modes.length
           : (index - 1 + modes.length) % modes.length
-      modes[nextIndex]?.focus()
+      const next = modes[nextIndex]
+      next?.focus()
+      // Arrow keys choose the word, the same as a press. Focus alone left the
+      // old word selected and the pill behind.
+      next?.click()
     }
   }
 
@@ -203,7 +207,7 @@ export function SiteMenu({
         aria-controls={open ? menuId : undefined}
         data-open={open || undefined}
         data-testid="site-menu-trigger"
-        onClick={() => (open ? close(false) : openAt('first'))}
+        onClick={() => (open ? close(true) : openAt('first'))}
         onKeyDown={onTriggerKeyDown}
       >
         <span className="sx-pancake" aria-hidden="true">

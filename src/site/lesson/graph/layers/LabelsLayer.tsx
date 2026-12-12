@@ -41,7 +41,7 @@ export function LabelsLayer({
               textAnchor={lbl.anchor}
               dominantBaseline="central"
               fontSize={isHighlighted ? lbl.fontSize + 1 : lbl.fontSize}
-              fontWeight={isHighlighted ? 700 : lbl.fontWeight}
+              fontWeight={isHighlighted ? 600 : lbl.fontWeight}
               fill={resolveColor(lbl.color, 'ink')}
               opacity={opacity}
               className="bg-label-text bg-anim-opacity"
@@ -72,7 +72,7 @@ export function LabelsLayer({
                   textAnchor="middle"
                   dominantBaseline="central"
                   fontSize={13}
-                  fontWeight={700}
+                  fontWeight={600}
                   fill="var(--bg-ink)"
                   className="bg-label-text"
                 >
@@ -89,7 +89,7 @@ export function LabelsLayer({
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={12.5}
-            fontWeight={600}
+            fontWeight={400}
             fill="var(--bg-muted)"
             className="bg-label-text"
           >
