@@ -9,6 +9,6 @@ export const GITHUB_PULLS_URL = `${GITHUB_REPO_URL}/pulls?q=is%3Apr+is%3Amerged+
 export const APP_URL = '../'
 export const APP_LIBRARY_URL = '../#/library'
 export const APP_PROFILE_URL = '../#/profile'
-export const APP_CREATE_URL = '../#/add'
+export const APP_CREATE_URL = '../#/create'
 export const ABOUT_URL = '../about/'
 export const CHANGELOG_URL = '../changelog/'

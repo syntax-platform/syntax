@@ -115,8 +115,7 @@ export function MakeCourse() {
               ))}
             </ol>
             <p className="lp-make-note">
-              Making courses in Syntax is being built in the open right now. Already have a course file?{' '}
-              <a href={APP_CREATE_URL}>Add it to Syntax</a>.
+              <a href={APP_CREATE_URL}>Make a course in Syntax Create</a>. You only need an AI you already use.
             </p>
           </div>
 
