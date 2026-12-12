@@ -281,3 +281,10 @@ export function throwSpeed(moves: readonly { t: number; w: Vec3 }[], now: number
 export function fitScale(reach: number, room: number): number {
   return (1 + (reach / Math.max(1, room)) ** 10) ** -0.1
 }
+
+/** Hold the shown size during a drag, then return to the live fit in clock time. */
+export function ringScale(reach: number, room: number, previous: number | undefined, dt: number): number {
+  const fit = fitScale(reach, room)
+  const scale = previous === undefined ? fit : previous + (fit - previous) * (1 - Math.exp(-dt / 0.1))
+  return Math.min(scale, 1 / reach)
+}
