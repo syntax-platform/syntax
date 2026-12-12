@@ -1,3 +1,4 @@
+import { readBackupKeys } from '../core/storage/backupKeys'
 import { useEffect, useMemo, useState } from 'react'
 import {
   SITE_COURSES_EVENT,
@@ -120,17 +121,7 @@ export function buildInstalledLessons(courses: readonly SiteCourse[]): SearchLes
 
 export function downloadSyntaxBackup(): boolean {
   try {
-    const data: Record<string, string> = {}
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (!key) continue
-      if (key.startsWith('syntax')) {
-        const val = localStorage.getItem(key)
-        if (val !== null) {
-          data[key] = val
-        }
-      }
-    }
+    const data = readBackupKeys()
     const payload = JSON.stringify(
       {
         version: 1,
