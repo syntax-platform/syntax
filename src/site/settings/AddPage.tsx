@@ -5,6 +5,7 @@ import {
   useSiteCourses,
   type ParsedExtensionDraft,
 } from '../courses'
+import { courseIdToAdd } from '../courses/courseIds'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { SearchField } from '../components/SearchField'
 import { truncateSearchQuote } from '../library/libraryModel'
@@ -171,7 +172,7 @@ export function AddPage({
       startAfter: boolean,
     ): { ok: true } | { ok: false; error: string } => {
       const result = installSiteExtension({
-        id: draft.id,
+        id: draft.doc ? courseIdToAdd(draft.doc) : draft.id,
         kind: draft.kind,
         name: draft.name,
         subject: draft.subject,
