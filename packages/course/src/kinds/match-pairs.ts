@@ -1,0 +1,70 @@
+// Match each left side with its right side. The answer maps a left id to a right id.
+import { z } from 'zod'
+import type { KindDeclaration } from '../kinds.js'
+
+const Label = z.string().trim().min(1, 'This side needs words.').max(60, 'A label is at most 60 characters.')
+const PairId = z.string().trim().min(1, 'Give this pair an id.')
+
+function listed(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts[0] ?? ''
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
+  return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
+}
+
+export const matchPairsInput = z
+  .object({
+    prompt: z.string().min(1, 'The question cannot be empty.').max(400),
+    pairs: z
+      .array(z.object({ id: PairId, left: Label, right: Label }).strict())
+      .min(3, 'Give at least 3 pairs.')
+      .max(5, 'Give at most 5 pairs.'),
+    why: z.string().max(400).optional(),
+  })
+  .strict()
+  .superRefine((input, ctx) => {
+    const ids = input.pairs.map(pair => pair.id)
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({ code: 'custom', path: ['pairs'], message: 'Two pairs share an id. Give each pair its own id.' })
+    }
+    const lefts = input.pairs.map(pair => pair.left)
+    if (new Set(lefts).size !== lefts.length) {
+      ctx.addIssue({ code: 'custom', path: ['pairs'], message: 'Two pairs have the same words on the left. Make each left side different.' })
+    }
+    const rights = input.pairs.map(pair => pair.right)
+    if (new Set(rights).size !== rights.length) {
+      ctx.addIssue({ code: 'custom', path: ['pairs'], message: 'Two pairs have the same words on the right. Make each right side different.' })
+    }
+  })
+
+export type MatchPairsInput = z.infer<typeof matchPairsInput>
+
+/**
+ * The answer maps each pair id (that pair's left side) to the id of the pair whose right side it
+ * matches. The right answer maps every id to itself.
+ */
+export function judge(input: MatchPairsInput, answer: Readonly<Record<string, string>>): { right: boolean; rightAnswer: string } {
+  const ids = input.pairs.map(pair => pair.id)
+  const right = Object.keys(answer).length === ids.length && ids.every(id => answer[id] === id)
+  return { right, rightAnswer: listed(input.pairs.map(pair => `${pair.left} matches ${pair.right}`)) }
+}
+
+export const matchPairsKind: KindDeclaration<MatchPairsInput> = {
+  kind: 'match-pairs',
+  purpose: 'The learner matches each left side with its right side.',
+  task: 'Match the pairs',
+  warnWithoutWhy: true,
+  input: matchPairsInput,
+  example: {
+    prompt: 'Match each rise and run with its slope.',
+    pairs: [
+      { id: 'half', left: 'Rise 2, run 4', right: '1/2' },
+      { id: 'one', left: 'Rise 3, run 3', right: '1' },
+      { id: 'two', left: 'Rise 6, run 3', right: '2' },
+    ],
+    why: 'Slope is rise over run, in lowest terms.',
+  },
+  advice: [
+    'Write 3 to 5 pairs. No two left sides, and no two right sides, say the same thing.',
+    'Say why in "why"; the learner sees it after answering.',
+  ],
+}

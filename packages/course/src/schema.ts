@@ -29,6 +29,7 @@ export function kindReference(kinds: KindRegistry): string {
       [
         `## ${kind.kind}`,
         kind.purpose,
+        `Usual task: ${kind.task}`,
         '',
         'Example input:',
         '```json',

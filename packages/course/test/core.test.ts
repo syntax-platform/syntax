@@ -59,7 +59,7 @@ describe('checkCourse', () => {
     const text = many.problems.map(p => `${p.at}: ${p.message}`)
     expect(text).toContain('lessons[1].id: The id "rise" is already used by lessons[0]. Give each lesson its own id.')
     expect(text).toContain('lessons[1].pages: "Again" has no pages. Add at least one page.')
-    expect(text).toContain('lessons[0].pages[0].kind: No kind "video" is installed. Use one of: choose-one, graph, text.')
+    expect(text).toContain('lessons[0].pages[0].kind: No kind "video" is installed. Use one of: choose-many, choose-one, graph, match-pairs, put-in-order, text.')
     expect(text).toContain('lessons[0].pages[1].input.answer: "answer" is "c", which is not a choice. Use one of: a, b.')
   })
 
@@ -179,7 +179,14 @@ describe('levels, store, views and schema', () => {
   it('emits JSON Schema with every kind in $defs', () => {
     const schema = courseJsonSchema(kinds) as any
     expect(schema.properties.lessons.type).toBe('array')
-    expect(Object.keys(schema.$defs)).toEqual(['kind:choose-one', 'kind:graph', 'kind:text'])
+    expect(Object.keys(schema.$defs)).toEqual([
+      'kind:choose-many',
+      'kind:choose-one',
+      'kind:graph',
+      'kind:match-pairs',
+      'kind:put-in-order',
+      'kind:text',
+    ])
     expect(schema.$defs['kind:choose-one'].examples[0].answer).toBe('half')
   })
 })

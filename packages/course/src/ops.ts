@@ -3,7 +3,7 @@
 // that undoes it. An edit that would leave the course with a problem it did not already have is
 // refused with what to do instead, so a small model cannot write a broken course one step at a time.
 import { z } from 'zod'
-import { Id, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
+import { Fact, Id, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { KindRegistry } from './kinds.js'
 
@@ -40,6 +40,24 @@ function replaceLesson(course: CourseDoc, index: number, lesson: LessonDoc): Cou
   return withLessons(course, course.lessons.map((item, i) => (i === index ? lesson : item)))
 }
 
+function noPage(lesson: LessonDoc, pageId: string): OpResult {
+  return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
+}
+
+const PageArg = z
+  .object({
+    id: Id,
+    kind: z.string().min(1),
+    task: z
+      .string()
+      .trim()
+      .min(1, 'A task line cannot be empty. Leave it out to use the usual line for this kind.')
+      .max(60, 'A task line is at most 60 characters.')
+      .optional(),
+    input: z.unknown(),
+  })
+  .strict()
+
 const Position = z.number().int().min(0).optional()
 
 function define<Args>(definition: OpDefinition<Args>): OpDefinition<Args> {
@@ -57,14 +75,27 @@ const OPS = [
   }),
   define({
     op: 'course.describe',
-    purpose: 'Set the one-line description shown on the course card.',
-    args: z.object({ description: z.string().max(280) }).strict(),
-    apply(course, { description }) {
-      return {
-        ok: true,
-        course: { ...course, description },
-        undo: { op: 'course.describe', args: { description: course.description ?? '' } },
+    purpose: 'Set the description on the course card, the facts on the back of the card, or both.',
+    args: z
+      .object({
+        description: z.string().max(280).optional(),
+        facts: z.array(Fact).max(3, 'A course has at most 3 facts.').optional(),
+      })
+      .strict()
+      .refine(value => value.description !== undefined || value.facts !== undefined, 'Give a description, a list of facts, or both.'),
+    apply(course, { description, facts }) {
+      const next: CourseDoc = { ...course }
+      const undoArgs: { description?: string; facts?: string[] } = {}
+      if (description !== undefined) {
+        next.description = description
+        undoArgs.description = course.description ?? ''
       }
+      if (facts !== undefined) {
+        if (facts.length) next.facts = facts
+        else delete next.facts
+        undoArgs.facts = course.facts ? [...course.facts] : []
+      }
+      return { ok: true, course: next, undo: { op: 'course.describe', args: undoArgs } }
     },
   }),
   define({
@@ -75,7 +106,7 @@ const OPS = [
         id: Id,
         name: z.string().trim().min(1).max(80),
         at: Position,
-        firstPage: z.object({ id: Id, kind: z.string().min(1), input: z.unknown() }).strict(),
+        firstPage: PageArg,
       })
       .strict(),
     apply(course, { id, name, at, firstPage }) {
@@ -148,7 +179,7 @@ const OPS = [
   define({
     op: 'page.add',
     purpose: 'Add a page to a lesson. Without "at" it goes last.',
-    args: z.object({ lessonId: z.string(), page: z.object({ id: Id, kind: z.string().min(1), input: z.unknown() }).strict(), at: Position }).strict(),
+    args: z.object({ lessonId: z.string(), page: PageArg, at: Position }).strict(),
     apply(course, { lessonId, page, at }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
@@ -172,7 +203,7 @@ const OPS = [
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
       const at = lesson.pages.findIndex(page => page.id === pageId)
-      if (at < 0) return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
+      if (at < 0) return noPage(lesson, pageId)
       return {
         ok: true,
         course: replaceLesson(course, index, { ...lesson, pages: lesson.pages.filter((_, i) => i !== at) }),
@@ -182,20 +213,93 @@ const OPS = [
   }),
   define({
     op: 'page.set',
-    purpose: "Replace a page's input (and, if given, its kind).",
-    args: z.object({ lessonId: z.string(), pageId: z.string(), kind: z.string().min(1).optional(), input: z.unknown() }).strict(),
-    apply(course, { lessonId, pageId, kind, input }) {
+    purpose: "Replace a page's input (and, if given, its kind or its task line).",
+    args: z
+      .object({
+        lessonId: z.string(),
+        pageId: z.string(),
+        kind: z.string().min(1).optional(),
+        task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
+        input: z.unknown(),
+      })
+      .strict(),
+    apply(course, { lessonId, pageId, kind, task, input }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
       const at = lesson.pages.findIndex(page => page.id === pageId)
-      if (at < 0) return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
+      if (at < 0) return noPage(lesson, pageId)
       const before = lesson.pages[at]!
-      const pages = lesson.pages.map((page, i) => (i === at ? { ...page, kind: kind ?? page.kind, input } : page))
+      const next: PageDoc = { ...before, kind: kind ?? before.kind, input }
+      if (task !== undefined) {
+        if (task) next.task = task
+        else delete next.task
+      }
+      const pages = lesson.pages.map((page, i) => (i === at ? next : page))
+      const undoArgs: Record<string, unknown> = { lessonId, pageId, kind: before.kind, input: before.input }
+      if (task !== undefined) undoArgs.task = before.task ?? ''
       return {
         ok: true,
         course: replaceLesson(course, index, { ...lesson, pages }),
-        undo: { op: 'page.set', args: { lessonId, pageId, kind: before.kind, input: before.input } },
+        undo: { op: 'page.set', args: undoArgs },
+      }
+    },
+  }),
+  define({
+    op: 'page.move',
+    purpose: 'Move a page within its lesson, or into another lesson, at an index (0 is first).',
+    args: z
+      .object({
+        lessonId: z.string(),
+        pageId: z.string(),
+        toLessonId: z.string().optional(),
+        to: z.number().int().min(0),
+      })
+      .strict(),
+    apply(course, { lessonId, pageId, toLessonId, to }) {
+      const from = lessonIndex(course, lessonId)
+      if (from < 0) return noLesson(course, lessonId)
+      const source = course.lessons[from]!
+      const pageAt = source.pages.findIndex(page => page.id === pageId)
+      if (pageAt < 0) return noPage(source, pageId)
+      const destId = toLessonId ?? lessonId
+      const dest = lessonIndex(course, destId)
+      if (dest < 0) return noLesson(course, destId)
+      const target = course.lessons[dest]!
+      if (dest !== from && target.pages.some(page => page.id === pageId)) {
+        return refuse(`"${target.name}" already has a page "${pageId}". Choose another id, or move a different page.`)
+      }
+      const same = dest === from
+      const last = same ? source.pages.length - 1 : target.pages.length
+      if (to > last) {
+        return refuse(
+          same
+            ? `"to" is ${to}, but the last position is ${last}.`
+            : `"to" is ${to}, but "${target.name}" has ${target.pages.length} pages, so the last place a page can go is ${last}.`,
+        )
+      }
+      const page = source.pages[pageAt]!
+      if (same) {
+        const pages = [...source.pages]
+        pages.splice(pageAt, 1)
+        pages.splice(to, 0, page)
+        return {
+          ok: true,
+          course: replaceLesson(course, from, { ...source, pages }),
+          undo: { op: 'page.move', args: { lessonId, pageId, to: pageAt } },
+        }
+      }
+      const destPages = [...target.pages]
+      destPages.splice(to, 0, page)
+      const lessons = course.lessons.map((lesson, index) => {
+        if (index === from) return { ...lesson, pages: source.pages.filter((_, i) => i !== pageAt) }
+        if (index === dest) return { ...lesson, pages: destPages }
+        return lesson
+      })
+      return {
+        ok: true,
+        course: withLessons(course, lessons),
+        undo: { op: 'page.move', args: { lessonId: destId, pageId, toLessonId: lessonId, to: pageAt } },
       }
     },
   }),

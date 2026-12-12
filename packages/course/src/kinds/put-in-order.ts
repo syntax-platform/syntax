@@ -1,0 +1,85 @@
+// Put items in order. The author lists them in the right order; the player shuffles them.
+import { z } from 'zod'
+import type { KindDeclaration } from '../kinds.js'
+
+const Label = z.string().trim().min(1, 'An item needs a label.').max(60, 'A label is at most 60 characters.')
+const ItemId = z.string().trim().min(1, 'Give this item an id.')
+
+function listed(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts[0] ?? ''
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`
+  return `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}`
+}
+
+export const putInOrderInput = z
+  .object({
+    prompt: z.string().min(1, 'The question cannot be empty.').max(400),
+    items: z
+      .array(z.object({ id: ItemId, label: Label }).strict())
+      .min(3, 'Give at least 3 items.')
+      .max(6, 'Give at most 6 items.'),
+    why: z.string().max(400).optional(),
+  })
+  .strict()
+  .superRefine((input, ctx) => {
+    const ids = input.items.map(item => item.id)
+    if (new Set(ids).size !== ids.length) {
+      ctx.addIssue({ code: 'custom', path: ['items'], message: 'Two items share an id. Give each item its own id.' })
+    }
+  })
+
+export type PutInOrderInput = z.infer<typeof putInOrderInput>
+
+/** The answer is the item ids in the order the learner arranged. The input lists the right order. */
+export function judge(input: PutInOrderInput, answer: readonly string[]): { right: boolean; rightAnswer: string } {
+  const expected = input.items.map(item => item.id)
+  const right = answer.length === expected.length && expected.every((id, index) => answer[index] === id)
+  return { right, rightAnswer: listed(input.items.map(item => item.label)) }
+}
+
+/**
+ * A shuffle of the item ids for the player to show. It never returns the right order: a shuffle can
+ * land on the answer, and that result is rotated so the learner does not see it.
+ */
+export function shuffled(input: { items: readonly { id: string }[] }, seed: number): string[] {
+  const ids = input.items.map(item => item.id)
+  const out = [...ids]
+  let state = seed >>> 0
+  const random = () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    const swap = out[i]!
+    out[i] = out[j]!
+    out[j] = swap
+  }
+  if (out.length >= 2 && out.every((id, index) => id === ids[index])) {
+    const first = out.shift()!
+    out.push(first)
+  }
+  return out
+}
+
+export const putInOrderKind: KindDeclaration<PutInOrderInput> = {
+  kind: 'put-in-order',
+  purpose: 'The learner puts the items in order. They are stored in the right order and shuffled for play.',
+  task: 'Put these in order',
+  warnWithoutWhy: true,
+  input: putInOrderInput,
+  example: {
+    prompt: 'Put these steps in order.',
+    items: [
+      { id: 'rise', label: 'Read the rise' },
+      { id: 'run', label: 'Read the run' },
+      { id: 'divide', label: 'Divide rise by run' },
+    ],
+    why: 'Slope is rise over run, so you read both before you divide.',
+  },
+  advice: [
+    'List the items in the right order. The player shuffles them.',
+    'Use 3 to 6 items, each a step a learner can read on its own.',
+    'Say why in "why"; the learner sees it after answering.',
+  ],
+}

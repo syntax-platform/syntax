@@ -11,7 +11,21 @@ export interface Problem {
   message: string
 }
 
-export type CheckResult = { ok: true; course: CourseDoc; problems: [] } | { ok: false; problems: Problem[] }
+/** A course can still open. The author should fix it, and the checker says where. */
+export interface Warning {
+  at: string
+  message: string
+}
+
+export type CheckResult =
+  | { ok: true; course: CourseDoc; problems: []; warnings: Warning[] }
+  | { ok: false; problems: Problem[]; warnings: Warning[] }
+
+function missingWhy(input: unknown): boolean {
+  if (!input || typeof input !== 'object') return true
+  const why = (input as { why?: unknown }).why
+  return typeof why !== 'string' || why.trim().length === 0
+}
 
 function pathText(path: readonly PropertyKey[]): string {
   let out = ''
@@ -38,9 +52,10 @@ function fromIssues(issues: readonly z.core.$ZodIssue[], prefix: readonly Proper
 /** Check a course document. Returns the parsed course (with defaults filled in) or every problem. */
 export function checkCourse(input: unknown, kinds: KindRegistry): CheckResult {
   const parsed = Course.safeParse(input)
-  if (!parsed.success) return { ok: false, problems: fromIssues(parsed.error.issues) }
+  if (!parsed.success) return { ok: false, problems: fromIssues(parsed.error.issues), warnings: [] }
   const course = parsed.data
   const problems: Problem[] = []
+  const warnings: Warning[] = []
 
   const lessonIds = new Map<string, number>()
   course.lessons.forEach((lesson, li) => {
@@ -67,6 +82,9 @@ export function checkCourse(input: unknown, kinds: KindRegistry): CheckResult {
       }
       const input = kind.input.safeParse(page.input)
       if (!input.success) problems.push(...fromIssues(input.error.issues, ['lessons', li, 'pages', pi, 'input']))
+      else if (kind.warnWithoutWhy && missingWhy(input.data)) {
+        warnings.push({ at: `${at}.input.why`, message: 'Add "why": one sentence the learner reads after answering.' })
+      }
     })
   })
 
@@ -74,5 +92,5 @@ export function checkCourse(input: unknown, kinds: KindRegistry): CheckResult {
     problems.push({ at: 'lessons', message: 'The course has no lessons. Add at least one lesson.' })
   }
 
-  return problems.length ? { ok: false, problems } : { ok: true, course, problems: [] }
+  return problems.length ? { ok: false, problems, warnings } : { ok: true, course, problems: [], warnings }
 }
