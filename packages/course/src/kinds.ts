@@ -13,7 +13,26 @@ export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
 export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
 export { curvesAt, judgePlot, parseFormula, solvePlot, startValues, plotInput, type PlotInput } from './kinds/plot.js'
 
-export interface KindDeclaration<Input = unknown> {
+import type { Verdict, ActionCall, ActionOffer, Outcome } from './parts/core/contract.js'
+
+export interface Question<I, A> {
+  answer: z.ZodType<A>
+  begin(input: I): A
+  graded?(input: I): boolean
+  valid?(input: I, answer: A): boolean
+  canCheck(input: I, answer: A): boolean
+  whyNoCheck?(input: I, answer: A): string
+  judge(input: I, answer: A): Verdict | null
+  retry?(input: I, answer: A): A
+  reveal?(input: I, answer: A): A
+  rightWords(input: I): string
+  why(input: I): string
+  act?(input: I, answer: A, call: ActionCall): Outcome<A>
+  offers?(input: I, answer: A): ActionOffer[]
+}
+
+export interface KindDeclaration<Input = unknown, Answer = unknown> {
+  question?: Question<Input, Answer>
   /** The name a page uses in its `kind` field. */
   kind: string
   /** One sentence: what the learner does on this page. */
@@ -33,7 +52,7 @@ export interface KindDeclaration<Input = unknown> {
 export class KindRegistry {
   private readonly kinds = new Map<string, KindDeclaration>()
 
-  register<Input>(declaration: KindDeclaration<Input>): this {
+  register<Input, Answer>(declaration: KindDeclaration<Input, Answer>): this {
     if (this.kinds.has(declaration.kind)) {
       throw new Error(`The kind "${declaration.kind}" is already registered. Give the new kind its own name.`)
     }
@@ -79,12 +98,22 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
 /** One question, a few answers, exactly one right. */
 export const chooseOneKind: KindDeclaration<{
   prompt: string
-  choices: { id: string; label: string }[]
+  choices: { id: string; label: string; hint?: string }[]
   answer: string
   why?: string
   hint?: string
-}> = {
+}, string> = {
   kind: 'choose-one',
+  question: {
+    answer: z.string(),
+    begin: () => '',
+    valid: (q, a) => !a || q.choices.some(c => c.id === a),
+    canCheck: (_, a) => !!a,
+    judge: (q, a) => a === q.answer ? { outcome: 'right' } :
+      { outcome: 'wrong', note: q.choices.find(c => c.id === a)?.hint || q.hint },
+    rightWords: q => q.choices.find(c => c.id === q.answer)!.label,
+    why: q => q.why ?? '',
+  },
   purpose: 'The learner picks the one right answer from two to five choices.',
   task: 'Choose the right answer',
   warnWithoutWhy: true,
@@ -92,7 +121,7 @@ export const chooseOneKind: KindDeclaration<{
     .object({
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
       choices: z
-        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(120) }).strict())
+        .array(z.object({ id: z.string().min(1), label: z.string().min(1).max(120), hint: z.string().min(1).max(200).optional() }).strict())
         .min(2, 'Give at least two choices.')
         .max(5, 'Give at most five choices.'),
       answer: z.string().min(1, 'Name the right choice by its id in "answer".'),
@@ -117,8 +146,8 @@ export const chooseOneKind: KindDeclaration<{
     prompt: 'A line rises 2 for every 4 it runs. What is its slope?',
     choices: [
       { id: 'half', label: '1/2' },
-      { id: 'two', label: '2' },
-      { id: 'four', label: '4' },
+      { id: 'two', label: '2', hint: 'Put rise on top of run.' },
+      { id: 'four', label: '4', hint: 'Four is the run. Divide the rise by it.' },
     ],
     answer: 'half',
     why: 'Slope is rise over run: 2 over 4 is 1/2.',
@@ -126,7 +155,7 @@ export const chooseOneKind: KindDeclaration<{
   advice: [
     'Every wrong choice should be a mistake a real learner makes, not a joke.',
     'Say why in "why"; the learner sees it after answering.',
-    'Put a hint in "hint" when a first miss should nudge without giving the answer.',
+    'Give each wrong choice a "hint" about that mistake. The page hint is the fallback.',
   ],
 }
 
