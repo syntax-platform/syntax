@@ -41,7 +41,7 @@
   background: var(--sx-ink);
   color: var(--sx-bg);
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Sonner's own close is a 20px circle hanging off the corner. Sit it in the row,
@@ -68,9 +68,14 @@
   height: 18px;
 }
 
-.sx-toaster [data-sonner-toast][data-styled='true']:hover [data-close-button]:hover {
-  background: var(--sx-tint-1);
-  border-color: var(--sx-border);
+.sx-toaster [data-sonner-toast][data-styled='true'] [data-close-button]:hover {
+  background: var(--sx-tint-2);
+  border-color: var(--sx-control-border-hover);
+}
+
+.sx-toaster [data-sonner-toast][data-styled='true'] [data-close-button]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sx-bg), 0 0 0 4px var(--sx-accent);
 }
 
 .sx-toaster [data-sonner-toast].sx-toast [data-button]:focus-visible {
