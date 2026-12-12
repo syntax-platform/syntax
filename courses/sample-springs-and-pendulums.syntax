@@ -1,0 +1,1140 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-springs-and-pendulums",
+  "name": "Springs and Pendulums",
+  "description": "Find out how far a spring stretches, where its energy goes, and the few things that change how long a bounce or a swing takes.",
+  "facts": [
+    "Robert Hooke first published his spring law in 1676 as a scrambled Latin puzzle: ceiiinosssttuv.",
+    "A pendulum about 1 metre long takes almost exactly 2 seconds to swing there and back.",
+    "Skylab astronauts found their mass in orbit by timing how fast a chair on springs bobbed."
+  ],
+  "subject": "Science",
+  "author": "Syntax",
+  "colour": "orange",
+  "picture": "arc",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "how-far-does-it-stretch",
+      "name": "How Far Does a Spring Stretch?",
+      "pages": [
+        {
+          "id": "two-apples",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You hook an apple onto a spring, and it stretches 3 cm. You hook a second, identical apple on beside it. How far does the spring stretch now?",
+            "choices": [
+              {
+                "id": "six",
+                "label": "6 cm. Twice the pull, twice the stretch."
+              },
+              {
+                "id": "four",
+                "label": "About 4 cm. Each apple adds a bit less."
+              },
+              {
+                "id": "three",
+                "label": "Still 3 cm. It has already stretched."
+              },
+              {
+                "id": "nine",
+                "label": "9 cm. The stretch grows faster than the load."
+              }
+            ],
+            "answer": "six",
+            "why": "The second apple pulls just as hard as the first, so the spring gives way just as much again: 3 cm plus 3 cm."
+          }
+        },
+        {
+          "id": "pull-and-stretch",
+          "kind": "text",
+          "input": {
+            "title": "Pull and stretch",
+            "body": "A push or a pull is a force, measured in newtons (N). An apple weighs about 1 N. A stretched spring pulls back, and its pull grows in step with its stretch: double one, double the other. This is Hooke's law."
+          }
+        },
+        {
+          "id": "stretch-to-six",
+          "kind": "plot",
+          "input": {
+            "prompt": "This spring pulls back 2 N for every cm you stretch it. Across is the stretch in cm, and up is the pull in N. Stretch the spring until it pulls back with 6 N.",
+            "x": {
+              "min": 0,
+              "max": 7
+            },
+            "y": {
+              "min": 0,
+              "max": 14
+            },
+            "curves": [
+              {
+                "name": "pull",
+                "formula": "2x",
+                "label": "Pull at each stretch"
+              },
+              {
+                "name": "now",
+                "formula": "pull(s)",
+                "label": "Pull at your stretch"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "s",
+                "label": "Stretch in cm",
+                "min": 0,
+                "max": 6,
+                "step": 0.5,
+                "start": 0
+              }
+            ],
+            "goal": {
+              "say": "A stretch of 3 cm gives a pull of 6 N.",
+              "all": [
+                {
+                  "value": "pull(s)",
+                  "equals": 6
+                }
+              ]
+            },
+            "why": "Each cm adds 2 N, so 6 N takes 6 ÷ 2 = 3 cm of stretch.",
+            "hint": "Watch the flat line rise as you stretch. Stop when it reaches 6."
+          }
+        },
+        {
+          "id": "luggage-scale",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A luggage scale is a spring that pulls back 3 N for each cm it stretches. A bag stretches it 5 cm and hangs still. How many newtons does the bag weigh?",
+            "sameAs": "3 \\times 5",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "8",
+                "say": "That adds the 3 and the 5. Each of the 5 cm brings another 3 N."
+              },
+              {
+                "entry": "0.6",
+                "say": "That divides the 3 by the 5. The pull grows with the stretch, so multiply."
+              }
+            ],
+            "whyRight": "Five cm at 3 N each is $3 \\times 5 = 15$ N. The bag hangs still, so its weight matches the spring's pull.",
+            "worked": {
+              "target": [
+                "3",
+                "×",
+                "5"
+              ],
+              "shown": [
+                "1",
+                "5"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "find-stiffness",
+          "kind": "plot",
+          "input": {
+            "prompt": "A spring's stiffness is how many N it pulls back for each cm of stretch. A spring stretched 4 cm pulls back with 10 N. Set the stiffness so the line passes through that point.",
+            "x": {
+              "min": 0,
+              "max": 7
+            },
+            "y": {
+              "min": 0,
+              "max": 20
+            },
+            "curves": [
+              {
+                "name": "pull",
+                "formula": "k*x",
+                "label": "Pull at each stretch"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "k",
+                "label": "Stiffness in N per cm",
+                "min": 0.5,
+                "max": 5,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "points": [
+              {
+                "name": "P",
+                "label": "4 cm, 10 N",
+                "x": 4,
+                "y": 10,
+                "drag": "none"
+              }
+            ],
+            "goal": {
+              "say": "A stiffness of 2.5 N per cm puts the line through 4 cm and 10 N.",
+              "all": [
+                {
+                  "value": "pull(4)",
+                  "equals": 10
+                }
+              ]
+            },
+            "why": "The pull is stiffness times stretch. 10 N from 4 cm means 10 ÷ 4 = 2.5 N for each cm.",
+            "hint": "A stiffer spring makes a steeper line. Is the line above or below the point?"
+          }
+        },
+        {
+          "id": "match-pulls",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each spring with how hard it pulls back.",
+            "pairs": [
+              {
+                "id": "a",
+                "left": "1 N per cm, stretched 5 cm",
+                "right": "5 N"
+              },
+              {
+                "id": "b",
+                "left": "2 N per cm, stretched 4 cm",
+                "right": "8 N"
+              },
+              {
+                "id": "c",
+                "left": "3 N per cm, stretched 3 cm",
+                "right": "9 N"
+              },
+              {
+                "id": "d",
+                "left": "5 N per cm, stretched 2 cm",
+                "right": "10 N"
+              }
+            ],
+            "why": "The pull is the stiffness times the stretch: 1 × 5, 2 × 4, 3 × 3 and 5 × 2."
+          }
+        },
+        {
+          "id": "which-twelve",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these springs pull back with 12 N?",
+            "choices": [
+              {
+                "id": "three-four",
+                "label": "3 N per cm, stretched 4 cm"
+              },
+              {
+                "id": "eight-four",
+                "label": "8 N per cm, stretched 4 cm"
+              },
+              {
+                "id": "six-two",
+                "label": "6 N per cm, stretched 2 cm"
+              },
+              {
+                "id": "two-ten",
+                "label": "2 N per cm, stretched 10 cm"
+              },
+              {
+                "id": "twelve-one",
+                "label": "12 N per cm, stretched 1 cm"
+              }
+            ],
+            "answers": [
+              "three-four",
+              "six-two",
+              "twelve-one"
+            ],
+            "why": "Multiply stiffness by stretch: 3 × 4, 6 × 2 and 12 × 1 all make 12. 8 and 4, or 2 and 10, add to 12 but multiply to 32 and 20."
+          }
+        },
+        {
+          "id": "too-far",
+          "kind": "text",
+          "input": {
+            "title": "Too far",
+            "body": "Every spring has an elastic limit. Stretch it past that point and it is bent out of shape: it stays longer when you let go, and it stops following Hooke's law."
+          }
+        },
+        {
+          "id": "ruined-spring",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A spring stretches 1, 2 and 3 cm under 2, 4 and 6 N. Then 30 N stretches it 40 cm, and it stays long after the load comes off. What happened?",
+            "choices": [
+              {
+                "id": "obeyed",
+                "label": "It followed Hooke's law. 30 N should give 40 cm."
+              },
+              {
+                "id": "stiffer",
+                "label": "It got stiffer under the load, so it stretched more."
+              },
+              {
+                "id": "always",
+                "label": "Every load leaves a spring a little longer, big or small."
+              },
+              {
+                "id": "limit",
+                "label": "It went past its elastic limit and was bent out of shape."
+              }
+            ],
+            "answer": "limit",
+            "why": "At 2 N per cm, 30 N should stretch it 15 cm, not 40. Stretching far more, and staying long, means it passed its elastic limit."
+          }
+        }
+      ]
+    },
+    {
+      "id": "where-does-the-energy-go",
+      "name": "Where Does the Energy Go?",
+      "pages": [
+        {
+          "id": "plunger",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A pinball plunger is a spring you pull back and let go. You pull it back twice as far as last time. How much energy does it store now?",
+            "choices": [
+              {
+                "id": "same",
+                "label": "The same. It is the same spring."
+              },
+              {
+                "id": "four",
+                "label": "Four times as much as last time."
+              },
+              {
+                "id": "twice",
+                "label": "Twice as much, because it is twice as far."
+              },
+              {
+                "id": "half",
+                "label": "Half as much, because it is stretched thinner."
+              }
+            ],
+            "answer": "four",
+            "why": "The spring pulls harder the further it goes, so the second half of the pull is done against a bigger force. Twice the stretch stores four times the energy."
+          }
+        },
+        {
+          "id": "stored-energy",
+          "kind": "text",
+          "input": {
+            "title": "Stored energy",
+            "body": "Stretching a spring takes effort, which the spring stores as energy, measured in joules (J). With stiffness k in N per metre and stretch x in metres, the energy is ½ × k × x × x. Let go, and it becomes movement."
+          }
+        },
+        {
+          "id": "energy-curve",
+          "kind": "plot",
+          "input": {
+            "prompt": "This spring has a stiffness of 100 N per metre. Across is the stretch in metres, and up is the stored energy in J. Stretch it to 0.2 m, then to 0.4 m. Notice how many times bigger the energy gets.",
+            "x": {
+              "min": 0,
+              "max": 0.6
+            },
+            "y": {
+              "min": 0,
+              "max": 20
+            },
+            "curves": [
+              {
+                "name": "stored",
+                "formula": "0.5*100*x^2",
+                "label": "Energy at each stretch"
+              },
+              {
+                "name": "now",
+                "formula": "stored(s)",
+                "label": "Energy at your stretch"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "s",
+                "label": "Stretch in metres",
+                "min": 0,
+                "max": 0.6,
+                "step": 0.05,
+                "start": 0.1
+              }
+            ],
+            "why": "At 0.2 m it stores 2 J, and at 0.4 m it stores 8 J. Doubling the stretch made the energy four times as big, so the curve bends upward."
+          }
+        },
+        {
+          "id": "find-k-energy",
+          "kind": "plot",
+          "input": {
+            "prompt": "A spring stretched 0.2 m stores 4 J. Set its stiffness so the energy curve passes through that point.",
+            "x": {
+              "min": 0,
+              "max": 0.4
+            },
+            "y": {
+              "min": 0,
+              "max": 20
+            },
+            "curves": [
+              {
+                "name": "stored",
+                "formula": "0.5*k*x^2",
+                "label": "Energy at each stretch"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "k",
+                "label": "Stiffness in N per metre",
+                "min": 50,
+                "max": 400,
+                "step": 50,
+                "start": 50
+              }
+            ],
+            "points": [
+              {
+                "name": "P",
+                "label": "0.2 m, 4 J",
+                "x": 0.2,
+                "y": 4,
+                "drag": "none"
+              }
+            ],
+            "goal": {
+              "say": "A stiffness of 200 N per metre stores 4 J at 0.2 m.",
+              "all": [
+                {
+                  "value": "stored(0.2)",
+                  "equals": 4
+                }
+              ]
+            },
+            "why": "½ × 200 × 0.2 × 0.2 = 4. A stiffer spring stores more energy for the same stretch.",
+            "hint": "A stiffer spring lifts the whole curve. Raise it until it meets the point."
+          }
+        },
+        {
+          "id": "energy-sum",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A spring with a stiffness of 400 N per metre is stretched 0.1 m. How many joules does it store? Use ½ × k × x × x.",
+            "sameAs": "\\frac{1}{2} \\times 400 \\times 0.1^2",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "20",
+                "say": "That uses the stretch once. The stretch is multiplied in twice: 0.1 × 0.1."
+              },
+              {
+                "entry": "4",
+                "say": "Close. Remember the half at the front."
+              }
+            ],
+            "whyRight": "$\\frac{1}{2} \\times 400 \\times 0.1 \\times 0.1 = 200 \\times 0.01 = 2$ J.",
+            "worked": {
+              "target": [
+                {
+                  "box": "fraction",
+                  "rows": [
+                    [
+                      "1"
+                    ],
+                    [
+                      "2"
+                    ]
+                  ]
+                },
+                "×",
+                "4",
+                "0",
+                "0",
+                "×",
+                "0",
+                ".",
+                "1",
+                {
+                  "box": "power",
+                  "rows": [
+                    [
+                      "2"
+                    ]
+                  ]
+                }
+              ],
+              "shown": [
+                "2"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "three-times",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A spring stores 3 J when stretched 0.1 m. How much does it store when stretched 0.3 m?",
+            "choices": [
+              {
+                "id": "nine",
+                "label": "9 J"
+              },
+              {
+                "id": "six",
+                "label": "6 J"
+              },
+              {
+                "id": "twentyseven",
+                "label": "27 J"
+              },
+              {
+                "id": "twelve",
+                "label": "12 J"
+              }
+            ],
+            "answer": "twentyseven",
+            "why": "The stretch is used twice in the energy, so three times the stretch gives 3 × 3 = 9 times the energy: 9 × 3 J = 27 J."
+          }
+        },
+        {
+          "id": "plunger-order",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Follow the energy in a pinball shot. Put these in the order they happen.",
+            "items": [
+              {
+                "id": "pull",
+                "label": "You pull the plunger back and the spring stores energy"
+              },
+              {
+                "id": "release",
+                "label": "You let go and the spring pushes the ball"
+              },
+              {
+                "id": "fast",
+                "label": "The ball leaves fast, its energy now in movement"
+              },
+              {
+                "id": "climb",
+                "label": "The ball rolls up the table and slows as it climbs"
+              }
+            ],
+            "why": "The spring can only push after it has been stretched. Then the stored energy becomes movement, and climbing turns movement into height."
+          }
+        },
+        {
+          "id": "block-on-ice",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "A block on smooth ice is tied to a spring. You pull the block aside and let go, and it slides back and forth. Which are true?",
+            "choices": [
+              {
+                "id": "middle-fast",
+                "label": "Fastest as it passes the middle, where the spring is slack"
+              },
+              {
+                "id": "ends-stop",
+                "label": "Still for a moment at each end"
+              },
+              {
+                "id": "ends-fast",
+                "label": "Fastest at the ends, where the spring pulls hardest"
+              },
+              {
+                "id": "middle-store",
+                "label": "The spring stores the most energy at the middle"
+              }
+            ],
+            "answers": [
+              "middle-fast",
+              "ends-stop"
+            ],
+            "why": "The energy keeps swapping. At the ends it is all stored in the stretched spring and the block stops. In the middle the spring is slack, so all of it is movement."
+          }
+        },
+        {
+          "id": "swing-fastest",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A playground swing works the same way, with height in place of stretch. You let go of a swing from high up. Where is it moving fastest?",
+            "choices": [
+              {
+                "id": "bottom",
+                "label": "At the lowest point of the swing"
+              },
+              {
+                "id": "halfway",
+                "label": "Halfway down, before it slows again"
+              },
+              {
+                "id": "top",
+                "label": "At the highest points, where it turns back"
+              },
+              {
+                "id": "even",
+                "label": "It moves at the same speed all the way"
+              }
+            ],
+            "answer": "bottom",
+            "why": "At the top its energy is all height, and it stops for a moment. Falling turns height into movement, so it is fastest at the bottom."
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-sets-the-bounce",
+      "name": "What Sets the Speed of a Bounce?",
+      "pages": [
+        {
+          "id": "heavier-bob",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A weight hangs from a spring and bobs up and down. You swap it for a heavier weight. What happens to the bobbing?",
+            "choices": [
+              {
+                "id": "faster",
+                "label": "It bobs faster, pulled down harder."
+              },
+              {
+                "id": "stops",
+                "label": "It stops bobbing and just hangs."
+              },
+              {
+                "id": "same",
+                "label": "It bobs at the same speed."
+              },
+              {
+                "id": "slower",
+                "label": "It bobs more slowly."
+              }
+            ],
+            "answer": "slower",
+            "why": "A heavier weight is harder to speed up and slow down. The same spring takes longer to turn it round, so each bob takes more time."
+          }
+        },
+        {
+          "id": "one-cycle",
+          "kind": "text",
+          "input": {
+            "title": "One cycle",
+            "body": "Down, up and back to the start is one cycle. The time one cycle takes is the period, in seconds. A heavier weight makes the period longer. A stiffer spring makes it shorter."
+          }
+        },
+        {
+          "id": "pull-further",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time in seconds. Up is how far the weight is from its resting place, in cm. Change how far you pull it before letting go. Notice when the peaks come.",
+            "x": {
+              "min": 0,
+              "max": 8
+            },
+            "y": {
+              "min": -6,
+              "max": 6
+            },
+            "curves": [
+              {
+                "name": "bob",
+                "formula": "a*cos(pi*x)",
+                "label": "Your weight"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "a",
+                "label": "Pull in cm",
+                "min": 1,
+                "max": 5,
+                "step": 0.5,
+                "start": 2
+              }
+            ],
+            "why": "However far you pull, the peaks land at 0, 2, 4, 6 and 8 seconds. Pulling further makes taller bobs, but the period stays 2 seconds."
+          }
+        },
+        {
+          "id": "why-same",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You pull a weight on a spring twice as far before letting go. What happens to its period?",
+            "choices": [
+              {
+                "id": "double",
+                "label": "It doubles, because there is twice as far to go."
+              },
+              {
+                "id": "same",
+                "label": "It stays the same."
+              },
+              {
+                "id": "four",
+                "label": "It grows four times, like the stored energy."
+              },
+              {
+                "id": "half",
+                "label": "It halves, because the spring pulls twice as hard."
+              }
+            ],
+            "answer": "same",
+            "why": "The weight has twice as far to go, but the spring pulls twice as hard, so it moves twice as fast. The two cancel, and each cycle takes the same time."
+          }
+        },
+        {
+          "id": "match-target",
+          "kind": "plot",
+          "input": {
+            "prompt": "Your weight is 1 kg on a spring of 4 N per metre. The target bobs half as often. Across is time in seconds. Choose a mass, in kg, that bobs in step with the target.",
+            "x": {
+              "min": 0,
+              "max": 14
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "target",
+                "formula": "3*cos(x)",
+                "label": "Target"
+              },
+              {
+                "name": "bob",
+                "formula": "3*cos(sqrt(4/m)*x)",
+                "label": "Your weight"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "m",
+                "label": "Mass in kg",
+                "min": 0.5,
+                "max": 6,
+                "step": 0.5,
+                "start": 1
+              }
+            ],
+            "goal": {
+              "say": "A 4 kg weight bobs in step with the target.",
+              "all": [
+                {
+                  "value": "m",
+                  "equals": 4
+                }
+              ]
+            },
+            "why": "Doubling the period took four times the mass, not twice. The period grows with the square root of the mass.",
+            "hint": "Heavier weights bob more slowly. Try 2 kg first: is that slow enough?"
+          }
+        },
+        {
+          "id": "make-it-two",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A weight on a spring bobs once every second. Which change makes each bob take 2 seconds?",
+            "choices": [
+              {
+                "id": "twice",
+                "label": "Use a weight twice as heavy"
+              },
+              {
+                "id": "pull",
+                "label": "Pull it twice as far before letting go"
+              },
+              {
+                "id": "four",
+                "label": "Use a weight four times as heavy"
+              },
+              {
+                "id": "stiff",
+                "label": "Use a spring twice as stiff"
+              }
+            ],
+            "answer": "four",
+            "why": "The period follows the square root of the mass, and 2 is the square root of 4. Pulling further changes nothing, and a stiffer spring makes it faster."
+          }
+        },
+        {
+          "id": "match-changes",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each change to a weight on a spring with what it does to the period.",
+            "pairs": [
+              {
+                "id": "mass",
+                "left": "Four times the mass",
+                "right": "Twice the period"
+              },
+              {
+                "id": "stiff",
+                "left": "Four times the stiffness",
+                "right": "Half the period"
+              },
+              {
+                "id": "pull",
+                "left": "Pulled twice as far",
+                "right": "The same period"
+              },
+              {
+                "id": "count",
+                "left": "Two bobs every second",
+                "right": "A period of half a second"
+              }
+            ],
+            "why": "Mass slows the bob and stiffness speeds it up, each by a square root. How far you pull changes the size of the bob, not its timing."
+          }
+        },
+        {
+          "id": "count-bobs",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A weight bobs up and down 30 times in one minute. What is its period, in seconds?",
+            "sameAs": "60 \\div 30",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "30",
+                "say": "30 is how many bobs. The period is the time for one bob."
+              },
+              {
+                "entry": "0.5",
+                "say": "That is bobs per second. The period is seconds per bob."
+              }
+            ],
+            "whyRight": "One minute is 60 seconds, shared between 30 bobs: $60 \\div 30 = 2$ seconds each.",
+            "worked": {
+              "target": [
+                "6",
+                "0",
+                "÷",
+                "3",
+                "0"
+              ],
+              "shown": [
+                "2"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "weigh-in-space",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "In orbit, a bathroom scale reads zero, because everything floats. Skylab astronauts found their mass by sitting on a chair on springs and timing its bobs. Why does that work?",
+            "choices": [
+              {
+                "id": "period",
+                "label": "A heavier astronaut makes the chair bob more slowly, floating or not."
+              },
+              {
+                "id": "faster",
+                "label": "A heavier astronaut makes the chair bob faster."
+              },
+              {
+                "id": "far",
+                "label": "A heavier astronaut pushes the chair further down."
+              },
+              {
+                "id": "stronger",
+                "label": "The springs measure the astronaut's weight, as on Earth."
+              }
+            ],
+            "answer": "period",
+            "why": "Nothing presses down on a scale in orbit, but mass still has to be sped up and slowed down. A heavier body makes the period longer, so timing it gives the mass."
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-changes-a-swing",
+      "name": "What Changes a Pendulum's Swing?",
+      "pages": [
+        {
+          "id": "two-swings",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A small child and a large adult sit on two identical swings, pulled back the same amount and let go together. Whose swing takes longer to go there and back?",
+            "choices": [
+              {
+                "id": "adult",
+                "label": "The adult's, being heavier"
+              },
+              {
+                "id": "child",
+                "label": "The child's, being lighter"
+              },
+              {
+                "id": "first",
+                "label": "Whichever swing was let go first"
+              },
+              {
+                "id": "same",
+                "label": "Neither. They take about the same time."
+              }
+            ],
+            "answer": "same",
+            "why": "Gravity pulls the adult harder, but the adult is also harder to get moving, by just the same amount. The two cancel, so the timing matches."
+          }
+        },
+        {
+          "id": "only-length",
+          "kind": "text",
+          "input": {
+            "title": "Only the length",
+            "body": "A pendulum is a weight swinging on a string or rod. On Earth, its period depends on its length, not its weight, and hardly on how far it swings. In seconds, it is about 2 × the square root of the length in metres."
+          }
+        },
+        {
+          "id": "two-second",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is a pendulum's length in metres, and up is its period in seconds. Find the length that swings there and back once every 2 seconds.",
+            "x": {
+              "min": 0,
+              "max": 5
+            },
+            "y": {
+              "min": 0,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "period",
+                "formula": "2*pi*sqrt(x/9.81)",
+                "label": "Period at each length"
+              },
+              {
+                "name": "now",
+                "formula": "period(L)",
+                "label": "Period of your pendulum"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "L",
+                "label": "Length in metres",
+                "min": 0.25,
+                "max": 5,
+                "step": 0.25,
+                "start": 0.25
+              }
+            ],
+            "goal": {
+              "say": "A pendulum 1 metre long swings there and back in about 2 seconds.",
+              "all": [
+                {
+                  "value": "period(L)",
+                  "equals": 2,
+                  "within": 0.05
+                }
+              ]
+            },
+            "why": "2 × the square root of 1 is 2. Many tall clocks use a pendulum close to 1 metre, ticking each time it swings one way: once a second.",
+            "hint": "Watch the flat line. Longer pendulums take longer."
+          }
+        },
+        {
+          "id": "four-metres",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A pendulum is 4 metres long. Its period is about 2 × the square root of its length. How many seconds does one swing there and back take?",
+            "sameAs": "2\\sqrt{4}",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "8",
+                "say": "That is 2 × 4. Take the square root of the length first."
+              },
+              {
+                "entry": "2",
+                "say": "That is the square root of 4. Multiply it by 2."
+              }
+            ],
+            "whyRight": "The square root of 4 is 2, and $2 \\times 2 = 4$ seconds.",
+            "worked": {
+              "target": [
+                "2",
+                {
+                  "box": "root",
+                  "rows": [
+                    [
+                      "4"
+                    ]
+                  ]
+                }
+              ],
+              "shown": [
+                "4"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "twice-as-slow",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You want a pendulum clock to tick half as often. How must its pendulum change?",
+            "choices": [
+              {
+                "id": "double",
+                "label": "Make it twice as long"
+              },
+              {
+                "id": "four",
+                "label": "Make it four times as long"
+              },
+              {
+                "id": "heavy",
+                "label": "Make its weight twice as heavy"
+              },
+              {
+                "id": "half",
+                "label": "Make it half as long"
+              }
+            ],
+            "answer": "four",
+            "why": "The period follows the square root of the length. Twice the period needs four times the length, since the square root of 4 is 2."
+          }
+        },
+        {
+          "id": "length-and-mass",
+          "kind": "plot",
+          "input": {
+            "prompt": "Across is time in seconds, and up is how far the pendulum is from hanging straight down. Move both sliders. Notice which one changes the timing of the swings and which changes nothing.",
+            "x": {
+              "min": 0,
+              "max": 10
+            },
+            "y": {
+              "min": -5,
+              "max": 5
+            },
+            "curves": [
+              {
+                "name": "swing",
+                "formula": "3*cos(sqrt(9.81/L)*x)",
+                "label": "Your pendulum"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "L",
+                "label": "Length in metres",
+                "min": 0.25,
+                "max": 4,
+                "step": 0.25,
+                "start": 1
+              },
+              {
+                "name": "m",
+                "label": "Mass in kg",
+                "min": 1,
+                "max": 10,
+                "step": 1,
+                "start": 1
+              }
+            ],
+            "why": "A longer string spreads the peaks apart. The mass slider changes nothing at all, because the extra pull on a heavier weight is used up getting it moving."
+          }
+        },
+        {
+          "id": "match-lengths",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each pendulum length with its period.",
+            "pairs": [
+              {
+                "id": "quarter",
+                "left": "0.25 m",
+                "right": "About 1 second"
+              },
+              {
+                "id": "one",
+                "left": "1 m",
+                "right": "About 2 seconds"
+              },
+              {
+                "id": "four",
+                "left": "4 m",
+                "right": "About 4 seconds"
+              },
+              {
+                "id": "nine",
+                "left": "9 m",
+                "right": "About 6 seconds"
+              }
+            ],
+            "why": "The period is about 2 × the square root of the length. The square roots of 0.25, 1, 4 and 9 are 0.5, 1, 2 and 3."
+          }
+        },
+        {
+          "id": "slow-it-down",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "A pendulum clock runs fast. Which of these would slow its swing?",
+            "choices": [
+              {
+                "id": "longer",
+                "label": "Making the rod longer"
+              },
+              {
+                "id": "heavier",
+                "label": "Hanging a heavier weight on the same rod"
+              },
+              {
+                "id": "lower",
+                "label": "Sliding the weight further down the rod"
+              },
+              {
+                "id": "wider",
+                "label": "Starting it with a slightly bigger swing"
+              }
+            ],
+            "answers": [
+              "longer",
+              "lower"
+            ],
+            "why": "What counts is the distance from the pivot to the weight. A longer rod and a lower weight both add length. Weight changes nothing, and a slightly bigger swing hardly does."
+          }
+        },
+        {
+          "id": "on-the-moon",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "On the Moon, gravity pulls about one sixth as hard as on Earth. You take a 1 metre pendulum there. How does its swing change?",
+            "choices": [
+              {
+                "id": "same",
+                "label": "Not at all. Only length matters."
+              },
+              {
+                "id": "quicker",
+                "label": "Each swing is quicker, with less to hold it back."
+              },
+              {
+                "id": "slower",
+                "label": "Each swing takes longer."
+              },
+              {
+                "id": "stops",
+                "label": "It hardly swings, with so little gravity."
+              }
+            ],
+            "answer": "slower",
+            "why": "Length was all that mattered on Earth, where gravity hardly changes from place to place. Weaker gravity pulls the weight back more gently, so each swing takes about 2.5 times as long."
+          }
+        }
+      ]
+    }
+  ]
+}
