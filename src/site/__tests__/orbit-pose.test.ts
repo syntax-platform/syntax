@@ -1,192 +1,163 @@
 import { describe, expect, it } from 'vitest'
-import { ringBasis, ringScreenTangent } from '../profile/orbitGeometry'
 import {
-  arcballDelta,
-  capPose,
-  coastOmega,
-  decayOmega,
-  easePoseHome,
-  grabDelta,
-  integratePose,
-  poseAngle,
-  preparedSpin,
+  dragTurn,
+  fanOut,
+  fitScale,
+  holdTurn,
+  OrbitSpin,
+  quatFromTurn,
   QUAT_ID,
-  releaseArcball,
-  releaseTrackball,
   rotateVec,
-  SPIN_COAST_MAX,
-  SPIN_WIND_SEC,
-  strokeSpeed,
-  trackballDelta,
+  SPIN_TOP,
+  throwSpeed,
+  turnOf,
+  type Vec3,
 } from '../profile/orbitPose'
 
-describe('the orbit turns with the pointer', () => {
-  it('leaves a vector where it is when nothing has turned', () => {
-    expect(rotateVec([0, 0, 1], QUAT_ID)).toEqual([0, 0, 1])
+const R = 200
+const size = (v: Vec3) => Math.hypot(v[0], v[1], v[2])
+const CENTRE: Vec3 = [0, 0, 1]
+
+/** Drags in a straight line through the middle of the orbit at `pxPerSec`, then lets go. */
+function flick(dirX: number, dirY: number, pxPerSec: number): OrbitSpin {
+  const spin = new OrbitSpin()
+  spin.grab(2)
+  const frame = 1 / 60
+  const step = pxPerSec * frame
+  let t = 0
+  for (let i = 0; i < 12; i += 1) {
+    const from = -5 + i * step
+    spin.turn(dragTurn(dirX * from, dirY * from, dirX * step, dirY * step, R, 1), t)
+    spin.step(frame)
+    t += frame * 1000
+  }
+  spin.release(t, CENTRE)
+  return spin
+}
+
+describe('the orbit turns the way the hand moves', () => {
+  const front: Vec3 = [0, 0, 1]
+  it.each([
+    ['right', 1, 0],
+    ['left', -1, 0],
+    ['down', 0, 1],
+    ['up', 0, -1],
+    ['down and right', Math.SQRT1_2, Math.SQRT1_2],
+  ])('a pull %s carries the front of the orbit that way', (_name, dx, dy) => {
+    const moved = rotateVec(front, quatFromTurn(dragTurn(0, 0, dx * 40, dy * 40, R, 1)))
+    expect(moved[0]).toBeCloseTo(dx * Math.sin(0.2), 4)
+    expect(moved[1]).toBeCloseTo(dy * Math.sin(0.2), 4)
   })
 
-  it('a drag to the right carries the front of the orbit to the right', () => {
-    const radius = 100
-    const turned = rotateVec([0, 0, 1], trackballDelta((radius * Math.PI) / 2, 0, radius))
-    expect(turned[0]).toBeCloseTo(1, 5)
-    expect(turned[1]).toBeCloseTo(0, 5)
-    expect(turned[2]).toBeCloseTo(0, 5)
+  it('a pull along the rim rolls the orbit, and outside the rim it keeps rolling with no jump', () => {
+    const rim = dragTurn(-R, 0, 0, 10, R, 1)
+    expect(Math.abs(rim[2])).toBeGreaterThan(Math.abs(rim[0]))
+    const outside = dragTurn(-R * 1.6, 0, 0, 10, R, 1)
+    expect(outside[0]).toBeCloseTo(rim[0], 6)
+    expect(outside[2]).toBeCloseTo(rim[2], 6)
   })
 
-  it('a drag down carries the front of the orbit down', () => {
-    const radius = 100
-    const turned = rotateVec([0, 0, 1], trackballDelta(0, (radius * Math.PI) / 2, radius))
-    expect(turned[0]).toBeCloseTo(0, 5)
-    expect(turned[1]).toBeCloseTo(1, 5)
-    expect(turned[2]).toBeCloseTo(0, 5)
+  it('the far half follows the hand too', () => {
+    const moved = rotateVec([0, 0, -1], quatFromTurn(dragTurn(0, 0, 40, 0, R, -1)))
+    expect(moved[0]).toBeGreaterThan(0)
   })
 
-  it('a flick keeps turning, then friction stops it', () => {
-    const omega = releaseTrackball(
-      [
-        { t: 0, x: 0, y: 0 },
-        { t: 50, x: 40, y: 0 },
-      ],
-      50,
-      200,
-    )
-    expect(omega[1]).toBeGreaterThan(0)
-    expect(omega[0]).toBeCloseTo(0, 5)
-    const spun = rotateVec([0, 0, 1], integratePose(QUAT_ID, omega, 0.05))
-    expect(spun[0]).toBeGreaterThan(0)
-    let left = omega
-    for (let i = 0; i < 80; i += 1) left = decayOmega(left, 0.2)
-    expect(left).toEqual([0, 0, 0])
+  it('a held point is put back under the hand, and let be once the hand is outside', () => {
+    const at: Vec3 = [0, 0, R]
+    const moved = rotateVec(at, quatFromTurn(holdTurn(at, 0, 0, 60, 90, R, 1)))
+    expect(moved[0]).toBeCloseTo(60, 3)
+    expect(moved[1]).toBeCloseTo(90, 3)
+    expect(holdTurn(at, 0, 0, 0, R * 1.4, R, 1)).toEqual([0, 0, 0])
+  })
+})
+
+describe('letting go keeps the momentum', () => {
+  it('the same flick in any direction leaves the same speed, at the hand\'s own pace', () => {
+    const speeds = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [Math.SQRT1_2, -Math.SQRT1_2],
+    ].map(([x, y]) => size(flick(x!, y!, 800).speeds[2]))
+    for (const speed of speeds) expect(speed).toBeCloseTo(speeds[0]!, 3)
+    expect(speeds[0]).toBeGreaterThan((800 / R) * 0.7)
+    expect(speeds[0]).toBeLessThan((800 / R) * 1.4)
   })
 
-  it('a drag that stops before release throws nothing', () => {
-    expect(
-      releaseTrackball(
-        [
-          { t: 0, x: 0, y: 0 },
-          { t: 40, x: 30, y: 0 },
-        ],
-        200,
-        200,
-      ),
-    ).toEqual([0, 0, 0])
-  })
-
-  it('a stroke across the middle tips, and a stroke along the rim rolls', () => {
-    const radius = 100
-    const tipped = rotateVec([0, 0, 1], arcballDelta(0, 0, radius, 0, radius))
-    expect(tipped[0]).toBeCloseTo(1, 5)
-    expect(tipped[1]).toBeCloseTo(0, 5)
-    const down = rotateVec([0, 0, 1], arcballDelta(0, 0, 0, radius, radius))
-    expect(down[1]).toBeCloseTo(1, 5)
-    expect(down[0]).toBeCloseTo(0, 5)
-    // Along the rim the axis is the one through Sema, so the orbit turns.
-    const rolled = rotateVec([1, 0, 0], arcballDelta(radius, 0, 0, radius, radius))
-    expect(rolled[0]).toBeCloseTo(0, 5)
-    expect(rolled[1]).toBeCloseTo(1, 5)
-    expect(rolled[2]).toBeCloseTo(0, 5)
-  })
-
-  it('a hard flick coasts at the cap, and a gentle one stays slower, then it winds down', () => {
-    const hard = releaseArcball(
-      [
-        { t: 0, x: 0, y: 0 },
-        { t: 20, x: 80, y: 0 },
-      ],
-      20,
-      200,
-    )
-    expect(Math.hypot(hard[0], hard[1], hard[2])).toBeCloseTo(SPIN_COAST_MAX, 5)
-    const slow = releaseArcball(
-      [
-        { t: 0, x: 0, y: 0 },
-        { t: 120, x: 12, y: 0 },
-      ],
-      120,
-      200,
-    )
-    const slowSpeed = Math.hypot(slow[0], slow[1], slow[2])
-    expect(slowSpeed).toBeGreaterThan(0.1)
-    expect(slowSpeed).toBeLessThan(SPIN_COAST_MAX)
-    // A rim stroke leaves a turn about the axis through Sema, not only a tip.
-    const roll = releaseArcball(
-      [
-        { t: 0, x: 200, y: 0 },
-        { t: 100, x: 0, y: 200 },
-      ],
-      100,
-      200,
-    )
-    expect(Math.abs(roll[2])).toBeGreaterThan(Math.abs(roll[0]))
-    expect(Math.abs(roll[2])).toBeGreaterThan(Math.abs(roll[1]))
-    expect(
-      releaseArcball(
-        [
-          { t: 0, x: 0, y: 0 },
-          { t: 40, x: 30, y: 0 },
-        ],
-        240,
-        200,
-      ),
-    ).toEqual([0, 0, 0])
-    let left: [number, number, number] = [SPIN_COAST_MAX, 0, 0]
-    for (let i = 0; i < 120; i += 1) left = decayOmega(left, 0.2, SPIN_WIND_SEC) as [number, number, number]
-    expect(left).toEqual([0, 0, 0])
-  })
-
-  it('a grab carries the planet onto the pointer and around Sema', () => {
-    const planet = [120, 0, 0] as const
-    const turned = rotateVec(planet, grabDelta(planet, 0, 120, 360))
-    expect(turned[1]).toBeGreaterThan(80)
-    expect(Math.hypot(turned[0], turned[1], turned[2])).toBeCloseTo(120, 3)
-    const kept = coastOmega(
-      [
-        { t: 0, w: [0, 2, 0] },
-        { t: 80, w: [0, 2, 0] },
-      ],
-      80,
-    )
-    expect(kept[1]).toBeGreaterThan(1)
-    expect(Math.hypot(kept[0], kept[1], kept[2])).toBeLessThanOrEqual(SPIN_COAST_MAX + 1e-6)
-  })
-
-  it('a flick becomes a prepared spin that stays on the orbit', () => {
-    const slow = preparedSpin(0.4)
-    const mid = preparedSpin(1.6)
-    const fast = preparedSpin(4)
-    expect(slow.kind).toBe('glide')
-    expect(mid.kind).toBe('orbit')
-    expect(fast.kind).toBe('globe')
-    expect(Math.abs(slow.theta)).toBeLessThan(Math.abs(mid.theta))
-    expect(Math.abs(mid.theta)).toBeLessThan(Math.abs(fast.theta))
-    expect(preparedSpin(-1.2).theta).toBeLessThan(0)
-    expect(preparedSpin(0).theta).toBe(0)
-    expect(Math.hypot(...fast.omega)).toBeLessThan(0.45)
-    // A finger that runs off the screen and stops still keeps the flick.
-    expect(
-      strokeSpeed(
-        [
-          { t: 0, v: 1.8 },
-          { t: 40, v: 1.8 },
-          { t: 200, v: 0.01 },
-        ],
-        210,
-      ),
-    ).toBeCloseTo(1.8)
-    expect(strokeSpeed([{ t: 0, v: 1.8 }], 500)).toBe(0)
-    let pose = integratePose(QUAT_ID, fast.omega, 4)
-    for (let i = 0; i < 180; i += 1) {
-      pose = capPose(easePoseHome(integratePose(pose, fast.omega, 1 / 60), 1 / 60, 2.2))
+  it('the turn carries on with no jump, always slowing, and goes most of the way round or more', () => {
+    const spin = flick(0, 1, 1200)
+    let before = size(spin.speeds[2])
+    let travelled = 0
+    for (let i = 0; i < 90; i += 1) {
+      spin.step(1 / 60)
+      const now = size(spin.speeds[2])
+      travelled += now / 60
+      expect(now).toBeLessThanOrEqual(before + 0.02)
+      expect(before - now).toBeLessThan(before * 0.08 + 0.02)
+      before = now
     }
-    expect(poseAngle(pose)).toBeLessThanOrEqual(0.2 + 1e-6)
-    expect(poseAngle(pose)).toBeGreaterThan(0.05)
+    expect(travelled).toBeGreaterThan(Math.PI)
   })
 
-  it('a step along a ring is one angle, not a jump across it', () => {
-    const basis = ringBasis(0, 0)
-    const tangent = ringScreenTangent(basis, 80, 0.4, 100)
-    expect(tangent.perRad).toBeGreaterThan(1)
-    const along = tangent.x * tangent.x + tangent.y * tangent.y
-    expect(along).toBeCloseTo(1, 5)
+  it('it comes back to its resting tilt and stays there, at any frame rate', () => {
+    for (const frame of [1 / 144, 1 / 60, 1 / 20]) {
+      const spin = flick(0.3, 1, 1500)
+      for (let t = 0; t < 14; t += frame) spin.step(frame)
+      for (const ring of spin.rings) expect(size(turnOf(ring))).toBeLessThan(0.03)
+      expect(size(spin.speeds[0])).toBeLessThan(0.03)
+    }
+  })
+
+  it('a hand that rested first throws nothing, and a wild one is capped', () => {
+    const moves = [
+      { t: 0, w: [0, 0, 0] as Vec3 },
+      { t: 16, w: [0, 2, 0] as Vec3 },
+    ]
+    expect(throwSpeed(moves, 200)).toEqual([0, 0, 0])
+    expect(size(throwSpeed(moves, 16))).toBeCloseTo(SPIN_TOP, 5)
+    expect(throwSpeed([], 0)).toEqual([0, 0, 0])
+  })
+
+  it('grabbing a spinning orbit stops it in the hand', () => {
+    const spin = flick(1, 0, 900)
+    spin.step(0.1)
+    const pose = spin.rings[1]
+    spin.grab(1)
+    expect(spin.rings[1]).toBe(pose)
+    expect(size(spin.speeds[1])).toBe(0)
+  })
+})
+
+describe('every throw fans the rings out in its own way', () => {
+  const w: Vec3 = [0, 6, 0]
+  it('the ring in the hand keeps the throw; the others lean away from it', () => {
+    const spun = fanOut(w, [0.6, 0, 0.8], 2)
+    expect(spun[2]).toEqual(w)
+    expect(spun[0]).not.toEqual(spun[1])
+  })
+
+  it('where it was thrown from and how hard both change it', () => {
+    const lean = (throwW: Vec3, at: Vec3) => {
+      const a = fanOut(throwW, at, 2)[0]
+      return Math.acos(Math.min(1, (a[0] * throwW[0] + a[1] * throwW[1] + a[2] * throwW[2]) / (size(a) * size(throwW))))
+    }
+    expect(lean(w, [0.9, 0, 0.43])).not.toBeCloseTo(lean(w, [0.2, 0, 0.98]), 2)
+    expect(lean(w, [0.5, 0, 0.87])).toBeGreaterThan(lean([0, 1, 0], [0.5, 0, 0.87]))
+  })
+
+  it('no throw leaves the orbit where it was', () => {
+    const spin = new OrbitSpin()
+    spin.grab(0)
+    spin.release(0, CENTRE)
+    spin.step(0.1)
+    expect(spin.rings[0]).toEqual(QUAT_ID)
+  })
+})
+
+describe('a turned ring always fits', () => {
+  it('is whole at rest and never reaches past its room', () => {
+    expect(fitScale(0.7, 1)).toBeGreaterThan(0.99)
+    for (let reach = 0.1; reach < 4; reach += 0.1) expect(reach * fitScale(reach, 1)).toBeLessThanOrEqual(1)
   })
 })
