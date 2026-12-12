@@ -8,7 +8,7 @@ import { profileSummary, type ProfileMenuModel } from '../frame/ProfileMenu'
 import type { SiteAccount } from '../account'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { GAZE_CELL } from '../sema/pixel/faceState'
 import {
   GREET_MS,
