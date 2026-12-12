@@ -5,26 +5,26 @@ import { useColorMode } from '../../site/core/theme/colorMode'
 import { GitHubMark } from './GitHubMark'
 import { formatStars, useStars } from './github'
 import {
-  ABOUT_URL,
-  APP_LIBRARY_URL,
-  APP_PROFILE_URL,
-  APP_URL,
+  APP_SIGN_IN_URL,
   CHANGELOG_URL,
+  COURSES_URL,
   GITHUB_REPO_URL,
+  LANDING_URL,
   MAKE_URL,
-  OPEN_URL,
+  OPEN_SOURCE_URL,
+  startLearningUrl,
 } from './links'
 import { SemaBoundary } from './SemaBoundary'
 
-export type SitePage = 'about' | 'make' | 'open' | 'changelog'
+export type SitePage = 'landing' | 'courses' | 'make' | 'open-source' | 'changelog'
 
 export interface SiteHeaderProps {
   current: SitePage
 }
 
 /**
- * The bar on every page. The places to read are on the left. On the right, with the tools, sit the
- * changelog and GitHub's mark, the way Linear and most product sites keep them out of the way.
+ * The bar on every page. The two places a learner or teacher wants are on the left. On the right, small
+ * and quiet, sit Open Source and the changelog, then GitHub's mark, the way Linear keeps them out of the way.
  */
 export function SiteHeader({ current }: SiteHeaderProps) {
   const stars = useStars()
@@ -53,16 +53,15 @@ export function SiteHeader({ current }: SiteHeaderProps) {
   const here = (page: SitePage) => (current === page ? ('page' as const) : undefined)
   const githubLabel = starCount ? `Syntax on GitHub, ${starCount} stars` : 'Syntax on GitHub'
 
+  const [startUrl] = useState(() => startLearningUrl())
+
   const places = (
     <>
-      <a className="lp-nav-link" href={APP_LIBRARY_URL}>
+      <a className="lp-nav-link" href={COURSES_URL} aria-current={here('courses')}>
         Courses
       </a>
       <a className="lp-nav-link" href={MAKE_URL} aria-current={here('make')}>
         Make a Course
-      </a>
-      <a className="lp-nav-link" href={OPEN_URL} aria-current={here('open')}>
-        Built in the Open
       </a>
     </>
   )
@@ -70,7 +69,7 @@ export function SiteHeader({ current }: SiteHeaderProps) {
   return (
     <header className="lp-header" data-scrolled={scrolled || undefined}>
       <div className="lp-header-inner">
-        <a className="lp-mark" href={current === 'about' ? '#top' : ABOUT_URL} aria-label="Syntax, home">
+        <a className="lp-mark" href={current === 'landing' ? '#top' : LANDING_URL} aria-label="Syntax, home">
           <span className="lp-mark-sema" aria-hidden="true">
             <SemaBoundary>
               <PixelSema variant="face" size={26} state="idle" decorative={true} />
@@ -82,6 +81,9 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           {places}
         </nav>
         <div className="lp-header-actions">
+          <a className="lp-header-quiet" href={OPEN_SOURCE_URL} aria-current={here('open-source')}>
+            Open Source
+          </a>
           <a className="lp-header-quiet" href={CHANGELOG_URL} aria-current={here('changelog')}>
             Changelog
           </a>
@@ -104,10 +106,10 @@ export function SiteHeader({ current }: SiteHeaderProps) {
             {resolved === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
           <span className="lp-header-rule" aria-hidden="true" />
-          <a className="lp-signin" href={APP_PROFILE_URL}>
+          <a className="lp-signin" href={APP_SIGN_IN_URL}>
             Sign In
           </a>
-          <a className="lp-btn lp-btn-primary lp-btn-small" href={APP_URL}>
+          <a className="lp-btn lp-btn-primary lp-btn-small" href={startUrl}>
             <span className="lp-btn-face">Start Learning</span>
           </a>
           <button
@@ -125,10 +127,13 @@ export function SiteHeader({ current }: SiteHeaderProps) {
       {open && (
         <nav id="lp-phone-menu" className="lp-phone-menu" aria-label="Main">
           {places}
+          <a className="lp-nav-link" href={OPEN_SOURCE_URL} aria-current={here('open-source')}>
+            Open Source
+          </a>
           <a className="lp-nav-link" href={CHANGELOG_URL} aria-current={here('changelog')}>
             Changelog
           </a>
-          <a className="lp-nav-link" href={APP_PROFILE_URL}>
+          <a className="lp-nav-link" href={APP_SIGN_IN_URL}>
             Sign In
           </a>
         </nav>

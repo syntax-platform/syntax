@@ -16,10 +16,7 @@ interface Cached<T> {
   value: T
 }
 
-export type Live<T> =
-  | { state: 'loading' }
-  | { state: 'ready'; value: T; at: number; stale: boolean }
-  | { state: 'failed' }
+export type Live<T> = { state: 'loading' } | { state: 'ready'; value: T; at: number; stale: boolean } | { state: 'failed' }
 
 function readCache<T>(key: string): Cached<T> | null {
   try {
@@ -100,7 +97,9 @@ export function readRepos(raw: unknown): PublicRepo[] {
   return raw
     .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
     .filter(r => r.private !== true && r.archived !== true && r.fork !== true)
-    .filter(r => typeof r.name === 'string' && typeof r.html_url === 'string' && String(r.html_url).startsWith('https://github.com/'))
+    .filter(
+      r => typeof r.name === 'string' && typeof r.html_url === 'string' && String(r.html_url).startsWith('https://github.com/'),
+    )
     .map(r => ({
       name: String(r.name),
       line: typeof r.description === 'string' ? r.description : '',

@@ -6,6 +6,7 @@ import { loadSitePrefs, saveSitePrefs } from '../settings/settingsModel'
 export interface WelcomePageProps {
   onNavigate: (path: string) => void
   onOpenSignIn: () => void
+  onOpenSignUp?: () => void
   isSignedIn: boolean
   onboarding?: OnboardingState
   onUpdateOnboarding?: (next: OnboardingState) => boolean
@@ -19,6 +20,7 @@ export interface WelcomePageProps {
 export function WelcomePage({
   onNavigate,
   onOpenSignIn,
+  onOpenSignUp,
   isSignedIn,
   onboarding,
   onUpdateOnboarding,
@@ -51,6 +53,7 @@ export function WelcomePage({
       onUpdateOnboarding={handleUpdateOnboarding}
       onNavigate={onNavigate}
       onOpenSignIn={onOpenSignIn}
+      onOpenSignUp={onOpenSignUp}
       isSignedIn={isSignedIn}
       seenAgainFromSettings={seenAgainFromSettings}
       samplesOverride={samplesOverride}

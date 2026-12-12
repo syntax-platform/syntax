@@ -122,7 +122,7 @@ export function OnboardingSema({
   const baseExpression: SemaExpressionName =
     step === 1
       ? 'happy'
-      : step === 4
+      : step === 5
         ? 'proud'
         : step === 3 && ackOutcome === 'correct'
           ? 'happy'
@@ -150,7 +150,7 @@ export function OnboardingSema({
           skin="blueberry"
           interactive={!reducedMotion && step !== 4}
           followCursor={false}
-          lookAt={step === 4 ? null : lookAt}
+          lookAt={step === 5 ? null : lookAt}
           showTail={true}
           animationPaused={paused}
           decorative={true}

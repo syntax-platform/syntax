@@ -12,7 +12,6 @@ import { PixelSema, type PixelSemaState } from '../../site/sema/pixel/PixelSema'
 import type { SemaExpressionName } from '../../site/sema/bloub'
 import { Reveal } from '../shared/Reveal'
 import { SemaBoundary } from '../shared/SemaBoundary'
-import { APP_URL } from '../shared/links'
 import { SUBJECTS, type Subject } from './subjects'
 import { WORKED_QUESTIONS } from './workedQuestions'
 import '../../site/lesson/parts/core/base.css'
@@ -24,15 +23,17 @@ import 'katex/dist/katex.min.css'
 export interface TryOneProps {
   subject: Subject
   onSubject: (subject: Subject) => void
+  /** Where Start Learning goes for this visitor (links.ts, startLearningUrl). */
+  startUrl: string
 }
 
 type Mood = 'waiting' | 'right' | 'wrong' | 'shown'
 
 const SEMA_FOR: Record<Mood, { state: PixelSemaState; expression: SemaExpressionName; line: string }> = {
-  waiting: { state: 'idle', expression: 'attentive', line: 'Take your time. Nothing here counts.' },
-  right: { state: 'celebrate', expression: 'excited', line: 'Yes, that is it! Every lesson works like this.' },
-  wrong: { state: 'nudge', expression: 'curious', line: 'Not quite. Read the hint, then have another go.' },
-  shown: { state: 'nodding', expression: 'neutral', line: 'Now you know the trick for next time.' },
+  waiting: { state: 'idle', expression: 'attentive', line: "No rush. Answer when you're ready." },
+  right: { state: 'celebrate', expression: 'excited', line: "That's right! Every lesson is questions like this one." },
+  wrong: { state: 'nudge', expression: 'curious', line: 'Close. Check the hint and try once more.' },
+  shown: { state: 'nodding', expression: 'neutral', line: "Now you've seen how it works out." },
 }
 
 export function moodOf(reading: ProblemReading): Mood {
@@ -47,7 +48,7 @@ function themeVars(mode: 'light' | 'dark'): CSSProperties {
   return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [`--${name}`, value])) as CSSProperties
 }
 
-export function TryOne({ subject, onSubject }: TryOneProps) {
+export function TryOne({ subject, onSubject, startUrl }: TryOneProps) {
   const { resolved } = useColorMode()
   const [mood, setMood] = useState<Mood>('waiting')
   const [round, setRound] = useState(0)
@@ -65,11 +66,12 @@ export function TryOne({ subject, onSubject }: TryOneProps) {
       <div className="lp-section-inner lp-try-grid">
         <div className="lp-try-copy">
           <Reveal className="lp-head">
-            <p className="lp-eyebrow">Try one right here</p>
             <h2 id="try-title" className="lp-h2">
-              Go on, have a go.
+              Try a question from a real lesson
             </h2>
-            <p className="lp-sub">A real question from a Syntax lesson, not a picture of one. Nothing you do here is saved.</p>
+            <p className="lp-sub">
+              Pick a subject and answer it here. It runs on the same player as the lessons, and nothing is saved.
+            </p>
           </Reveal>
           <div className="lp-chips" role="tablist" aria-label="Pick a subject">
             {SUBJECTS.map(s => (
@@ -98,8 +100,8 @@ export function TryOne({ subject, onSubject }: TryOneProps) {
           </div>
           {mood === 'right' && (
             <p className="lp-try-next">
-              <a className="lp-btn lp-btn-primary" href={APP_URL}>
-                <span className="lp-btn-face">Keep Going in Syntax</span>
+              <a className="lp-btn lp-btn-primary" href={startUrl}>
+                <span className="lp-btn-face">Start Learning</span>
               </a>
               <button type="button" className="lp-text-btn" onClick={() => setRound(r => r + 1)}>
                 Try It Again
@@ -109,18 +111,30 @@ export function TryOne({ subject, onSubject }: TryOneProps) {
         </div>
         <Reveal className="lp-try-window" delay={120}>
           <div data-kind={subject.kind}>
-          <div className="lp-try-window-bar" aria-hidden="true">
-            <Planet category={subject.category} size={22} initials="none" paused={true} ariaLabel="" />
-            <span>{subject.name}</span>
-            <span className="lp-try-window-ask">{subject.ask}</span>
-          </div>
-          <div className="sx lp-try-player" style={themeVars(resolved)}>
-            {subject.kind === 'keypad' ? (
-              <Player key={`${subject.question}-${round}`} part={keypadPart} input={input} id={subject.question} onChange={onChange} />
-            ) : (
-              <Player key={`${subject.question}-${round}`} part={buildFromTilesPart} input={input} id={subject.question} onChange={onChange} />
-            )}
-          </div>
+            <div className="lp-try-window-bar" aria-hidden="true">
+              <Planet category={subject.category} size={22} initials="none" paused={true} ariaLabel="" />
+              <span>{subject.name}</span>
+              <span className="lp-try-window-ask">{subject.ask}</span>
+            </div>
+            <div className="sx lp-try-player" style={themeVars(resolved)}>
+              {subject.kind === 'keypad' ? (
+                <Player
+                  key={`${subject.question}-${round}`}
+                  part={keypadPart}
+                  input={input}
+                  id={subject.question}
+                  onChange={onChange}
+                />
+              ) : (
+                <Player
+                  key={`${subject.question}-${round}`}
+                  part={buildFromTilesPart}
+                  input={input}
+                  id={subject.question}
+                  onChange={onChange}
+                />
+              )}
+            </div>
           </div>
         </Reveal>
       </div>

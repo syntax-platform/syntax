@@ -114,16 +114,15 @@ export function MakePage() {
       </a>
       <SiteHeader current="make" />
       <main id="main">
-        <section className="lp-make-hero" aria-labelledby="make-title">
+        <section className="lp-page-head lp-make-hero" aria-labelledby="make-title">
           <div className="lp-section-inner">
             <Reveal className="lp-head">
-              <p className="lp-eyebrow">Syntax Create</p>
-              <h1 id="make-title" className="lp-h1">
-                Ask your AI for a course.
+              <h1 id="make-title" className="lp-h1 lp-page-title">
+                Make a Course
               </h1>
-              <p className="lp-sub">
-                Tell Syntax what you want to learn. Your AI writes the lessons, Syntax checks every answer, and you play it
-                a minute later.
+              <p className="lp-lead">
+                Write what you want to learn. Your AI writes the lessons, Syntax checks every question, and the course is ready to
+                play.
               </p>
               <div className="lp-make-actions">
                 <a className="lp-btn lp-btn-primary lp-btn-large" href={APP_CREATE_URL}>
@@ -138,7 +137,7 @@ export function MakePage() {
           <div className="lp-section-inner lp-make-grid">
             <div className="lp-make-copy">
               <h2 id="how-title" className="lp-h2">
-                Four steps, two pastes.
+                How it works
               </h2>
               <ol className="lp-steps">
                 {STEPS.map((s, i) => {
@@ -158,11 +157,7 @@ export function MakePage() {
                           <span className="lp-step-title">{s.title}</span>
                           <span className="lp-step-line">{s.line}</span>
                         </span>
-                        <span
-                          className="lp-step-bar"
-                          aria-hidden="true"
-                          style={{ transform: `scaleX(${fill.toFixed(4)})` }}
-                        />
+                        <span className="lp-step-bar" aria-hidden="true" style={{ transform: `scaleX(${fill.toFixed(4)})` }} />
                       </button>
                     </li>
                   )
@@ -182,9 +177,8 @@ export function MakePage() {
         <section className="lp-section lp-need" aria-labelledby="need-title">
           <div className="lp-section-inner">
             <Reveal className="lp-head">
-              <p className="lp-eyebrow">What you need</p>
               <h2 id="need-title" className="lp-h2">
-                An AI you already use. That is it.
+                What you need
               </h2>
             </Reveal>
             <ul className="lp-need-grid" role="list">
@@ -196,7 +190,7 @@ export function MakePage() {
                     ))}
                   </span>
                   <h3 className="lp-h3">A chat AI</h3>
-                  <p>ChatGPT, Gemini or Claude. You copy and paste, so nothing gets connected to anything.</p>
+                  <p>ChatGPT, Gemini or Claude. You copy and paste, so no account gets connected.</p>
                 </div>
               </Reveal>
               <Reveal as="li" delay={90}>
@@ -204,8 +198,8 @@ export function MakePage() {
                   <span className="lp-need-icon">
                     <MessageCircle size={22} aria-hidden="true" />
                   </span>
-                  <h3 className="lp-h3">Something to learn</h3>
-                  <p>A topic, a test on Friday, a page of notes. Say it the way you would to a friend.</p>
+                  <h3 className="lp-h3">A topic</h3>
+                  <p>A subject you're curious about, a test coming up, or a page of class notes.</p>
                 </div>
               </Reveal>
               <Reveal as="li" delay={180}>
@@ -213,8 +207,8 @@ export function MakePage() {
                   <span className="lp-need-icon">
                     <Clock3 size={22} aria-hidden="true" />
                   </span>
-                  <h3 className="lp-h3">A minute or two</h3>
-                  <p>Your AI writes the pages. Syntax works out every answer before you see a single one.</p>
+                  <h3 className="lp-h3">A couple of minutes</h3>
+                  <p>Your AI writes the pages, then Syntax checks every answer before you start.</p>
                 </div>
               </Reveal>
             </ul>
@@ -224,9 +218,8 @@ export function MakePage() {
         <section className="lp-section lp-asks" aria-labelledby="asks-title">
           <div className="lp-section-inner">
             <Reveal className="lp-head lp-head-center">
-              <p className="lp-eyebrow">Ideas to start from</p>
               <h2 id="asks-title" className="lp-h2">
-                What would you ask for?
+                Ideas to try
               </h2>
             </Reveal>
             <ul className="lp-ask-list">
@@ -238,7 +231,7 @@ export function MakePage() {
             </ul>
             <div className="lp-asks-cta">
               <a className="lp-btn lp-btn-primary lp-btn-large" href={APP_CREATE_URL}>
-                <span className="lp-btn-face">Make Yours</span>
+                <span className="lp-btn-face">Make a Course</span>
               </a>
             </div>
           </div>

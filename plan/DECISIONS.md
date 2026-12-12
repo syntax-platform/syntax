@@ -1246,6 +1246,15 @@ After the owner saw it ("I love the site", with a list of what to improve):
 9. The headline's middle word follows the planet at the front. The orbit settles a planet at the front after a flick, and a first tap on a touch screen chooses a planet instead of leaving the page.
 10. Section heads have a label, a statement and a quieter paragraph, and the words were rewritten to say what you do on the page and claim only what the app does.
 
+After the owner's third look ("it looks so AI-generated", "think hard"):
+
+11. The pages are renamed for what they are: `landing/`, `courses/`, `make/`, `open-source/` and `changelog/`. Built in the Open is now Open Source, as a small link beside Changelog on the right of the bar. Item 5's names are replaced. Nothing linked to the old names on `next`, so none redirects.
+12. Courses is a real page listing every course Syntax ships, read from `courses/*.syntax` at build time, and a course card starts that course through `#/start/<id>`, which adds it to the device first. Before this, a visitor with no account saw an empty library.
+13. Someone new who opens Syntax's address is sent to the landing page before the app draws, by a small script in `index.html`. New means no route, no course ever, onboarding never started, no Syntax data on the device and no sign-in cookie. `?app` skips it. Every link into the app carries a route, so the gate never sends anyone back.
+14. Start Learning goes to onboarding for someone new and Home for anyone else. Onboarding gains a fourth step, Keep your progress, with Sign Up and Sign Up Later, skipped for someone signed in. The route leads with one of Syntax's own courses for the subject when the device has none (`plan/blueprints/web-onboarding.md`).
+15. A drag grabs the orbit where you hold it, so the planet under the pointer stays under it, instead of item 9's sideways mapping, which turned the front planets against the pointer. A throw is capped, fades faster and settles with a stiffer spring. Each planet has a glow in its own colour and a shadow.
+16. Item 10's small labels above headings are gone, and every line was rewritten in plain words for a grade 9 reader, checked against the public stop-slop and unslop lists, read as references only.
+
 Blueprint: `plan/blueprints/landing.md`.
 
-Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one; a scene that only plays as you scroll; GitHub as a word with a star count in the main places.
+Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one; a scene that only plays as you scroll; GitHub as a word with a star count in the main places; sending the bare address to the landing page for everyone, which would bounce people who already use Syntax; asking for an account before the first question.

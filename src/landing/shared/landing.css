@@ -61,6 +61,27 @@
   }
 }
 
+/* Sections. One rhythm on every page: a page head, then sections with the same space between them. */
+
+.lp-section {
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+
+.lp-page-head {
+  padding: clamp(40px, 7vw, 88px) 0 clamp(28px, 4vw, 48px);
+}
+
+.lp-page-head .lp-section-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.lp-page-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+
 /* Type */
 
 .lp-h1 {
@@ -93,25 +114,6 @@
 .lp-head-center {
   align-items: center;
   text-align: center;
-}
-
-.lp-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--lp-tone, var(--sx-accent));
-  font-size: var(--sx-text-meta);
-  font-weight: 500;
-  letter-spacing: 0.01em;
-}
-
-.lp-eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .lp-sub {

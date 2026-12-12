@@ -1,9 +1,10 @@
-// Built in the Open: Syntax's work, read live from GitHub. How much has landed lately, the newest
-// changes on the right, the code on the left, and where to help.
+// Open Source: Syntax's code and work, read live from GitHub. How much has landed lately, the code on
+// the left, the newest changes on the right, and where to help.
 import { useMemo } from 'react'
 import { ArrowUpRight, Bug, FileText, GitPullRequest, Star } from 'lucide-react'
 import { PixelSema } from '../../site/sema/pixel/PixelSema'
-import { KIND_LABEL, countSince, latestChanges, weeklyCounts } from '../shared/changelogModel'
+import { COURSES } from '../courses/courseList'
+import { KIND_LABEL, countSince, dailyCounts, joinPages, latestChanges } from '../shared/changelogModel'
 import { formatStars, usePulls, useRepos, useStars } from '../shared/github'
 import { GitHubMark } from '../shared/GitHubMark'
 import {
@@ -19,10 +20,12 @@ import { SemaBoundary } from '../shared/SemaBoundary'
 import { SiteFooter } from '../shared/SiteFooter'
 import { SiteHeader } from '../shared/SiteHeader'
 import { useSeen } from '../shared/useMotion'
-import './open.css'
+import './openSource.css'
 
-const WEEKS = 12
-const PAGE_SIZE = 100
+const DAYS = 14
+/** Pages of changes read from GitHub. A page this full may not be the last. */
+const PAGES = 3
+const NEARLY_FULL = 80
 
 function Stat({ value, label }: { value: string | null; label: string }) {
   return (
@@ -35,7 +38,7 @@ function Stat({ value, label }: { value: string | null; label: string }) {
   )
 }
 
-function WeekBars({ counts }: { counts: number[] }) {
+function DayBars({ counts }: { counts: number[] }) {
   const [ref, seen] = useSeen<HTMLDivElement>(0.4)
   const top = Math.max(1, ...counts)
   const total = counts.reduce((a, b) => a + b, 0)
@@ -45,10 +48,15 @@ function WeekBars({ counts }: { counts: number[] }) {
       ref={ref}
       data-seen={seen || undefined}
       role="img"
-      aria-label={`${total} changes in the last ${counts.length} weeks, one bar a week, oldest first.`}
+      aria-label={`${total} changes in the last ${counts.length} days, one bar a day, oldest first.`}
     >
       {counts.map((n, i) => (
-        <span key={i} className="lp-week" style={{ transitionDelay: `${i * 40}ms` }}>
+        <span
+          key={i}
+          className="lp-week"
+          title={`${n} ${n === 1 ? 'change' : 'changes'}`}
+          style={{ transitionDelay: `${i * 30}ms` }}
+        >
           <span className="lp-week-bar" style={{ transform: `scaleY(${seen ? Math.max(0.04, n / top) : 0.04})` }} />
         </span>
       ))}
@@ -56,17 +64,24 @@ function WeekBars({ counts }: { counts: number[] }) {
   )
 }
 
-export function OpenPage() {
+export function OpenSourcePage() {
   const stars = useStars()
-  const pulls = usePulls()
+  const page1 = usePulls(1)
+  const page2 = usePulls(2)
+  const page3 = usePulls(3)
   const repos = useRepos()
   const now = useMemo(() => Date.now(), [])
 
-  const merged = pulls.state === 'ready' ? pulls.value : []
+  // The first page decides what shows; later pages only fill in the older days.
+  const pulls = page1
+  const later = [page2, page3].map(p => (p.state === 'ready' ? p.value : []))
+  const merged = pulls.state === 'ready' ? joinPages(pulls.value, ...later) : []
+  const lastPage = [pulls, page2, page3].map(p => (p.state === 'ready' ? p.value.length : 0))
+  const maybeCut = (lastPage[PAGES - 1] ?? 0) >= NEARLY_FULL || page2.state !== 'ready' || page3.state !== 'ready'
   const latest = latestChanges(merged, 8)
-  const counts = weeklyCounts(merged, WEEKS, now, merged.length >= PAGE_SIZE)
+  const counts = dailyCounts(merged, DAYS, now, maybeCut)
   const lastMonth = pulls.state === 'ready' ? countSince(merged, 30, now) : null
-  const starCount = stars.state === 'ready' && stars.value !== null ? formatStars(stars.value) : null
+  const starCount = stars.state === 'ready' && stars.value ? formatStars(stars.value) : null
   const repoCount = repos.state === 'ready' ? String(repos.value.length) : null
 
   return (
@@ -74,62 +89,69 @@ export function OpenPage() {
       <a className="lp-skip" href="#main">
         Skip to the page
       </a>
-      <SiteHeader current="open" />
+      <SiteHeader current="open-source" />
       <main id="main">
-        <section className="lp-open-hero" aria-labelledby="open-title">
-          <div className="lp-section-inner lp-open-hero-grid">
-            <Reveal className="lp-head">
-              <p className="lp-eyebrow">Built in the Open</p>
-              <h1 id="open-title" className="lp-h1">
-                Watch Syntax get better, one change at a time.
-              </h1>
-              <p className="lp-sub">
-                Every lesson, every fix and every idea is public the day it lands. Read the code, follow the plan, or tell us
-                what to fix next.
-              </p>
-              <div className="lp-open-actions">
-                <a className="lp-btn lp-btn-primary lp-btn-large" href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
-                  <span className="lp-btn-face">
-                    <GitHubMark size={18} />
-                    Open on GitHub
-                  </span>
-                </a>
-                <a className="lp-btn lp-btn-outline lp-btn-large" href={CHANGELOG_URL}>
-                  <span className="lp-btn-face">Read the Changelog</span>
-                </a>
-              </div>
-            </Reveal>
-            <Reveal className="lp-pulse" delay={120}>
-              <div className="lp-pulse-card">
-                <div className="lp-stats">
-                  <Stat value={lastMonth === null ? null : String(lastMonth)} label="changes in 30 days" />
-                  <Stat value={starCount} label="stars on GitHub" />
-                  <Stat value={repoCount} label="public projects" />
-                </div>
-                {pulls.state === 'ready' && counts.length > 1 && <WeekBars counts={counts} />}
-                {pulls.state === 'loading' && <div className="lp-weeks lp-weeks-loading" aria-hidden="true" />}
-                <p className="lp-pulse-foot">
-                  <span className="lp-pulse-sema" aria-hidden="true">
-                    <SemaBoundary>
-                      <PixelSema variant="face" size={22} state="idle" decorative={true} />
-                    </SemaBoundary>
-                  </span>
-                  {pulls.state === 'failed'
-                    ? 'GitHub could not be reached just now.'
-                    : `Each bar is one week, the newest on the right.`}
-                </p>
-              </div>
-            </Reveal>
+        <section className="lp-page-head" aria-labelledby="open-title">
+          <div className="lp-section-inner">
+            <h1 id="open-title" className="lp-h1 lp-page-title">
+              Open Source
+            </h1>
+            <p className="lp-lead">
+              All of Syntax is public on GitHub: the website, the lessons and the plan. Read any of it, see what changed this
+              week, or tell us what is wrong.
+            </p>
+            <div className="lp-open-actions">
+              <a className="lp-btn lp-btn-primary" href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
+                <span className="lp-btn-face">
+                  <GitHubMark size={18} />
+                  View on GitHub
+                </span>
+              </a>
+              <a className="lp-btn lp-btn-outline" href={CHANGELOG_URL}>
+                <span className="lp-btn-face">Read the Changelog</span>
+              </a>
+            </div>
           </div>
+        </section>
+
+        <section className="lp-open-pulse" aria-label="How much is changing">
+          <Reveal className="lp-section-inner">
+            <div className="lp-pulse-card">
+              <div className="lp-stats">
+                <Stat
+                  value={lastMonth === null ? null : `${lastMonth}${maybeCut ? '+' : ''}`}
+                  label="changes in the last 30 days"
+                />
+                {starCount ? (
+                  <Stat value={starCount} label="stars on GitHub" />
+                ) : (
+                  <Stat value={String(COURSES.length)} label="free courses to play" />
+                )}
+                <Stat value={repoCount} label="public projects" />
+              </div>
+              {pulls.state === 'ready' && counts.length > 1 && <DayBars counts={counts} />}
+              {pulls.state === 'loading' && <div className="lp-weeks lp-weeks-loading" aria-hidden="true" />}
+              <p className="lp-pulse-foot">
+                <span className="lp-pulse-sema" aria-hidden="true">
+                  <SemaBoundary>
+                    <PixelSema variant="face" size={22} state="idle" decorative={true} />
+                  </SemaBoundary>
+                </span>
+                {pulls.state === 'failed'
+                  ? 'GitHub could not be reached just now.'
+                  : `Changes merged each day for the last ${counts.length} days, today on the right.`}
+              </p>
+            </div>
+          </Reveal>
         </section>
 
         <section className="lp-section lp-open-body" aria-label="The code and what changed">
           <div className="lp-section-inner lp-open-cols">
             <Reveal className="lp-open-col">
               <div className="lp-open-col-head">
-                <h2 className="lp-h3">The code</h2>
+                <h2 className="lp-h3">Projects</h2>
                 <a className="lp-link" href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
-                  Open on GitHub
+                  All on GitHub
                 </a>
               </div>
               {repos.state === 'ready' && repos.value.length > 0 ? (
@@ -162,7 +184,7 @@ export function OpenPage() {
 
             <Reveal className="lp-open-col lp-open-latest" delay={100}>
               <div className="lp-open-col-head">
-                <h2 className="lp-h3">Lately</h2>
+                <h2 className="lp-h3">Recent changes</h2>
                 <a className="lp-link" href={CHANGELOG_URL}>
                   See every change
                 </a>
@@ -200,18 +222,17 @@ export function OpenPage() {
         <section className="lp-section lp-help" aria-labelledby="help-title">
           <div className="lp-section-inner">
             <Reveal className="lp-head">
-              <p className="lp-eyebrow">Help make it better</p>
               <h2 id="help-title" className="lp-h2">
-                Spotted something wrong? Say so.
+                Found a problem?
               </h2>
-              <p className="lp-sub">You do not need to write code. A clear note about what confused you helps just as much.</p>
+              <p className="lp-sub">You don't need to write code to help. A short note about what confused you is enough.</p>
             </Reveal>
             <ul className="lp-help-grid" role="list">
               <Reveal as="li">
                 <a className="lp-help-card" href={GITHUB_ISSUES_URL} target="_blank" rel="noreferrer">
                   <Bug size={22} aria-hidden="true" />
-                  <span className="lp-h3">Tell us what broke</span>
-                  <span className="lp-help-line">A wrong answer, a confusing page, a button that did nothing.</span>
+                  <span className="lp-h3">Report a problem</span>
+                  <span className="lp-help-line">A wrong answer, a page that made no sense, or a button that did nothing.</span>
                   <ArrowUpRight className="lp-help-arrow" size={18} aria-hidden="true" />
                 </a>
               </Reveal>
@@ -219,15 +240,15 @@ export function OpenPage() {
                 <a className="lp-help-card" href={GITHUB_PLAN_URL} target="_blank" rel="noreferrer">
                   <FileText size={22} aria-hidden="true" />
                   <span className="lp-h3">Read the plan</span>
-                  <span className="lp-help-line">What is being built next, and why each choice was made.</span>
+                  <span className="lp-help-line">What gets built next, and the reasons behind each choice.</span>
                   <ArrowUpRight className="lp-help-arrow" size={18} aria-hidden="true" />
                 </a>
               </Reveal>
               <Reveal as="li" delay={180}>
                 <a className="lp-help-card" href={GITHUB_OPEN_PULLS_URL} target="_blank" rel="noreferrer">
                   <GitPullRequest size={22} aria-hidden="true" />
-                  <span className="lp-h3">See what is being built</span>
-                  <span className="lp-help-line">Changes waiting to land, each with pictures of what it does.</span>
+                  <span className="lp-h3">See work in progress</span>
+                  <span className="lp-help-line">Changes that are still being checked, each with screenshots.</span>
                   <ArrowUpRight className="lp-help-arrow" size={18} aria-hidden="true" />
                 </a>
               </Reveal>

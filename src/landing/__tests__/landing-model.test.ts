@@ -9,6 +9,8 @@ import {
   FRONT_ANGLE,
   IDLE_SPEED,
   LIFT_SCALE,
+  MAX_FLICK,
+  dragTurn,
   fitOrbit,
   frontIndex,
   planetAngle,
@@ -18,10 +20,10 @@ import {
   springStep,
   stepSpin,
   turnToFront,
-} from '../about/orbitMath'
-import { WORKED_QUESTIONS } from '../about/workedQuestions'
-import { SUBJECTS } from '../about/subjects'
-import { HERO_TITLE } from '../about/HeroTitle'
+} from '../home/orbitMath'
+import { WORKED_QUESTIONS } from '../home/workedQuestions'
+import { SUBJECTS } from '../home/subjects'
+import { HERO_TITLE } from '../home/HeroTitle'
 import { STEP_STARTS, helperPose, playStep, stepAt } from '../make/CourseScene'
 
 describe('changelog titles', () => {
@@ -161,7 +163,8 @@ describe('the orbit', () => {
   it('brings a chosen planet forward the short way round', () => {
     const count = SUBJECTS.length
     for (const start of [0, 1, 2.5, 4, 5.9]) {
-      for (let i = 0; i < count; i += 1) expect(Math.abs(turnToFront(i, count, start) - start)).toBeLessThanOrEqual(Math.PI + 1e-9)
+      for (let i = 0; i < count; i += 1)
+        expect(Math.abs(turnToFront(i, count, start) - start)).toBeLessThanOrEqual(Math.PI + 1e-9)
     }
   })
 
@@ -194,6 +197,35 @@ describe('the orbit', () => {
     expect(calm).toBeCloseTo(1)
     expect(jumpy).toBeLessThan(20)
     expect(jumpy).toBeGreaterThan(1)
+  })
+
+  it('keeps the planet under the pointer when the orbit is dragged', () => {
+    const fit = fitOrbit(560, 520)
+    for (const angle of [Math.PI / 2, 0.3, Math.PI - 0.4, -Math.PI / 2 + 0.2]) {
+      const from = poseAt(angle, fit)
+      const to = poseAt(angle + 0.2, fit)
+      expect(dragTurn(from, to, fit)).toBeCloseTo(0.2, 5)
+    }
+  })
+
+  it('moves the front planet the way the pointer goes', () => {
+    const fit = fitOrbit(560, 520)
+    const front = poseAt(Math.PI / 2, fit)
+    const turn = dragTurn(front, { x: front.x + 20, y: front.y }, fit)
+    const after = poseAt(Math.PI / 2 + turn, fit)
+    expect(after.x).toBeGreaterThan(front.x)
+  })
+
+  it('still turns, and calmly, when dragged right next to Sema', () => {
+    const fit = fitOrbit(560, 520)
+    const turn = dragTurn({ x: 0, y: 2 }, { x: 10, y: 2 }, fit)
+    expect(turn).toBeLessThan(0)
+    expect(Math.abs(turn)).toBeLessThan(0.2)
+  })
+
+  it('caps a flick so one hard throw cannot spin the orbit wildly', () => {
+    expect(MAX_FLICK).toBeGreaterThan(IDLE_SPEED)
+    expect(MAX_FLICK).toBeLessThanOrEqual(12)
   })
 
   it('gives phones bigger planets for their size', () => {
@@ -255,10 +287,15 @@ describe('the course-making scene', () => {
   })
 })
 
-describe('the Built in the Open numbers', () => {
+describe('the Open Source numbers', () => {
   const day = 24 * 60 * 60 * 1000
   const now = Date.parse('2026-12-12T12:00:00Z')
-  const at = (daysAgo: number, n: number) => ({ number: n, title: 'fix: x', url: 'https://github.com/a/b/pull/1', mergedAt: new Date(now - daysAgo * day).toISOString() })
+  const at = (daysAgo: number, n: number) => ({
+    number: n,
+    title: 'fix: x',
+    url: 'https://github.com/a/b/pull/1',
+    mergedAt: new Date(now - daysAgo * day).toISOString(),
+  })
 
   it('counts changes a week at a time, oldest first', () => {
     const pulls = [at(1, 1), at(2, 2), at(8, 3), at(80, 4)]

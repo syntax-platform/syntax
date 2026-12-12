@@ -29,8 +29,10 @@ export const MIN_SCALE = 0.6
 export const LIFT_SCALE = 1.18
 /** Turns a second when nobody is touching it: slow enough to read, never a spin. */
 export const IDLE_SPEED = 0.16
-/** How much of a drag's speed is left after one 60th of a second. */
-export const FRICTION = 0.95
+/** How much of a flick's speed is left after one 60th of a second: it coasts briefly, then settles. */
+export const FRICTION = 0.92
+/** The fastest a flick can send the orbit, in radians a second, so a wild flick cannot blur it. */
+export const MAX_FLICK = 9
 
 /**
  * The biggest orbit that fits a stage of this size with every planet whole, including a lifted one,
@@ -71,31 +73,44 @@ export function planetAngle(index: number, count: number, turn: number): number 
 }
 
 /** One step of the turn: a drag's speed fades toward the idle speed, frame rate independent. */
-export function stepSpin(
-  turn: number,
-  speed: number,
-  dtMs: number,
-  idleSpeed: number,
-): { turn: number; speed: number } {
+export function stepSpin(turn: number, speed: number, dtMs: number, idleSpeed: number): { turn: number; speed: number } {
   const dt = Math.min(64, Math.max(0, dtMs))
   const keep = Math.pow(FRICTION, dt / (1000 / 60))
   const nextSpeed = idleSpeed + (speed - idleSpeed) * keep
   return { turn: turn + nextSpeed * (dt / 1000), speed: nextSpeed }
 }
 
-/** A horizontal drag in pixels as a turn in radians: one orbit width is about half a turn. */
-export function dragToTurn(dx: number, fit: OrbitFit): number {
-  return fit.rx > 0 ? (dx / (fit.rx * 2)) * Math.PI : 0
+/**
+ * How far the orbit turns when the pointer moves from one point to another, both measured from the
+ * centre of the stage. The orbit is grabbed where you hold it: the angle the pointer makes around the
+ * tilted ellipse is the angle a planet there would have, so whatever is under the pointer stays under
+ * it, at the front of the orbit and at the back. Close to Sema that angle jumps about, so there the
+ * turn follows the sideways move instead, in the direction the near side would go.
+ */
+export function dragTurn(from: { x: number; y: number }, to: { x: number; y: number }, fit: OrbitFit): number {
+  if (fit.rx <= 0 || fit.ry <= 0) return 0
+  const u0 = from.x / fit.rx
+  const v0 = from.y / fit.ry
+  const u1 = to.x / fit.rx
+  const v1 = to.y / fit.ry
+  const reach = Math.min(Math.hypot(u0, v0), Math.hypot(u1, v1))
+  // 0 near Sema, 1 out on the orbit.
+  const grip = Math.min(1, Math.max(0, (reach - 0.18) / 0.32))
+  const around = grip > 0 ? between(Math.atan2(v0, u0), Math.atan2(v1, u1)) : 0
+  // Sideways: on the near side a planet moves right when the turn goes down (x = cos(angle) * rx).
+  const side = v1 < -0.05 ? 1 : -1
+  const sideways = (side * (to.x - from.x)) / fit.rx
+  return grip * around + (1 - grip) * sideways
 }
 
 /** The angle nearest the viewer, where a planet sits in front of Sema. */
 export const FRONT_ANGLE = Math.PI / 2
 /** Below this speed (radians a second) a flick stops coasting and settles a planet at the front. */
-export const SETTLE_BELOW = 0.9
+export const SETTLE_BELOW = 1.4
 /** How long a settled planet stays at the front before the slow turn starts again. */
 export const HOLD_MS = 2200
 /** How firm the settle is: higher lands sooner. A critically damped spring never overshoots. */
-export const SETTLE_STIFFNESS = 9
+export const SETTLE_STIFFNESS = 13
 
 const TAU = Math.PI * 2
 const wrap = (a: number) => ((a % TAU) + TAU) % TAU
@@ -155,7 +170,7 @@ export function springStep(
 }
 
 /** A drag's speed, smoothed over its last moves so one jittery sample cannot fling the orbit. */
-export function smoothSpeed(previous: number, sample: number, dtMs: number, windowMs = 80): number {
+export function smoothSpeed(previous: number, sample: number, dtMs: number, windowMs = 45): number {
   const a = 1 - Math.exp(-Math.max(0, dtMs) / windowMs)
   return previous + (sample - previous) * a
 }

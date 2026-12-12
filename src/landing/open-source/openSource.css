@@ -1,37 +1,25 @@
 /* ==========================================================================
-   Built in the Open (plan/blueprints/landing.md). Shared pieces are in ../shared/landing.css.
+   Open Source (plan/blueprints/landing.md). Shared pieces are in ../shared/landing.css.
    Motion moves only transform and opacity.
    ========================================================================== */
-
-.lp-section {
-  padding: clamp(64px, 9vw, 120px) 0;
-}
-
-.lp-open-hero {
-  padding: clamp(48px, 8vw, 112px) 0 clamp(24px, 4vw, 48px);
-}
-
-.lp-open-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: clamp(32px, 6vw, 80px);
-  align-items: center;
-}
 
 .lp-open-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 6px;
+}
+
+.lp-open-pulse {
+  padding-bottom: clamp(16px, 3vw, 32px);
 }
 
 /* The pulse: three numbers and a bar a week. */
 
 .lp-pulse-card {
-  padding: clamp(20px, 3vw, 32px);
-  border: 2px solid var(--sx-tab-line);
-  border-radius: var(--sx-radius-tab);
-  background: var(--sx-bg);
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: 28px;
+  background: var(--sx-tint-1);
 }
 
 .lp-stats {
@@ -47,7 +35,7 @@
 }
 
 .lp-stat-value {
-  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-size: clamp(2.5rem, 5vw, 4rem);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -61,21 +49,20 @@
 
 .lp-stat-label {
   color: var(--sx-ink-muted);
-  font-size: var(--sx-text-meta);
 }
 
 .lp-weeks {
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  height: 120px;
-  margin-top: 28px;
+  height: clamp(120px, 16vw, 180px);
+  margin-top: 36px;
   padding-bottom: 2px;
   border-bottom: 1px solid var(--sx-border);
 }
 
 .lp-weeks-loading {
-  background: var(--sx-tint-1);
+  background: var(--sx-tint-2);
   border-radius: 12px;
   border: 0;
 }
@@ -209,7 +196,6 @@
   color: var(--sx-accent);
 }
 
-
 /* Help make it better */
 
 .lp-help {
@@ -255,7 +241,6 @@
 }
 
 @media (max-width: 900px) {
-  .lp-open-hero-grid,
   .lp-open-cols,
   .lp-help-grid {
     grid-template-columns: minmax(0, 1fr);

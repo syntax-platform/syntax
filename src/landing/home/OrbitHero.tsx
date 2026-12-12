@@ -5,8 +5,16 @@
 //
 // Every frame writes only transform and opacity, straight to the elements, so React does not draw
 // per frame. The turning stops when the hero is off screen or the tab is hidden.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Planet } from '../../site/ui/planet'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
+import { Planet, resolveCategory } from '../../site/ui/planet'
 import { PixelSema, type PixelSemaLookPoint, type PixelSemaState } from '../../site/sema/pixel/PixelSema'
 import { SemaBoundary } from '../shared/SemaBoundary'
 import { usePrefersReducedMotion } from '../shared/useMotion'
@@ -14,7 +22,8 @@ import {
   HOLD_MS,
   IDLE_SPEED,
   SETTLE_BELOW,
-  dragToTurn,
+  MAX_FLICK,
+  dragTurn,
   fitOrbit,
   frontIndex,
   planetAngle,
@@ -57,7 +66,15 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
   const [chosen, setChosen] = useState<number | null>(null)
   const [semaState, setSemaState] = useState<PixelSemaState>('idle')
   const [look, setLook] = useState<PixelSemaLookPoint | null>(null)
-  const drag = useRef<{ id: number; x: number; lastX: number; lastT: number; moved: boolean; speed: number } | null>(null)
+  const drag = useRef<{
+    id: number
+    x: number
+    y: number
+    last: { x: number; y: number }
+    lastT: number
+    moved: boolean
+    speed: number
+  } | null>(null)
   const pointer = useRef('mouse')
   const visible = useRef(true)
   const frame = useRef<number | null>(null)
@@ -231,10 +248,17 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
     [place, report, reduced, wake],
   )
 
+  /** The pointer measured from the centre of the stage, where Sema sits. */
+  const fromCentre = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = stageRef.current?.getBoundingClientRect()
+    return r ? { x: e.clientX - (r.left + r.width / 2), y: e.clientY - (r.top + r.height / 2) } : { x: 0, y: 0 }
+  }
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     pointer.current = e.pointerType
     if (e.button !== 0) return
-    drag.current = { id: e.pointerId, x: e.clientX, lastX: e.clientX, lastT: performance.now(), moved: false, speed: 0 }
+    const at = fromCentre(e)
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, last: at, lastT: performance.now(), moved: false, speed: 0 }
     wake()
   }
 
@@ -242,8 +266,8 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     const now = performance.now()
-    const dx = e.clientX - d.lastX
-    if (!d.moved && Math.abs(e.clientX - d.x) > 6) {
+    const at = fromCentre(e)
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
       d.moved = true
       stageRef.current?.setPointerCapture(e.pointerId)
       setHover(null)
@@ -251,13 +275,16 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
       motion.current.mode = 'coast'
       spin.current.speed = 0
     }
-    if (!d.moved) return
-    const dTurn = dragToTurn(dx, fitRef.current)
+    if (!d.moved) {
+      d.last = at
+      return
+    }
+    const dTurn = dragTurn(d.last, at, fitRef.current)
     spin.current.turn += dTurn
     const dt = Math.max(1, now - d.lastT)
-    d.speed = smoothSpeed(d.speed, (dTurn / dt) * 1000, dt)
+    d.speed = Math.max(-MAX_FLICK, Math.min(MAX_FLICK, smoothSpeed(d.speed, (dTurn / dt) * 1000, dt)))
     spin.current.speed = d.speed
-    d.lastX = e.clientX
+    d.last = at
     d.lastT = now
     place()
     report()
@@ -268,7 +295,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
     if (!d || d.id !== e.pointerId) return
     if (d.moved) {
       // A drag that stopped before letting go keeps no speed, and settles where it is.
-      if (performance.now() - d.lastT > 80) spin.current.speed = 0
+      if (performance.now() - d.lastT > 60) spin.current.speed = 0
       if (reduced) {
         const target = settleTarget(SUBJECTS.length, spin.current.turn, 0)
         spin.current = { turn: target, speed: 0 }
@@ -343,6 +370,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
                   planetRefs.current[i] = el
                 }}
                 className="lp-orbit-planet"
+                style={{ '--lp-glow': resolveCategory(subject.category).colors.mid } as CSSProperties}
                 data-picked={picked === subject.category || undefined}
                 data-chosen={chosen === i || undefined}
                 aria-label={`${subject.name}: try a question`}

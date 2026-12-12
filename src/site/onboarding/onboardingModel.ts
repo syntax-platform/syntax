@@ -1,5 +1,7 @@
 export type OnboardingStatus = 'not_started' | 'in_progress' | 'done' | 'skipped'
-export type OnboardingStep = 1 | 2 | 3 | 4
+export type OnboardingStep = 1 | 2 | 3 | 4 | 5
+/** Meet Sema, pick a subject, try one question, keep your progress, then the route in. */
+export const ONBOARDING_STEP_COUNT = 5
 export type OnboardingGoal = 'explore' | 'practice' | 'brush-up' | 'build'
 
 export interface OnboardingState {
@@ -65,7 +67,7 @@ export function normalizeOnboardingState(raw: unknown): OnboardingState {
       : DEFAULT_ONBOARDING_STATE.status
   const rawStep = typeof rec.step === 'number' ? Math.round(rec.step) : 1
   const step: OnboardingStep =
-    rawStep === 2 || rawStep === 3 || rawStep === 4 ? rawStep : 1
+    rawStep === 2 || rawStep === 3 || rawStep === 4 || rawStep === 5 ? rawStep : 1
   const subject =
     typeof rec.subject === 'string' && rec.subject.trim().length > 0
       ? rec.subject.trim()

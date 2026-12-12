@@ -4,7 +4,9 @@ import type { CSSProperties } from 'react'
 import { resolveCategory } from '../../site/ui/planet'
 import { SUBJECTS } from './subjects'
 
-export const HERO_TITLE = `Learn ${SUBJECTS.map(s => s.word).slice(0, -1).join(', ')} and ${SUBJECTS.at(-1)!.word} by doing it.`
+export const HERO_TITLE = `Learn ${SUBJECTS.map(s => s.word)
+  .slice(0, -1)
+  .join(', ')} and ${SUBJECTS.at(-1)!.word} by doing it.`
 
 export function HeroTitle({ shown }: { shown: number }) {
   return (

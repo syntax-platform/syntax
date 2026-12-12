@@ -7,9 +7,15 @@ import { SiteApp } from './site/SiteApp'
 import { SiteRootErrorBoundary } from './site/SiteRootErrorBoundary'
 import { SyntaxAuthProvider } from './site/core/auth/clerkAuth'
 import { initPartsBootGuard } from './site/slots/registry'
+import { openSignInWindow } from './site/account/signInWindowStore'
+import { takeEntryLink } from './site/entryLinks'
 
 // Read safe mode, quarantine stuck boot marks, and arm global error handlers before any mod loads.
 initPartsBootGuard()
+
+// A link from the site's own pages (Start Course, Sign In) is turned into the app's own address
+// before anything reads it.
+const entry = takeEntryLink()
 
 // Load the primary font face now, while React builds the first screen. A face
 // only starts loading when text first needs it, so without this Home's first
@@ -58,3 +64,5 @@ startTransition(() => {
     </React.StrictMode>,
   )
 })
+
+if (entry?.kind === 'sign-in') openSignInWindow(entry.tab, 'site')

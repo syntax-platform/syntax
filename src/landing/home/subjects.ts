@@ -18,10 +18,24 @@ export interface Subject {
 
 export const SUBJECTS: readonly Subject[] = [
   { category: 'math', word: 'math', name: 'Math', question: 'brackets', kind: 'build-from-tiles', ask: 'Multiply out a bracket' },
-  { category: 'physics', word: 'physics', name: 'Physics', question: 'distance', kind: 'keypad', ask: 'How far does a cyclist go' },
+  {
+    category: 'physics',
+    word: 'physics',
+    name: 'Physics',
+    question: 'distance',
+    kind: 'keypad',
+    ask: 'How far does a cyclist go',
+  },
   { category: 'data', word: 'data', name: 'Data', question: 'chart', kind: 'build-from-tiles', ask: 'Read a chart' },
   { category: 'logic', word: 'logic', name: 'Logic', question: 'signs', kind: 'build-from-tiles', ask: 'Put the steps in order' },
-  { category: 'computing', word: 'code', name: 'Computing', question: 'words', kind: 'build-from-tiles', ask: 'Turn words into a rule' },
+  {
+    category: 'computing',
+    word: 'code',
+    name: 'Computing',
+    question: 'words',
+    kind: 'build-from-tiles',
+    ask: 'Turn words into a rule',
+  },
 ]
 
 export function subjectFor(category: string): Subject {

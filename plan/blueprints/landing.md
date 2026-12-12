@@ -6,44 +6,51 @@ The owner, 2026-12-12, on the first landing page (#324): it "is terrible", "the 
 
 The owner's second round, the same day, after seeing it: "I love the site", and then GitHub should be "just an icon" where references put it; the headline should do "something cool"; the planets should spin better, "especially mobile support"; the pop-ins and the scrolling could be better; the changelog link belongs on the right; the text is "a bit generic" and "sounds AI-generated" and wants "a little hierarchy"; Make a Course and Built in the Open should each be "a separate page"; and the course scene should play "on its own" instead of making you scroll through it.
 
+The owner's third round, the same day: it "looks so AI-generated", the text is "weird", Build Open looks "pretty bad" and "all these are little and small"; "just call it, say, Open Source", "small", beside Changelog; Courses should "show just like something" instead of taking you to the app's home; "you broke the spinning thing", and pulling the planets "should be a little bit smoother and snappier", with each planet "a little nicer"; Start Learning should show "the onboard that we kind of designed", then "the sign-in thing, the Sign Up Later button", designed "end to end"; "instead of About it should be Landing"; and "if you don't have an account for syntax it should auto-route you to Landing", "like a real designed website".
+
 This replaces the plan in `plan/design/landing.md` (parked on `feat/landing-page`) where they differ, and replaces #324's page.
 
 ## Where it lives
 
-Four more pages in Syntax's own Vite build, beside the app, as the parked plan said: `about/` (the landing page), `make/` (Make a Course), `open/` (Built in the Open) and `changelog/`, each an `index.html` with its code in `src/landing/`. They import Syntax's real parts (the pixel Sema, the planets, the lesson player and its question kinds, the tokens, the font), so they never drift from the app. The app stays at the site's root. Links into the app are relative (`../`), so the pages work under any base. The app's offline copy (`sw.js`) skips the four pages' scripts.
+Five more pages in Syntax's own Vite build, beside the app: `landing/` (the landing page), `courses/`, `make/` (Make a Course), `open-source/` and `changelog/`, each an `index.html` with its code in `src/landing/`. They import Syntax's real parts (the pixel Sema, the planets, the lesson player and its question kinds, the tokens, the font), so they never drift from the app. The app stays at the site's root. Links into the app are relative (`../`), so the pages work under any base. The app's offline copy (`sw.js`) skips the five pages' scripts.
 
-Which page a visitor meets first is decided when `next` replaces `main`.
+## The way in, end to end
+
+1. **Someone new opens Syntax's address.** A small script in the app's `index.html` (`#sx-landing-gate`) runs before anything draws and sends them to `landing/`. New means all of these: no route after the `#`, no `?app`, no course on this device ever (`syntax.site.had-course.v1`), onboarding never started, no Syntax data on the device, and no Clerk sign-in cookie. Everyone else goes straight into the app as before. `?app` opens the app regardless.
+2. **Start Learning** on any page goes to `#/welcome` for someone new, so the gate never sends them back, and to the app's Home for someone who has been through onboarding or has a course (`startLearningUrl` in `shared/links.ts`, reading the app's own keys).
+3. **Onboarding** has five steps: meet Sema, pick a subject and a goal, try one question, **keep your progress**, and the route. Step four offers Sign Up, which opens the Sign In window on its Sign Up tab, and Sign Up Later, which goes on without an account. Someone already signed in never sees it.
+4. **The route** now leads with one of Syntax's own courses for the subject picked, when the device has none, so nobody new lands on an empty library. Starting it adds the course to the device, the way Add does.
+5. **A course card** on the landing page or the Courses page links to `#/start/<id>`, which adds that course and opens it. **Sign In** links to `#/sign-in`, which opens the app with the Sign In window up. Both are read once before the app draws (`src/site/entryLinks.ts`) and replaced in the address, so Back does not repeat them.
 
 ## The bar, on every page
 
-The name with Sema's face, then the places to read: Courses, Make a Course, Built in the Open. On the right, with the tools, the quieter links the way Linear and most product sites keep them: Changelog, and GitHub as its mark alone (its name and live star count are its label for screen readers and its tooltip). Then the color mode, a thin rule, Sign In and Start Learning. On a phone everything but Start Learning folds into a menu.
+The name with Sema's face, then the places to read: Courses and Make a Course. On the right, quieter and smaller, the way Linear and most product sites keep them: Open Source and Changelog, then GitHub as its mark alone (its name and live star count are its label for screen readers and its tooltip). Then the color mode, a thin rule, Sign In and Start Learning. On a phone everything but Start Learning folds into a menu.
 
 ## The landing page, top to bottom
 
-1. **The hero.** "Learn ___ by doing it." The middle word is the subject of the planet at the front of the orbit (math, physics, data, logic, code), in that planet's colour with an underline that draws in, and it rises into place as the planet changes. Screen readers hear one sentence naming every subject. Under it one line of what Syntax is, Start Learning (filled, with a deeper bottom edge that presses down like a key) and Make a Course. On the right, Sema in the middle of a tilted orbit of five subject planets.
-   - It turns slowly by itself. A drag spins it, its speed smoothed over the last moves; let go and it coasts, then settles with the next planet exactly at the front, holds it there a couple of seconds, and starts turning again. The settle is a critically damped spring, so it never overshoots.
-   - Pointing at a planet brings it forward even from behind Sema, names it, and Sema looks at it. A mouse press opens its question in the next section.
-   - On a touch screen the first tap brings the planet to the front and shows "Try a physics question" under the orbit; that, or a second tap, opens it. A drag or a tap on the empty sky lets go. Phones get bigger planets for the size of the screen.
-   - The orbit is sized from its stage so no planet, lifted or not, is ever cut off, and the planets at the sides clear Sema.
-2. **Try one.** A real question from the course core's own examples, played by the lesson player itself, in Syntax's thick tab. Subject chips switch the question. Sema sits beside it and reacts, with one short line.
-3. **You make the answer.** Three real lesson pages, frozen, that fan out like a hand of cards when the section comes on screen. Pointing at one lifts it.
-4. **Two doors.** A card for Make a Course and a card for Built in the Open, each opening its own page.
-5. **Pick a planet. Sema is waiting.** Sema, and Start Learning once more.
+1. **The hero.** "Learn ___ by doing it." The middle word is the subject of the planet at the front of the orbit, in that planet's colour. The leaving word fades as it slides out, so two words never sit on top of each other. Under it one line, Start Learning and See the Courses. On the right, Sema in a tilted orbit of five subject planets, each with a soft glow in its own colour and a shadow under it.
+   - It turns slowly by itself. A drag grabs the orbit where you hold it: the planet under the pointer stays under the pointer, at the front and at the back (`dragTurn` in `orbitMath.ts`). Close to Sema, where that angle jumps about, it follows the sideways move instead. A throw is capped and fades faster than before, then settles a planet at the front with a stiffer spring, so it feels snappy without flying off.
+   - Pointing, pressing and tapping work as before.
+2. **Try a question from a real lesson.** A real question played by the lesson player itself. Subject chips switch it. Sema reacts in one short line.
+3. **Every page asks you to do something.** Three real lesson pages that fan out like a hand of cards. On a phone they sit in a row you swipe, one at a time.
+4. **Start with one of these.** Three real course cards and a link to all of them.
+5. **Make a course about anything.** A band with the idea in one line and a picture of a request turning into a four lesson course.
+6. **Ready for your first lesson?** Sema, and Start Learning once more.
+
+## Courses
+
+Every course in `courses/*.syntax`, read at build time by a small Vite plugin (`virtual:syntax-course-list`), so the page is never out of step with the courses the app ships. Each card shows its planet, subject, size (lessons and questions), name, description and numbered lessons, and the whole card starts it. The last cell is Make a Course, for a course on something else.
 
 ## Make a Course
 
-1. "Ask your AI for a course." with Make a Course, which opens Syntax Create (`#/create`).
-2. **The scene** (N67 item 3), beside four step buttons: type what you want to learn and Syntax writes a message; paste it into your AI; bring the answer back, and three little Semas carry the lessons into the course; play it right away. It plays by itself on a twelve second clock once it is well on screen, pauses when it leaves the screen or the tab is hidden, and stops at the end with Play Again. Pause and Play are beside the steps, and a step button jumps there. Each step shows how far it has got with a thin bar. With reduced motion it shows the finished course, and a step button shows that step finished.
-3. **What you need**: a chat AI (ChatGPT, Gemini or Claude, with the marks Syntax Create already shows), something to learn, a minute or two.
-4. **Ideas to start from**: Syntax Create's own example asks, and Make Yours.
+As before, with plain headings ("How it works", "What you need", "Ideas to try") and the scene's steps named as what you do: write what you want to learn, paste the prompt into your AI, paste the reply into Syntax, play your course.
 
-The words never say API or connect anything, and only claim what Syntax Create does: it writes the message, checks every answer and leaves out what it cannot check, and keeps courses in the library on this device.
+## Open Source
 
-## Built in the Open
-
-1. "Watch Syntax get better, one change at a time." with Open on GitHub and Read the Changelog. Beside it, read live: changes in the last 30 days, stars, public projects, and a bar for each of the last twelve weeks of merged changes, which grow when they come on screen. When GitHub's answer may be cut short, weeks older than the oldest change in it are left off rather than shown as quiet.
-2. The code on the left (the organisation's public repositories with their stars), and Lately on the right (the newest changes from the changelog).
-3. **Help make it better**: tell us what broke (issues), read the plan, see what is being built (open pull requests).
+1. "Open Source", with View on GitHub and Read the Changelog.
+2. One wide card, read live: changes in the last 30 days, stars (or, while there are none, the number of free courses), public projects, and a bar for each of the last fourteen days. Three pages of changes are read, and when the last one is nearly full, days older than the oldest change are left off and the count shows a plus.
+3. Projects on the left, Recent changes on the right.
+4. **Found a problem?** Report a problem, read the plan, see work in progress.
 
 ## The changelog
 
@@ -59,8 +66,8 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 
 - Syntax's tokens: white or near black ground, ink, cobalt accent, thin borders, 2px thick tabs with no shadow, pill buttons.
 - Plus Jakarta Sans only. One large title a screen at 600, names at 500, the rest at 400 (N67 item 6).
-- A section's head has three levels, for the owner's "a little hierarchy": a short label in the accent with a dot, the statement, then what it means as its own quieter paragraph.
-- Words: short, concrete, in the voice of someone showing a friend. Say what you do on the page (drag, type, tap), never what Syntax "empowers". Only claim what the app does today.
+- A section's head has two levels: a large statement, then what it means as its own quieter paragraph. No small labels above headings; the owner read them as "little and small" and as AI-made.
+- Words: plain enough for a grade 9 student. Say what you do on the page (drag, type, tap), never what Syntax "empowers". Only claim what the app does today. No "X, not Y" contrasts, no setups like "Here's the thing", no three-word fragments for drama; written against the public stop-slop and unslop checklists, read as references only.
 - Left aligned text, one column on phones. No long dashes, Title Case labels.
 - Things rise into place the first time they come on screen (`shared/Reveal.tsx`): opacity, 28px of rise and a slight scale, on one soft curve, a little after they are in view so the movement is seen, and one after another in a group. The first frame is drawn in place when scripts do not run.
 - Motion moves only transform and opacity. The orbit and the scene stop when they are off screen or the tab is hidden. With reduced motion the orbit does not turn by itself, nothing rises, the scene shows its steps finished, and the fan does not travel.
@@ -70,23 +77,16 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 
 | File | Why |
 |---|---|
-| `about/index.html`, `make/index.html`, `open/index.html`, `changelog/index.html` | The pages' entries, with the color mode set before the first frame. |
-| `src/landing/shared/boot.tsx` | Font, tokens, saved color mode, then React. |
-| `src/landing/shared/SiteHeader.tsx`, `SiteFooter.tsx`, `SemaBoundary.tsx`, `landing.css` | The bar, the foot, Sema's error boundary, shared styles. |
-| `src/landing/shared/GitHubMark.tsx`, `Reveal.tsx`, `useMotion.ts` | GitHub's mark, the rise into place, motion helpers. |
-| `src/landing/shared/changelogModel.ts` | Titles to lines, kinds and areas; grouping by day; counts by week. Pure. |
-| `src/landing/shared/github.ts` | Live reads with the ten minute copy, stars, pulls, repositories. |
-| `src/landing/shared/links.ts` | Where the pages point. |
-| `src/landing/about/AboutPage.tsx`, `HeroTitle.tsx`, `about.css` | The landing page and its headline. |
-| `src/landing/about/OrbitHero.tsx`, `orbitMath.ts` | The orbit and its numbers. |
-| `src/landing/about/TryOne.tsx`, `subjects.ts`, `workedQuestions.ts` | The real question, its subjects, and the questions as the course core works them out. |
-| `src/landing/about/PageFan.tsx` | The fan. |
-| `src/landing/make/MakePage.tsx`, `CourseScene.tsx`, `make.css` | Make a Course and its scene. |
-| `src/landing/open/OpenPage.tsx`, `open.css` | Built in the Open. |
-| `src/landing/changelog/ChangelogPage.tsx`, `changelog.css` | The changelog. |
-| `src/landing/__tests__/landing-model.test.ts`, `landing-pages.test.tsx` | The tests below. |
+| `landing/`, `courses/`, `make/`, `open-source/`, `changelog/` `index.html` | The pages' entries, with the color mode set before the first frame. |
+| `src/landing/shared/` | The bar, the foot, Sema's error boundary, shared styles, GitHub's mark, the rise into place, motion helpers, the changelog model, live GitHub reads, and where links point. |
+| `src/landing/home/` | The landing page: headline, orbit and its numbers, the real question, the fan. |
+| `src/landing/courses/` | The Courses page and the course card the landing page also uses. |
+| `src/landing/make/`, `src/landing/open-source/`, `src/landing/changelog/` | The other pages. |
+| `src/site/entryLinks.ts`, `src/site/courses/subjectPlanet.ts` | `#/start/<id>`, `#/sign-in`, `#/sign-up`, and the course for a subject. |
+| `index.html` (`#sx-landing-gate`) | Sends someone new to the landing page. |
+| `src/landing/__tests__/`, `src/site/__tests__/entry-links.test.tsx` | The tests below. |
 
-`vite.config.ts` gains the four inputs, and the offline copy skips them. `vitest.config.ts` also runs the tests under `src/landing/`.
+`vite.config.ts` gains the five inputs and the course list plugin, and the offline copy skips the pages. `vitest.config.ts` runs the plugin too. Onboarding (`src/site/onboarding/`) gains its fourth step; `plan/blueprints/web-onboarding.md` says so.
 
 ## Failures
 
@@ -99,6 +99,12 @@ GitHub allows about sixty unsigned reads an hour from one address, and a classro
 - No planet is cut off on stages from phone to wide desk, lifted or not; side planets clear Sema; a planet behind Sema comes forward when pointed at; a drag keeps its speed and settles to the idle turn; the front planet is known; a chosen planet comes forward the short way; a flick settles on a planet ahead of it and the spring never overshoots; one jumpy move cannot fling the orbit; phones get bigger planets.
 - Titles read as plain lines with the right kind and area; days are newest first; unmerged pull requests are dropped.
 - The changelog shows days, filters by kind, says when GitHub cannot be reached, and shows an older copy.
-- The landing page leads with its headline and Start Learning, keeps GitHub as its mark and the changelog on the right, opens a planet's question, switches questions from the chips, and has no long dashes.
+- A drag keeps the planet under the pointer, moves the front planet the way the pointer goes, turns calmly next to Sema, and a throw is capped.
+- The landing page leads with its headline and Start Learning (to onboarding for someone new), shows three real courses that each start their own first lesson, keeps GitHub as its mark with Open Source and the changelog on the right, opens a planet's question, switches questions from the chips, and has no long dashes.
+- The Courses page lists every course with its lessons and a link that starts it.
+- Start Learning sends someone new to onboarding and someone who has started into the app.
+- Entry links open the Sign In window on the right tab, add and open a course once however often the link is used, go to the library for an unknown course, and leave every other address alone.
+- The gate sends someone new at the bare address to the landing page, and lets in anyone who chose a page in the app, used Syntax on the device, or is signed in.
+- Onboarding's fourth step offers Sign Up, goes on with Sign Up Later, and is skipped for someone signed in; the route starts one of Syntax's own courses when the device has none.
 - Make a Course names the four steps, jumps to a step from its button (finished with reduced motion), sends Make a Course to Syntax Create, and has no long dashes.
-- Built in the Open shows the newest changes and the code, says when GitHub cannot be reached, counts changes by week and for the last month, and has no long dashes.
+- Open Source shows the newest changes and the code, says when GitHub cannot be reached, counts changes by week and for the last month, and has no long dashes.

@@ -449,6 +449,7 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     fireEvent.click(screen.getByTestId('onboarding-step2-continue'))
     fireEvent.click(screen.getByTestId('onboarding-answer-b'))
     fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-signup-later'))
     fireEvent.click(screen.getByTestId('onboarding-route-matching-course'))
 
     expect(loc.history[loc.history.length - 1]).toBe(

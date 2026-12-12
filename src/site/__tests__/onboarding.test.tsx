@@ -96,19 +96,19 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     expect(screen.getByTestId('onboarding-prompt-feedback').textContent).toContain('(2, 8)')
     fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
 
-    // Step 4: Show the route (no courses build -> Add a course is highlighted first)
+    // Step 4: Keep your progress. Sign Up Later goes on without an account.
     expect(screen.getByTestId('onboarding-step-4')).toBeTruthy()
-    expect(screen.getByTestId('onboarding-no-course')).toBeTruthy()
-    const firstRoute = screen.getByTestId('onboarding-route-add-courses')
+    expect(screen.getByTestId('onboarding-signup')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-signup-later'))
+
+    // Step 5: Show the route. Nothing is installed, so one of Syntax's own math courses leads.
+    expect(screen.getByTestId('onboarding-step-5')).toBeTruthy()
+    expect(screen.queryByTestId('onboarding-no-course')).toBeNull()
+    const firstRoute = screen.getByTestId('onboarding-route-bundled-course')
     expect(firstRoute.classList.contains('is-highlighted')).toBe(true)
-    expect(
-      getLogEntries().some(
-        entry => entry.area === 'onboarding' && entry.event === 'onboarding.no_matching_course',
-      ),
-    ).toBe(true)
 
     fireEvent.click(firstRoute)
-    expect(loc.history[loc.history.length - 1]).toBe('/add')
+    expect(loc.history[loc.history.length - 1]).toMatch(/^\/course\/sample-/)
     expect(loadSitePrefs().onboarding.status).toBe('done')
 
     // Returning to / never shows onboarding again
@@ -126,7 +126,7 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     expect(screen.queryByTestId('page-welcome')).toBeNull()
   })
 
-  it('highlights the matching sample course on step 4 when samples are enabled', async () => {
+  it('highlights the matching sample course on the route when samples are enabled', async () => {
     const loc = memoryLocation({ path: '/welcome', record: true })
     render(
       <SiteApp
@@ -142,8 +142,9 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     fireEvent.click(screen.getByTestId('onboarding-step2-continue'))
     fireEvent.click(screen.getByTestId('onboarding-answer-b'))
     fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
+    fireEvent.click(screen.getByTestId('onboarding-signup-later'))
 
-    expect(screen.getByTestId('onboarding-step-4')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-step-5')).toBeTruthy()
     const matchBtn = screen.getByTestId('onboarding-route-matching-course')
     expect(matchBtn.classList.contains('is-highlighted')).toBe(true)
 
@@ -173,8 +174,21 @@ describe('First-run onboarding with Sema (SM3b)', () => {
 
     fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
     expect(screen.getByTestId('onboarding-step-4')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('onboarding-signup-later'))
 
-    // Back 4 -> 3 -> 2 -> 1
+    // Physics has no course of Syntax's own yet, so the route starts with adding one
+    expect(screen.getByTestId('onboarding-step-5')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-no-course')).toBeTruthy()
+    expect(screen.getByTestId('onboarding-route-add-courses').classList.contains('is-highlighted')).toBe(true)
+    expect(
+      getLogEntries().some(
+        entry => entry.area === 'onboarding' && entry.event === 'onboarding.no_matching_course',
+      ),
+    ).toBe(true)
+
+    // Back 5 -> 4 -> 3 -> 2 -> 1
+    fireEvent.click(screen.getByTestId('onboarding-back'))
+    expect(screen.getByTestId('onboarding-step-4')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-back'))
     expect(screen.getByTestId('onboarding-step-3')).toBeTruthy()
     fireEvent.click(screen.getByTestId('onboarding-back'))
@@ -232,7 +246,7 @@ describe('First-run onboarding with Sema (SM3b)', () => {
     )
 
     expect(screen.getByTestId('onboarding-step-3')).toBeTruthy()
-    expect(screen.getByTestId('onboarding-resumed').textContent).toContain('step 3 of 4')
+    expect(screen.getByTestId('onboarding-resumed').textContent).toContain('step 3 of 5')
     expect(
       getLogEntries().some(
         entry => entry.area === 'onboarding' && entry.event === 'onboarding.resumed',
@@ -292,7 +306,7 @@ describe('First-run onboarding with Sema (SM3b)', () => {
       ...DEFAULT_SITE_PREFS,
       onboarding: {
         status: 'done',
-        step: 4,
+        step: 5,
         subject: 'math',
         goal: 'explore',
         triedPrompt: true,

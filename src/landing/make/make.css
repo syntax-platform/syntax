@@ -3,14 +3,6 @@
    Shared pieces are in ../shared/landing.css. Motion moves only transform and opacity.
    ========================================================================== */
 
-.lp-section {
-  padding: clamp(72px, 10vw, 128px) 0;
-}
-
-.lp-make-hero {
-  padding: clamp(48px, 9vw, 120px) 0 clamp(24px, 4vw, 48px);
-}
-
 .lp-make-hero .lp-head {
   max-width: 760px;
 }
@@ -57,7 +49,6 @@
   align-items: center;
   gap: 8px;
 }
-
 
 .lp-steps {
   list-style: none;

@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -39,8 +40,49 @@ function deferEntryStylesheet(): Plugin {
   }
 }
 
-/** Pages built beside the app (plan/blueprints/landing.md): the landing page, Make a Course, Built in the Open and the changelog. */
-const LANDING_PAGES = ['about', 'make', 'open', 'changelog']
+/** Pages built beside the app (plan/blueprints/landing.md): Landing, Courses, Make a Course, Open Source and the changelog. */
+const LANDING_PAGES = ['landing', 'courses', 'make', 'open-source', 'changelog']
+
+const COURSE_LIST_ID = 'virtual:syntax-course-list'
+
+/**
+ * The Courses page lists Syntax's own course files (courses/*.syntax). It needs a few words from each,
+ * not the whole files, so this reads them at build time and hands the page a short summary.
+ */
+export function courseListPlugin(): Plugin {
+  const dir = fileURLToPath(new URL('./courses/', import.meta.url))
+  return {
+    name: 'syntax-course-list',
+    resolveId(id) {
+      return id === COURSE_LIST_ID ? `\0${COURSE_LIST_ID}` : null
+    },
+    load(id) {
+      if (id !== `\0${COURSE_LIST_ID}`) return null
+      const list = []
+      for (const file of readdirSync(dir).filter(name => name.endsWith('.syntax')).sort()) {
+        this.addWatchFile(path.join(dir, file))
+        try {
+          const doc = JSON.parse(readFileSync(path.join(dir, file), 'utf8'))
+          const lessons = Array.isArray(doc.lessons) ? doc.lessons : []
+          list.push({
+            id: String(doc.id),
+            name: String(doc.name),
+            description: String(doc.description ?? ''),
+            subject: String(doc.subject ?? ''),
+            facts: Array.isArray(doc.facts) ? doc.facts.map(String).slice(0, 3) : [],
+            lessons: lessons.map((lesson: { name?: unknown; pages?: unknown[] }) => ({
+              name: String(lesson.name ?? ''),
+              pages: Array.isArray(lesson.pages) ? lesson.pages.length : 0,
+            })),
+          })
+        } catch {
+          // A file that is not JSON is left off the page; the app's checker reports it.
+        }
+      }
+      return `export default ${JSON.stringify(list)}`
+    },
+  }
+}
 
 function generateOfflineServiceWorker(): Plugin {
   return {
@@ -124,6 +166,7 @@ export default defineConfig(() => {
     },
     plugins: [
       react(),
+      courseListPlugin(),
       rewritePublicCssUrls(base),
       deferEntryStylesheet(),
       generateOfflineServiceWorker(),
@@ -133,9 +176,10 @@ export default defineConfig(() => {
       rollupOptions: {
         input: {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
-          about: fileURLToPath(new URL('./about/index.html', import.meta.url)),
+          landing: fileURLToPath(new URL('./landing/index.html', import.meta.url)),
+          courses: fileURLToPath(new URL('./courses/index.html', import.meta.url)),
           make: fileURLToPath(new URL('./make/index.html', import.meta.url)),
-          open: fileURLToPath(new URL('./open/index.html', import.meta.url)),
+          'open-source': fileURLToPath(new URL('./open-source/index.html', import.meta.url)),
           changelog: fileURLToPath(new URL('./changelog/index.html', import.meta.url)),
         },
       },

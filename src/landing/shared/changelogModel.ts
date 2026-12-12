@@ -177,26 +177,44 @@ export function readPulls(raw: unknown): MergedPull[] {
   return out
 }
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+const WEEK_MS = 7 * DAY_MS
 
 /**
- * How many changes landed in each of the last `weeks` weeks, oldest week first, ending at `now`.
- * When the list may be cut short (GitHub gave a full page), weeks older than the oldest change in it
- * are left off rather than shown as quiet.
+ * How many changes landed in each of the last `spans` stretches of `spanMs`, oldest first, ending at
+ * `now`. When the list may be cut short (GitHub gave full pages), stretches older than the oldest
+ * change in it are left off rather than shown as quiet.
  */
-export function weeklyCounts(pulls: readonly MergedPull[], weeks: number, now: number, maybeCut = false): number[] {
-  const counts = new Array<number>(Math.max(0, weeks)).fill(0)
+function countsBy(pulls: readonly MergedPull[], spanMs: number, spans: number, now: number, maybeCut: boolean): number[] {
+  const counts = new Array<number>(Math.max(0, spans)).fill(0)
   let oldest = Infinity
   for (const pull of pulls) {
     const t = Date.parse(pull.mergedAt)
     if (!Number.isFinite(t)) continue
     oldest = Math.min(oldest, t)
-    const ago = Math.floor((now - t) / WEEK_MS)
-    if (ago >= 0 && ago < weeks) counts[weeks - 1 - ago]! += 1
+    const ago = Math.floor((now - t) / spanMs)
+    if (ago >= 0 && ago < spans) counts[spans - 1 - ago]! += 1
   }
   if (!maybeCut || !Number.isFinite(oldest)) return counts
-  const covered = Math.min(weeks, Math.floor((now - oldest) / WEEK_MS) + 1)
-  return counts.slice(weeks - covered)
+  const covered = Math.min(spans, Math.floor((now - oldest) / spanMs) + 1)
+  return counts.slice(spans - covered)
+}
+
+/** Changes a week at a time for the last `weeks` weeks, oldest week first. */
+export function weeklyCounts(pulls: readonly MergedPull[], weeks: number, now: number, maybeCut = false): number[] {
+  return countsBy(pulls, WEEK_MS, weeks, now, maybeCut)
+}
+
+/** Changes a day at a time for the last `days` days, oldest day first. */
+export function dailyCounts(pulls: readonly MergedPull[], days: number, now: number, maybeCut = false): number[] {
+  return countsBy(pulls, DAY_MS, days, now, maybeCut)
+}
+
+/** One list from several pages of pull requests, each change once, newest first. */
+export function joinPages(...pages: readonly (readonly MergedPull[])[]): MergedPull[] {
+  const seen = new Map<number, MergedPull>()
+  for (const page of pages) for (const pull of page) if (!seen.has(pull.number)) seen.set(pull.number, pull)
+  return [...seen.values()].sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt))
 }
 
 /** How many changes landed in the last `days` days. */

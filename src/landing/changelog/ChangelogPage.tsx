@@ -13,7 +13,7 @@ import {
   type MergedPull,
 } from '../shared/changelogModel'
 import { readLive, usePulls } from '../shared/github'
-import { GITHUB_PULLS_URL, GITHUB_REPO, OPEN_URL } from '../shared/links'
+import { GITHUB_PULLS_URL, GITHUB_REPO } from '../shared/links'
 import { SiteFooter } from '../shared/SiteFooter'
 import { SiteHeader } from '../shared/SiteHeader'
 import './changelog.css'
@@ -77,12 +77,10 @@ export function ChangelogPage() {
       <SiteHeader current="changelog" />
       <main id="main" className="cl-main">
         <div className="lp-section-inner">
-          <a className="lp-eyebrow cl-eyebrow" href={OPEN_URL}>
-            Built in the Open
-          </a>
           <h1 className="lp-h1 cl-title">Changelog</h1>
           <p className="lp-sub cl-lead">
-            Every change to Syntax, the day it lands. Nobody writes this page by hand. It comes straight from GitHub.
+            Every change to Syntax, newest first. The list comes straight from GitHub, so nobody has to keep it up to date by
+            hand.
           </p>
 
           <div className="lp-chips cl-filters" role="radiogroup" aria-label="Show">

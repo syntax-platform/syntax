@@ -15,20 +15,20 @@ const H = 540
 
 export const STEPS = [
   {
-    title: 'Type what you want to learn.',
-    line: 'Say it like you would to a friend. Syntax writes the message for you.',
+    title: 'Write what you want to learn',
+    line: "Write it the way you'd say it to a friend. Syntax turns it into a prompt.",
   },
   {
-    title: 'Paste it into your AI.',
-    line: 'ChatGPT, Gemini or Claude. Nothing to connect, nothing to set up.',
+    title: 'Paste the prompt into your AI',
+    line: "ChatGPT, Gemini or Claude all work. You copy and paste, so there's nothing to connect.",
   },
   {
-    title: 'Bring the answer back.',
-    line: 'Syntax works out every question itself and leaves out any it cannot check.',
+    title: 'Paste the reply into Syntax',
+    line: "Syntax works out every answer itself and drops any question it can't check.",
   },
   {
-    title: 'Play it right away.',
-    line: 'Change any page first if you like. It stays in your library on this device.',
+    title: 'Play your course',
+    line: 'Change any page first if you want. The course stays in your library on this device.',
   },
 ] as const
 
