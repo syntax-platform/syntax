@@ -445,6 +445,9 @@ const notesFor = new WeakMap<object, string[]>()
 
 // ---- The kind --------------------------------------------------------------------------------
 
+/** The usual task line when this kind is a course page. */
+export const keypadTask = 'Type the number'
+
 export const keypadEntry: Kind<Q, KeypadState, KeypadValue, KeypadInPlay> = {
   id: 'keypad-entry',
   name: 'Type an answer on a keypad',
