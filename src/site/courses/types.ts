@@ -7,8 +7,6 @@ export interface SiteCoursePage {
   /** One line telling the learner what to do. Left out, the kind's usual line is used. */
   task?: string
   input: unknown
-  /** The author's one-line instruction, when they wrote one. */
-  task?: string
 }
 
 export interface SiteCourseLesson {

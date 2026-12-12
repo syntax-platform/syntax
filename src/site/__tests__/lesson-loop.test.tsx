@@ -166,4 +166,25 @@ describe('lesson loop', () => {
     render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(pages)} onNavigate={onNavigate} />)
     expect(screen.getByText('Second.')).toBeTruthy()
   })
+
+  it('an edited lesson starts over without the old answers, so no page opens locked', () => {
+    const choose = (id: string) => ({
+      id,
+      kind: 'choose-one',
+      input: { prompt: 'Pick', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a' },
+    })
+    const { unmount } = render(
+      <CourseRemakePage courseId="loop-course" lessonId="one" course={course([choose('q')])} onNavigate={vi.fn()} />,
+    )
+    fireEvent.click(screen.getByTestId('page-choice-b'))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Try Again')
+    unmount()
+    const edited = [{ id: 'intro', kind: 'text', input: { body: 'New first page.' } }, choose('q')]
+    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={course(edited)} onNavigate={vi.fn()} />)
+    expect(screen.getByText('New first page.')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect((screen.getByTestId('page-choice-a') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByTestId('page-choice-b').getAttribute('data-state')).toBeNull()
+  })
 })

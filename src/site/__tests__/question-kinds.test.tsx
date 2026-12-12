@@ -111,7 +111,7 @@ describe('the three new questions', () => {
       { id: 'read', kind: 'text', input: { body: 'Even numbers split into twos.' } },
       { id: 'q', kind: 'choose-many', input: many },
     ])
-    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
+    const first = render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
@@ -119,8 +119,9 @@ describe('the three new questions', () => {
     fireEvent.click(screen.getByTestId('many-two'))
     fireEvent.click(screen.getByTestId('many-four'))
     expect(action().disabled).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    // Leaving and coming back keeps the ticks.
+    first.unmount()
+    render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('many-two').getAttribute('aria-checked')).toBe('true')
     expect(screen.getByTestId('many-four').getAttribute('aria-checked')).toBe('true')
 
@@ -130,7 +131,7 @@ describe('the three new questions', () => {
     expect(screen.getByTestId('many-two').textContent).toContain('Right')
     expect(screen.getByTestId('many-three').textContent).toContain('Not This')
     expect(screen.getByTestId('many-four').textContent).toContain('Missed')
-    expect(action().getAttribute('data-label')).toBe('Try again')
+    expect(action().getAttribute('data-label')).toBe('Try Again')
   })
 
   it('matches a pair by pressing both sides, and separates it again', () => {

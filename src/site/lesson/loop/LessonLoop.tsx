@@ -79,11 +79,16 @@ export function LessonLoop({
   const alreadyFinished = course.progress.completedLessonIds.includes(lessonId)
   const coursePath = `/course/${encodeURIComponent(course.id)}`
 
-  const [state, setState] = useState<LoopState>(() => {
+  const [opening] = useState(() => {
     const saved = loadPlace(course.id, lessonId)
-    return restoreLoop(described, saved?.state ?? null, Date.now())
+    const now = Date.now()
+    const restored = restoreLoop(described, saved?.state ?? null, now)
+    // A lesson whose pages changed starts over, and so do its answers: an old answer could lock a new page.
+    const kept = saved !== null && restored.startedAt !== now
+    return { state: restored, answers: kept ? saved.answers : {} }
   })
-  const [answers, setAnswers] = useState<Record<string, PageAnswer>>(() => loadPlace(course.id, lessonId)?.answers ?? {})
+  const [state, setState] = useState<LoopState>(opening.state)
+  const [answers, setAnswers] = useState<Record<string, PageAnswer>>(opening.answers)
   const [menuOpen, setMenuOpen] = useState(false)
   const stateRef = useRef(state)
   const answersRef = useRef(answers)
@@ -150,9 +155,9 @@ export function LessonLoop({
   useEffect(() => {
     if (!page || !judge || state.phase !== 'ask') return
     dispatch({ type: 'can-check', value: judge.canCheck(page, answer) })
-    // dispatch reads the latest state from a ref.
+    // dispatch reads the latest state from a ref. Each kind keeps its answer in its own field, so the whole answer is watched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page?.id, answer.selected, answer.canCheck, answer.evaluation, state.phase])
+  }, [page?.id, JSON.stringify(answer), state.phase])
 
   const finishLesson = () => {
     markCourseLessonFinished(course.id, lessonId, course.lessons.length)
