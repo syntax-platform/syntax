@@ -110,6 +110,9 @@ export const DEMO_CHANGED_EVENT = 'syntax:demo-changed'
  * and carry through the demo unchanged.
  */
 export const DEMO_DEVICE_KEYS = [
+  'syntax.lesson.loop.v1',
+  'syntax.site.library-left.v1',
+  'syntax.create.drafts.v1',
   'syntax.site.extensions.v1',
   'syntax.site.progress.v1',
   'syntax.lesson-activity.v1',
@@ -194,6 +197,22 @@ export function demoWasLeft(): boolean {
   }
 }
 
+function demoKeys(): Set<string> {
+  const keys = new Set<string>(DEMO_DEVICE_KEYS)
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)
+    if (key?.startsWith('syntax-flow-added:')) keys.add(key)
+  }
+  return keys
+}
+
+function restoreKeys(copy: Record<string, string | null>) {
+  for (const [key, value] of Object.entries(copy)) {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+  }
+}
+
 export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 'test' = 'sign-in-window'): DemoResult {
   if (demoActive) return { ok: true }
   if (!isDemoAvailable()) {
@@ -210,13 +229,20 @@ export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 't
     })
     return { ok: false, reason: 'signed-in' }
   }
+  const copy: Record<string, string | null> = {}
+  let backedUp = false
   try {
-    const copy: Record<string, string | null> = {}
-    for (const key of DEMO_DEVICE_KEYS) copy[key] = localStorage.getItem(key)
+    if (readDemoFlag()) {
+      rereadDemoFlag()
+      return { ok: true }
+    }
+    if (localStorage.getItem(DEMO_BACKUP_KEY)) throw Error('A previous copy still needs restoring.')
+    for (const key of demoKeys()) copy[key] = localStorage.getItem(key)
     localStorage.setItem(DEMO_BACKUP_KEY, JSON.stringify({ version: 1, savedAt: Date.now(), keys: copy }))
-    for (const key of DEMO_DEVICE_KEYS) localStorage.removeItem(key)
-    localStorage.setItem(DEMO_FLAG_KEY, '1')
+    backedUp = true
+    for (const key of Object.keys(copy)) localStorage.removeItem(key)
     localStorage.removeItem(DEMO_LEFT_KEY)
+    localStorage.setItem(DEMO_FLAG_KEY, '1')
     const keptKeys = DEMO_DEVICE_KEYS.filter(key => copy[key] !== null).length
     demoActive = true
     logInfo('account', 'account.demo_started', 'Started the demo account. This device keeps its own progress aside.', {
@@ -226,7 +252,10 @@ export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 't
   } catch (err) {
     // Undo a half start: the copy may have been written before the failure.
     try {
-      localStorage.removeItem(DEMO_FLAG_KEY)
+      if (backedUp) {
+        restoreKeys(copy)
+        localStorage.removeItem(DEMO_BACKUP_KEY)
+      }
     } catch {
       // Storage is unavailable; nothing more can be done.
     }
@@ -247,35 +276,43 @@ export function startDemo(source: 'sign-in-window' | 'link' | 'dev-default' | 't
  */
 export function leaveDemo(reason: 'menu' | 'sign-in' | 'clerk-user' | 'not-dev' | 'test' = 'menu'): boolean {
   if (!demoActive && !readDemoFlag()) return true
-  let restored = false
+  let copy: Record<string, string | null> | undefined
   try {
     const raw = localStorage.getItem(DEMO_BACKUP_KEY)
-    const parsed = raw ? (JSON.parse(raw) as { keys?: Record<string, unknown> }) : null
-    const keys = parsed && parsed.keys && typeof parsed.keys === 'object' ? parsed.keys : null
-    for (const key of DEMO_DEVICE_KEYS) {
-      const value = keys ? keys[key] : null
-      if (typeof value === 'string') localStorage.setItem(key, value)
-      else localStorage.removeItem(key)
+    const saved = raw && JSON.parse(raw)
+    if (saved && saved.version !== 1) throw Error('Unknown demo copy')
+    const keys = saved?.keys
+    if (!keys || typeof keys !== 'object' || Array.isArray(keys)) throw new SyntaxError()
+    const allowed = demoKeys()
+    for (const [key, value] of Object.entries(keys)) {
+      if ((!allowed.has(key) && !key.startsWith('syntax-flow-added:')) ||
+        (value !== null && typeof value !== 'string')) throw Error('Invalid demo copy')
     }
-    restored = Boolean(keys)
-    localStorage.removeItem(DEMO_BACKUP_KEY)
-    localStorage.removeItem(DEMO_FLAG_KEY)
+    copy = keys
+    // Older copies predate draft isolation. Leave those originals in place.
+    if ('syntax.create.drafts.v1' in keys) {
+      for (const key of allowed) if (key.startsWith('syntax-flow-added:')) localStorage.removeItem(key)
+    }
+    restoreKeys(keys)
     if (reason === 'menu') localStorage.setItem(DEMO_LEFT_KEY, '1')
-  } catch (err) {
-    logWarn('account', 'account.demo_restore_failed', 'Left the demo, but the copy of this device\'s progress could not be read.', {
-      reason,
-      error: err instanceof Error ? err.message : String(err),
-    })
+    localStorage.removeItem(DEMO_FLAG_KEY)
+    localStorage.removeItem(DEMO_BACKUP_KEY)
+    logInfo('account', 'account.demo_left', 'Your saved work is back.', { reason })
+  } catch (error) {
+    logWarn('account', 'account.demo_restore_failed', 'Your saved work could not be restored. Try leaving the demo again.', { reason })
+    if (!(error instanceof SyntaxError)) return false
+    // A broken copy cannot be replayed. Keep it for recovery and discard only demo work.
+    try {
+      for (const key of demoKeys()) localStorage.removeItem(key)
+      localStorage.removeItem(DEMO_FLAG_KEY)
+    } catch {
+      return false
+    }
   }
   demoActive = false
-  if (restored) {
-    logInfo('account', 'account.demo_left', 'Left the demo account. This device\'s own progress is back.', { reason })
-  } else {
-    logWarn('account', 'account.demo_restore_failed', 'Left the demo. There was no saved copy to put back, so this device starts empty.', { reason })
-  }
   emit()
   announceDataChanged()
-  return restored
+  return Boolean(copy)
 }
 
 /**
