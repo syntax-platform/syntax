@@ -793,19 +793,20 @@
 }
 
 /*
- * The Create button. One size, always. Everything it does happens inside it, so nothing in the bar ever
- * moves for it. Only transform and opacity change, as transitions, so pointing away halfway turns the same
- * movement round.
+ * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it shows the three AIs it
+ * works with. Pointing at it, or now and then by itself, a dashed slash sweeps across: the AIs are wiped away and
+ * "+ Create" is behind them. Now and then a rainbow ring also ripples out of it once. Only transform and opacity
+ * move; one number, --shown, says which side of the slash is showing, so turning back halfway runs the same
+ * movement backwards.
  */
 .sx-create-open {
-  --pad: 7px;
-  --overlap: 6px;
-  --plus: 26px;
-  --wide: 107px;
-  /* How far the plus rolls: from one end of the button to the other. */
-  --roll: calc(var(--wide) - 2 * var(--pad) - var(--plus));
-  /* It sets off quickly, glides, and lands a hair past its place before it settles. */
-  --swish: 460ms cubic-bezier(0.3, 1.16, 0.4, 1);
+  --wide: 84px;
+  /* The slash waits just off the left end and sweeps past the right end. */
+  --slash-at: -8px;
+  --sweep: 98px;
+  --slant: -18deg;
+  --wipe: 460ms cubic-bezier(0.65, 0, 0.25, 1);
+  --shown: 0;
   position: relative;
   flex: none;
   width: var(--wide);
@@ -816,9 +817,22 @@
   background: transparent;
   color: var(--sx-ink);
   font: inherit;
-  overflow: hidden;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+.sx-create-open:is([data-on], [data-tease]) {
+  --shown: 1;
+}
+
+@media (hover: hover) {
+  .sx-create-open:hover {
+    --shown: 1;
+  }
+
+  .sx-create-open:hover .sx-create-open-inside {
+    background-color: var(--sx-tint-2);
+  }
 }
 
 .sx-create-open:focus-visible {
@@ -826,65 +840,102 @@
   outline-offset: 2px;
 }
 
-.sx-create-open-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 124px;
-  height: 124px;
-  margin: -62px 0 0 -62px;
-  background: conic-gradient(#ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
-  animation: sx-create-turn 22s linear infinite;
-}
-
+/* The same quiet outline as the search button beside it. */
 .sx-create-open-inside {
   position: absolute;
-  inset: 1.5px;
+  inset: 0;
   overflow: hidden;
+  border: 1px solid var(--sx-border);
   border-radius: var(--sx-radius-pill);
-  background: var(--sx-bg);
+  background-color: var(--sx-tint-1);
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
-/* Inside, every place is counted from the button's own edge. */
-.sx-create-open-plus,
-.sx-create-open-flood {
+/*
+ * The wipe. Each side is a slanted window that slides with the slash, while what it holds slides back by the same
+ * distance on the same clock, about the same point. So the AIs and the words stand still and only the slash's edge
+ * passes over them.
+ */
+.sx-create-open-wipe,
+.sx-create-open-line {
   position: absolute;
-  left: calc(var(--pad) - 1.5px);
-  top: calc(50% - var(--plus) / 2);
-  width: var(--plus);
-  height: var(--plus);
-  border-radius: 50%;
-  background: var(--sx-ink);
+  top: -10px;
+  bottom: -10px;
+  transform: translateX(calc(var(--shown) * var(--sweep))) skewX(var(--slant));
+  transition: transform var(--wipe);
+}
+
+.sx-create-open-wipe {
+  width: 140px;
+  overflow: hidden;
+}
+
+.sx-create-open-wipe.is-ais {
+  left: var(--slash-at);
+  transform-origin: 0 50%;
+}
+
+.sx-create-open-wipe.is-say {
+  left: calc(var(--slash-at) - 140px);
+  transform-origin: 100% 50%;
+}
+
+.sx-create-open-hold {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  width: calc(var(--wide) - 2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transform: skewX(calc(-1 * var(--slant))) translateX(calc(var(--shown) * -1 * var(--sweep)));
+  transform-origin: var(--slash-at) 50%;
+  transition: transform var(--wipe);
+}
+
+.is-ais > .sx-create-open-hold {
+  left: calc(-1 * var(--slash-at));
+}
+
+.is-say > .sx-create-open-hold {
+  left: calc(140px - var(--slash-at));
+}
+
+/* The slash, dashed. It waits and ends outside the button, so it is seen only while it sweeps. */
+.sx-create-open-line {
+  left: calc(var(--slash-at) - 1px);
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--sx-ink) 0 5px, transparent 5px 9px);
+  transform-origin: 50% 50%;
 }
 
 .sx-create-open-plus {
   display: grid;
   place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sx-ink);
   color: var(--sx-bg);
-  transition: transform var(--swish);
+  /* It turns a quarter where it stands. */
+  transform: rotate(calc(var(--shown) * 90deg));
+  transition: transform var(--wipe);
 }
 
 .sx-create-open-word {
-  position: absolute;
-  left: 0;
-  top: calc(50% - 13px);
-  width: calc(var(--wide) - var(--pad) - var(--plus) - 1.5px);
-  padding-left: 4px;
-  box-sizing: border-box;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 26px;
-  text-align: center;
+  letter-spacing: -0.04em;
+  line-height: 24px;
   white-space: nowrap;
-  transform: translateX(-76px) skewX(14deg);
-  transition: transform var(--swish);
+  /* It comes on a little behind the slash. */
+  transform: translateX(calc((1 - var(--shown)) * -8px));
+  transition: transform var(--wipe);
 }
 
 .sx-create-open-ais {
-  position: absolute;
-  right: calc(var(--pad) - 1.5px);
-  top: calc(50% - 12px);
   display: flex;
 }
 
@@ -895,110 +946,44 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 1.5px var(--sx-bg);
-  transition: transform var(--swish);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 0 0 1.5px var(--sx-tint-1);
 }
 
 .sx-create-open-ais > img + img {
-  margin-left: calc(-1 * var(--overlap));
+  margin-left: -6px;
 }
 
-/* Only a finger's tap floods the button. */
-@media (hover: hover) {
-  .sx-create-open-flood {
-    display: none;
-  }
+/* Now and then, and on a tap, a rainbow ring ripples out once. */
+.sx-create-open-glow {
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: var(--sx-radius-pill);
+  background: conic-gradient(from 90deg, #ff3b5c, #ff8c00, #facc15, #22c55e, #3b82f6, #a855f7, #ff3b5c);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
 }
 
-/* A mouse: the swish. The plus rolls as a wheel would, the word comes in close
-   behind it, and the AIs run ahead of it, the first one out the furthest. */
-@media (hover: hover) {
-  .sx-create-open:is(:hover, [data-on]) .sx-create-open-plus {
-    transform: translateX(var(--roll)) rotate(270deg);
-  }
+.sx-create-open:is([data-tease], [data-on]) .sx-create-open-glow {
+  animation: sx-create-ripple 1100ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
 
-  .sx-create-open:is(:hover, [data-on]) .sx-create-open-word {
+@keyframes sx-create-ripple {
+  0% {
+    opacity: 0;
     transform: none;
   }
 
-  .sx-create-open:is(:hover, [data-on]) .sx-create-open-ais > img {
-    transform: translateX(78px);
-  }
-
-  .sx-create-open:is(:hover, [data-on]) .sx-create-open-ais > img:nth-child(2) {
-    transform: translateX(96px);
-  }
-
-  .sx-create-open:is(:hover, [data-on]) .sx-create-open-ais > img:nth-child(3) {
-    transform: translateX(114px);
-  }
-}
-
-/* A finger: the flood. */
-@media (hover: none) {
-  .sx-create-open {
-    --flood: 380ms cubic-bezier(0.3, 0.9, 0.3, 1);
-    --spring: 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-
-  .sx-create-open-flood {
-    transition: transform var(--flood);
-  }
-
-  .sx-create-open-word {
-    width: calc(var(--wide) - 3px);
-    padding: 0;
-    color: var(--sx-bg);
-    opacity: 0;
-    transform: translateY(24px) scale(0.7);
-    transition:
-      transform var(--spring),
-      opacity 120ms linear;
-  }
-
-  .sx-create-open-plus {
-    transition:
-      transform var(--flood),
-      opacity 120ms linear;
-  }
-
-  .sx-create-open-ais > img {
-    transition:
-      transform var(--flood),
-      opacity 160ms linear;
-  }
-
-  .sx-create-open[data-on] .sx-create-open-flood {
-    transform: scale(8);
-  }
-
-  .sx-create-open[data-on] .sx-create-open-plus {
-    opacity: 0;
-    transform: translateX(34px) rotate(180deg) scale(0.4);
-  }
-
-  .sx-create-open[data-on] .sx-create-open-word {
+  18% {
     opacity: 1;
-    transform: none;
-    transition:
-      transform var(--spring) 70ms,
-      opacity 120ms linear 70ms;
   }
 
-  /* The wave throws the AIs up and out, the nearest first. */
-  .sx-create-open[data-on] .sx-create-open-ais > img {
+  100% {
     opacity: 0;
-    transform: translate(10px, -30px) rotate(40deg) scale(0.6);
-  }
-
-  .sx-create-open[data-on] .sx-create-open-ais > img:nth-child(2) {
-    transform: translate(14px, 30px) rotate(-40deg) scale(0.6);
-    transition-delay: 35ms;
-  }
-
-  .sx-create-open[data-on] .sx-create-open-ais > img:nth-child(3) {
-    transform: translate(26px, -26px) rotate(60deg) scale(0.6);
-    transition-delay: 70ms;
+    transform: scale(1.18, 1.45);
   }
 }
 
@@ -1008,23 +993,22 @@
     --wide: 40px;
   }
 
-  .sx-desk-bar .sx-create-open :is(.sx-create-open-ais, .sx-create-open-word) {
+  .sx-desk-bar .sx-create-open :is(.sx-create-open-wipe.is-ais, .sx-create-open-line, .sx-create-open-word) {
     display: none;
   }
 
-  .sx-desk-bar .sx-create-open:hover .sx-create-open-plus {
-    transform: rotate(180deg);
+  .sx-desk-bar .sx-create-open .sx-create-open-wipe.is-say {
+    overflow: visible;
+    transform: none;
   }
-}
 
-@keyframes sx-create-turn {
-  to { transform: rotate(1turn); }
+  .sx-desk-bar .sx-create-open .is-say > .sx-create-open-hold {
+    transform: none;
+  }
 }
 
 @media (max-width: 639px) {
   .sx-create-open {
-    --pad: 8px;
-    --overlap: 7px;
     height: 44px;
   }
 }
@@ -1210,11 +1194,13 @@
   .sx-create-key,
   .sx-create-chat-msg,
   .sx-create-chat-copy,
-  .sx-create-open-ring,
-  .sx-create-open-flood,
+  .sx-create-open-inside,
   .sx-create-open-plus,
   .sx-create-open-word,
-  .sx-create-open-ais > img,
+  .sx-create-open-wipe,
+  .sx-create-open-hold,
+  .sx-create-open-line,
+  .sx-create-open-glow,
   .sx-create-course-dot,
   .sx-connect-ai-go,
   .sx-create-trail.sx-mark-rainbow {
