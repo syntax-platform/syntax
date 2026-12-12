@@ -179,6 +179,7 @@ export function AddPage({
         quietLine: draft.quietLine,
         cover: draft.cover,
         lessons: draft.lessons,
+        doc: draft.doc,
         source,
         isSample: false,
       })
@@ -258,6 +259,7 @@ export function AddPage({
       quietLine: entry.quietLine,
       cover: entry.cover,
       lessons: entry.lessons,
+      doc: entry.doc,
       source: entry.isSample ? 'sample' : 'device',
       isSample: entry.isSample,
     })
