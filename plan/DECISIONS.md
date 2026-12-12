@@ -1227,3 +1227,11 @@ One agent now does all the building (the helper swarm cost too much for what it 
 9. **Update in Syntax Create replaces the Library copy** under the same id. Before, it only opened the old copy.
 
 Rejected: merging the helper PRs as they were (each needed fixes the others' work exposed); asking the owner which way to go on each of these.
+
+## N71. A preview link on every pull request (2026-12-12)
+
+The owner asked for a link to see a pull request, and StackBlitz could not load this repository. Each pull request into `next` is now built and served from GitHub Pages at `pr-<number>/`, with the link left as a comment.
+
+Blueprint: `plan/blueprints/pr-preview.md`.
+
+Rejected: StackBlitz, which hung while importing the repository; a hosting service that needs a new account or secret; the private preview server, whose address must not be written in this public repository.
