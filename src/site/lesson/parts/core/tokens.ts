@@ -62,19 +62,3 @@ export const dark: Record<string, string> = {
   tile: '#232329',
   'closed-fade': '.55', // in dark a key's face is close to the page, so losing it says little: fade the whole key
 }
-
-const block = (tokens: Record<string, string>) => Object.entries(tokens).map(([name, value]) => `--${name}: ${value};`).join(' ')
-
-/**
- * The tokens as CSS. They follow the frame the page is shown in (its colour scheme, or a data-theme
- * it sets on the root), and a part of the page can be put in the other theme with data-theme.
- */
-export function tokensCss(): string {
-  return [
-    `:root { color-scheme: light dark; ${block(light)} }`,
-    `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${block(dark)} } }`,
-    `:root[data-theme="dark"] { ${block(dark)} }`,
-    `[data-sx-theme="light"] { color-scheme: light; ${block(light)} }`,
-    `[data-sx-theme="dark"] { color-scheme: dark; ${block(dark)} }`,
-  ].join('\n')
-}
