@@ -1253,3 +1253,17 @@ Rejected: keeping the pretend courses behind the demo (they made the Library loo
 4. **The lesson, the course page and the data under them come before more courses.** Codex gpt-6.3-astra builds, Claude Opus 5.5 plans and reviews.
 
 Rejected: an older Home, and the first Home of the original app.
+
+## N73. The journey is the owner's pick, and the repositories stay where their pages are (2026-12-12 evening)
+
+1. **A column of stops swaying left and right is rejected**, as a road, a zigzag or a wave. Restyling that same structure is not a change. Four structurally different journeys are drawn (Shelf, Board, Next Lesson, Map) and the owner picks one. The course page ships with a plain list in that place until then.
+2. **Lesson pictures are placeholders.** They become pixel art with motion and hover later, as their own large job. Only the eight course pictures stay in the site for now.
+3. **The course page shows no Sema.**
+4. **`next` became `main`** at the owner's word (#354). The old `main` is kept on `archive/main-before-next`. Version tags and release runs still need the owner.
+5. **No repository is renamed**, because a rename breaks its GitHub Pages address. `syntax-beta`, `syntax-dev`, `syntax-community` and `syntax-official-extensions` stay.
+6. **Repositories leave by transfer, never deletion.** `syntax-canvas` and `syntax-course` (the owner still needs them) and `syntax-infra` went to the owner's own account.
+7. **READMEs use the 12-05 banners**: A on Syntax and the organisation profile, B on Beta and Community, C on Dev and Official Extensions, with plain black badges instead of hand-lettered buttons, which read worse.
+8. **The rings, dock and levels leave the course page** with `LevelPath`. "Level" and "Lessons 1 to 4" are gone from it.
+
+Rejected: picking the journey for the owner; renaming repositories; deleting repositories.
+
