@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { publishCourse } from '../src/courses.ts'
-import { sampleCourse, setText, setup, token } from './helpers.ts'
+import { exportSPKI, generateKeyPair } from 'jose'
+import { verifyClerkToken } from '../src/auth.ts'
+import { auth, ORIGIN, sampleCourse, setText, setup, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
@@ -248,5 +250,37 @@ describe('changes', () => {
     const res = await t.call('POST', '/api/courses', 'user_ann', { course: { ...sampleCourse(), id: 'Not An Id' } })
     assert.equal(res.status, 422)
     assert.match(res.body.error, /at id: An id is lowercase/)
+  })
+})
+
+describe('the website calling from its own address', () => {
+  it('lets in the website origins and no others', async () => {
+    const ask = (origin: string) =>
+      t.app.request('/api/courses', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type' } })
+    const allowed = await ask(ORIGIN)
+    assert.equal(allowed.headers.get('access-control-allow-origin'), ORIGIN)
+    assert.match(allowed.headers.get('access-control-allow-headers') ?? '', /Authorization/i)
+    const other = await ask('https://elsewhere.example')
+    assert.equal(other.headers.get('access-control-allow-origin'), null)
+  })
+
+  it('replaces a whole course with course.replace, and undo brings the old one back', async () => {
+    const made = await t.call('POST', '/api/courses', 'user_ann', { course: sampleCourse() })
+    const id = made.body.id as string
+    const next = { ...sampleCourse(), name: 'Slopes Made Again' }
+    const replaced = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [{ op: 'course.replace', args: { course: next } }] })
+    assert.equal(replaced.status, 200)
+    assert.equal((await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.name, 'Slopes Made Again')
+    assert.equal((await t.call('POST', `/api/courses/${id}/undo`, 'user_ann')).status, 200)
+    assert.equal((await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.name, sampleCourse().name)
+  })
+})
+
+describe('more than one signing key', () => {
+  it('accepts a token signed by any of the keys given, and still refuses one signed by none', async () => {
+    const other = await exportSPKI((await generateKeyPair('RS256')).publicKey)
+    const good = await token('user_ann')
+    assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: `${other}\n${auth.jwtKey}` })).ok, true)
+    assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: other })).ok, false)
   })
 })

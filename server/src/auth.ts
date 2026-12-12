@@ -25,8 +25,27 @@ export type AuthResult = { ok: true; caller: Caller } | { ok: false; reason: str
 /** How far a token's expiry may disagree with this computer's clock. The live room uses the same allowance. */
 export const CLOCK_SKEW_MS = 5000
 
+/**
+ * The public keys in CLERK_JWT_KEY. Clerk can have more than one signing key while it changes keys,
+ * so several PEM blocks may be given one after another; each is tried in turn.
+ */
+function publicKeys(jwtKey: string | undefined): (string | undefined)[] {
+  const blocks = jwtKey?.match(/-----BEGIN PUBLIC KEY-----[\s\S]+?-----END PUBLIC KEY-----/g)
+  return blocks && blocks.length > 0 ? blocks : [jwtKey]
+}
+
 /** Checks a Clerk session token: signature, time, the site it was made for and an active session. */
 export async function verifyClerkToken(token: unknown, config: AuthConfig): Promise<AuthResult> {
+  const keys = publicKeys(config.jwtKey)
+  let last: AuthResult = { ok: false, reason: 'the token could not be checked' }
+  for (const jwtKey of keys) {
+    last = await verifyWithKey(token, { ...config, jwtKey })
+    if (last.ok || !/could not be checked/.test(last.reason)) return last
+  }
+  return last
+}
+
+async function verifyWithKey(token: unknown, config: AuthConfig): Promise<AuthResult> {
   if (typeof token !== 'string' || token.split('.').length !== 3) return { ok: false, reason: 'no Clerk session token was sent' }
   if (!config.jwtKey && !config.secretKey) return { ok: false, reason: 'the server has no Clerk key set' }
   try {

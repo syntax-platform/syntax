@@ -44,6 +44,7 @@ const CALLS: OpCall[] = [
   { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', task: 'Read this', input: { body: 'Slope is rise over run.' } } },
   { op: 'page.move', args: { lessonId: 'rise', pageId: 'try', to: 0 } },
   { op: 'page.move', args: { lessonId: 'rise', pageId: 'read', toLessonId: 'steep', to: 1 } },
+  { op: 'course.replace', args: { course: { ...bare(), name: 'Made Again', lessons: [bare().lessons[1]!] } } },
   { op: 'batch', args: { calls: [{ op: 'course.rename', args: { name: 'A' } }, { op: 'lesson.remove', args: { lessonId: 'steep' } }] } },
 ]
 
@@ -80,5 +81,15 @@ describe('problems are known by lesson and page, not position', () => {
   it('an edit that breaks a page is still refused', () => {
     const refused = applyOp(bare(), { op: 'page.set', args: { lessonId: 'rise', pageId: 'read', input: { body: '' } } }, kinds)
     expect(refused.ok).toBe(false)
+  })
+})
+
+describe('course.replace', () => {
+  it('keeps the course id and is refused when the new version has a problem', () => {
+    const replaced = applyOp(bare(), { op: 'course.replace', args: { course: { ...bare(), id: 'other', name: 'Again' } } }, kinds)
+    expect(replaced.ok && replaced.course.id).toBe('slope')
+    const broken = bare()
+    broken.lessons[0]!.pages[0]!.input = { body: '' }
+    expect(applyOp(bare(), { op: 'course.replace', args: { course: broken } }, kinds).ok).toBe(false)
   })
 })
