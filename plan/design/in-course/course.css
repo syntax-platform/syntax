@@ -1,6 +1,9 @@
 /* The course page's picture. One hue, the course's own, carries the whole page. */
-:root { --course: #b85707; --course-side: #7d3c08; --course-tint: #fff0e2; --course-mid: #f3cfae; --course-ink: #ffffff; }
-:root[data-theme='dark'] { --course: #f4a85d; --course-side: #a9672a; --course-tint: #2c2117; --course-mid: #59402a; --course-ink: #111318; }
+/* A course gives one colour per theme (--course); the rest is mixed from it, so all 13 hues work alike. */
+:root { --course: #be5b08; --course-side: color-mix(in srgb, var(--course) 68%, #000); --course-tint: color-mix(in srgb, var(--course) 9%, var(--sx-bg));
+  --course-mid: color-mix(in srgb, var(--course) 28%, var(--sx-bg)); --course-ink: #ffffff; }
+:root[data-theme='dark'] { --course-side: color-mix(in srgb, var(--course) 60%, #000); --course-tint: color-mix(in srgb, var(--course) 16%, var(--sx-bg));
+  --course-mid: color-mix(in srgb, var(--course) 34%, var(--sx-bg)); --course-ink: #111318; }
 
 .site { position: sticky; top: 0; z-index: 5; height: 64px; background: var(--sx-bg); display: flex; align-items: center; gap: 12px; padding: 0 24px; max-width: 1148px; margin: 0 auto; }
 .site .word { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin-right: 12px; }
@@ -12,7 +15,7 @@
 .course { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 520px); gap: clamp(32px, 4vw, 64px); justify-content: center; align-items: start; padding: 24px 24px 96px; }
 .about { position: sticky; top: 88px; border: 2px solid var(--sx-border); border-radius: 24px; overflow: hidden; background: var(--sx-bg); }
 .cover { position: relative; height: 220px; background: var(--course-tint); display: grid; place-items: center; }
-.cover img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cover .icon { position: absolute; top: 8px; right: 8px; }
 .about-body { padding: 24px 28px 28px; }
 .about h1 { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }

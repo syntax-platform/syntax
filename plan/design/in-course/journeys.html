@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>In-course mockup: the journey in every case</title>
 <link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="in-course.css"><link rel="stylesheet" href="course.css"><link rel="stylesheet" href="journey.css">
-<style>html,body{height:auto}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:48px 40px;max-width:1400px;margin:0 auto;padding:32px 24px 64px}h2{font-size:18px;line-height:26px;font-weight:650;margin-bottom:20px}</style></head>
-<body><main id="out"></main><script src="journey.js"></script><script>
-const CASES=[['Part Way','4,mid'],['Not Started','4,new'],['Finished','4,done'],['Long Names','4,mid,long'],['No Pictures Yet','4,mid,bare'],['Eight Lessons','8,mid']]
-const draw=()=>{const dark=location.hash.includes('dark');out.innerHTML=CASES.map(([t,h])=>{location.hash=h+(dark?',dark':'');return `<section><h2>${t}</h2>${journey(lessonsFor(readHash()))}</section>`}).join('');history.replaceState(null,'',dark?'#dark':'#')}
+<style>html,body{height:auto}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:56px 40px;max-width:1400px;margin:0 auto;padding:32px 24px 64px}h2{font-size:18px;line-height:26px;font-weight:650}h2 small{display:block;font-size:14px;font-weight:500;color:var(--sx-ink-muted);margin-bottom:8px}</style></head>
+<body><main id="out"></main><script src="courses.js"></script><script src="journey.js"></script><script>
+// Each case is shown in a different real course, so every colour and every object is seen.
+const CASES=[['Part Way','springs,4,mid'],['Not Started','circuits,4,new'],['Finished','orbits,4,done'],['Long Names','charts,4,mid,long'],['No Pictures Yet','clocks,4,mid,bare'],['Eight Lessons','sorting,8,mid'],['Part Way','sound,4,mid'],['Finished','counting,4,done']]
+const draw=()=>{const dark=location.hash.includes('dark');out.innerHTML='';for(const[t,h]of CASES){location.hash=h+(dark?',dark':'');const o=readHash(),s=document.createElement('section');useCourse(o.course,s);s.innerHTML=`<h2>${t}<small>${o.course.name}</small></h2>${journey(lessonsFor(o),o.course)}`;out.append(s)}history.replaceState(null,'',dark?'#dark':'#')}
 draw()</script></body></html>
