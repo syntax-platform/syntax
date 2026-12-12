@@ -1,11 +1,15 @@
 /* The lesson loop. The button stays put. The bar and the pages move with transform and opacity. */
 
 .sx-lesson-shell.sx-loop {
+  /* The question, the bar's words and the button share one band, so the eye never travels. */
+  --sx-loop-band: 640px;
   background: var(--sx-bg);
   color: var(--sx-ink);
 }
 
 :root[data-theme='dark'] .sx-lesson-shell.sx-loop {
+  /* The question, the bar's words and the button share one band, so the eye never travels. */
+  --sx-loop-band: 640px;
   background: var(--sx-bg);
   color: var(--sx-ink);
 }
@@ -20,7 +24,7 @@
 
 .sx-loop-column {
   width: 100%;
-  max-width: 560px;
+  max-width: var(--sx-loop-band);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -62,7 +66,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  padding: 0 32px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 0 max(24px, calc((100% - var(--sx-loop-band)) / 2)) calc(20px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
 }
 
@@ -71,7 +75,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 100%;
+  /* Grows upward when the reason runs long, and always leaves room for the button below its words. */
+  min-height: 100%;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
@@ -112,7 +119,14 @@
 .sx-loop-bar[data-tone='hint'] { background: #fff8dc; color: #5c4400; }
 .sx-loop-bar[data-tone='reveal'] { background: #ffdfe0; color: #7a1c1c; }
 .sx-loop-bar[data-tone='quiet'] { background: var(--sx-tint-1); color: var(--sx-ink); }
-.sx-loop-bar .sx-loop-bar-copy { background: transparent; color: inherit; padding: 16px 32px 0; }
+.sx-loop-bar .sx-loop-bar-copy {
+  background: transparent;
+  color: inherit;
+  max-width: var(--sx-loop-band);
+  margin: 0 auto;
+  padding: 18px 24px 0;
+  box-sizing: content-box;
+}
 
 :root[data-theme='dark'] .sx-loop-bar[data-tone='right'] { background: #00370f; color: #b7ecc6; }
 :root[data-theme='dark'] .sx-loop-bar[data-tone='hint'] { background: #3b2d00; color: #f4df8d; }
@@ -121,8 +135,8 @@
 .sx-loop-go {
   position: relative;
   z-index: 1;
-  width: 150px;
-  height: 50px;
+  width: 200px;
+  height: 52px;
   border: 0;
   border-radius: 16px;
   background: transparent;
@@ -141,23 +155,32 @@
   border-radius: inherit;
   background: #e5e5e5;
   color: rgb(175, 175, 175);
+  font-size: var(--sx-text-body);
+  font-weight: 500;
   transform: translateY(4px);
 }
 
 .sx-loop-go:enabled > span {
-  background: rgb(97, 224, 2);
+  background: rgb(88, 204, 2);
   color: #fff;
   transform: translateY(0);
+  /* The key's side: it disappears as the key goes down. */
+  box-shadow: 0 4px 0 rgb(70, 163, 2);
+  transition: transform 60ms linear, box-shadow 60ms linear;
 }
 
-.sx-loop-go:active:enabled > span { transform: translateY(4px); }
+.sx-loop-go:active:enabled > span { transform: translateY(4px); box-shadow: 0 0 0 rgb(70, 163, 2); }
 .sx-loop-go:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
 .sx-loop-go:disabled { cursor: default; }
 
 .sx-loop[data-phase='reveal'] .sx-loop-go:enabled > span {
   background: #e03a3a;
   color: #fff;
+  box-shadow: 0 4px 0 #b52a2a;
 }
+
+/* The Dev inspector's button would sit on the lesson's main button. */
+body:has(.sx-loop) agentation-toolbar { display: none; }
 
 .sx-loop-track {
   flex: 1;
@@ -180,7 +203,8 @@
 .sx-loop-end {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: 12px;
   padding-top: 24px;
 }
@@ -226,6 +250,7 @@
   .sx-loop-dock { justify-content: stretch; padding-left: 16px; padding-right: 16px; }
   .sx-loop-go { width: 100%; }
   .sx-loop-bar .sx-loop-bar-copy { padding-left: 16px; padding-right: 16px; }
+  .sx-loop .sx-prompt { font-size: var(--sx-text-title); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -237,3 +262,7 @@
   .sx-loop-fill,
   .sx-loop-go > span { transition: none; }
 }
+
+/* The end is one centred moment: Sema, the result, and one button under it. */
+.sx-loop[data-phase='done'] .sx-loop-dock { justify-content: center; }
+.sx-loop[data-phase='done'] .sx-loop-end { padding-top: clamp(24px, 10vh, 96px); }

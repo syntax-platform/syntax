@@ -64,17 +64,17 @@ function Live() {
       <section>
         <h2>{taskFor(manyPage)}</h2>
         <ChooseManyPage page={manyPage} context={{ answer: many, setAnswer: setMany }} />
-        <button type="button" onClick={() => setMany(current => ({ ...current, evaluation: 'revealed' }))}>Show the Answer</button>
+        <button type="button" className="sx-parts-tool" onClick={() => setMany(current => ({ ...current, evaluation: 'revealed' }))}>Show the Answer</button>
       </section>
       <section>
         <h2>{taskFor(pairsPage)}</h2>
         <MatchPairsPage page={pairsPage} context={{ answer: pairs, setAnswer: setPairs }} />
-        <button type="button" onClick={() => setPairs(current => ({ ...current, evaluation: 'revealed' }))}>Show the Answer</button>
+        <button type="button" className="sx-parts-tool" onClick={() => setPairs(current => ({ ...current, evaluation: 'revealed' }))}>Show the Answer</button>
       </section>
       <section>
         <h2>{taskFor(orderPage)}</h2>
         <PutInOrderPage page={orderPage} context={{ answer: order, setAnswer: setOrder }} />
-        <button type="button" onClick={() => setOrder(current => ({ ...current, evaluation: 'revealed' }))}>Show the Answer</button>
+        <button type="button" className="sx-parts-tool" onClick={() => setOrder(current => ({ ...current, evaluation: 'revealed' }))}>Show the Answer</button>
       </section>
     </div>
   )

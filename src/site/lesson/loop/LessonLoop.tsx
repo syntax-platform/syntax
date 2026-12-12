@@ -457,11 +457,11 @@ function barCopy(
   if (!page) return null
   const judge = judgeFor(page)
   if (phase === 'right') return { title: warmWord(page.id), body: judge?.why(page, answer) ?? '', tone: 'right' }
-  if (phase === 'hint') return { title: 'Look again', body: judge?.hint(page, answer) ?? '', tone: 'hint' }
+  if (phase === 'hint') return { title: 'Not quite', body: judge?.hint(page, answer) || 'Have another look, then try again.', tone: 'hint' }
   if (phase === 'reveal') {
     const words = judge?.rightWords(page, answer) ?? ''
     const why = judge?.why(page, answer) ?? ''
-    return { title: 'Correct solution', body: [words, why].filter(Boolean).join('. '), tone: 'reveal' }
+    return { title: words ? `The answer: ${words}` : 'Here is the answer', body: why, tone: 'reveal' }
   }
   return null
 }
