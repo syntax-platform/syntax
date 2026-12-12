@@ -3,7 +3,7 @@
 // that undoes it. An edit that would leave the course with a problem it did not already have is
 // refused with what to do instead, so a small model cannot write a broken course one step at a time.
 import { z } from 'zod'
-import { Fact, Id, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
+import { Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { KindRegistry } from './kinds.js'
 
@@ -43,20 +43,6 @@ function replaceLesson(course: CourseDoc, index: number, lesson: LessonDoc): Cou
 function noPage(lesson: LessonDoc, pageId: string): OpResult {
   return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
 }
-
-const PageArg = z
-  .object({
-    id: Id,
-    kind: z.string().min(1),
-    task: z
-      .string()
-      .trim()
-      .min(1, 'A task line cannot be empty. Leave it out to use the usual line for this kind.')
-      .max(60, 'A task line is at most 60 characters.')
-      .optional(),
-    input: z.unknown(),
-  })
-  .strict()
 
 const Position = z.number().int().min(0).optional()
 
@@ -117,7 +103,7 @@ const OPS = [
         id: Id,
         name: z.string().trim().min(1).max(80),
         at: Position,
-        firstPage: PageArg,
+        firstPage: Page,
       })
       .strict(),
     apply(course, { id, name, at, firstPage }) {
@@ -190,7 +176,7 @@ const OPS = [
   define({
     op: 'page.add',
     purpose: 'Add a page to a lesson. Without "at" it goes last.',
-    args: z.object({ lessonId: z.string(), page: PageArg, at: Position }).strict(),
+    args: z.object({ lessonId: z.string(), page: Page, at: Position }).strict(),
     apply(course, { lessonId, page, at }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
@@ -229,12 +215,13 @@ const OPS = [
       .object({
         lessonId: z.string(),
         pageId: z.string(),
+        before: Page.shape.before.nullable(),
         kind: z.string().min(1).optional(),
         task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
         input: z.unknown(),
       })
       .strict(),
-    apply(course, { lessonId, pageId, kind, task, input }) {
+    apply(course, { lessonId, pageId, kind, task, input, before: content }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
@@ -242,12 +229,15 @@ const OPS = [
       if (at < 0) return noPage(lesson, pageId)
       const before = lesson.pages[at]!
       const next: PageDoc = { ...before, kind: kind ?? before.kind, input }
+      if (content === null) delete next.before
+      else if (content) next.before = content
       if (task !== undefined) {
         if (task) next.task = task
         else delete next.task
       }
       const pages = lesson.pages.map((page, i) => (i === at ? next : page))
       const undoArgs: Record<string, unknown> = { lessonId, pageId, kind: before.kind, input: before.input }
+      if (content !== undefined) undoArgs.before = before.before ?? null
       if (task !== undefined) undoArgs.task = before.task ?? ''
       return {
         ok: true,
