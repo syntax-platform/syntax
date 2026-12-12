@@ -34,7 +34,11 @@ vi.mock('@clerk/react', () => ({
   useAuth: () => ({ isLoaded: clerkMock.isLoaded, isSignedIn: clerkMock.isSignedIn }),
   SignIn: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-in', props)
-    return <div className="sx-ck-root" data-testid="clerk-sign-in-form" />
+    return (
+      <div className="sx-ck-root" data-testid="clerk-sign-in-form">
+        <input name="identifier" aria-label="Email Address or Username" />
+      </div>
+    )
   },
   SignUp: (props: Record<string, unknown>) => {
     clerkMock.formProps('sign-up', props)
@@ -71,7 +75,7 @@ import {
 } from '../courses'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
 import { resetSignInWindowForTest } from '../account/signInWindowStore'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 
 function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
@@ -204,7 +208,17 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
     fireEvent.click(screen.getByTestId('profile-sign-in'))
     const win = screen.getByTestId('sign-in-window')
     expect(within(win).getByTestId('clerk-sign-in-form')).toBeTruthy()
+    expect(document.activeElement).toBe(within(win).getByLabelText('Email Address or Username'))
     expect(clerkMock.openSignIn).not.toHaveBeenCalled()
+    const backdrop = screen.getByTestId('sign-in-window-backdrop')
+    const openedAt = performance.now()
+    fireEvent.mouseDown(backdrop)
+    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
+    vi.spyOn(performance, 'now').mockReturnValue(openedAt + 600)
+    fireEvent.mouseDown(backdrop)
+    expect(screen.queryByTestId('sign-in-window')).toBeNull()
+    vi.spyOn(performance, 'now').mockRestore()
+    fireEvent.click(screen.getByTestId('profile-sign-in'))
     fireEvent.click(document.querySelector('[data-testid="sign-in-bubble"]')!)
     expect(screen.queryByTestId('sign-in-demo-tab')).toBeNull()
     expect(isDemoActive()).toBe(true)

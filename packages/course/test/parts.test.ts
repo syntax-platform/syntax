@@ -12,7 +12,16 @@ function courseWith(page: unknown) {
 
 describe('question parts as page kinds', () => {
   it('registers keypad and build-from-tiles beside the core kinds', () => {
-    expect(courseKinds().names()).toEqual(['build-from-tiles', 'choose-one', 'graph', 'keypad', 'text'])
+    expect(courseKinds().names()).toEqual([
+      'build-from-tiles',
+      'choose-many',
+      'choose-one',
+      'graph',
+      'keypad',
+      'match-pairs',
+      'put-in-order',
+      'text',
+    ])
   })
 
   it('works a keypad question out, the same as the checked example', () => {

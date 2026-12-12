@@ -7,7 +7,7 @@ import {
   isAtDefaultSettings,
   loadSitePrefs,
 } from '../settings/settingsModel'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {

@@ -247,8 +247,8 @@
 
 @media (hover: hover) {
   .sx-sw-close:hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-border);
+    background-color: var(--sx-tint-2);
+    border-color: var(--sx-border-strong);
     color: var(--sx-ink);
   }
 }
@@ -769,7 +769,7 @@
 
 .sx-sw-demo-mark {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1;
 }

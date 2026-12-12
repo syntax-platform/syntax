@@ -6,7 +6,7 @@ import {
   markCourseLessonFinished,
   setSiteExtensionEnabled,
 } from '../courses'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
 import { registerCategory, resetModCategories } from '../ui/planet'
 import { getActivePlanetClockCount } from '../ui/planet/scheduler'

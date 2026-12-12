@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { playSound } from '../sound'
 import { ChevronDown, Settings, SlidersHorizontal, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
 import type { CourseCoverCourse } from '../../components/CourseCover'
@@ -100,6 +101,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
   const [orderChoice, setOrderChoice] = useState<'active' | 'recent' | 'name'>('active')
   const [sheetOpen, setSheetOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [progressStep, setProgressStep] = useState(1)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
 
   return (
@@ -482,6 +484,44 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         onCancel={() => setDialogOpen(false)}
         testId="uikit-demo-dialog"
       />
+
+      <h2 className="sx-uikit-section-label">Lesson sounds</h2>
+      <Island data-testid="uikit-sounds">
+        <IslandHeader
+          title="Lesson sounds"
+          subtitle="A tick, a right answer, a gentle miss, a rising streak, a finished lesson, a card flip, and a key press."
+        />
+        <div className="sx-uikit-action-row">
+          <Button variant="outline" data-testid="uikit-sound-select" onClick={() => playSound('select')}>
+            Select
+          </Button>
+          <Button variant="outline" data-testid="uikit-sound-correct" onClick={() => playSound('correct')}>
+            Correct
+          </Button>
+          <Button variant="outline" data-testid="uikit-sound-wrong" onClick={() => playSound('wrong')}>
+            Wrong
+          </Button>
+          <Button
+            variant="outline"
+            data-testid="uikit-sound-progress"
+            onClick={() => {
+              playSound('progress', { step: progressStep })
+              setProgressStep(step => (step >= 5 ? 1 : step + 1))
+            }}
+          >
+            Progress {progressStep}
+          </Button>
+          <Button variant="outline" data-testid="uikit-sound-finish" onClick={() => playSound('finish')}>
+            Finish
+          </Button>
+          <Button variant="outline" data-testid="uikit-sound-flip" onClick={() => playSound('flip')}>
+            Flip
+          </Button>
+          <Button variant="outline" data-testid="uikit-sound-press" onClick={() => playSound('press')}>
+            Press
+          </Button>
+        </div>
+      </Island>
 
       <h2 className="sx-uikit-section-label">Switch row</h2>
       <Island data-testid="uikit-switch-rows">

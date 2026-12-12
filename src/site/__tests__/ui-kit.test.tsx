@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { TARGETS, defineMod, registerMod, tokens, wrap } from '../slots'
 import { resetPartsRegistry } from '../slots/registry'
 import { Button, IconButton, Switch, TextInput } from '../ui/action'

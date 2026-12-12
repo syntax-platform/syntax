@@ -7,7 +7,7 @@ import {
   resetSiteExtensionsForTest,
 } from '../courses'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
-import { SiteApp } from '../SiteApp'
+import { SiteApp } from './site-app-warm'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
 import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
 

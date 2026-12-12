@@ -3,18 +3,29 @@
 // come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
 // registering a declaration here (and a renderer in the view registry), and nothing else.
 import { z } from 'zod'
+import { chooseManyKind } from './kinds/choose-many.js'
+import { matchPairsKind } from './kinds/match-pairs.js'
+import { putInOrderKind } from './kinds/put-in-order.js'
+
+export { judge as judgeChooseMany } from './kinds/choose-many.js'
+export { judge as judgeMatchPairs } from './kinds/match-pairs.js'
+export { judge as judgePutInOrder, shuffled } from './kinds/put-in-order.js'
 
 export interface KindDeclaration<Input = unknown> {
   /** The name a page uses in its `kind` field. */
   kind: string
   /** One sentence: what the learner does on this page. */
   purpose: string
+  /** The usual one-line instruction. A page can replace it with its own `task`. */
+  task: string
   /** The page's input. */
   input: z.ZodType<Input>
   /** A complete, correct input, used in the reference and as the starting point for a new page. */
   example: Input
   /** Short rules an author (or a small model) follows to use this kind well. */
   advice: readonly string[]
+  /** An older page with no "why" still opens. The checker warns instead of refusing. */
+  warnWithoutWhy?: boolean
 }
 
 export class KindRegistry {
@@ -49,6 +60,7 @@ export class KindRegistry {
 export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   kind: 'text',
   purpose: 'The learner reads a short piece of explanation.',
+  task: 'Read this',
   input: z
     .object({
       title: z.string().max(80).optional(),
@@ -71,6 +83,8 @@ export const chooseOneKind: KindDeclaration<{
 }> = {
   kind: 'choose-one',
   purpose: 'The learner picks the one right answer from two to five choices.',
+  task: 'Choose the right answer',
+  warnWithoutWhy: true,
   input: z
     .object({
       prompt: z.string().min(1, 'The question cannot be empty.').max(400),
@@ -129,6 +143,7 @@ export type DesignedGraph = keyof typeof DESIGNED_GRAPHS
 export const graphKind: KindDeclaration<{ graph: DesignedGraph }> = {
   kind: 'graph',
   purpose: 'The learner explores one of Syntax\'s designed interactive graphs by dragging it.',
+  task: 'Drag the graph',
   input: z
     .object({
       graph: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]], {
@@ -143,7 +158,20 @@ export const graphKind: KindDeclaration<{ graph: DesignedGraph }> = {
   ],
 }
 
+/** The line the learner is told to do: the page's own task, or the kind's usual one. */
+export function taskOf(page: { kind: string; task?: string }, kinds: KindRegistry): string {
+  const written = page.task?.trim()
+  if (written) return written
+  return kinds.get(page.kind)?.task ?? ''
+}
+
 /** The kinds every Syntax install has. */
 export function builtInKinds(): KindRegistry {
-  return new KindRegistry().register(textKind).register(chooseOneKind).register(graphKind)
+  return new KindRegistry()
+    .register(textKind)
+    .register(chooseOneKind)
+    .register(chooseManyKind)
+    .register(matchPairsKind)
+    .register(putInOrderKind)
+    .register(graphKind)
 }
