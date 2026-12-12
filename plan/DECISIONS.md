@@ -1192,3 +1192,22 @@ The owner rejected the plan of N63 to N65 at 22:26 ("it did not listen to anythi
 Blueprint: `plan/design/canvas-in-syntax.md`.
 
 Rejected: an `/edit` area in the website's build; the iframe layer; two copies of React or Clerk; module federation; a three-column form editor.
+
+## N67. The order of work after the owner's stop, and how courses get made (2026-12-12)
+
+The owner stopped all building on 2026-12-12 and asked for one plan from every message sent so far. It exists and work follows its order: the lesson first, then every open item on the website, then making a course, then the command line tool. The assistant connection waits until the owner says the website is right, and mods come last.
+
+1. **One lesson loop.** Every kind of page plugs into the same loop: one thing to do, Check, an answer with the reason, Continue, and a missed page comes back near the end. A kind supplies only how it is drawn and how it is judged. This is also how the system grows.
+2. **Making a course is an area of the same website and account**, "Syntax Create", not a separate app. This replaces N66 items 1 and 2. A shared build, an import map and a window opened over the site are not needed.
+3. **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
+4. **Names.** A course is two to four plain words. A lesson is something you do or a question you can answer. Never "Quiz 1", "Introduction" or a list of topics.
+5. **A course's picture is a small living pixel scene of its own**, in the same world as Sema. Eight are drawn and judged before the rest. Trading cards were tried and rejected by the owner as generic.
+6. **Text.** Size, space and colour make the order, not weight: one large title a screen at 600, names at 500, everything else at 400.
+7. **GitHub does the heavy checks.** The type check, the whole test suite and the build run on every pull request. A helper runs only the test file being changed.
+8. **Real sample courses** are written as course files with the same tool an author gets, and each writer records where that tool got in the way.
+
+Rejected: connecting an AI as the first step of making a course; trading cards; shared drawings for many courses.
+
+## N68. A tab is where you are, not a step you took (2026-12-12)
+
+Switching between Home, Library and Profile twice quickly and then pressing Back must show the page whose tab is lit (#261, #314). The address is the only source of which tab is lit.
