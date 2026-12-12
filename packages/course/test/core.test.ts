@@ -63,6 +63,14 @@ describe('checkCourse', () => {
     expect(text).toContain('lessons[0].pages[1].input.answer: "answer" is "c", which is not a choice. Use one of: a, b.')
   })
 
+  it('takes a colour and a picture, and names the colours when one is wrong', () => {
+    const good = checkCourse({ ...sample(), colour: 'teal', picture: 'gate' }, kinds)
+    expect(good.ok).toBe(true)
+    const bad = checkCourse({ ...sample(), colour: 'mauve' }, kinds)
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.problems[0]!.message).toMatch(/"colour" is one of: blue, violet/)
+  })
+
   it('reads a course with the old lesson "body" as a problem that says what to change', () => {
     const old = { schemaVersion: 1, kind: 'course', id: 'slope', name: 'Slope', lessons: [{ id: 'rise', name: 'Rise', body: 'Text' }] }
     const result = checkCourse(old, kinds)
