@@ -1012,6 +1012,21 @@ export function HomePage({
               seeAllPath: '/add',
               seeAllAriaLabel: 'See all courses you can add',
             })}
+
+          <p className="sx-home-create-door" data-testid="home-create-door">
+            <a
+              href="#/create"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                event.preventDefault()
+                logInfo('home', 'home.make_course', 'Opened Create from Home.', {})
+                onNavigate('/create')
+              }}
+            >
+              Make a Course
+            </a>{' '}
+            with the AI you already use.
+          </p>
         </div>
       )}
       </Part>

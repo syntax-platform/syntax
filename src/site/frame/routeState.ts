@@ -1,4 +1,4 @@
-export type FrameArea = 'main' | 'course' | 'settings' | 'lesson'
+export type FrameArea = 'main' | 'course' | 'settings' | 'lesson' | 'create'
 export type MainTab = 'home' | 'library'
 export type PhoneTab = 'home' | 'library' | 'profile'
 export type SettingsTab = 'settings' | 'extensions' | 'add'
@@ -239,6 +239,49 @@ export function parseSiteRoute(
     }
   }
 
+  if (cleanPath === '/create' || cleanPath.startsWith('/create/')) {
+    const waiting = /^\/create\/waiting\/[^/]+$/.test(cleanPath)
+    const made = /^\/create\/course\/[^/]+$/.test(cleanPath)
+    const known = cleanPath === '/create' || cleanPath === '/create/courses' || waiting || made
+    if (!known) {
+      return {
+        cleanPath,
+        area: 'main',
+        pageKey: 'not-here',
+        screenTitle: 'Not here',
+        mainTab: null,
+        phoneTab: 'home',
+        settingsTab: null,
+        courseId: null,
+        courseName: null,
+        lessonId: null,
+        isNotHere: true,
+        showSearchInPhoneTop: false,
+      }
+    }
+    const screenTitle = cleanPath === '/create/courses'
+      ? 'Your Courses'
+      : waiting
+        ? 'Paste the Answer'
+        : made
+          ? 'Your Course'
+          : 'Create'
+    return {
+      cleanPath,
+      area: 'create',
+      pageKey: `create:${cleanPath}`,
+      screenTitle,
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   if (allowDevRoutes && cleanPath === '/dev/sema') {
     return {
       cleanPath,
@@ -307,7 +350,7 @@ export function parseSiteRoute(
 }
 
 export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): SettingsOrigin {
-  if (route.area === 'lesson' || route.area === 'settings' || route.isNotHere) {
+  if (route.area === 'lesson' || route.area === 'settings' || route.area === 'create' || route.isNotHere) {
     return prev
   }
   let next: SettingsOrigin
@@ -335,7 +378,7 @@ export function nextCourseOrigin(
   route: RouteState,
   searchString: string,
 ): CourseOrigin {
-  if (route.area === 'course' || route.area === 'lesson' || route.isNotHere) {
+  if (route.area === 'course' || route.area === 'lesson' || route.area === 'create' || route.isNotHere) {
     return prev
   }
   const cleanSearch = searchString

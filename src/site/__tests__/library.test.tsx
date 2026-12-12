@@ -455,8 +455,9 @@ describe('Library section 7 states render exact words', () => {
       searchValue: 'trigonometry',
     })
     expect(screen.getByTestId('library-count').textContent).toBe('0 of 5 courses')
-    expect(screen.getByText('No course matches "trigonometry"')).toBeTruthy()
-    expect(screen.getByText("It may be one you don't have yet.")).toBeTruthy()
+    expect(screen.getByText('No course on this yet')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'trigonometry' })).toBeTruthy()
+    expect(screen.getByText('Make one with the AI you already use.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Search all of Syntax' }))
     expect(onSearchAllOfSyntax).toHaveBeenCalledTimes(1)
 

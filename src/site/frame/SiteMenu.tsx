@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogOut, Plus, Settings, Terminal } from 'lucide-react'
+import { Blocks, LogOut, Plus, Settings, Sparkles, Terminal } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
@@ -227,6 +227,15 @@ export function SiteMenu({
         testId="site-menu-dropdown"
         className="sx-site-dropdown"
       >
+        {placement === 'phone' && (
+          <MenuItem
+            icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
+            testId="menu-create"
+            onSelect={() => go('/create')}
+          >
+            Create
+          </MenuItem>
+        )}
         {LINKS.map(link => (
           <MenuItem
             key={link.path}

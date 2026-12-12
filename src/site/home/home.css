@@ -1144,3 +1144,15 @@
     overflow-clip-margin: 8px;
   }
 }
+
+.sx-home-create-door {
+  margin: var(--sx-space-8) 0 0;
+  font-size: var(--sx-text-body);
+  font-weight: 400;
+  color: var(--sx-ink-muted);
+}
+
+.sx-home-create-door a {
+  color: var(--sx-ink);
+  font-weight: 500;
+}

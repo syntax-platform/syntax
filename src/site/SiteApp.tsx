@@ -70,6 +70,7 @@ import {
   markHasHadCourse,
   readHasEverHadCourse,
 } from './welcome/welcomeRule'
+import { rememberCreateReturn } from './create/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
 import { registerOfflineShell } from './core/offline/registerSw'
@@ -90,7 +91,8 @@ const CourseRemakePage = lazyPage(
 const DevSemaPage = lazyPage('Sema sizes', () => import('./pages/DevSemaPage').then(mod => mod.DevSemaPage))
 const UiKitPage = lazyPage('UI kit', () => import('./core/dev/UiKitPage').then(mod => mod.UiKitPage))
 const DevPlanetsPage = lazyPage('Planets', () => import('./pages/DevPlanetsPage').then(mod => mod.DevPlanetsPage))
-export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage] as const
+const CreateApp = lazyPage('Create', () => import('./create/CreateApp').then(mod => mod.CreateApp))
+export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, CourseRemakePage, CreateApp] as const
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
@@ -561,6 +563,12 @@ function SiteAppInner({
       prevCleanPathRef.current = route.cleanPath
     }
   }, [route.cleanPath, route.area, route.screenTitle])
+
+  useEffect(() => {
+    if (!route.cleanPath.startsWith('/create')) {
+      rememberCreateReturn(route.cleanPath, route.screenTitle)
+    }
+  }, [route.cleanPath, route.screenTitle])
 
   // Sync document title with current screen and channel
   useEffect(() => {
@@ -1139,6 +1147,19 @@ function SiteAppInner({
                   <DevPlanetsPage />
                 </Route>
               )}
+
+              <Route path="/create">
+                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+              </Route>
+              <Route path="/create/courses">
+                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+              </Route>
+              <Route path="/create/waiting/:id">
+                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+              </Route>
+              <Route path="/create/course/:id">
+                <CreateApp onNavigate={navigate} showSema={prefs.showSema} />
+              </Route>
 
               <Route>
                 <NotHerePage path={route.cleanPath} onNavigate={navigate} />
