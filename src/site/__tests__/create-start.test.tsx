@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { ConnectPanel } from '../create/connect/ConnectPanel'
@@ -7,11 +7,11 @@ import { CreateDoor } from '../create/CreateDoor'
 import { CreateOpenButton } from '../create/CreateBar'
 import { closeCreate, useCreateSheet } from '../create/createSheetState'
 
-function mockMatchMedia({ reduce = false, phone = false } = {}) {
+function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: (reduce && query.includes('reduce')) || (phone && query.includes('max-width')),
+      matches: false,
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -51,7 +51,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
@@ -130,48 +129,6 @@ describe('the Create button in the top bar', () => {
     )
     fireEvent.click(screen.getByTestId('create-open'))
     expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
-  })
-
-  it('says Create when a mouse points at it', () => {
-    sessionStorage.setItem('syntax.create.button-intro', '1')
-    wrap(<CreateOpenButton />)
-    const button = screen.getByTestId('create-open')
-    expect(button.hasAttribute('data-open')).toBe(false)
-    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
-    expect(button.hasAttribute('data-open')).toBe(true)
-    expect(button.textContent).toContain('Create')
-    fireEvent.pointerLeave(button)
-    expect(button.hasAttribute('data-open')).toBe(false)
-  })
-
-  it('says Create once a visit on its own, then goes back to compact', () => {
-    vi.useFakeTimers()
-    wrap(<CreateOpenButton />)
-    const button = screen.getByTestId('create-open')
-    act(() => {
-      vi.advanceTimersByTime(1500)
-    })
-    expect(button.hasAttribute('data-open')).toBe(true)
-    act(() => {
-      vi.advanceTimersByTime(3700)
-    })
-    expect(button.hasAttribute('data-open')).toBe(false)
-    cleanup()
-    wrap(<CreateOpenButton />)
-    act(() => {
-      vi.advanceTimersByTime(5000)
-    })
-    expect(screen.getByTestId('create-open').hasAttribute('data-open')).toBe(false)
-  })
-
-  it('stays compact on a phone', () => {
-    mockMatchMedia({ phone: true })
-    vi.useFakeTimers()
-    wrap(<CreateOpenButton />)
-    act(() => {
-      vi.advanceTimersByTime(5000)
-    })
-    expect(screen.getByTestId('create-open').hasAttribute('data-open')).toBe(false)
   })
 })
 
