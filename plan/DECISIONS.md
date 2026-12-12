@@ -1244,3 +1244,12 @@ Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
 10. **Four subjects for now**: Math, Computing, Data and Science. A subject holding one course is a worse filter than none.
 
 Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.
+
+## N72. Home's board is back, and the in-course system comes first (owner, 2026-12-12 afternoon)
+
+1. **Home is the board of tiles.** #329 replaced it with a bare Continue block that nobody had asked for. The board of 2026-12-11 is restored: Welcome, Continue and Your Progress side by side, every tile outlined.
+2. **The board is simpler.** One row under it, Next Up, replaces two half-empty ones: what is under way first, then what is waiting, then Add a Course. The ring is larger, by subject. Counts that stood on Home twice live on Profile only. The whole board fits a desk screen without scrolling.
+3. **A change that takes away a screen the owner approved is never merged** on the word of a helper, however tidy it looks.
+4. **The lesson, the course page and the data under them come before more courses.** Codex gpt-6.3-astra builds, Claude Opus 5.5 plans and reviews.
+
+Rejected: an older Home, and the first Home of the original app.
