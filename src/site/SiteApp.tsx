@@ -80,7 +80,7 @@ import { LoadingBlock } from './ui/state'
 // frame. See lazyPage.ts.
 const ProfilePage = lazyPage('Profile', () => import('./profile/ProfilePage').then(mod => mod.ProfilePage))
 const SettingsPage = lazyPage('Settings', () => import('./settings/SettingsPage').then(mod => mod.SettingsPage))
-const ExtensionsPage = lazyPage('Extensions', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
+const ExtensionsPage = lazyPage('Courses and Tools', () => import('./settings/ExtensionsPage').then(mod => mod.ExtensionsPage))
 const AddPage = lazyPage('Add', () => import('./settings/AddPage').then(mod => mod.AddPage))
 const CourseRemakePage = lazyPage(
   'Course',

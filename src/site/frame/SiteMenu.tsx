@@ -45,7 +45,7 @@ const MODES: ReadonlyArray<{ id: ColorModePreference; label: string }> = [
 
 const LINKS: ReadonlyArray<{ path: string; label: string; icon: ReactNode }> = [
   { path: '/settings', label: 'Settings', icon: <Settings size={16} strokeWidth={2} aria-hidden="true" /> },
-  { path: '/settings/extensions', label: 'Extensions', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
+  { path: '/settings/extensions', label: 'Courses and Tools', icon: <Blocks size={16} strokeWidth={2} aria-hidden="true" /> },
   { path: '/add', label: 'Add Courses', icon: <Plus size={16} strokeWidth={2} aria-hidden="true" /> },
 ]
 

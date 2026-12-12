@@ -154,7 +154,7 @@ const TARGET_DEFS = {
   'frame.bar.end@1': { screen: 'frame', kind: 'slot', label: 'Top bar actions' },
 
   'settings.end@1': { screen: 'settings', kind: 'slot', label: 'End of Settings' },
-  'extensions.row.actions@1': { screen: 'settings', kind: 'slot', label: 'Extension row actions' },
+  'extensions.row.actions@1': { screen: 'settings', kind: 'slot', label: 'Course and tool row actions' },
   'add.end@1': { screen: 'settings', kind: 'slot', label: 'End of Add' },
   'welcome.end@1': { screen: 'welcome', kind: 'slot', label: 'End of Welcome' },
   'search.results.end@1': { screen: 'search', kind: 'slot', label: 'End of search results' },

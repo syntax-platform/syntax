@@ -176,7 +176,7 @@ function DesktopSettingsNav({
           {(
             [
               { id: 'settings', label: 'Settings', path: '/settings' },
-              { id: 'extensions', label: 'Extensions', path: '/settings/extensions' },
+              { id: 'extensions', label: 'Courses and Tools', path: '/settings/extensions' },
               { id: 'add', label: 'Add', path: '/add' },
             ] as const
           ).map(tab => {

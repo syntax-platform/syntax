@@ -457,7 +457,7 @@ describe('Library section 7 states render exact words', () => {
     expect(screen.getByTestId('library-count').textContent).toBe('0 of 5 courses')
     expect(screen.getByText('No course matches "trigonometry"')).toBeTruthy()
     expect(screen.getByText("It may be one you don't have yet.")).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Search all of Syntax' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search All of Syntax' }))
     expect(onSearchAllOfSyntax).toHaveBeenCalledTimes(1)
 
     // 2. Nothing under Finished matches "geo", and 2 other courses do
@@ -468,7 +468,7 @@ describe('Library section 7 states render exact words', () => {
     )
     expect(screen.getByText('Nothing in Finished matches "geo"')).toBeTruthy()
     expect(screen.getByText('2 of your other courses do.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Show all matches' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show All Matches' }))
     expect(screen.getAllByTestId('library-course-card').length).toBe(2)
 
     // 3. Singular "1 of your other courses does."
@@ -491,7 +491,7 @@ describe('Library section 7 states render exact words', () => {
     })
     expect(screen.getByText('No course matches "trigonometry"')).toBeTruthy()
     expect(screen.getByText('Check the spelling, or try a shorter word.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Search' }))
     expect(onSearchChange).toHaveBeenCalledWith('')
   })
 
@@ -570,7 +570,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     fireEvent.change(searchInput, { target: { value: 'cÚrv' } })
     expect(screen.queryByTestId('search-results-panel')).toBeNull()
     expect(screen.getByTestId('library-count').textContent).toBe('1 of 37 courses')
-    expect(screen.getByTestId('library-search-all').textContent).toBe('Search all of Syntax')
+    expect(screen.getByTestId('library-search-all').textContent).toBe('Search All of Syntax')
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
     })

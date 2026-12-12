@@ -630,7 +630,7 @@ export function LibraryPage({
               data-testid="library-search-all"
               onClick={onSearchAllOfSyntax}
             >
-              Search all of Syntax
+              Search All of Syntax
             </button>
           )}
         </>

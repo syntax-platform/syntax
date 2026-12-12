@@ -127,7 +127,7 @@ describe('Settings screen (/settings)', () => {
 
     fireEvent.click(screen.getByTestId('settings-reset-all'))
     const dialog = screen.getByTestId('settings-reset-dialog')
-    expect(within(dialog).getByText('Reset all settings?')).toBeTruthy()
+    expect(within(dialog).getByText('Reset All Settings?')).toBeTruthy()
     expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe('false')
 
     fireEvent.click(screen.getByTestId('settings-reset-dialog-cancel'))

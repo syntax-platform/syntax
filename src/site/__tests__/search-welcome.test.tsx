@@ -187,7 +187,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     expect(within(panel).getAllByTestId('search-recent-row').length).toBeGreaterThan(0)
     expect(screen.getByTestId('page-home')).toBeTruthy()
 
-    fireEvent.change(searchInput, { target: { value: 'turning' } })
+    fireEvent.change(searchInput, { target: { value: 'ball' } })
     expect(within(panel).getByTestId('search-group-lessons')).toBeTruthy()
     expect(screen.getByTestId('page-home')).toBeTruthy()
 

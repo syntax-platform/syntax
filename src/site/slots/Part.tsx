@@ -330,19 +330,19 @@ export function ModStatusBar({ hideSafeModeNotice = false }: ModStatusBarProps) 
     <div
       className="sx-mod-status-stack"
       role="region"
-      aria-label="Extension status"
+      aria-label="Courses and Tools"
       data-testid="mod-status-bar"
     >
       {showSafeMode && (
         <div className="sx-mod-notice is-info" role="status" data-testid="mod-safe-mode-notice">
-          <span>Started without extensions (safe mode).</span>
+          <span>Some tools are off so Syntax can keep running.</span>
           <button
             type="button"
             className="sx-mod-notice-btn sx-pressable"
             data-testid="mod-exit-safe-mode"
             onClick={() => exitSafeMode()}
           >
-            Restart with extensions on
+            Turn Tools Back On
           </button>
         </div>
       )}

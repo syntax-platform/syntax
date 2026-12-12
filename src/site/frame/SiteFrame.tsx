@@ -370,7 +370,7 @@ export function SiteFrame({
       {startedWithoutExtensions && (
         <div className="sx-status-strip" role="status" data-testid="safe-mode-strip">
           <div className="sx-status-strip-inner">
-            <span>Syntax couldn&apos;t start with your extensions, so it started without them.</span>
+            <span>Syntax couldn&apos;t start with your tools, so it started without them.</span>
             <a
               href="#/settings/extensions"
               className="sx-status-strip-action"
@@ -379,7 +379,7 @@ export function SiteFrame({
                 onNavigate('/settings/extensions')
               }}
             >
-              See extensions
+              See Courses and Tools
             </a>
           </div>
         </div>

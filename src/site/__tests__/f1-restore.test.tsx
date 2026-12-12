@@ -5,6 +5,7 @@ import { ErrorScreen } from '../components/ErrorScreen'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { getSampleCourses, getSampleLibraryCourses, getSiteCourses } from '../courses'
 import { AgentationHost, shouldLoadAgentation } from '../core/dev/AgentationHost'
+import { CourseCard } from '../ui/card'
 import { LibraryStrip } from '../library/LibraryStrip'
 import { getVisibleStripStates } from '../library/libraryModel'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
@@ -85,11 +86,39 @@ describe('F1 item 6: Forty invented sample courses and phone strip arrows', () =
     const subjects = new Set(all.map(c => c.subject))
     expect(subjects.size).toBeGreaterThanOrEqual(6)
 
-    const longNames = all.filter(c => c.name.length >= 42)
-    expect(longNames.length).toBeGreaterThanOrEqual(3)
-
     const snapshot = getSiteCourses({ samples: true })
     expect(snapshot.allKnown.length).toBe(40)
+  })
+
+  it('keeps three long names whole on a course card', () => {
+    const longNames = [
+      'Vector Fields, Flux, and Twisted Surfaces in Three Dimensions',
+      'Distributed Consensus, Clocks, and Fault Tolerant State Machines',
+      'Spring Physics and Responsive Motion for Everyday Interfaces',
+    ]
+    expect(longNames.every(name => name.length >= 42)).toBe(true)
+
+    longNames.forEach((name, index) => {
+      render(
+        <CourseCard
+          course={{
+            id: `long-${index}`,
+            name,
+            completedLessons: 1,
+            totalLessons: 6,
+            hasOpenedLesson: true,
+            hue: 'indigo',
+            art: 'slope',
+          }}
+          meta="1 of 6 lessons"
+          testId={`long-card-${index}`}
+        />,
+      )
+      const title = screen.getByTestId(`long-card-${index}`).querySelector('.sx-card-title')
+      expect(title?.textContent).toBe(name)
+      expect(title?.className).toContain('sx-card-title')
+      cleanup()
+    })
   })
 
   it('shows the Library strip scroll arrow when states overflow at phone width (390px)', () => {

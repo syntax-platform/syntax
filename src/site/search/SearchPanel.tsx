@@ -606,7 +606,7 @@ export function SearchPanel({
                 compact
                 art="failed"
                 role="alert"
-                title="Couldn't load the catalogue"
+                title="Couldn't Load the List"
                 description="Showing items on this device only. Check your connection, or add a course from a file or a link."
                 primaryAction={{
                   label: 'Add a Course',

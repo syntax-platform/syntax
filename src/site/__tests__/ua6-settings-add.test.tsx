@@ -72,7 +72,7 @@ describe('UA6: Settings, Extensions, and Add audit fixes', () => {
     const resetBtn = screen.getByTestId('settings-reset-all') as HTMLButtonElement
     expect(resetBtn.disabled).toBe(true)
     const reason = screen.getByTestId('settings-reset-all-reason')
-    expect(reason.textContent).toBe('Already at default settings')
+    expect(reason.textContent).toBe('Already the Defaults')
     expect(resetBtn.getAttribute('aria-describedby')).toBe(reason.id)
 
     fireEvent.click(within(screen.getByTestId('settings-color-mode')).getByText('Dark'))
@@ -133,7 +133,7 @@ describe('UA6: Settings, Extensions, and Add audit fixes', () => {
       ),
     ).toBeTruthy()
 
-    const clearBtn = within(noMatch).getByRole('button', { name: 'Clear search' })
+    const clearBtn = within(noMatch).getByRole('button', { name: 'Clear Search' })
     fireEvent.click(clearBtn)
     expect(searchInput.value).toBe('')
     expect(within(screen.getByTestId('add-catalog-list')).getAllByRole('listitem')).toHaveLength(5)

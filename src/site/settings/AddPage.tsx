@@ -352,7 +352,7 @@ export function AddPage({
             choices={KIND_FILTER_CHOICES}
             value={activeKindFilter}
             onChange={setKindFilter}
-            ariaLabel="Filter catalogue"
+            ariaLabel="Filter the List"
             testId="add-kind-filter"
           />
         </div>
@@ -434,7 +434,7 @@ export function AddPage({
               ? 'Check the spelling, or add a course or tool from a file or a link.'
               : 'You can still add a course or tool from a file or a link.'
           }
-          primaryLabel={trimmedSearch ? 'Clear search' : 'Show all'}
+          primaryLabel={trimmedSearch ? 'Clear Search' : 'Show All'}
           onPrimary={() => {
             onSearchChange('')
             setKindFilter('all')

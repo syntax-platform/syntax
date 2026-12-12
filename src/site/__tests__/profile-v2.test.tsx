@@ -293,7 +293,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
       <SiteApp channelOverride="stable" routerHook={locEmpty.hook} samplesOverride={false} />,
     )
     expect(screen.getByTestId('profile-installed-empty').textContent).toContain(
-      'No courses or tools added yet.',
+      'No Courses or Tools Yet',
     )
     unmount()
 

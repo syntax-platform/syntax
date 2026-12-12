@@ -313,7 +313,7 @@ describe('First-run onboarding with Sema (SM3b)', () => {
       expect(screen.getByTestId('settings-see-welcome')).toBeTruthy()
     })
     const replayLink = screen.getByTestId('settings-see-welcome')
-    expect(replayLink.textContent).toBe('Show the welcome again')
+    expect(replayLink.textContent).toBe('Show Welcome Again')
 
     fireEvent.click(replayLink)
     await waitFor(() => {

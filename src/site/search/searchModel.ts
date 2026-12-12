@@ -234,7 +234,7 @@ export function buildSettingsEntries({
     },
     {
       id: 'setting-open-extensions',
-      label: 'Open Extensions',
+      label: 'Open Courses and Tools',
       keywords: 'extensions tools manage courses repair',
       icon: 'extensions',
       action: 'open-extensions',

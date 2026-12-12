@@ -446,16 +446,18 @@ function ProfileAccountPage({
   const identityStatus = useMemo((): { label: string; tone: 'ok' | 'note' | 'plain' } => {
     if (isDemo) return { label: 'Demo Account', tone: 'note' }
     if (!account) return { label: 'On This Device', tone: 'plain' }
-    if (cloudSync.status === 'syncing') return { label: 'Syncing', tone: 'ok' }
-    if (cloudSync.status === 'error') return { label: 'Sync Paused', tone: 'note' }
-    return { label: 'Synced', tone: 'ok' }
+    if (cloudSync.status === 'syncing') return { label: 'Saving', tone: 'ok' }
+    if (cloudSync.status === 'error') return { label: 'Not Saved Yet', tone: 'note' }
+    return { label: 'Saved to Your Account', tone: 'ok' }
   }, [account, isDemo, cloudSync.status])
 
   const identityLine = useMemo(() => {
     if (isDemo) return 'Nothing you do here is kept.'
     if (!account) return 'Saved on this device. Sign in to keep it on every device.'
     if (cloudSync.status === 'error') {
-      return account.email ? `${account.email}. Saved on this device until sync is back.` : 'Saved on this device until sync is back.'
+      return account.email
+        ? `${account.email}. Your work is still on this device. Save to Your Account when you are online.`
+        : 'Your work is still on this device. Save to Your Account when you are online.'
     }
     return account.email ?? 'Your progress follows you to every device.'
   }, [account, isDemo, cloudSync.status])
@@ -624,7 +626,7 @@ function ProfileAccountPage({
                   onClick={() => void auth.syncNow()}
                 >
                   <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>{cloudSync.status === 'syncing' ? 'Syncing' : 'Sync Now'}</span>
+                  <span>{cloudSync.status === 'syncing' ? 'Saving' : 'Save to Your Account'}</span>
                 </Button>
                 <Button
                   variant="quiet"
@@ -831,7 +833,7 @@ function ProfileAccountPage({
         <StateBlock
           compact={true}
           art="empty"
-          title="No courses or tools added yet."
+          title="No Courses or Tools Yet"
           primaryAction={{
             label: 'Add a Course',
             variant: 'outline',
@@ -891,7 +893,7 @@ function ProfileAccountPage({
               }}
             >
               <Download size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Download Backup</span>
+              <span>Download a Backup</span>
             </Button>
           </div>
         </div>
@@ -952,7 +954,7 @@ function ProfileAccountPage({
             data-testid="profile-open-extensions"
             onClick={() => onNavigate('/settings/extensions')}
           >
-            <span>Open Extensions</span>
+            <span>Open Courses and Tools</span>
           </Button>
         </div>
 
