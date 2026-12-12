@@ -1,31 +1,16 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Menu as MenuIcon, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
-import { canDrawPage, judgeFor, renderPage, taskFor } from '../../course/pages'
-import { EMPTY_ANSWER, type PageAnswer, type PageDriver } from '../../course/pageTypes'
-import { markCourseLessonFinished, recordCourseProgressOpened, type SiteCourse, type SiteCoursePage } from '../../courses'
+import { canDrawPage, pageContext, renderPage, taskFor } from '../../course/pages'
+import { LessonEngine, motionPage, DESIGNED_GRAPHS, type DesignedGraph, type LessonAction, type LessonReading } from '@syntax-platform/course'
+import { siteCourseKinds } from '../../course/kinds'
+import { recordCourseProgressOpened, type SiteCourse } from '../../courses'
 import { logInfo, logWarn } from '../../core/log'
 import { Rich } from '../parts/core/Rich'
 import { Sema } from '../../sema/Sema'
 import { MenuItem, MenuPanel, MenuSeparator } from '../../ui/menu'
 import { StateBlock } from '../../ui/state'
 import '../lessonShell.css'
-import { changedPages, clearPlace, loadPlace, pageSignature, savePlace } from './persist'
-import {
-  buttonOf,
-  elapsedMs,
-  fillOf,
-  formatSpent,
-  isRepeat,
-  pagePlace,
-  progressOf,
-  reduceLoop,
-  restoreLoop,
-  warmWord,
-  type LoopAction,
-  type LoopPage,
-  type LoopPhase,
-  type LoopState,
-} from './reduce'
+import { deviceProgress } from '../../courses/progress'
 import { playLessonSound } from './sound'
 import './loop.css'
 
@@ -42,27 +27,6 @@ export interface LessonLoopProps {
   onNotice?: (message: string) => void
 }
 
-function pagesOf(lessonPages: readonly SiteCoursePage[] | undefined, lessonId: string): SiteCoursePage[] {
-  if (lessonPages && lessonPages.length > 0) return [...lessonPages]
-  return [{ id: `${lessonId}-explore`, kind: 'graph', input: { graph: lessonId } }]
-}
-
-function describe(pages: readonly SiteCoursePage[]): LoopPage[] {
-  return pages.map(page => ({
-    id: page.id,
-    graded: judgeFor(page) !== null,
-    drawable: canDrawPage(page.kind),
-  }))
-}
-
-function paint(phase: LoopPhase, answer: PageAnswer): PageAnswer {
-  if (phase === 'right') return { ...answer, evaluation: 'correct', canCheck: false }
-  if (phase === 'reveal') return { ...answer, evaluation: 'revealed', canCheck: false }
-  if (phase === 'hint') return { ...answer, evaluation: 'incorrect-retry', canCheck: false }
-  if (phase === 'ask') return { ...answer, evaluation: 'unsubmitted' }
-  return answer
-}
-
 export function LessonLoop({
   course,
   lessonId,
@@ -75,65 +39,43 @@ export function LessonLoop({
   closePath,
 }: LessonLoopProps) {
   const lesson = course.lessons.find(item => item.id === lessonId)
-  const docs = pagesOf(lesson?.pages, lessonId)
-  const described = describe(docs)
-  const [signatures] = useState(() => Object.fromEntries(docs.map(page => [page.id, pageSignature(page)])) as Record<string, string>)
   const lessonIndex = course.lessons.findIndex(item => item.id === lessonId)
   const nextLesson = lessonIndex >= 0 ? course.lessons[lessonIndex + 1] ?? null : null
-  const alreadyFinished = course.progress.completedLessonIds.includes(lessonId)
   const coursePath = `/course/${encodeURIComponent(course.id)}`
 
-  const [opening] = useState(() => {
-    const saved = loadPlace(course.id, lessonId)
-    const now = Date.now()
-    const changed = changedPages(saved?.signatures, signatures)
-    const restored = restoreLoop(described, saved?.state ?? null, now, changed)
-    // After an edit, answers are kept only for pages that are still there and unchanged:
-    // an old answer could lock a new page.
-    const kept = saved !== null && restored.startedAt !== now
-    const answers = kept
-      ? Object.fromEntries(Object.entries(saved.answers).filter(([id]) => signatures[id] !== undefined && !changed.has(id)))
-      : {}
-    if (saved !== null && (changed.size > 0 || !kept)) {
-      logInfo('lesson', 'lesson.place_carried', kept ? 'This lesson changed. Kept what still holds.' : 'This lesson changed. Starting it again.', {
-        courseId: course.id,
-        lessonId,
-        changed: changed.size,
-      })
-    }
-    return { state: restored, answers }
+  const [player] = useState(() => {
+    const pages = lesson?.pages?.length ? lesson.pages :
+      [motionPage(lessonId + '-explore', Object.hasOwn(DESIGNED_GRAPHS, lessonId) ? lessonId as DesignedGraph : 'cm-1')]
+    const progress = deviceProgress(course.id, lessonId, pages, course.lessons.length, onNotice)
+    const engine = new LessonEngine(pages, siteCourseKinds, {
+      drawable: canDrawPage, hasNext: !!nextLesson, saved: progress.get(course.id)[lessonId]?.save,
+    })
+    return { progress, engine }
   })
-  const [state, setState] = useState<LoopState>(opening.state)
-  const [answers, setAnswers] = useState<Record<string, PageAnswer>>(opening.answers)
+  const { engine, progress: store } = player
+  const [state, setState] = useState(() => engine.read())
   const [menuOpen, setMenuOpen] = useState(false)
-  const stateRef = useRef(state)
-  const answersRef = useRef(answers)
-  const soundRef = useRef(soundOn)
-  const driverRef = useRef<PageDriver | null>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
-  stateRef.current = state
-  answersRef.current = answers
-  soundRef.current = soundOn
 
-  const dispatch = (action: LoopAction): LoopState => {
-    const next = reduceLoop(stateRef.current, action)
-    if (next === stateRef.current) return next
-    stateRef.current = next
+  const save = (finished = false) => store.set(course.id, lessonId, {
+    save: engine.save(), pageId: engine.read().page?.id, finished,
+  })
+
+  const send = (action: LessonAction) => {
+    const next = engine.send(action)
     setState(next)
-    savePlace(course.id, lessonId, { state: next, answers: answersRef.current, signatures })
+    save(next.phase === 'done' && action.type === 'continue')
     return next
   }
 
-  const writeAnswer = (pageId: string, next: PageAnswer) => {
-    const saved = { ...answersRef.current, [pageId]: next }
-    answersRef.current = saved
-    setAnswers(saved)
-    savePlace(course.id, lessonId, { state: stateRef.current, answers: saved, signatures })
-  }
-
   useEffect(() => {
-    const initial = stateRef.current
+    for (const message of engine.notices) {
+      logWarn('lesson', 'lesson.place_carried', message, { courseId: course.id, lessonId })
+      onNotice?.(message)
+    }
+    const initial = engine
+    const docs = lesson?.pages ?? []
     for (const id of initial.skipped) {
       const page = docs.find(item => item.id === id)
       logWarn('lesson', 'lesson.page_skipped', 'Skipped a page this version cannot show.', {
@@ -143,7 +85,7 @@ export function LessonLoop({
         ...(page ? { kind: page.kind } : {}),
       })
     }
-    if (initial.phase === 'empty') {
+    if (engine.read().phase === 'empty') {
       logWarn('lesson', 'lesson.none_to_show', `No page in "${lessonName}" can be shown.`, {
         courseId: course.id,
         lessonId,
@@ -159,109 +101,53 @@ export function LessonLoop({
   }, [course.id, lessonId])
 
   useEffect(() => {
-    const onLeave = () => savePlace(course.id, lessonId, { state: stateRef.current, answers: answersRef.current })
+    const onLeave = () => save()
     window.addEventListener('pagehide', onLeave)
-    return () => window.removeEventListener('pagehide', onLeave)
-  }, [course.id, lessonId])
+    return () => {
+      window.removeEventListener('pagehide', onLeave)
+      onLeave()
+    }
+  }, [engine])
 
-  const page = docs.find(item => item.id === state.order[state.index]) ?? null
-  const answer = page ? answers[page.id] ?? EMPTY_ANSWER : EMPTY_ANSWER
-  const judge = page ? judgeFor(page) : null
-
-  useEffect(() => {
-    if (!page || !judge || state.phase !== 'ask') return
-    dispatch({ type: 'can-check', value: judge.canCheck(page, answer) })
-    // dispatch reads the latest state from a ref. Each kind keeps its answer in its own field, so the whole answer is watched.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page?.id, JSON.stringify(answer), state.phase])
-
-  const finishLesson = () => {
-    markCourseLessonFinished(course.id, lessonId, course.lessons.length)
-    logInfo('navigation', 'course.lesson_finished', `Finished lesson "${lessonName}".`, {
-      courseId: course.id,
-      lessonId,
-    })
-    playLessonSound('finish', soundRef.current)
-  }
-
+  const { page, button, repeat, fill: fraction } = state
   const press = () => {
-    const now = stateRef.current
-    const current = docs.find(item => item.id === now.order[now.index]) ?? null
-    const currentAnswer = current ? answersRef.current[current.id] ?? EMPTY_ANSWER : EMPTY_ANSWER
-    const button = buttonOf(now, Boolean(nextLesson))
-    if (button === 'Check') {
-      if (!current || !now.canCheck) return
-      const currentJudge = judgeFor(current)
-      if (!currentJudge) return
-      if (currentJudge.isRight) {
-        const right = currentJudge.isRight(current, currentAnswer)
-        const before = now.mastered.length
-        const next = dispatch({ type: 'check', outcome: right ? 'right' : 'wrong', now: Date.now() })
-        writeAnswer(current.id, paint(next.phase, currentAnswer))
-        playLessonSound(right ? 'correct' : 'wrong', soundRef.current)
-        if (right && next.mastered.length > before) playLessonSound('progress', soundRef.current)
-        return
-      }
-      const driver = driverRef.current
-      driver?.check()
-      const reading = driver?.read()
-      const standing = reading?.standing
-      const outcome = standing === 'right' ? 'right' : standing === 'wrong-retry' || standing === 'wrong-final' ? 'wrong' : 'undecided'
-      const note = reading?.note ?? null
-      const before = now.mastered.length
-      const next = dispatch({ type: 'check', outcome, now: Date.now(), note })
-      if (next.phase === 'reveal') driver?.showAnswer()
-      writeAnswer(current.id, paint(next.phase, { ...currentAnswer, note }))
-      if (outcome === 'right' || outcome === 'wrong') {
-        playLessonSound(outcome === 'right' ? 'correct' : 'wrong', soundRef.current)
-        if (outcome === 'right' && next.mastered.length > before) playLessonSound('progress', soundRef.current)
-      }
+    const now = engine.read()
+    if (now.button === 'Check') {
+      if (!now.canCheck) return
+      const next = send({ type: 'check' })
+      if (next.phase === 'right') {
+        playLessonSound('correct', soundOn)
+        playLessonSound('progress', soundOn)
+      } else if (next.phase === 'ask') {
+        logWarn('lesson', 'lesson.not_counted', next.note, { lessonId, pageId: now.page?.id })
+      } else playLessonSound('wrong', soundOn)
       return
     }
-    if (button === 'Try Again') {
-      driverRef.current?.retry()
-      dispatch({ type: 'try-again' })
-      if (current) {
-        const kept = judgeFor(current)?.retry?.(current, currentAnswer) ?? currentAnswer
-        writeAnswer(current.id, { ...kept, evaluation: 'unsubmitted' })
-      }
-      playLessonSound('press', soundRef.current)
+    if (now.button === 'Try Again' || now.button === 'Continue') {
+      const next = send({ type: now.button === 'Try Again' ? 'try-again' : 'continue' })
+      playLessonSound(next.phase === 'done' ? 'finish' : 'press', soundOn)
       return
     }
-    if (button === 'Continue') {
-      const next = dispatch({ type: 'continue', now: Date.now() })
-      if (next.phase === 'done') finishLesson()
-      else playLessonSound('press', soundRef.current)
-      return
-    }
-    if (button === 'Next Lesson' && nextLesson) {
+    if (now.button === 'Next Lesson' && nextLesson) {
       recordCourseProgressOpened(course.id, nextLesson.id)
       onNavigate(`/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(nextLesson.id)}`)
-      return
-    }
-    if (button === 'Finish Course' || button === 'Back') onNavigate(coursePath)
+    } else onNavigate(coursePath)
   }
 
   const pressRef = useRef(press)
   pressRef.current = press
-  const docsRef = useRef(docs)
-  docsRef.current = docs
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (menuOpen) return
       const target = event.target as HTMLElement | null
       if (target?.closest('input, textarea, [contenteditable="true"]')) return
-      const now = stateRef.current
-      const current = docsRef.current.find(item => item.id === now.order[now.index]) ?? null
-      if (/^[1-9]$/.test(event.key) && current?.kind === 'choose-one' && now.phase === 'ask') {
-        const choices = (current.input as { choices?: { id: string }[] }).choices ?? []
-        const choice = choices[Number(event.key) - 1]
-        if (!choice) return
-        event.preventDefault()
-        event.stopPropagation()
-        writeAnswer(current.id, { selected: choice.id, evaluation: 'unsubmitted' })
-        playLessonSound('select', soundRef.current)
+      if (/^[1-9]$/.test(event.key)) {
+        const choice = document.querySelectorAll<HTMLButtonElement>('.sx-loop .sx-page-choice')[Number(event.key) - 1]
+        if (choice && !choice.disabled) {
+          event.preventDefault()
+          choice.click()
+        }
         return
       }
       if (event.key !== 'Enter' || event.repeat) return
@@ -275,20 +161,14 @@ export function LessonLoop({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [menuOpen, lessonId])
 
-  const button = buttonOf(state, Boolean(nextLesson))
-  const progress = progressOf(state)
-  const place = pagePlace(state)
-  const repeat = isRepeat(state)
-  const fraction = fillOf(state)
-  const bar = barCopy(state.phase, page, answer, state.aside)
+  const max = Math.max(1, state.graded.length)
+  const progress = { max, now: state.phase === 'done' ? max : state.mastered.length }
+  const bar = barCopy(state)
   const showBar = bar !== null
 
   const restart = () => {
     setMenuOpen(false)
-    answersRef.current = {}
-    setAnswers({})
-    clearPlace(course.id, lessonId)
-    dispatch({ type: 'restart', pages: described, now: Date.now() })
+    send({ type: 'restart' })
     logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName}" over.`, {
       courseId: course.id,
       lessonId,
@@ -299,7 +179,7 @@ export function LessonLoop({
     state.index === 0 &&
     state.misses === 0 &&
     state.mastered.length === 0 &&
-    !state.aside &&
+    !state.note && !state.canCheck &&
     (state.phase === 'ask' || state.phase === 'read' || state.phase === 'empty')
 
   return (
@@ -336,7 +216,7 @@ export function LessonLoop({
           aria-valuemin={0}
           aria-valuemax={progress.max}
           aria-valuenow={progress.now}
-          aria-valuetext={state.phase === 'done' ? 'Lesson complete' : `Page ${place.index + 1} of ${place.count}`}
+          aria-valuetext={state.phase === 'done' ? 'Lesson complete' : `Page ${state.index + 1} of ${state.count}`}
           data-testid="lesson-page-bar"
           style={{ '--sx-loop-p': fraction } as CSSProperties}
         >
@@ -416,7 +296,7 @@ export function LessonLoop({
                   ? 'You finished this lesson.'
                   : `${state.firstRight.length} of ${state.graded.length} right the first time`}
               </h1>
-              <p>{formatSpent(elapsedMs(state, Date.now()))}</p>
+              <p>{formatSpent(state.spent)}</p>
               <p>{nextLesson ? `Next: ${nextLesson.name}` : 'You finished this course.'}</p>
             </div>
           ) : page ? (
@@ -425,11 +305,7 @@ export function LessonLoop({
                 {repeat ? "Let's Try That One Again" : taskFor(page)}
               </p>
               <div className="sx-loop-page" key={`${page.id}-${state.index}`} data-testid="lesson-page" data-kind={page.kind}>
-                {renderPage(page, {
-                  answer,
-                  setAnswer: next => writeAnswer(page.id, next),
-                  driver: driverRef,
-                })}
+                {renderPage(page, pageContext(state, send))}
               </div>
             </>
           ) : null}
@@ -466,21 +342,27 @@ export function LessonLoop({
   )
 }
 
-function barCopy(
-  phase: LoopPhase,
-  page: SiteCoursePage | null,
-  answer: PageAnswer,
-  aside: string | null,
-): { title: string; body: string; tone: 'right' | 'hint' | 'reveal' | 'quiet' } | null {
-  if (phase === 'ask' && aside) return { title: 'Not counted', body: aside, tone: 'quiet' }
+function formatSpent(ms: number): string {
+  if (ms < 45_000) return 'Less than a minute'
+  const minutes = Math.max(1, Math.round(ms / 60_000))
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`
+}
+
+const WARM = ['Good job', 'Nice', 'Yes', 'Sharp', 'Exactly', 'Lovely', 'Well done', "That's it"] as const
+
+/** Stable for a page, and different from the page beside it. */
+function warmWord(pageId: string): string {
+  let n = 0
+  for (let i = 0; i < pageId.length; i += 1) n = (n + pageId.charCodeAt(i) * (i + 3)) % 997
+  return WARM[n % WARM.length]!
+}
+
+
+function barCopy({ phase, page, note, why, rightWords }: LessonReading) {
+  if (phase === 'ask' && note) return { title: 'Not counted', body: note, tone: 'quiet' }
   if (!page) return null
-  const judge = judgeFor(page)
-  if (phase === 'right') return { title: warmWord(page.id), body: judge?.why(page, answer) ?? '', tone: 'right' }
-  if (phase === 'hint') return { title: 'Not quite', body: judge?.hint(page, answer) || 'Have another look, then try again.', tone: 'hint' }
-  if (phase === 'reveal') {
-    const words = judge?.rightWords(page, answer) ?? ''
-    const why = judge?.why(page, answer) ?? ''
-    return { title: words ? `The answer: ${words}` : 'Here is the answer', body: why, tone: 'reveal' }
-  }
+  if (phase === 'right') return { title: warmWord(page.id), body: note || why, tone: 'right' }
+  if (phase === 'hint') return { title: 'Not quite', body: note || 'Have another look, then try again.', tone: 'hint' }
+  if (phase === 'reveal') return { title: rightWords ? `The answer: ${rightWords}` : 'Here is the answer', body: why, tone: 'reveal' }
   return null
 }

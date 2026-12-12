@@ -4,10 +4,12 @@
 // Every part has a stable id, so an edit, a progress mark or a comment can point at it. Levels are not
 // stored: they are the lessons in groups of `levelSize`, so moving a lesson can never leave a level empty.
 import { z } from 'zod'
+import { DESIGNED_GRAPHS, type DesignedGraph } from './upgrade.js'
 import { Figure } from './parts/core/figure.js'
 import { plotInput } from './kinds/plot.js'
 
 export const PageContent = z.union([
+  z.strictObject({ motion: z.enum(Object.keys(DESIGNED_GRAPHS) as [DesignedGraph, ...DesignedGraph[]]) }),
   z.strictObject({ text: z.string().min(1) }),
   z.strictObject({ figure: Figure }),
   z.strictObject({ plot: plotInput.refine(plot => !plot.goal, 'Put the goal on the main plot. A figure cannot ask a second question.') }),
