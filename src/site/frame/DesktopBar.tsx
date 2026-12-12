@@ -40,7 +40,7 @@ export interface DesktopBarProps {
   /** Signed in or in the demo, the profile button opens this dropdown (D1); without it the button is a link. */
   profileMenu?: ProfileMenuModel
   pendingPath?: string | null
-  onTabGo?: (path: string) => void
+  onTabGo?: (path: string, onReselect?: () => void) => void
 }
 
 type DeskMainTabKey = 'home' | 'library' | 'course'
@@ -127,7 +127,7 @@ function DesktopSettingsNav({
   route: RouteState
   settingsOrigin: SettingsOrigin
   onNavigate: (path: string) => void
-  onTabClick: (path: string, isCurrent: boolean) => void
+  onTabClick: (path: string) => void
   reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
@@ -195,7 +195,7 @@ function DesktopSettingsNav({
                     return
                   }
                   event.preventDefault()
-                  onTabClick(tab.path, active)
+                  onTabClick(tab.path)
                 }}
               >
                 <span className="sx-capsule-label">{tab.label}</span>
@@ -282,13 +282,11 @@ function DesktopMainNav({
   route,
   pendingPath,
   onTabClick,
-  onTabScrollTop,
   reducedMotion,
 }: {
   route: RouteState
   pendingPath: string | null
-  onTabClick: (path: string, isCurrent: boolean) => void
-  onTabScrollTop: () => void
+  onTabClick: (path: string) => void
   reducedMotion: boolean
 }) {
   const navRef = useRef<HTMLElement>(null)
@@ -344,7 +342,7 @@ function DesktopMainNav({
                   return
                 }
                 event.preventDefault()
-                onTabClick(tab.path, active)
+                onTabClick(tab.path)
               }}
             >
               <span className="sx-capsule-label">{tab.label}</span>
@@ -357,8 +355,8 @@ function DesktopMainNav({
             ref={pill.register('course')}
             href={`#/course/${encodeURIComponent(route.courseId)}`}
             data-nav-tab="course"
-            data-active="true"
-            aria-current="page"
+            data-active={activeKey === 'course' || undefined}
+            aria-current={activeKey === 'course' ? 'page' : undefined}
             title={route.courseName}
             className="sx-capsule-item sx-tab-item-course"
             onClick={event => {
@@ -366,7 +364,7 @@ function DesktopMainNav({
                 return
               }
               event.preventDefault()
-              onTabScrollTop()
+              onTabClick(route.cleanPath)
             }}
           >
             <span className="sx-capsule-label sx-tab-label-course">{route.courseName}</span>
@@ -465,12 +463,8 @@ export const DesktopBar = memo(function DesktopBar({
     return <User size={18} strokeWidth={1.85} aria-hidden="true" />
   }
 
-  function handleTabClick(path: string, isCurrent: boolean) {
-    if (isCurrent) {
-      onTabScrollTop()
-      return
-    }
-    go(path)
+  function handleTabClick(path: string) {
+    go(path, onTabScrollTop)
   }
 
   return (
@@ -505,7 +499,6 @@ export const DesktopBar = memo(function DesktopBar({
                   route={route}
                   pendingPath={pendingPath}
                   onTabClick={handleTabClick}
-                  onTabScrollTop={onTabScrollTop}
                   reducedMotion={reducedMotion}
                 />
               )}
@@ -541,7 +534,6 @@ export const DesktopBar = memo(function DesktopBar({
               {...profileMenu}
               account={account}
               isDemo={isDemo}
-              isProfile={isProfile}
               path={route.cleanPath}
               onNavigate={onNavigate}
               reducedMotion={reducedMotion}
@@ -562,7 +554,7 @@ export const DesktopBar = memo(function DesktopBar({
               onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 event.preventDefault()
-                handleTabClick('/profile', isProfile)
+                handleTabClick('/profile')
               }}
             >
               {renderProfileContent({})}
