@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
 import type { Draft, DraftStore, MessageWriter } from '../create/contract'
-import { StartScreen } from '../create/StartScreen'
+import { StartPanel } from '../create/StartPanel'
 import { CreateDoor } from '../create/CreateDoor'
+import { CreateOpenButton } from '../create/CreateBar'
+import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { resetRememberedAiForTest } from '../create/ai'
+import { messageWriter } from '../create/message'
 
 function mockMatchMedia(reduce: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -28,20 +31,28 @@ function wrap(node: ReactNode) {
 }
 
 function setup(topic = '') {
-  const writer: MessageWriter = { first: () => 'the message', change: () => '', read: vi.fn() }
+  const first = vi.fn(() => 'the message')
+  const writer: MessageWriter = { first, change: () => '', read: vi.fn() }
   const draft = { id: 'd1', ask: { words: '', who: 'me', length: 'half-hour' }, ai: 'chatgpt', marks: {}, past: [], createdAt: 1, changedAt: 1 } as Draft
   const store = {
     start: vi.fn(() => draft),
     save: vi.fn(() => ({ ok: true as const })),
   } as unknown as DraftStore
   const onNavigate = vi.fn()
-  wrap(<StartScreen topic={topic} writer={writer} store={store} onNavigate={onNavigate} onTyping={() => {}} />)
-  return { onNavigate, store }
+  const onStarted = vi.fn()
+  wrap(<StartPanel topic={topic} writer={writer} store={store} onNavigate={onNavigate} onStarted={onStarted} />)
+  return { onNavigate, onStarted, store, first }
+}
+
+function Probe() {
+  const request = useCreateSheet()
+  return <output data-testid="probe">{request ? `${request.from}:${request.topic}` : 'closed'}</output>
 }
 
 beforeEach(() => {
-  mockMatchMedia(true)
+  mockMatchMedia(false)
   resetRememberedAiForTest()
+  closeCreate()
   vi.spyOn(window, 'open').mockReturnValue(null)
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
@@ -51,59 +62,107 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
-describe('the start screen', () => {
-  it('shows only the title, the box and three examples while the box is empty', () => {
+describe('the way into Create', () => {
+  it('leads with the three AIs and asks for no typing', () => {
     setup()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What Do You Want to Learn?')
-    expect(screen.getAllByTestId('create-example')).toHaveLength(3)
-    expect(screen.queryByTestId('create-ai-chatgpt')).toBeNull()
-    expect(screen.queryByText("It's For")).toBeNull()
+    expect(screen.getByTestId('create-ai-chatgpt')).toBeTruthy()
+    expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
+    expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
+    expect(screen.queryByTestId('create-topic')).toBeNull()
+    expect(screen.getByText('Your AI asks what you want to learn, then writes the course.')).toBeTruthy()
   })
 
-  it('writes an example into the box and then shows the choices', async () => {
-    setup()
-    fireEvent.click(screen.getAllByTestId('create-example')[1]!)
-    const box = screen.getByLabelText('What do you want to learn') as HTMLTextAreaElement
-    expect(box.value).toBe('Beat my friend at chess')
-    expect((await screen.findByTestId('create-ai-chatgpt')).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText("It's For")).toBeTruthy()
-  })
-
-  it('opens with the words a door brought in, and Enter makes it with the chosen AI', async () => {
-    const { onNavigate, store } = setup('How loans really work')
-    const box = screen.getByLabelText('What do you want to learn') as HTMLTextAreaElement
-    expect(box.value).toBe('How loans really work')
-    expect(screen.getByText('Press Enter to make it with ChatGPT, or choose below.')).toBeTruthy()
-    fireEvent.keyDown(box, { key: 'Enter' })
+  it('starts a course from one press, with nothing typed', async () => {
+    const { onNavigate, onStarted, store, first } = setup()
+    fireEvent.click(screen.getByTestId('create-ai-gemini'))
     await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/create/waiting/d1'))
-    expect(store.start).toHaveBeenCalledWith({ words: 'How loans really work', who: 'me', length: 'half-hour' }, 'chatgpt')
+    expect(first).toHaveBeenCalledWith({ words: '', who: 'me', length: 'half-hour' })
+    expect(store.start).toHaveBeenCalledWith({ words: '', who: 'me', length: 'half-hour' }, 'gemini')
+    expect(onStarted).toHaveBeenCalled()
   })
 
-  it('keeps Shift Enter as a new line', () => {
-    const { onNavigate } = setup('Chess')
-    fireEvent.keyDown(screen.getByLabelText('What do you want to learn'), { key: 'Enter', shiftKey: true })
-    expect(onNavigate).not.toHaveBeenCalled()
+  it('shows the words a door brought in, and they go into the message', async () => {
+    const { onNavigate, first } = setup('How loans really work')
+    expect(screen.getByTestId('create-about').textContent).toContain('How loans really work')
+    fireEvent.click(screen.getByTestId('create-ai-chatgpt'))
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalled())
+    expect(first).toHaveBeenCalledWith({ words: 'How loans really work', who: 'me', length: 'half-hour' })
+  })
+
+  it('lets a learner say what it is about, and Enter uses the chosen AI', async () => {
+    const { onNavigate, store } = setup()
+    fireEvent.click(screen.getByTestId('create-topic-open'))
+    const field = screen.getByTestId('create-topic')
+    fireEvent.change(field, { target: { value: 'Chess openings' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalled())
+    expect(store.start).toHaveBeenCalledWith({ words: 'Chess openings', who: 'me', length: 'half-hour' }, 'chatgpt')
   })
 })
 
-describe('the Create door on Home', () => {
-  it('carries the words into New', () => {
-    const onNavigate = vi.fn()
-    render(<CreateDoor onNavigate={onNavigate} source="test" />)
+describe('the message with nothing typed', () => {
+  it('asks the AI to ask the learner first', () => {
+    const message = messageWriter.first({ words: '', who: 'me', length: 'half-hour' })
+    expect(message.startsWith('I want a course I can do, for me, in about half an hour.')).toBe(true)
+    expect(message).toContain('First ask me, in one short friendly question, what I want to learn.')
+    expect(message).not.toMatch(/—|–/)
+  })
+})
+
+describe('the Create button in the top bar', () => {
+  it('opens the Create pop-up', () => {
+    wrap(
+      <>
+        <CreateOpenButton />
+        <Probe />
+      </>,
+    )
+    fireEvent.click(screen.getByTestId('create-open'))
+    expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
+  })
+
+  it('slides from Create to the three AIs and back', () => {
+    vi.useFakeTimers()
+    wrap(<CreateOpenButton />)
+    const button = screen.getByTestId('create-open')
+    expect(button.getAttribute('data-face')).toBe('word')
+    act(() => {
+      vi.advanceTimersByTime(3300)
+    })
+    expect(button.getAttribute('data-face')).toBe('ais')
+    act(() => {
+      vi.advanceTimersByTime(2700)
+    })
+    expect(button.getAttribute('data-face')).toBe('word')
+  })
+
+  it('stays on Create when motion is reduced', () => {
+    mockMatchMedia(true)
+    vi.useFakeTimers()
+    wrap(<CreateOpenButton />)
+    act(() => {
+      vi.advanceTimersByTime(10000)
+    })
+    expect(screen.getByTestId('create-open').getAttribute('data-face')).toBe('word')
+  })
+})
+
+describe('the Create box on Home', () => {
+  it('opens the pop-up with the words', () => {
+    render(
+      <>
+        <CreateDoor source="home" />
+        <Probe />
+      </>,
+    )
     fireEvent.change(screen.getByPlaceholderText('What do you want to learn?'), {
       target: { value: '  Why the sky is blue ' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Make It' }))
-    expect(onNavigate).toHaveBeenCalledWith('/create?topic=Why%20the%20sky%20is%20blue')
-  })
-
-  it('still opens New when the box is empty', () => {
-    const onNavigate = vi.fn()
-    render(<CreateDoor onNavigate={onNavigate} source="test" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Make It' }))
-    expect(onNavigate).toHaveBeenCalledWith('/create')
+    expect(screen.getByTestId('probe').textContent).toBe('home:Why the sky is blue')
   })
 })

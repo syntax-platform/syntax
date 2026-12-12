@@ -363,31 +363,24 @@
   background: var(--sx-bg);
   display: grid;
   place-items: center;
-  color: #fff;
   transition:
     border-color var(--sx-dur-press) var(--sx-ease-out),
     background-color 0.25s var(--sx-ease-out);
 }
-/* The same rainbow plus as the Create door in the top bar, so the two read as one way in. */
+/* The same ink plus as the Create button in the top bar, so the two read as one way in. */
 .sx-lib-make-tile-plus {
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--sx-rainbow-gradient);
-  background-size: 240% 240%;
-  animation: sx-rainbow-flow 7s linear infinite;
+  background: var(--sx-ink);
+  color: var(--sx-bg);
 }
 @media (hover: hover) {
   .sx-lib-make-tile:hover .sx-lib-make-tile-cover {
     border-color: var(--sx-ink);
     background: var(--sx-tint-1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sx-lib-make-tile-plus {
-    animation: none;
   }
 }
 .sx-lib-make-tile-name {

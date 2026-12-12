@@ -11,7 +11,7 @@ import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
 import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreateDeskNav, CreateOpenButton, CreateTrail } from '../create/CreateBar'
+import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
 import { useTabIntent } from './tabIntent'
 import { usePageVisible } from './pageVisibility'
@@ -476,8 +476,8 @@ export const DesktopBar = memo(function DesktopBar({
             channel={channel}
             targetPath={logoTargetPath}
             onNavigate={onNavigate}
+            label={isCreateArea ? 'Create' : undefined}
           />
-          {isCreateArea && <CreateTrail />}
 
           <Part
             id="frame.nav@1"
@@ -487,7 +487,7 @@ export const DesktopBar = memo(function DesktopBar({
             <div className="sx-desk-nav-stage">
             <AnimatePresence mode="wait" initial={false}>
               {isCreateArea ? (
-                <CreateDeskNav key="desk-create-nav" route={route} onNavigate={onNavigate} />
+                <CreateDeskNav key="desk-create-nav" onNavigate={onNavigate} />
               ) : isSettingsArea ? (
                 <DesktopSettingsNav
                   key="desk-settings-nav"
@@ -527,7 +527,7 @@ export const DesktopBar = memo(function DesktopBar({
 
           <Slot id="frame.bar.end@1" model={{}} className="sx-bar-end-slot" />
 
-          {!isCreateArea && <CreateOpenButton onNavigate={onNavigate} />}
+          {!isCreateArea && <CreateOpenButton />}
 
           {menu && (
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />

@@ -74,6 +74,7 @@ import {
 import { rememberCreateReturn } from './create/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
+import { CreateSheetHost } from './create/CreateSheetHost'
 import { registerOfflineShell } from './core/offline/registerSw'
 import { LoadingBlock } from './ui/state'
 
@@ -1181,6 +1182,7 @@ function SiteAppInner({
           </Suspense>
         </div>
       )}
+      <CreateSheetHost onNavigate={navigate} />
       <AgentationHost channel={channel} />
       <SignInWindow
         signIn={accountState.signIn}

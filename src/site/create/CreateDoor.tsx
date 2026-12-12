@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight } from 'lucide-react'
-import { logInfo } from '../core/log'
+import { ArrowRight, Plus } from 'lucide-react'
+import { openCreate } from './createSheetState'
 import './create.css'
 
 /**
@@ -8,13 +8,11 @@ import './create.css'
  * never says no. It lives on Home, where a student already is, instead of a link they must find.
  */
 export function CreateDoor({
-  onNavigate,
   source,
   placeholder = 'What do you want to learn?',
   testId,
   className,
 }: {
-  onNavigate: (path: string) => void
   source: string
   placeholder?: string
   testId?: string
@@ -25,8 +23,7 @@ export function CreateDoor({
   function open(event: FormEvent) {
     event.preventDefault()
     const trimmed = words.trim()
-    logInfo('create', 'create.door_used', 'Opened Create from a door.', { source, words: trimmed.length })
-    onNavigate(trimmed ? `/create?topic=${encodeURIComponent(trimmed)}` : '/create')
+    openCreate(source, trimmed)
   }
 
   return (
@@ -36,7 +33,9 @@ export function CreateDoor({
       aria-label="Make your own course"
       onSubmit={open}
     >
-      <span className="sx-create-door-plus" aria-hidden="true" />
+      <span className="sx-create-door-plus" aria-hidden="true">
+        <Plus size={14} strokeWidth={2.6} />
+      </span>
       <input
         className="sx-create-door-input"
         type="text"

@@ -9,6 +9,7 @@ export function draftTitle(draft: Draft): string {
   const name = draft.course?.name.trim()
   if (name) return name
   const words = draft.ask.words.trim()
+  if (!words) return 'A New Course'
   if (words.length <= 80) return words
   return `${words.slice(0, 77)}...`
 }
