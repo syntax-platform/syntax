@@ -37,6 +37,8 @@ export interface LessonLoopProps {
   onSoundChange?: (next: boolean) => void
   onNavigate: (path: string) => void
   onClose: () => void
+  /** Where Close leads: the course, or the page the lesson was opened from. */
+  closePath?: string
   onNotice?: (message: string) => void
 }
 
@@ -70,6 +72,7 @@ export function LessonLoop({
   onNavigate,
   onClose,
   onNotice,
+  closePath,
 }: LessonLoopProps) {
   const lesson = course.lessons.find(item => item.id === lessonId)
   const docs = pagesOf(lesson?.pages, lessonId)
@@ -300,7 +303,7 @@ export function LessonLoop({
     >
       <header className="sx-lesson-navigation">
         <a
-          href={`#${coursePath}`}
+          href={`#${closePath ?? coursePath}`}
           className="sx-lesson-close"
           aria-label="Close"
           title="Close"

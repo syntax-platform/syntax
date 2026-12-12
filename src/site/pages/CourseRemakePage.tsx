@@ -427,6 +427,7 @@ export function CourseRemakePage({
         onSoundChange={onSoundChange}
         onNavigate={onNavigate}
         onClose={handleCloseLesson}
+        closePath={openedLessonFromCourse ? coursePath : origin.path}
         onNotice={message => onNotice?.(message)}
       />
     )

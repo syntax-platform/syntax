@@ -154,12 +154,15 @@ describe('F2: Course page and Add (J2 findings)', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('0')
   })
 
-  it('a finished lesson opens with the bar full', () => {
+  it('a finished lesson played again grows its bar again, and still counts as finished', () => {
     const course = makeCourse({ completedLessonIds: ['l1'] })
     render(
       <CourseRemakePage courseId={course.id} lessonId="l1" course={course} onNavigate={vi.fn()} />,
     )
+    expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('0')
+    fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuenow')).toBe('1')
+    expect(readCourseProgress('f2-course').completedLessonIds).toEqual(['l1'])
   })
 
   it('Continue fills the bar, then Next Lesson marks it finished', () => {
