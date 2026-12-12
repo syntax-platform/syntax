@@ -5,6 +5,43 @@ export interface SwGeneratorOptions {
 
 export const SW_CACHE_PREFIX = 'syntax-shell-'
 
+const OFFLINE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're offline</title>
+<style>
+  :root { color-scheme: light; --bg: #ffffff; --ink: #111318; --muted: #525866; --btn: #111318; --btn-ink: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg: #111215; --ink: #f4f5f7; --muted: #a0a7b5; --btn: #f4f5f7; --btn-ink: #111215; }
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box; padding: 24px;
+    background: var(--bg); color: var(--ink); text-align: center;
+    font-family: "Plus Jakarta Sans Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main { max-width: 28rem; }
+  h1 { margin: 0 0 8px; font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
+  p { margin: 0 0 20px; font-size: 0.9375rem; font-weight: 400; line-height: 1.5; color: var(--muted); }
+  button {
+    font: inherit; font-size: 0.9375rem; font-weight: 500;
+    height: 40px; padding: 0 16px; border: 0; border-radius: 14px;
+    background: var(--btn); color: var(--btn-ink); cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>You're offline</h1>
+  <p>Reconnect, then reload this page.</p>
+  <button type="button" onclick="location.reload()">Reload</button>
+</main>
+</body>
+</html>`
+
 /**
  * Generates a small, versioned Service Worker for the Syntax app shell.
  * - Precaches the entry HTML, favicon, and entry JS/CSS assets on install.
@@ -29,15 +66,10 @@ const PRECACHE_URLS = ${JSON.stringify(uniqueUrls)};
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.all(
-        PRECACHE_URLS.map(url =>
-          cache.add(url).catch(() => {
-            // One missing file must not stop the rest of the shell from installing.
-          }),
-        ),
-      ).then(() => self.skipWaiting()),
-    ),
+    caches
+      .open(CACHE_NAME)
+      .then(cache => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -85,7 +117,10 @@ self.addEventListener('fetch', event => {
         })
         .catch(() =>
           caches.open(CACHE_NAME).then(cache =>
-            cache.match('./index.html').then(hit => hit || cache.match('./') || offlinePage()),
+            cache.match('./index.html').then(hit => {
+              if (hit) return hit;
+              return cache.match('./').then(root => root || offlinePage());
+            }),
           ),
         ),
     );
@@ -97,14 +132,12 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE_NAME).then(cache =>
         cache.match(request).then(cached => {
           if (cached) return cached;
-          return fetch(request)
-            .then(response => {
-              if (response && response.ok) {
-                cache.put(request, response.clone());
-              }
-              return response;
-            })
-            .catch(() => offlinePage());
+          return fetch(request).then(response => {
+            if (response && response.ok) {
+              cache.put(request, response.clone());
+            }
+            return response;
+          });
         }),
       ),
     );
@@ -120,15 +153,15 @@ self.addEventListener('fetch', event => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then(hit => hit || offlinePage())),
+      .catch(() => caches.match(request)),
   );
 });
 
 function offlinePage() {
-  return new Response(
-    "<!doctype html><title>You're offline</title><p>You're offline. Reconnect, then reload this page.</p>",
-    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
-  );
+  return new Response(${JSON.stringify(OFFLINE_HTML)}, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
 }
 `
 }
