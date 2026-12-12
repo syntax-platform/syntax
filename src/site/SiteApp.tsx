@@ -1120,6 +1120,7 @@ function SiteAppInner({
                       onNotice={pushActionNotice}
                       isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
                       showSema={prefs.showSema}
+                      courseLayout={prefs.courseLayout}
                       soundOn={soundOn}
                       onSoundChange={next => {
                         const prev = soundOn
