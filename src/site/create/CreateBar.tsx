@@ -8,88 +8,105 @@ import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
 import { openCreate } from './createSheetState'
 import { readCreateReturn } from './returnPath'
-import { usePrefersReducedMotion } from './useMedia'
+import { usePhone, usePrefersReducedMotion } from './useMedia'
 import './create.css'
 
-/** How long each face of the Create button shows before it slides to the other. */
-const FACE_MS = { word: 3200, ais: 2600 } as const
-type Face = keyof typeof FACE_MS
+/** The word shows once a visit, a moment after the page opens, so a newcomer learns what it is. */
+const INTRO_KEY = 'syntax.create.button-intro'
+const INTRO_DELAY_MS = 1400
+const INTRO_SHOW_MS = 3600
 
-const slide = {
-  initial: { x: 22, opacity: 0 },
-  animate: { x: 0, opacity: 1 },
-  exit: { x: -22, opacity: 0 },
-  transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] as const },
+const ease = [0.22, 1, 0.36, 1] as const
+
+function introDue(): boolean {
+  try {
+    return sessionStorage.getItem(INTRO_KEY) === null
+  } catch {
+    return false
+  }
+}
+
+function markIntroShown(): void {
+  try {
+    sessionStorage.setItem(INTRO_KEY, '1')
+  } catch {
+    // Seeing it again next time is fine.
+  }
 }
 
 /**
- * The way into Create from the top bar. It says "Create", then slides over to the three AIs it works
- * with, and back. It opens the Create pop-up over the page the learner is on.
+ * The way into Create from the top bar: an ink plus and the three AIs it works with, inside a slow
+ * rainbow edge. On a desk, pointing at it (or focusing it) widens it to say "Create", and it says so
+ * once a visit on its own. A phone keeps it compact. It opens the Create pop-up over the page.
  */
 export function CreateOpenButton() {
   const reduced = usePrefersReducedMotion()
-  const [face, setFace] = useState<Face>('word')
+  const phone = usePhone()
+  const [pointed, setPointed] = useState(false)
+  const [intro, setIntro] = useState(false)
+  const open = !phone && (pointed || intro)
 
   useEffect(() => {
-    setFace('word')
-    if (reduced) return
-    let timer = 0
-    const schedule = (shown: Face) => {
-      timer = window.setTimeout(() => {
-        // A hidden tab waits, so the swap is never spent where nobody can see it.
-        if (document.visibilityState === 'hidden') {
-          schedule(shown)
-          return
-        }
-        const next: Face = shown === 'word' ? 'ais' : 'word'
-        setFace(next)
-        schedule(next)
-      }, FACE_MS[shown])
+    if (phone || !introDue()) return
+    let hide = 0
+    const show = window.setTimeout(() => {
+      markIntroShown()
+      setIntro(true)
+      hide = window.setTimeout(() => setIntro(false), INTRO_SHOW_MS)
+    }, INTRO_DELAY_MS)
+    return () => {
+      window.clearTimeout(show)
+      window.clearTimeout(hide)
     }
-    schedule('word')
-    return () => window.clearTimeout(timer)
-  }, [reduced])
+  }, [phone])
+
+  const move = reduced ? { duration: 0 } : { duration: 0.42, ease }
 
   return (
-    <button
+    <m.button
+      layout
+      transition={move}
       type="button"
       className="sx-create-open sx-pressable"
       data-testid="create-open"
-      data-face={face}
-      aria-label="Create: make a course with ChatGPT, Gemini or Claude"
+      data-open={open || undefined}
+      aria-label="Create a course with your AI"
+      title="Create a course with your AI"
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse') setPointed(true)
+      }}
+      onPointerLeave={() => setPointed(false)}
+      onFocus={event => {
+        if (event.currentTarget.matches(':focus-visible')) setPointed(true)
+      }}
+      onBlur={() => setPointed(false)}
       onClick={() => openCreate('top-bar')}
     >
       <span className="sx-create-open-ring" aria-hidden="true" />
       <span className="sx-create-open-fill" aria-hidden="true" />
-      <span className="sx-create-open-plus" aria-hidden="true">
+      <m.span layout="position" transition={move} className="sx-create-open-plus" aria-hidden="true">
         <Plus size={14} strokeWidth={2.6} />
-      </span>
-      <span className="sx-create-open-face" aria-hidden="true">
-        <AnimatePresence initial={false} mode="popLayout">
-          {face === 'word' ? (
-            <m.span key="word" className="sx-create-open-word" {...slide}>
-              Create
-            </m.span>
-          ) : (
-            <m.span key="ais" className="sx-create-open-ais" {...slide}>
-              {AI_CHOICES.map((choice, index) => (
-                <m.img
-                  key={choice.id}
-                  src={choice.mark}
-                  alt=""
-                  width={24}
-                  height={24}
-                  draggable={false}
-                  initial={{ x: 14, scale: 0.6, opacity: 0 }}
-                  animate={{ x: 0, scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.38, delay: 0.06 + index * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                />
-              ))}
-            </m.span>
-          )}
-        </AnimatePresence>
-      </span>
-    </button>
+      </m.span>
+      <AnimatePresence initial={false} mode="popLayout">
+        {open && (
+          <m.span
+            key="word"
+            className="sx-create-open-word"
+            aria-hidden="true"
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0, transition: reduced ? { duration: 0 } : { duration: 0.32, delay: 0.08, ease } }}
+            exit={{ opacity: 0, x: -6, transition: { duration: reduced ? 0 : 0.14 } }}
+          >
+            Create
+          </m.span>
+        )}
+      </AnimatePresence>
+      <m.span layout="position" transition={move} className="sx-create-open-ais" aria-hidden="true">
+        {AI_CHOICES.map(choice => (
+          <img key={choice.id} src={choice.mark} alt="" width={24} height={24} draggable={false} />
+        ))}
+      </m.span>
+    </m.button>
   )
 }
 
