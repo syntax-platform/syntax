@@ -34,7 +34,7 @@
 .sx-lib-title {
   margin: 0;
   font-size: var(--sx-text-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--sx-leading-tight);
   letter-spacing: -0.025em;
   color: var(--sx-ink);
@@ -370,7 +370,7 @@
   color: var(--sx-ink);
 }
 .sx-lib-make-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
-.sx-lib-make-text strong { color: var(--sx-ink); font-size: 15px; font-weight: 600; }
+.sx-lib-make-text strong { color: var(--sx-ink); font-size: 15px; font-weight: 500; }
 .sx-lib-make-btn {
   flex: none;
   height: 40px;
@@ -381,12 +381,14 @@
   color: var(--sx-ink);
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
-.sx-lib-make-btn:hover { background: var(--sx-tint-1); }
 .sx-lib-make-btn:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .sx-lib-make-btn:hover { background: var(--sx-tint-1); }
+}
 @media (max-width: 639px) {
   .sx-lib-make { flex-wrap: wrap; }
-  .sx-lib-make-btn { width: 100%; }
+  .sx-lib-make-btn { width: 100%; height: 44px; }
 }
