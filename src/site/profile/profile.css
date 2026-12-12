@@ -179,7 +179,7 @@
   color: var(--sx-bg);
   font: inherit;
   font-size: var(--sx-text-body);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -496,43 +496,10 @@
   min-width: 0;
 }
 
-/* One column between 768 and 1119 px: Your Progress on the left, Study
-   Rhythm and Finishes by Course stacked beside it, then the full-width
-   cards. Under 768 px every card follows the one before. */
-@media (min-width: 768px) {
-  .sx-profile-page[data-layout='stack'] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
-    row-gap: 24px;
-    align-items: start;
-  }
-
-  .sx-profile-page[data-layout='stack'] > * {
-    grid-column: 1 / -1;
-  }
-
-  .sx-profile-page[data-layout='stack'] > .sx-profile-hero {
-    grid-row: 1;
-  }
-
-  .sx-profile-page[data-layout='stack'] > .sx-profile-progress-island {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-    align-self: stretch;
-  }
-
-  .sx-profile-page[data-layout='stack'] > .sx-profile-rhythm-island {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .sx-profile-page[data-layout='stack'] > .sx-profile-by-course-island {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: stretch;
-  }
-}
+/* Below 1120 px the page is one column (data-layout=stack). Your Progress
+   stays full width under the name. A half-width column here put Study Rhythm
+   on the right and cropped the donut (owner: the stats belong on the right
+   only on a wide desk, and the wrong cards had been put on that side). */
 
 /* The two smaller charts share a row when the page is one wide column; in
    the main column beside the data they stack, each at full width. */
@@ -579,7 +546,7 @@
 
 .sx-profile-progress-island .sx-donut-center-count {
   font-size: var(--sx-text-title);
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--sx-leading-tight);
   font-variant-numeric: tabular-nums;
 }
@@ -696,7 +663,7 @@
   margin: 0;
   font-size: var(--sx-text-title);
   line-height: var(--sx-leading-snug);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--sx-ink);
@@ -730,7 +697,7 @@
   min-height: 44px;
   padding: 0 6px;
   font-size: var(--sx-text-meta);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--sx-ink-muted);
   text-decoration: none;
   border-radius: var(--sx-radius-sm);

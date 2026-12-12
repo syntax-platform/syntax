@@ -82,7 +82,7 @@
 .sx-so-device-title {
   margin: 0;
   font-size: var(--sx-text-item);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink);
 }
