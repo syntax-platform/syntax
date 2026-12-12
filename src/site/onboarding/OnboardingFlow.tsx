@@ -4,6 +4,7 @@ import { getNextLessonForCourse, getSiteCourses, type SiteCourse } from '../cour
 import { logInfo, logWarn } from '../core/log'
 import type { SemaLookPoint } from '../sema/Sema'
 import { Slot } from '../slots/Part'
+import { findBundledCourse, startBundledCourse } from '../entryLinks'
 import { Button } from '../ui/action'
 import { Island } from '../ui/island'
 import {
@@ -18,6 +19,7 @@ import { startWelcomeFirstLesson } from '../welcome/welcomeData'
 import {
   DEFAULT_ONBOARDING_STATE,
   ONBOARDING_GOALS,
+  ONBOARDING_STEP_COUNT,
   type OnboardingGoal,
   type OnboardingState,
   type OnboardingStep,
@@ -31,6 +33,8 @@ export interface OnboardingFlowProps {
   onUpdateOnboarding: (next: OnboardingState) => boolean
   onNavigate: (path: string) => void
   onOpenSignIn: () => void
+  /** Opens the Sign In window on Sign Up, from the step that offers to keep progress. */
+  onOpenSignUp?: () => void
   isSignedIn: boolean
   seenAgainFromSettings?: boolean
   samplesOverride?: boolean
@@ -87,6 +91,7 @@ export function OnboardingFlow({
   onUpdateOnboarding,
   onNavigate,
   onOpenSignIn,
+  onOpenSignUp,
   isSignedIn,
   seenAgainFromSettings = false,
   samplesOverride,
@@ -234,9 +239,18 @@ export function OnboardingFlow({
     () => findMatchingCourse(subject, samplesOverride),
     [subject, samplesOverride],
   )
+  // With nothing on this device for the subject, one of Syntax's own courses can still be the first step.
+  const bundledCourse = useMemo(() => (matchingCourse ? null : findBundledCourse(subject)), [matchingCourse, subject])
+
+  // Signing up from the keep-your-progress step moves on to the route by itself.
+  useEffect(() => {
+    if (step === 4 && isSignedIn) goToStep(5, 'forward')
+    // goToStep is a plain function of this render; only the step and the sign-in matter here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, isSignedIn])
 
   useEffect(() => {
-    if (step !== 4 || matchingCourse) return
+    if (step !== 5 || matchingCourse || bundledCourse) return
     const key = subject ?? 'none'
     if (loggedNoCourseKeyRef.current === key) return
     loggedNoCourseKeyRef.current = key
@@ -246,7 +260,7 @@ export function OnboardingFlow({
       'No installed or sample course matched the chosen subject.',
       { subject: subject ?? 'general' },
     )
-  }, [step, matchingCourse, subject])
+  }, [step, matchingCourse, bundledCourse, subject])
 
   function persistState(next: OnboardingState): boolean {
     if (storageUnavailableOverride) {
@@ -287,7 +301,8 @@ export function OnboardingFlow({
       }
       return
     }
-    const prevStep = (step - 1) as OnboardingStep
+    // Someone signed in never saw the keep-your-progress step, so Back skips it.
+    const prevStep = (step === 5 && isSignedIn ? 3 : step - 1) as OnboardingStep
     goToStep(prevStep, 'back')
   }
 
@@ -375,7 +390,7 @@ export function OnboardingFlow({
   function completeAndNavigate(path: string, actionName: string) {
     persistState({
       status: 'done',
-      step: 4,
+      step: 5,
       subject,
       goal,
       triedPrompt,
@@ -392,7 +407,7 @@ export function OnboardingFlow({
   function completeWithCourse(course: SiteCourse) {
     persistState({
       status: 'done',
-      step: 4,
+      step: 5,
       subject,
       goal,
       triedPrompt,
@@ -452,6 +467,26 @@ export function OnboardingFlow({
         highlighted: false,
         onSelect: () => completeAndNavigate('/add', 'add-courses'),
       })
+    } else if (bundledCourse) {
+      items.push({
+        id: 'bundled-course',
+        title: bundledCourse.name,
+        detail: bundledCourse.firstLesson ? `Start with "${bundledCourse.firstLesson}"` : 'Start the first lesson.',
+        badge: 'First step',
+        highlighted: true,
+        onSelect: () =>
+          startBundledCourse(bundledCourse.id)
+            ? completeAndNavigate(`/course/${encodeURIComponent(bundledCourse.id)}`, 'bundled-course')
+            : completeAndNavigate('/add', 'add-courses'),
+      })
+      items.push({
+        id: 'add-courses',
+        title: 'Add courses from a file or link',
+        detail: 'Bring in any Syntax course on this device.',
+        badge: 'Next',
+        highlighted: false,
+        onSelect: () => completeAndNavigate('/add', 'add-courses'),
+      })
     } else {
       items.push({
         id: 'add-courses',
@@ -479,7 +514,7 @@ export function OnboardingFlow({
       onSelect: () => completeAndNavigate('/', 'go-home'),
     })
     return items
-  }, [matchingCourse, subject, goal, triedPrompt])
+  }, [matchingCourse, bundledCourse, subject, goal, triedPrompt])
 
   const answeredCorrectly = selectedChoiceId === prompt.correctId
   const canContinueStep2 = Boolean(subject)
@@ -654,7 +689,7 @@ export function OnboardingFlow({
                 <div className="sx-onb-actions">
                   <Button
                     variant="primary"
-                    onClick={() => goToStep(4, 'forward')}
+                    onClick={() => goToStep(isSignedIn ? 5 : 4, 'forward')}
                     data-testid="onboarding-step3-continue"
                   >
                     <span>Continue</span>
@@ -665,15 +700,50 @@ export function OnboardingFlow({
             )}
 
             {view === 4 && (
+              <div className="sx-onb-step-body" data-testid="onboarding-signup-step">
+                <p className="sx-onb-kicker">Keep your progress</p>
+                <h1 className="sx-onb-title" tabIndex={-1}>
+                  Want Syntax to remember where you are?
+                </h1>
+                <p className="sx-onb-signup-copy">
+                  An account keeps your courses and answers on every phone and computer you use.
+                </p>
+                <ul className="sx-onb-signup-points">
+                  <li>
+                    <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                    <span>Pick up where you stopped, on any device</span>
+                  </li>
+                  <li>
+                    <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                    <span>Free, with no card needed</span>
+                  </li>
+                </ul>
+                <div className="sx-onb-actions sx-onb-signup-actions">
+                  <Button variant="primary" onClick={onOpenSignUp ?? onOpenSignIn} data-testid="onboarding-signup">
+                    <span>Sign Up</span>
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    onClick={() => goToStep(5, 'forward')}
+                    data-testid="onboarding-signup-later"
+                  >
+                    <span>Sign Up Later</span>
+                    <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {view === 5 && (
               <div className="sx-onb-step-body">
                 <p className="sx-onb-kicker">Your route</p>
                 <h1 className="sx-onb-title" tabIndex={-1}>
-                  {matchingCourse
+                  {matchingCourse || bundledCourse
                     ? `Ready for ${selectedCategory?.name ?? 'your first course'}.`
                     : 'You are all set.'}
                 </h1>
 
-                {!matchingCourse && (
+                {!matchingCourse && !bundledCourse && (
                   <p className="sx-onb-no-course" role="status" data-testid="onboarding-no-course">
                     No {selectedCategory ? `${selectedCategory.name} ` : ''}courses are installed on
                     this device yet. Add one from a file or link to begin.
@@ -748,17 +818,17 @@ export function OnboardingFlow({
             </Button>
           ) : (
             <span className="sx-onb-step-label" data-testid="onboarding-step-label">
-              Step {step} of 4
+              Step {step} of {ONBOARDING_STEP_COUNT}
             </span>
           )}
         </div>
 
         <ol
           className="sx-onb-progress"
-          aria-label={`Step ${step} of 4`}
+          aria-label={`Step ${step} of ${ONBOARDING_STEP_COUNT}`}
           data-testid="onboarding-progress"
         >
-          {([1, 2, 3, 4] as const).map(num => (
+          {([1, 2, 3, 4, 5] as const).map(num => (
             <li
               key={num}
               className={`sx-onb-progress-seg${num <= step ? ' is-filled' : ''}${num === step ? ' is-current' : ''}`}
@@ -821,7 +891,7 @@ export function OnboardingFlow({
       {resumedBanner && (
         <div className="sx-onb-notice" role="status" data-testid="onboarding-resumed">
           <p className="sx-onb-notice-text">
-            Picked up where you left off at step {step} of 4.
+            Picked up where you left off at step {step} of {ONBOARDING_STEP_COUNT}.
           </p>
           <div className="sx-onb-notice-actions">
             <Button

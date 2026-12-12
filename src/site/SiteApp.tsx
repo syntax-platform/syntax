@@ -634,6 +634,10 @@ function SiteAppInner({
     openSignInWindow('sign-in', 'profile')
   }, [])
 
+  const handleOpenSignUp = useCallback(() => {
+    openSignInWindow('sign-up', 'onboarding')
+  }, [])
+
   const handleLeaveDemo = useCallback(() => {
     leaveDemo('menu')
     pushNotice('Left the demo. Your own progress is back.')
@@ -1044,6 +1048,7 @@ function SiteAppInner({
                 <WelcomePage
                   onNavigate={navigate}
                   onOpenSignIn={handleOpenSignIn}
+                  onOpenSignUp={handleOpenSignUp}
                   isSignedIn={Boolean(account)}
                   onboarding={prefs.onboarding}
                   onUpdateOnboarding={updateOnboarding}
@@ -1057,6 +1062,7 @@ function SiteAppInner({
                 <WelcomePage
                   onNavigate={navigate}
                   onOpenSignIn={handleOpenSignIn}
+                  onOpenSignUp={handleOpenSignUp}
                   isSignedIn={Boolean(account)}
                   onboarding={prefs.onboarding}
                   onUpdateOnboarding={updateOnboarding}

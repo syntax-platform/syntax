@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Open Source (plan/blueprints/landing.md). Shared pieces are in ../shared/landing.css.
+   Motion moves only transform and opacity.
+   ========================================================================== */
+
+.lp-open-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.lp-open-pulse {
+  padding-bottom: clamp(16px, 3vw, 32px);
+}
+
+/* The pulse: three numbers and a bar a week. */
+
+.lp-pulse-card {
+  padding: clamp(24px, 4vw, 44px);
+  border-radius: 28px;
+  background: var(--sx-tint-1);
+}
+
+.lp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lp-stat-value {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 400ms var(--sx-ease-out);
+}
+
+.lp-stat-value[data-loading] {
+  opacity: 0.15;
+}
+
+.lp-stat-label {
+  color: var(--sx-ink-muted);
+}
+
+.lp-weeks {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: clamp(120px, 16vw, 180px);
+  margin-top: 36px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.lp-weeks-loading {
+  background: var(--sx-tint-2);
+  border-radius: 12px;
+  border: 0;
+}
+
+.lp-week {
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.lp-week-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--sx-accent);
+  opacity: 0.35;
+  transform-origin: 50% 100%;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: inherit;
+}
+
+.lp-week:last-child .lp-week-bar {
+  opacity: 1;
+}
+
+.lp-pulse-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--sx-ink-subtle);
+  font-size: var(--sx-text-meta);
+}
+
+.lp-pulse-sema {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+}
+
+/* The code on the left, what changed lately on the right. */
+
+.lp-open-body {
+  padding-top: clamp(32px, 5vw, 56px);
+}
+
+.lp-open-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+
+.lp-open-col-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.lp-open-col .lp-quiet {
+  padding: 14px 0;
+}
+
+.lp-latest,
+.lp-repos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-latest-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--sx-border);
+}
+
+.lp-row-skeleton.lp-skeleton-row {
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+
+.lp-latest-row a {
+  text-decoration: none;
+}
+
+.lp-latest-row a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-repo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--sx-border);
+  text-decoration: none;
+}
+
+.lp-repo-name {
+  font-weight: 500;
+}
+
+.lp-repo-line {
+  grid-column: 1;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+.lp-repo-stars {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-repo:hover .lp-repo-name {
+  color: var(--sx-accent);
+}
+
+/* Help make it better */
+
+.lp-help {
+  background: var(--sx-tint-1);
+}
+
+.lp-help-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: clamp(32px, 5vw, 56px) 0 0;
+  padding: 0;
+}
+
+.lp-help-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+  background: var(--sx-bg);
+  text-decoration: none;
+  transition: transform 260ms var(--sx-ease-out);
+}
+
+.lp-help-card:hover {
+  transform: translate3d(0, -3px, 0);
+}
+
+.lp-help-line {
+  color: var(--sx-ink-muted);
+}
+
+.lp-help-arrow {
+  position: absolute;
+  right: 20px;
+  top: 22px;
+  color: var(--sx-ink-subtle);
+}
+
+@media (max-width: 900px) {
+  .lp-open-cols,
+  .lp-help-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-week-bar,
+  .lp-help-card,
+  .lp-stat-value {
+    transition: none;
+  }
+}

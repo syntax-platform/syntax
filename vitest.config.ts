@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { coursePackageAlias } from './vite.config'
+import { courseListPlugin, coursePackageAlias } from './vite.config'
 
 /** No React DOM: skip jsdom boot and the split-page warm-up on every file. */
 const NODE_UNIT_TESTS = [
@@ -22,7 +22,7 @@ const NODE_UNIT_TESTS = [
 export default defineConfig(({ mode }) => {
   const env = { SEMA_SWEEP: mode === 'full' ? 'full' : 'quick' }
   return {
-    plugins: [react()],
+    plugins: [react(), courseListPlugin()],
     resolve: { alias: coursePackageAlias() },
     test: {
       env,
@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
           test: {
             name: 'dom',
             environment: 'jsdom',
-            include: ['src/site/**/*.test.{ts,tsx}'],
+            include: ['src/site/**/*.test.{ts,tsx}', 'src/landing/**/*.test.{ts,tsx}'],
             exclude: NODE_UNIT_TESTS,
             setupFiles: ['src/site/__tests__/setup-jsdom.ts'],
           },

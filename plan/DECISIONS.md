@@ -1253,3 +1253,43 @@ Rejected: keeping the pretend courses behind the demo (they made the Library loo
 4. **The lesson, the course page and the data under them come before more courses.** Codex gpt-6.3-astra builds, Claude Opus 5.5 plans and reviews.
 
 Rejected: an older Home, and the first Home of the original app.
+
+## N73. The landing page and the changelog, redesigned (2026-12-12)
+
+The owner judged the first landing page (#324) not creative, not interactive, not like Syntax, with the changelog in a popup and the planets still broken, and named Duolingo and Brilliant as the bar and Linear for product design.
+
+1. The landing page is shown by doing: the hero is Sema in an orbit of subject planets you can spin, point at and press, and the next section plays a real question with the lesson player itself.
+2. The planets follow the owner's asks: never cut off, room around Sema, a planet behind Sema comes forward when pointed at, a drag keeps its momentum.
+3. How a course gets made is one scene that plays as the page scrolls, in plain words only (N67 item 3).
+4. The changelog is its own page, read live from the pull requests merged into `next`, grouped by day like Linear's. This replaces N60 item 5's release-please, which needs a new workflow and release tags.
+5. The pages are built beside the app in its own Vite build, as `about/`, `make/`, `open/` and `changelog/`.
+
+After the owner saw it ("I love the site", with a list of what to improve):
+
+6. Make a Course and Built in the Open are pages of their own, and the landing page keeps a card for each.
+7. The course scene plays by itself on a clock while it is on screen, with Pause, Play Again and a button for each step, instead of playing only as you scroll.
+8. GitHub is its mark alone, on the right of the bar beside the Changelog link. The mark is GitHub's own, used only to link to Syntax on GitHub, as Syntax Create already shows each AI's mark beside a link to that AI.
+9. The headline's middle word follows the planet at the front. The orbit settles a planet at the front after a flick, and a first tap on a touch screen chooses a planet instead of leaving the page.
+10. Section heads have a label, a statement and a quieter paragraph, and the words were rewritten to say what you do on the page and claim only what the app does.
+
+After the owner's third look ("it looks so AI-generated", "think hard"):
+
+11. The pages are renamed for what they are: `landing/`, `courses/`, `make/`, `open-source/` and `changelog/`. Built in the Open is now Open Source, as a small link beside Changelog on the right of the bar. Item 5's names are replaced. Nothing linked to the old names on `next`, so none redirects.
+12. Courses is a real page listing every course Syntax ships, read from `courses/*.syntax` at build time, and a course card starts that course through `#/start/<id>`, which adds it to the device first. Before this, a visitor with no account saw an empty library.
+13. Someone new who opens Syntax's address is sent to the landing page before the app draws, by a small script in `index.html`. New means no route, no course ever, onboarding never started, no Syntax data on the device and no sign-in cookie. `?app` skips it. Every link into the app carries a route, so the gate never sends anyone back.
+14. Start Learning goes to onboarding for someone new and Home for anyone else. Onboarding gains a fourth step, Keep your progress, with Sign Up and Sign Up Later, skipped for someone signed in. The route leads with one of Syntax's own courses for the subject when the device has none (`plan/blueprints/web-onboarding.md`).
+15. A drag grabs the orbit where you hold it, so the planet under the pointer stays under it, instead of item 9's sideways mapping, which turned the front planets against the pointer. A throw is capped, fades faster and settles with a stiffer spring. Each planet has a glow in its own colour and a shadow.
+16. Item 10's small labels above headings are gone, and every line was rewritten in plain words for a grade 9 reader, checked against the public stop-slop and unslop lists, read as references only.
+17. The first landing page's blue comes back, as the owner asked: its line drawings (a ringed planet, a paper plane on a looping dotted trail, sparkles) around the hero, and the hero itself in full Syntax blue, with the bar above it blue while it sits over the hero. The drawings are redrawn for this page, larger and in white on the blue, and the plane loops when pointed at. The question band below is a light wash of the same blue, so the strongest blue is at the top. Rejected: a blue band lower down with a white hero, which the owner said was the wrong way round.
+
+After the owner's fourth look ("the planets are not moving", "too similar in color to the background", "we don't make the prompt in Syntax", "the worst thing is the mobile support"):
+
+18. On the blue hero, Sema sits on a pale moon and each planet on a white disc, like a sticker, so a blue or purple planet never sinks into the blue behind it.
+19. With reduced motion (Windows calls it Animation effects off) the orbit still turns, slowly, a drag still coasts, the scene still plays, and reveals fade without moving. Before this, reduced motion froze the orbit, which is why the planets looked still. A throw now coasts about a second and settles with a softer spring.
+20. Make a Course follows N71: there is no prompt. You connect ChatGPT, Gemini or Claude to Syntax once, then ask it for a course in a chat, Syntax checks every answer, and the course waits in your library. The page names who each AI lets connect, and until the connect link is switched on it says so and points to Syntax's own courses. The scene shows the link going into the AI, the ask, and the course arriving checked.
+21. Open Source leaves the bar for the footer. On a phone the menu is a full-screen sheet with large rows, GitHub and dark mode as chips, and Start Learning and Sign In at the bottom; the bar's own Start Learning steps aside while it is open.
+22. The orbit and the question band use Syntax's four subjects on `next` (Math, Science, Data, Computing). Courses gains a subject filter. On a phone the subject chips stay on one line and scroll, the three pages fan whole, the course lessons fold away, the scene sits under its title, and a busy changelog day shows eight changes with Show all.
+
+Blueprint: `plan/blueprints/landing.md`.
+
+Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one; a scene that only plays as you scroll; GitHub as a word with a star count in the main places; sending the bare address to the landing page for everyone, which would bounce people who already use Syntax; asking for an account before the first question; a prompt to copy into your AI, which Syntax no longer uses (N71); stopping the orbit for reduced motion.

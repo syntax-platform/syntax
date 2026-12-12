@@ -16,6 +16,8 @@ Working through the owner's goal of 2026-12-12, in the order of the finish plan 
 | 5. Proof | Not started: Firefox with a real clipboard, a full ChatGPT round trip, every screen in both browsers |
 | 6. The link, then the MCP | Waits for the owner's word that the site is right |
 
+Being built: the landing page, Courses, Make a Course (on N71's connect flow, no prompt), Open Source and the changelog, each its own page, with new visitors sent to the landing page, a Sign Up step in onboarding, and a phone layout for every page (N73, replacing #324).
+
 Kept for later on `wip/*-2026-12-12` branches: Sema's face (#262).
 
 ## Milestones
