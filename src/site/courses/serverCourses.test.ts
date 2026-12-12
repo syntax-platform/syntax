@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCHEMA_VERSION, type CourseDoc } from '@syntax-platform/course'
 import { setSessionTokenGetter } from '../core/auth/sessionToken'
-import { installSiteExtension, readInstalledExtensions, resetSiteExtensionsForTest } from './deviceStore'
+import { installSiteExtension, readInstalledExtensions, removeSiteExtension, resetSiteExtensionsForTest } from './deviceStore'
 import { saveCourseOnServer, syncCoursesWithServer } from './serverCourses'
 
 const doc = (id: string, name: string): CourseDoc => ({
@@ -88,5 +88,70 @@ describe('made courses on the course server', () => {
     expect(byId.get('tides')!.serverId).toBe('srv-1')
     expect(byId.get('from-phone')!.serverId).toBe('srv-9')
     expect(byId.get('from-phone')!.doc!.name).toBe('Made on My Phone')
+  })
+
+  function install(name = 'Tides') {
+    const saved = installSiteExtension({ id: 'tides', name, kind: 'course', doc: doc('tides', name) })
+    if (!saved.ok) throw Error(saved.error)
+    return saved.record
+  }
+
+  it('serialises two quick saves and keeps the newer document', async () => {
+    const server = fakeServer()
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    await Promise.all([saveCourseOnServer(install()), saveCourseOnServer(install('Second'))])
+    expect([...server.stored.values()].map(course => course.name)).toEqual(['Second'])
+  })
+
+  it('retries an offline change to a linked course on the next sync', async () => {
+    const server = fakeServer()
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    await saveCourseOnServer(install())
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(Error('offline')))
+    await saveCourseOnServer(install('Second'))
+    vi.stubGlobal('fetch', server.fetcher)
+    await syncCoursesWithServer()
+    expect(server.stored.get('srv-1')!.name).toBe('Second')
+  })
+
+  it('keeps an intentionally removed course out on the next sync', async () => {
+    const server = fakeServer()
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    await saveCourseOnServer(install())
+    removeSiteExtension('tides')
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions()).toEqual([])
+  })
+
+  it('does not install a download after sign-out', async () => {
+    const server = fakeServer()
+    server.stored.set('srv-1', doc('tides', 'Private'))
+    setSessionTokenGetter(async () => 'token')
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const reply = await server.fetcher(url, init)
+      if (url.endsWith('srv-1')) setSessionTokenGetter(null)
+      return reply
+    })
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions()).toEqual([])
+  })
+
+  it('keeps a different document with the same local id', async () => {
+    const server = fakeServer()
+    server.stored.set('srv-9', doc('tides', 'Shared'))
+    vi.stubGlobal('fetch', server.fetcher)
+    setSessionTokenGetter(async () => 'token')
+    await saveCourseOnServer(install())
+    await syncCoursesWithServer()
+    expect(readInstalledExtensions().find(item => item.id === 'tides')?.name).toBe('Tides')
+  })
+
+  it('survives an unreadable list', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{"courses":{}}'))
+    setSessionTokenGetter(async () => 'token')
+    await expect(syncCoursesWithServer()).resolves.toBeUndefined()
   })
 })

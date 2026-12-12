@@ -63,7 +63,7 @@ function parsePrefs(raw: unknown): CloudPrefsPayload | undefined {
 
 function parseProgress(raw: unknown): Record<string, CloudCourseProgressEntry> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
-  const out: Record<string, CloudCourseProgressEntry> = {}
+  const out: Record<string, CloudCourseProgressEntry> = Object.create(null)
   for (const [courseId, val] of Object.entries(raw as Record<string, unknown>)) {
     if (!courseId || courseId.length > 64 || !val || typeof val !== 'object' || Array.isArray(val)) {
       continue

@@ -2,9 +2,13 @@
 // while someone is signed in; null when nobody is.
 type TokenGetter = () => Promise<string | null>
 
+let generation = 0
+export const sessionGeneration = () => generation
+
 let getter: TokenGetter | null = null
 
 export function setSessionTokenGetter(next: TokenGetter | null): void {
+  generation++
   getter = next
 }
 

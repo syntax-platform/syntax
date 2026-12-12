@@ -165,14 +165,19 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
   // Calls to the course server carry the session token. Once signed in, made courses are saved to the
   // account and the account's courses are brought onto this device.
   useEffect(() => {
-    if (!isSignedIn) {
+    if (!isSignedIn || !user?.id || !userLoaded) {
       setSessionTokenGetter(null)
       return
     }
     setSessionTokenGetter(() => getToken())
-    void syncCoursesWithServer()
-    return () => setSessionTokenGetter(null)
-  }, [isSignedIn, getToken])
+    const sync = () => { void syncCoursesWithServer() }
+    sync()
+    window.addEventListener('online', sync)
+    return () => {
+      window.removeEventListener('online', sync)
+      setSessionTokenGetter(null)
+    }
+  }, [isSignedIn, getToken, user?.id, userLoaded])
 
   const signOutTimerRef = useRef<number>(0)
   const syncTimerRef = useRef<number>(0)
@@ -403,6 +408,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         openSignInWindow('sign-in', 'account')
       },
       signOut: async () => {
+        setSessionTokenGetter(null)
         explicitSignOutRef.current = true
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)

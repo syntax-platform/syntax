@@ -76,7 +76,7 @@ describe('saved courses', () => {
     }
   })
 
-  it('does not replace saved courses it cannot read', () => {
+  it('keeps saved courses it cannot read aside, then saves', () => {
     localStorage.setItem(DRAFTS_STORAGE_KEY, '{')
     const saved = draftStore.save({
       id: 'fresh',
@@ -87,9 +87,8 @@ describe('saved courses', () => {
       createdAt: 1,
       changedAt: 1,
     })
-    expect(saved.ok).toBe(false)
-    if (!saved.ok) expect(saved.say.length).toBeGreaterThan(10)
-    expect(localStorage.getItem(DRAFTS_STORAGE_KEY)).toBe('{')
+    expect(saved.ok).toBe(true)
+    expect(localStorage.getItem(DRAFTS_STORAGE_KEY + '.unreadable')).toBe('{')
   })
 
   it('skips a saved course that is missing its words', () => {

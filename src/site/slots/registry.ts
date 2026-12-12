@@ -250,9 +250,9 @@ function readQuarantine(): Record<string, QuarantinedRecord> {
     getLocal,
     s => {
       const raw = s.getItem(MOD_QUARANTINE_STORAGE_KEY)
-      if (!raw) return {}
+      const result: Record<string, QuarantinedRecord> = Object.create(null)
+      if (!raw) return result
       const parsed = JSON.parse(raw) as Record<string, Partial<QuarantinedRecord>>
-      const result: Record<string, QuarantinedRecord> = {}
       for (const [id, value] of Object.entries(parsed)) {
         if (value && typeof value.name === 'string') {
           result[id] = {
@@ -264,7 +264,7 @@ function readQuarantine(): Record<string, QuarantinedRecord> {
       }
       return result
     },
-    {},
+    Object.create(null),
   )
 }
 
@@ -663,8 +663,8 @@ export function installGlobalModErrorHandlers(): () => void {
 }
 
 function validateContribution(mod: ModDefinition, c: ModContribution): string | null {
+  if (!c || !Object.hasOwn(TARGETS, c.target)) return `Unknown target "${String(c?.target)}". Valid targets: ${Object.keys(TARGETS).join(', ')}.`
   const spec = TARGETS[c.target as TargetId]
-  if (!spec) return `Unknown target "${String(c.target)}". Valid targets: ${Object.keys(TARGETS).join(', ')}.`
   if (c.op === 'add' && spec.kind !== 'slot') {
     return `Target "${c.target}" is a part, not a slot. Use replace or wrap instead of add.`
   }
@@ -674,6 +674,7 @@ function validateContribution(mod: ModDefinition, c: ModContribution): string | 
   if (c.op === 'hide' && !spec.allowHide) return `Target "${c.target}" is required and cannot be hidden.`
   if (c.op === 'tokens') {
     if (!spec.allowTokens) return `Target "${c.target}" does not accept token overrides.`
+    if (!c.tokens || typeof c.tokens !== 'object') return 'Missing token values.'
     for (const key of Object.keys(c.tokens)) {
       if (!key.startsWith('--sx-')) return `Invalid token "${key}" in ${mod.name}. Only --sx-* tokens are allowed.`
     }
@@ -839,17 +840,18 @@ rebuildAllCaches()
 
 export function registerMod(def: ModDefinition): () => void {
   const version = def.version ?? '0.1.0'
+  const previous = registeredMods.get(def.id)
   for (const c of def.contributions) {
     const err = validateContribution(def, c)
     if (err) {
       disabledMods.add(def.id)
-      const target: TargetId | 'boot' = c.target in TARGETS ? (c.target as TargetId) : 'boot'
+      const target: TargetId | 'boot' = c && Object.hasOwn(TARGETS, c.target) ? (c.target as TargetId) : 'boot'
       faultsByMod.set(def.id, {
         modId: def.id,
         modName: def.name,
         modVersion: version,
         target,
-        operation: c.op,
+        operation: c?.op ?? 'register',
         message: err,
         kind: 'invalid-contribution',
       })
@@ -857,15 +859,22 @@ export function registerMod(def: ModDefinition): () => void {
         modId: def.id,
         modName: def.name,
         version,
-        target: String(c.target),
+        target: String(c?.target),
         step: 'register',
         cause: err,
       })
       emit()
-      return () => unregisterMod(def.id)
+      const fault = faultsByMod.get(def.id)
+      return () => {
+        if (faultsByMod.get(def.id) === fault && registeredMods.get(def.id) === previous) unregisterMod(def.id)
+      }
     }
   }
 
+  if (faultsByMod.get(def.id)?.kind === 'invalid-contribution') {
+    faultsByMod.delete(def.id)
+    disabledMods.delete(def.id)
+  }
   const quarantined = readQuarantine()[def.id]
   if (quarantined) {
     recordHangFault(def.id, quarantined.name, quarantined.version, quarantined.target, 'render')
