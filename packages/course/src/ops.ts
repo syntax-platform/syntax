@@ -87,7 +87,9 @@ const OPS = [
       const next: CourseDoc = { ...course }
       const undoArgs: { description?: string; facts?: string[] } = {}
       if (description !== undefined) {
-        next.description = description
+        // An empty description removes the field, so undoing on a course that had none restores it exactly.
+        if (description) next.description = description
+        else delete next.description
         undoArgs.description = course.description ?? ''
       }
       if (facts !== undefined) {
@@ -370,8 +372,48 @@ export function listOps(): { op: string; purpose: string; args: unknown }[] {
   return OPS.map(op => ({ op: op.op, purpose: op.purpose, args: z.toJSONSchema(op.args as z.ZodType, { unrepresentable: 'any' }) }))
 }
 
-function problemKey(problem: Problem): string {
-  return `${problem.at}\u0000${problem.message}`
+/**
+ * A problem's key names the lesson and page by id, not by position, so an edit that only shifts
+ * positions (a lesson added in front of a broken one) is not mistaken for one that adds a problem.
+ */
+function problemKey(problem: Problem, course: CourseDoc): string {
+  const at = problem.at.replace(/^lessons\[(\d+)\](?:\.pages\[(\d+)\])?/, (whole, lessonAt: string, pageAt?: string) => {
+    const lesson = course.lessons[Number(lessonAt)]
+    if (!lesson || typeof lesson.id !== 'string') return whole
+    if (pageAt === undefined) return `lesson:${lesson.id}`
+    const page = Array.isArray(lesson.pages) ? lesson.pages[Number(pageAt)] : undefined
+    return page && typeof page.id === 'string' ? `lesson:${lesson.id}.page:${page.id}` : `lesson:${lesson.id}.pages[${pageAt}]`
+  })
+  return `${at}\u0000${problem.message}`
+}
+
+const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'author', 'colour', 'picture', 'levelSize', 'lessons']
+const LESSON_KEYS = ['id', 'name', 'pages']
+const PAGE_KEYS = ['id', 'kind', 'task', 'input']
+
+function inOrder<T extends object>(value: T, keys: readonly string[]): T {
+  const source = value as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  for (const key of keys) if (key in source) out[key] = source[key]
+  for (const key of Object.keys(source)) if (!(key in out)) out[key] = source[key]
+  return out as T
+}
+
+/**
+ * The course with its fields in the course format's own order, the order the checker writes. Every edit
+ * returns this, so a field taken away and put back by undo lands where it was, and the saved text is the same.
+ */
+function ordered(course: CourseDoc): CourseDoc {
+  const next = inOrder(course, COURSE_KEYS)
+  if (!Array.isArray(next.lessons)) return next
+  return {
+    ...next,
+    lessons: next.lessons.map(lesson =>
+      lesson && typeof lesson === 'object'
+        ? { ...inOrder(lesson, LESSON_KEYS), pages: Array.isArray(lesson.pages) ? lesson.pages.map(page => (page && typeof page === 'object' ? inOrder(page, PAGE_KEYS) : page)) : lesson.pages }
+        : lesson,
+    ),
+  }
 }
 
 /**
@@ -393,14 +435,15 @@ export function applyOp(course: CourseDoc, call: OpCall, kinds: KindRegistry): O
     const where = issue?.path.length ? ` (at ${issue.path.join('.')})` : ''
     return refuse(`The arguments for ${call.op} do not fit${where}: ${issue?.message ?? 'unknown problem'}.`)
   }
-  const result = definition.apply(course, args.data, kinds)
-  if (!result.ok) return result
+  const applied = definition.apply(course, args.data, kinds)
+  if (!applied.ok) return applied
+  const result = { ...applied, course: ordered(applied.course) }
 
   const before = checkCourse(course, kinds)
   const after = checkCourse(result.course, kinds)
   if (!after.ok) {
-    const known = new Set(before.ok ? [] : before.problems.map(problemKey))
-    const added = after.problems.filter(problem => !known.has(problemKey(problem)))
+    const known = new Set(before.ok ? [] : before.problems.map(problem => problemKey(problem, course)))
+    const added = after.problems.filter(problem => !known.has(problemKey(problem, result.course)))
     if (added.length) return refuse(`${call.op} would leave a problem at ${added[0]!.at}: ${added[0]!.message}`)
   }
   return result
