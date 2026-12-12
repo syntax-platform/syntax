@@ -26,6 +26,11 @@ export const Fact = z
     'A fact is one plain sentence of 20 to 140 characters, ending with a full stop, a question mark or an exclamation mark.',
   )
 
+/** The colours a course can take. Syntax draws its card, path and finish screen in this colour. */
+export const COURSE_COLOURS = [
+  'blue', 'violet', 'amber', 'rose', 'green', 'teal', 'indigo', 'emerald', 'sky', 'orange', 'coral', 'plum', 'neutral',
+] as const
+
 export const Page = z
   .object({
     id: Id,
@@ -62,6 +67,10 @@ export const Course = z
     facts: z.array(Fact).max(3, 'A course has at most 3 facts.').optional(),
     subject: z.string().max(40).optional(),
     author: z.string().max(80).optional(),
+    /** The course's colour, one of COURSE_COLOURS. Left out, Syntax picks one from the id. */
+    colour: z.enum(COURSE_COLOURS, { message: `"colour" is one of: ${COURSE_COLOURS.join(', ')}.` }).optional(),
+    /** The name of the course's picture. A name Syntax does not know falls back to one it does. */
+    picture: Id.optional(),
     /** How many lessons make a level on the course path. The original's path uses four. */
     levelSize: z.number().int().min(1).max(12).default(4),
     lessons: z.array(Lesson),

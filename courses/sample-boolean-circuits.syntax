@@ -1,0 +1,883 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-boolean-circuits",
+  "name": "Circuits That Decide",
+  "description": "On and off wires, and the gates that use them: both, either, and opposite. Later lessons add, carry, choose, and remember.",
+  "facts": [
+    "George Boole published the algebra of true and false in 1854, long before chips used it.",
+    "One gate meaning not-both can be wired to build AND, OR, and NOT.",
+    "In base 2, 1 + 1 is written 10: a ones digit of 0 and a carry of 1."
+  ],
+  "subject": "Computing",
+  "colour": "emerald",
+  "picture": "gate",
+  "author": "Syntax",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "when-is-a-wire-on",
+      "name": "When Is a Wire On?",
+      "pages": [
+        {
+          "id": "doorbell",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You press a doorbell. It either rings or it stays quiet. How many different results can that one press have?",
+            "choices": [
+              {
+                "id": "one",
+                "label": "One: a press always makes it ring."
+              },
+              {
+                "id": "two",
+                "label": "Two: it rings, or it stays quiet."
+              },
+              {
+                "id": "three",
+                "label": "Three: quiet, soft, and loud."
+              },
+              {
+                "id": "four",
+                "label": "Four: one result for each finger."
+              }
+            ],
+            "answer": "two",
+            "why": "This button only splits things into ringing and quiet. Soft and loud are both ringing, so they count as one result."
+          }
+        },
+        {
+          "id": "on-off",
+          "kind": "text",
+          "input": {
+            "title": "On and off",
+            "body": "A wire here is on when something happens, and off when it does not. On is 1, also called true. Off is 0, also called false. Nothing sits between."
+          }
+        },
+        {
+          "id": "match-states",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each thing with what we write for its wire.",
+            "pairs": [
+              {
+                "id": "glow",
+                "left": "A lamp that is glowing",
+                "right": "1, a name for on"
+              },
+              {
+                "id": "dark",
+                "left": "A lamp that is dark",
+                "right": "0, a name for off"
+              },
+              {
+                "id": "true",
+                "left": "The word true",
+                "right": "Another name for on"
+              },
+              {
+                "id": "false",
+                "left": "The word false",
+                "right": "Another name for off"
+              }
+            ],
+            "why": "Happening is on, written 1 or true. Not happening is off, written 0 or false."
+          }
+        },
+        {
+          "id": "which-on",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these wires are on?",
+            "choices": [
+              {
+                "id": "glow",
+                "label": "A lamp that is glowing"
+              },
+              {
+                "id": "dark",
+                "label": "A lamp that is dark"
+              },
+              {
+                "id": "buzz",
+                "label": "An alarm that is buzzing"
+              },
+              {
+                "id": "still",
+                "label": "A fan that is sitting still"
+              }
+            ],
+            "answers": [
+              "glow",
+              "buzz"
+            ],
+            "why": "Glowing and buzzing are things happening, so those wires are on. Dark and still are off."
+          }
+        },
+        {
+          "id": "type-off",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A fan is sitting still. Type the number for that wire.",
+            "sameAs": "0",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "1",
+                "say": "1 means on. This fan is still, so its wire is off."
+              }
+            ],
+            "whyRight": "Still means nothing is happening. That is off, written 0.",
+            "worked": {
+              "target": [
+                "0"
+              ],
+              "shown": [
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "two-wires",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Wire A is 1. Wire B is 0. Which sentence is right?",
+            "choices": [
+              {
+                "id": "both",
+                "label": "Both wires are on."
+              },
+              {
+                "id": "swapped",
+                "label": "A is off and B is on."
+              },
+              {
+                "id": "split",
+                "label": "A is on and B is off."
+              },
+              {
+                "id": "none",
+                "label": "Both wires are off."
+              }
+            ],
+            "answer": "split",
+            "why": "1 means on and 0 means off. A carries the 1, so only A is on."
+          }
+        },
+        {
+          "id": "maybe",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A lamp is glowing, and a friend writes maybe for its wire. What should they write?",
+            "choices": [
+              {
+                "id": "zero",
+                "label": "0"
+              },
+              {
+                "id": "one",
+                "label": "1"
+              },
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "word",
+                "label": "maybe"
+              }
+            ],
+            "answer": "one",
+            "why": "Glowing means on, and on is written 1. Maybe is not a wire state, and neither is 2."
+          }
+        },
+        {
+          "id": "fan-still",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A fan spins only when its wire is 1. The wire reads 0. What is the fan doing?",
+            "choices": [
+              {
+                "id": "still",
+                "label": "Sitting still"
+              },
+              {
+                "id": "slow",
+                "label": "Spinning slowly"
+              },
+              {
+                "id": "spin",
+                "label": "Spinning at full speed"
+              },
+              {
+                "id": "back",
+                "label": "Spinning backward"
+              }
+            ],
+            "answer": "still",
+            "why": "The fan is allowed to spin only for a 1. A 0 is off, so the fan does not spin."
+          }
+        }
+      ]
+    },
+    {
+      "id": "both-have-to-be-on",
+      "name": "Do Both Have to Be On?",
+      "pages": [
+        {
+          "id": "toaster",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A toaster heats only when it is plugged in and the lever is down. It is plugged in. The lever is up. Does it heat?",
+            "choices": [
+              {
+                "id": "yes-plug",
+                "label": "Yes. Being plugged in is enough."
+              },
+              {
+                "id": "no-lever",
+                "label": "No. The lever is still up."
+              },
+              {
+                "id": "no-plug",
+                "label": "No. It is not plugged in."
+              },
+              {
+                "id": "yes-one",
+                "label": "Yes. One of the two parts is done."
+              }
+            ],
+            "answer": "no-lever",
+            "why": "Heating needs the plug and the lever together. The plug is fine, but the lever is up, so it stays cold."
+          }
+        },
+        {
+          "id": "and-gate",
+          "kind": "text",
+          "input": {
+            "title": "Both, called AND",
+            "body": "A gate is a decider. AND is a gate. Its output is 1 only when every input is 1. Any input of 0 makes the output 0."
+          }
+        },
+        {
+          "id": "and-cases",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each pair of inputs with what AND does.",
+            "pairs": [
+              {
+                "id": "both1",
+                "left": "Inputs 1 and 1",
+                "right": "Output is 1"
+              },
+              {
+                "id": "one0",
+                "left": "Inputs 1 and 0",
+                "right": "Output is 0 because the second is off"
+              },
+              {
+                "id": "zero1",
+                "left": "Inputs 0 and 1",
+                "right": "Output is 0 because the first is off"
+              },
+              {
+                "id": "both0",
+                "left": "Inputs 0 and 0",
+                "right": "Output is 0 because both are off"
+              }
+            ],
+            "why": "AND outputs 1 only for 1 and 1. Each other pair has a 0, so the output is 0."
+          }
+        },
+        {
+          "id": "one-off",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "An AND gate gets 1 and 0. What is its output?",
+            "choices": [
+              {
+                "id": "one",
+                "label": "1"
+              },
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "ten",
+                "label": "10"
+              },
+              {
+                "id": "zero",
+                "label": "0"
+              }
+            ],
+            "answer": "zero",
+            "why": "AND is 1 only when both inputs are 1. The 0 in this pair blocks that, so the output is 0."
+          }
+        },
+        {
+          "id": "both-on",
+          "kind": "keypad",
+          "input": {
+            "prompt": "An AND gate gets 1 and 1. Type its output.",
+            "sameAs": "1",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "0",
+                "say": "0 would mean an input is off. Both inputs here are 1."
+              },
+              {
+                "entry": "2",
+                "say": "AND does not add the two inputs. Both on still leaves one output."
+              }
+            ],
+            "whyRight": "Both inputs are 1. That is the only case where AND outputs 1.",
+            "worked": {
+              "target": [
+                "1"
+              ],
+              "shown": [
+                "1"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "which-zero",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which input pairs make AND output 0?",
+            "choices": [
+              {
+                "id": "ten",
+                "label": "1 and 0"
+              },
+              {
+                "id": "zeroone",
+                "label": "0 and 1"
+              },
+              {
+                "id": "zerozero",
+                "label": "0 and 0"
+              },
+              {
+                "id": "oneone",
+                "label": "1 and 1"
+              }
+            ],
+            "answers": [
+              "ten",
+              "zeroone",
+              "zerozero"
+            ],
+            "why": "Any 0 on an input forces AND to 0. The pair 1 and 1 is the one that outputs 1."
+          }
+        },
+        {
+          "id": "bike-lock",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A bike lock opens only if both cables are shut. The left cable is shut (1). The right cable is open (0). Does the lock open?",
+            "choices": [
+              {
+                "id": "no-right",
+                "label": "No. The right cable is open."
+              },
+              {
+                "id": "yes-left",
+                "label": "Yes. The left cable is shut."
+              },
+              {
+                "id": "yes-one",
+                "label": "Yes. One shut cable is enough."
+              },
+              {
+                "id": "no-left",
+                "label": "No. The left cable is open."
+              }
+            ],
+            "answer": "no-right",
+            "why": "The lock is an AND of the two cables. The right one is 0, so the lock stays shut."
+          }
+        },
+        {
+          "id": "three-wires",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Three wires go into one AND: 1, 1, and 0. What comes out?",
+            "choices": [
+              {
+                "id": "one",
+                "label": "1, because two wires are on."
+              },
+              {
+                "id": "two",
+                "label": "2, because two wires are on."
+              },
+              {
+                "id": "zero",
+                "label": "0, because one wire is off."
+              },
+              {
+                "id": "first",
+                "label": "1, because the first wire is on."
+              }
+            ],
+            "answer": "zero",
+            "why": "AND looks at every wire. One 0 makes the output 0, even when the other wires are 1."
+          }
+        }
+      ]
+    },
+    {
+      "id": "is-one-enough",
+      "name": "Is One Wire Enough?",
+      "pages": [
+        {
+          "id": "desk-lamp",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A lamp lights if the wall switch is on or the desk button is on. The wall switch is off. The desk button is on. Is the lamp lit?",
+            "choices": [
+              {
+                "id": "no-wall",
+                "label": "No. The wall switch is off."
+              },
+              {
+                "id": "yes-desk",
+                "label": "Yes. The desk button is on."
+              },
+              {
+                "id": "no-both",
+                "label": "No. Both controls must be on."
+              },
+              {
+                "id": "yes-off",
+                "label": "Yes. It lights even if both are off."
+              }
+            ],
+            "answer": "yes-desk",
+            "why": "This lamp needs only one control on. The desk button is on, so the lamp lights."
+          }
+        },
+        {
+          "id": "or-gate",
+          "kind": "text",
+          "input": {
+            "title": "Either, called OR",
+            "body": "OR is a gate. It outputs 1 when at least one input is 1. It outputs 0 only when every input is 0."
+          }
+        },
+        {
+          "id": "or-cases",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each pair of inputs with what OR does.",
+            "pairs": [
+              {
+                "id": "both0",
+                "left": "Inputs 0 and 0",
+                "right": "Output is 0"
+              },
+              {
+                "id": "one",
+                "left": "Inputs 1 and 0",
+                "right": "Output is 1 because the first is on"
+              },
+              {
+                "id": "other",
+                "left": "Inputs 0 and 1",
+                "right": "Output is 1 because the second is on"
+              },
+              {
+                "id": "both1",
+                "left": "Inputs 1 and 1",
+                "right": "Output is 1, and both on is allowed"
+              }
+            ],
+            "why": "OR stays 0 only when both inputs are 0. Any 1, even two of them, makes the output 1."
+          }
+        },
+        {
+          "id": "both-off",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "OR gets 0 and 0. What comes out?",
+            "choices": [
+              {
+                "id": "one",
+                "label": "1"
+              },
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "ten",
+                "label": "10"
+              },
+              {
+                "id": "zero",
+                "label": "0"
+              }
+            ],
+            "answer": "zero",
+            "why": "OR outputs 0 only when every input is 0. Both inputs are 0 here, so the output is 0."
+          }
+        },
+        {
+          "id": "or-one",
+          "kind": "keypad",
+          "input": {
+            "prompt": "OR gets 1 and 0. Type its output.",
+            "sameAs": "1",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "0",
+                "say": "0 would mean both inputs are off. One input here is 1."
+              },
+              {
+                "entry": "2",
+                "say": "OR does not add the inputs. One on wire still leaves an output of 1."
+              }
+            ],
+            "whyRight": "At least one input is 1, so OR outputs 1.",
+            "worked": {
+              "target": [
+                "1"
+              ],
+              "shown": [
+                "1"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "which-one",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which pairs make OR output 1?",
+            "choices": [
+              {
+                "id": "zz",
+                "label": "0 and 0"
+              },
+              {
+                "id": "zo",
+                "label": "1 and 0"
+              },
+              {
+                "id": "oz",
+                "label": "0 and 1"
+              },
+              {
+                "id": "oo",
+                "label": "1 and 1"
+              }
+            ],
+            "answers": [
+              "zo",
+              "oz",
+              "oo"
+            ],
+            "why": "OR is 1 when one input is 1, and also when both are 1. Only 0 and 0 stays at 0."
+          }
+        },
+        {
+          "id": "which-gate",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A gate outputs 1 for inputs 1 and 0. Which gate does that?",
+            "choices": [
+              {
+                "id": "and",
+                "label": "AND. A single 1 is enough for it."
+              },
+              {
+                "id": "or",
+                "label": "OR. One on input is enough."
+              },
+              {
+                "id": "either",
+                "label": "Either AND or OR. They agree on this pair."
+              },
+              {
+                "id": "neither",
+                "label": "Neither. The 1 and the 0 cancel."
+              }
+            ],
+            "answer": "or",
+            "why": "AND of 1 and 0 is 0, because one input is off. OR of 1 and 0 is 1."
+          }
+        },
+        {
+          "id": "alarm",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "An alarm sounds if smoke is 1 or heat is 1. Smoke is 0 and heat is 0. Does it sound?",
+            "choices": [
+              {
+                "id": "quiet",
+                "label": "No. Both readings are 0."
+              },
+              {
+                "id": "always",
+                "label": "Yes. This kind of alarm always sounds."
+              },
+              {
+                "id": "smoke",
+                "label": "No. It is quiet because smoke is 1."
+              },
+              {
+                "id": "danger",
+                "label": "Yes. A reading of 0 means danger."
+              }
+            ],
+            "answer": "quiet",
+            "why": "The alarm is an OR. It sounds when smoke or heat is 1. Both are 0, so it stays quiet."
+          }
+        }
+      ]
+    },
+    {
+      "id": "flip-the-wire",
+      "name": "What If You Flip the Wire?",
+      "pages": [
+        {
+          "id": "fridge",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A fridge light is the opposite of the door wire. That wire is 1 when the door is shut. The door is shut. Is the light on?",
+            "choices": [
+              {
+                "id": "yes-wire",
+                "label": "Yes. The door wire is 1."
+              },
+              {
+                "id": "no-light",
+                "label": "No. Opposite of 1 is off."
+              },
+              {
+                "id": "yes-shut",
+                "label": "Yes. A shut door turns the light on."
+              },
+              {
+                "id": "door-off",
+                "label": "No. A shut door makes the door wire 0."
+              }
+            ],
+            "answer": "no-light",
+            "why": "Shut writes 1 on the door wire. The light takes the opposite, so the light is off."
+          }
+        },
+        {
+          "id": "not-gate",
+          "kind": "text",
+          "input": {
+            "title": "Opposite, called NOT",
+            "body": "NOT is a gate with one input. Its output is the opposite. NOT 1 is 0. NOT 0 is 1. A second NOT flips the wire back."
+          }
+        },
+        {
+          "id": "not-cases",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each NOT with its output.",
+            "pairs": [
+              {
+                "id": "n1",
+                "left": "NOT of 1",
+                "right": "0"
+              },
+              {
+                "id": "n0",
+                "left": "NOT of 0",
+                "right": "1"
+              },
+              {
+                "id": "nn1",
+                "left": "NOT of NOT of 1",
+                "right": "1, after two flips"
+              },
+              {
+                "id": "nn0",
+                "left": "NOT of NOT of 0",
+                "right": "0, after two flips"
+              }
+            ],
+            "why": "One NOT swaps 1 and 0. A second NOT swaps again, so the bit comes back."
+          }
+        },
+        {
+          "id": "not-zero",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "NOT gets 0. What is the output?",
+            "choices": [
+              {
+                "id": "one",
+                "label": "1"
+              },
+              {
+                "id": "zero",
+                "label": "0"
+              },
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "ten",
+                "label": "10"
+              }
+            ],
+            "answer": "one",
+            "why": "NOT flips its input. The flip of 0 is 1."
+          }
+        },
+        {
+          "id": "not-one",
+          "kind": "keypad",
+          "input": {
+            "prompt": "NOT gets 1. Type the output.",
+            "sameAs": "0",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "1",
+                "say": "That copies the input. NOT flips the input instead."
+              }
+            ],
+            "whyRight": "NOT flips 1 into 0.",
+            "worked": {
+              "target": [
+                "0"
+              ],
+              "shown": [
+                "0"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "which-are-one",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these outputs are 1?",
+            "choices": [
+              {
+                "id": "not0",
+                "label": "NOT 0"
+              },
+              {
+                "id": "not1",
+                "label": "NOT 1"
+              },
+              {
+                "id": "nn1",
+                "label": "NOT, then NOT, of 1"
+              },
+              {
+                "id": "nn0",
+                "label": "NOT, then NOT, of 0"
+              }
+            ],
+            "answers": [
+              "not0",
+              "nn1"
+            ],
+            "why": "NOT 0 flips to 1. Two NOTs on 1 flip away and back, so that output is 1 again."
+          }
+        },
+        {
+          "id": "light-steps",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "The door wire is 1 when the door is shut. The light should be off then. Put these steps in the order you do them.",
+            "items": [
+              {
+                "id": "read",
+                "label": "Read the door wire"
+              },
+              {
+                "id": "flip",
+                "label": "Send that wire through NOT"
+              },
+              {
+                "id": "use",
+                "label": "Use the NOT output as the light"
+              }
+            ],
+            "why": "You read the door before you can flip it. The light uses that flipped wire, so it is off when the door is shut."
+          }
+        },
+        {
+          "id": "safe",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A safe opens only when its AND gets 1 from the key and 1 from a quiet alarm. The alarm is ringing (1) and goes through NOT before the AND. The key is 1. Does the safe open?",
+            "choices": [
+              {
+                "id": "yes-key",
+                "label": "Yes. The key is already 1."
+              },
+              {
+                "id": "yes-not",
+                "label": "Yes. NOT leaves a ringing alarm as 1."
+              },
+              {
+                "id": "no-key",
+                "label": "No. The key wire is 0."
+              },
+              {
+                "id": "no-and",
+                "label": "No. NOT turns the alarm into 0."
+              }
+            ],
+            "answer": "no-and",
+            "why": "NOT of the ringing alarm is 0. AND needs every input to be 1, so that 0 keeps the safe shut."
+          }
+        },
+        {
+          "id": "tank",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A buzzer sounds when a tank is not full. Full is 1, and the buzzer is NOT full. The tank is full. Is the buzzer on?",
+            "choices": [
+              {
+                "id": "yes-full",
+                "label": "Yes. Full means the buzzer sounds."
+              },
+              {
+                "id": "no-buzz",
+                "label": "No. NOT of full is off."
+              },
+              {
+                "id": "yes-copy",
+                "label": "Yes. NOT keeps a 1 as a 1."
+              },
+              {
+                "id": "no-zero",
+                "label": "No. Full is written 0."
+              }
+            ],
+            "answer": "no-buzz",
+            "why": "The buzzer follows NOT full. Full is 1, and NOT 1 is 0, so the buzzer stays off."
+          }
+        }
+      ]
+    }
+  ]
+}

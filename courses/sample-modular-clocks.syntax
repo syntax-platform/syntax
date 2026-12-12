@@ -1,0 +1,1053 @@
+{
+  "schemaVersion": 1,
+  "kind": "course",
+  "id": "sample-modular-clocks",
+  "name": "Clocks and Leftovers",
+  "description": "Add hours on a clock, name a day weeks from now, and see how one extra digit can catch a wrong number.",
+  "facts": [
+    "Ten plus five on a 12-hour clock is 3, because 15 is one full turn plus 3.",
+    "Ten days from today moves you only three days along the week, since seven days restores the name.",
+    "A last digit that makes the digits add to a multiple of 10 can miss a swap of two digits."
+  ],
+  "subject": "Maths",
+  "colour": "sky",
+  "picture": "angle",
+  "levelSize": 4,
+  "lessons": [
+    {
+      "id": "what-time-is-it-after",
+      "name": "What Time Is It After?",
+      "pages": [
+        {
+          "id": "guess-ten",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "It is 10 on a 12-hour clock. You wait 4 hours. What number does the clock show?",
+            "choices": [
+              {
+                "id": "fourteen",
+                "label": "14"
+              },
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "six",
+                "label": "6"
+              },
+              {
+                "id": "four",
+                "label": "4"
+              }
+            ],
+            "answer": "two",
+            "why": "10 plus 4 is 14. A 12-hour clock has no 14. 14 is 2 hours past 12, so the clock shows 2."
+          }
+        },
+        {
+          "id": "nine-plus-five",
+          "kind": "keypad",
+          "input": {
+            "prompt": "It is 9. After 5 hours the hand has gone past 12. What number does the clock show?",
+            "sameAs": "9 + 5 - 12",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "14",
+                "say": "9 plus 5 is 14, and the clock has no 14. Count how many hours past 12 that is."
+              },
+              {
+                "entry": "4",
+                "say": "That mixes the hours instead of adding them. Add 5 to 9, then see how far past 12 you are."
+              }
+            ],
+            "whyRight": "$9 + 5 = 14$, and $14 - 12 = 2$, so the clock shows 2.",
+            "worked": {
+              "target": [
+                "9",
+                "+",
+                "5",
+                "-",
+                "1",
+                "2"
+              ],
+              "shown": [
+                "2"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "past-twelve",
+          "kind": "text",
+          "input": {
+            "title": "Past 12",
+            "body": "A 12-hour clock shows only the numbers 1 to 12. When the hours add to more than 12, subtract 12 and read what is left. When they add to 12 exactly, the clock shows 12."
+          }
+        },
+        {
+          "id": "hour-matches",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Each start is a number on a 12-hour clock. Match the wait with the number the clock then shows.",
+            "pairs": [
+              {
+                "id": "eight-six",
+                "left": "Start at 8, wait 6 hours",
+                "right": "2"
+              },
+              {
+                "id": "seven-six",
+                "left": "Start at 7, wait 6 hours",
+                "right": "1"
+              },
+              {
+                "id": "twelve-five",
+                "left": "Start at 12, wait 5 hours",
+                "right": "5"
+              },
+              {
+                "id": "three-nine",
+                "left": "Start at 3, wait 9 hours",
+                "right": "12"
+              },
+              {
+                "id": "eleven-four",
+                "left": "Start at 11, wait 4 hours",
+                "right": "3"
+              }
+            ],
+            "why": "Add the hours. If the sum is more than 12, subtract 12. A sum of 12 stays on 12, which is why 3 plus 9 hours shows 12."
+          }
+        },
+        {
+          "id": "eleven-plus-fifteen",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "It is 11. You wait 15 hours. What number does the clock show?",
+            "choices": [
+              {
+                "id": "fourteen",
+                "label": "14"
+              },
+              {
+                "id": "eleven",
+                "label": "11"
+              },
+              {
+                "id": "two",
+                "label": "2"
+              },
+              {
+                "id": "four",
+                "label": "4"
+              }
+            ],
+            "answer": "two",
+            "why": "11 plus 15 is 26. Subtract 12 once and you still have 14, which is not on the clock. Subtract 12 again and 14 becomes 2."
+          }
+        },
+        {
+          "id": "two-turns",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "It is 11 and you wait 15 hours. Put these steps in the order you do them.",
+            "items": [
+              {
+                "id": "add",
+                "label": "Add 11 and 15 to get 26"
+              },
+              {
+                "id": "once",
+                "label": "Subtract 12 to get 14"
+              },
+              {
+                "id": "twice",
+                "label": "Subtract 12 again to get 2"
+              },
+              {
+                "id": "read",
+                "label": "Read 2 on the clock"
+              }
+            ],
+            "why": "26 is more than 24, so one subtraction of 12 is not enough. Subtract 12 twice, then read the hour that is left."
+          }
+        },
+        {
+          "id": "twenty-six",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "11 plus 15 hours is 26. Put a tile in the space so both sides are equal.",
+            "line": "11 + 15 = 24 + ?",
+            "tiles": [
+              "2",
+              "26",
+              "4",
+              "11",
+              "3"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "26"
+                ],
+                "say": "That copies the total. 24 is two turns of 12, so the space is the hours still left after 24."
+              },
+              {
+                "tiles": [
+                  "4"
+                ],
+                "say": "15 minus 11 is 4. Add 11 and 15 first, then see what is left after 24."
+              }
+            ],
+            "whyRight": "$11 + 15 = 26$ and $26 = 24 + 2$. Two turns of the clock is 24 hours, so the clock shows 2.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "26",
+                  "right": "50"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "26",
+                  "right": "28"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "26",
+                  "right": "35"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "26",
+                  "right": "27"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "back-to-six",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "It is 6 on the clock. Which waits bring you back to 6?",
+            "choices": [
+              {
+                "id": "twelve",
+                "label": "Wait 12 hours"
+              },
+              {
+                "id": "six",
+                "label": "Wait 6 hours"
+              },
+              {
+                "id": "twenty-four",
+                "label": "Wait 24 hours"
+              },
+              {
+                "id": "ten",
+                "label": "Wait 10 hours"
+              },
+              {
+                "id": "thirty-six",
+                "label": "Wait 36 hours"
+              }
+            ],
+            "answers": [
+              "twelve",
+              "twenty-four",
+              "thirty-six"
+            ],
+            "why": "12, 24, and 36 are whole turns of the clock, so you land on 6 again. A wait of 6 hours lands on 12, and a wait of 10 hours lands on 4."
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-day-is-it-then",
+      "name": "What Day Is It Then?",
+      "pages": [
+        {
+          "id": "guess-wednesday",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Today is Wednesday. What day is it in 10 days?",
+            "choices": [
+              {
+                "id": "wednesday",
+                "label": "Wednesday"
+              },
+              {
+                "id": "friday",
+                "label": "Friday"
+              },
+              {
+                "id": "saturday",
+                "label": "Saturday"
+              },
+              {
+                "id": "thursday",
+                "label": "Thursday"
+              }
+            ],
+            "answer": "saturday",
+            "why": "Seven days from Wednesday is Wednesday again. The extra 3 days are Thursday, Friday, and Saturday."
+          }
+        },
+        {
+          "id": "weeks-repeat",
+          "kind": "text",
+          "input": {
+            "title": "Weeks repeat",
+            "body": "A week has 7 days, then the names start again. Count whole weeks first. The extra days, the ones left after those weeks, name the day you land on."
+          }
+        },
+        {
+          "id": "past-one-week",
+          "kind": "keypad",
+          "input": {
+            "prompt": "Today is Friday. You wait 9 days. How many days is that past one whole week?",
+            "sameAs": "9 - 7",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "9",
+                "say": "9 days is more than one week. Take away the 7 days of that week."
+              },
+              {
+                "entry": "1",
+                "say": "9 minus 7 is not 1. 7 plus 2 is 9, so 2 days are left."
+              }
+            ],
+            "whyRight": "$9 - 7 = 2$, so you go 2 days past Friday.",
+            "worked": {
+              "target": [
+                "9",
+                "-",
+                "7"
+              ],
+              "shown": [
+                "2"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "friday-plus-two",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Today is Friday. Nine days is one week plus 2 days. What day do you land on?",
+            "choices": [
+              {
+                "id": "friday",
+                "label": "Friday"
+              },
+              {
+                "id": "sunday",
+                "label": "Sunday"
+              },
+              {
+                "id": "monday",
+                "label": "Monday"
+              },
+              {
+                "id": "thursday",
+                "label": "Thursday"
+              }
+            ],
+            "answer": "sunday",
+            "why": "The week brings you back to Friday. Two days on from Friday is Saturday, then Sunday."
+          }
+        },
+        {
+          "id": "monday-waits",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Today is Monday. Match each wait with the day you land on.",
+            "pairs": [
+              {
+                "id": "eight",
+                "left": "Wait 8 days",
+                "right": "Tuesday"
+              },
+              {
+                "id": "two",
+                "left": "Wait 2 days",
+                "right": "Wednesday"
+              },
+              {
+                "id": "fourteen",
+                "left": "Wait 14 days",
+                "right": "Monday"
+              },
+              {
+                "id": "four",
+                "left": "Wait 4 days",
+                "right": "Friday"
+              },
+              {
+                "id": "six",
+                "left": "Wait 6 days",
+                "right": "Sunday"
+              }
+            ],
+            "why": "Take away 7 as many times as you can. Monday plus the days left is the new day. 14 leaves 0, so you stay on Monday."
+          }
+        },
+        {
+          "id": "tuesday-sixteen",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "Today is Tuesday. What day is it in 16 days?",
+            "choices": [
+              {
+                "id": "tuesday",
+                "label": "Tuesday"
+              },
+              {
+                "id": "wednesday",
+                "label": "Wednesday"
+              },
+              {
+                "id": "friday",
+                "label": "Friday"
+              },
+              {
+                "id": "thursday",
+                "label": "Thursday"
+              }
+            ],
+            "answer": "thursday",
+            "why": "16 days is two weeks and 2 days. Two weeks brings Tuesday back, and 2 more days is Thursday."
+          }
+        },
+        {
+          "id": "sixteen-steps",
+          "kind": "put-in-order",
+          "input": {
+            "prompt": "Today is Tuesday and you wait 16 days. Put these steps in the order you do them.",
+            "items": [
+              {
+                "id": "first-week",
+                "label": "Count 7 days, back to Tuesday"
+              },
+              {
+                "id": "second-week",
+                "label": "Count another 7 days, still Tuesday"
+              },
+              {
+                "id": "extra",
+                "label": "Count 2 more days"
+              },
+              {
+                "id": "land",
+                "label": "Land on Thursday"
+              }
+            ],
+            "why": "16 is 7 plus 7 plus 2. Each 7 returns you to Tuesday, and the last 2 days reach Thursday."
+          }
+        },
+        {
+          "id": "sundays",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Today is Sunday. Which waits land on Sunday again?",
+            "choices": [
+              {
+                "id": "seven",
+                "label": "Wait 7 days"
+              },
+              {
+                "id": "fourteen",
+                "label": "Wait 14 days"
+              },
+              {
+                "id": "three",
+                "label": "Wait 3 days"
+              },
+              {
+                "id": "twenty-one",
+                "label": "Wait 21 days"
+              },
+              {
+                "id": "ten",
+                "label": "Wait 10 days"
+              }
+            ],
+            "answers": [
+              "seven",
+              "fourteen",
+              "twenty-one"
+            ],
+            "why": "7, 14, and 21 are whole weeks, so the name stays Sunday. 3 days is Wednesday, and 10 days is one week plus those same 3 days."
+          }
+        }
+      ]
+    },
+    {
+      "id": "what-is-left-over",
+      "name": "What Is Left Over?",
+      "pages": [
+        {
+          "id": "cookies",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "You have 17 cookies. You pack them in bags of 5, with as many full bags as you can. How many cookies are left over?",
+            "choices": [
+              {
+                "id": "three",
+                "label": "3 cookies"
+              },
+              {
+                "id": "two",
+                "label": "2 cookies"
+              },
+              {
+                "id": "seven",
+                "label": "7 cookies"
+              },
+              {
+                "id": "twelve",
+                "label": "12 cookies"
+              }
+            ],
+            "answer": "two",
+            "why": "Three bags hold 15 cookies. 17 minus 15 leaves 2 cookies, so 2 are left over."
+          }
+        },
+        {
+          "id": "chairs",
+          "kind": "keypad",
+          "input": {
+            "prompt": "There are 23 chairs and each full row holds 4. You make 5 full rows. How many chairs are left over?",
+            "sameAs": "23 - 4 \\times 5",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "5",
+                "say": "5 is how many full rows you made. The question asks how many chairs are not in a row."
+              },
+              {
+                "entry": "1",
+                "say": "24 chairs would be six full rows. 23 is one less than 24, but check 4 times 5 before you subtract."
+              }
+            ],
+            "whyRight": "$4 \\times 5 = 20$, and $23 - 20 = 3$, so 3 chairs are left over.",
+            "worked": {
+              "target": [
+                "2",
+                "3",
+                "-",
+                "4",
+                "×",
+                "5"
+              ],
+              "shown": [
+                "3"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "name-remainder",
+          "kind": "text",
+          "input": {
+            "title": "The remainder",
+            "body": "What is left after equal groups is the remainder. If nothing is left, the number is a multiple of the group size, and the remainder is 0."
+          }
+        },
+        {
+          "id": "groups-of-five",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Match each number with its remainder when you make groups of 5.",
+            "pairs": [
+              {
+                "id": "twelve",
+                "left": "12",
+                "right": "Remainder 2"
+              },
+              {
+                "id": "eighteen",
+                "left": "18",
+                "right": "Remainder 3"
+              },
+              {
+                "id": "twenty-one",
+                "left": "21",
+                "right": "Remainder 1"
+              },
+              {
+                "id": "fifteen",
+                "left": "15",
+                "right": "Remainder 0"
+              },
+              {
+                "id": "nine",
+                "left": "9",
+                "right": "Remainder 4"
+              }
+            ],
+            "why": "Take away 5 until you cannot. What is left is the remainder. 15 is three groups of 5, so the remainder is 0."
+          }
+        },
+        {
+          "id": "zero-on-the-clock",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "15 hours is one group of 12 with remainder 3, and a 12-hour clock shows 3. What does that clock show when the remainder is 0?",
+            "choices": [
+              {
+                "id": "zero",
+                "label": "0"
+              },
+              {
+                "id": "one",
+                "label": "1"
+              },
+              {
+                "id": "twelve",
+                "label": "12"
+              },
+              {
+                "id": "twenty-four",
+                "label": "24"
+              }
+            ],
+            "answer": "twelve",
+            "why": "A remainder of 0 means a whole number of turns. The clock has no 0 and no 24, so the hand sits on 12."
+          }
+        },
+        {
+          "id": "full-bags",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "17 cookies in bags of 5 leave remainder 2. Put a tile in the space so both sides are equal.",
+            "line": "17 = 5 \\times ? + 2",
+            "tiles": [
+              "3",
+              "2",
+              "4",
+              "15",
+              "1"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "2"
+                ],
+                "say": "That 2 is the remainder, already written at the end. The space is how many full bags of 5 you made."
+              },
+              {
+                "tiles": [
+                  "4"
+                ],
+                "say": "5 times 4 is 20, and 20 plus 2 is already more than 17."
+              }
+            ],
+            "whyRight": "$5 \\times 3 = 15$, and $15 + 2 = 17$. There are 3 full bags.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "17",
+                  "right": "12"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "17",
+                  "right": "22"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "17",
+                  "right": "77"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "17",
+                  "right": "7"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "hundred-hours",
+          "kind": "keypad",
+          "input": {
+            "prompt": "8 groups of 12 fit into 100, and 8 times 12 is 96. What is the remainder when 100 is split into groups of 12?",
+            "sameAs": "100 - 12 \\times 8",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "8",
+                "say": "8 is how many groups of 12 fit into 100. The remainder is what is left after 96."
+              },
+              {
+                "entry": "16",
+                "say": "100 minus 7 groups of 12 is 16, but you can still make one more group of 12."
+              }
+            ],
+            "whyRight": "$12 \\times 8 = 96$, and $100 - 96 = 4$, so the remainder is 4.",
+            "worked": {
+              "target": [
+                "1",
+                "0",
+                "0",
+                "-",
+                "1",
+                "2",
+                "×",
+                "8"
+              ],
+              "shown": [
+                "4"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "remainder-one",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "Which of these have remainder 1 when you split them into groups of 7?",
+            "choices": [
+              {
+                "id": "eight",
+                "label": "8"
+              },
+              {
+                "id": "fifteen",
+                "label": "15"
+              },
+              {
+                "id": "twenty-two",
+                "label": "22"
+              },
+              {
+                "id": "fourteen",
+                "label": "14"
+              },
+              {
+                "id": "one",
+                "label": "1"
+              }
+            ],
+            "answers": [
+              "eight",
+              "fifteen",
+              "twenty-two",
+              "one"
+            ],
+            "why": "8, 15, 22, and 1 are each one more than a whole number of 7s. 14 is exactly two groups of 7, so the remainder is 0."
+          }
+        }
+      ]
+    },
+    {
+      "id": "can-a-last-digit-catch-it",
+      "name": "Can a Last Digit Catch It?",
+      "pages": [
+        {
+          "id": "reach-twenty",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A code starts with the digits 4, 2, and 7. You add one last digit so all four digits add to 20. Which digit is that?",
+            "choices": [
+              {
+                "id": "nine",
+                "label": "9"
+              },
+              {
+                "id": "seven",
+                "label": "7"
+              },
+              {
+                "id": "six",
+                "label": "6"
+              },
+              {
+                "id": "three",
+                "label": "3"
+              }
+            ],
+            "answer": "seven",
+            "why": "4 + 2 + 7 is 13. You need 7 more to reach 20, so the last digit is 7."
+          }
+        },
+        {
+          "id": "one-five-six",
+          "kind": "keypad",
+          "input": {
+            "prompt": "A code starts with 1, 5, and 6. Which last digit makes all four digits add to 20?",
+            "sameAs": "20 - (1 + 5 + 6)",
+            "form": "number",
+            "mistakes": [
+              {
+                "entry": "2",
+                "say": "The three digits add to 12, and 2 is only the last digit of 12. The last digit has to bring the sum up to 20."
+              },
+              {
+                "entry": "4",
+                "say": "1 + 5 + 6 is 12, and 12 + 4 is 16. The sum needs to land on 20."
+              }
+            ],
+            "whyRight": "$1 + 5 + 6 = 12$, and $12 + 8 = 20$, so the last digit is 8.",
+            "worked": {
+              "target": [
+                "2",
+                "0",
+                "-",
+                "(",
+                "1",
+                "+",
+                "5",
+                "+",
+                "6",
+                ")"
+              ],
+              "shown": [
+                "8"
+              ],
+              "letters": [],
+              "pad": "numbers"
+            }
+          }
+        },
+        {
+          "id": "name-check-digit",
+          "kind": "text",
+          "input": {
+            "title": "A check digit",
+            "body": "The extra digit you just found is a check digit. It makes the digits add to a multiple of 10. Change any one digit and that stops being true."
+          }
+        },
+        {
+          "id": "one-digit-changed",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "A number passes when its digits add to a multiple of 10. 4277 adds to 20, so it passes. Someone types 4377. Does 4377 pass?",
+            "choices": [
+              {
+                "id": "still-four",
+                "label": "Yes. It still has four digits."
+              },
+              {
+                "id": "only-one",
+                "label": "Yes. Only one digit changed."
+              },
+              {
+                "id": "fails",
+                "label": "No. The digits now add to 21."
+              },
+              {
+                "id": "still-ends",
+                "label": "Yes. It still ends in 7."
+              }
+            ],
+            "answer": "fails",
+            "why": "4 + 3 + 7 + 7 is 21. The next multiples of 10 are 20 and 30, so this change is caught."
+          }
+        },
+        {
+          "id": "swap-slips",
+          "kind": "choose-one",
+          "input": {
+            "prompt": "4277 passes, because its digits add to 20. Someone swaps the first two digits and writes 2477. Does 2477 pass?",
+            "choices": [
+              {
+                "id": "any-swap",
+                "label": "No. Any swap fails the check."
+              },
+              {
+                "id": "first-changed",
+                "label": "No. The first digit changed."
+              },
+              {
+                "id": "new-order",
+                "label": "No. The digits are in a new order."
+              },
+              {
+                "id": "same-sum",
+                "label": "Yes. The same digits still add to 20."
+              }
+            ],
+            "answer": "same-sum",
+            "why": "2 + 4 + 7 + 7 is still 20. A plain sum cares which digits you have, not their order, so this swap slips through."
+          }
+        },
+        {
+          "id": "weight-the-middle",
+          "kind": "text",
+          "input": {
+            "title": "Weight the middle",
+            "body": "A plain sum can miss a swap, because the same digits add to the same total. Multiply the second digit by 3 before you add. Then many swaps change the total."
+          }
+        },
+        {
+          "id": "weighted-space",
+          "kind": "build-from-tiles",
+          "input": {
+            "prompt": "The first digit is 2 and the second is 4. The check digit fills the space so the weighted sum is 20.",
+            "line": "2 + 3 \\times 4 + ? = 20",
+            "tiles": [
+              "6",
+              "14",
+              "8",
+              "2",
+              "4"
+            ],
+            "copies": "one",
+            "mistakes": [
+              {
+                "tiles": [
+                  "8"
+                ],
+                "say": "20 minus 12 is 8, but the first digit is still in the sum. 2 plus 12 is 14, which is short of 20."
+              },
+              {
+                "tiles": [
+                  "14"
+                ],
+                "say": "That treats 2 plus 4 as the start. The second digit is multiplied by 3 before you add."
+              }
+            ],
+            "whyRight": "$3 \\times 4 = 12$, and $2 + 12 = 14$. The check digit is 6 because $14 + 6 = 20$.",
+            "worked": {
+              "table": {
+                "0": {
+                  "is": "right"
+                },
+                "1": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "28",
+                  "right": "20"
+                },
+                "2": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "22",
+                  "right": "20"
+                },
+                "3": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "16",
+                  "right": "20"
+                },
+                "4": {
+                  "is": "wrong",
+                  "at": {},
+                  "left": "18",
+                  "right": "20"
+                }
+              },
+              "right": [
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "weighted-sums",
+          "kind": "match-pairs",
+          "input": {
+            "prompt": "Each code is three digits. Multiply the middle digit by 3, then add all three. Match the code with that sum.",
+            "pairs": [
+              {
+                "id": "code-246",
+                "left": "2, 4, 6",
+                "right": "20"
+              },
+              {
+                "id": "code-135",
+                "left": "1, 3, 5",
+                "right": "15"
+              },
+              {
+                "id": "code-111",
+                "left": "1, 1, 1",
+                "right": "5"
+              },
+              {
+                "id": "code-320",
+                "left": "3, 2, 0",
+                "right": "9"
+              }
+            ],
+            "why": "The middle digit counts three times. 2, 4, 6 gives 2 + 12 + 6 = 20. 1, 1, 1 gives 1 + 3 + 1 = 5."
+          }
+        },
+        {
+          "id": "which-pass",
+          "kind": "choose-many",
+          "input": {
+            "prompt": "A code passes when the first digit, plus 3 times the second, plus the third, is a multiple of 10. Which of these pass?",
+            "choices": [
+              {
+                "id": "code-246",
+                "label": "2, 4, 6"
+              },
+              {
+                "id": "code-111",
+                "label": "1, 1, 1"
+              },
+              {
+                "id": "code-390",
+                "label": "3, 9, 0"
+              },
+              {
+                "id": "code-153",
+                "label": "1, 5, 3"
+              },
+              {
+                "id": "code-505",
+                "label": "5, 0, 5"
+              }
+            ],
+            "answers": [
+              "code-246",
+              "code-390",
+              "code-505"
+            ],
+            "why": "2, 4, 6 adds to 20. 3, 9, 0 adds to 30. 5, 0, 5 adds to 10. 1, 1, 1 adds to 5, and 1, 5, 3 adds to 19."
+          }
+        }
+      ]
+    }
+  ]
+}

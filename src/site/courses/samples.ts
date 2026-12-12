@@ -2,6 +2,7 @@ import type { CourseArtKind, CourseCoverHue } from '../library/libraryModel'
 import type { LessonFinishRecord } from './activityStore'
 import { sampleFinishedLessonRecords } from './finishedLessons'
 import { SAMPLE_LESSON_PAGES } from './sampleLessonPages'
+import { realCourses } from './realCourses'
 import type { SiteCourse } from './types'
 
 export const FIXED_PREVIEW_TODAY = '2026-12-07'
@@ -912,7 +913,25 @@ const SAMPLE_BLUEPRINTS: readonly SampleCourseBlueprint[] = [
   },
 ]
 
-function blueprintToSiteCourse(bp: SampleCourseBlueprint): SiteCourse {
+/** A blueprint whose course is written for real takes its name, words and lessons from the course file. */
+function withRealCourse(bp: SampleCourseBlueprint): SampleCourseBlueprint & { pages?: Record<string, SiteCourse['lessons'][number]['pages']> } {
+  const doc = realCourses().get(bp.id)
+  if (!doc) return bp
+  return {
+    ...bp,
+    name: doc.name,
+    subject: doc.subject ?? bp.subject,
+    author: doc.author ?? bp.author,
+    quietLine: doc.description ?? bp.quietLine,
+    hue: doc.colour ?? bp.hue,
+    lessons: doc.lessons.map(lesson => ({ id: lesson.id, name: lesson.name })),
+    completedCount: Math.min(bp.completedCount, doc.lessons.length),
+    pages: Object.fromEntries(doc.lessons.map(lesson => [lesson.id, lesson.pages])),
+  }
+}
+
+function blueprintToSiteCourse(blueprint: SampleCourseBlueprint): SiteCourse {
+  const bp = withRealCourse(blueprint)
   const completedLessonIds = bp.lessons.slice(0, bp.completedCount).map(l => l.id)
   const nextLesson = bp.lessons[bp.completedCount] ?? bp.lessons[0] ?? null
   const lastOpenedAt = bp.lastOpenedOffsetMs !== null ? SAMPLE_BASE_NOW - bp.lastOpenedOffsetMs : null
@@ -931,7 +950,7 @@ function blueprintToSiteCourse(bp: SampleCourseBlueprint): SiteCourse {
       description: bp.coverDescription,
     },
     lessons: bp.lessons.map(lesson => {
-      const pages = SAMPLE_LESSON_PAGES[lesson.id]
+      const pages = 'pages' in bp ? bp.pages?.[lesson.id] : SAMPLE_LESSON_PAGES[lesson.id]
       return pages ? { ...lesson, pages } : lesson
     }),
     progress: {
