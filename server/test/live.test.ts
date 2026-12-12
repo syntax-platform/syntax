@@ -217,3 +217,25 @@ it('keeps a tab open when its token is only a few seconds past expiry', async ()
     s.leave()
   }
 })
+
+it('joins only once when two greetings arrive together', async () => {
+  const courseId = await course()
+  const hello = { type: 'hello', courseId, token: await token('user_ann') }
+  const tab = socket()
+  await Promise.all([tab.send(hello), tab.send(hello)])
+  tab.leave()
+  const observer = socket()
+  await observer.send(hello)
+  assert.equal((await observer.next('ready')).people.length, 1)
+  observer.leave()
+})
+
+it('keeps other rooms subscribed when one service stops', async () => {
+  const courseId = await course()
+  const tab = socket()
+  await tab.send({ type: 'hello', courseId, token: await token('user_ann') })
+  new Live(t.db, auth).close()
+  await t.call('POST', `/api/courses/${courseId}/publish`, 'user_ann')
+  assert.ok(tab.got.some(message => message.type === 'published'))
+  tab.leave()
+})
