@@ -1,6 +1,14 @@
 # State
 
-Last updated 2026-12-11. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-12. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+
+## Now (2026-12-12, N67)
+
+Landed tonight, each checked on GitHub and then together in Chromium and Firefox on desk and phone, light and dark: tabs that follow the browser's Back (#261, #314), three new kinds of question, facts and page moves in the course core (#316), lesson tones (#323), lighter text and fixes to keyboard focus, sign in, welcome, Library progress, Profile and the keypad (#311, #315, #317, #319, #321, #322), 1,900 unused lines removed (#313), six server bugs (#325).
+
+Being built, one pull request each: the lesson loop; drawing the three new kinds; Home with one Continue; the course page; the Library with pixel scenes; planets; one popup and a new activity tracker; the signed out site; the landing page (#324); Sema's face (#262); speed; plain words (#318); the offline page (#312); faster tests (#320); Syntax Create in three parts (the message, the first screens, every page at once); undo in the course core; eight real sample courses.
+
+Next: one preview with the new lesson, Home and course page for the owner. Then the style clean up (one palette, one green for right, one layer scale), then moving files into their final folders, both only when nothing else is open.
 
 ## Milestones
 
