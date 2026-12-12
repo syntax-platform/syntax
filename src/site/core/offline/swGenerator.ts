@@ -19,22 +19,47 @@ const OFFLINE_HTML = `<!doctype html>
   html, body { height: 100%; margin: 0; }
   body {
     display: flex; align-items: center; justify-content: center;
-    box-sizing: border-box; padding: 24px;
+    box-sizing: border-box; padding: 32px 24px;
     background: var(--bg); color: var(--ink); text-align: center;
     font-family: "Plus Jakarta Sans Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
-  main { max-width: 28rem; }
-  h1 { margin: 0 0 8px; font-size: 1.75rem; font-weight: 600; line-height: 1.2; }
-  p { margin: 0 0 20px; font-size: 0.9375rem; font-weight: 400; line-height: 1.5; color: var(--muted); }
+  main { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 28rem; }
+  .sema { width: 132px; height: 148px; }
+  h1 { margin: 0; font-size: 1.375rem; font-weight: 400; line-height: 1.35; }
+  p { margin: 0; max-width: 36ch; font-size: 0.9375rem; font-weight: 400; line-height: 1.5; color: var(--muted); }
   button {
-    font: inherit; font-size: 0.9375rem; font-weight: 500;
+    margin-top: 4px; font: inherit; font-size: 0.9375rem; font-weight: 500;
     height: 40px; padding: 0 16px; border: 0; border-radius: 14px;
     background: var(--btn); color: var(--btn-ink); cursor: pointer;
   }
+  button:focus-visible { outline: 2px solid #1d55ee; outline-offset: 3px; }
 </style>
 </head>
 <body>
 <main>
+  <svg class="sema" viewBox="0 0 160 180" aria-hidden="true">
+    <defs>
+      <radialGradient id="skin" cx="38%" cy="32%" r="70%">
+        <stop offset="0%" stop-color="#bfe3ff"/>
+        <stop offset="28%" stop-color="#6593ec"/>
+        <stop offset="62%" stop-color="#5069ce"/>
+        <stop offset="100%" stop-color="#352a6b"/>
+      </radialGradient>
+      <radialGradient id="tail" cx="40%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#6593ec"/>
+        <stop offset="100%" stop-color="#352a6b"/>
+      </radialGradient>
+    </defs>
+    <path fill="url(#tail)" d="M78 118c8 6 14 18 12 32-2 12-12 20-22 16-8-3-10-12-6-18 4-6 10-8 14-14 3-5 2-12 2-16z"/>
+    <circle cx="80" cy="78" r="56" fill="url(#skin)"/>
+    <ellipse cx="62" cy="64" rx="18" ry="10" fill="#ffffff" opacity="0.28"/>
+    <ellipse cx="58" cy="92" rx="8" ry="5" fill="#e884bf" opacity="0.55"/>
+    <ellipse cx="102" cy="92" rx="8" ry="5" fill="#e884bf" opacity="0.55"/>
+    <rect x="58" y="62" width="14" height="28" rx="7" fill="#211a48"/>
+    <rect x="88" y="62" width="14" height="28" rx="7" fill="#211a48"/>
+    <circle cx="63" cy="70" r="3" fill="#ffffff"/>
+    <circle cx="93" cy="70" r="3" fill="#ffffff"/>
+  </svg>
   <h1>You're offline</h1>
   <p>Reconnect, then reload this page.</p>
   <button type="button" onclick="location.reload()">Reload</button>
