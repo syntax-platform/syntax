@@ -15,7 +15,7 @@ import {
 import { LessonMotion } from '../lesson/LessonMotion'
 import '../lesson/lessonShell.css'
 import { Sema } from '../sema/Sema'
-import { EMPTY_ANSWER, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../course/pages'
+import { EMPTY_ANSWER, judgeFor, renderPage, taskFor, type PageAnswer, type PageDriver } from '../course/pages'
 import { groupIntoLevels, LESSONS_PER_LEVEL, LevelPath, type PathLessonState } from '../course/LevelPath'
 import '../course/coursePath.css'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
@@ -595,6 +595,7 @@ export function CourseRemakePage({
                 </div>
                 {page ? (
                   <div className="sx-lesson-page-body" key={page.id} data-testid="lesson-page" data-kind={page.kind}>
+                    <p className="sx-page-task" data-testid="lesson-task">{taskFor(page)}</p>
                     {renderPage(page, { answer, setAnswer, driver: pageDriver })}
                   </div>
                 ) : (

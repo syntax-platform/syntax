@@ -5,6 +5,8 @@ export interface SiteCoursePage {
   id: string
   kind: string
   input: unknown
+  /** The author's one-line instruction, when they wrote one. */
+  task?: string
 }
 
 export interface SiteCourseLesson {
