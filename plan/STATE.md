@@ -2,6 +2,11 @@
 
 Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
+## Tonight's end (2026-12-12 night)
+
+Merged: #344 (Create shows how to connect an AI), #350 and #361 (course page plan and polish), #352 (glue), #353 and #360 (Dev reports), #359 (records), #362 (orbit momentum, planet stays on its ring), #363 (course page, four layouts, Map default, Course Page Layout in Settings). Preview `web-next` at 1b2f5f91 loads without errors in Chromium and Firefox, desk and phone, light and dark.
+Owed: #363's Shelf card height, the return-from-lesson animation, a look at #362 and #363 by eye; the bug audit and the trig course (Codex ran out before writing anything); the lead that every course's unfinished lessons share one saved list; then steps 2 to 6 of the finish plan.
+
 ## Now (2026-12-12 evening, N73)
 
 Working through the owner's goal of 2026-12-12, in the order of the finish plan (planning folder). The owner said the lesson and the course page are the most important screens, so they come before the rest of step 4.
