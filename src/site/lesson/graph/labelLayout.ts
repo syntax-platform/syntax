@@ -305,7 +305,7 @@ export function computeLabelLayout(
       group: pt.group,
       kind: 'point',
       fontSize,
-      fontWeight: pt.dim ? 500 : 600,
+      fontWeight: 500,
       anchor: best.anchor,
     })
   }
@@ -387,7 +387,7 @@ export function computeLabelLayout(
       group: isMerged ? undefined : base.group,
       kind: 'line',
       fontSize,
-      fontWeight: isMerged ? 700 : 600,
+      fontWeight: isMerged ? 600 : 500,
       anchor: 'middle',
       merged: isMerged,
       prominent: isMerged || /undefined|\bm\s*=\s*0\b/i.test(text),
@@ -437,7 +437,7 @@ export function computeLabelLayout(
       group: seg.group,
       kind: 'segment',
       fontSize,
-      fontWeight: 600,
+      fontWeight: 500,
       anchor: 'middle',
     })
   })
@@ -476,7 +476,7 @@ export function computeLabelLayout(
         group: rr.group,
         kind: 'riserun',
         fontSize: 13,
-        fontWeight: 700,
+        fontWeight: 600,
         anchor: 'middle',
         prominent: true,
       })
@@ -500,7 +500,7 @@ export function computeLabelLayout(
         group: rr.group,
         kind: 'riserun',
         fontSize: 13,
-        fontWeight: 700,
+        fontWeight: 600,
         anchor,
         prominent: true,
       })
@@ -529,7 +529,7 @@ export function computeLabelLayout(
       group: c.group,
       kind: 'circle',
       fontSize: 12.5,
-      fontWeight: 600,
+      fontWeight: 500,
       anchor: 'start',
     })
   })
