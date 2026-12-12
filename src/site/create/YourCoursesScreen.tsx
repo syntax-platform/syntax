@@ -2,24 +2,18 @@ import { useEffect, useState } from 'react'
 import { CourseCover } from '../components/CourseCover'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import { logInfo } from '../core/log'
-import { StartScreen } from './StartScreen'
-import type { Draft, DraftStore, MessageWriter } from './contract'
+import type { Draft, DraftStore } from './contract'
 import { draftStatus, draftTitle, pageCount } from './draftText'
 
+/** The courses made on this device, under the way to make a new one. Nothing shows until there is one. */
 export function YourCoursesScreen({
   drafts,
-  topic,
-  writer,
   store,
   onNavigate,
-  onTyping,
 }: {
   drafts: Draft[]
-  topic: string
-  writer: MessageWriter
   store: DraftStore
   onNavigate: (path: string) => void
-  onTyping: (active: boolean, words: string) => void
 }) {
   const [undo, setUndo] = useState<{ id: string; run: () => void } | null>(null)
 
@@ -29,25 +23,11 @@ export function YourCoursesScreen({
     return () => window.clearTimeout(timer)
   }, [undo])
 
-  if (drafts.length === 0) {
-    return (
-      <div className="sx-create-screen" data-testid="create-courses">
-        <StartScreen
-          topic={topic}
-          title="Make Your First Course"
-          lead="The courses you make wait here. Say what you want to learn."
-          writer={writer}
-          store={store}
-          onNavigate={onNavigate}
-          onTyping={onTyping}
-        />
-      </div>
-    )
-  }
+  if (drafts.length === 0 && !undo) return null
 
   return (
-    <div className="sx-create-screen" data-testid="create-courses">
-      <h1 className="sx-create-title">Your Courses</h1>
+    <section className="sx-create-yours" data-testid="create-courses" aria-labelledby="create-yours-title">
+      <h2 className="sx-create-section" id="create-yours-title">Your Courses</h2>
       {undo && (
         <p className="sx-create-undo" role="status">
           Deleted.
@@ -118,6 +98,6 @@ export function YourCoursesScreen({
           )
         })}
       </ul>
-    </div>
+    </section>
   )
 }

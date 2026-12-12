@@ -669,7 +669,7 @@ export function HomePage({
                     </span>
                   </div>
                 </a>
-                <CreateDoor onNavigate={onNavigate} source="home" testId="home-make-your-own" />
+                <CreateDoor source="home" testId="home-make-your-own" />
               </Island>
               </>
             )
@@ -744,7 +744,6 @@ export function HomePage({
                       Find a Course
                     </a>
                     <CreateDoor
-                      onNavigate={onNavigate}
                       source="home"
                       testId="home-make-your-own"
                     />
@@ -776,7 +775,6 @@ export function HomePage({
                       Add a Course
                     </a>
                     <CreateDoor
-                      onNavigate={onNavigate}
                       source="home"
                       testId="home-make-your-own"
                     />

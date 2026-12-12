@@ -1,0 +1,51 @@
+// How a person connects each AI to Syntax, once: they add Syntax's link in their AI, sign in, and after
+// that they only ask. The steps use each company's own button names, read from its own help pages on
+// 2026-12-12 (help.openai.com 12584461, support.google.com 17209137, claude.com/docs/connectors).
+import type { AiName } from '../contract'
+
+export interface ConnectRoute {
+  /** Where Open goes: the page in that AI where the link is added. */
+  openHref: string
+  /** Who that company lets do this, in a few words, so nobody finds out at the last step. */
+  who: string
+  add: string
+  signIn: string
+  ask: string
+  /** The same rule in full. */
+  rules: string
+}
+
+export const CONNECT_ROUTES: Record<AiName, ConnectRoute> = {
+  chatgpt: {
+    openHref: 'https://chatgpt.com/plugins',
+    who: 'School and work accounts',
+    add: 'Press the plus, then Add custom MCP server. Name it Syntax, paste the link and press Create as a plugin.',
+    signIn: 'Use your Syntax account when ChatGPT asks.',
+    ask: 'In a new chat, type @ and choose Syntax. Then say what you want to learn.',
+    rules:
+      'On a computer, with a Business, Enterprise or Edu account. Whoever runs the account may need to allow it first.',
+  },
+  gemini: {
+    openHref: 'https://gemini.google.com/apps',
+    who: '18 and over, in the US',
+    add: 'Under Custom apps, press Add a custom app. Paste the link and press Next.',
+    signIn: 'Use your Syntax account when Gemini asks.',
+    ask: 'In a chat, type @ and choose Syntax. Then say what you want to learn.',
+    rules:
+      'Set it up on a computer, with your own Google account and History on. After that it works on your phone too.',
+  },
+  claude: {
+    openHref: 'https://claude.ai/customize/connectors',
+    who: '18 and over, free accounts too',
+    add: 'Press Add, then Add custom connector. Paste the link, press Continue, then Add.',
+    signIn: 'Press Connect, then use your Syntax account.',
+    ask: 'In a chat, press the plus and turn Syntax on. Then say what you want to learn.',
+    rules: 'Set it up on a computer. A free account can have one connection of this kind.',
+  },
+}
+
+/** Syntax's link for an AI, or null while this build has none to give. */
+export function connectLink(): string | null {
+  const raw = (import.meta.env.VITE_SYNTAX_CONNECT_URL as string | undefined)?.trim()
+  return raw || null
+}

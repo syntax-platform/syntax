@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
 import type { ReactNode } from 'react'
-import type { Draft, DraftStore, MessageWriter } from '../create/contract'
-import { StartScreen } from '../create/StartScreen'
+import { ConnectPanel } from '../create/connect/ConnectPanel'
 import { CreateDoor } from '../create/CreateDoor'
-import { resetRememberedAiForTest } from '../create/ai'
+import { CreateOpenButton } from '../create/CreateBar'
+import { closeCreate, useCreateSheet } from '../create/createSheetState'
 
-function mockMatchMedia(reduce: boolean) {
+function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: reduce && query.includes('reduce'),
+      matches: false,
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -27,21 +27,21 @@ function wrap(node: ReactNode) {
   return render(<LazyMotion features={domAnimation}>{node}</LazyMotion>)
 }
 
-function setup(topic = '') {
-  const writer: MessageWriter = { first: () => 'the message', change: () => '', read: vi.fn() }
-  const draft = { id: 'd1', ask: { words: '', who: 'me', length: 'half-hour' }, ai: 'chatgpt', marks: {}, past: [], createdAt: 1, changedAt: 1 } as Draft
-  const store = {
-    start: vi.fn(() => draft),
-    save: vi.fn(() => ({ ok: true as const })),
-  } as unknown as DraftStore
-  const onNavigate = vi.fn()
-  wrap(<StartScreen topic={topic} writer={writer} store={store} onNavigate={onNavigate} onTyping={() => {}} />)
-  return { onNavigate, store }
+/** Choosing an AI slides its steps in once the list has slid out. */
+async function choose(ai: string) {
+  fireEvent.click(screen.getByTestId(`create-ai-${ai}`))
+  await screen.findByTestId(`create-route-${ai}`)
+}
+
+function Probe() {
+  const request = useCreateSheet()
+  return <output data-testid="probe">{request ? `${request.from}:${request.topic}` : 'closed'}</output>
 }
 
 beforeEach(() => {
-  mockMatchMedia(true)
-  resetRememberedAiForTest()
+  mockMatchMedia()
+  closeCreate()
+  sessionStorage.clear()
   vi.spyOn(window, 'open').mockReturnValue(null)
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
@@ -52,58 +52,124 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
 })
 
-describe('the start screen', () => {
-  it('shows only the title, the box and three examples while the box is empty', () => {
-    setup()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('What Do You Want to Learn?')
-    expect(screen.getAllByTestId('create-example')).toHaveLength(3)
-    expect(screen.queryByTestId('create-ai-chatgpt')).toBeNull()
-    expect(screen.queryByText("It's For")).toBeNull()
+describe('how to connect your AI', () => {
+  it('lists the three AIs, and choosing one shows its steps without opening it', async () => {
+    wrap(<ConnectPanel topic="" />)
+    expect(screen.getByTestId('create-ai-gemini')).toBeTruthy()
+    expect(screen.getByTestId('create-ai-claude')).toBeTruthy()
+    await choose('chatgpt')
+    expect(screen.getByText('Add it to ChatGPT')).toBeTruthy()
+    expect(window.open).not.toHaveBeenCalled()
   })
 
-  it('writes an example into the box and then shows the choices', async () => {
-    setup()
-    fireEvent.click(screen.getAllByTestId('create-example')[1]!)
-    const box = screen.getByLabelText('What do you want to learn') as HTMLTextAreaElement
-    expect(box.value).toBe('Beat my friend at chess')
-    expect((await screen.findByTestId('create-ai-chatgpt')).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText("It's For")).toBeTruthy()
+  it.each([
+    ['chatgpt', 'https://chatgpt.com/plugins'],
+    ['gemini', 'https://gemini.google.com/apps'],
+    ['claude', 'https://claude.ai/customize/connectors'],
+  ])('opens %s from its own button, where the link is added', async (ai, href) => {
+    wrap(<ConnectPanel topic="" />)
+    await choose(ai)
+    const open = screen.getByTestId('create-open-ai')
+    expect(open.getAttribute('href')).toBe(href)
+    expect(open.getAttribute('target')).toBe('_blank')
   })
 
-  it('opens with the words a door brought in, and Enter makes it with the chosen AI', async () => {
-    const { onNavigate, store } = setup('How loans really work')
-    const box = screen.getByLabelText('What do you want to learn') as HTMLTextAreaElement
-    expect(box.value).toBe('How loans really work')
-    expect(screen.getByText('Press Enter to make it with ChatGPT, or choose below.')).toBeTruthy()
-    fireEvent.keyDown(box, { key: 'Enter' })
-    await vi.waitFor(() => expect(onNavigate).toHaveBeenCalledWith('/create/waiting/d1'))
-    expect(store.start).toHaveBeenCalledWith({ words: 'How loans really work', who: 'me', length: 'half-hour' }, 'chatgpt')
+  it("copies Syntax's link and nothing else", async () => {
+    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
+    vi.stubGlobal('isSecureContext', true)
+    wrap(<ConnectPanel topic="How loans really work" />)
+    await choose('claude')
+    fireEvent.click(screen.getByTestId('create-copy-link'))
+    await screen.findByText('Copied')
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://syntax.test/connect')
   })
 
-  it('keeps Shift Enter as a new line', () => {
-    const { onNavigate } = setup('Chess')
-    fireEvent.keyDown(screen.getByLabelText('What do you want to learn'), { key: 'Enter', shiftKey: true })
-    expect(onNavigate).not.toHaveBeenCalled()
+  it('shows the link to copy by hand when the browser will not copy', async () => {
+    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', 'https://syntax.test/connect')
+    wrap(<ConnectPanel topic="" />)
+    await choose('chatgpt')
+    fireEvent.click(screen.getByTestId('create-copy-link'))
+    await screen.findByText('The browser did not copy it, so it is selected below.')
+  })
+
+  it('says the link is not switched on when this build has none', async () => {
+    vi.stubEnv('VITE_SYNTAX_CONNECT_URL', '')
+    wrap(<ConnectPanel topic="" />)
+    await choose('gemini')
+    expect(screen.getByText('It is not switched on yet. You can read the steps now.')).toBeTruthy()
+    expect((screen.getByTestId('create-copy-link') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('says what to ask for when a door brought words in', async () => {
+    wrap(<ConnectPanel topic="How loans really work" />)
+    await choose('chatgpt')
+    expect(screen.getByText('In a new chat, type @ and choose Syntax. Then ask for: How loans really work')).toBeTruthy()
+  })
+
+  it('goes back to all the AIs, with the keyboard on the one it came from', async () => {
+    wrap(<ConnectPanel topic="" />)
+    await choose('claude')
+    fireEvent.click(screen.getByRole('button', { name: 'All AIs' }))
+    const claude = await screen.findByTestId('create-ai-claude')
+    expect(document.activeElement).toBe(claude)
   })
 })
 
-describe('the Create door on Home', () => {
-  it('carries the words into New', () => {
-    const onNavigate = vi.fn()
-    render(<CreateDoor onNavigate={onNavigate} source="test" />)
+describe('the Create button in the top bar', () => {
+  it('opens the Create pop-up', () => {
+    wrap(
+      <>
+        <CreateOpenButton />
+        <Probe />
+      </>,
+    )
+    fireEvent.click(screen.getByTestId('create-open'))
+    expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
+  })
+})
+
+describe('the Create box on Home', () => {
+  it('opens the pop-up with the words', () => {
+    render(
+      <>
+        <CreateDoor source="home" />
+        <Probe />
+      </>,
+    )
     fireEvent.change(screen.getByPlaceholderText('What do you want to learn?'), {
       target: { value: '  Why the sky is blue ' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Make It' }))
-    expect(onNavigate).toHaveBeenCalledWith('/create?topic=Why%20the%20sky%20is%20blue')
+    expect(screen.getByTestId('probe').textContent).toBe('home:Why the sky is blue')
   })
+})
 
-  it('still opens New when the box is empty', () => {
-    const onNavigate = vi.fn()
-    render(<CreateDoor onNavigate={onNavigate} source="test" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Make It' }))
-    expect(onNavigate).toHaveBeenCalledWith('/create')
+describe('the Create pop-up and moving between pages', () => {
+  it('closes when the page changes', async () => {
+    const { openCreate, useCreateSheet } = await import('../create/createSheetState')
+    const { CreateSheetHost } = await import('../create/CreateSheetHost')
+    const { Router } = await import('wouter')
+    const { memoryLocation } = await import('wouter/memory-location')
+    const { render, act } = await import('@testing-library/react')
+    const loc = memoryLocation({ path: '/' })
+    let seen: unknown = 'unset'
+    function Probe() {
+      seen = useCreateSheet()
+      return null
+    }
+    render(
+      <Router hook={loc.hook}>
+        <CreateSheetHost />
+        <Probe />
+      </Router>,
+    )
+    act(() => openCreate('test'))
+    expect(seen).not.toBeNull()
+    act(() => loc.navigate('/library'))
+    expect(seen).toBeNull()
   })
 })

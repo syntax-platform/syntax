@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   /** Short git commit, set at build time by vite.config.ts. */
   readonly VITE_SYNTAX_COMMIT?: string
   readonly VITE_CLERK_PUBLISHABLE_KEY?: string
+  /** The link a person adds in their AI to connect it to Syntax. */
+  readonly VITE_SYNTAX_CONNECT_URL?: string
 }
 
 interface ImportMeta {

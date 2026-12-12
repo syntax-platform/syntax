@@ -1199,7 +1199,7 @@ The owner stopped all building on 2026-12-12 and asked for one plan from every m
 
 1. **One lesson loop.** Every kind of page plugs into the same loop: one thing to do, Check, an answer with the reason, Continue, and a missed page comes back near the end. A kind supplies only how it is drawn and how it is judged. This is also how the system grows.
 2. **Making a course is an area of the same website and account**, "Syntax Create", not a separate app. This replaces N66 items 1 and 2. A shared build, an import map and a window opened over the site are not needed.
-3. **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
+3. *(Replaced for new courses by N71.)* **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
 4. **Names.** A course is two to four plain words. A lesson is something you do or a question you can answer. Never "Quiz 1", "Introduction" or a list of topics.
 5. **A course's picture is a small living pixel scene of its own**, in the same world as Sema. Eight are drawn and judged before the rest. Trading cards were tried and rejected by the owner as generic.
 6. **Text.** Size, space and colour make the order, not weight: one large title a screen at 600, names at 500, everything else at 400.
@@ -1244,3 +1244,14 @@ Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
 10. **Four subjects for now**: Math, Computing, Data and Science. A subject holding one course is a worse filter than none.
 
 Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.
+
+## N71. Create shows how to connect an AI, and writes no message to paste (2026-12-12)
+
+The owner, dictated after trying the Create pop-up: Syntax will not have a prompt, because the connection to the AI handles that, and what we are working on is helping people connect it. They had said it once already.
+
+1. **Create is "How to Connect Your AI".** Choose ChatGPT, Gemini or Claude, then follow four steps in that company's own button names: copy Syntax's link, add it, sign in, ask for a course. This replaces N67 item 3 for new courses.
+2. **The link is `VITE_SYNTAX_CONNECT_URL`.** The server already approves AIs (OAuth) but has no endpoint for them yet, so builds leave it out and the first step says the link is not switched on. Nobody is handed a dead link.
+3. **Who may connect is shown beside each AI.** On 2026-12-12 the companies' own pages say: ChatGPT on Business, Enterprise and Edu accounts, on a computer; Gemini for people 18 or over in the US with a personal account; Claude on every plan, free included, and Claude itself is for people 18 or over. So a 14 year old with a free account of their own cannot connect any of the three today. That is still open.
+4. **Courses already made by paste still open, and Ask for Changes still works by paste.** It goes when the connection can change a course.
+
+Rejected: keeping the message inside a ChatGPT project, a Gem or a Claude project (still a message to carry); hiding the steps until the link works (the owner could not judge them).

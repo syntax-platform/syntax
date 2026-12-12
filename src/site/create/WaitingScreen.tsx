@@ -292,13 +292,6 @@ export function WaitingScreen({
         <button type="button" className="sx-create-chip sx-pressable" onClick={copyAgain}>
           Copy the Message Again
         </button>
-        <button
-          type="button"
-          className="sx-create-chip sx-pressable"
-          onClick={() => onNavigate(`/create?topic=${encodeURIComponent(draft.ask.words)}`)}
-        >
-          Use Another AI
-        </button>
       </div>
     </div>
   )

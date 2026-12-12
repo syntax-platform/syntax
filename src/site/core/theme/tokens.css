@@ -247,6 +247,9 @@
 body {
   margin: 0;
   min-width: 320px;
+  /* The loading screen in index.html gives body a system font. Pop-ups sit directly in body, so they
+     would keep it. */
+  font-family: var(--sx-font-sans);
 }
 
 button,

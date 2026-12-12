@@ -5,6 +5,7 @@ import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
+import { openCreate } from '../create/createSheetState'
 
 /**
  * The site menu that sits beside the profile button. It holds the few things a
@@ -231,7 +232,7 @@ export function SiteMenu({
           <MenuItem
             icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
             testId="menu-create"
-            onSelect={() => go('/create')}
+            onSelect={() => openCreate('menu')}
           >
             Create
           </MenuItem>

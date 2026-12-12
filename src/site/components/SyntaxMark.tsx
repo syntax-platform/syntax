@@ -5,6 +5,8 @@ export interface SyntaxMarkProps {
   targetPath?: string
   onNavigate: (path: string) => void
   compact?: boolean
+  /** Shown in place of the channel in an area of its own, such as "Create". */
+  label?: string
 }
 
 /** The short commit of this build ('' when unknown), shown on the channel mark. */
@@ -18,11 +20,12 @@ export function SyntaxMark({
   targetPath = '/',
   onNavigate,
   compact = false,
+  label,
 }: SyntaxMarkProps) {
   const activeChannel = channel ?? getChannel()
-  const channelLabel = getChannelLabel(activeChannel)
+  const channelLabel = label ?? getChannelLabel(activeChannel)
   const destinationName = targetPath === '/library' ? 'Library' : 'Home'
-  const commit = channelLabel ? getBuildCommit() : ''
+  const commit = channelLabel && !label ? getBuildCommit() : ''
   const spokenLabel = channelLabel
     ? `Syntax ${channelLabel} ${destinationName}`
     : `Syntax ${destinationName}`
