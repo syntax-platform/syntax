@@ -47,6 +47,8 @@ export interface CourseFlowProps {
   onChange: (draft: Draft) => void
   onAddToLibrary: () => void
   onAskForChanges: () => void
+  /** Copies the message that asks for the pages that could not be used. */
+  onAskForLeft?: () => void
 }
 
 type UndoStep =
@@ -174,7 +176,7 @@ function hintAt(session: DragSession, x: number, y: number): Hint | null {
   return null
 }
 
-export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }: CourseFlowProps) {
+export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, onAskForLeft }: CourseFlowProps) {
   const course = draft.course
   const reduce = useReducedMotion()
   const titleId = useId()
@@ -705,6 +707,33 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
             </Button>
             <Button variant="quiet" data-testid="flow-clear" onClick={clearMarks}>
               Clear
+            </Button>
+          </div>
+        ) : null}
+
+        {draft.left?.length && draft.fixMessage && onAskForLeft ? (
+          <div className="sx-flow-left" data-testid="flow-left" role="status">
+            <div className="sx-flow-left-words">
+              <p>
+                {draft.left.length === 1
+                  ? 'One page could not be used, so it was left out.'
+                  : `${draft.left.length} pages could not be used, so they were left out.`}
+              </p>
+              <ul>
+                {draft.left.map((item, index) => (
+                  <li key={index}>{item.what}</li>
+                ))}
+              </ul>
+            </div>
+            <Button
+              variant="outline"
+              data-testid="flow-ask-left"
+              onClick={() => {
+                logInfo('create', 'flow.ask_left', 'Asked again for the pages that could not be used.', { draftId: draft.id, pages: draft.left?.length ?? 0 })
+                onAskForLeft()
+              }}
+            >
+              {draft.left.length === 1 ? 'Ask for It Again' : 'Ask for Them Again'}
             </Button>
           </div>
         ) : null}

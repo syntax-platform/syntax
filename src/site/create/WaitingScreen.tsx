@@ -114,6 +114,8 @@ export function WaitingScreen({
       course: answer.course,
       past: draft.course ? [...draft.past, draft.course] : draft.past,
       changedAt: Date.now(),
+      left: answer.left,
+      fixMessage: answer.fixMessage,
     }
     const saved = store.save(next)
     setBusy(false)
