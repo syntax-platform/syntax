@@ -6,7 +6,7 @@ export type QuestionId = keyof typeof WORKED_QUESTIONS
 
 export interface Subject {
   /** A planet category id from src/site/ui/planet/categories.ts. */
-  category: 'math' | 'logic' | 'data' | 'physics' | 'computing'
+  category: 'math' | 'science' | 'data' | 'computing'
   name: string
   /** The word the headline shows while this planet is at the front: "Learn {word} by doing it." */
   word: string
@@ -19,15 +19,14 @@ export interface Subject {
 export const SUBJECTS: readonly Subject[] = [
   { category: 'math', word: 'math', name: 'Math', question: 'brackets', kind: 'build-from-tiles', ask: 'Multiply out a bracket' },
   {
-    category: 'physics',
-    word: 'physics',
-    name: 'Physics',
+    category: 'science',
+    word: 'science',
+    name: 'Science',
     question: 'distance',
     kind: 'keypad',
     ask: 'How far does a cyclist go',
   },
   { category: 'data', word: 'data', name: 'Data', question: 'chart', kind: 'build-from-tiles', ask: 'Read a chart' },
-  { category: 'logic', word: 'logic', name: 'Logic', question: 'signs', kind: 'build-from-tiles', ask: 'Put the steps in order' },
   {
     category: 'computing',
     word: 'code',

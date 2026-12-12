@@ -304,45 +304,124 @@
 
 @media (max-width: 760px) {
   .lp-header-inner {
-    padding: 0 12px 0 16px;
+    padding: 0 8px 0 16px;
     height: var(--sx-phone-bar-height);
-    gap: 8px;
+    gap: 4px;
   }
 
   .lp-nav,
   .lp-signin,
   .lp-header-quiet,
-  .lp-header-rule {
+  .lp-header-rule,
+  .lp-wide-only {
     display: none;
   }
 
   .lp-header-actions {
     margin-left: auto;
+    gap: 4px;
   }
 
   .lp-menu-btn {
     display: inline-flex;
+    width: 44px;
+    height: 44px;
   }
 
+  /* The phone menu: a sheet under the bar that fills the screen, with large rows to tap. */
   .lp-phone-menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--sx-phone-bar-height);
+    bottom: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 8px 12px 16px;
-    border-bottom: 1px solid var(--sx-border);
+    gap: 20px;
+    padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--sx-bg);
+    border-top: 1px solid var(--sx-border);
+    animation: lp-menu-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .lp-phone-menu-places {
+    display: flex;
+    flex-direction: column;
   }
 
   .lp-phone-menu .lp-nav-link {
-    height: 48px;
-    font-size: var(--sx-text-item);
+    height: 56px;
+    padding: 0 8px;
+    border-radius: 14px;
+    border-bottom: 1px solid var(--sx-border);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--sx-ink) !important;
+  }
+
+  .lp-phone-menu .lp-nav-link[aria-current='page'] {
+    color: var(--sx-accent) !important;
+    background: none;
+  }
+
+  .lp-phone-menu-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .lp-phone-menu-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--sx-border);
+    border-radius: var(--sx-radius-pill);
+    background: var(--sx-bg);
+    color: var(--sx-ink) !important;
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .lp-phone-menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
+  }
+
+  :root[data-lp-menu='open'],
+  :root[data-lp-menu='open'] body {
+    overflow: hidden;
   }
 }
 
-@media (max-width: 380px) {
+@keyframes lp-menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@media (max-width: 340px) {
   .lp-header .lp-btn-small {
     display: none;
   }
+}
+
+.lp-btn.lp-btn-block {
+  display: flex;
+  width: 100%;
+}
+
+.lp-btn.lp-btn-block .lp-btn-face {
+  flex: 1;
+  justify-content: center;
 }
 
 /* Buttons. The main one has a deeper bottom edge that presses down, like a key. */
@@ -591,11 +670,13 @@
     transition: none;
   }
 
-  .lp-reveal,
+  /* Less motion: things still arrive, by fading in where they stand. */
+  .lp-reveal {
+    transition: opacity 600ms var(--sx-ease-out) var(--lp-delay, 0ms);
+  }
+
   .lp-js .lp-reveal:not([data-seen]) {
-    opacity: 1;
     transform: none;
-    transition: none;
   }
 }
 

@@ -11,7 +11,6 @@ import {
   GITHUB_REPO_URL,
   LANDING_URL,
   MAKE_URL,
-  OPEN_SOURCE_URL,
   startLearningUrl,
 } from './links'
 import { SemaBoundary } from './SemaBoundary'
@@ -26,7 +25,9 @@ export interface SiteHeaderProps {
 
 /**
  * The bar on every page. The two places a learner or teacher wants are on the left. On the right, small
- * and quiet, sit Open Source and the changelog, then GitHub's mark, the way Linear keeps them out of the way.
+ * and quiet, sit the changelog and GitHub's mark, the way Linear keeps them out of the way. Open Source
+ * is in the footer only, as the owner asked. On a phone the bar keeps the mark, Start Learning and the
+ * menu, and the menu opens as a sheet with everything else in large rows.
  */
 export function SiteHeader({ current, blueOver }: SiteHeaderProps) {
   const stars = useStars()
@@ -62,11 +63,21 @@ export function SiteHeader({ current, blueOver }: SiteHeaderProps) {
 
   useEffect(() => {
     if (!open) return
+    const root = document.documentElement
+    root.dataset.lpMenu = 'open'
+    const onWide = () => {
+      if (window.innerWidth > 760) setOpen(false)
+    }
+    window.addEventListener('resize', onWide)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      delete root.dataset.lpMenu
+      window.removeEventListener('resize', onWide)
+      window.removeEventListener('keydown', onKey)
+    }
   }, [open])
 
   const starCount = stars.state === 'ready' && stars.value !== null ? formatStars(stars.value) : null
@@ -102,14 +113,11 @@ export function SiteHeader({ current, blueOver }: SiteHeaderProps) {
           {places}
         </nav>
         <div className="lp-header-actions">
-          <a className="lp-header-quiet" href={OPEN_SOURCE_URL} aria-current={here('open-source')}>
-            Open Source
-          </a>
           <a className="lp-header-quiet" href={CHANGELOG_URL} aria-current={here('changelog')}>
             Changelog
           </a>
           <a
-            className="lp-icon-btn lp-github"
+            className="lp-icon-btn lp-github lp-wide-only"
             href={GITHUB_REPO_URL}
             target="_blank"
             rel="noreferrer"
@@ -120,7 +128,7 @@ export function SiteHeader({ current, blueOver }: SiteHeaderProps) {
           </a>
           <button
             type="button"
-            className="lp-icon-btn"
+            className="lp-icon-btn lp-wide-only"
             onClick={() => setPreference(nextMode)}
             aria-label={nextMode === 'dark' ? 'Use dark mode' : 'Use light mode'}
           >
@@ -146,18 +154,32 @@ export function SiteHeader({ current, blueOver }: SiteHeaderProps) {
         </div>
       </div>
       {open && (
-        <nav id="lp-phone-menu" className="lp-phone-menu" aria-label="Main">
-          {places}
-          <a className="lp-nav-link" href={OPEN_SOURCE_URL} aria-current={here('open-source')}>
-            Open Source
-          </a>
-          <a className="lp-nav-link" href={CHANGELOG_URL} aria-current={here('changelog')}>
-            Changelog
-          </a>
-          <a className="lp-nav-link" href={APP_SIGN_IN_URL}>
-            Sign In
-          </a>
-        </nav>
+        <div id="lp-phone-menu" className="lp-phone-menu">
+          <nav className="lp-phone-menu-places" aria-label="Main">
+            {places}
+            <a className="lp-nav-link" href={CHANGELOG_URL} aria-current={here('changelog')}>
+              Changelog
+            </a>
+          </nav>
+          <div className="lp-phone-menu-row">
+            <a className="lp-phone-menu-chip" href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
+              <GitHubMark size={18} />
+              GitHub
+            </a>
+            <button type="button" className="lp-phone-menu-chip" onClick={() => setPreference(nextMode)}>
+              {resolved === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+              {nextMode === 'dark' ? 'Dark Mode' : 'Light Mode'}
+            </button>
+          </div>
+          <div className="lp-phone-menu-actions">
+            <a className="lp-btn lp-btn-primary lp-btn-large lp-btn-block" href={startUrl}>
+              <span className="lp-btn-face">Start Learning</span>
+            </a>
+            <a className="lp-btn lp-btn-outline lp-btn-large lp-btn-block" href={APP_SIGN_IN_URL}>
+              <span className="lp-btn-face">Sign In</span>
+            </a>
+          </div>
+        </div>
       )}
     </header>
   )

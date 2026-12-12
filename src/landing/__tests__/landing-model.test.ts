@@ -235,7 +235,7 @@ describe('the orbit', () => {
 
 describe('the headline', () => {
   it('reads as one sentence naming every subject', () => {
-    expect(HERO_TITLE).toBe('Learn math, physics, data, logic and code by doing it.')
+    expect(HERO_TITLE).toBe('Learn math, science, data and code by doing it.')
   })
 })
 

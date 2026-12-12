@@ -4,7 +4,9 @@
 // screen the first tap brings a planet to the front and offers its question, the second opens it.
 //
 // Every frame writes only transform and opacity, straight to the elements, so React does not draw
-// per frame. The turning stops when the hero is off screen or the tab is hidden.
+// per frame. The turning stops when the hero is off screen or the tab is hidden. When the computer
+// asks for less motion (Windows' "Animation effects" off, for one) it turns more slowly instead of
+// stopping, and a throw still coasts, because a still orbit reads as a broken page (N72 item 19).
 import {
   useCallback,
   useEffect,
@@ -19,6 +21,7 @@ import { PixelSema, type PixelSemaLookPoint, type PixelSemaState } from '../../s
 import { SemaBoundary } from '../shared/SemaBoundary'
 import { usePrefersReducedMotion } from '../shared/useMotion'
 import {
+  CALM_SPEED,
   HOLD_MS,
   IDLE_SPEED,
   SETTLE_BELOW,
@@ -58,7 +61,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
   const fitRef = useRef(fit)
   fitRef.current = fit
 
-  const spin = useRef({ turn: 0.35, speed: reduced ? 0 : IDLE_SPEED })
+  const spin = useRef({ turn: 0.35, speed: reduced ? CALM_SPEED : IDLE_SPEED })
   const motion = useRef<{ mode: Motion; target: number; until: number }>({ mode: 'idle', target: 0, until: 0 })
   const hoverRef = useRef<number | null>(null)
   const [hovered, setHovered] = useState<number | null>(null)
@@ -83,7 +86,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
   const onShowRef = useRef(onShow)
   onShowRef.current = onShow
 
-  const idleSpeed = reduced ? 0 : IDLE_SPEED
+  const idleSpeed = reduced ? CALM_SPEED : IDLE_SPEED
 
   // Measure the stage, so the orbit is always the biggest that fits whole.
   useLayoutEffect(() => {
@@ -157,7 +160,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
       place()
       report()
       const resting = m.mode === 'idle' && Math.abs(spin.current.speed) < 0.0005
-      const holding = m.mode === 'hold' && (reduced || chosenRef.current !== null)
+      const holding = m.mode === 'hold' && chosenRef.current !== null
       if (visible.current && !document.hidden && !drag.current && (resting || holding)) {
         lastT.current = null
       } else if (visible.current && !document.hidden) {
@@ -166,7 +169,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
         lastT.current = null
       }
     },
-    [idleSpeed, place, report, reduced],
+    [idleSpeed, place, report],
   )
 
   const wake = useCallback(() => {
@@ -232,12 +235,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
       setChosen(index)
       if (index !== null) {
         const target = turnToFront(index, SUBJECTS.length, spin.current.turn)
-        if (reduced) {
-          spin.current = { turn: target, speed: 0 }
-          motion.current = { mode: 'hold', target, until: 0 }
-        } else {
-          motion.current = { mode: 'settle', target, until: 0 }
-        }
+        motion.current = { mode: 'settle', target, until: 0 }
       } else if (motion.current.mode === 'hold') {
         motion.current.until = 0
       }
@@ -245,7 +243,7 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
       report()
       wake()
     },
-    [place, report, reduced, wake],
+    [place, report, wake],
   )
 
   /** The pointer measured from the centre of the stage, where Sema sits. */
@@ -295,14 +293,8 @@ export function OrbitHero({ onPick, picked, onShow }: OrbitHeroProps) {
     if (!d || d.id !== e.pointerId) return
     if (d.moved) {
       // A drag that stopped before letting go keeps no speed, and settles where it is.
-      if (performance.now() - d.lastT > 60) spin.current.speed = 0
-      if (reduced) {
-        const target = settleTarget(SUBJECTS.length, spin.current.turn, 0)
-        spin.current = { turn: target, speed: 0 }
-        motion.current = { mode: 'hold', target, until: 0 }
-      } else {
-        motion.current.mode = 'coast'
-      }
+      if (performance.now() - d.lastT > 90) spin.current.speed = 0
+      motion.current.mode = 'coast'
       // The click that follows a drag is not a press on a planet.
       const swallow = (ev: Event) => {
         ev.stopPropagation()

@@ -118,7 +118,7 @@ describe('the landing page', () => {
   it('leads with the headline, Start Learning, and a real question to try', async () => {
     mockGitHub()
     render(<LandingPage />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Learn math, physics, data, logic and code by doing it.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Learn math, science, data and code by doing it.' })).toBeTruthy()
     const start = screen.getAllByRole('link', { name: 'Start Learning' })
     for (const link of start) expect(link.getAttribute('href')).toBe('../#/welcome')
     expect(screen.getByRole('heading', { name: 'Try a question from a real lesson' })).toBeTruthy()
@@ -156,10 +156,10 @@ describe('the landing page', () => {
     const target = document.getElementById('try')!
     target.scrollIntoView = scroll
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Physics: try a question' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Science: try a question' }))
     })
     expect(scroll).toHaveBeenCalled()
-    expect(screen.getByRole('tab', { name: /Physics/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: /Science/ }).getAttribute('aria-selected')).toBe('true')
     await waitFor(() => expect(screen.getByText('How far does a cyclist go')).toBeTruthy())
   })
 

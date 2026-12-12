@@ -28,9 +28,11 @@ export const ORBIT_TILT = 0.34
 export const MIN_SCALE = 0.6
 export const LIFT_SCALE = 1.18
 /** Turns a second when nobody is touching it: slow enough to read, never a spin. */
-export const IDLE_SPEED = 0.16
-/** How much of a flick's speed is left after one 60th of a second: it coasts briefly, then settles. */
-export const FRICTION = 0.92
+export const IDLE_SPEED = 0.2
+/** The idle turn when the computer asks for less motion: still turning, so the page is not frozen. */
+export const CALM_SPEED = 0.08
+/** How much of a flick's speed is left after one 60th of a second: a throw coasts for about a second. */
+export const FRICTION = 0.965
 /** The fastest a flick can send the orbit, in radians a second, so a wild flick cannot blur it. */
 export const MAX_FLICK = 9
 
@@ -42,7 +44,7 @@ export function fitOrbit(width: number, height: number): OrbitFit {
   const w = Math.max(0, width)
   const h = Math.max(0, height)
   // Phones get bigger planets for the size of the screen, so each is an easy thing to tap.
-  const share = w < 520 ? 0.19 : 0.15
+  const share = w < 520 ? 0.2 : 0.17
   const planet = Math.round(Math.min(96, Math.max(52, Math.min(w, h * 1.6) * share)))
   const half = (planet * LIFT_SCALE) / 2
   const pad = 8
@@ -106,11 +108,11 @@ export function dragTurn(from: { x: number; y: number }, to: { x: number; y: num
 /** The angle nearest the viewer, where a planet sits in front of Sema. */
 export const FRONT_ANGLE = Math.PI / 2
 /** Below this speed (radians a second) a flick stops coasting and settles a planet at the front. */
-export const SETTLE_BELOW = 1.4
+export const SETTLE_BELOW = 0.7
 /** How long a settled planet stays at the front before the slow turn starts again. */
 export const HOLD_MS = 2200
 /** How firm the settle is: higher lands sooner. A critically damped spring never overshoots. */
-export const SETTLE_STIFFNESS = 13
+export const SETTLE_STIFFNESS = 9
 
 const TAU = Math.PI * 2
 const wrap = (a: number) => ((a % TAU) + TAU) % TAU

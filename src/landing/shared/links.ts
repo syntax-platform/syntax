@@ -51,3 +51,11 @@ function safeStorage(): Storage | null {
     return null
   }
 }
+
+/**
+ * Whether this build can connect an AI to Syntax yet: true once Syntax's link (the same setting the
+ * app's Create reads) is set for the build. The pages only say whether it is on, never the link.
+ */
+export function connectSwitchedOn(): boolean {
+  return !!(import.meta.env.VITE_SYNTAX_CONNECT_URL as string | undefined)?.trim()
+}

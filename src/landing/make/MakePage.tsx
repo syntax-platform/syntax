@@ -1,17 +1,24 @@
-// Make a Course: how a course gets made, shown by a scene that plays by itself (N72 item 7).
+// Make a Course: how a course gets made now (N71: connect your AI once, then ask it), shown by a scene
+// that plays by itself (N72 item 7). With less motion asked for it still plays, without the flying helpers.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Clock3, MessageCircle, Pause, Play, RotateCcw } from 'lucide-react'
+import { Laptop, Pause, Play, RotateCcw, UserRound } from 'lucide-react'
 import { AI_CHOICES } from '../../site/create/ai'
 import { Reveal } from '../shared/Reveal'
 import { SiteFooter } from '../shared/SiteFooter'
 import { SiteHeader } from '../shared/SiteHeader'
-import { APP_CREATE_URL } from '../shared/links'
-import { usePrefersReducedMotion } from '../shared/useMotion'
+import { APP_CREATE_URL, COURSES_URL, connectSwitchedOn } from '../shared/links'
 import { CourseScene, STEPS, STEP_STARTS, playStep, span, stepAt } from './CourseScene'
 import './make.css'
 
 /** How long the whole scene takes to play once, in milliseconds. */
 export const SCENE_MS = 12000
+
+/** Who each AI lets connect, from its company's own help pages (the app's connect steps, N71). */
+const WHO = [
+  { id: 'chatgpt', rule: 'school and work accounts' },
+  { id: 'gemini', rule: '18 and over, in the US' },
+  { id: 'claude', rule: '18 and over, free accounts too' },
+] as const
 
 /** What people ask Syntax Create for, in Syntax Create's own examples. */
 const ASKS = [
@@ -23,9 +30,9 @@ const ASKS = [
 ]
 
 export function MakePage() {
-  const reduced = usePrefersReducedMotion()
   const sceneRef = useRef<HTMLElement | null>(null)
-  const [progress, setProgressState] = useState(reduced ? 1 : 0)
+  const [on] = useState(connectSwitchedOn)
+  const [progress, setProgressState] = useState(0)
   const progressRef = useRef(progress)
   const setProgress = useCallback((p: number) => {
     progressRef.current = p
@@ -45,11 +52,11 @@ export function MakePage() {
   }, [])
 
   useEffect(() => {
-    if (inView && !started.current && !reduced) {
+    if (inView && !started.current) {
       started.current = true
       setPlaying(true)
     }
-  }, [inView, reduced])
+  }, [inView])
 
   useEffect(() => {
     if (!playing || !inView) return
@@ -85,17 +92,17 @@ export function MakePage() {
   const goTo = useCallback(
     (i: number) => {
       started.current = true
-      setProgress(playStep(i, reduced))
-      setPlaying(!reduced)
+      setProgress(playStep(i, false))
+      setPlaying(true)
     },
-    [reduced, setProgress],
+    [setProgress],
   )
 
   const toggle = () => {
     started.current = true
     if (ended) {
       setProgress(0)
-      setPlaying(!reduced)
+      setPlaying(true)
     } else {
       setPlaying(v => !v)
     }
@@ -121,14 +128,19 @@ export function MakePage() {
                 Make a Course
               </h1>
               <p className="lp-lead">
-                Write what you want to learn. Your AI writes the lessons, Syntax checks every question, and the course is ready to
-                play.
+                Connect ChatGPT, Gemini or Claude to Syntax once. Then ask it for a course on anything, and play it here with every
+                answer checked.
               </p>
               <div className="lp-make-actions">
                 <a className="lp-btn lp-btn-primary lp-btn-large" href={APP_CREATE_URL}>
-                  <span className="lp-btn-face">Make a Course</span>
+                  <span className="lp-btn-face">Connect Your AI</span>
                 </a>
               </div>
+              {!on && (
+                <p className="lp-make-note">
+                  Connecting opens soon. Until then, <a href={COURSES_URL}>Syntax's own courses</a> are free to play.
+                </p>
+              )}
             </Reveal>
           </div>
         </section>
@@ -189,26 +201,32 @@ export function MakePage() {
                       <img key={ai.id} src={ai.mark} alt="" />
                     ))}
                   </span>
-                  <h3 className="lp-h3">A chat AI</h3>
-                  <p>ChatGPT, Gemini or Claude. You copy and paste, so no account gets connected.</p>
+                  <h3 className="lp-h3">ChatGPT, Gemini or Claude</h3>
+                  <ul className="lp-need-who">
+                    {WHO.map(w => (
+                      <li key={w.id}>
+                        <b>{AI_CHOICES.find(ai => ai.id === w.id)?.label}:</b> {w.rule}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </Reveal>
               <Reveal as="li" delay={90}>
                 <div className="lp-need-card">
                   <span className="lp-need-icon">
-                    <MessageCircle size={22} aria-hidden="true" />
+                    <Laptop size={22} aria-hidden="true" />
                   </span>
-                  <h3 className="lp-h3">A topic</h3>
-                  <p>A subject you're curious about, a test coming up, or a page of class notes.</p>
+                  <h3 className="lp-h3">A computer, one time</h3>
+                  <p>Each AI sets up the connection on a computer. After that you just ask.</p>
                 </div>
               </Reveal>
               <Reveal as="li" delay={180}>
                 <div className="lp-need-card">
                   <span className="lp-need-icon">
-                    <Clock3 size={22} aria-hidden="true" />
+                    <UserRound size={22} aria-hidden="true" />
                   </span>
-                  <h3 className="lp-h3">A couple of minutes</h3>
-                  <p>Your AI writes the pages, then Syntax checks every answer before you start.</p>
+                  <h3 className="lp-h3">A Syntax account</h3>
+                  <p>Your AI signs in with it, so every course you ask for lands in your library.</p>
                 </div>
               </Reveal>
             </ul>
@@ -221,6 +239,7 @@ export function MakePage() {
               <h2 id="asks-title" className="lp-h2">
                 Ideas to try
               </h2>
+              <p className="lp-sub">Pick Syntax in your AI's chat, then ask for one of these.</p>
             </Reveal>
             <ul className="lp-ask-list">
               {ASKS.map((ask, i) => (
@@ -231,7 +250,7 @@ export function MakePage() {
             </ul>
             <div className="lp-asks-cta">
               <a className="lp-btn lp-btn-primary lp-btn-large" href={APP_CREATE_URL}>
-                <span className="lp-btn-face">Make a Course</span>
+                <span className="lp-btn-face">Connect Your AI</span>
               </a>
             </div>
           </div>

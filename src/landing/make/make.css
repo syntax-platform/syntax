@@ -153,7 +153,7 @@
 }
 
 .lp-make-note {
-  margin: 0;
+  margin: 14px 0 0;
   font-size: var(--sx-text-meta);
   color: var(--sx-ink-subtle);
 }
@@ -180,105 +180,19 @@
   line-height: 1.35;
 }
 
-.lp-scene-field,
-.lp-scene-card,
-.lp-scene-flyer,
 .lp-scene-ai,
+.lp-scene-link,
 .lp-scene-course,
 .lp-scene-helper {
   position: absolute;
 }
 
-.lp-scene-field {
-  left: 0;
-  top: 0;
-  width: 250px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  border: 2px solid var(--sx-tab-line);
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-bg);
-}
-
-.lp-scene-field-text {
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.lp-scene-caret {
-  width: 2px;
-  height: 18px;
-  margin-left: 2px;
-  background: var(--sx-accent);
-}
-
-.lp-scene-card {
-  left: 0;
-  top: 64px;
-  width: 250px;
-  height: 132px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 2px solid var(--sx-tab-line);
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-bg);
-}
-
-.lp-scene-card-head {
-  font-weight: 500;
-}
-
-.lp-scene-line {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--sx-tint-2);
-}
-
-.lp-scene-copy {
-  position: absolute;
-  right: 12px;
-  top: 10px;
-  padding: 2px 10px;
-  border-radius: var(--sx-radius-pill);
-  background: var(--sx-accent);
-  color: var(--sx-accent-ink);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.lp-scene-copy[data-done] {
-  background: var(--sx-tint-2);
-  color: var(--sx-ink);
-}
-
-.lp-scene-flyer {
-  left: 20px;
-  top: 92px;
-  z-index: 5;
-  width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: var(--sx-radius-md);
-  background: var(--sx-accent);
-  transform-origin: 0 0;
-}
-
-.lp-scene-flyer .lp-scene-line {
-  background: color-mix(in srgb, var(--sx-accent-ink) 55%, transparent);
-}
-
+/* The AI's chat window, on the left. */
 .lp-scene-ai {
   left: 0;
-  top: 228px;
-  width: 250px;
-  height: 312px;
+  top: 0;
+  width: 256px;
+  height: 400px;
   border: 2px solid var(--sx-tab-line);
   border-radius: var(--sx-radius-lg);
   background: var(--sx-tint-1);
@@ -289,18 +203,50 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 10px 0 12px;
   border-bottom: 1px solid var(--sx-border);
   background: var(--sx-bg);
   font-weight: 500;
 }
 
-.lp-scene-ai-dot {
-  width: 14px;
-  height: 14px;
+.lp-scene-ai-marks {
+  display: inline-flex;
+}
+
+.lp-scene-ai-marks img {
+  width: 20px;
+  height: 20px;
+  padding: 2px;
   border-radius: 50%;
-  background: var(--sx-ink);
+  background: var(--sx-bg);
+  box-shadow: 0 0 0 2px var(--sx-bg);
+}
+
+.lp-scene-ai-marks img + img {
+  margin-left: -6px;
+}
+
+/* Syntax, once it is connected to the AI. */
+.lp-scene-plug {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  background: color-mix(in srgb, #16a34a 14%, var(--sx-bg));
+  color: color-mix(in srgb, #16a34a 80%, var(--sx-ink));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lp-scene-plug-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
 }
 
 .lp-scene-bubble {
@@ -314,21 +260,94 @@
 
 .lp-scene-bubble-you {
   right: 12px;
-  top: 52px;
-  width: 150px;
+  top: 58px;
+  width: 196px;
+  min-height: 62px;
   background: var(--sx-accent);
+  color: var(--sx-accent-ink);
 }
 
-.lp-scene-bubble-you .lp-scene-line {
-  background: color-mix(in srgb, var(--sx-accent-ink) 55%, transparent);
+.lp-scene-ask {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.lp-scene-ask b {
+  font-weight: 700;
+}
+
+.lp-scene-caret {
+  display: inline-block;
+  width: 2px;
+  height: 16px;
+  margin-left: 2px;
+  vertical-align: -3px;
+  background: currentColor;
 }
 
 .lp-scene-bubble-ai {
   left: 12px;
-  top: 116px;
-  width: 200px;
+  top: 150px;
+  width: 212px;
   background: var(--sx-bg);
   border: 1px solid var(--sx-border);
+}
+
+.lp-scene-reply {
+  font-size: 13px;
+  color: var(--sx-ink-muted);
+}
+
+.lp-scene-line {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sx-tint-2);
+}
+
+/* Syntax's link, before it goes into the AI. */
+.lp-scene-link {
+  left: 0;
+  top: 418px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 256px;
+  height: 64px;
+  padding: 0 12px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-bg);
+  will-change: transform, opacity;
+}
+
+.lp-scene-link-sema {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.lp-scene-link-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lp-scene-copy {
+  flex-shrink: 0;
+  padding: 3px 12px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-accent);
+  color: var(--sx-accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.lp-scene-copy[data-done] {
+  background: var(--sx-tint-2);
+  color: var(--sx-ink);
 }
 
 .lp-scene-tile,
@@ -490,6 +509,21 @@
   color: var(--sx-ink-muted);
 }
 
+.lp-need-who {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--sx-ink-muted);
+}
+
+.lp-need-who b {
+  color: var(--sx-ink);
+  font-weight: 500;
+}
+
 .lp-need-icon {
   display: inline-flex;
   align-items: center;
@@ -568,10 +602,9 @@
   }
 }
 
+/* Less motion: the scene still plays, but the helpers do not fly; each lesson simply appears in its row. */
 @media (prefers-reduced-motion: reduce) {
-  .lp-step-dot::after,
-  .lp-step-text,
-  .lp-scene-row-name {
-    transition: none;
+  .lp-scene-helper {
+    visibility: hidden;
   }
 }

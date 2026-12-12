@@ -1,6 +1,7 @@
 // The landing page: what Syntax is, shown by letting the visitor answer a real question first.
 import { useCallback, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
+import { AI_CHOICES } from '../../site/create/ai'
 import { PixelSema } from '../../site/sema/pixel/PixelSema'
 import { Planet } from '../../site/ui/planet'
 import { CourseCard } from '../courses/CourseCard'
@@ -104,15 +105,24 @@ export function LandingPage() {
                   Make a course about anything
                 </h2>
                 <p className="lp-sub">
-                  Write what you want to learn. Syntax gives you a prompt for ChatGPT, Gemini or Claude, checks every question
-                  that comes back, and you play it straight away.
+                  Connect ChatGPT, Gemini or Claude to Syntax once. Then ask it for a course on anything. Syntax checks every
+                  answer, and the course is in your library to play.
                 </p>
                 <a className="lp-btn lp-btn-outline" href={MAKE_URL}>
                   <span className="lp-btn-face">See How It Works</span>
                 </a>
               </div>
               <div className="lp-make-band-art" aria-hidden="true">
-                <span className="lp-make-band-prompt">Teach me how slope works</span>
+                <span className="lp-make-band-prompt">
+                  <span className="lp-make-band-marks">
+                    {AI_CHOICES.map(ai => (
+                      <img key={ai.id} src={ai.mark} alt="" />
+                    ))}
+                  </span>
+                  <span>
+                    <b>@Syntax</b> teach me how slope works
+                  </span>
+                </span>
                 <span className="lp-make-band-arrow">
                   <ArrowRight size={18} />
                 </span>
