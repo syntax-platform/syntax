@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AboutPage } from '../about/AboutPage'
 import { ChangelogPage } from '../changelog/ChangelogPage'
+import { MakePage } from '../make/MakePage'
+import { OpenPage } from '../open/OpenPage'
 
 const PULLS = [
   { number: 331, title: 'feat(sound): lesson tones for a right answer', html_url: 'https://github.com/syntax-platform/syntax/pull/331', merged_at: '2026-12-12T09:00:00Z' },
@@ -85,11 +87,22 @@ describe('the landing page', () => {
   it('leads with the headline, Start Learning, and a real question to try', async () => {
     mockGitHub()
     render(<AboutPage />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Learn maths and code by doing it.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Learn math, physics, data, logic and code by doing it.' })).toBeTruthy()
     const start = screen.getAllByRole('link', { name: 'Start Learning' })
     expect(start[0]!.getAttribute('href')).toBe('../')
-    expect(screen.getByRole('heading', { name: /Try one right here/ })).toBeTruthy()
-    await screen.findByText('Lesson tones for a right answer')
+    expect(screen.getByRole('heading', { name: 'Go on, have a go.' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Make a Course' })[0]!.getAttribute('href')).toBe('../make/')
+  })
+
+  it('keeps GitHub as its mark alone, and the changelog on the right of the bar', async () => {
+    mockGitHub()
+    render(<AboutPage />)
+    const github = screen.getAllByRole('link', { name: /Syntax on GitHub/ })[0]!
+    expect(github.textContent).toBe('')
+    expect(github.getAttribute('href')).toBe('https://github.com/syntax-platform/syntax')
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Syntax on GitHub, 12 stars' }).length).toBeGreaterThan(0))
+    const changelog = screen.getAllByRole('link', { name: 'Changelog' })[0]!
+    expect(changelog.closest('.lp-header-actions')).toBeTruthy()
   })
 
   it('opens a planet’s own question when it is pressed', async () => {
@@ -113,17 +126,57 @@ describe('the landing page', () => {
     await waitFor(() => expect(screen.getByText('Read a chart')).toBeTruthy())
   })
 
-  it('names every step of making a course', () => {
+  it('uses no long dashes in anything it says', () => {
     mockGitHub()
-    render(<AboutPage />)
-    for (const title of ['Say what you want to learn.', 'Paste it into the AI you already use.', 'Paste its answer back.', 'Your course is ready.']) {
-      expect(screen.getByText(title)).toBeTruthy()
+    const { container } = render(<AboutPage />)
+    expect(container.textContent).not.toMatch(/[–—]/)
+  })
+})
+
+describe('the Make a Course page', () => {
+  it('names every step, and each step button jumps to it', () => {
+    mockGitHub()
+    render(<MakePage />)
+    const titles = ['Type what you want to learn.', 'Paste it into your AI.', 'Bring the answer back.', 'Play it right away.']
+    for (const title of titles) expect(screen.getByText(title)).toBeTruthy()
+    const third = screen.getByRole('button', { name: /Bring the answer back/ })
+    fireEvent.click(third)
+    expect(third.getAttribute('aria-current')).toBe('step')
+  })
+
+  it('sends Make a Course to Syntax Create', () => {
+    mockGitHub()
+    render(<MakePage />)
+    for (const link of screen.getAllByRole('link', { name: /Make a Course|Make Yours/ }).filter(a => !a.closest('header, footer'))) {
+      expect(link.getAttribute('href')).toBe('../#/create')
     }
   })
 
   it('uses no long dashes in anything it says', () => {
     mockGitHub()
-    const { container } = render(<AboutPage />)
+    const { container } = render(<MakePage />)
+    expect(container.textContent).not.toMatch(/[–—]/)
+  })
+})
+
+describe('the Built in the Open page', () => {
+  it('shows the newest changes and the code, read from GitHub', async () => {
+    mockGitHub()
+    render(<OpenPage />)
+    await screen.findByText('Lesson tones for a right answer')
+    expect(await screen.findByText('The app')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'See every change' }).getAttribute('href')).toBe('../changelog/')
+  })
+
+  it('says when GitHub cannot be reached', async () => {
+    mockGitHub(true)
+    render(<OpenPage />)
+    expect((await screen.findAllByText(/GitHub could not be reached just now/)).length).toBeGreaterThan(0)
+  })
+
+  it('uses no long dashes in anything it says', () => {
+    mockGitHub()
+    const { container } = render(<OpenPage />)
     expect(container.textContent).not.toMatch(/[–—]/)
   })
 })

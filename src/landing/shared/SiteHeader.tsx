@@ -1,16 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Menu, Moon, Star, Sun, X } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { PixelSema } from '../../site/sema/pixel/PixelSema'
 import { useColorMode } from '../../site/core/theme/colorMode'
+import { GitHubMark } from './GitHubMark'
 import { formatStars, useStars } from './github'
-import { ABOUT_URL, APP_LIBRARY_URL, APP_PROFILE_URL, APP_URL, CHANGELOG_URL, GITHUB_REPO_URL } from './links'
+import {
+  ABOUT_URL,
+  APP_LIBRARY_URL,
+  APP_PROFILE_URL,
+  APP_URL,
+  CHANGELOG_URL,
+  GITHUB_REPO_URL,
+  MAKE_URL,
+  OPEN_URL,
+} from './links'
 import { SemaBoundary } from './SemaBoundary'
 
+export type SitePage = 'about' | 'make' | 'open' | 'changelog'
+
 export interface SiteHeaderProps {
-  current: 'about' | 'changelog'
+  current: SitePage
 }
 
-/** The bar on both pages: the name, three places, the color mode, Sign In and Start Learning. */
+/**
+ * The bar on every page. The places to read are on the left. On the right, with the tools, sit the
+ * changelog and GitHub's mark, the way Linear and most product sites keep them out of the way.
+ */
 export function SiteHeader({ current }: SiteHeaderProps) {
   const stars = useStars()
   const { resolved, setPreference } = useColorMode()
@@ -35,23 +50,19 @@ export function SiteHeader({ current }: SiteHeaderProps) {
 
   const starCount = stars.state === 'ready' && stars.value !== null ? formatStars(stars.value) : null
   const nextMode = resolved === 'dark' ? 'light' : 'dark'
+  const here = (page: SitePage) => (current === page ? ('page' as const) : undefined)
+  const githubLabel = starCount ? `Syntax on GitHub, ${starCount} stars` : 'Syntax on GitHub'
 
   const places = (
     <>
       <a className="lp-nav-link" href={APP_LIBRARY_URL}>
         Courses
       </a>
-      <a className="lp-nav-link" href={CHANGELOG_URL} aria-current={current === 'changelog' ? 'page' : undefined}>
-        Changelog
+      <a className="lp-nav-link" href={MAKE_URL} aria-current={here('make')}>
+        Make a Course
       </a>
-      <a className="lp-nav-link" href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">
-        GitHub
-        {starCount && (
-          <span className="lp-stars" aria-label={`${starCount} stars`}>
-            <Star size={13} strokeWidth={2.2} aria-hidden="true" />
-            {starCount}
-          </span>
-        )}
+      <a className="lp-nav-link" href={OPEN_URL} aria-current={here('open')}>
+        Built in the Open
       </a>
     </>
   )
@@ -59,7 +70,7 @@ export function SiteHeader({ current }: SiteHeaderProps) {
   return (
     <header className="lp-header" data-scrolled={scrolled || undefined}>
       <div className="lp-header-inner">
-        <a className="lp-mark" href={current === 'about' ? '#top' : ABOUT_URL} aria-label="Syntax, about">
+        <a className="lp-mark" href={current === 'about' ? '#top' : ABOUT_URL} aria-label="Syntax, home">
           <span className="lp-mark-sema" aria-hidden="true">
             <SemaBoundary>
               <PixelSema variant="face" size={26} state="idle" decorative={true} />
@@ -71,6 +82,19 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           {places}
         </nav>
         <div className="lp-header-actions">
+          <a className="lp-header-quiet" href={CHANGELOG_URL} aria-current={here('changelog')}>
+            Changelog
+          </a>
+          <a
+            className="lp-icon-btn lp-github"
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={githubLabel}
+            title={githubLabel}
+          >
+            <GitHubMark size={19} />
+          </a>
           <button
             type="button"
             className="lp-icon-btn"
@@ -79,6 +103,7 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           >
             {resolved === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
+          <span className="lp-header-rule" aria-hidden="true" />
           <a className="lp-signin" href={APP_PROFILE_URL}>
             Sign In
           </a>
@@ -100,6 +125,9 @@ export function SiteHeader({ current }: SiteHeaderProps) {
       {open && (
         <nav id="lp-phone-menu" className="lp-phone-menu" aria-label="Main">
           {places}
+          <a className="lp-nav-link" href={CHANGELOG_URL} aria-current={here('changelog')}>
+            Changelog
+          </a>
           <a className="lp-nav-link" href={APP_PROFILE_URL}>
             Sign In
           </a>

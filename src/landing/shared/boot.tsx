@@ -8,6 +8,8 @@ import './landing.css'
 
 export function boot(page: ReactNode): void {
   applyColorMode(readColorModePreference())
+  // Marks that scripts run, so things that reveal on scroll may start hidden (landing.css).
+  document.documentElement.classList.add('lp-js')
   const root = document.getElementById('root')
   if (!root) return
   createRoot(root).render(<StrictMode>{page}</StrictMode>)

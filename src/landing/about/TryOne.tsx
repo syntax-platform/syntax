@@ -10,6 +10,7 @@ import { useColorMode } from '../../site/core/theme/colorMode'
 import { Planet } from '../../site/ui/planet'
 import { PixelSema, type PixelSemaState } from '../../site/sema/pixel/PixelSema'
 import type { SemaExpressionName } from '../../site/sema/bloub'
+import { Reveal } from '../shared/Reveal'
 import { SemaBoundary } from '../shared/SemaBoundary'
 import { APP_URL } from '../shared/links'
 import { SUBJECTS, type Subject } from './subjects'
@@ -28,10 +29,10 @@ export interface TryOneProps {
 type Mood = 'waiting' | 'right' | 'wrong' | 'shown'
 
 const SEMA_FOR: Record<Mood, { state: PixelSemaState; expression: SemaExpressionName; line: string }> = {
-  waiting: { state: 'idle', expression: 'attentive', line: 'Have a go. Nothing is saved and nobody is watching.' },
-  right: { state: 'celebrate', expression: 'excited', line: 'That is it. Every lesson feels like this.' },
-  wrong: { state: 'nudge', expression: 'curious', line: 'Close. Read what it says, then try again.' },
-  shown: { state: 'nodding', expression: 'neutral', line: 'Now you have seen how it works.' },
+  waiting: { state: 'idle', expression: 'attentive', line: 'Take your time. Nothing here counts.' },
+  right: { state: 'celebrate', expression: 'excited', line: 'Yes, that is it! Every lesson works like this.' },
+  wrong: { state: 'nudge', expression: 'curious', line: 'Not quite. Read the hint, then have another go.' },
+  shown: { state: 'nodding', expression: 'neutral', line: 'Now you know the trick for next time.' },
 }
 
 export function moodOf(reading: ProblemReading): Mood {
@@ -63,10 +64,13 @@ export function TryOne({ subject, onSubject }: TryOneProps) {
     <section className="lp-section lp-try" id="try" aria-labelledby="try-title">
       <div className="lp-section-inner lp-try-grid">
         <div className="lp-try-copy">
-          <h2 id="try-title" className="lp-h2">
-            Try one right here.
-            <span className="lp-h2-quiet"> This is a real question from a Syntax lesson, not a picture of one.</span>
-          </h2>
+          <Reveal className="lp-head">
+            <p className="lp-eyebrow">Try one right here</p>
+            <h2 id="try-title" className="lp-h2">
+              Go on, have a go.
+            </h2>
+            <p className="lp-sub">A real question from a Syntax lesson, not a picture of one. Nothing you do here is saved.</p>
+          </Reveal>
           <div className="lp-chips" role="tablist" aria-label="Pick a subject">
             {SUBJECTS.map(s => (
               <button
@@ -103,7 +107,8 @@ export function TryOne({ subject, onSubject }: TryOneProps) {
             </p>
           )}
         </div>
-        <div className="lp-try-window" data-kind={subject.kind}>
+        <Reveal className="lp-try-window" delay={120}>
+          <div data-kind={subject.kind}>
           <div className="lp-try-window-bar" aria-hidden="true">
             <Planet category={subject.category} size={22} initials="none" paused={true} ariaLabel="" />
             <span>{subject.name}</span>
@@ -116,7 +121,8 @@ export function TryOne({ subject, onSubject }: TryOneProps) {
               <Player key={`${subject.question}-${round}`} part={buildFromTilesPart} input={input} id={subject.question} onChange={onChange} />
             )}
           </div>
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   )

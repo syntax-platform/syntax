@@ -1236,8 +1236,16 @@ The owner judged the first landing page (#324) not creative, not interactive, no
 2. The planets follow the owner's asks: never cut off, room around Sema, a planet behind Sema comes forward when pointed at, a drag keeps its momentum.
 3. How a course gets made is one scene that plays as the page scrolls, in plain words only (N67 item 3).
 4. The changelog is its own page, read live from the pull requests merged into `next`, grouped by day like Linear's. This replaces N60 item 5's release-please, which needs a new workflow and release tags.
-5. Both pages are built beside the app in its own Vite build, as `about/` and `changelog/`.
+5. The pages are built beside the app in its own Vite build, as `about/`, `make/`, `open/` and `changelog/`.
+
+After the owner saw it ("I love the site", with a list of what to improve):
+
+6. Make a Course and Built in the Open are pages of their own, and the landing page keeps a card for each.
+7. The course scene plays by itself on a clock while it is on screen, with Pause, Play Again and a button for each step, instead of playing only as you scroll.
+8. GitHub is its mark alone, on the right of the bar beside the Changelog link. The mark is GitHub's own, used only to link to Syntax on GitHub, as Syntax Create already shows each AI's mark beside a link to that AI.
+9. The headline's middle word follows the planet at the front. The orbit settles a planet at the front after a flick, and a first tap on a touch screen chooses a planet instead of leaving the page.
+10. Section heads have a label, a statement and a quieter paragraph, and the words were rewritten to say what you do on the page and claim only what the app does.
 
 Blueprint: `plan/blueprints/landing.md`.
 
-Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one.
+Rejected: a changelog in a popup; hand-written changelog items; a picture of a lesson in place of a real one; a scene that only plays as you scroll; GitHub as a word with a star count in the main places.

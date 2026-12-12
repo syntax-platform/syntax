@@ -176,3 +176,34 @@ export function readPulls(raw: unknown): MergedPull[] {
   }
   return out
 }
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * How many changes landed in each of the last `weeks` weeks, oldest week first, ending at `now`.
+ * When the list may be cut short (GitHub gave a full page), weeks older than the oldest change in it
+ * are left off rather than shown as quiet.
+ */
+export function weeklyCounts(pulls: readonly MergedPull[], weeks: number, now: number, maybeCut = false): number[] {
+  const counts = new Array<number>(Math.max(0, weeks)).fill(0)
+  let oldest = Infinity
+  for (const pull of pulls) {
+    const t = Date.parse(pull.mergedAt)
+    if (!Number.isFinite(t)) continue
+    oldest = Math.min(oldest, t)
+    const ago = Math.floor((now - t) / WEEK_MS)
+    if (ago >= 0 && ago < weeks) counts[weeks - 1 - ago]! += 1
+  }
+  if (!maybeCut || !Number.isFinite(oldest)) return counts
+  const covered = Math.min(weeks, Math.floor((now - oldest) / WEEK_MS) + 1)
+  return counts.slice(weeks - covered)
+}
+
+/** How many changes landed in the last `days` days. */
+export function countSince(pulls: readonly MergedPull[], days: number, now: number): number {
+  const from = now - days * 24 * 60 * 60 * 1000
+  return pulls.filter(p => {
+    const t = Date.parse(p.mergedAt)
+    return Number.isFinite(t) && t >= from && t <= now
+  }).length
+}

@@ -8,7 +8,7 @@ Milestone A, built and on the preview (`web-next`, commit ec3294e8), waiting for
 
 Landed: #331 (a test that made `next` red), #326, #329, #330, #318, then the lesson loop with three new kinds (#332), five real courses read through the course core (#333), and Syntax Create, making a course by paste (#334).
 
-Being built: the landing page and its own changelog page, redesigned (N70, replacing #324).
+Being built: the landing page, Make a Course, Built in the Open and the changelog, each its own page (N70, replacing #324).
 
 Kept for later on `wip/*-2026-12-12` branches: the landing page (#324, `wip/LAND`), Library pixel scenes and cards (`wip/OUT`, `wip/CARD`), exact undo in the course core (`wip/A04`), Sema's face (#262).
 

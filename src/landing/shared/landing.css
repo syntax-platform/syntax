@@ -82,14 +82,45 @@
   text-wrap: balance;
 }
 
-.lp-h2-wide {
-  max-width: 30ch;
+/* A section's head: a short label, the statement, then what it means on its own line. */
+.lp-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
 }
 
-/* The second half of a heading, in the quiet ink: one statement, then what it means. */
-.lp-h2-quiet {
+.lp-head-center {
+  align-items: center;
+  text-align: center;
+}
+
+.lp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--lp-tone, var(--sx-accent));
+  font-size: var(--sx-text-meta);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.lp-eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lp-sub {
+  margin: 0;
+  max-width: 46ch;
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  line-height: 1.5;
   color: var(--sx-ink-muted);
-  font-weight: 400;
+  text-wrap: pretty;
 }
 
 .lp-h3 {
@@ -195,16 +226,34 @@
   color: var(--sx-ink) !important;
 }
 
-.lp-stars {
+/* The quiet links on the right of the bar: the changelog, and GitHub as its mark alone. */
+.lp-header-quiet {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
+  height: 36px;
+  padding: 0 10px;
   border-radius: var(--sx-radius-pill);
-  background: var(--sx-tint-2);
-  color: var(--sx-ink);
+  color: var(--sx-ink-muted) !important;
   font-size: var(--sx-text-meta);
-  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.lp-header-quiet:hover,
+.lp-header-quiet[aria-current='page'] {
+  background: var(--sx-tint-1);
+  color: var(--sx-ink) !important;
+}
+
+.lp-github {
+  text-decoration: none;
+}
+
+.lp-header-rule {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--sx-border);
 }
 
 .lp-header-actions {
@@ -259,7 +308,9 @@
   }
 
   .lp-nav,
-  .lp-signin {
+  .lp-signin,
+  .lp-header-quiet,
+  .lp-header-rule {
     display: none;
   }
 
@@ -504,8 +555,44 @@
   color: var(--sx-ink);
 }
 
+.lp-footer-github {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 1040px) and (min-width: 761px) {
+  .lp-nav-link {
+    padding: 0 10px;
+  }
+
+  .lp-header-inner {
+    gap: 12px;
+  }
+}
+
+/* Things that rise into place the first time they come on screen (shared/Reveal.tsx). The first
+   frame is drawn in place, so a page that never runs its scripts still shows everything. */
+
+.lp-reveal {
+  transition:
+    opacity 760ms cubic-bezier(0.22, 1, 0.36, 1) var(--lp-delay, 0ms),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--lp-delay, 0ms);
+}
+
+.lp-js .lp-reveal:not([data-seen]) {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.985);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-btn-face {
+    transition: none;
+  }
+
+  .lp-reveal,
+  .lp-js .lp-reveal:not([data-seen]) {
+    opacity: 1;
+    transform: none;
     transition: none;
   }
 }

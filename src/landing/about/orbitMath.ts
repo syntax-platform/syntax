@@ -39,7 +39,9 @@ export const FRICTION = 0.95
 export function fitOrbit(width: number, height: number): OrbitFit {
   const w = Math.max(0, width)
   const h = Math.max(0, height)
-  const planet = Math.round(Math.min(96, Math.max(44, Math.min(w, h * 1.6) * 0.15)))
+  // Phones get bigger planets for the size of the screen, so each is an easy thing to tap.
+  const share = w < 520 ? 0.19 : 0.15
+  const planet = Math.round(Math.min(96, Math.max(52, Math.min(w, h * 1.6) * share)))
   const half = (planet * LIFT_SCALE) / 2
   const pad = 8
   const rx = Math.max(0, w / 2 - half - pad)
@@ -84,4 +86,76 @@ export function stepSpin(
 /** A horizontal drag in pixels as a turn in radians: one orbit width is about half a turn. */
 export function dragToTurn(dx: number, fit: OrbitFit): number {
   return fit.rx > 0 ? (dx / (fit.rx * 2)) * Math.PI : 0
+}
+
+/** The angle nearest the viewer, where a planet sits in front of Sema. */
+export const FRONT_ANGLE = Math.PI / 2
+/** Below this speed (radians a second) a flick stops coasting and settles a planet at the front. */
+export const SETTLE_BELOW = 0.9
+/** How long a settled planet stays at the front before the slow turn starts again. */
+export const HOLD_MS = 2200
+/** How firm the settle is: higher lands sooner. A critically damped spring never overshoots. */
+export const SETTLE_STIFFNESS = 9
+
+const TAU = Math.PI * 2
+const wrap = (a: number) => ((a % TAU) + TAU) % TAU
+/** The signed angle from a to b, between minus half a turn and half a turn. */
+const between = (a: number, b: number) => {
+  const d = wrap(b - a)
+  return d > Math.PI ? d - TAU : d
+}
+
+/** Which planet is nearest the front at this turn. */
+export function frontIndex(count: number, turn: number): number {
+  let best = 0
+  let bestGap = Infinity
+  for (let i = 0; i < count; i += 1) {
+    const gap = Math.abs(between(planetAngle(i, count, turn), FRONT_ANGLE))
+    if (gap < bestGap) {
+      bestGap = gap
+      best = i
+    }
+  }
+  return best
+}
+
+/** The turn that puts this planet at the front, by the shortest way from the current turn. */
+export function turnToFront(index: number, count: number, turn: number): number {
+  return turn + between(planetAngle(index, count, turn), FRONT_ANGLE)
+}
+
+/**
+ * Where a coasting orbit should come to rest: the next planet at the front in the direction it is
+ * already moving, so it never turns back on itself, or the nearest one when it has all but stopped.
+ */
+export function settleTarget(count: number, turn: number, speed: number): number {
+  const step = TAU / Math.max(1, count)
+  const nearest = turnToFront(frontIndex(count, turn), count, turn)
+  if (Math.abs(speed) < 0.05) return nearest
+  const ahead = (nearest - turn) * Math.sign(speed)
+  return ahead >= 0 ? nearest : nearest + Math.sign(speed) * step
+}
+
+/** One step of a critically damped spring toward a target turn, frame rate independent. */
+export function springStep(
+  turn: number,
+  speed: number,
+  target: number,
+  dtMs: number,
+  stiffness = SETTLE_STIFFNESS,
+): { turn: number; speed: number } {
+  const dt = Math.min(64, Math.max(0, dtMs)) / 1000
+  const w = stiffness
+  const x0 = turn - target
+  const e = Math.exp(-w * dt)
+  const c = speed + w * x0
+  const x = (x0 + c * dt) * e
+  const v = (c - w * (x0 + c * dt)) * e
+  return { turn: target + x, speed: v }
+}
+
+/** A drag's speed, smoothed over its last moves so one jittery sample cannot fling the orbit. */
+export function smoothSpeed(previous: number, sample: number, dtMs: number, windowMs = 80): number {
+  const a = 1 - Math.exp(-Math.max(0, dtMs) / windowMs)
+  return previous + (sample - previous) * a
 }

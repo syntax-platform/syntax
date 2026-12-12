@@ -11,6 +11,16 @@
   font-size: clamp(2.5rem, 5vw, 3.75rem);
 }
 
+.cl-eyebrow {
+  margin-bottom: 14px;
+  text-decoration: none;
+}
+
+.cl-eyebrow:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .cl-lead {
   margin-top: 16px;
 }

@@ -3,12 +3,26 @@ import { describe, expect, it } from 'vitest'
 import { workPage } from '@syntax-platform/course/work'
 import { examples as tileExamples } from '@syntax-platform/course/parts/build-from-tiles/examples'
 import { examples as keypadExamples } from '@syntax-platform/course/parts/keypad/examples'
-import { groupByDay, latestChanges, readPulls, readTitle } from '../shared/changelogModel'
+import { countSince, groupByDay, latestChanges, readPulls, readTitle, weeklyCounts } from '../shared/changelogModel'
 import { readRepos, readStars, formatStars } from '../shared/github'
-import { LIFT_SCALE, fitOrbit, planetAngle, poseAt, stepSpin, IDLE_SPEED } from '../about/orbitMath'
+import {
+  FRONT_ANGLE,
+  IDLE_SPEED,
+  LIFT_SCALE,
+  fitOrbit,
+  frontIndex,
+  planetAngle,
+  poseAt,
+  settleTarget,
+  smoothSpeed,
+  springStep,
+  stepSpin,
+  turnToFront,
+} from '../about/orbitMath'
 import { WORKED_QUESTIONS } from '../about/workedQuestions'
 import { SUBJECTS } from '../about/subjects'
-import { helperPose, stepAt } from '../about/MakeCourse'
+import { HERO_TITLE } from '../about/HeroTitle'
+import { STEP_STARTS, helperPose, playStep, stepAt } from '../make/CourseScene'
 
 describe('changelog titles', () => {
   it('reads a conventional title as a plain line with a kind and an area', () => {
@@ -132,6 +146,65 @@ describe('the orbit', () => {
     for (let i = 0; i < 600; i += 1) state = stepSpin(state.turn, state.speed, 16.67, IDLE_SPEED)
     expect(state.speed).toBeCloseTo(IDLE_SPEED, 2)
   })
+
+  const wrap = (a: number) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+
+  it('knows which planet is at the front', () => {
+    const count = SUBJECTS.length
+    for (let i = 0; i < count; i += 1) {
+      const turn = turnToFront(i, count, 1.234)
+      expect(frontIndex(count, turn)).toBe(i)
+      expect(wrap(planetAngle(i, count, turn))).toBeCloseTo(FRONT_ANGLE)
+    }
+  })
+
+  it('brings a chosen planet forward the short way round', () => {
+    const count = SUBJECTS.length
+    for (const start of [0, 1, 2.5, 4, 5.9]) {
+      for (let i = 0; i < count; i += 1) expect(Math.abs(turnToFront(i, count, start) - start)).toBeLessThanOrEqual(Math.PI + 1e-9)
+    }
+  })
+
+  it('settles a flick on a planet ahead of it, never turning back', () => {
+    const count = SUBJECTS.length
+    for (const start of [0.1, 0.9, 2, 3.3]) {
+      const ahead = settleTarget(count, start, 2)
+      expect(ahead).toBeGreaterThanOrEqual(start)
+      const behind = settleTarget(count, start, -2)
+      expect(behind).toBeLessThanOrEqual(start)
+      expect(frontIndex(count, ahead)).toBe(frontIndex(count, ahead + 1e-6))
+    }
+  })
+
+  it('lands a settling orbit on its target without going past it', () => {
+    let state = { turn: 0, speed: 0.8 }
+    const target = 0.6
+    let furthest = 0
+    for (let i = 0; i < 240; i += 1) {
+      state = springStep(state.turn, state.speed, target, 16.67)
+      furthest = Math.max(furthest, state.turn)
+    }
+    expect(state.turn).toBeCloseTo(target, 3)
+    expect(furthest).toBeLessThanOrEqual(target + 1e-6)
+  })
+
+  it('smooths a drag so one jumpy move cannot fling the orbit', () => {
+    const calm = smoothSpeed(1, 1, 16)
+    const jumpy = smoothSpeed(1, 40, 16)
+    expect(calm).toBeCloseTo(1)
+    expect(jumpy).toBeLessThan(20)
+    expect(jumpy).toBeGreaterThan(1)
+  })
+
+  it('gives phones bigger planets for their size', () => {
+    expect(fitOrbit(360, 360).planet / 360).toBeGreaterThan(fitOrbit(1000, 560).planet / 1000)
+  })
+})
+
+describe('the headline', () => {
+  it('reads as one sentence naming every subject', () => {
+    expect(HERO_TITLE).toBe('Learn math, physics, data, logic and code by doing it.')
+  })
 })
 
 describe('the questions on the landing page', () => {
@@ -158,7 +231,7 @@ describe('the questions on the landing page', () => {
 })
 
 describe('the course-making scene', () => {
-  it('names one step at a time as the page scrolls', () => {
+  it('names one step at a time as it plays', () => {
     expect(stepAt(0)).toBe(0)
     expect(stepAt(0.3)).toBe(1)
     expect(stepAt(0.6)).toBe(2)
@@ -172,5 +245,32 @@ describe('the course-making scene', () => {
       expect(helperPose(i, 0.9).opacity).toBe(0)
     }
     expect(helperPose(1, 0.9).y).toBeGreaterThan(helperPose(0, 0.9).y)
+  })
+
+  it('jumps to a step from its button, finished when motion is reduced', () => {
+    expect(playStep(2, false)).toBe(STEP_STARTS[2])
+    expect(stepAt(playStep(2, true))).toBe(2)
+    expect(playStep(3, true)).toBe(1)
+    for (let i = 0; i < 4; i += 1) expect(stepAt(playStep(i, false))).toBe(i)
+  })
+})
+
+describe('the Built in the Open numbers', () => {
+  const day = 24 * 60 * 60 * 1000
+  const now = Date.parse('2026-12-12T12:00:00Z')
+  const at = (daysAgo: number, n: number) => ({ number: n, title: 'fix: x', url: 'https://github.com/a/b/pull/1', mergedAt: new Date(now - daysAgo * day).toISOString() })
+
+  it('counts changes a week at a time, oldest first', () => {
+    const pulls = [at(1, 1), at(2, 2), at(8, 3), at(80, 4)]
+    expect(weeklyCounts(pulls, 4, now)).toEqual([0, 0, 1, 2])
+  })
+
+  it('leaves off weeks older than a cut-short list reaches', () => {
+    const pulls = [at(1, 1), at(15, 2)]
+    expect(weeklyCounts(pulls, 12, now, true)).toEqual([1, 0, 1])
+  })
+
+  it('counts the changes of the last month', () => {
+    expect(countSince([at(1, 1), at(29, 2), at(31, 3)], 30, now)).toBe(2)
   })
 })

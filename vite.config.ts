@@ -39,8 +39,8 @@ function deferEntryStylesheet(): Plugin {
   }
 }
 
-/** Pages built beside the app (plan/blueprints/landing.md): the landing page and the changelog. */
-const LANDING_PAGES = ['about', 'changelog']
+/** Pages built beside the app (plan/blueprints/landing.md): the landing page, Make a Course, Built in the Open and the changelog. */
+const LANDING_PAGES = ['about', 'make', 'open', 'changelog']
 
 function generateOfflineServiceWorker(): Plugin {
   return {
@@ -52,7 +52,7 @@ function generateOfflineServiceWorker(): Plugin {
 
       for (const item of Object.values(bundle)) {
         hash.update(item.fileName)
-        // The landing page and the changelog are their own pages; the app's offline copy skips them.
+        // The landing pages are their own pages; the app's offline copy skips them.
         if (item.type === 'chunk' && item.isEntry && LANDING_PAGES.includes(item.name)) continue
         if (item.type === 'chunk' && item.isEntry) {
           precacheUrls.push(`./${item.fileName}`)
@@ -134,6 +134,8 @@ export default defineConfig(() => {
         input: {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           about: fileURLToPath(new URL('./about/index.html', import.meta.url)),
+          make: fileURLToPath(new URL('./make/index.html', import.meta.url)),
+          open: fileURLToPath(new URL('./open/index.html', import.meta.url)),
           changelog: fileURLToPath(new URL('./changelog/index.html', import.meta.url)),
         },
       },

@@ -8,6 +8,8 @@ export interface Subject {
   /** A planet category id from src/site/ui/planet/categories.ts. */
   category: 'math' | 'logic' | 'data' | 'physics' | 'computing'
   name: string
+  /** The word the headline shows while this planet is at the front: "Learn {word} by doing it." */
+  word: string
   question: QuestionId
   kind: 'build-from-tiles' | 'keypad'
   /** What the question asks of you, in a few words. */
@@ -15,11 +17,11 @@ export interface Subject {
 }
 
 export const SUBJECTS: readonly Subject[] = [
-  { category: 'math', name: 'Math', question: 'brackets', kind: 'build-from-tiles', ask: 'Multiply out a bracket' },
-  { category: 'physics', name: 'Physics', question: 'distance', kind: 'keypad', ask: 'How far does a cyclist go' },
-  { category: 'data', name: 'Data', question: 'chart', kind: 'build-from-tiles', ask: 'Read a chart' },
-  { category: 'logic', name: 'Logic', question: 'signs', kind: 'build-from-tiles', ask: 'Put the steps in order' },
-  { category: 'computing', name: 'Computing', question: 'words', kind: 'build-from-tiles', ask: 'Turn words into a rule' },
+  { category: 'math', word: 'math', name: 'Math', question: 'brackets', kind: 'build-from-tiles', ask: 'Multiply out a bracket' },
+  { category: 'physics', word: 'physics', name: 'Physics', question: 'distance', kind: 'keypad', ask: 'How far does a cyclist go' },
+  { category: 'data', word: 'data', name: 'Data', question: 'chart', kind: 'build-from-tiles', ask: 'Read a chart' },
+  { category: 'logic', word: 'logic', name: 'Logic', question: 'signs', kind: 'build-from-tiles', ask: 'Put the steps in order' },
+  { category: 'computing', word: 'code', name: 'Computing', question: 'words', kind: 'build-from-tiles', ask: 'Turn words into a rule' },
 ]
 
 export function subjectFor(category: string): Subject {
