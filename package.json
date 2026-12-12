@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --manifest && node scripts/check-bundle-budget.mjs",
     "test": "vitest run",
     "test:full": "vitest run --mode full",
     "verify:frame": "node scripts/verify-site-frame.mjs",
