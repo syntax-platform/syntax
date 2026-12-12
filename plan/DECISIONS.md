@@ -1303,3 +1303,13 @@ The owner, dictated: the Create button's opening was jerky and it glitched up an
 5. **Only transform and opacity move** (N41), every movement turns round halfway, and reduced motion places things at once.
 
 Rejected: animating widths (a layout on every frame, the cause of the old jerk); a search field that folds when the bar is full (the cause of the flicker); hiding motion to make it smooth (N45).
+
+## N76. Work merged early comes back out, and what "finished" means before a merge (owner, 2026-12-12 night)
+
+1. **#362 and #363 are reverted on `next`.** #363 was merged before its checks had finished and with known gaps. #362 was merged after a last change that nobody looked at. Their branches are kept and land again when finished.
+2. **#344, #352, #353, #360, #361 and #365 stay.** Each was green before it was merged, and the owner asked for #344 by name.
+3. **Before any merge:** checks green on the exact commit being merged; every screen it touches looked at in Chromium and Firefox, light and dark, desk and phone, after the last change; every button on those screens pressed; a second agent's review. "Finish quickly" is never a reason to skip one.
+4. **Lessons further along a course are locked until the one before is finished.** This replaces "every lesson stays open to press" in `plan/design/in-course.md` section 1. A finished lesson can always be opened again.
+5. **The lesson screen is built before more course page work is called done.** It was designed first and skipped.
+
+Rejected: leaving the early merges in and fixing on top of them.

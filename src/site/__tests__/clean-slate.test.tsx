@@ -184,7 +184,7 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     fireEvent.click(firstCard)
 
-    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     // F2: Sema no longer stands beside the course cover (UI-FINAL SM1, 2026-12-08)
     expect(screen.queryByTestId('remake-sema')).toBeNull()
     // The course page shows the course, not the remake notice
@@ -202,7 +202,7 @@ describe('Samples appear only with the flag and every sample is marked', () => {
     // Close returns to the course; the frame's Library tab returns to Library cleanly
     // (the page itself no longer repeats "Back to Library", F2)
     fireEvent.click(screen.getByTestId('remake-back-course'))
-    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
     expect(screen.queryByTestId('remake-back-library')).toBeNull()
     fireEvent.click(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' }))
     expect(screen.getByTestId('page-library')).toBeTruthy()
