@@ -258,7 +258,10 @@ interface RingCells {
 /**
  * The planet's own ring: a flat annulus whose plane rocks slowly. Each pixel
  * is tested at four sub-points, so the thinnest stretch never breaks; the
- * part in the planet's shadow (along the light) is drawn dark.
+ * part in the planet's shadow (along the light) is drawn dark. Bright streaks
+ * with fading tails ride round it, the inner band faster than the outer one:
+ * a plain ring looks the same at every turn, so without them it never seemed
+ * to spin (owner, 2026-12-12).
  */
 function planetRingCells(W: number, H: number, r: number, phaseSec: number, seed: number, L: V3): RingCells {
   const kind = new Uint8Array(W * H)
@@ -275,6 +278,12 @@ function planetRingCells(W: number, H: number, r: number, phaseSec: number, seed
   const rIn = r * RING_IN
   const rOut = r * RING_OUT
   const rMid = r * (RING_IN + (RING_OUT - RING_IN) * 0.55)
+  // The ring's own two axes, so a point on it has an angle round the planet.
+  const e1x = Math.cos(roll)
+  const e1y = Math.sin(roll)
+  const e2x = -nz * e1y
+  const e2y = nz * e1x
+  const e2z = nx * e1y - ny * e1x
   const sub = [0.25, 0.75]
   for (let y = 0; y < H; y += 1) {
     for (let x = 0; x < W; x += 1) {
@@ -282,6 +291,8 @@ function planetRingCells(W: number, H: number, r: number, phaseSec: number, seed
       let hitZ = 0
       let outer = 0
       let shadow = 0
+      let ax = 0
+      let ay = 0
       for (const oy of sub) {
         for (const ox of sub) {
           const dx = x + ox - cx
@@ -292,6 +303,8 @@ function planetRingCells(W: number, H: number, r: number, phaseSec: number, seed
           hit += 1
           hitZ += pz
           if (d > rMid) outer += 1
+          ax += dx * e1x + dy * e1y
+          ay += dx * e2x + dy * e2y + pz * e2z
           const along = dx * L[0] + dy * L[1] + pz * L[2]
           if (along < 0) {
             const px = dx - along * L[0]
@@ -303,11 +316,36 @@ function planetRingCells(W: number, H: number, r: number, phaseSec: number, seed
       }
       if (hit === 0) continue
       const k = y * W + x
-      kind[k] = shadow * 2 >= hit ? 3 : outer * 2 > hit ? 2 : 1
+      const isOuter = outer * 2 > hit
+      const streak = ringStreak(Math.atan2(ay, ax), t, isOuter)
+      kind[k] = shadow * 2 >= hit ? RING_SHADOW : (isOuter ? 4 : 1) + streak
       z[k] = hitZ / hit
     }
   }
   return { kind, z }
+}
+
+/** Seconds for a streak to go once round the planet. */
+export const RING_STREAK_SEC = { inner: 4.2, outer: 6 } as const
+
+/**
+ * 2 in a streak's bright head, 1 in its tail, 0 between streaks, for the
+ * ring angle `angle` at time `t`. Pure; exported for tests.
+ */
+export function ringStreak(angle: number, t: number, outer: boolean): 0 | 1 | 2 {
+  const turn = (angle + (outer ? 1.1 : 0)) / TAU - t / (outer ? RING_STREAK_SEC.outer : RING_STREAK_SEC.inner)
+  const count = outer ? 2 : 3
+  // 0 at a head, growing toward the tail behind it.
+  const behind = 1 - (((turn * count) % 1) + 1) % 1
+  return behind < 0.14 ? 2 : behind < 0.42 ? 1 : 0
+}
+
+/** Cell kinds: 1 to 3 inner band, 4 to 6 outer band (plain, tail, head), 7 in shadow. */
+const RING_SHADOW = 7
+
+function ringTone(kind: number, palette: PlanetShadePalette): string {
+  const tones = [palette.ramp[4]!, palette.ringLit, palette.spec, palette.ramp[2]!, palette.ramp[4]!, palette.ringLit, palette.ringDark]
+  return tones[kind - 1]!
 }
 
 function paintRing(art: Art, cells: RingCells, tones: Int16Array, palette: PlanetShadePalette, front: boolean, r: number): void {
@@ -328,7 +366,7 @@ function paintRing(art: Art, cells: RingCells, tones: Int16Array, palette: Plane
       const sz = Math.sqrt(Math.max(0, r * r - dx * dx - dy * dy))
       if (z[k]! < sz * 0.2) continue
     }
-    art.set(k % W, Math.floor(k / W), c === 3 ? palette.ringDark : c === 2 ? palette.ramp[3]! : palette.ringLit)
+    art.set(k % W, Math.floor(k / W), ringTone(c, palette))
   }
 }
 

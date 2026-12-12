@@ -59,6 +59,18 @@ export function areSamplesEnabled(override?: boolean): boolean {
   return isDemoActive()
 }
 
+function currentProgress(
+  lessons: readonly { id: string }[],
+  ids: readonly string[],
+  finished: number | null | undefined,
+  opened: number | null,
+) {
+  const current = new Set(lessons.map(lesson => lesson.id))
+  const completedLessonIds = ids.filter(id => current.has(id))
+  const complete = current.size > 0 && completedLessonIds.length === current.size
+  return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
+}
+
 function extensionToSiteCourse(
   record: SiteExtensionRecord,
   progressMap: ReturnType<typeof readAllCourseProgress>,
@@ -69,21 +81,14 @@ function extensionToSiteCourse(
   const doc = (record.isSample ? realCourses().get(record.id) : undefined) ?? record.doc ?? docFromLegacy(record)
   const saved = progressMap[record.id]
   const recency = recencyMap[record.id]
-  const lessonCount = doc.lessons.length
-  const completedLessonIds = saved?.completedLessonIds ?? []
   const lastOpenedAt = Math.max(saved?.lastOpenedAt ?? 0, recency?.at ?? 0) || null
-  const finishedAt =
-    saved?.finishedAt ??
-    (lessonCount > 0 && completedLessonIds.length >= lessonCount ? lastOpenedAt : null)
-
   return siteCourseFromDoc(doc, {
     author: record.author,
     quietLine: record.quietLine,
     progress: {
-      completedLessonIds,
+      ...currentProgress(doc.lessons, saved?.completedLessonIds ?? [], saved?.finishedAt, lastOpenedAt),
       lastOpenedLessonId: saved?.lastOpenedLessonId ?? recency?.lessonId ?? null,
       lastOpenedAt,
-      finishedAt,
     },
     addedAt: record.installedAt,
     enabled: record.enabled,
@@ -111,20 +116,12 @@ function mergeSampleCourseWithDeviceState(
     ) || null
   const lastOpenedLessonId =
     recency?.lessonId ?? saved?.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
-  const finishedAt =
-    saved?.finishedAt ??
-    sample.progress.finishedAt ??
-    (sample.lessons.length > 0 && completedLessonIds.length >= sample.lessons.length
-      ? lastOpenedAt
-      : null)
-
   return {
     ...sample,
     progress: {
-      completedLessonIds,
+      ...currentProgress(sample.lessons, completedLessonIds, saved?.finishedAt ?? sample.progress.finishedAt, lastOpenedAt),
       lastOpenedLessonId,
       lastOpenedAt,
-      finishedAt,
     },
   }
 }

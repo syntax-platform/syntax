@@ -12,15 +12,172 @@
 }
 
 .sx-search-wrap.is-open {
-  width: min(400px, 36vw);
   z-index: calc(var(--sx-z-popover) + 2);
 }
 
-.sx-search-wrap {
+/* --------------------------------------------------------------------------
+   Search in the desk bar. It rests as a round button, the same on every page,
+   and opens to the left over the empty room there, so nothing in the bar moves
+   aside. The field is laid out at its open size all the time. Only its left
+   end, its icon and its words slide (transform and opacity), and closing
+   halfway turns the same movement round.
+   -------------------------------------------------------------------------- */
+.sx-search-field-shell.is-desk {
+  --open: min(340px, 100vw - 400px);
+  --slide: calc(var(--open) - 40px);
+  --move: 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  width: 40px;
+  height: 40px;
+}
+
+.sx-search-desk-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sx-radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.sx-search-desk-trigger:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-search-desk-trigger[aria-expanded='true'] {
+  visibility: hidden;
+}
+
+.sx-search-field-shell.is-desk > .sx-search-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--open);
+  padding: 0 8px 0 40px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.is-desk > .sx-search-wrap.is-open {
+  pointer-events: auto;
+}
+
+/* The outline: a left end that slides, and a right end that never does. */
+.sx-search-outline {
+  position: absolute;
+  inset: -1px;
+  overflow: hidden;
+  border-radius: var(--sx-radius-pill);
+}
+
+.sx-search-outline-edge,
+.sx-search-outline-cap {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--sx-border);
   transition:
-    width var(--sx-dur-fast) var(--sx-ease-out),
+    transform var(--move),
     border-color var(--sx-dur-fast) var(--sx-ease-out),
     background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-search-outline-edge {
+  border-right: 0;
+  border-radius: var(--sx-radius-pill) 0 0 var(--sx-radius-pill);
+  background-color: var(--sx-tint-1);
+  transform: translateX(var(--slide));
+}
+
+.sx-search-outline-cap {
+  left: auto;
+  width: 20px;
+  border-left: 0;
+  border-radius: 0 var(--sx-radius-pill) var(--sx-radius-pill) 0;
+}
+
+.is-desk .sx-site-search-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--sx-ink);
+  /* From its place in the field to the middle of the round button. */
+  transform: translateX(calc(var(--slide) - 3px));
+  transition:
+    transform var(--move),
+    color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+/* The waiting words stand past the field's right end; they are cut off there. */
+.sx-search-words {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.is-desk .sx-search-input {
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  /* The words ride with the icon, so it never passes through them. */
+  transform: translateX(var(--slide));
+  transition:
+    transform var(--move),
+    opacity 90ms linear,
+    visibility 0s 90ms;
+}
+
+.is-desk .sx-site-search-clear {
+  position: relative;
+}
+
+.is-desk > .sx-search-wrap:not(.is-open) .sx-site-search-clear {
+  visibility: hidden;
+}
+
+.is-desk > .is-open :is(.sx-search-outline-edge, .sx-site-search-icon, .sx-search-input) {
+  transform: none;
+}
+
+/* The round outline turns blue instead of a square one round the words. */
+.sx-site-root .is-desk .sx-search-input:focus-visible {
+  outline: none;
+}
+
+.is-desk > .is-open .sx-search-outline-edge {
+  background-color: var(--sx-bg);
+}
+
+.is-desk > .is-open .sx-site-search-icon {
+  color: var(--sx-ink-muted);
+}
+
+.is-desk > .is-open .sx-search-input {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    transform var(--move),
+    opacity 160ms linear 120ms,
+    visibility 0s;
+}
+
+.is-desk > .sx-search-wrap:focus-within :is(.sx-search-outline-edge, .sx-search-outline-cap) {
+  border-color: var(--sx-accent);
+}
+
+.is-desk .sx-search-panel {
+  right: -1px;
+  width: max(var(--open), 320px);
+}
+
+@media (hover: hover) {
+  .sx-search-desk-trigger:hover + .sx-search-wrap:not(.is-open) .sx-search-outline-edge {
+    background-color: var(--sx-tint-2);
+  }
 }
 
 /* An invisible layer that closes the list on a press outside it. On a desk the page behind
@@ -351,6 +508,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-search-wrap,
+  .sx-search-wrap *,
   .sx-search-backdrop,
   .sx-search-panel {
     transition: none !important;

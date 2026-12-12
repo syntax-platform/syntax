@@ -40,6 +40,8 @@ export interface SearchFieldProps {
   globalOpenSignal?: number
   focusSignal?: number
   collapsibleOnPhone?: boolean
+  /** In the desk bar: one round button that opens into a field over the empty room at its left. */
+  inDeskBar?: boolean
   onLibraryKeyAction?: (action: 'enter' | 'down') => void
   searchContext?: SiteSearchContext
 }
@@ -74,6 +76,7 @@ export function SearchField({
   globalOpenSignal = 0,
   focusSignal = 0,
   collapsibleOnPhone = false,
+  inDeskBar = false,
   onLibraryKeyAction,
   searchContext,
 }: SearchFieldProps) {
@@ -257,8 +260,10 @@ export function SearchField({
     }
   }, [navigableItems.length, activeIndex])
 
+  const deskOpen = inDeskBar && (phoneExpanded || showPanel || (isInPlaceMode && value.length > 0))
+
   useEffect(() => {
-    if (!showPanel) return
+    if (!showPanel && !deskOpen) return
     const onPointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setOpen(false)
@@ -269,7 +274,7 @@ export function SearchField({
     }
     document.addEventListener('mousedown', onPointerDown)
     return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [showPanel])
+  }, [showPanel, deskOpen])
 
   function restorePreviousFocus() {
     if (collapsibleOnPhone) {
@@ -278,6 +283,10 @@ export function SearchField({
     }
     const prev = previousFocusRef.current
     previousFocusRef.current = null
+    if (inDeskBar && !prev) {
+      triggerRef.current?.focus()
+      return
+    }
     if (prev && prev.isConnected && !containerRef.current?.contains(prev)) {
       prev.focus()
     } else {
@@ -286,14 +295,14 @@ export function SearchField({
   }
 
   function closePanel(shouldRestoreFocus = false) {
-    if (collapsibleOnPhone && shouldRestoreFocus) {
+    if ((collapsibleOnPhone || inDeskBar) && shouldRestoreFocus) {
       flushSync(() => {
         setOpen(false)
         setPhoneExpanded(false)
         setForcedGlobalOpen(false)
         setExpandedGroupId(null)
       })
-      triggerRef.current?.focus()
+      restorePreviousFocus()
       return
     }
     setOpen(false)
@@ -314,7 +323,8 @@ export function SearchField({
       setExpandedGroupId(null)
       setActiveIndex(0)
     })
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
+    inputRef.current?.select()
   }
 
   function handleSelectItem(item: SearchNavigableItem) {
@@ -464,112 +474,134 @@ export function SearchField({
     )
   }
 
+  const input = (
+    <input
+      ref={inputRef}
+      type="search"
+      role={allowsPanel ? 'combobox' : undefined}
+      aria-autocomplete={allowsPanel ? 'list' : undefined}
+      aria-controls={showPanel ? panelId : undefined}
+      aria-activedescendant={activeDescendant}
+      aria-expanded={allowsPanel ? showPanel : undefined}
+      value={value}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      className="sx-search-input"
+      onFocus={event => {
+        const from = event.relatedTarget as HTMLElement | null
+        if (from && !containerRef.current?.contains(from)) {
+          previousFocusRef.current = from
+        }
+        if (!isInPlaceMode) {
+          setOpen(true)
+        }
+      }}
+      onChange={event => {
+        const nextVal = event.target.value
+        onChange(nextVal)
+        if (queryLogTimerRef.current !== null) {
+          window.clearTimeout(queryLogTimerRef.current)
+          queryLogTimerRef.current = null
+        }
+        const trimmed = nextVal.trim()
+        if (trimmed.length >= 2) {
+          queryLogTimerRef.current = window.setTimeout(() => {
+            queryLogTimerRef.current = null
+            logInfo('search', 'search.query_submitted', `Searched for "${trimmed}".`, {
+              query: trimmed,
+              mode,
+            })
+          }, 350)
+        }
+        if (!isInPlaceMode || forcedGlobalOpen) {
+          setOpen(true)
+        }
+      }}
+      onKeyDown={event => {
+        if (event.key === 'ArrowDown') {
+          if (showPanel) {
+            event.preventDefault()
+            if (navigableItems.length > 0) {
+              setActiveIndex(prev => Math.min(navigableItems.length - 1, Math.max(0, prev + 1)))
+            }
+          } else if (mode === 'library') {
+            event.preventDefault()
+            onLibraryKeyAction?.('down')
+          }
+          return
+        }
+
+        if (event.key === 'ArrowUp') {
+          if (showPanel) {
+            event.preventDefault()
+            if (navigableItems.length > 0) {
+              setActiveIndex(prev => Math.max(0, prev - 1))
+            }
+          }
+          return
+        }
+
+        if (event.key === 'Enter') {
+          if (showPanel && activeIndex >= 0 && navigableItems[activeIndex]) {
+            event.preventDefault()
+            handleSelectItem(navigableItems[activeIndex]!)
+          } else if (mode === 'library' && !showPanel) {
+            event.preventDefault()
+            onLibraryKeyAction?.('enter')
+          }
+          return
+        }
+
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          if (value) {
+            onChange('')
+            setExpandedGroupId(null)
+          } else {
+            closePanel(true)
+          }
+        }
+      }}
+    />
+  )
+
   return (
     <div
       ref={containerRef}
-      className={`sx-search-field-shell${collapsibleOnPhone && isPhoneExpanded ? ' is-phone-expanded' : ''}`}
+      className={`sx-search-field-shell${collapsibleOnPhone && isPhoneExpanded ? ' is-phone-expanded' : ''}${inDeskBar ? ' is-desk' : ''}`}
       onBlur={event => {
-        if (!showPanel) return
+        if (!showPanel && !deskOpen) return
         const nextFocus = event.relatedTarget as Node | null
         if (nextFocus && !containerRef.current?.contains(nextFocus)) {
           closePanel(false)
         }
       }}
     >
+      {inDeskBar && (
+        <button
+          ref={triggerRef}
+          type="button"
+          className="sx-search-desk-trigger"
+          aria-label={placeholder}
+          aria-expanded={deskOpen}
+          title={showShortcutHint ? `${placeholder} (${isMac ? '⌘ K' : 'Ctrl K'})` : undefined}
+          data-testid="desk-search-trigger"
+          onClick={handleExpandFromIcon}
+        />
+      )}
       <div
-        className={`sx-search-wrap${showPanel || (collapsibleOnPhone && isPhoneExpanded) ? ' is-open' : ''}`}
+        className={`sx-search-wrap${showPanel || deskOpen || (collapsibleOnPhone && isPhoneExpanded) ? ' is-open' : ''}`}
         data-search-mode={mode}
       >
+        {inDeskBar && (
+          <span className="sx-search-outline" aria-hidden="true">
+            <span className="sx-search-outline-edge" />
+            <span className="sx-search-outline-cap" />
+          </span>
+        )}
         <Search size={18} strokeWidth={2} className="sx-site-search-icon" aria-hidden="true" />
-        <input
-          ref={inputRef}
-          type="search"
-          role={allowsPanel ? 'combobox' : undefined}
-          aria-autocomplete={allowsPanel ? 'list' : undefined}
-          aria-controls={showPanel ? panelId : undefined}
-          aria-activedescendant={activeDescendant}
-          aria-expanded={allowsPanel ? showPanel : undefined}
-          value={value}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          className="sx-search-input"
-          onFocus={event => {
-            const from = event.relatedTarget as HTMLElement | null
-            if (from && !containerRef.current?.contains(from)) {
-              previousFocusRef.current = from
-            }
-            if (!isInPlaceMode) {
-              setOpen(true)
-            }
-          }}
-          onChange={event => {
-            const nextVal = event.target.value
-            onChange(nextVal)
-            if (queryLogTimerRef.current !== null) {
-              window.clearTimeout(queryLogTimerRef.current)
-              queryLogTimerRef.current = null
-            }
-            const trimmed = nextVal.trim()
-            if (trimmed.length >= 2) {
-              queryLogTimerRef.current = window.setTimeout(() => {
-                queryLogTimerRef.current = null
-                logInfo('search', 'search.query_submitted', `Searched for "${trimmed}".`, {
-                  query: trimmed,
-                  mode,
-                })
-              }, 350)
-            }
-            if (!isInPlaceMode || forcedGlobalOpen) {
-              setOpen(true)
-            }
-          }}
-          onKeyDown={event => {
-            if (event.key === 'ArrowDown') {
-              if (showPanel) {
-                event.preventDefault()
-                if (navigableItems.length > 0) {
-                  setActiveIndex(prev => Math.min(navigableItems.length - 1, Math.max(0, prev + 1)))
-                }
-              } else if (mode === 'library') {
-                event.preventDefault()
-                onLibraryKeyAction?.('down')
-              }
-              return
-            }
-
-            if (event.key === 'ArrowUp') {
-              if (showPanel) {
-                event.preventDefault()
-                if (navigableItems.length > 0) {
-                  setActiveIndex(prev => Math.max(0, prev - 1))
-                }
-              }
-              return
-            }
-
-            if (event.key === 'Enter') {
-              if (showPanel && activeIndex >= 0 && navigableItems[activeIndex]) {
-                event.preventDefault()
-                handleSelectItem(navigableItems[activeIndex]!)
-              } else if (mode === 'library' && !showPanel) {
-                event.preventDefault()
-                onLibraryKeyAction?.('enter')
-              }
-              return
-            }
-
-            if (event.key === 'Escape') {
-              event.preventDefault()
-              if (value) {
-                onChange('')
-                setExpandedGroupId(null)
-              } else {
-                closePanel(true)
-              }
-            }
-          }}
-        />
-        {value ? (
+        {inDeskBar ? <span className="sx-search-words">{input}</span> : input}
+        {value && (
           <button
             type="button"
             className="sx-site-search-clear sx-pressable"
@@ -582,12 +614,6 @@ export function SearchField({
           >
             <X size={14} strokeWidth={2.2} aria-hidden="true" />
           </button>
-        ) : (
-          showShortcutHint && (
-            <kbd className="sx-search-kbd" aria-hidden="true">
-              {isMac ? '⌘ K' : 'Ctrl K'}
-            </kbd>
-          )
         )}
 
         {panelPresence.present && (
