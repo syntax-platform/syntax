@@ -38,8 +38,10 @@ export function useTabIntent(currentPath: string, onNavigate: (path: string) => 
         }
         requested.current = null
         setPending(null)
+      } else if (previous?.target === path) {
+        // The indicator is already on this tab, but the route may not have
+        // followed (a press that landed during another move). Ask again.
       } else {
-        if (previous?.target === path) return
         const next = { target: path, from: currentPath }
         requested.current = next
         setPending(next)
