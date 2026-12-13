@@ -51,7 +51,7 @@ export function applyColorMode(pref: ColorModePreference): ResolvedColorMode {
   return resolved
 }
 
-export function writeColorModePreference(next: ColorModePreference): void {
+export function writeColorModePreference(next: ColorModePreference): boolean {
   applyColorMode(next)
   try {
     localStorage.setItem(SITE_COLOR_MODE_KEY, next)
@@ -60,18 +60,20 @@ export function writeColorModePreference(next: ColorModePreference): void {
     } else {
       localStorage.setItem(LEGACY_THEME_KEY, next)
     }
+    return true
   } catch (err) {
     logWarn('theme', 'theme.storage_write_failed', 'Could not save color mode preference.', {
       preference: next,
       error: err instanceof Error ? err.message : String(err),
     })
+    return false
   }
 }
 
 export function useColorMode(): {
   preference: ColorModePreference
   resolved: ResolvedColorMode
-  setPreference: (next: ColorModePreference) => void
+  setPreference: (next: ColorModePreference) => boolean
 } {
   const [preference, setPreferenceState] = useState<ColorModePreference>(readColorModePreference)
   const [resolved, setResolved] = useState<ResolvedColorMode>(() => resolveColorMode(preference))
@@ -95,7 +97,7 @@ export function useColorMode(): {
   const setPreference = useCallback((next: ColorModePreference) => {
     setPreferenceState(next)
     setResolved(applyColorMode(next))
-    writeColorModePreference(next)
+    return writeColorModePreference(next)
   }, [])
 
   return { preference, resolved, setPreference }
