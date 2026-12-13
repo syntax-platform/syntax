@@ -144,6 +144,25 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     return c.json({ id: row.id, version: row.version, course: row.document, role: done.role, linkAccess: row.linkAccess, listed: row.listed, publishedVersion: row.publishedVersion })
   })
 
+  // An AI reads a course in pieces: the outline first, then one lesson at a time.
+  const readable = async (c: Context<Env>) => {
+    const done = await courses.requireRole(db, c.req.param('id')!, c.get('caller').userId, 'viewer')
+    if (!done.ok) return { refused: reply(c, done) }
+    const row = await courses.readCourse(db, c.req.param('id')!)
+    if (!row || row.removedAt !== null) return { refused: c.json({ error: 'Ask the owner to put this course back from Removed.' }, 404) }
+    return { row }
+  }
+
+  app.get('/api/courses/:id/outline', async c => {
+    const { refused, row } = await readable(c)
+    return refused ?? c.json(courses.outlineOf(row!.document, row!.version))
+  })
+
+  app.get('/api/courses/:id/lessons/:lessonId', async c => {
+    const { refused, row } = await readable(c)
+    return refused ?? reply(c, courses.lessonOf(row!.document, row!.version, c.req.param('lessonId')))
+  })
+
   app.get('/api/courses/:id/changes', async c => {
     const refused = await gate(c, 'viewer')
     if (refused) return refused

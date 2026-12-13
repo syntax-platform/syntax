@@ -9,7 +9,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, courseJsonSchema, kindReference, listOps, publicCheck, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { applyOps, checkCourse, courseJsonSchema, kindReference, listOps, publicCheck, taskOf, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
@@ -566,6 +566,39 @@ export function checkPage(kind: unknown, input: unknown) {
   )
   if (checked.ok) return { ok: true as const, problems: [] }
   return { ok: false as const, problems: checked.problems.map(p => ({ ...p, at: p.at.replace('lessons[0].pages[0]', 'page') })) }
+}
+
+/** A course to read in pieces: its fields, each lesson and page by id, kind and task, and the
+ *  checker's warnings by lesson and page id. No page inputs, so a long course stays short. */
+export function outlineOf(course: CourseDoc, version: number) {
+  const { lessons, ...fields } = course
+  const checked = checkCourse(course, kinds)
+  const warnings = checked.warnings.map(w => {
+    const [, li, pi, rest] = /^lessons\[(\d+)\](?:\.pages\[(\d+)\])?\.?(.*)$/.exec(w.at) ?? []
+    const lesson = li === undefined ? undefined : lessons[Number(li)]
+    const page = pi === undefined ? undefined : lesson?.pages[Number(pi)]
+    return {
+      ...(lesson ? { lessonId: lesson.id } : {}),
+      ...(page ? { pageId: page.id } : {}),
+      ...(rest ? { field: rest } : {}),
+      code: w.code, message: w.message, fix: w.fix,
+    }
+  })
+  return {
+    version, ...fields,
+    lessons: lessons.map(lesson => ({
+      id: lesson.id, name: lesson.name,
+      pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, task: taskOf(page, kinds) })),
+    })),
+    warnings,
+  }
+}
+
+/** One lesson whole, or a refusal that lists the lesson ids there are. */
+export function lessonOf(course: CourseDoc, version: number, lessonId: string): Done<{ version: number; lesson: CourseDoc['lessons'][number] }> {
+  const lesson = course.lessons.find(l => l.id === lessonId)
+  if (!lesson) return fail(404, `There is no lesson "${lessonId}". The lessons are: ${course.lessons.map(l => l.id).join(', ')}.`)
+  return { ok: true, version, lesson }
 }
 
 /** The whole course as a save would see it: upgraded, worked out and checked. Writes nothing. */
