@@ -1,6 +1,25 @@
 # State
 
-Last updated 2026-12-13 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+Last updated 2026-12-13, late evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+
+## Now (2026-12-13, late evening): the owner's new order
+
+The owner answered the site link. Their ratings: the lesson player and Profile are right; Home is almost right (the signed-out welcome's spacing, and Sema should be larger, higher in the order and welcome you with motion); the Library with classes, Syntax Create and onboarding are unfinished; the course journey is poor; the landing and the MCP come last.
+
+The classes design (draft #424) is turned down ("everything I asked for and nothing I wanted"): it did not turn the Library into classes, add a class, hold several schools, hide finished work, or show a school's whole library with sorting, and an opened assignment looked like a news feed. Every earlier classes preview is dropped. The new order, one piece at a time, each with one link:
+
+| Order | Work | Who | Where it stands |
+|---|---|---|---|
+| 1 | The Library, turning into classes | Two Opus High planners who talk to each other, one Opus High builder, one Gemini Neon High builder on the review machine | Planning on `feat/library-v2`, in `plan/library-v2/` (the talk files are there). The orchestrator says go on each piece after checking it against the owner's list |
+| 2 | Getting your school and classes in | Same team, after piece 1 | Waiting |
+| 3 | Swapping and adding classes | Same team | Waiting |
+| 4 | Doing a class's courses | Same team | Waiting |
+| Alongside | Onboarding from zero: full screen, no app behind it, a welcome animation, sign up first, no questions a person may not know, with the sign-in window and the signed-out Profile reworked as one | One Opus High helper | Started on `feat/onboarding-v2`. Sign up first replaces step 4.4's "a lesson without an account"; the decision is recorded in its pull request |
+| Alongside | Sema in 3D: a movement library, a real shadow, light from one side, and a big burst when a course is finished | One Opus High helper | Started on `feat/sema-3d`. The product study may be read for how its motion is made; none of its code, files, art or names enter this repository |
+| Done | The Create button starts on "Create" and turns into the larger AI icons; it rests sharp, with a shimmer on the streak | Helper, reviewed here | Merged (#468); the wrong first try (#465) was reverted (#467) |
+| Done | Pull request previews on the Infra site, kept after merge | Orchestrator | Merged (#466) |
+
+After these: the course journey, then the landing and the MCP.
 
 ## The finish plan, checked against `next` (2026-12-13 evening)
 
@@ -17,8 +36,8 @@ Read from the code on `next` at 1ffdbc92, step by step of the private finish pla
 | 2.2 Paste message from the kinds, with a repair loop | Done | `kindGuide` builds from `kindReference` (`src/site/create/message/guide.ts`); `askAgain` writes the follow-up (`read.ts`) |
 | 3 Eight real courses | Done | Eight `.syntax` files in `courses/`, each with 4 lessons (33 to 36 pages) |
 | 4.1, 4.2 Lesson loop, Create by paste | Done | Milestone A |
-| 4.3 Library | Waits on the owner | The classes and Library design (draft #424) waits for the owner's look |
-| 4.4 Signed out | Done | Checked 2026-12-13 on `next`, signed out, in Firefox and Chromium, desk 1440 and phone 390: Profile's Sign In button opens the real Clerk sign-in (in the profile menu by the owner's ruling of #202, not the top bar), and "Add and Start" plays Circuits lesson 1 with no account; 0 page errors |
+| 4.3 Library | Redone by the owner's order | The owner turned down draft #424 on 2026-12-13; the Library and classes are rebuilt piece by piece (see above) |
+| 4.4 Signed out | Done, now being replaced by sign up first | Checked 2026-12-13 on `next`, signed out, in Firefox and Chromium, desk 1440 and phone 390: Profile's Sign In button opens the real Clerk sign-in (in the profile menu by the owner's ruling of #202, not the top bar), and "Add and Start" plays Circuits lesson 1 with no account; 0 page errors |
 | 4.5 Landing | Waits on the owner | The landing (#336) is the owner's to merge |
 | 4.6 Style clean-up | Done but the file moves | One palette (#462, N85: the lesson parts read the site's colours), one green for right on every lesson page kind (#459) and one layer scale for every overlay (#460), each checked in Firefox and Chromium, desk and phone, light and dark. Left: the file moves, which the finish plan runs "only when nothing else is open"; #429 (Library and Home tiles) is open and held for the owner and would collide with them |
 | 5 Proof | Partly waits on the owner | Every screen in both browsers done 2026-12-13 on `next`: 8 screens in Firefox and Chromium, desk 1440 and phone 390, light and dark (64 views), 0 page errors, 0 side scroll, looked at by eye. Paste in Firefox with the real Windows clipboard done 2026-12-13: a ChatGPT-style reply (chat around it, curly quotes, trailing commas) put on the system clipboard, then Ctrl V on the waiting screen, and also the Paste button, which falls back to the paste box when Firefox will not hand the clipboard over; both read "Follow a River" (3 pages) with 0 page errors. A ChatGPT round trip needs a real account, which no agent may use |
