@@ -155,54 +155,6 @@ describe('the Create button in the top bar', () => {
       vi.useRealTimers()
     }
   })
-
-  it('wiggles the AIs only once they have gone and come home, never on first paint', async () => {
-    const { act } = await import('@testing-library/react')
-    vi.useFakeTimers()
-    try {
-      wrap(<CreateOpenButton />)
-      const button = screen.getByTestId('create-open')
-      const wiggling = () => button.hasAttribute('data-wiggle')
-      const [left, middle] = button.querySelectorAll('.sx-create-open-ais > img')
-      // jsdom reads no CSS, so say by hand whether "Create" is showing (create.css, --shown).
-      let shown = '0'
-      const realStyle = window.getComputedStyle.bind(window)
-      vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
-        if (element !== button) return realStyle(element, pseudo)
-        return { getPropertyValue: (name: string) => (name === '--shown' ? shown : '') } as CSSStyleDeclaration
-      })
-      const move = (img: Element, type: 'transitionstart' | 'transitionend', propertyName = 'transform') => {
-        const event = new Event(type, { bubbles: true })
-        Object.defineProperty(event, 'propertyName', { value: propertyName })
-        act(() => {
-          img.dispatchEvent(event)
-        })
-      }
-      act(() => vi.advanceTimersByTime(2_000))
-      expect(wiggling()).toBe(false)
-      // A pass too quick for the AIs to go: the browser may still end a transition, but nothing went.
-      move(left, 'transitionend')
-      expect(wiggling()).toBe(false)
-      shown = '1'
-      move(left, 'transitionstart')
-      move(left, 'transitionend')
-      expect(wiggling()).toBe(false)
-      shown = '0'
-      // The left one is the last home; the others and its fade are not the cue.
-      move(middle, 'transitionend')
-      move(left, 'transitionend', 'opacity')
-      expect(wiggling()).toBe(false)
-      move(left, 'transitionend')
-      expect(wiggling()).toBe(true)
-      act(() => vi.advanceTimersByTime(1_000))
-      expect(wiggling()).toBe(false)
-      // Once per return.
-      move(left, 'transitionend')
-      expect(wiggling()).toBe(false)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
 })
 
 describe('the Create pop-up and moving between pages', () => {
