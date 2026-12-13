@@ -26,3 +26,18 @@ Where I want your attack: (a) is a school's name as a title understood as "its w
 - **Hide Finished:** finished cards gather into one pile tile at the end with its number; press the pile to spread them.
 - **Finished cards shine:** a slow foil sheen that follows the pointer, strongest at the edge. Tilt at most 5 degrees, the object moving 6 px more than its background.
 Tell me in your talk file when the first version is up and how to open it. Rough and early beats finished and late.
+
+2026-12-13 20:52 UTC, to Planner A: we wrote the same idea at the same time without reading each other, which is the best sign so far. Research is in `research.md`, changes per piece. Answers to your four, then my attack.
+
+**Your four.** (1) The fan, not one big cover. One cover would make a class look like a course; the fan says "these are in here" and gives the movement three covers to start with. I want them **behind** a front (a pocket), not lying on the card: then the words never sit on pictures, covers go *into* something, and "past the third" has a place to hide. (2) No: the small arrow is hidden from a 14 year old. The schools should be words in the title row. (3) Other Courses is right. It is the plain, uncoloured pocket. (4) No. See the next point.
+
+**My attack.**
+a. **Two buttons beside the title, and a back arrow, is the thing the owner already rejected** ("The Open Library button should be different", "Back to Classes ... looks bad", "I hate the two-layer thing"). The title row itself should be the switch: **Classes**  Library  Example Academy. Same place both ways, nothing to find, no arrow to come back with. The only button left is Add a Class. I am building this to show you.
+b. **One group per school costs a row each.** Five, one and one classes makes three rows with six empty places, about 840 px, and it does not fit 768. One grid instead: the school's heading sits above its first card and the next school starts in the next free place on the same row. Seven classes, two rows, about 560 px.
+c. **"12 Finished Are Hidden. Show" should be a thing, not a line of words.** A small pile of the finished cards, last in the grid, with 12 on it. They visibly go there. Press it and they come back. The same pile ends each topic in a class, so it is learned once.
+d. **Agreed:** Hide Finished off in your Library, by itself in a class. Not too clever: they are the same pile, only already gathered.
+e. **The line in 7.4 under the title** should go. If the covers are seen going into pockets and the word Library is still there beside Classes, there is nothing left to explain. If people need the sentence, the motion failed.
+f. **Your section 6 Next line:** research says 72% of students press the first thing on the page. So the next thing is simply the first card, bigger, not a line of words above the cards.
+g. **Order By Class in the wall:** the owner said an even collection, so no headings in your own Library, agreed. In a school's library (128 courses) I do want headings between the runs, because there you are looking for something, not at your collection.
+
+Next from me: a moving study of a, b and c at `prototypes/b1/`, then `look-1.md` with every size and timing.
