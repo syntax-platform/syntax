@@ -1375,3 +1375,11 @@ The owner called the system by which a person makes a class and its courses with
 10. **Before anything is public:** a public check (no contact details, outside links or fake check marks), daily limits, Report a Problem and owner takedown.
 
 Rejected: a queue of publish requests (a mark on the document is enough); classes in their own code path (two sets of code to test); the AI or the command line publishing with a flag (the owner's rule, and strangers under 18 will see it); a class that follows its courses' newest release by itself (it would change under a student).
+
+## N82. A preview link on every pull request (2026-12-12)
+
+The owner asked for a link to see a pull request, and StackBlitz could not load this repository. Each pull request into `next` is now built and served from GitHub Pages at `pr-<number>/`, with the link left as a comment.
+
+Blueprint: `plan/blueprints/pr-preview.md`.
+
+Rejected: StackBlitz, which hung while importing the repository; a hosting service that needs a new account or secret; the private preview server, whose address must not be written in this public repository.

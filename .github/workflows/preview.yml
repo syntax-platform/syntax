@@ -1,0 +1,144 @@
+name: Preview
+
+# Builds each pull request into next and puts it on GitHub Pages at
+# https://<owner>.github.io/<repo>/pr-<number>/, then leaves the link as a
+# comment. Closing the pull request takes its preview down. See
+# plan/blueprints/pr-preview.md.
+
+on:
+  pull_request:
+    branches: [next]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+# One preview job at a time, so two pushes to gh-pages never race.
+concurrency:
+  group: preview-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Pull requests from forks get no preview: their token cannot write.
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: dist
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview
+          path: dist
+      - name: Put the build on the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git init -q site
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch -q --depth=1 origin gh-pages
+            git checkout -q -b gh-pages FETCH_HEAD
+          else
+            git checkout -q --orphan gh-pages
+          fi
+          touch .nojekyll
+          rm -rf "pr-${NUMBER}"
+          cp -R ../dist "pr-${NUMBER}"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+          else
+            git commit -q -m "preview: pr-${NUMBER} at ${SHA}"
+            git push -q origin HEAD:gh-pages
+          fi
+      - name: Leave the link on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          url="https://${OWNER,,}.github.io/${NAME}/pr-${NUMBER}/"
+          marker='<!-- syntax-preview -->'
+          body="${marker}
+          **Preview:** ${url}"
+          for page in landing courses make open-source changelog; do
+            if [[ -f "dist/${page}/index.html" ]]; then
+              body="${body}
+          - ${page}: ${url}${page}/"
+            fi
+          done
+          body="${body}
+
+          Built from ${SHA:0:7}. Pages can take a minute or two to show a new build."
+          id=$(gh api "repos/${REPOSITORY}/issues/${NUMBER}/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"${marker}\"))][0].id // empty")
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/${REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
+          else
+            gh api "repos/${REPOSITORY}/issues/${NUMBER}/comments" -f body="$body" >/dev/null
+          fi
+
+  remove:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Take the preview off the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git init -q site
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          if ! git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            echo "No gh-pages branch yet"
+            exit 0
+          fi
+          git fetch -q --depth=1 origin gh-pages
+          git checkout -q -b gh-pages FETCH_HEAD
+          if [[ ! -d "pr-${NUMBER}" ]]; then
+            echo "No preview for pr-${NUMBER}"
+            exit 0
+          fi
+          git rm -q -r "pr-${NUMBER}"
+          git commit -q -m "preview: remove pr-${NUMBER}"
+          git push -q origin HEAD:gh-pages
