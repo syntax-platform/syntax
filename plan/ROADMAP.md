@@ -4,7 +4,13 @@ The rebuild is finished only when every milestone below is done. A milestone is 
 
 ## For the owner
 
-**One blocker, 2026-12-13.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time, and by the owner's rule Codex builds while Claude plans and reviews. Building waits until the owner chooses: wait for the reset, add Codex credits, or let a Claude helper build. Create steps 1 to 6 and 8 to 12 are merged. The rest wait on the owner: the classes design (draft #424) for steps 13, 14, 16 and 18, and a look at the screens of steps 7 and 17. Details are in [STATE.md](STATE.md).
+**What blocks the rest, 2026-12-13 evening.** Everything that does not need the owner is done (see the finish plan table in [STATE.md](STATE.md)). What is left needs the owner:
+
+1. **The Library and classes design** (draft #424, preview link sent): the owner's look, and one question, whether a class made by someone under 16 may be stored at all. Finish plan step 4.3 and Create steps 13, 14, 16 and 18 wait on it.
+2. **A host for the course server.** `server/` is complete and tested, but putting it on a public host is an outside step. Finish plan step 1.3.
+3. **The landing page** (#336) is the owner's to merge. Steps 4.4 to 4.6 come after the Library by the owner's order.
+4. **A real ChatGPT round trip** (step 5) needs a real account, which no agent may use.
+5. **Who builds next.** The Codex builders are at their weekly limit until 2026-12-18 at 23:11 Toronto time.
 
 Two other matters are yours to decide and are separate from the rebuild:
 
