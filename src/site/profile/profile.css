@@ -578,7 +578,7 @@
 }
 
 .sx-profile-progress-island .sx-donut-label,
-.sx-profile-progress-island .sx-donut-pct {
+.sx-profile-progress-island .sx-donut-lessons {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
 }
