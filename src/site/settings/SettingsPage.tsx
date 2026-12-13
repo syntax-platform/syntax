@@ -18,7 +18,7 @@ import {
   type LogoClickTarget,
   type SitePrefs,
 } from './settingsModel'
-import { COURSE_LAYOUTS, type CourseLayout } from '../course/courseLayout'
+import { COURSE_LAYOUT_CHOICE_OPEN, COURSE_LAYOUTS, type CourseLayout } from '../course/courseLayout'
 import './settings.css'
 
 export interface SettingsPageProps {
@@ -384,6 +384,7 @@ export function SettingsPage({
             </div>
           </div>
 
+          {COURSE_LAYOUT_CHOICE_OPEN ? (
           <div className="sx-set-row sx-set-layout-row">
             <div className="sx-set-row-copy">
               <div className="sx-set-row-label">Course Page Layout</div>
@@ -430,6 +431,7 @@ export function SettingsPage({
               })}
             </div>
           </div>
+          ) : null}
         </div>
       </section>
 

@@ -1330,7 +1330,7 @@ The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The 
 
 1. **Home is the Board.** It replaces N77 item 1: the Stage is parked, "so buggy and doesn't fit the styling". The Board is built in the site, with Your Progress fixed (no gaps between segments, lessons finished by default, an interaction that shows all), a new row under the main card, a smaller and quicker Welcome Back, and a resume card with no Continue button that puts the progress first and glows on hover.
 2. **Now only:** Home, the Library and the small details (the Create button, icon buttons, notices, the profile button, the Map's lesson buttons). Then the owner approves. Then an extensive bug audit.
-3. **The course page shows only Map.** The other layouts are switched off in code and kept.
+3. **The course page shows only Map.** The other layouts are switched off in code and kept, with a learner's saved choice. One switch opens them again: `COURSE_LAYOUT_CHOICE_OPEN` in `src/site/course/courseLayout.ts`.
 4. **Icon buttons across the site** stop bouncing, their circle is centred, and they take the round see-through glass of the top right menu button, whose animation is kept.
 5. **Notices** get better motion, the close X on the left, and never cover a lesson's buttons.
 6. **The Create button** plays quickly: a gradient sweeps across, the icon slides out behind it, the AI marks come back with a glimmer. Once started it finishes.
