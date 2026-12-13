@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, User } from 'lucide-react'
+import { TRIAL_PAGE } from '../course/trial/settings'
 import type { SiteAccount } from '../account'
 import { useAccountMode } from '../account/accountState'
 import type { SyntaxChannel } from '../core/channel'
@@ -223,10 +224,12 @@ function DesktopMainNav({
 }) {
   const navRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
-  const hasCourseTab = Boolean(route.area === 'course' && route.courseId && route.courseName)
+  // Trial: the trial course page names its course on the page, so the bar keeps Home and Library.
+  const trialPage = TRIAL_PAGE && route.area === 'course' && !route.lessonId
+  const hasCourseTab = !trialPage && Boolean(route.area === 'course' && route.courseId && route.courseName)
   const pendingKey: DeskMainTabKey | null =
     pendingPath === '/' ? 'home' : pendingPath === '/library' ? 'library' : null
-  const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : route.mainTab)
+  const activeKey: DeskMainTabKey | null = pendingKey ?? (hasCourseTab ? 'course' : trialPage ? 'library' : route.mainTab)
   // The course tab starts to leave on the press, together with the pill, not once the next page is ready.
   const course = useCourseTab(
     hasCourseTab && route.courseId && route.courseName

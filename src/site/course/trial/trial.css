@@ -29,7 +29,7 @@
   --grey-side: #1a1c21;
 }
 .cj { position: relative; color: var(--sx-ink); }
-.cj button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cj :is(.cj-turn, .cj-pips button, .cj-tile, .cj-row) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cj img { display: block; user-select: none; -webkit-user-drag: none; }
 .cj h1 { margin: 0; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
 .cj :focus-visible { outline: 3px solid var(--course); outline-offset: 4px; border-radius: 18px; }
@@ -40,6 +40,10 @@
 
 /* ---- A. One at a time ---- */
 .cj-flight { position: fixed; left: 0; right: 0; z-index: 150; pointer-events: none; }
+.cj-flight-art { position: absolute; display: block; }
+.cj-head { position: absolute; top: 20px; left: var(--sx-gutter); z-index: 30; display: flex; align-items: center; gap: 12px; }
+.cj-head .sx-icon-btn { background: color-mix(in srgb, var(--sx-bg) 72%, transparent); }
+.cj-head h1 { font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; }
 .cj-one { position: relative; height: calc(100dvh - 64px); min-height: 440px; overflow: clip; isolation: isolate; }
 /* The colour is larger than the screen, so its round corners start like the card's and end out of sight. */
 .cj-one .cj-wall { inset: -36px; border-radius: 120px; }
@@ -85,8 +89,9 @@
 .cj-finder.is-named { bottom: 18px; }
 .cj-finder.is-named .cj-pips { gap: 4px; padding: 0 24px; }
 .cj-finder.is-named button { flex: 0 1 128px; min-width: 0; width: auto; height: auto; display: grid; grid-template-rows: 20px auto; justify-items: center; align-items: center; gap: 4px; padding: 4px 6px 6px; border-radius: 12px; }
-.cj-pip-name { font-size: 13px; line-height: 17px; font-weight: 550; text-align: center; color: var(--sx-ink-subtle); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 34px; transition: color 200ms; }
-.cj-pips [data-standing='locked'] .cj-pip-name { color: color-mix(in oklab, var(--sx-ink-subtle) 70%, transparent); }
+.cj-pip-name { font-size: 14px; line-height: 18px; font-weight: 550; text-align: center; color: color-mix(in oklab, var(--sx-ink-subtle) 60%, var(--sx-ink)); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 36px; transition: color 200ms; }
+/* The plain quiet ink is 3.8 to 4.4 : 1 on the course fields, and locked 2.5 to 2.9. These reach 4.8 at worst on all eight. */
+.cj-pips [data-standing='locked'] .cj-pip-name { color: color-mix(in oklab, var(--sx-ink-subtle) 78%, var(--sx-ink)); }
 .cj-pips [data-picked] .cj-pip-name { color: var(--sx-ink); font-weight: 700; }
 @media (hover: hover) { .cj-finder.is-named button:hover .cj-pip-name { color: var(--sx-ink); } }
 /* The name under the finger, above the bars. */

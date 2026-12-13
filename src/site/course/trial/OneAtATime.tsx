@@ -4,6 +4,7 @@ import { Check, Lock } from 'lucide-react'
 import { Key } from '../../ui/key'
 import { Art } from './Art'
 import type { Stop, Trial } from './model'
+import { stageFit } from './stage'
 
 /** Up to this many stops, a desk has room to name each one under the stage. */
 const NAMED_UP_TO = 12
@@ -59,10 +60,8 @@ export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
     const fit = () => {
       const box = view.current
       if (!box || !ring.current) return
-      const [high, words] = phone ? [350, 90] : [500, 282]
-      const room = box.clientHeight - words - 20
-      const scale = Math.min(phone ? 1.12 : 1.16, room / high)
-      ring.current.style.top = `${16 + room / 2 + 20 * scale}px`
+      const { top, scale } = stageFit(box.clientHeight, phone)
+      ring.current.style.top = `${top}px`
       ring.current.style.scale = String(scale)
     }
     fit()
