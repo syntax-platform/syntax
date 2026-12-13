@@ -6,13 +6,14 @@
 // (applyCourseOps, serialize, fix-style errors) and canvas/server/db/courseDocs.ts (the versioned
 // save in one transaction). Frames, canvases and drawCourse are gone: the document is the course.
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
-import { and, asc, desc, eq, gt, inArray, or } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import { applyOps, checkCourse, listOps, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { z } from 'zod'
 import type { Db } from './db/index.ts'
-import { courseChanges, courseMembers, courseRuns, courses } from './db/schema.ts'
+import { courseChanges, courseMembers, courses, runs } from './db/schema.ts'
 import { log } from './log.ts'
 
 export const kinds = courseKinds()
@@ -26,12 +27,14 @@ export const atLeast = (role: Role | null, need: Role) => role !== null && ROLES
 export interface Actor {
   kind: 'person' | 'ai' | 'cli'
   id: string
+  connectionId?: string
+  aiName?: string
   runId?: string
 }
 
 export interface Change {
   version: number
-  kind: 'create' | 'edit' | 'undo' | 'redo'
+  kind: 'create' | 'edit' | 'undo' | 'redo' | 'remove'
   /** For undo and redo: the version this change reversed. */
   undoes: number | null
   actor: Actor
@@ -75,7 +78,7 @@ const changeOf = (row: Row): Change => ({
 
 /** The caller's role on a course: owner, a member's role, or what the link gives. Null: no access. */
 export async function roleOf(db: Db, courseId: string, userId: string): Promise<Role | null> {
-  const [course] = await db.select({ ownerId: courses.ownerId, link: courses.linkAccess }).from(courses).where(eq(courses.id, courseId))
+  const [course] = await db.select({ ownerId: courses.ownerId, link: courses.linkAccess }).from(courses).where(and(eq(courses.id, courseId), isNull(courses.removedAt)))
   if (!course) return null
   if (course.ownerId === userId) return 'owner'
   const [member] = await db
@@ -97,18 +100,23 @@ export async function requireRole(db: Db, courseId: string, userId: string, need
   return { ok: true, role }
 }
 
-export async function listCourses(db: Db, userId: string) {
+const restoreAfter = () => Date.now() - 30 * 24 * 60 * 60 * 1000
+
+export async function listCourses(db: Db, userId: string, removed = false) {
   const memberOf = db.select({ id: courseMembers.courseId }).from(courseMembers).where(eq(courseMembers.userId, userId))
   const rows = await db
     .select()
     .from(courses)
-    .where(or(eq(courses.ownerId, userId), inArray(courses.id, memberOf)))
+    .where(removed
+      ? and(eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter()))
+      : and(isNull(courses.removedAt), or(eq(courses.ownerId, userId), inArray(courses.id, memberOf))))
     .orderBy(desc(courses.updatedAt))
   const roles = new Map(
     (await db.select().from(courseMembers).where(eq(courseMembers.userId, userId))).map(m => [m.courseId, m.role]),
   )
   return rows.map(row => ({
     id: row.id,
+    ...(removed ? { removedAt: row.removedAt } : {}),
     name: row.document.name,
     description: row.document.description ?? null,
     lessons: row.document.lessons.length,
@@ -135,13 +143,15 @@ export async function createCourse(db: Db, actor: Actor, input: unknown): Promis
   const id = randomUUID()
   const now = Date.now()
   const course = checked.course
-  await db.transaction(async tx => {
+  const refused = await db.transaction(async tx => {
+    if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
     await tx.insert(courses).values({ id, ownerId: actor.id, document: course, version: 1, createdAt: now, updatedAt: now })
     await tx.insert(courseChanges).values({
-      courseId: id, version: 1, kind: 'create', actorKind: actor.kind, actorId: actor.id, runId: actor.runId ?? null,
+      courseId: id, version: 1, kind: 'create', actorKind: actor.kind, actorId: actor.id, connectionId: actor.connectionId, runId: actor.runId ?? null,
       ops: [{ op: 'course.create', args: { course } }], inverseOps: [], createdAt: now,
     })
   })
+  if (refused) return refused
   log('info', 'course.created', { courseId: id, slug: course.id, lessons: course.lessons.length, actor })
   return { ok: true, id, version: 1, course }
 }
@@ -150,9 +160,27 @@ interface Plan {
   ops: OpCall[]
   kind: Change['kind']
   undoes?: number
+  undoneVersions?: number[]
+  reversing?: Row[]
   summary?: string
   /** Said before the core's fix when the ops are refused. */
   refusal?: string
+}
+
+// A valid inverse can overwrite a newer title or page. Check each step separately:
+// another writer may have edited the same part between two steps of this job.
+function reverse(course: CourseDoc, steps: Row[]) {
+  const calls: OpCall[] = []
+  for (const step of steps) {
+    const back = applyOps(course, step.inverseOps, kinds)
+    if (!back.ok) return back
+    const replay = applyOps(back.course, step.ops, kinds)
+    if (!replay.ok || !isDeepStrictEqual(replay.course, course))
+      return { ok: false as const, fix: 'A later edit changed the same part. Review the course first.' }
+    calls.unshift(back.undo)
+    course = back.course
+  }
+  return { ok: true as const, course, undo: { op: 'batch', args: { calls } } }
 }
 
 /** Apply a planned change to the latest document and save it as the next version, in one
@@ -165,10 +193,10 @@ async function commit(
 ): Promise<Done<{ version: number; course: CourseDoc; change: Change }>> {
   return serialize(courseId, async () => {
     const row = await readCourse(db, courseId)
-    if (!row) return fail(404, 'There is no course with that id.')
+    if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Ask its owner to check Removed.')
     const planned = await plan({ version: row.version, course: row.document })
     if ('ok' in planned) return planned
-    const result = applyOps(row.document, planned.ops, kinds)
+    const result = planned.reversing ? reverse(row.document, planned.reversing) : applyOps(row.document, planned.ops, kinds)
     if (!result.ok) {
       log('warn', 'course.ops_refused', { courseId, kind: planned.kind, fix: result.fix, actor })
       return fail(422, planned.refusal ? `${planned.refusal} ${result.fix}` : result.fix)
@@ -176,33 +204,31 @@ async function commit(
     const version = row.version + 1
     const now = Date.now()
     const saved = await db.transaction(async tx => {
+      if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
       const updated = await tx
         .update(courses)
-        .set({ document: result.course, version, updatedAt: now })
+        .set({ document: result.course, version, updatedAt: now, removedAt: planned.kind === 'remove' ? now : null })
         .where(and(eq(courses.id, courseId), eq(courses.version, row.version)))
         .returning({ version: courses.version })
       if (updated.length !== 1) return null
       const [inserted] = await tx
         .insert(courseChanges)
         .values({
-          courseId, version, kind: planned.kind, undoes: planned.undoes ?? null, actorKind: actor.kind, actorId: actor.id,
-          runId: actor.runId ?? null, summary: planned.summary ?? null, ops: planned.ops, inverseOps: [result.undo], createdAt: now,
+          courseId, version, kind: planned.kind, undoes: planned.undoes ?? null, actorKind: actor.kind, actorId: actor.id, connectionId: actor.connectionId,
+          undoneVersions: planned.undoneVersions, runId: actor.runId ?? null, summary: planned.summary ?? null, ops: planned.ops, inverseOps: [result.undo], createdAt: now,
         })
         .returning()
-      if (actor.runId)
-        await tx
-          .insert(courseRuns)
-          .values({ id: actor.runId, courseId, actorKind: actor.kind, actorId: actor.id, status: 'running', startedAt: now })
-          .onConflictDoNothing()
       return inserted!
     })
     if (!saved) {
       log('warn', 'course.save_lost_race', { courseId, baseVersion: row.version })
       return fail(409, 'The course changed while this change was saved. Read it again and resend.')
     }
+    if ('ok' in saved) return saved
     const change = changeOf(saved)
     log('info', 'course.changed', { courseId, version, kind: planned.kind, ops: planned.ops.length, actor })
-    events.emit('change', courseId, change)
+    if (planned.kind === 'remove') events.emit('access', courseId)
+    else events.emit('change', courseId, change)
     return { ok: true, version, course: result.course, change }
   })
 }
@@ -236,9 +262,16 @@ async function allChanges(db: Db, courseId: string): Promise<Row[]> {
 function undoneVersions(rows: Row[]): { undone: Map<number, Row>; redone: Set<number> } {
   const redone = new Set(rows.filter(r => r.kind === 'redo').map(r => r.undoes!))
   const undone = new Map<number, Row>()
-  for (const r of rows) if (r.kind === 'undo' && !redone.has(r.version)) undone.set(r.undoes!, r)
+  for (const r of rows) {
+    if (r.kind !== 'undo' || redone.has(r.version)) continue
+    for (const v of r.undoneVersions ?? [r.undoes!]) undone.set(v, r)
+  }
   return { undone, redone }
 }
+
+// Older connection edits have no stored connection id. They are never personal edits.
+const mine = (r: Row, actor: Actor) => r.actorId === actor.id &&
+  (actor.connectionId ? r.connectionId === actor.connectionId : r.connectionId === null && r.actorKind === 'person')
 
 /** Undo a change by applying its stored inverse as a new change. Without `version`, the caller's
  *  latest change that is not undone. Undoing an undo is a redo. Refused with a plain reason when
@@ -247,12 +280,19 @@ export function undoChange(db: Db, courseId: string, actor: Actor, version?: num
   return commit(db, courseId, actor, async () => {
     const rows = await allChanges(db, courseId)
     const { undone, redone } = undoneVersions(rows)
-    const canUndo = (r: Row) => (r.kind === 'edit' || r.kind === 'redo') && !undone.has(r.version)
+    const canUndo = (r: Row) => r.kind === 'edit' && !undone.has(r.version)
     const target =
       version === undefined
-        ? rows.filter(r => r.actorId === actor.id && canUndo(r)).at(-1)
+        ? rows.filter(r => mine(r, actor) && canUndo(r)).at(-1)
         : rows.find(r => r.version === version)
     if (!target) return fail(409, version === undefined ? 'You have no change left to undo on this course.' : `There is no version ${version}.`)
+    if (actor.connectionId && !mine(target, actor)) return fail(403, 'Choose a change made by this connection.')
+    // Redo makes the original edits active again. Selecting that redo explicitly
+    // must mark the same originals undone, just like selecting them directly.
+    const prior = target.kind === 'redo' ? rows.find(r => r.version === target.undoes) : undefined
+    const originals = prior && (prior.undoneVersions ?? [prior.undoes!])
+    if (originals?.some(v => undone.has(v))) return fail(409, 'Some edits are already undone. Check the course history.')
+    if (target.kind === 'remove') return fail(422, 'Ask the owner to put the course back from Removed.')
     if (target.kind === 'create') return fail(422, 'Version 1 made the course; it cannot be undone.')
     if (target.kind === 'undo') {
       if (redone.has(target.version)) return fail(409, `The undo at version ${target.version} is already redone.`)
@@ -261,8 +301,10 @@ export function undoChange(db: Db, courseId: string, actor: Actor, version?: num
     if (undone.has(target.version)) return fail(409, `Version ${target.version} is already undone.`)
     return {
       ops: target.inverseOps,
+      reversing: [target],
       kind: 'undo',
       undoes: target.version,
+      undoneVersions: originals,
       refusal: `Version ${target.version} can no longer be undone, because later changes touched the same part:`,
     }
   })
@@ -274,7 +316,7 @@ export function redoChange(db: Db, courseId: string, actor: Actor) {
     const rows = await allChanges(db, courseId)
     const { redone } = undoneVersions(rows)
     let target: Row | undefined
-    for (const r of rows.filter(r => r.actorId === actor.id).reverse()) {
+    for (const r of rows.filter(r => mine(r, actor)).reverse()) {
       if (r.kind === 'edit' || r.kind === 'create') break
       if (r.kind === 'undo' && !redone.has(r.version)) {
         target = r
@@ -288,6 +330,7 @@ export function redoChange(db: Db, courseId: string, actor: Actor) {
 
 const redoOf = (undo: Row): Plan => ({
   ops: undo.inverseOps,
+  reversing: [undo],
   kind: 'redo',
   undoes: undo.version,
   refusal: `The undo at version ${undo.version} can no longer be redone, because later changes touched the same part:`,
@@ -309,7 +352,7 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
 export function publishCourse(db: Db, courseId: string): Promise<Done<{ publishedVersion: number }>> {
   return serialize(courseId, async () => {
     const row = await readCourse(db, courseId)
-    if (!row) return fail(404, 'There is no course with that id.')
+    if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Ask its owner to check Removed.')
     await db.update(courses).set({ publishedVersion: row.version, publishedDocument: row.document }).where(eq(courses.id, courseId))
     log('info', 'course.published', { courseId, version: row.version })
     events.emit('published', courseId, row.version)
@@ -319,7 +362,7 @@ export function publishCourse(db: Db, courseId: string): Promise<Done<{ publishe
 
 export async function setMember(db: Db, courseId: string, userId: string, role: unknown): Promise<Done<object>> {
   const row = await readCourse(db, courseId)
-  if (!row) return fail(404, 'There is no course with that id.')
+  if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Ask its owner to check Removed.')
   if (userId === row.ownerId) return fail(422, 'The owner stays the owner; change other people only.')
   if (role === null) {
     await db.delete(courseMembers).where(and(eq(courseMembers.courseId, courseId), eq(courseMembers.userId, userId)))
@@ -373,27 +416,92 @@ export function reference() {
 }
 let referenceCache: { ops: ReturnType<typeof listOps>; kinds: unknown[] } | undefined
 
-const RUN_STATUS = ['running', 'ended'] as const
+const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 
-/** The AI runs on a course, newest first, for the AI Steps panel. Their steps are the changes
- *  with the same run id. */
-export async function listRuns(db: Db, courseId: string) {
-  return db.select().from(courseRuns).where(eq(courseRuns.courseId, courseId)).orderBy(desc(courseRuns.startedAt))
+// A run id is visible in shared history. Knowing it never grants access to it.
+async function claimRun(db: Db, actor: Actor, id: string) {
+  await db.insert(runs).values({
+    id, userId: actor.id, connectionId: actor.connectionId, aiName: actor.aiName,
+    status: 'running', startedAt: Date.now(),
+  }).onConflictDoNothing()
+  const [run] = await db.select().from(runs).where(eq(runs.id, id))
+  return run?.userId === actor.id && run.connectionId === (actor.connectionId ?? null)
 }
 
-/** Open or update a run: its status sentence while running, its summary once ended. Only the one
- *  who started a run may change it. */
-export async function setRun(db: Db, courseId: string, actor: Actor, runId: string, body: { status?: unknown; summary?: unknown }): Promise<Done<object>> {
+export async function listRuns(db: Db, courseId: string) {
+  const changes = db.selectDistinctOn([courseChanges.runId], {
+    runId: courseChanges.runId, actorKind: courseChanges.actorKind,
+  }).from(courseChanges).where(eq(courseChanges.courseId, courseId))
+    .orderBy(courseChanges.runId, courseChanges.version).as('steps')
+  return db.select({
+    id: runs.id, actorId: runs.userId, actorKind: changes.actorKind,
+    aiName: runs.aiName, job: runs.job, status: runs.status, summary: runs.line,
+    startedAt: runs.startedAt, endedAt: runs.endedAt,
+  }).from(runs).innerJoin(changes, eq(changes.runId, runs.id)).orderBy(desc(runs.startedAt))
+}
+
+export async function setRun(db: Db, actor: Actor, id: string, body: { status?: unknown; summary?: unknown; job?: unknown }): Promise<Done<object>> {
   const status = body.status ?? 'running'
-  if (!RUN_STATUS.includes(status as (typeof RUN_STATUS)[number])) return fail(400, 'status must be running or ended.')
-  if (body.summary !== undefined && typeof body.summary !== 'string') return fail(400, 'summary must be one line of text.')
-  const summary = (body.summary as string | undefined)?.slice(0, 200)
-  const now = Date.now()
-  const [existing] = await db.select().from(courseRuns).where(and(eq(courseRuns.courseId, courseId), eq(courseRuns.id, runId)))
-  if (existing && existing.actorId !== actor.id) return fail(403, 'This run was started by someone else.')
-  const fields = { status: status as string, ...(summary !== undefined ? { summary } : {}), endedAt: status === 'ended' ? now : null }
-  if (existing) await db.update(courseRuns).set(fields).where(and(eq(courseRuns.courseId, courseId), eq(courseRuns.id, runId)))
-  else await db.insert(courseRuns).values({ id: runId, courseId, actorKind: actor.kind, actorId: actor.id, startedAt: now, ...fields })
-  log('info', 'course.run_set', { courseId, runId, status })
+  if (status !== 'running' && status !== 'ended') return fail(400, 'Choose running or ended.')
+  if (body.summary !== undefined && typeof body.summary !== 'string') return fail(400, 'Write a short summary.')
+  if (body.job !== undefined && typeof body.job !== 'string') return fail(400, 'Give the job a short name.')
+  if (!await claimRun(db, actor, id)) return wrongRun()
+  await db.update(runs).set({
+    status, line: body.summary?.slice(0, 200), job: body.job?.slice(0, 100), endedAt: status === 'ended' ? Date.now() : null,
+  }).where(eq(runs.id, id))
+  log('info', 'course.run_set', { runId: id, status })
   return { ok: true }
+}
+
+export async function restoreCourse(db: Db, id: string, userId: string): Promise<Done<{ id: string }>> {
+  const [restored] = await db.update(courses).set({ removedAt: null, updatedAt: Date.now() })
+    .where(and(eq(courses.id, id), eq(courses.ownerId, userId), gt(courses.removedAt, restoreAfter())))
+    .returning({ id: courses.id })
+  if (!restored) return fail(404, 'This course is unavailable. Check your courses in Removed from the last 30 days.')
+  log('info', 'course.restored', { courseId: id, userId })
+  return { ok: true, id }
+}
+
+type Document = { id: string; name: string }
+type RunResult = { undone: Document[]; kept: (Document & { reason: string })[] }
+
+export async function undoRun(db: Db, actor: Actor, id: string): Promise<Done<RunResult>> {
+  const [run] = await db.select().from(runs).where(eq(runs.id, id))
+  if (!run || run.userId !== actor.id || (actor.connectionId && run.connectionId !== actor.connectionId)) return wrongRun()
+  const docs = await db.selectDistinct({ id: courseChanges.courseId }).from(courseChanges).where(eq(courseChanges.runId, id))
+  const result: RunResult = { undone: [], kept: [] }
+  // The undo itself must never become another step of the job being reversed.
+  const caller = { ...actor, runId: undefined }
+  for (const doc of docs) {
+    const access = await requireRole(db, doc.id, actor.id, 'editor')
+    if (!access.ok) {
+      result.kept.push({ id: doc.id, name: 'Unavailable Course', reason: access.error })
+      continue
+    }
+    let name = 'Unavailable Course'
+    const saved = await commit(db, doc.id, caller, async ({ course }) => {
+      name = course.name
+      const rows = await allChanges(db, doc.id)
+      const { undone } = undoneVersions(rows)
+      const steps = rows.filter(r => r.runId === id && r.actorId === run.userId && r.connectionId === run.connectionId)
+      if (steps.some(r => r.kind === 'create')) {
+        if (access.role !== 'owner' || rows.some(r => r.runId !== id))
+          return fail(409, 'There was more work on this course. Review it before removing it.')
+        return { kind: 'remove', ops: [] }
+      }
+      const edits = steps.filter(r => r.kind === 'edit' && !undone.has(r.version)).reverse()
+      if (!edits.length) return fail(409, 'These edits are already undone. Check the course history.')
+      return {
+        kind: 'undo', undoneVersions: edits.map(r => r.version),
+        reversing: edits,
+        ops: edits.flatMap(r => r.inverseOps),
+      }
+    })
+    if (saved.ok) result.undone.push({ id: doc.id, name })
+    else {
+      log('warn', 'course.run_kept', { courseId: doc.id, runId: id, reason: saved.error })
+      result.kept.push({ id: doc.id, name, reason: saved.error })
+    }
+  }
+  return { ok: true, ...result }
 }

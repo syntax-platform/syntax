@@ -86,7 +86,11 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     if (caller.via === 'connection') {
       const run = c.req.header('x-syntax-run')
       if (run !== undefined && !RUN_ID.test(run)) return c.json({ error: 'X-Syntax-Run is letters, digits, - and _, at most 64.' }, 400)
-      actor = c.req.header('x-syntax-actor') === 'cli' ? { kind: 'cli', id: caller.userId } : { kind: 'ai', id: caller.userId, ...(run ? { runId: run } : {}) }
+      actor = {
+        kind: c.req.header('x-syntax-actor') === 'cli' ? 'cli' : 'ai',
+        id: caller.userId, connectionId: caller.connectionId, aiName: caller.app,
+        ...(run ? { runId: run } : {}),
+      }
     }
     c.set('caller', caller)
     c.set('actor', actor)
@@ -101,14 +105,22 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   const personOnly = (c: Context<Env>, error = 'Only a person signed in on Syntax can do this.') =>
     c.get('caller').via === 'clerk' ? null : c.json({ error }, 403)
 
-  app.get('/api/courses', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId) }))
+  app.get('/api/courses', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId, c.req.query('removed') === '1') }))
+
+  app.post('/api/runs/:id/undo', async c => reply(c, await courses.undoRun(db, c.get('actor'), c.req.param('id'))))
+
+  app.post('/api/courses/:id/restore', async c => {
+    const refused = personOnly(c, 'Ask the owner to put the course back from Removed.')
+    return refused ?? reply(c, await courses.restoreCourse(db, c.req.param('id'), c.get('caller').userId))
+  })
 
   app.post('/api/courses', async c => reply(c, await courses.createCourse(db, c.get('actor'), (await json(c)).course), 201))
 
   app.get('/api/courses/:id', async c => {
     const done = await courses.requireRole(db, c.req.param('id'), c.get('caller').userId, 'viewer')
     if (!done.ok) return reply(c, done)
-    const row = (await courses.readCourse(db, c.req.param('id')))!
+    const row = await courses.readCourse(db, c.req.param('id'))
+    if (!row || row.removedAt !== null) return c.json({ error: 'Ask the owner to put this course back from Removed.' }, 404)
     return c.json({ id: row.id, version: row.version, course: row.document, role: done.role, linkAccess: row.linkAccess, publishedVersion: row.publishedVersion })
   })
 
@@ -182,7 +194,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     const refused = await gate(c, 'editor')
     if (refused) return refused
     if (!RUN_ID.test(c.req.param('runId'))) return c.json({ error: 'A run id is letters, digits, - and _, at most 64.' }, 400)
-    return reply(c, await courses.setRun(db, c.req.param('id'), c.get('actor'), c.req.param('runId'), await json(c)))
+    return reply(c, await courses.setRun(db, c.get('actor'), c.req.param('runId'), await json(c)))
   })
 
   app.put('/api/courses/:id/link', async c => {
