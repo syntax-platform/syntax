@@ -793,19 +793,14 @@
 }
 
 /*
- * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it shows the three AIs it
- * works with. Pointing at it, or now and then by itself, a rainbow streak sweeps across: each AI pops away as the
- * streak reaches it, and "Create" rises letter by letter just behind it. Pointing away runs it all backwards.
- * Every part moves on its own transform and opacity (N41), timed by --at, where it sits along the button from 0 at
- * the left to 1 at the right; nothing is cut out or carried by another part, so nothing shimmers.
+ * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it says "Create". Pointing at
+ * it, or now and then by itself, a rainbow streak glints across and the three AIs it works with are there behind it;
+ * pointing away, the streak comes back and "Create" is there behind it (owner, 2026-12-13). The streak hides the swap:
+ * the word and the AIs each sit in a pane cut along the streak's slant, and the cut is always under the streak's solid
+ * middle. openSweep.ts moves the panes and the streak (transform and opacity, N41); here is how each looks at rest.
  */
 .sx-create-open {
   --wide: 84px;
-  /* The streak crosses in --cross, entering at --enter; a part at --at is reached at --enter + --at * --cross. */
-  --sweep: 850ms;
-  --cross: calc(var(--sweep) * 0.54);
-  --enter: calc(var(--sweep) * 0.23);
-  --shown: 0;
   position: relative;
   flex: none;
   width: var(--wide);
@@ -848,153 +843,158 @@
   border: 1px solid var(--sx-border);
 }
 
+/* The moving parts are never under the pointer, so the pointer is always on the button itself and their moving never
+   reads as the pointer leaving and coming back. */
 .sx-create-open-inside {
   position: absolute;
   inset: 0;
   z-index: 1;
   overflow: hidden;
   border-radius: var(--sx-radius-pill);
+  pointer-events: none;
 }
 
-.sx-create-open-ais,
-.sx-create-open-word {
+/* A pane is cut along a line slanted like the streak (transform-origin at its middle height, so the cut turns about
+   the middle of the button like the streak). It holds the word or the AIs in a box the size of the button, moved back
+   by as much as the pane moves, so they stand still while the cut passes. PANE in openSweep.ts says the same. At rest
+   nothing is moved at all: the pane that is not in view is see-through, so the word and the AIs are drawn with no
+   transform and look the same before and after every sweep. */
+.sx-create-open-pane {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 100%;
+  overflow: hidden;
+  transform-origin: 0 50%;
+}
+
+.sx-create-open-pane > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--wide);
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: 0 50%;
 }
 
+.sx-create-open-pane.is-ais,
+.sx-create-open-inside[data-shown] > .sx-create-open-pane {
+  opacity: 0;
+}
+
+.sx-create-open-inside[data-shown] > .sx-create-open-pane.is-ais {
+  opacity: 1;
+}
+
+/* The AIs fill most of the button's height (owner, 2026-12-13: bigger), 32px of the 38px inside its outline. Overlapped
+   by 9px, the three are 78px wide, so the outer two sit 3px in, inside the round ends with their ring. */
 .sx-create-open-ais > img {
-  /* Always stacked left to right, or a moving one jumps in front of its neighbour. */
+  /* Stacked left to right. */
   position: relative;
   z-index: 0;
-  width: 24px;
-  height: 24px;
-  padding: 3px;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
   box-sizing: border-box;
   /* A border, not an inset shadow: Firefox draws a round inset shadow as squares and crosses while it moves. */
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 1.5px var(--sx-tint-1);
-  /* Coming back, each waits for the streak to pass it on its way home. */
-  transition:
-    transform 340ms var(--sx-ease-out) calc(var(--enter) + (1 - var(--at)) * var(--cross) + 20ms),
-    opacity 160ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross) + 20ms);
 }
 
 .sx-create-open-ais > img + img {
-  margin-left: -6px;
+  margin-left: -9px;
 }
 
 .sx-create-open-word {
-  gap: 0;
   font-family: 'Bricolage Grotesque Variable', var(--sx-font-sans);
   font-size: 1.1875rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  pointer-events: none;
 }
 
-.sx-create-open-word > span {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + (1 - var(--at)) * var(--cross) - 60ms),
-    opacity 120ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross) - 20ms);
-}
-
-/* Where the streak shows: it brightens as it comes in and dims as it leaves, so the round ends never cut a hard slice
-   out of it. */
-.sx-create-open-sheen {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  -webkit-mask: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
-  mask: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
-}
-
-/* The streak: a slanted band of rainbow with a bright edge, waiting off one end and leaving off the other. */
-.sx-create-open-sheen::before {
-  content: '';
+/* The streak: a slanted band of rainbow, centred on the cut, around a glint of light whose solid white middle the cut
+   never leaves. At rest it waits off whichever end it last left by, with the cut (FROM and TO in openSweep.ts). */
+.sx-create-open-streak {
   position: absolute;
   top: -12px;
   bottom: -12px;
-  left: -36px;
-  width: 18px;
+  left: -13px;
+  width: 26px;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(168, 85, 247, 0.6) 16%,
-    rgba(59, 130, 246, 0.85) 32%,
-    rgba(34, 197, 94, 0.9) 44%,
-    rgba(255, 255, 255, 0.95) 50%,
-    rgba(250, 204, 21, 0.9) 56%,
-    rgba(255, 140, 0, 0.85) 68%,
-    rgba(255, 59, 92, 0.6) 84%,
+    rgba(168, 85, 247, 0.65) 13%,
+    rgba(59, 130, 246, 0.9) 27%,
+    rgba(34, 197, 94, 0.95) 39%,
+    #fff 45%,
+    #fff 55%,
+    rgba(250, 204, 21, 0.95) 61%,
+    rgba(255, 140, 0, 0.9) 73%,
+    rgba(255, 59, 92, 0.65) 87%,
     transparent
   );
-  opacity: 0.75;
-  transform: translateX(calc(var(--shown) * (var(--wide) + 72px))) skewX(-20deg);
-  transition: transform var(--sweep) linear;
+  transform: translateX(-16px) skewX(-20deg);
 }
 
-/* Shown: by a pointer, by the keyboard, by the button itself once a visit, by a tap, and while the pop-up is open. */
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) {
-  --shown: 1;
+.sx-create-open-inside[data-shown] > .sx-create-open-streak {
+  transform: translateX(100px) skewX(-20deg);
 }
 
-/* A tap opens the pop-up soon after, so its streak is quicker. */
-.sx-create-open[data-on] {
-  --sweep: 600ms;
+/* The glint: a bright, crisp core of light with a soft bloom, narrow enough that the rainbow stays clear either side,
+   so the streak reads as light passing over. */
+.sx-create-open-streak::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  box-shadow:
+    0 0 2px 1px rgba(255, 255, 255, 0.9),
+    0 0 5px rgba(255, 255, 255, 0.35);
+}
+
+/* A small four-point sparkle on the glint, near the top of the button. It twinkles once as the streak crosses
+   (openSweep.ts) and is never seen at rest. */
+.sx-create-open-spark {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  opacity: 0;
+}
+
+.sx-create-open-spark::before,
+.sx-create-open-spark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.sx-create-open-spark::before {
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+}
+
+.sx-create-open-spark::after {
+  background: #fff;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
 }
 
 @media (hover: hover) {
-  .sx-create-open:hover {
-    --shown: 1;
-  }
-
   .sx-create-open:hover::before {
     background-color: var(--sx-tint-2);
   }
-}
-
-/* Going: each AI fades away as the streak reaches it, and each letter rises just behind it. */
-@media (hover: hover) {
-  .sx-create-open:hover .sx-create-open-ais > img {
-    opacity: 0;
-    transform: scale(0.7);
-    transition:
-      transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 20ms),
-      opacity 90ms linear calc(var(--enter) + var(--at) * var(--cross));
-  }
-
-  .sx-create-open:hover .sx-create-open-word > span {
-    opacity: 1;
-    transform: none;
-    transition:
-      transform 420ms var(--sx-ease-out) calc(var(--enter) + var(--at) * var(--cross) + 30ms),
-      opacity 160ms linear calc(var(--enter) + var(--at) * var(--cross) + 30ms);
-  }
-}
-
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-ais > img {
-  opacity: 0;
-  transform: scale(0.7);
-  transition:
-    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 20ms),
-    opacity 90ms linear calc(var(--enter) + var(--at) * var(--cross));
-}
-
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-word > span {
-  opacity: 1;
-  transform: none;
-  transition:
-    transform 420ms var(--sx-ease-out) calc(var(--enter) + var(--at) * var(--cross) + 30ms),
-    opacity 160ms linear calc(var(--enter) + var(--at) * var(--cross) + 30ms);
 }
 
 /* When it plays by itself, and on a tap, a soft rainbow ring ripples out once. It is laid out 5px outside the button, about where it is
@@ -1038,14 +1038,15 @@
     --wide: 56px;
   }
 
+  /* As big as three fit in 56px with the same overlap as at full size: 49px wide, 3.5px in from each end. */
   .sx-desk-bar .sx-create-open-ais > img {
-    width: 20px;
-    height: 20px;
-    padding: 2px;
+    width: 21px;
+    height: 21px;
+    padding: 2.5px;
   }
 
   .sx-desk-bar .sx-create-open-ais > img + img {
-    margin-left: -8px;
+    margin-left: -7px;
   }
 
   .sx-desk-bar .sx-create-open-word {
@@ -1265,9 +1266,6 @@
   .sx-create-chat-msg,
   .sx-create-chat-copy,
   .sx-create-open::before,
-  .sx-create-open-ais > img,
-  .sx-create-open-word > span,
-  .sx-create-open-sheen::before,
   .sx-create-open-glow,
   .sx-create-course-dot,
   .sx-connect-ai-go,
