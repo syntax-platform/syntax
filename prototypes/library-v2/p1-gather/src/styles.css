@@ -1,0 +1,1761 @@
+/* ==========================================================================
+   Syntax Library and Classes v2, Prototype p1-gather (look-1.md standard)
+   Three materials: The Album Card, The Pocket, The Page (ink & tints only).
+   ========================================================================== */
+
+.pg-root {
+  min-height: 100dvh;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-family: var(--sx-font-sans);
+}
+
+.pg-root.is-phone-stage {
+  background-color: var(--sx-tint-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px 76px;
+}
+
+.pg-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Top Bar (64px desk, 56px phone)
+   -------------------------------------------------------------------------- */
+.pg-desk-bar {
+  position: sticky;
+  top: 0;
+  z-index: 220;
+  height: 64px;
+  background-color: var(--sx-bg);
+}
+
+.pg-desk-bar-inner {
+  max-width: 1148px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.pg-desk-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pg-wordmark {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: var(--sx-ink);
+  user-select: none;
+}
+
+.pg-wordmark.is-compact {
+  font-size: 22px;
+}
+
+.pg-desk-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pg-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 248px;
+  height: 40px;
+  padding: 0 14px 0 36px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  transition:
+    border-color var(--sx-dur-fast) var(--sx-ease-out),
+    background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.pg-search:focus-within {
+  border-color: var(--sx-control-border);
+  background-color: var(--sx-bg);
+}
+
+.pg-search-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--sx-ink-subtle);
+  pointer-events: none;
+}
+
+.pg-search input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--sx-ink);
+  font-size: 14px;
+  outline: none;
+}
+
+.pg-search input::placeholder {
+  color: var(--sx-ink-subtle);
+}
+
+.pg-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink-muted);
+  display: grid;
+  place-items: center;
+}
+
+.pg-icon-btn.is-small {
+  width: 36px;
+  height: 36px;
+}
+
+.pg-phone-bar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 220;
+  height: 56px;
+  padding: 0 16px;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--sx-bg);
+}
+
+/* --------------------------------------------------------------------------
+   Sticky Title Row: The Switch (look-1.md 2.1)
+   52px high desk, 24px below bar, 20px above content. Pure words, no underline!
+   -------------------------------------------------------------------------- */
+.pg-title-bar {
+  position: sticky;
+  top: 64px;
+  z-index: 200;
+  padding-top: 24px;
+  padding-bottom: 12px;
+  background-color: var(--sx-bg);
+  border-bottom: 1px solid transparent;
+  transition: border-color 160ms var(--sx-ease-out);
+}
+
+.pg-title-bar.is-scrolled {
+  border-bottom-color: var(--sx-tab-line);
+}
+
+.pg-title-bar-inner {
+  max-width: 1148px;
+  margin: 0 auto;
+  height: 52px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pg-title-scroll-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.pg-title-switch {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-right: 40px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent 100%);
+}
+
+.pg-title-switch::-webkit-scrollbar {
+  display: none;
+}
+
+.pg-title-back-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--sx-glass-line);
+  background-color: var(--sx-glass-bg);
+  color: var(--sx-ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pg-title-word {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: color-mix(in srgb, var(--sx-ink) 50%, var(--sx-bg));
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 220ms var(--sx-ease-out);
+}
+
+.pg-title-word.is-school {
+  align-items: center;
+}
+
+.pg-title-word.is-active {
+  color: var(--sx-ink);
+}
+
+@media (hover: hover) {
+  .pg-title-word:not(.is-active):hover {
+    color: color-mix(in srgb, var(--sx-ink) 70%, var(--sx-bg));
+  }
+}
+
+.pg-title-word:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* Raised superscript count standing ONLY after the current word (look-1.md 2.1) */
+.pg-title-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sx-ink-subtle);
+  transform: translateY(-10px);
+  margin-left: -2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-title-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background-color: var(--sx-border);
+  flex-shrink: 0;
+}
+
+.pg-add-class-btn {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--sx-border);
+  background-color: transparent;
+  color: var(--sx-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .pg-add-class-btn:hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-control-border);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Main Content Area (1100px wide, 24px side room)
+   -------------------------------------------------------------------------- */
+.pg-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1148px;
+  margin: 0 auto;
+  padding: 8px 24px 96px;
+}
+
+/* --------------------------------------------------------------------------
+   Control Row (Library & School Library only, look-1.md 2.2)
+   -------------------------------------------------------------------------- */
+.pg-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  margin-bottom: 20px;
+}
+
+.pg-controls-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pg-strip .sx-capsule-item {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14.5px;
+}
+
+.pg-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.pg-menu-wrap {
+  position: relative;
+}
+
+.pg-menu-btn,
+.pg-add-course-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pg-menu-btn.has-active {
+  border-color: var(--sx-control-border);
+  background-color: var(--sx-tint-1);
+}
+
+@media (hover: hover) {
+  .pg-menu-btn:hover,
+  .pg-add-course-btn:hover {
+    border-color: var(--sx-control-border);
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.pg-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--sx-float-border);
+  background-color: var(--sx-float-bg);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--sx-shadow-overlay);
+  z-index: 260;
+}
+
+.pg-menu-section-label {
+  padding: 6px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sx-ink-subtle);
+}
+
+.pg-menu-item {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pg-menu-item.is-selected {
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .pg-menu-item:hover {
+    background-color: var(--sx-tint-1);
+    color: var(--sx-ink);
+  }
+}
+
+.pg-menu-divider {
+  height: 1px;
+  background-color: var(--sx-border);
+  margin: 6px 4px;
+}
+
+.pg-menu-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 6px 6px;
+}
+
+.pg-subj-chip {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: transparent;
+  color: var(--sx-ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.pg-subj-chip.is-selected {
+  background-color: var(--sx-ink);
+  border-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+.pg-subj-count {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-menu-switch-row {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sx-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .pg-menu-switch-row:hover {
+    background-color: var(--sx-tint-1);
+  }
+}
+
+.pg-switch-pill {
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 99px;
+  background-color: var(--sx-tint-3);
+  display: flex;
+  align-items: center;
+  transition: background-color 180ms var(--sx-ease-out);
+}
+
+.pg-switch-pill.is-on {
+  background-color: var(--sx-ink);
+}
+
+.pg-switch-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--sx-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform 200ms var(--sx-ease-out);
+}
+
+.pg-switch-pill.is-on .pg-switch-thumb {
+  transform: translateX(16px);
+}
+
+/* --------------------------------------------------------------------------
+   Shared Stage
+   -------------------------------------------------------------------------- */
+.pg-stage {
+  position: relative;
+  width: 100%;
+  min-height: 480px;
+}
+
+.pg-cards-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* --------------------------------------------------------------------------
+   THE POCKET (look-1.md Section 4)
+   4 at 1100 (260 wide), gap 20; height clamp(196px, (100vh - 268px)/2, 236px)
+   Back: 16% from top to bottom (deep inside of the sleeve)
+   Front: lower 60%, corner 22, crisp 1.5px lip of light along top, 6px darker side
+   -------------------------------------------------------------------------- */
+.pg-pockets-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 260px);
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+}
+
+.pg-pocket-cell {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+}
+
+.pg-inline-heading-slot {
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+.pg-inline-school-heading {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px 2px 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.pg-heading-arrow {
+  color: var(--sx-ink-subtle);
+  transition: transform var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+@media (hover: hover) {
+  .pg-inline-school-heading:hover {
+    color: var(--sx-ink);
+  }
+  .pg-inline-school-heading:hover .pg-heading-arrow {
+    transform: translateX(2px);
+    color: var(--sx-ink);
+  }
+}
+
+.pg-pocket-box {
+  position: relative;
+  width: 260px;
+  height: clamp(196px, calc((100vh - 268px) / 2), 236px);
+}
+
+/* Pocket Back: the deeper inside of the sleeve (from 16% to bottom, corner 22) */
+.pg-pocket-back {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16%;
+  bottom: 0;
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--class-l) 52%, #000), color-mix(in oklab, var(--class-l) 64%, #000));
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.22);
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+:root[data-theme='dark'] .pg-pocket-back {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--class-l) 24%, #08090c), color-mix(in oklab, var(--class-l) 32%, #08090c));
+}
+
+.pg-pocket-back.is-other,
+:root[data-theme='dark'] .pg-pocket-back.is-other {
+  background: var(--sx-tint-2);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+/* Pocket Front Layer: lower 60% of the pocket, z-index 20 in front of cards */
+.pg-pocket-front-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60%;
+  z-index: 20;
+  will-change: transform, opacity;
+}
+
+.pg-pocket-front {
+  --p-face: color-mix(in oklab, var(--class-l) 88%, #000);
+  --p-face-hi: color-mix(in oklab, var(--class-l) 94%, #fff);
+  --p-side: color-mix(in oklab, var(--class-l) 50%, #000);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  color: #ffffff;
+  outline: none;
+  user-select: none;
+}
+
+:root[data-theme='dark'] .pg-pocket-front {
+  --p-face: color-mix(in oklab, var(--class-l) 58%, #0c0e14);
+  --p-face-hi: color-mix(in oklab, var(--class-l) 64%, #141822);
+  --p-side: color-mix(in oklab, var(--class-l) 30%, #050608);
+}
+
+.pg-pocket-front.is-other,
+:root[data-theme='dark'] .pg-pocket-front.is-other {
+  --p-face: var(--sx-tint-1);
+  --p-face-hi: var(--sx-tint-1);
+  --p-side: var(--sx-tint-3);
+  color: var(--sx-ink);
+}
+
+.pg-pocket-front:focus-visible .pg-pocket-face {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+/* Sculpted pocket face with 1.5px lip of light along top + 6px darker side */
+.pg-pocket-face {
+  position: relative;
+  width: 100%;
+  height: calc(100% - 6px);
+  border-radius: 22px;
+  padding: 16px 18px 14px;
+  background: linear-gradient(180deg, var(--p-face-hi) 0%, var(--p-face) 18%, var(--p-face) 100%);
+  box-shadow:
+    0 6px 0 var(--p-side),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    0 -4px 12px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition:
+    transform 90ms var(--sx-ease-out),
+    box-shadow 90ms var(--sx-ease-out);
+}
+
+.pg-pocket-front.is-other .pg-pocket-face {
+  background: var(--sx-tint-1);
+  box-shadow:
+    0 6px 0 var(--sx-tint-3),
+    inset 0 0 0 2px var(--sx-tab-line);
+}
+
+/* Pressing sinks the front 3px onto its side in 90ms (look-1.md 4) */
+.pg-pocket-front:active .pg-pocket-face {
+  transform: translateY(3px);
+  box-shadow:
+    0 3px 0 var(--p-side),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
+}
+
+.pg-pocket-front.is-other:active .pg-pocket-face {
+  transform: translateY(3px);
+  box-shadow:
+    0 3px 0 var(--sx-tint-3),
+    inset 0 0 0 2px var(--sx-tab-line);
+}
+
+/* Update and three-dots: 32px round glass buttons, 12px from top-right, 6px apart */
+.pg-pocket-top-actions {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pg-pocket-update-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pg-pocket-dots {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.pg-pocket-front.is-hovered .pg-pocket-dots,
+.pg-pocket-dots:focus-visible {
+  opacity: 1;
+}
+
+.pg-pocket-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pg-pocket-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pg-pocket-name {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pg-pocket-standing {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pg-pocket-teacher {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.88);
+  margin-top: 2px;
+}
+
+.pg-pocket-hairline {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.22);
+  margin: 8px 0 7px;
+}
+
+.pg-pocket-front.is-other .pg-pocket-hairline {
+  background-color: var(--sx-border);
+}
+
+.pg-pocket-live {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.pg-pocket-front.is-other .pg-pocket-live {
+  color: var(--sx-ink-muted);
+}
+
+.pg-pocket-live-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pg-pocket-live-day {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   LIBRARY WALL: 5 across at 1100 (204 wide), gap 20 across / 24 down
+   -------------------------------------------------------------------------- */
+.pg-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 204px);
+  justify-content: space-between;
+  gap: 24px 20px;
+}
+
+.pg-card-anchor {
+  width: 204px;
+  height: 228px;
+  pointer-events: none;
+}
+
+/* School Library By Class sticky headings */
+.pg-school-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.pg-school-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pg-school-group-heading {
+  position: sticky;
+  top: 152px;
+  z-index: 30;
+  padding: 6px 0;
+  background-color: var(--sx-bg);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sx-ink-muted);
+  letter-spacing: -0.01em;
+}
+
+/* Hide Finished Physical Pile (look-1.md 6.5 + Planner A note #2) */
+.pg-pile-slot {
+  position: relative;
+  width: 204px;
+  height: 228px;
+}
+
+.pg-pile-back-edge {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 12px;
+  height: 156px;
+  border-radius: 18px;
+  background-color: var(--sx-tint-2);
+  border: 1px solid var(--sx-border);
+  pointer-events: none;
+}
+
+.pg-pile-back-edge.is-b2 {
+  transform: translate(-5px, 6px) rotate(-5deg);
+  z-index: 2;
+}
+
+.pg-pile-back-edge.is-b1 {
+  transform: translate(5px, 2px) rotate(4deg);
+  z-index: 3;
+}
+
+.pg-pile-pill-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 22;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-float-border);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--sx-shadow-float);
+}
+
+@media (hover: hover) {
+  .pg-pile-pill-btn:hover {
+    background-color: var(--sx-tint-1);
+    border-color: var(--sx-control-border);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   THE ALBUM CARD (look-1.md Section 3)
+   Picture 204 x 163 (0.8 height), corner 18, 5px raised side, name in ink 14px below!
+   -------------------------------------------------------------------------- */
+.pg-card-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 204px;
+  height: 228px;
+  transform-origin: top left;
+  will-change: transform, opacity;
+}
+
+.pg-card-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.pg-card-btn:focus-visible .pg-card-pic {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 3px;
+}
+
+.pg-card-pic-shell {
+  --rx: 0deg;
+  --ry: 0deg;
+  --ox: 0px;
+  --oy: 0px;
+  --fx: 50%;
+  --hover: 0;
+  width: 204px;
+  height: 168px; /* 163px face + 5px darker side */
+  perspective: 700px;
+}
+
+.pg-card-pic {
+  --c-side: color-mix(in oklab, var(--course-l) 58%, #000);
+  --c-rim: rgba(255, 255, 255, 0.35);
+  position: relative;
+  width: 100%;
+  height: 163px;
+  border-radius: 18px;
+  overflow: hidden;
+  contain: layout style paint;
+  box-shadow:
+    0 5px 0 var(--c-side),
+    inset 0 0 0 1.5px var(--c-rim);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition:
+    transform 300ms var(--sx-ease-out),
+    box-shadow 90ms var(--sx-ease-out);
+}
+
+:root[data-theme='dark'] .pg-card-pic {
+  --c-side: color-mix(in oklab, var(--course-l) 34%, #050608);
+}
+
+.pg-card-wrap.is-finished .pg-card-pic {
+  --c-rim: rgba(255, 255, 255, 0.55);
+}
+
+.pg-card-wrap.is-in-pocket .pg-card-pic,
+.pg-card-wrap.is-in-pile .pg-card-pic {
+  box-shadow:
+    0 2px 6px rgba(17, 19, 24, 0.16),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.32);
+}
+
+/* Following at 80ms linear while hovered (look-1.md 3) */
+.pg-stage[data-flying='true'] .pg-card-foil {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pg-card-pic-shell:hover .pg-card-pic {
+    transition: transform 80ms linear, box-shadow 90ms var(--sx-ease-out);
+  }
+  .pg-card-pic-shell:hover .pg-card-obj {
+    transition: transform 80ms linear;
+  }
+}
+
+/* Pressing sinks picture 2px onto its side in 90ms */
+.pg-card-btn:active .pg-card-pic {
+  transform: translateY(2px);
+  box-shadow:
+    0 3px 0 var(--c-side),
+    inset 0 0 0 1.5px var(--c-rim);
+  transition: transform 90ms var(--sx-ease-out), box-shadow 90ms var(--sx-ease-out);
+}
+
+.pg-card-ground {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    90% 90% at 50% 25%,
+    color-mix(in oklab, var(--course-l) 90%, #fff),
+    color-mix(in oklab, var(--course-l) 92%, #000)
+  );
+}
+
+:root[data-theme='dark'] .pg-card-ground {
+  background: radial-gradient(
+    90% 90% at 50% 25%,
+    color-mix(in oklab, var(--course-l) 64%, #0c0e14),
+    color-mix(in oklab, var(--course-l) 52%, #0c0e14)
+  );
+}
+
+/* Course object: 78% of picture height, 9% from top, centered, shifts up to 10px X & 8px Y more than ground */
+.pg-card-obj {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  height: 78%;
+  max-width: 84%;
+  object-fit: contain;
+  transform: translate3d(calc(-50% + var(--ox)), var(--oy), 0);
+  transition: transform 300ms var(--sx-ease-out);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Finished foil: warm gold, ice blue & pink band at 115 deg, soft-light, drifts 9s, follows pointer */
+.pg-card-foil {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 224, 140, 0.72) 38%,
+    rgba(155, 226, 255, 0.72) 50%,
+    rgba(255, 168, 218, 0.68) 62%,
+    transparent 76%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+  animation: pg-foil-drift 9s ease-in-out infinite alternate;
+}
+
+.pg-stage[data-flying='true'] .pg-card-foil {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pg-card-pic-shell:hover .pg-card-foil {
+    animation: none;
+    transform: translate3d(calc((var(--fx) - 50%) * 0.8), 0, 0);
+    transition: transform 80ms linear;
+  }
+}
+
+@keyframes pg-foil-drift {
+  0% {
+    transform: translate3d(-26%, -10%, 0);
+  }
+  100% {
+    transform: translate3d(26%, 10%, 0);
+  }
+}
+
+/* Finished: 26px white disc, 12px from top-right, 14px tick in course's colour */
+.pg-card-done-disc {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: var(--course-l);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* Progress: 5px bar inside picture, 12px from sides and bottom */
+.pg-card-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+  z-index: 4;
+}
+
+.pg-card-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background-color: #ffffff;
+  transform-origin: left center;
+}
+
+/* Name in ink 14px below the picture (hidden inside pocket or pile!) */
+.pg-card-caption {
+  margin-top: 9px; /* 5px raised side + 9px = 14px below picture face */
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  transition: opacity 140ms ease;
+}
+
+.pg-card-wrap.is-in-pocket .pg-card-caption,
+.pg-card-wrap.is-in-pile .pg-card-caption {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pg-card-title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--sx-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (hover: hover) {
+  .pg-card-btn:hover .pg-card-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.25px;
+  }
+}
+
+.pg-card-second {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--sx-ink-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   INSIDE A CLASS VIEW (look-1.md Section 5)
+   -------------------------------------------------------------------------- */
+.pg-class-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.pg-class-banner {
+  --b-face: color-mix(in oklab, var(--class-l) 88%, #000);
+  --b-side: color-mix(in oklab, var(--class-l) 50%, #000);
+  height: 150px;
+  padding: 20px 26px 22px;
+  border-radius: 22px;
+  background-color: var(--b-face);
+  box-shadow: 0 6px 0 var(--b-side), inset 0 1.5px 0 rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  animation: pg-banner-grow 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme='dark'] .pg-class-banner {
+  --b-face: color-mix(in oklab, var(--class-l) 58%, #0c0e14);
+  --b-side: color-mix(in oklab, var(--class-l) 30%, #050608);
+}
+
+.pg-class-banner.is-other {
+  --b-face: var(--sx-tint-1);
+  --b-side: var(--sx-tint-3);
+  box-shadow: 0 6px 0 var(--sx-tint-3), inset 0 0 0 2px var(--sx-tab-line);
+  color: var(--sx-ink);
+}
+
+@keyframes pg-banner-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pg-class-banner-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.92;
+}
+
+.pg-class-banner-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pg-class-banner-title {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.pg-class-banner-sub {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.pg-class-banner.is-other .pg-class-banner-sub {
+  color: var(--sx-ink-muted);
+}
+
+.pg-class-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 32px;
+}
+
+.pg-class-topic {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pg-class-topic-title {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--sx-ink);
+}
+
+.pg-static-card-cell {
+  position: relative;
+  width: 204px;
+  height: 228px;
+}
+
+.pg-static-card-cell .pg-card-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Per-topic finished pile card (always draws two edges behind even for 1) */
+.pg-topic-pile-card {
+  width: 204px;
+  height: 228px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.pg-topic-pile-stack {
+  position: relative;
+  width: 192px;
+  height: 163px;
+  margin-top: 4px;
+  display: block;
+}
+
+.pg-topic-pile-edge,
+.pg-topic-pile-top {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+}
+
+.pg-topic-pile-edge.is-back2 {
+  background-color: var(--sx-tint-2);
+  transform: translate(-5px, 6px) rotate(-4deg);
+}
+
+.pg-topic-pile-edge.is-back1 {
+  background-color: var(--sx-tint-2);
+  transform: translate(5px, 3px) rotate(3deg);
+}
+
+.pg-topic-pile-top {
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 0 var(--sx-tint-3);
+}
+
+.pg-pile-pill {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-bg);
+  color: var(--sx-ink);
+  box-shadow: var(--sx-shadow-float);
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Phone Bottom Dock, Toast, and Prototype Controls Bar
+   -------------------------------------------------------------------------- */
+.pg-phone-dock-wrap {
+  display: none;
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 240;
+}
+
+.pg-phone-dock {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 22px;
+  border: 1px solid var(--sx-float-border);
+  background-color: var(--sx-float-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--sx-shadow-float);
+}
+
+.pg-phone-tab {
+  min-height: 52px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--sx-ink-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pg-phone-tab.is-active {
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+.pg-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 320;
+  padding: 10px 16px;
+  border-radius: var(--sx-radius-pill);
+  background-color: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--sx-shadow-overlay);
+  white-space: nowrap;
+}
+
+.pg-proto-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 10px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-float-border);
+  background-color: var(--sx-float-bg);
+  box-shadow: var(--sx-shadow-overlay);
+}
+
+.pg-proto-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sx-ink-subtle);
+  padding-right: 4px;
+}
+
+.pg-proto-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--sx-radius-pill);
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-tint-1);
+  color: var(--sx-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pg-proto-btn.is-on {
+  background-color: var(--sx-ink);
+  border-color: var(--sx-ink);
+  color: var(--sx-bg);
+}
+
+@media (max-width: 1140px) and (min-width: 640px) {
+  .pg-pockets-grid {
+    grid-template-columns: repeat(auto-fill, 260px);
+    justify-content: start;
+  }
+
+  .pg-wall-grid {
+    grid-template-columns: repeat(auto-fill, 204px);
+    justify-content: start;
+  }
+}
+
+/* Desktop Phone Frame */
+.pg-phone-device-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.pg-phone-bezel {
+  width: 410px;
+  height: 820px;
+  max-height: calc(100dvh - 104px);
+  border-radius: 44px;
+  padding: 10px;
+  background-color: var(--sx-ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.pg-phone-notch {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 22px;
+  border-radius: 14px;
+  background-color: var(--sx-ink);
+  z-index: 400;
+  pointer-events: none;
+}
+
+.pg-phone-screen {
+  flex: 1;
+  width: 390px;
+  border-radius: 34px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--sx-bg);
+  position: relative;
+  scrollbar-width: none;
+}
+
+.pg-phone-screen::-webkit-scrollbar {
+  display: none;
+}
+
+/* Phone Layout (< 640px and .is-phone-frame) */
+.pg-shell.is-phone-frame {
+  min-height: 100%;
+}
+
+.pg-shell.is-phone-frame .pg-desk-bar {
+  display: none;
+}
+
+.pg-shell.is-phone-frame .pg-phone-bar {
+  display: flex;
+  padding-top: 24px;
+  height: 74px;
+}
+
+.pg-shell.is-phone-frame .pg-title-bar {
+  top: 74px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.pg-shell.is-phone-frame .pg-title-bar-inner {
+  height: 44px;
+  padding: 0 16px;
+}
+
+.pg-shell.is-phone-frame .pg-title-word {
+  font-size: 22px;
+}
+
+.pg-shell.is-phone-frame .pg-add-class-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+  background-color: var(--sx-glass-bg);
+}
+
+.pg-shell.is-phone-frame .pg-add-class-label {
+  display: none;
+}
+
+.pg-shell.is-phone-frame .pg-main {
+  padding: 8px 16px 96px;
+}
+
+.pg-shell.is-phone-frame .pg-pockets-grid {
+  grid-template-columns: repeat(2, 173px);
+  gap: 16px 12px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-cell,
+.pg-shell.is-phone-frame .pg-pocket-box {
+  width: 173px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-box {
+  height: 208px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-front-layer {
+  height: 64%;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-face {
+  padding: 10px 12px 10px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-top-actions {
+  top: 8px;
+  right: 8px;
+  gap: 4px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-update-btn {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 10.5px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-name {
+  font-size: 15.5px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-teacher,
+.pg-shell.is-phone-frame .pg-pocket-live {
+  font-size: 12px;
+}
+
+.pg-shell.is-phone-frame .pg-pocket-dots {
+  opacity: 1;
+  width: 24px;
+  height: 24px;
+}
+
+.pg-shell.is-phone-frame .pg-wall-grid {
+  grid-template-columns: repeat(2, 173px);
+  gap: 20px 12px;
+}
+
+.pg-shell.is-phone-frame .pg-card-anchor,
+.pg-shell.is-phone-frame .pg-pile-slot,
+.pg-shell.is-phone-frame .pg-card-wrap,
+.pg-shell.is-phone-frame .pg-static-card-cell {
+  width: 173px;
+  height: 196px;
+}
+
+.pg-shell.is-phone-frame .pg-card-pic-shell {
+  width: 173px;
+  height: 143px;
+}
+
+.pg-shell.is-phone-frame .pg-card-pic {
+  height: 138px;
+}
+
+.pg-shell.is-phone-frame .pg-phone-dock-wrap {
+  display: block;
+  position: sticky;
+  left: auto;
+  right: auto;
+  bottom: 10px;
+  margin: 0 12px 10px;
+}
+
+@media (max-width: 639px) {
+  .pg-desk-bar {
+    display: none;
+  }
+
+  .pg-phone-bar {
+    display: flex;
+  }
+
+  .pg-title-bar {
+    top: 56px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .pg-title-bar-inner {
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .pg-title-word {
+    font-size: 22px;
+  }
+
+  .pg-add-class-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    background-color: var(--sx-glass-bg);
+  }
+
+  .pg-add-class-label {
+    display: none;
+  }
+
+  .pg-main {
+    padding: 8px 16px 116px;
+  }
+
+  .pg-pockets-grid {
+    grid-template-columns: repeat(2, 173px);
+    justify-content: center;
+    gap: 16px 12px;
+  }
+
+  .pg-pocket-cell,
+  .pg-pocket-box {
+    width: 173px;
+  }
+
+  .pg-pocket-box {
+    height: 208px;
+  }
+
+  .pg-pocket-front-layer {
+    height: 64%;
+  }
+
+  .pg-pocket-face {
+    padding: 10px 12px 10px;
+  }
+
+  .pg-pocket-top-actions {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  .pg-pocket-update-btn {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+
+  .pg-pocket-name {
+    font-size: 15.5px;
+  }
+
+  .pg-pocket-teacher,
+  .pg-pocket-live {
+    font-size: 12px;
+  }
+
+  .pg-pocket-dots {
+    opacity: 1;
+    width: 24px;
+    height: 24px;
+  }
+
+  .pg-wall-grid {
+    grid-template-columns: repeat(2, 173px);
+    justify-content: center;
+    gap: 20px 12px;
+  }
+
+  .pg-card-anchor,
+  .pg-pile-slot,
+  .pg-card-wrap,
+  .pg-static-card-cell {
+    width: 173px;
+    height: 196px;
+  }
+
+  .pg-card-pic-shell {
+    width: 173px;
+    height: 143px;
+  }
+
+  .pg-card-pic {
+    height: 138px;
+  }
+
+  .pg-phone-dock-wrap {
+    display: block;
+  }
+
+  .pg-proto-bar {
+    top: 10px;
+    bottom: auto;
+    right: 58px;
+    padding: 3px 4px;
+    gap: 4px;
+  }
+
+  .pg-proto-tag,
+  .pg-proto-theme-btn,
+  .pg-proto-desk-only {
+    display: none;
+  }
+
+  .pg-proto-btn {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-card-foil {
+    animation: none;
+  }
+
+  .pg-card-pic,
+  .pg-card-obj {
+    transition: none;
+  }
+}
