@@ -1,0 +1,205 @@
+.sx-cp.is-next {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 24px 96px;
+}
+
+.sx-cp-hero,
+.sx-cp .sx-cp-chip[data-stop] {
+  border: 2px solid var(--course);
+  border-radius: 24px;
+  background: var(--sx-bg);
+  box-shadow: 0 6px 0 var(--course-side);
+  overflow-wrap: anywhere;
+}
+.sx-cp-hero {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+}
+.sx-cp-hero-picture,
+.sx-cp-chip [data-face] {
+  display: grid;
+  place-items: center;
+  background: var(--course-tint);
+}
+.sx-cp-hero-picture {
+  height: 320px;
+  border-radius: 22px 0 0 22px;
+}
+.sx-cp-hero-picture .sx-cp-card {
+  width: 200px;
+}
+.sx-cp-hero-picture .sx-cp-num {
+  font-size: 96px;
+}
+.sx-cp-hero-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 40px;
+}
+.sx-cp-hero-body small {
+  color: var(--course);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.sx-cp-hero h2 {
+  margin: 6px 0 0;
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.sx-cp-hero .sx-cp-pages {
+  margin-top: 16px;
+  max-width: 260px;
+}
+.sx-cp-hero p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sx-ink-muted);
+}
+.sx-cp-hero .sx-cp-key {
+  margin-top: 24px;
+}
+
+.sx-cp-all {
+  margin: 44px 0 14px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 650;
+}
+.sx-cp-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+.sx-cp-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  transition: transform 100ms ease-out;
+}
+.sx-cp-chip [data-face] {
+  height: 100px;
+  border-radius: 22px 22px 0 0;
+}
+.sx-cp-chip .sx-cp-card {
+  width: 64px;
+}
+.sx-cp .sx-cp-chip:is(.is-new, .is-opened, .is-locked, .is-card:not(.is-earned)) {
+  border-color: var(--cp-tile-line);
+  box-shadow: 0 6px 0 var(--cp-tile-side);
+}
+.sx-cp-chip:is(.is-new, .is-opened, .is-locked, .is-card:not(.is-earned)) [data-face] {
+  background: var(--cp-cool);
+}
+.sx-cp .sx-cp-chip:is(.is-new, .is-opened, .is-locked, .is-card:not(.is-earned)):hover {
+  border-color: var(--cp-tile-hover);
+}
+.sx-cp-chip.is-current {
+  outline: 6px solid var(--course-mid);
+  outline-offset: 3px;
+}
+.sx-cp .sx-cp-chip[data-stop]:active {
+  transform: translateY(6px);
+  box-shadow: none;
+}
+.sx-cp-chip .sx-cp-tick {
+  right: -8px;
+  top: -8px;
+  width: 28px;
+  height: 28px;
+}
+.sx-cp-chip .sx-cp-tick svg {
+  width: 15px;
+  height: 15px;
+}
+.sx-cp-chip-words {
+  padding: 10px 12px 12px;
+}
+.sx-cp-chip-words small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sx-ink-muted);
+}
+.sx-cp-chip-words b {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 650;
+  text-wrap: balance;
+}
+.sx-cp-chip-words small:last-child {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.sx-cp-chip-words svg,
+.sx-cp-chip.is-current small {
+  color: var(--course);
+  font-weight: 650;
+}
+
+@media (max-width: 991px) {
+  .sx-cp.is-next {
+    padding: 8px 16px 120px;
+  }
+  .sx-cp-hero {
+    margin-top: 20px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-cp-hero-picture {
+    height: 200px;
+    border-radius: 22px 22px 0 0;
+  }
+  .sx-cp-hero-picture .sx-cp-card {
+    width: 150px;
+    margin-top: -6px;
+  }
+  .sx-cp-hero-body {
+    padding: 16px 18px 20px;
+  }
+  .sx-cp-hero h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .sx-cp-hero .sx-cp-key {
+    margin-top: 18px;
+  }
+  .sx-cp-all {
+    margin-top: 28px;
+  }
+  .sx-cp-strip {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 10px 16px 16px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .sx-cp-strip li {
+    flex: none;
+    width: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-cp-chip {
+    transition: none;
+  }
+}
