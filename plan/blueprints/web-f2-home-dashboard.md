@@ -1,5 +1,7 @@
 # Blueprint: Website slice F2, Home as a dashboard of islands with the big circle
 
+Layout replaced by [home-board.md](home-board.md) (DECISIONS N78). Its data, states, logs and slots still hold.
+
 ## Purpose
 
 Rebuild Home (`/`) as a calm, well-organized dashboard of island cards centered in one column, featuring the big donut chart of lesson finishes as the centerpiece of a dedicated stats island. Keep everything slice F1 restored (the big "Welcome back" tab, the cover progress bar, the course title hover underline, the old Syntax mark, and pixel Sema), and derive every Home and Profile total from one shared data module under `src/site/courses/`.
