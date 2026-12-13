@@ -8,7 +8,7 @@
   position: fixed;
   left: 16px;
   bottom: 16px;
-  z-index: 300;
+  z-index: var(--sx-z-dev-log);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
