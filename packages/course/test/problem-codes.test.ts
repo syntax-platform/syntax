@@ -1,0 +1,176 @@
+import { expect, it } from 'vitest'
+import { z } from 'zod'
+import { checkCourse, courseFixes, type Problem } from '../src/check.js'
+import { describeIssue, shapeFixes } from '../src/problems.js'
+import { chooseOneFixes } from '../src/kinds.js'
+import { chooseManyFixes } from '../src/kinds/choose-many.js'
+import { matchPairsFixes } from '../src/kinds/match-pairs.js'
+import { putInOrderFixes } from '../src/kinds/put-in-order.js'
+import { plotFixes } from '../src/kinds/plot.js'
+import { courseKinds, workedFixes } from '../src/parts/index.js'
+import { keypadFixes, setWorker } from '../src/parts/keypad/declaration.js'
+import { tilesFixes, setSolver } from '../src/parts/build-from-tiles/declaration.js'
+import { workPage } from '../src/work/index.js'
+import { worker } from '../src/work/keypad.js'
+import { solver } from '../src/work/solve.js'
+
+const tables = [shapeFixes, courseFixes, chooseOneFixes, chooseManyFixes, matchPairsFixes,
+  putInOrderFixes, plotFixes, workedFixes, keypadFixes, tilesFixes]
+const codes = tables.flatMap(table => Object.keys(table))
+const kinds = courseKinds()
+
+it('gives every rule a unique, stable name', () => {
+  expect(new Set(codes).size).toBe(codes.length)
+  for (const code of codes) expect(code).toMatch(/^[a-z]+(-[a-z]+)+$/)
+})
+
+it('returns a code and a fix for each broken example', () => {
+  const seen = new Set<string>()
+  function check(code: string, problems: Problem[]) {
+    const problem = problems.find(p => p.code === code)
+    expect.soft(problem?.fix, code + ' got ' + problems.map(p => p.code)).toBeTruthy()
+    if (problem) seen.add(code)
+  }
+  const page = { id: 'q', kind: 'text', input: { body: 'Read.' } }
+  const lesson = { id: 'l', name: 'L', pages: [page] }
+  const course = { schemaVersion: 1, kind: 'course', id: 'c', name: 'C' }
+  const broken = (lessons: unknown[]) => checkCourse({ ...course, lessons }, kinds).problems
+  check('empty-course', broken([]))
+  check('duplicate-lesson-id', broken([lesson, lesson]))
+  check('empty-lesson', broken([{ ...lesson, pages: [] }]))
+  check('duplicate-page-id', broken([{ ...lesson, pages: [page, page] }]))
+  const one = (kind: string, input: unknown) => checkCourse({ ...course, lessons: [
+    { ...lesson, pages: [{ ...page, kind, input }] },
+  ] }, kinds)
+  check('unknown-kind', one('missing', {}).problems)
+  const choices = ['a', 'b', 'c'].map(id => ({ id, label: id }))
+  const prompt = 'Pick.'
+  const duplicate = [...choices, choices[0]]
+  const choice = { prompt, choices, answer: 'a' }
+  check('missing-why', one('choose-one', choice).warnings)
+  check('choose-one-answer-not-an-option', one('choose-one', { ...choice, answer: 'd' }).problems)
+  check('choose-one-duplicate-choice', one('choose-one', { ...choice, choices: duplicate }).problems)
+  check('choose-many-duplicate-choice', one('choose-many', { prompt, choices: duplicate, answers: ['a'] }).problems)
+  check('choose-many-answer-not-an-option', one('choose-many', { prompt, choices, answers: ['d'] }).problems)
+  check('choose-many-duplicate-answer', one('choose-many', { prompt, choices, answers: ['a', 'a'] }).problems)
+  check('choose-many-all-right', one('choose-many', { prompt, choices, answers: ['a', 'b', 'c'] }).problems)
+  check('put-in-order-duplicate-item', one('put-in-order', { prompt, items: duplicate }).problems)
+  for (const field of ['id', 'left', 'right']) {
+    const pairs = choices.map(({ id }) => ({ id, left: id, right: id }))
+    Object.assign(pairs[1]!, { [field]: 'a' })
+    check('match-pairs-duplicate-' + field, one('match-pairs', { prompt, pairs }).problems)
+  }
+  const axis = { min: -3, max: 3 }
+  const slider = { ...axis, name: 'm', label: 'M', step: 1, start: 0 }
+  const curve = { name: 'f', formula: 'x' }
+  const plot = (code: string, patch: object) => check('plot-' + code, one('plot', {
+    prompt, x: axis, y: axis, curves: [curve], sliders: [slider], ...patch,
+  }).problems)
+  plot('reserved-name', { sliders: [{ ...slider, name: 'x' }] })
+  plot('duplicate-name', { sliders: [slider, slider] })
+  plot('slider-bounds', { sliders: [{ ...slider, max: -3 }] })
+  plot('slider-start', { sliders: [{ ...slider, start: 4 }] })
+  plot('slider-step', { sliders: [{ ...slider, step: 0.001 }] })
+  plot('point-x', { points: [{ name: 'A', x: 4, y: 0 }] })
+  plot('point-y', { points: [{ name: 'A', x: 0, y: 4 }] })
+  plot('empty', { curves: [] })
+  const goal = (equals: number) => ({ say: 'Move.', all: [{ value: 'm', equals }] })
+  plot('fixed-goal', { sliders: [], goal: goal(1) })
+  plot('goal-met', { goal: goal(0) })
+  plot('unreachable-goal', { goal: goal(10) })
+  plot('duplicate-curve', { curves: [curve, curve] })
+  plot('curve-name', { curves: [{ ...curve, name: 'm' }] })
+  for (const [code, formula] of Object.entries({
+    formula: 'x+', 'unknown-name': 'q', 'missing-product': 'm(x)', 'unknown-function': 'unknown(x)',
+  })) plot(code, { curves: [{ ...curve, formula }] })
+
+  const keypad = { prompt, sameAs: '2' }
+  check('answer-not-worked', one('keypad', { ...keypad, worked: {} }).problems)
+  function work(code: string, patch: object) {
+    const kind = code.startsWith('tiles-') ? 'build-from-tiles' : 'keypad'
+    const base = kind === 'keypad' ? keypad : { prompt, line: '? + ? = 3', tiles: ['1', '2', '3'] }
+    const result = workPage(kind, { ...base, ...patch })
+    check(code, result.ok ? [] : result.problems)
+  }
+  const mistake = (entry: string, say = 'Try again.') => ({ entry, say })
+  work('keypad-markup', { prompt: '$' })
+  work('keypad-mistake-markup', { mistakes: [mistake('3', '$')] })
+  work('keypad-syntax', { sameAs: '2+' })
+  work('keypad-reserved-letter', { sameAs: 'e' })
+  work('keypad-letters', { sameAs: 'a+b+c+d' })
+  work('keypad-numbers-pad', { sameAs: 'x', pad: 'numbers' })
+  work('keypad-expanded-pad', { form: 'expanded', pad: 'numbers' })
+  work('keypad-form', { sameAs: 'x', form: 'number' })
+  work('keypad-mistake-syntax', { mistakes: [mistake('3+')] })
+  work('keypad-mistake-letter', { mistakes: [mistake('z')] })
+  work('keypad-mistake-key', { mistakes: [mistake('2^2')] })
+  work('keypad-duplicate-mistake', { mistakes: [mistake('3'), mistake('3')] })
+  work('keypad-correct-mistake', { mistakes: [mistake('2')] })
+  work('keypad-mistake-proof', { sameAs: 'x', mistakes: [mistake('x^99-x^99+x')] })
+  // Simulate a missing or disagreeing maths engine without relying on a particular library bug.
+  try {
+    setWorker(null)
+    work('keypad-worker', {})
+    setWorker({ ...worker, valueAt: () => undefined })
+    work('keypad-maths', {})
+    setWorker({ ...worker, valueAt: () => 3 })
+    work('keypad-ambiguous', {})
+    for (const [code, text] of Object.entries({ display: '2+', proof: 'y', 'answer-form': '2(x+1)' })) {
+      setWorker({ ...worker, expand: () => text })
+      work('keypad-' + code, { sameAs: '2(x+1)', form: 'expanded' })
+    }
+  } finally {
+    setWorker(worker)
+  }
+  const placement = (tiles: string[], say = 'Try again.') => ({ tiles, say })
+  const wrong = placement(['1', '3'])
+  work('tiles-no-space', { line: '1=1' })
+  work('tiles-spaces', { line: '?+?+?+?+?+?+?=3', copies: 'any' })
+  work('tiles-power', { line: '2^?=4' })
+  work('tiles-braces', { line: '2^{?}=4' })
+  work('tiles-brackets', { line: '\\left(?\\right)=2' })
+  work('tiles-missing-equals', { line: '?' })
+  work('tiles-extra-equals', { line: '?=1=2' })
+  work('tiles-two-targets', { equalTo: '3' })
+  work('tiles-target', { line: '?', equalTo: '=' })
+  work('tiles-tile', { tiles: ['?', '1'] })
+  work('tiles-too-few', { line: '?+?+?+?=4' })
+  work('tiles-duplicate-tile', { tiles: ['1', '1'], copies: 'any' })
+  work('tiles-markup', { prompt: '$' })
+  work('tiles-mistake-markup', { mistakes: [placement(['1', '3'], '$')] })
+  work('tiles-syntax', { line: '?)=1' })
+  work('tiles-no-answer', { line: '?=5' })
+  work('tiles-all-right', { line: '?=1', tiles: ['1', '1'] })
+  work('tiles-mistake-length', { mistakes: [placement(['1'])] })
+  work('tiles-mistake-tile', { mistakes: [placement(['1', '4'])] })
+  work('tiles-mistake-copies', { mistakes: [placement(['1', '1'])] })
+  work('tiles-duplicate-mistake', { mistakes: [wrong, wrong] })
+  work('tiles-mistake-syntax', { tiles: ['1', '2', '+'], mistakes: [placement(['1', '+'])] })
+  work('tiles-correct-mistake', { mistakes: [placement(['1', '2'])] })
+  try {
+    setSolver(null)
+    work('tiles-worker', {})
+    setSolver({ ...solver, solve: () => ({ ok: false, why: 'too-many-placings', count: 100000 }) })
+    work('tiles-size', {})
+    setSolver({ ...solver, solve: () => ({ ok: true, worked: { table: { '0,1': { is: 'undecided', why: 'No proof.' } }, right: [] } }) })
+    work('tiles-undecided', {})
+  } finally {
+    setSolver(solver)
+  }
+
+  const shapes: [z.ZodType, unknown][] = [
+    [z.string(), 1], [z.literal(true), false], [z.strictObject({}), { a: 1 }],
+    [z.string().min(2), 'a'], [z.number().max(1), 2], [z.string().regex(/^a/), 'b'],
+    [z.union([z.string(), z.number()]), null], [z.record(z.number(), z.string()), { a: 'a' }],
+    [z.map(z.object({}), z.string()), new Map([[{}, 1]])], [z.number().multipleOf(2), 3],
+    [z.string().refine(() => false, 'Use another name.'), 'a'],
+  ]
+  for (const [schema, raw] of shapes) {
+    const result = schema.safeParse(raw)
+    if (result.success) throw Error('Expected a shape error')
+    const issue = result.error.issues[0]!
+    const problem = describeIssue(issue, 'field', issue.message)
+    check(problem.code, [problem])
+  }
+  expect([...seen].sort()).toEqual([...codes].sort())
+})

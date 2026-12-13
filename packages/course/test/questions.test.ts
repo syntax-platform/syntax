@@ -182,7 +182,8 @@ describe('choose-many, match-pairs and put-in-order', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.warnings).toEqual([
-      { at: 'lessons[0].pages[1].input.why', message: 'Add "why": one sentence the learner reads after answering.' },
+      { at: 'lessons[0].pages[1].input.why', code: 'missing-why', fix: 'Add a sentence explaining the answer in why.',
+        message: 'Add "why": one sentence the learner reads after answering.' },
     ])
 
     const fresh = course()

@@ -1,9 +1,10 @@
 // Checks an author's inputs against a kind's declaration, and turns every problem into a sentence
 // that says how to fix it. A model that gets the sentence back can succeed on its second try.
 import { z } from 'zod'
+import { describeIssue, pathText, type Problem } from '../../problems.js'
 import type { Kind } from './contract.js'
 
-export type Checked<Input> = { ok: true; input: Input } | { ok: false; fixes: string[] }
+export type Checked<Input> = { ok: true; input: Input } | { ok: false; fixes: string[]; problems: Problem[] }
 
 type Schema = { description?: string; const?: unknown; properties?: Record<string, Schema>; items?: Schema; oneOf?: Schema[]; anyOf?: Schema[] }
 
@@ -49,7 +50,8 @@ const sort = (value: unknown) => (value === null ? 'nothing (null)' : Array.isAr
 
 export function checkInput<Input, State>(kind: Kind<Input, State>, raw: unknown): Checked<Input> {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { ok: false, fixes: [`The inputs must be one object with named fields, and this is ${sort(raw)}. ${kind.input.description ?? ''}`.trim()] }
+    const message = `The inputs must be one object with named fields, and this is ${sort(raw)}. ${kind.input.description ?? ''}`.trim()
+    return { ok: false, fixes: [message], problems: [{ at: '', code: 'shape-invalid-type', message, fix: 'Supply one object with named fields.' }] }
   }
   const result = kind.input.safeParse(raw)
   if (result.success) return { ok: true, input: result.data }
@@ -88,5 +90,6 @@ export function checkInput<Input, State>(kind: Kind<Input, State>, raw: unknown)
     const about = describe(schema, issue.path)
     return `"${at}" cannot be used (${issue.message}).${about ? ` ${about}` : ''}`
   })
-  return { ok: false, fixes: [...new Set(fixes)] }
+  const problems = result.error.issues.map((issue, i) => describeIssue(issue, pathText(issue.path), fixes[i]!))
+  return { ok: false, fixes: [...new Set(fixes)], problems }
 }

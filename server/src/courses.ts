@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
-import { applyOps, checkCourse, listOps, type CourseDoc, type OpCall } from '@syntax-platform/course'
+import { applyOps, checkCourse, listOps, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { z } from 'zod'
 import type { Db } from './db/index.ts'
@@ -43,7 +43,7 @@ export interface Change {
   createdAt: number
 }
 
-export type Fail = { ok: false; status: 400 | 403 | 404 | 409 | 422; error: string }
+export type Fail = { ok: false; status: 400 | 403 | 404 | 409 | 422; error: string; problems?: Problem[] }
 export type Done<T> = ({ ok: true } & T) | Fail
 const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, status, error })
 
@@ -138,7 +138,7 @@ export async function createCourse(db: Db, actor: Actor, input: unknown): Promis
   if (!checked.ok) {
     const first = checked.problems[0]!
     log('warn', 'course.create_refused', { at: first.at, problem: first.message })
-    return fail(422, `The course has a problem at ${first.at}: ${first.message}`)
+    return { ...fail(422, `The course has a problem at ${first.at}: ${first.message}`), problems: checked.problems }
   }
   const id = randomUUID()
   const now = Date.now()
@@ -398,7 +398,7 @@ export function checkPage(kind: unknown, input: unknown) {
     kinds,
   )
   if (checked.ok) return { ok: true as const, problems: [] }
-  return { ok: false as const, problems: checked.problems.map(p => ({ at: p.at.replace('lessons[0].pages[0]', 'page'), message: p.message })) }
+  return { ok: false as const, problems: checked.problems.map(p => ({ ...p, at: p.at.replace('lessons[0].pages[0]', 'page') })) }
 }
 
 /** The ops and the page kinds, with input schemas and examples: what a course may be made of. */

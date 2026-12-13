@@ -393,29 +393,49 @@ export function solvePlot(input: PlotInput): { values: Record<string, number> | 
   return { values: null, complete: false }
 }
 
+export const plotFixes = {
+  'plot-reserved-name': 'Choose a name other than a built-in constant or function.',
+  'plot-duplicate-name': 'Give each slider and point a different name.',
+  'plot-slider-bounds': 'Set max above min.',
+  'plot-slider-start': 'Choose a starting value within the slider range.',
+  'plot-slider-step': 'Increase step to give at most 400 stops.',
+  'plot-point-x': 'Move the point inside the horizontal range.',
+  'plot-point-y': 'Move the point inside the vertical range.',
+  'plot-empty': 'Add a curve or a point.',
+  'plot-fixed-goal': 'Add a slider or a draggable point.',
+  'plot-formula': 'Write a formula such as x + 1 with matching brackets.',
+  'plot-unknown-name': 'Use a declared slider, point coordinate or constant.',
+  'plot-missing-product': 'Write * before the opening bracket to multiply.',
+  'plot-unknown-function': 'Call a built-in function or a curve already defined.',
+  'plot-duplicate-curve': 'Give each curve a different name.',
+  'plot-curve-name': 'Use a free name for the curve.',
+  'plot-goal-met': 'Change the starting values so the learner must make a move.',
+  'plot-unreachable-goal': 'Adjust the ranges, steps or target to make the goal reachable.',
+}
+
 export const plotInput = plotInputShape.superRefine((input, ctx) => {
-  const say = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message })
+  const say = (code: keyof typeof plotFixes, path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message, params: { code, fix: plotFixes[code] } })
 
   const names = new Map<string, string>()
   const claim = (name: string, what: string, path: (string | number)[]) => {
-    if (RESERVED.has(name)) say(path, `"${name}" is a word the formulas already use. Choose another name.`)
-    else if (names.has(name)) say(path, `"${name}" is already the name of ${names.get(name)}. Give each its own name.`)
+    if (RESERVED.has(name)) say('plot-reserved-name', path, `"${name}" is a word the formulas already use. Choose another name.`)
+    else if (names.has(name)) say('plot-duplicate-name', path, `"${name}" is already the name of ${names.get(name)}. Give each its own name.`)
     else names.set(name, what)
   }
   input.sliders.forEach((slider, i) => {
     claim(slider.name, 'a slider', ['sliders', i, 'name'])
-    if (slider.max <= slider.min) say(['sliders', i, 'max'], '"max" must be more than "min".')
-    if (slider.start < slider.min || slider.start > slider.max) say(['sliders', i, 'start'], `"start" must be between ${slider.min} and ${slider.max}.`)
-    if ((slider.max - slider.min) / slider.step > 400) say(['sliders', i, 'step'], 'A slider has at most 400 stops. Make "step" bigger.')
+    if (slider.max <= slider.min) say('plot-slider-bounds', ['sliders', i, 'max'], '"max" must be more than "min".')
+    if (slider.start < slider.min || slider.start > slider.max) say('plot-slider-start', ['sliders', i, 'start'], `"start" must be between ${slider.min} and ${slider.max}.`)
+    if ((slider.max - slider.min) / slider.step > 400) say('plot-slider-step', ['sliders', i, 'step'], 'A slider has at most 400 stops. Make "step" bigger.')
   })
   input.points.forEach((point, i) => {
     claim(point.name, 'a point', ['points', i, 'name'])
-    if (point.x < input.x.min || point.x > input.x.max) say(['points', i, 'x'], `"x" must be inside the plot, from ${input.x.min} to ${input.x.max}.`)
-    if (point.y < input.y.min || point.y > input.y.max) say(['points', i, 'y'], `"y" must be inside the plot, from ${input.y.min} to ${input.y.max}.`)
+    if (point.x < input.x.min || point.x > input.x.max) say('plot-point-x', ['points', i, 'x'], `"x" must be inside the plot, from ${input.x.min} to ${input.x.max}.`)
+    if (point.y < input.y.min || point.y > input.y.max) say('plot-point-y', ['points', i, 'y'], `"y" must be inside the plot, from ${input.y.min} to ${input.y.max}.`)
   })
-  if (input.curves.length === 0 && input.points.length === 0) say(['curves'], 'Give at least one curve or one point, so there is something on the plot.')
+  if (input.curves.length === 0 && input.points.length === 0) say('plot-empty', ['curves'], 'Give at least one curve or one point, so there is something on the plot.')
   if (input.goal && input.sliders.length === 0 && input.points.every(point => point.drag === 'none')) {
-    say(['goal'], 'A goal needs something the learner can change: add a slider or a point they can drag.')
+    say('plot-fixed-goal', ['goal'], 'A goal needs something the learner can change: add a slider or a point they can drag.')
   }
 
   const known = new Set<string>([...input.sliders.map(s => s.name), ...input.points.flatMap(p => [`${p.name}.x`, `${p.name}.y`])])
@@ -425,7 +445,7 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
     try {
       node = parseFormula(text)
     } catch (error) {
-      say(path, `This formula cannot be read: ${(error as Error).message}`)
+      say('plot-formula', path, `This formula cannot be read: ${(error as Error).message}`)
       return false
     }
     const used = namesIn(node)
@@ -433,23 +453,23 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
       if (name === 'x' && usesX) continue
       if (known.has(name) || name in CONSTANTS) continue
       const hint = name === 'x' ? 'A goal cannot use x: use a curve at a number instead, like f(2).' : `Use a slider name, a point like A.x or A.y, or x.`
-      say(path, `"${name}" is not a slider, a point or a constant. ${hint}`)
+      say('plot-unknown-name', path, `"${name}" is not a slider, a point or a constant. ${hint}`)
       return false
     }
     for (const call of used.calls) {
       if (call in FUNCTIONS || curveNames.includes(call)) continue
       if (known.has(call)) {
-        say(path, `Write ${call}*( ) to multiply by ${call}: ${call}( ) reads as a function.`)
+        say('plot-missing-product', path, `Write ${call}*( ) to multiply by ${call}: ${call}( ) reads as a function.`)
         return false
       }
-      say(path, `"${call}" is not a function or an earlier curve. Functions are: ${Object.keys(FUNCTIONS).join(', ')}.`)
+      say('plot-unknown-function', path, `"${call}" is not a function or an earlier curve. Functions are: ${Object.keys(FUNCTIONS).join(', ')}.`)
       return false
     }
     return true
   }
   input.curves.forEach((curve, i) => {
-    if (curveNames.includes(curve.name)) say(['curves', i, 'name'], `Two curves are called "${curve.name}". Give each its own name.`)
-    else if (names.has(curve.name) || RESERVED.has(curve.name)) say(['curves', i, 'name'], `"${curve.name}" is already used. Give the curve another name.`)
+    if (curveNames.includes(curve.name)) say('plot-duplicate-curve', ['curves', i, 'name'], `Two curves are called "${curve.name}". Give each its own name.`)
+    else if (names.has(curve.name) || RESERVED.has(curve.name)) say('plot-curve-name', ['curves', i, 'name'], `"${curve.name}" is already used. Give the curve another name.`)
     checkFormula(curve.formula, ['curves', i, 'formula'], true)
     curveNames.push(curve.name)
   })
@@ -457,12 +477,12 @@ export const plotInput = plotInputShape.superRefine((input, ctx) => {
   const readable = input.goal.all.every((condition, i) => checkFormula(condition.value, ['goal', 'all', i, 'value'], false))
   if (!readable) return
   if (judgePlot(input, startValues(input)).right) {
-    say(['goal'], 'The goal is already met at the start, so the learner has nothing to do. Start the sliders or points somewhere else.')
+    say('plot-goal-met', ['goal'], 'The goal is already met at the start, so the learner has nothing to do. Start the sliders or points somewhere else.')
     return
   }
   const solved = solvePlot(input)
   if (!solved.values && solved.complete) {
-    say(['goal'], 'No setting of the sliders and points meets the goal. Check the numbers, the ranges and the steps.')
+    say('plot-unreachable-goal', ['goal'], 'No setting of the sliders and points meets the goal. Check the numbers, the ranges and the steps.')
   }
 })
 
