@@ -10,7 +10,14 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 |---|---|---|
 | Home is the Board, built in the site | Opus High helper (the designer of the Board) | Started |
 | The Library to the same quality | Same helper, after Home | Waiting |
-| The details: Map only, icon buttons, text size, profile button, notices, Create button, the Map's lesson buttons | Opus High helper (the builder of the lesson screen) | Started |
+| The details: Map only, icon buttons, text size, profile button, notices, Create button, the Map's lesson buttons | Opus High first, then a Codex builder | Map only (#377), round glass icon buttons (#381), profile button (#384), notifications inside lessons (#385), bigger lesson text (#386) merged. The Create button, a follow-up to #385, the Map's round lesson keys and the "nothing at this address" page are with the Codex builder |
+| Home's coloured Next Up tiles, swipe row on a phone, no blur behind the lead title | Orchestrator | Merged (#382, #383) |
+| Bugs across the site (the list lives in the private planning folder) | Codex builder | Profile fixes merged (#387); Settings tabs and save messages next |
+| Plot pages in Charts and Sorting | Orchestrator | Merged (#378, #380); CI now runs on course-only changes (#379) |
+| The AI tab ("Syntax Create") | Opus High designer | The owner rejected three new-look mockups. Their ruling: before an AI is connected Create stays the original pop-up exactly; once connected it opens Syntax Create with tabs (a swipe-down sheet on a phone); the button says Create at rest with the AI icons only on hover. A trial built from the site's own parts is on `trial/create-space`, never to merge, waiting for the owner |
+| The unit circle component | Opus High planner | Design and mockup merged (#389); seven build steps for Codex wait until after the audit |
+
+Since 2026-12-13 the Opus High helpers plan and design only, and Codex (GPT-6.3 Astra, medium) builds. Both Codex builders stopped on their usage limit and restart at 02:50 on 2026-12-13.
 
 After the audit: components (AGENTS.md), a trigonometry component first (designed in [design/components/unit-circle.md](design/components/unit-circle.md)), then the connect pages, then the MCP. What the server and the course core still need before the MCP is planned in [design/mcp-data-layer.md](design/mcp-data-layer.md), and the questions only the owner can settle are in [design/open-questions.md](design/open-questions.md). The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
 
