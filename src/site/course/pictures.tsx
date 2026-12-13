@@ -26,3 +26,31 @@ export function CoursePicture({ courseId }: { courseId: string }) {
   if (!hasCoursePicture(courseId)) return null
   return <img className="sx-art" src={file(`course-${courseId}`)} alt="" width={840} height={440} decoding="async" draggable={false} />
 }
+
+/**
+ * Each course's object on its own, cropped close and see-through, for a cover that is all course
+ * colour: the lead course and the course list on Home. Width and height are each file's own.
+ */
+const OBJECTS: Record<string, readonly [number, number]> = {
+  'sample-boolean-circuits': [841, 423],
+  'sample-charts-that-tell-truth': [796, 598],
+  'sample-counting-arrangements': [900, 505],
+  'sample-modular-clocks': [790, 615],
+  'sample-orbits-and-gravity': [900, 493],
+  'sample-patterns-in-sound': [832, 511],
+  'sample-sorting-and-order': [900, 510],
+  'sample-springs-and-pendulums': [900, 608],
+}
+
+export function hasCourseObject(courseId: string): boolean {
+  return courseId in OBJECTS
+}
+
+export function CourseObject({ courseId, className }: { courseId: string; className?: string }) {
+  const size = OBJECTS[courseId]
+  if (!size) return null
+  return (
+    <img className={className} src={file(`object-${courseId}`)} alt="" width={size[0]} height={size[1]}
+      decoding="async" draggable={false} />
+  )
+}
