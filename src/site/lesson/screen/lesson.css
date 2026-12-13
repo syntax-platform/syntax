@@ -53,7 +53,7 @@ body:has(.sx-lesson) agentation-toolbar { display: none; }
 .sx-lesson-column { width: 100%; max-width: 540px; margin: auto; }
 .sx-lesson-column :is(.sx-page-prompt, .sx-prompt, .sx-page-title, .sx-page-text, h1):focus { outline: none; }
 .sx-lesson-column:focus { outline: none; }
-.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 13px; line-height: 18px; }
+.sx-lesson-task { margin: 0 0 8px; color: var(--sx-ink-muted); font-size: 14px; line-height: 20px; }
 .sx-lesson-page { display: flex; flex-direction: column; gap: 24px; }
 .sx-lesson-ghost { position: absolute; inset: 0 0 auto; overflow: hidden; pointer-events: none; }
 .sx-lesson-ghost > * { max-width: none; }
@@ -107,9 +107,9 @@ body:has(.sx-lesson) agentation-toolbar { display: none; }
 .sx-lesson-sign { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: var(--sign); color: var(--sign-ink); }
 .sx-lesson-sign svg { width: 24px; height: 24px; }
 .sx-lesson-say { position: relative; }
-.sx-lesson-said-title { font-size: 18px; line-height: 24px; font-weight: 700; }
+.sx-lesson-said-title { font-size: 20px; line-height: 26px; font-weight: 700; }
 .sx-lesson-said[data-link] .sx-lesson-said-title { padding-right: 112px; }
-.sx-lesson-said-body { font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.sx-lesson-said-body { font-size: 17px; line-height: 24px; text-wrap: pretty; }
 /* Level with the title, 44 tall to press. The reason keeps its full width under it. */
 .sx-lesson-link {
   position: absolute;
@@ -121,7 +121,7 @@ body:has(.sx-lesson) agentation-toolbar { display: none; }
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
