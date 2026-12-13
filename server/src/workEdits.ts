@@ -1,10 +1,11 @@
 // Resolve the same author inputs as the paste reader. Only the server's earlier answer can be
 // reused. A submitted "worked" is never evidence that the question has been checked.
 import { isDeepStrictEqual } from 'node:util'
-import type { CourseDoc, OpCall } from '@syntax-platform/course'
+import type { CourseDoc, OpCall, Problem } from '@syntax-platform/course'
 import { workPage, WORKED_KINDS } from '@syntax-platform/course/work'
 
 type Fields = Record<string, unknown>
+type Refusal = { error: string; problems?: Problem[] }
 function object(value: unknown): value is Fields {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
@@ -21,7 +22,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
     for (const page of lesson.pages) pages.set(lesson.id + '/' + page.id, page)
   }
 
-  function page(lessonId: unknown, pageId: unknown, fields: unknown): string | undefined {
+  function page(lessonId: unknown, pageId: unknown, fields: unknown): Refusal | undefined {
     if (typeof lessonId !== 'string' || typeof pageId !== 'string' || !object(fields)) return
     const key = lessonId + '/' + pageId
     const previous = pages.get(key)
@@ -33,14 +34,17 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
         fields.input = previous.input
       } else {
         const result = workPage(kind, input)
-        if (!result.ok) return `Check ${key}: ${result.fixes.join(' ')}`
+        if (!result.ok) return {
+          error: `Check ${key}: ${result.fixes.join(' ')}`,
+          problems: result.problems.map(p => ({ ...p, at: p.at ? `${key}.input.${p.at}` : `${key}.input` })),
+        }
         fields.input = result.input
       }
     }
     pages.set(key, { kind, input: fields.input })
   }
 
-  function lesson(value: unknown): string | undefined {
+  function lesson(value: unknown): Refusal | undefined {
     if (!object(value) || !Array.isArray(value.pages)) return
     for (const item of value.pages) {
       if (!object(item)) continue
@@ -50,7 +54,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
   }
 
   // A page.set may omit kind, including immediately after a page.add in the same batch.
-  function visit(call: unknown): string | undefined {
+  function visit(call: unknown): Refusal | undefined {
     if (!object(call) || !object(call.args)) return
     const { args } = call
     switch (call.op) {
@@ -77,7 +81,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
       case 'batch':
         if (!Array.isArray(args.calls)) return
         for (const nested of args.calls) {
-          if (!object(nested) || typeof nested.op !== 'string') return 'Each step needs an operation name and its arguments.'
+          if (!object(nested) || typeof nested.op !== 'string') return { error: 'Each step needs an operation name and its arguments.' }
           const error = visit(nested)
           if (error) return error
         }
@@ -87,7 +91,7 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
   const ops = structuredClone(calls)
   for (const call of ops) {
     const error = visit(call)
-    if (error) return { ok: false as const, error }
+    if (error) return { ok: false as const, ...error }
   }
   return { ok: true as const, ops }
 }

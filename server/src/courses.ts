@@ -259,7 +259,7 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
     const prepared = workEdits(current.course, ops)
     if (!prepared.ok) {
       log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
-      return fail(422, prepared.error)
+      return { ...fail(422, prepared.error), problems: prepared.problems }
     }
     return { ops: prepared.ops, kind: 'edit', ...(summary ? { summary: summary.slice(0, 200) } : {}) }
   })
