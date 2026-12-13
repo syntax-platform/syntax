@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import { readInstalledExtensions, resetSiteExtensionsForTest } from '../courses'
+import { resetSiteExtensionsForTest } from '../courses'
 import { SiteApp } from './site-app-warm'
 import {
   add,
   defineMod,
-  getModSystemSnapshot,
   registerMod,
   resetPartsRegistry,
 } from '../slots/registry'
@@ -14,12 +13,7 @@ import { clearRecentSearches, recordRecentSearch } from '../search/searchData'
 import { buildSearchGroups, buildSettingsEntries, lessonMarkLine } from '../search/searchModel'
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import type { LibraryCourse } from '../library/libraryModel'
-import { WelcomePage } from '../welcome/WelcomePage'
-import {
-  decideRootScreen,
-  markHasHadCourse,
-  resetHasEverHadCourseForTest,
-} from '../welcome/hadCourse'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {
@@ -410,121 +404,6 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
       'Broken search helper',
     )
     expect(within(deskBar).getByTestId('healthy-search-slot')).toBeTruthy()
-
-    const hasSlotErrorLog = errSpy.mock.calls.some(call => {
-      try {
-        const parsed = JSON.parse(String(call[0]))
-        return parsed.area === 'mods' && parsed.event === 'mod.render_crash'
-      } catch {
-        return false
-      }
-    })
-    expect(hasSlotErrorLog).toBe(true)
-  })
-})
-
-describe('Welcome vs Home root decision rule and Welcome screen', () => {
-  it('decideRootScreen switches from welcome to home once a course exists and stays home', () => {
-    expect(decideRootScreen({ courseCount: 0, hasEverHadCourse: false })).toBe('welcome')
-    expect(decideRootScreen({ courseCount: 1, hasEverHadCourse: false })).toBe('home')
-    expect(decideRootScreen({ courseCount: 0, hasEverHadCourse: true })).toBe('home')
-    expect(decideRootScreen({ courseCount: 3, hasEverHadCourse: true })).toBe('home')
-  })
-
-  it('walks onboarding at /welcome with samples and opens a matching sample lesson', () => {
-    resetHasEverHadCourseForTest()
-    resetSiteExtensionsForTest()
-
-    const loc = memoryLocation({ path: '/welcome', record: true })
-    render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
-
-    expect(screen.getByTestId('page-welcome')).toBeTruthy()
-    expect(screen.getByTestId('onboarding-step-1')).toBeTruthy()
-    expect(screen.getByTestId('welcome-sema').querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-
-    const deskBar = screen.getByTestId('desktop-bar')
-    expect(deskBar.querySelector('[data-nav-tab="home"]')?.getAttribute('aria-current')).toBe('page')
-
-    fireEvent.click(screen.getByTestId('onboarding-step1-start'))
-    fireEvent.click(screen.getByTestId('onboarding-subject-math'))
-    fireEvent.click(screen.getByTestId('onboarding-step2-continue'))
-    fireEvent.click(screen.getByTestId('onboarding-answer-b'))
-    fireEvent.click(screen.getByTestId('onboarding-step3-continue'))
-    fireEvent.click(screen.getByTestId('onboarding-route-matching-course'))
-
-    expect(loc.history[loc.history.length - 1]).toBe(
-      '/course/sample-counting-arrangements/lesson/how-many-lunches',
-    )
-    expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    expect(readInstalledExtensions().some(r => r.id === 'sample-counting-arrangements')).toBe(true)
-
-    // Returning to / now shows Home
-    cleanup()
-    const loc2 = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={loc2.hook} samplesOverride={true} />)
-    expect(screen.getByTestId('page-home')).toBeTruthy()
-
-    // Even if all courses are later removed, Home stays at /
-    cleanup()
-    resetSiteExtensionsForTest()
-    markHasHadCourse()
-    const loc3 = memoryLocation({ path: '/' })
-    render(<SiteApp channelOverride="dev" routerHook={loc3.hook} samplesOverride={false} />)
-    expect(screen.getByTestId('page-home')).toBeTruthy()
-  })
-
-  it('shows seen-again banner and hides sign-in line when signed in on Welcome', () => {
-    render(
-      <WelcomePage
-        onNavigate={vi.fn()}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={true}
-        seenAgainFromSettings={true}
-        samplesOverride={true}
-      />,
-    )
-    expect(screen.getByTestId('welcome-seen-again')).toBeTruthy()
-    expect(screen.getByText('This is what a newcomer sees.')).toBeTruthy()
-    expect(screen.queryByTestId('welcome-signin-line')).toBeNull()
-  })
-
-  it('isolates a throwing entry in welcome.end without breaking Welcome', () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    function BrokenWelcomeExtra(): never {
-      throw new Error('welcome slot boom')
-    }
-    function HealthyWelcomeExtra() {
-      return <span data-testid="healthy-welcome-slot">Healthy welcome addition</span>
-    }
-
-    registerMod(
-      defineMod({
-        id: 'broken-welcome-extra',
-        name: 'Broken welcome card',
-        contributions: [add('welcome.end@1', BrokenWelcomeExtra, { order: 1 })],
-      }),
-    )
-    registerMod(
-      defineMod({
-        id: 'healthy-welcome-extra',
-        name: 'Healthy welcome card',
-        contributions: [add('welcome.end@1', HealthyWelcomeExtra, { order: 2 })],
-      }),
-    )
-
-    render(
-      <WelcomePage
-        onNavigate={vi.fn()}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        samplesOverride={true}
-      />,
-    )
-
-    expect(screen.getByTestId('onboarding-step1-start')).toBeTruthy()
-    expect(getModSystemSnapshot().disabledModIds).toContain('broken-welcome-extra')
-    expect(screen.getByTestId('healthy-welcome-slot')).toBeTruthy()
 
     const hasSlotErrorLog = errSpy.mock.calls.some(call => {
       try {

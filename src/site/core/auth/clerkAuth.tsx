@@ -41,6 +41,7 @@ import { isDemoActive, leaveDemo } from '../../account/accountState'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { logInfo, logWarn } from '../log'
+import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer } from '../../welcome/ageAnswer'
 import './clerkAppearance.css'
 
 export interface AuthActions {
@@ -113,6 +114,32 @@ export const CLERK_LOAD_TIMEOUT_MS = 10_000
  * `detail.lessons` is the number of finished lessons it held.
  */
 export const ACCOUNT_LOCAL_JOINED_EVENT = 'syntax:account-local-joined'
+
+let localJoinedPending = false
+
+/**
+ * Whether progress from this device just joined the account and nobody has said so yet. Reading it
+ * clears it, so the welcome's You're In or the site's notice says it once.
+ */
+export function takeLocalJoined(): boolean {
+  const was = localJoinedPending
+  localJoinedPending = false
+  return was
+}
+
+/** Set at sign out, so the welcome that follows can say so. In the tab, so it survives the reload. */
+const SIGNED_OUT_NOTE_KEY = 'syntax.auth.signed-out.v1'
+
+/** Whether this tab just signed out. Reading it clears it. */
+export function takeSignedOutNote(): boolean {
+  try {
+    const was = sessionStorage.getItem(SIGNED_OUT_NOTE_KEY) !== null
+    sessionStorage.removeItem(SIGNED_OUT_NOTE_KEY)
+    return was
+  } catch {
+    return false
+  }
+}
 
 function countLocalProgress(): { courses: number; lessons: number } {
   const progress = readAllCourseProgress()
@@ -349,6 +376,10 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     }
     writeDeviceOwner(user.id)
 
+    // The age answer lives on the account; this device learns it at sign in.
+    const age = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
+    if (isAgeAnswer(age) && readAgeAnswer(user.id) !== age) rememberAgeAnswer(user.id, age, 'account')
+
     if (startupUidRef.current !== user.id) {
       const local = countLocalProgress()
       if (local.courses > 0 || local.lessons > 0) {
@@ -356,6 +387,7 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
           courses: local.courses,
           lessons: local.lessons,
         })
+        localJoinedPending = true
         window.dispatchEvent(
           new CustomEvent(ACCOUNT_LOCAL_JOINED_EVENT, { detail: { lessons: local.lessons } }),
         )
@@ -428,6 +460,11 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
         window.clearTimeout(signOutTimerRef.current)
         window.clearTimeout(syncTimerRef.current)
         logInfo('auth', 'auth.sign_out', 'Signed out of Syntax account.')
+        try {
+          sessionStorage.setItem(SIGNED_OUT_NOTE_KEY, '1')
+        } catch {
+          // The welcome says Welcome Back instead.
+        }
         syncClerkUser(null)
         try {
           if (clerk.loaded) {

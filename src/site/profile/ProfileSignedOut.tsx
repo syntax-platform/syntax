@@ -6,7 +6,7 @@ import {
   useSiteCourses,
 } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo, logWarn } from '../core/log'
+import { logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
@@ -142,7 +142,11 @@ export function ProfileSignedOut({
           data-testid="profile-try-demo"
           onClick={() => {
             const result = startDemo('profile')
-            if (!result.ok) onNotice?.('The demo did not start. Nothing was changed.')
+            onNotice?.(
+              result.ok
+                ? "You're in the demo account. Nothing you do here is kept."
+                : 'The demo did not start. Nothing was changed.',
+            )
           }}
         >
           <span>Try the Demo Account</span>

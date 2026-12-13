@@ -1,3 +1,4 @@
+import { getSiteAccount } from '../account'
 import { logInfo, logWarn } from '../core/log'
 
 /**
@@ -27,10 +28,13 @@ function readAll(): Record<string, AgeAnswer> {
 
 let current: { uid: string; answer: AgeAnswer } | null = null
 
-/** The answer of the account signed in on this device, or null when it has not answered (or nobody is signed in). */
-export function readAgeAnswer(uid?: string | null): AgeAnswer | null {
-  if (uid) return readAll()[uid] ?? (current?.uid === uid ? current.answer : null)
-  return current?.answer ?? null
+/**
+ * The answer of an account on this device, by default the one signed in. Null when it has not
+ * answered, or nobody is signed in.
+ */
+export function readAgeAnswer(uid: string | null = getSiteAccount()?.uid ?? null): AgeAnswer | null {
+  if (!uid) return null
+  return readAll()[uid] ?? (current?.uid === uid ? current.answer : null)
 }
 
 /** Remembers the answer for this account on this device. */

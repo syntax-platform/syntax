@@ -3,7 +3,7 @@ import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffec
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
 import { useSearch as useBrowserSearch } from 'wouter/use-browser-location'
-import { ACCOUNT_LOCAL_JOINED_EVENT, useAuthActions } from './core/auth/clerkAuth'
+import { ACCOUNT_LOCAL_JOINED_EVENT, takeLocalJoined, useAuthActions } from './core/auth/clerkAuth'
 import {
   isDemoActive,
   demoWasLeft,
@@ -161,7 +161,6 @@ function SiteAppInner({
   // The old preview link ?homePreview=forty-samples now signs in to the demo
   // account (Dev only), before the first paint, then leaves the URL.
   useState(() => {
-    setAccountChannel(channelForDemo)
     if (typeof window === 'undefined' || !isDemoAvailable(channelForDemo)) return null
     const params = new URLSearchParams(window.location.search)
     if (params.get('homePreview') !== 'forty-samples') {
@@ -185,9 +184,6 @@ function SiteAppInner({
     }
     return null
   })
-  useEffect(() => {
-    setAccountChannel(channelForDemo)
-  }, [channelForDemo])
   const accountState = useAccountState()
   const account = accountState.account
   // A test's samplesOverride={true} stands in for the demo account.
@@ -631,13 +627,17 @@ function SiteAppInner({
       handleLeaveDemo()
       return
     }
+    // The welcome takes over and says so.
     void auth.signOut()
-    pushNotice('Signed out. Your progress stays on this device.')
-  }, [accountState.mode, auth, pushNotice, handleLeaveDemo])
+  }, [accountState.mode, auth, handleLeaveDemo])
 
-  // Signing in while this device had progress of its own: say where it went.
+  // Signing in while this device had progress of its own: say where it went, unless the welcome
+  // already has.
   useEffect(() => {
-    const onJoined = () => notify('Your progress on this device is now in your account.', { tone: 'success' })
+    const onJoined = () => {
+      if (takeLocalJoined()) notify('Your progress on this device is now in your account.', { tone: 'success' })
+    }
+    onJoined()
     window.addEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
     return () => window.removeEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
   }, [pushNotice])
@@ -915,7 +915,11 @@ function SiteAppInner({
   if (route.cleanPath === '/welcome') {
     return (
       <SemaLookProvider tail={prefs.semaTail}>
-        <WelcomeReplay channelLabel={getChannelLabel(channel)} onBack={() => navigate('/settings')} />
+        <WelcomeReplay
+          channelLabel={getChannelLabel(channel)}
+          showSema={prefs.showSema}
+          onBack={() => navigate('/settings')}
+        />
       </SemaLookProvider>
     )
   }
@@ -1144,6 +1148,12 @@ export function SiteApp({
 }: SiteAppProps) {
   const effectiveHook = routerHook ?? useSiteHashLocation
   const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
+  // The account state knows the channel before anything reads it: the welcome offers the demo on Dev.
+  const channel = channelOverride ?? getChannel()
+  useState(() => setAccountChannel(channel))
+  useEffect(() => {
+    setAccountChannel(channel)
+  }, [channel])
   const accountState = useAccountState()
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
@@ -1154,7 +1164,7 @@ export function SiteApp({
       <WelcomeGate
         signIn={accountState.signIn}
         demoAvailable={accountState.demoAvailable}
-        channelLabel={getChannelLabel(channelOverride ?? getChannel())}
+        channelLabel={getChannelLabel(channel)}
       />
     )
   }

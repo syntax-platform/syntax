@@ -105,11 +105,9 @@ describe('Real build without samples shows each screen empty state', () => {
   })
 
   it("offers Syntax's courses on Home and Add, and shows designed empty states in Library and Extensions", () => {
-    // First visit to / without samples shows onboarding; skipping leads to Home empty state
+    // A build without accounts opens straight on Home (the welcome is where accounts are set up).
     const homeLoc = memoryLocation({ path: '/' })
     render(<SiteApp channelOverride="stable" routerHook={homeLoc.hook} />)
-    expect(screen.getByTestId('page-welcome')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('onboarding-skip'))
     expect(screen.getByTestId('page-home')).toBeTruthy()
     // Signed out with nothing saved: the first lesson of one of Syntax's courses, no days tile and
     // no Your progress (owner, 2026-12-08).

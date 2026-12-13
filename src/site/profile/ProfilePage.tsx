@@ -398,9 +398,9 @@ function ProfileAccountPage({
     </p>
   )
 
+  // The welcome takes over and says so.
   const signOut = () => {
     void auth.signOut()
-    onNotice?.('Signed out. Your progress stays on this device.')
   }
 
   // Your Account: where this is kept, and the account's buttons.

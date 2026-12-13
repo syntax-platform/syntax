@@ -4,12 +4,14 @@ import { RefreshCw } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
 import { CourseCover } from '../components/CourseCover'
 import { clerkEmbedAppearance } from '../core/auth/clerkTheme'
-import { DEVICE_OWNER_KEY } from '../core/auth/clerkAuth'
+import { ACCOUNT_LOCAL_JOINED_EVENT, DEVICE_OWNER_KEY, takeLocalJoined, takeSignedOutNote } from '../core/auth/clerkAuth'
 import { logInfo, logWarn } from '../core/log'
 import type { SemaLookPoint } from '../sema/Sema'
+import { loadSitePrefs } from '../settings/settingsModel'
+import { Slot } from '../slots/Part'
 import { Key } from '../ui/key'
 import { signInProblem, startDemo, type SignInAvailability } from '../account/accountState'
-import { AGE_METADATA_KEY, isAgeAnswer, readAgeAnswer, rememberAgeAnswer, type AgeAnswer } from './ageAnswer'
+import { AGE_METADATA_KEY, readAgeAnswer, rememberAgeAnswer, type AgeAnswer } from './ageAnswer'
 import { clearReturnRoute, isClerkStep, keepArrivalRoute, readReturnRoute, routeOfHash } from './returnPath'
 import { getFirstLesson, startFirstLesson } from './welcomeData'
 import { holdWelcome, releaseWelcome } from './welcomeStore'
@@ -89,9 +91,16 @@ export interface WelcomeGateProps {
 }
 
 export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGateProps) {
-  const { user, isLoaded, isSignedIn } = useUser()
+  const { user, isLoaded } = useUser()
+  // Signed in exactly when Clerk has a user.
+  const isSignedIn = Boolean(user)
   const [tab, setTab] = useState<Tab>(firstTab)
   const [moment, setMoment] = useState<Moment>('account')
+  // Just signed out in this tab: the first thing Sema says.
+  const [signedOutNow] = useState(takeSignedOutNote)
+  const [joined, setJoined] = useState(false)
+  // Settings are kept on the device, so Show Sema off holds here too.
+  const [showSema] = useState(() => loadSitePrefs().showSema)
   const [route, setRoute] = useState(() => routeOfHash(window.location.hash))
   const [move, setMove] = useState<WelcomeSemaMove>('wake')
   const [moveKey, setMoveKey] = useState(0)
@@ -164,13 +173,22 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
       finish('/', 'already-signed-in')
       return
     }
-    const fromAccount = (user.unsafeMetadata as Record<string, unknown> | undefined)?.[AGE_METADATA_KEY]
-    if (isAgeAnswer(fromAccount) && !readAgeAnswer(user.id)) rememberAgeAnswer(user.id, fromAccount, 'account')
     logInfo('welcome', 'welcome.signed_in', "You're In.", { tab })
     setMoment('in')
     play('cheer')
     setBurstKey(k => k + 1)
   }, [isLoaded, isSignedIn, user, moment, tab, finish, play])
+
+  // Progress from this device joined the new account: You're In says so, once.
+  useEffect(() => {
+    if (moment !== 'in') return
+    const onJoined = () => {
+      if (takeLocalJoined()) setJoined(true)
+    }
+    onJoined()
+    window.addEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
+    return () => window.removeEventListener(ACCOUNT_LOCAL_JOINED_EVENT, onJoined)
+  }, [moment])
 
   const isNewAccount = Boolean(user?.createdAt && Date.now() - user.createdAt.getTime() < NEW_ACCOUNT_MS)
 
@@ -285,7 +303,9 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
   const name = user?.firstName?.trim() || null
 
   let bubble = bubbleFor(tab, route)
+  if (signedOutNow && moment === 'account' && route === '/' && tab === 'sign-in') bubble = 'Signed out. See you soon.'
   if (moment === 'in') bubble = name ? `You're in, ${name}!` : "You're in!"
+  if (moment === 'in' && joined) bubble = `${bubble} Your progress came with you.`
   if (moment === 'age') bubble = 'One quick thing.'
   if (moment === 'first') bubble = "Let's try one. It takes a minute."
 
@@ -298,6 +318,7 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
       burstKey={burstKey}
       pageKey={moment === 'account' ? `account-${tab}` : moment}
       channelLabel={channelLabel}
+      showSema={showSema}
       onArrived={() => setMove(m => (m === 'wake' ? 'idle' : m))}
     >
       {moment === 'account' && (
@@ -394,6 +415,7 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
               I'm Here to Make Courses
             </button>
           </div>
+          <Slot id="welcome.end@1" model={{}} className="sx-wel-slot" />
         </div>
       )}
     </WelcomeStage>

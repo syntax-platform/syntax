@@ -3,7 +3,15 @@ import { Key } from '../ui/key'
 import { WelcomeStage } from './WelcomeStage'
 
 /** The welcome again, from Settings, for someone already signed in: what a newcomer sees, with a way back. */
-export function WelcomeReplay({ onBack, channelLabel }: { onBack: () => void; channelLabel: string | null }) {
+export function WelcomeReplay({
+  onBack,
+  channelLabel,
+  showSema,
+}: {
+  onBack: () => void
+  channelLabel: string | null
+  showSema: boolean
+}) {
   const [moveKey] = useState(0)
   return (
     <WelcomeStage
@@ -13,6 +21,7 @@ export function WelcomeReplay({ onBack, channelLabel }: { onBack: () => void; ch
       lookAt={null}
       pageKey="replay"
       channelLabel={channelLabel}
+      showSema={showSema}
       testId="welcome-replay"
     >
       <div className="sx-wel-replay">

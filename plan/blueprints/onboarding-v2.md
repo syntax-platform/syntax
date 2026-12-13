@@ -8,7 +8,7 @@ Written 2026-12-13 for the owner's order of that evening (DECISIONS N86). This f
 - The way in is its own full-screen thing. No top bar, tabs, Home or Library around it or behind it until the person is in.
 - It opens with an animation that welcomes you to Syntax.
 - An account comes first and is required. People who already have one sign in from the same place.
-- It asks nothing a person might not know. No questions at all.
+- It asks nothing a person might not know. The one question is "Are You 16 or Older?", once, at sign-up (the owner, through the Library team: `plan/library-v2/piece-1-library.md`, line 18 and section 10).
 - Onboarding, sign in, sign up and the signed-out Profile are one job, with one place to sign in.
 - The sign-in window was split in two by accident (#279). If the screen is two halves, it is designed as two halves.
 
@@ -16,14 +16,15 @@ Written 2026-12-13 for the owner's order of that evening (DECISIONS N86). This f
 
 One screen with two halves on a desk, like the two pages of an open book. The left page is Sema's: Sema, one speech bubble, and one line about Syntax. The right page is the form. On a phone the two pages stack: Sema's page on top, the form on a sheet that rises from the bottom.
 
-There are four moments. Only the second needs the person to do anything.
+There are five moments. Only the second and the fourth need the person to do anything.
 
 | Moment | What happens | Time |
 |---|---|---|
 | 1. Arrival | The welcome animation | 1.9 s, any key or tap skips to the end |
 | 2. Account | Sign Up or Sign In, Clerk's own form | as long as the person needs, about 30 to 60 s |
 | 3. You're In | Sema celebrates with the person's name | 1.6 s |
-| 4. First Lesson | New accounts only: one card, Start | 3 s to read, then the real lesson |
+| 4. One Question | "Are You 16 or Older?", once per account | one tap |
+| 5. First Lesson | New accounts only: one card, Start | 3 s to read, then the real lesson |
 
 ## Moment 1. Arrival
 
@@ -73,11 +74,22 @@ Why: the account is a small achievement; the person should feel the door open.
 
 The form fades out (250 ms). Sema comes back to the middle, a ring of small dots and commas bursts out of it and falls away, and the bubble says "You're in, Ada!" (the first name when there is one, otherwise "You're in!"). 1.6 s, then:
 
+- If the account has not answered the one question, Moment 4.
 - If the person arrived on a link to a course, a lesson or anything else inside Syntax, they land there. The link is kept from the moment they arrived, through a Google or Apple sign-in that leaves the page and comes back.
 - If they signed in to an account they already had, they land on Home.
-- If the account is new, Moment 4.
+- If the account is new (made in the last 30 minutes), Moment 5.
 
-## Moment 4. First Lesson
+When progress already on the device joined the account, the bubble adds "Your progress came with you."
+
+## Moment 4. One Question
+
+Why: the Library keeps different things for a learner under 16 (everything stays on the device) and one 16 or older (classes and progress are kept on the account). The owner chose one question at sign-up to decide it.
+
+The bubble says "One quick thing." The right page asks **Are You 16 or Older?** with two buttons, **Yes** and **No**. The answer is kept on the account (`syntaxAge` in Clerk's account data) and on the device, so it is asked once per account, never again on another device. The Library reads it with `readAgeAnswer()` from `src/site/welcome/ageAnswer.ts`. An account that has not answered reads as null.
+
+If saving it on the account fails, it stays on the device, the log says `welcome.age_not_on_account`, and the account is asked again the next time it signs in on another device.
+
+## Moment 5. First Lesson
 
 Why: the owner's standard is that a lesson is something you do. The best welcome is the first page of a real lesson, answered, within two minutes of arriving. No questions first: we choose the lesson, and the person can always choose another.
 
@@ -87,6 +99,8 @@ One card on the welcome screen, under Sema: the cover of a Syntax course, its na
 - **Look Around First** goes to the Library.
 - **I'm Here to Make Courses** goes to Create.
 
+Under them is the `welcome.end` slot, where an extension may add its own card. A broken one is fenced off and the card still works.
+
 ## The people
 
 - **A 14 year old alone on a phone.** Taps the link, sees the semicolon wake up, signs up with Google in two taps, sees their name, presses Start and is answering a question about wires in under two minutes. Nothing asked about age, goals or skill.
@@ -95,6 +109,7 @@ One card on the welcome screen, under Sema: the cover of a Syntax course, its na
 - **Someone who skips everything.** The animation skips with one key. The account cannot be skipped (required). The first lesson can: Look Around First.
 - **Someone who comes back.** Still signed in: no welcome at all, straight to Home or their link. Signed out: the short arrival and the Sign In tab.
 - **Reduced motion.** Everything in place, one short fade, no burst.
+- **Show Sema turned off in Settings.** The welcome keeps its words and its form. Sema's lines are said plainly, with no Sema and no bubble.
 - **Someone with no account.** There is no way in without one on the released site. Copies of Syntax with no account service set up (a fork, a local build) have no welcome at all and keep everything on the device, as before.
 
 ## Unusual situations
@@ -107,13 +122,14 @@ Each has a message, a next step and a log entry.
 | The form does not load in 12 s | "Sign In isn't loading. Something on this network or browser may be blocking it." | Try Again (reloads); on Dev, the demo too | `welcome.form_timeout` |
 | A Google or Apple sign-in is cancelled or fails | Clerk's own message in the form | Try again in the form | `auth.sign_in_return` |
 | Signed in on another tab | This tab follows within a moment | none needed | `auth.sign_in` |
-| Signing out | "Signed out." | The short welcome, Sign In tab | `auth.sign_out` |
-| The link they came on no longer exists | The site's "There's nothing at this address." page, after You're In | Go Home | `welcome.return_missing` |
+| Signing out | Sema: "Signed out. See you soon." | The short welcome, Sign In tab | `auth.sign_out` |
+| The link they came on no longer exists | The site's "There's nothing at this address." page, after You're In | Go Home | `navigation.not_found` |
+| The account was already signed in (another tab) | No ceremony: the site opens at once | none needed | `welcome.finished`, reason `already-signed-in` |
 | Browser storage refused | The link to return to is kept for this visit only | none needed | `welcome.return_not_saved` |
 
 ## Saved work
 
-- Progress, finished lessons and courses already on the device before the account existed join the new account (the existing merge in `clerkAuth.tsx`, with its notice "Your progress on this device is now in your account").
+- Progress, finished lessons and courses already on the device before the account existed join the new account (the existing merge in `clerkAuth.tsx`). You're In says so; if the welcome did not show (already signed in), the site's notice "Your progress on this device is now in your account" does.
 - Courses made in Create stay on the device and go to the course server once it is hosted (STATE 1.3).
 - After signing out, the device remembers whose its saved progress was. If a different person then signs in on the same device, the first person's progress is not given to them: it is cleared from the device first (it is already in the first person's account). Progress with no owner, made before any account, always joins.
 
@@ -134,3 +150,22 @@ From our own measurement of the best onboarding we studied, used as values in ou
 - The form's page: spring damping 30, mass 0.9, stiffness 260. Leaving: 220 ms, cubic-bezier(.4, 0, 1, 1).
 - The burst: spring damping 18, mass 0.7, stiffness 180, 30 ms apart.
 - Only transform and opacity move (N41).
+
+## The Dev site and the previews
+
+The previews of pull requests are built with the same Clerk key as the Dev site and as the Dev channel, so they show the welcome and its Try the Demo Account button (`.github/workflows/preview.yml`). Clerk's test keys work on any address, so the form works there too.
+
+## Where the code is
+
+| File | What it does |
+|---|---|
+| `src/site/SiteApp.tsx` | Shows `WelcomeGate` instead of the site while nobody is signed in and accounts are set up |
+| `src/site/welcome/WelcomeGate.tsx` | The moments, Clerk's form, the problems, the demo button |
+| `src/site/welcome/WelcomeStage.tsx` | The two pages, the arrival, the bubble, the burst |
+| `src/site/welcome/WelcomeSema.tsx` | The one Sema the welcome uses, with its moves (the Sema 3D work replaces what is inside it) |
+| `src/site/welcome/WelcomeReplay.tsx` | The welcome again from Settings, for someone signed in |
+| `src/site/welcome/returnPath.ts` | The link kept through sign-up |
+| `src/site/welcome/ageAnswer.ts` | The one question's answer |
+| `src/site/welcome/welcomeStore.ts` | Holds the welcome on screen until it has finished |
+| `src/site/welcome/welcomeData.ts` | The first lesson |
+| `src/site/core/auth/clerkAuth.tsx` | Whose progress is on the device; the notes for You're In and for signing out |

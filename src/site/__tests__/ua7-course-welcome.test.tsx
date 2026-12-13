@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getSiteCourses, resetSiteExtensionsForTest, type SiteCourse } from '../courses'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { NotHerePage } from '../pages/Placeholders'
-import { WelcomePage } from '../welcome/WelcomePage'
 
 function getSampleCourse(): SiteCourse {
   const { allKnown } = getSiteCourses({ samples: true })
@@ -29,24 +28,6 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
   afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
-  })
-
-  it('C4 & C8: Welcome onboarding step sits inside shared Island and uses shared Button actions', () => {
-    const onNavigate = vi.fn()
-    render(
-      <WelcomePage
-        onNavigate={onNavigate}
-        onOpenSignIn={vi.fn()}
-        isSignedIn={false}
-        samplesOverride={true}
-      />,
-    )
-
-    const startBtn = screen.getByTestId('onboarding-step1-start')
-    const island = startBtn.closest('.sx-island')
-    expect(island).toBeTruthy()
-    expect(startBtn.classList.contains('sx-action-btn')).toBe(true)
-    expect(startBtn.classList.contains('is-primary')).toBe(true)
   })
 
   it('C5 & C42: Course stage uses Island and primary action opens the next available lesson instead of leaving to Library', () => {
@@ -151,15 +132,11 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     expect(onNavigate).toHaveBeenCalledWith(`/course/${encodeURIComponent(course.id)}`)
   })
 
-  it('C13, C22, C23, C64: CSS contracts enforce 22/400 heading, top-anchored back row, 90ms press, and 2px focus', async () => {
+  it('C13, C22, C23, C64: CSS contracts keep the 2px focus', async () => {
     const lessonCss = await readSiteCss('../lesson/screen/lesson.css')
-    const welcomeCss = await readSiteCss('../welcome/welcome.css')
 
     // The lesson's small buttons keep the 2px focus
     expect(lessonCss).toMatch(/\.sx-key-tool\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--sx-accent\);/)
-    // C4 & C64: Welcome lead uses 14px CTA radius and 90ms press on Island
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead-cta\s*\{[\s\S]*?border-radius:\s*var\(--sx-radius-md\);/)
-    expect(welcomeCss).toMatch(/\.sx-welcome-lead-island:has\(\.sx-welcome-lead:active\)\s*\{[\s\S]*?transform:\s*scale\(0\.99\);/)
   })
 
   it('NotHerePage adopts shared StateBlock with Go Home and Open your Library actions', () => {

@@ -124,6 +124,15 @@
   transform-origin: 0% 100%;
 }
 
+/* Show Sema off: Sema's lines are said plainly, with no bubble around them. */
+.sx-wel-bubble[data-plain] {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sx-ink-muted);
+}
+
 .sx-wel-title {
   margin: 28px 0 0;
   font-size: clamp(44px, 5.2vw, 76px);

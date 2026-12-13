@@ -83,6 +83,8 @@ export interface WelcomeStageProps {
   channelLabel?: string | null
   /** Called once the arrival has finished (or was skipped). */
   onArrived?: () => void
+  /** Settings' Show Sema. Off, the welcome keeps its words and says Sema's lines plainly. */
+  showSema?: boolean
   testId?: string
 }
 
@@ -96,6 +98,7 @@ export function WelcomeStage({
   pageKey,
   channelLabel,
   onArrived,
+  showSema = true,
   testId = 'welcome',
 }: WelcomeStageProps) {
   const reduced = Boolean(useReducedMotion())
@@ -167,42 +170,45 @@ export function WelcomeStage({
         </m.p>
 
         <div className="sx-wel-sema-row">
-          <div ref={anchorRef} className="sx-wel-sema-anchor" style={{ width: semaSize }}>
-            {offset && (
-              <m.div
-                className="sx-wel-sema-glide"
-                initial={full ? { x: offset.x, y: offset.y, scale: phone ? 1.5 : 1.25 } : instant ? false : { opacity: 0 }}
-                animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-                transition={
-                  full
-                    ? { duration: 0.7, delay: ARRIVAL.glide, ease: EASE_GLIDE }
-                    : { duration: instant ? 0 : 0.4 }
-                }
-              >
-                {full && <InkSemicolon size={semaSize} />}
+          {showSema && (
+            <div ref={anchorRef} className="sx-wel-sema-anchor" style={{ width: semaSize }}>
+              {offset && (
                 <m.div
-                  className="sx-wel-sema-live"
-                  initial={full ? { opacity: 0 } : false}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.25, delay: full ? ARRIVAL.wake : 0 }}
+                  className="sx-wel-sema-glide"
+                  initial={full ? { x: offset.x, y: offset.y, scale: phone ? 1.5 : 1.25 } : instant ? false : { opacity: 0 }}
+                  animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                  transition={
+                    full
+                      ? { duration: 0.7, delay: ARRIVAL.glide, ease: EASE_GLIDE }
+                      : { duration: instant ? 0 : 0.4 }
+                  }
                 >
-                  <WelcomeSema
-                    size={semaSize}
-                    move={!arrived && full ? 'idle' : move}
-                    moveKey={moveKey}
-                    lookAt={lookAt}
-                    reducedMotion={reduced}
-                  />
+                  {full && <InkSemicolon size={semaSize} />}
+                  <m.div
+                    className="sx-wel-sema-live"
+                    initial={full ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.25, delay: full ? ARRIVAL.wake : 0 }}
+                  >
+                    <WelcomeSema
+                      size={semaSize}
+                      move={!arrived && full ? 'idle' : move}
+                      moveKey={moveKey}
+                      lookAt={lookAt}
+                      reducedMotion={reduced}
+                    />
+                  </m.div>
+                  <Burst playKey={burstKey} reduced={reduced} />
                 </m.div>
-                <Burst playKey={burstKey} reduced={reduced} />
-              </m.div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           <AnimatePresence mode="wait" initial={!instant}>
             <m.p
               key={bubble}
               className="sx-wel-bubble"
+              data-plain={showSema ? undefined : 'true'}
               role="status"
               data-testid="welcome-bubble"
               initial={{ opacity: 0, scale: 0.4 }}

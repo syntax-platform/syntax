@@ -74,7 +74,6 @@ import {
   readInstalledExtensions,
 } from '../courses'
 import { clearLogEntries, getLogEntries, setLogChannel, setLogRoute, setLogSender } from '../core/log'
-import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from './site-app-warm'
 
 function mockMatchMedia() {
@@ -110,7 +109,6 @@ beforeEach(() => {
   clerkMock.providerProps.mockClear()
   clerkMock.formProps.mockClear()
   clerkMock.openSignIn.mockClear()
-  resetSignInWindowForTest()
   clerkMock.openUserProfile.mockClear()
   clerkMock.signOut.mockClear()
   window.scrollTo = vi.fn()
@@ -204,24 +202,25 @@ describe('Clerk auth, cloud sync, and account data controls', () => {
         }),
       }),
     }))
-    expect(screen.queryByTestId('bar-sign-in')).toBeNull()
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
-    const win = screen.getByTestId('sign-in-window')
-    expect(within(win).getByTestId('clerk-sign-in-form')).toBeTruthy()
-    expect(document.activeElement).toBe(within(win).getByLabelText('Email Address or Username'))
+    // Signed out with accounts set up, the welcome fills the screen: no frame, no Profile.
+    expect(screen.getByTestId('welcome')).toBeTruthy()
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
+    expect(screen.queryByTestId('page-profile')).toBeNull()
+    expect(screen.getByTestId('welcome-form')).toBeTruthy()
     expect(clerkMock.openSignIn).not.toHaveBeenCalled()
-    const backdrop = screen.getByTestId('sign-in-window-backdrop')
-    const openedAt = performance.now()
-    fireEvent.mouseDown(backdrop)
-    expect(screen.getByTestId('sign-in-window')).toBeTruthy()
-    vi.spyOn(performance, 'now').mockReturnValue(openedAt + 600)
-    fireEvent.mouseDown(backdrop)
-    expect(screen.queryByTestId('sign-in-window')).toBeNull()
-    vi.spyOn(performance, 'now').mockRestore()
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
-    fireEvent.click(document.querySelector('[data-testid="sign-in-bubble"]')!)
-    expect(screen.queryByTestId('sign-in-demo-tab')).toBeNull()
+    // A first visit opens on Sign Up; Sign In is one press away in the same place.
+    expect(screen.getByTestId('clerk-sign-up-form')).toBeTruthy()
+    fireEvent.click(within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' }))
+    expect(screen.getByTestId('clerk-sign-in-form')).toBeTruthy()
+    // Clerk returns to this page with only the hash changed, so nothing reloads.
+    const lastForm = clerkMock.formProps.mock.calls.at(-1)!
+    expect(lastForm[0]).toBe('sign-in')
+    expect(lastForm[1]).toMatchObject({ routing: 'hash', fallbackRedirectUrl: expect.stringMatching(/#\/$/) })
+    // On Dev the demo is one press away, and it opens the site.
+    fireEvent.click(screen.getByTestId('welcome-demo'))
     expect(isDemoActive()).toBe(true)
+    expect(screen.queryByTestId('welcome')).toBeNull()
+    expect(screen.getByTestId('desktop-bar')).toBeTruthy()
   })
 
   it('shows the signed-in user name and Clerk picture in Profile, bar, and menu, and logs auth + sync events', async () => {
@@ -469,7 +468,7 @@ describe('Account states with Clerk: edge cases', () => {
     vi.useRealTimers()
   })
 
-  it('Clerk script blocked: after the timeout Sign in shows and explains, with Try again', () => {
+  it('Clerk script blocked: after the timeout the welcome explains, with Try Again', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     clerkMock.isLoaded = false
     const loc = memoryLocation({ path: '/profile', record: true })
@@ -482,10 +481,10 @@ describe('Account states with Clerk: edge cases', () => {
       vi.advanceTimersByTime(CLERK_LOAD_TIMEOUT_MS + 50)
     })
     expect(getLogEntries().some(e => e.event === 'auth.clerk_load_failed')).toBe(true)
-    fireEvent.click(screen.getByTestId('profile-sign-in'))
-    expect(screen.getByTestId('sign-in-problem').textContent).toContain("Sign in isn't loading")
-    expect(screen.getByTestId('sign-in-retry')).toBeTruthy()
-    expect(clerkMock.openSignIn).not.toHaveBeenCalled()
+    expect(screen.getByTestId('welcome-problem').textContent).toContain("Sign in isn't loading")
+    expect(screen.getByTestId('welcome-retry')).toBeTruthy()
+    // The demo is never offered off Dev.
+    expect(screen.queryByTestId('welcome-demo')).toBeNull()
   })
 
   it('signing in with progress on this device: it is kept, joins the account, and the site says so', async () => {
@@ -528,10 +527,14 @@ describe('Account states with Clerk: edge cases', () => {
     expect(document.body.textContent).not.toContain('is now in your account')
   })
 
-  it('signing out with progress on this device keeps it, and says so', async () => {
+  it('signing out returns to the welcome on Sign In, keeps the progress on this device, and says so', async () => {
     addLocalCourse()
     clerkMock.user = adaUser()
     clerkMock.isSignedIn = true
+    clerkMock.signOut.mockImplementationOnce(async () => {
+      clerkMock.user = null
+      clerkMock.isSignedIn = false
+    })
     const loc = memoryLocation({ path: '/profile/account', record: true })
     render(
       <SyntaxAuthProvider publishableKeyOverride="pk_test_mock_key_value">
@@ -541,7 +544,12 @@ describe('Account states with Clerk: edge cases', () => {
     await waitFor(() => expect(screen.getByTestId('profile-sign-out')).toBeTruthy())
     fireEvent.click(screen.getByTestId('profile-sign-out'))
     await waitFor(() => expect(getLogEntries().some(e => e.event === 'auth.sign_out')).toBe(true))
-    expect(document.body.textContent).toContain('Signed out. Your progress stays on this device.')
+    await waitFor(() => expect(screen.getByTestId('welcome')).toBeTruthy())
+    expect(screen.getByTestId('welcome-bubble').textContent).toBe('Signed out. See you soon.')
+    expect(
+      within(screen.getByTestId('welcome-tabs')).getByRole('button', { name: 'Sign In' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+    expect(screen.queryByTestId('desktop-bar')).toBeNull()
     expect(readCourseProgress('local-edge').completedLessonIds).toEqual(['e1'])
   })
 
