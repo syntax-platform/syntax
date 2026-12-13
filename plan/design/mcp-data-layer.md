@@ -116,7 +116,7 @@ Check: the recorded run, with pictures from both contexts. This closes the owed 
 | `undo` | `undoChange` for this connection |
 | `undo_run` | pull request 4 |
 
-Publishing is left out on purpose: a person publishes (open question 3). Each tool call carries the run id the client gives, so the AI Steps panel groups them.
+The guide's shorter list of tools replaces this table ([agent-guide.md](agent-guide.md), section 8). An AI may ask to publish, and a person presses the button (open question 3). What classes need on top is in [classes.md](classes.md), section 8. Each tool call carries the run id the client gives, so the AI Steps panel groups them.
 
 Check: an in-process test with the SDK's client connects with a test token and lists the tools, with names unique and matching the table. It makes the physics course from its file, renames a lesson, adds a keypad page with no `worked`, undoes the run, and finds the course as it was made. Then a real Claude client is connected to a local server once, by the orchestrator, recorded.
 
