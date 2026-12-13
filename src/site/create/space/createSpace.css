@@ -27,7 +27,7 @@
 
 /* Course cards: the course's own ground and object, as on Home. */
 .sx-space-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 14px; }
-.sx-space-card { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; border: 1.5px solid var(--sx-border); border-radius: var(--sx-radius-lg); background: var(--sx-bg); box-shadow: 0 3px 0 var(--sx-tint-3); color: var(--sx-ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.sx-space-card { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; border-radius: var(--sx-radius-lg); color: var(--sx-ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .sx-space-art { position: relative !important; inset: auto !important; display: block; aspect-ratio: 16 / 10; width: 100%; overflow: hidden; }
 .sx-space-object { position: absolute; left: 14%; right: 14%; bottom: 16%; height: 70%; width: 72%; object-fit: contain; object-position: 50% 100%; transition: transform var(--sx-dur-fast) var(--sx-ease-out); }
 .sx-space-card-words { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 14px; }
@@ -35,19 +35,19 @@
 .sx-space-card-meta { font-size: var(--sx-text-meta); color: var(--sx-ink-muted); }
 .sx-space-who { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font-size: var(--sx-text-meta); color: var(--sx-ink-muted); }
 @media (hover: hover) {
-  .sx-space-card:hover { border-color: var(--sx-ink); }
   .sx-space-card:hover .sx-space-card-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
   .sx-space-card:hover .sx-space-object { transform: translateY(-4px); }
+  .sx-space-new:hover .sx-space-new-mark { transform: translateY(-1px); box-shadow: 0 5px 0 var(--sx-key-side); }
 }
-.sx-space-new { align-items: flex-start; justify-content: flex-end; padding: 16px; min-height: 220px; border-style: dashed; box-shadow: none; gap: 3px; }
-.sx-space-new-mark { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: auto; border-radius: 50%; background: var(--sx-tint-1); }
+.sx-space-new { align-items: flex-start; justify-content: flex-end; padding: 16px; min-height: 220px; gap: 3px; }
+.sx-space-new-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 16px; background: var(--sx-key-face); color: var(--sx-key-ink); box-shadow: 0 4px 0 var(--sx-key-side); transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1); }
+.sx-space-back { margin-bottom: 4px; }
 
 /* One course: its picture, its actions, who can open it, then every page in order. */
 .sx-space-course-top { display: flex; gap: 22px; align-items: center; margin: 16px 0 18px; }
 .sx-space-art-big { width: 220px; flex: none; border-radius: var(--sx-radius-lg); }
 .sx-space-course-words { min-width: 0; }
 .sx-space-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.sx-space-play { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--sx-radius-pill); background: var(--sx-ink); color: var(--sx-bg); font: inherit; font-size: var(--sx-text-meta); font-weight: 600; cursor: pointer; }
 .sx-space-share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .sx-space-share-words { display: grid; gap: 2px; flex: 1 1 220px; }
 .sx-space-seg { display: inline-flex; padding: 3px; border-radius: var(--sx-radius-pill); background: var(--sx-bg); box-shadow: inset 0 0 0 1px var(--sx-border); }
@@ -58,9 +58,7 @@
 .sx-space-lesson-name span { font-size: var(--sx-text-meta); color: var(--sx-ink-muted); font-weight: 500; }
 .sx-space-pages { list-style: none; margin: 0 -24px; padding: 2px 24px 8px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .sx-space-pages li { flex: none; width: 210px; scroll-snap-align: start; }
-.sx-space-pagecard { width: 100%; height: 132px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--sx-border); border-radius: var(--sx-radius-md); background: var(--sx-bg); color: var(--sx-ink); font: inherit; text-align: left; cursor: pointer; }
-.sx-space-pagecard[aria-pressed='true'] { border-color: var(--sx-accent); box-shadow: inset 0 0 0 1px var(--sx-accent); }
-@media (hover: hover) { .sx-space-pagecard:hover { border-color: var(--sx-ink); } }
+.sx-space-pagecard { width: 100%; height: 132px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--sx-radius-md); color: var(--sx-ink); font: inherit; text-align: left; cursor: pointer; }
 .sx-space-pagecard-top { display: flex; justify-content: space-between; align-items: center; }
 .sx-space-kind { display: inline-block; padding: 3px 9px; border-radius: var(--sx-radius-pill); background: var(--sx-tint-1); font-size: 12px; font-weight: 500; color: var(--sx-ink); white-space: nowrap; }
 .sx-space-pagenum { font-size: var(--sx-text-meta); color: var(--sx-ink-muted); font-variant-numeric: tabular-nums; }
@@ -68,7 +66,7 @@
 
 /* Your AI: each connected AI is a row of its own. */
 .sx-space-narrow { max-width: 640px; }
-.sx-space-device { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px 14px 14px; border: 1.5px solid var(--sx-border); border-radius: var(--sx-radius-lg); box-shadow: 0 3px 0 var(--sx-tint-3); }
+.sx-space-device { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px 14px 14px; border-radius: var(--sx-radius-lg); background: var(--sx-tint-1); }
 .sx-space-device-actions { display: flex; gap: 8px; }
 .sx-space-add { margin-top: 10px; }
 .sx-space-plus { background: var(--sx-tint-1); box-shadow: none; color: var(--sx-ink); }
@@ -80,19 +78,87 @@
 
 /* Connect: the original pop-up's steps beside the list of what Syntax supports. */
 .sx-space-two { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 56px; align-items: start; }
-.sx-space-components { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.sx-space-components li { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--sx-border); font-size: var(--sx-text-meta); color: var(--sx-ink-muted); }
-.sx-space-components li:first-child { border-top: 0; }
-.sx-space-components .sx-space-kind { justify-self: start; }
+/* The components at a glance: a small drawing, the name, what the learner does. */
+.sx-space-glance { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sx-space-glance li { display: grid; gap: 2px; padding: 12px 12px 13px; border-radius: var(--sx-radius-md); background: var(--sx-tint-1); }
+.sx-space-glance svg { width: 100%; max-width: 76px; height: auto; margin-bottom: 8px; fill: none; stroke: var(--sx-ink-subtle); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--sx-ink-subtle); }
+.sx-space-glance-name { font-size: var(--sx-text-meta); font-weight: 600; color: var(--sx-ink); }
+.sx-space-glance-does { font-size: 12px; line-height: 1.35; color: var(--sx-ink-muted); }
+
+/* A course's lessons: each a raised row that opens the editor there. */
+.sx-space-lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sx-space-lessonrow { height: auto; flex-direction: row; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; }
+.sx-space-lessonnum { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--sx-tint-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sx-space-lessonwords { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.sx-space-lessonwords .sx-space-card-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-space-lessongo { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: var(--sx-text-meta); font-weight: 500; color: var(--sx-ink-muted); }
+
+/* ---- Edit: every page on the left, the chosen page as one sheet ---- */
+.sx-space-page.is-wide { width: min(1160px, 100% - 48px); }
+.sx-edit-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.sx-edit-saved { display: inline-flex; align-items: center; gap: 6px; font-size: var(--sx-text-meta); color: var(--sx-ink-muted); }
+.sx-edit-top-keys { display: flex; gap: 8px; margin-left: auto; }
+.sx-edit-cols { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; align-items: start; }
+.sx-edit-outline { position: sticky; top: 0; display: grid; gap: 16px; max-height: calc(100dvh - 200px); overflow-y: auto; padding-right: 4px; }
+.sx-edit-outline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sx-edit-lesson { display: grid; gap: 1px; margin: 0 0 6px; padding: 0 10px; font-size: var(--sx-text-meta); font-weight: 600; }
+.sx-edit-lesson span { font-size: 12px; font-weight: 500; color: var(--sx-ink-muted); }
+.sx-edit-row { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--sx-ink); font: inherit; text-align: left; cursor: pointer; }
+.sx-edit-row[aria-current='page'] { background: var(--sx-pick-tint); }
+@media (hover: hover) { .sx-edit-row:not([aria-current='page']):hover { background: var(--sx-tint-1); } }
+.sx-edit-row-num { flex: none; width: 18px; padding-top: 1px; font-size: 12px; color: var(--sx-ink-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.sx-edit-row-words { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.sx-edit-row-kind { font-size: 12px; font-weight: 600; color: var(--sx-ink-muted); }
+.sx-edit-row[aria-current='page'] .sx-edit-row-kind { color: var(--sx-accent); }
+.sx-edit-row-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--sx-text-meta); line-height: 1.4; }
+.sx-edit-row-live { flex: none; align-self: center; padding: 2px 8px; border-radius: var(--sx-radius-pill); background: #d97757; color: #fff; font-size: 11px; font-weight: 600; }
+
+.sx-edit-canvas { min-width: 0; padding: 28px; border-radius: var(--sx-radius-lg); background: var(--sx-tint-1); }
+.sx-edit-sheet { max-width: 680px; margin: 0 auto; padding: 30px 36px 34px; border-radius: 18px; background: var(--sx-bg); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px var(--sx-border); display: grid; gap: 22px; }
+.sx-edit-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sx-edit-where { font-size: var(--sx-text-meta); color: var(--sx-ink-muted); }
+.sx-edit-group { display: grid; gap: 8px; }
+.sx-edit-label { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: var(--sx-ink-muted); }
+.sx-edit-hint { font-size: var(--sx-text-meta); color: var(--sx-ink-muted); line-height: 1.45; }
+.sx-edit-text { margin: 0 -10px; padding: 6px 10px; border-radius: 10px; font-size: var(--sx-text-body); line-height: 1.55; outline: none; box-shadow: inset 0 0 0 1.5px transparent; cursor: text; white-space: pre-wrap; overflow-wrap: anywhere; transition: box-shadow var(--sx-dur-fast) var(--sx-ease-out); }
+.sx-edit-text.is-big { font-size: var(--sx-text-title); line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; }
+@media (hover: hover) { .sx-edit-text:hover { box-shadow: inset 0 0 0 1.5px var(--sx-border-strong); } }
+.sx-edit-text:focus { box-shadow: inset 0 0 0 2px var(--sx-accent); background: var(--sx-bg); }
+.sx-edit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sx-edit-choice { display: flex; align-items: center; gap: 10px; padding: 2px 4px 2px 10px; border: 2px solid var(--sx-tile-line); border-radius: 14px; }
+.sx-edit-choice.is-right { border-color: var(--sx-right-line); background: var(--sx-right-tint); }
+.sx-edit-choice .sx-edit-text { flex: 1; margin: 0; }
+.sx-edit-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 2px solid var(--sx-control-border); border-radius: 50%; background: var(--sx-bg); color: #fff; cursor: pointer; }
+.sx-edit-mark.is-square { border-radius: 7px; }
+.sx-edit-mark[aria-pressed='true'] { border-color: var(--sx-right-face); background: var(--sx-right-face); color: var(--sx-right-ink); }
+.sx-edit-mark.is-num { border: 0; background: var(--sx-tint-2); color: var(--sx-ink); font-size: 12px; font-weight: 600; cursor: default; }
+.sx-edit-pair { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 6px; }
+.sx-edit-pair .sx-edit-text { margin: 0; border: 2px solid var(--sx-tile-line); border-radius: 12px; }
+.sx-edit-join { height: 2px; background: var(--sx-control-border); border-radius: 2px; }
+.sx-edit-mistake { display: flex; align-items: center; gap: 10px; }
+.sx-edit-mistake .sx-edit-text { flex: 1; margin: 0; }
+.sx-edit-code { justify-self: start; padding: 8px 12px; border-radius: 10px; background: var(--sx-tint-1); font-size: var(--sx-text-body); }
+.sx-edit-tiles { display: flex; gap: 6px; flex-wrap: wrap; }
+.sx-edit-tile { display: inline-grid; place-items: center; min-width: 34px; height: 32px; padding: 0 10px; border: 2px solid var(--sx-tile-line); border-bottom-width: 4px; border-bottom-color: var(--sx-tile-side); border-radius: 10px; font-size: var(--sx-text-meta); font-weight: 600; }
+.sx-edit-note { max-width: 680px; margin: 14px auto 0; font-size: var(--sx-text-meta); color: var(--sx-ink-muted); text-align: center; }
+
+/* A live change: the AI's words arrive in its colour, behind a caret with its name. */
+.sx-edit-text.is-live { box-shadow: inset 0 0 0 2px #d97757; }
+.sx-edit-arriving { background: color-mix(in oklab, #d97757 22%, transparent); border-radius: 3px; }
+.sx-edit-caret { position: relative; display: inline-block; width: 2px; height: 1.2em; margin-left: 1px; vertical-align: text-bottom; background: #d97757; }
+.sx-edit-caret span { position: absolute; left: 0; bottom: 100%; padding: 1px 6px; border-radius: 6px 6px 6px 0; background: #d97757; color: #fff; font-size: 11px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 
 /* A phone: a tall sheet you swipe down, with the tabs under its name. */
 .sx-space-sheet { height: 94dvh; max-height: none; display: flex; flex-direction: column; }
 .sx-space-phonehead { flex: none; padding: 0 16px 10px; border-bottom: 1px solid var(--sx-border); }
-.sx-space-phonehead .sx-space-tabs { display: flex; width: 100%; margin-top: 4px; }
+.sx-space-phonehead .sx-sheet-head { min-height: 44px; margin-bottom: 12px; }
+.sx-space-phonehead .sx-space-tabs { display: flex; width: 100%; }
 .sx-space-phonehead .sx-space-tab { flex: 1; padding: 8px 6px; }
 
 @media (max-width: 899px) {
   .sx-space-two { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .sx-edit-cols { grid-template-columns: minmax(0, 1fr); }
+  .sx-edit-outline { position: static; max-height: none; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); overflow-x: auto; overflow-y: visible; padding-bottom: 6px; }
 }
 @media (max-width: 639px) {
   .sx-space-page { width: calc(100% - 32px); padding: 20px 0 48px; }
@@ -106,8 +172,57 @@
   .sx-space-pages li { width: 180px; }
   .sx-space-device { grid-template-columns: auto minmax(0, 1fr); }
   .sx-space-device-actions { grid-column: 1 / -1; }
-  .sx-space-components li { grid-template-columns: 1fr; gap: 4px; }
+  .sx-space-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sx-space-page.is-wide { width: calc(100% - 32px); }
+  .sx-edit-top-keys { margin-left: 0; }
+  .sx-edit-canvas { margin: 0 -16px; padding: 14px 12px; border-radius: 0; }
+  .sx-edit-sheet { padding: 20px 18px 24px; }
+  .sx-edit-outline { grid-auto-columns: minmax(220px, 82%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-space-object { transition: none; }
 }
+
+/* ---- The raised material, as the lesson's answers draw it (ui/key's .sx-key-tile): a 2px line,
+   a 5px darker side, and a press that closes 3px of it. Hover greys the line; nothing turns white.
+   To move into ui/key as .sx-key-card and .sx-key-small (plan/design/create-connected.md). ---- */
+:is(.sx-space, .sx-space-sheet) :is(.sx-space-card, .sx-connect-ai, .sx-space-pagecard) {
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 5px solid var(--sx-tile-side);
+  background: var(--sx-tile-face);
+  box-shadow: none;
+  transform: none;
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+:is(.sx-space, .sx-space-sheet) .sx-connect-action {
+  min-height: 44px;
+  border: 2px solid var(--sx-tile-line);
+  border-bottom: 4px solid var(--sx-tile-side);
+  border-radius: 14px;
+  background: var(--sx-tile-face);
+  transform: none;
+  transition: border-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+@media (hover: hover) {
+  :is(.sx-space, .sx-space-sheet) :is(.sx-space-card, .sx-connect-ai, .sx-space-pagecard, .sx-connect-action):hover:not(:disabled) {
+    border-top-color: var(--sx-control-border);
+    border-left-color: var(--sx-control-border);
+    border-right-color: var(--sx-control-border);
+  }
+}
+:is(.sx-space, .sx-space-sheet) :is(.sx-space-card, .sx-connect-ai, .sx-space-pagecard):active {
+  margin-top: 3px;
+  border-bottom-width: 2px;
+  transform: none;
+}
+:is(.sx-space, .sx-space-sheet) .sx-connect-action:active:not(:disabled) {
+  margin-top: 2px;
+  border-bottom-width: 2px;
+  transform: none;
+}
+:is(.sx-space, .sx-space-sheet) .sx-space-pagecard[aria-pressed='true'] {
+  border-color: var(--sx-accent);
+  border-bottom-color: var(--sx-pick-side);
+  background: var(--sx-pick-tint);
+}
+:is(.sx-space, .sx-space-sheet) .sx-space-danger { color: var(--sx-danger-ink); }

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, LayoutGroup, m } from 'framer-motion'
 import { Drawer } from 'vaul'
-import { ArrowLeft, Check, ExternalLink, Globe, Lock, Play, Plus, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Check, ExternalLink, Globe, Lock, Pencil, Play, Plus, Trash2, Undo2, X } from 'lucide-react'
 import { CourseObject, hasCourseObject } from '../../course/pictures'
 import { getSampleCourses } from '../../courses/samples'
 import type { SiteCourse } from '../../courses/types'
@@ -17,6 +17,8 @@ import { ConnectPanel } from '../connect/ConnectPanel'
 import { CONNECT_ROUTES } from '../connect/routes'
 import { closeCreate, type CreateSheetRequest } from '../createSheetState'
 import { usePhone, usePrefersReducedMotion } from '../useMedia'
+import { Key } from '../../ui/key'
+import { CreateEdit } from './CreateEdit'
 import '../../canvas/canvasLayer.css'
 import '../../ui/sheet/sheet.css'
 import './createSpace.css'
@@ -34,15 +36,17 @@ const KIND_NAMES: Record<string, string> = {
   'put-in-order': 'Put in Order',
   'build-from-tiles': 'Build From Tiles',
 }
-const COMPONENT_LINES: [string, string][] = [
-  ['Read', 'A short idea, with a picture.'],
-  ['Choose One', 'Pick the one right answer.'],
-  ['Choose Many', 'Pick every right answer.'],
-  ['Keypad', 'Type a number or a sum.'],
-  ['Graph', 'Drag a slider and watch it move.'],
-  ['Match Pairs', 'Join each one to its partner.'],
-  ['Put in Order', 'Drag the steps into place.'],
-  ['Build From Tiles', 'Make the answer from tiles.'],
+// Each component at a glance: its name, what the learner does, and a small drawing of it.
+const A = 'var(--sx-accent)'
+const COMPONENTS: { name: string; does: string; draw: ReactNode }[] = [
+  { name: 'Read', does: 'Read a short idea', draw: <><rect x="4" y="6" width="18" height="15" rx="3" fill={A} opacity="0.3" /><path d="M27 9h32M27 15h24M4 27h55M4 33h55M4 39h36" /></> },
+  { name: 'Choose One', does: 'Pick the right answer', draw: <><rect x="4" y="3" width="56" height="10" rx="5" /><rect x="4" y="17" width="56" height="10" rx="5" stroke={A} /><rect x="4" y="31" width="56" height="10" rx="5" /><circle cx="11" cy="22" r="2.6" fill={A} stroke="none" /></> },
+  { name: 'Choose Many', does: 'Pick every right one', draw: <><rect x="4" y="3" width="56" height="10" rx="4" stroke={A} /><rect x="4" y="17" width="56" height="10" rx="4" /><rect x="4" y="31" width="56" height="10" rx="4" stroke={A} /><path d="M8.5 8l2 2 3.5-4M8.5 36l2 2 3.5-4" stroke={A} /></> },
+  { name: 'Keypad', does: 'Type a number', draw: <><rect x="14" y="2" width="36" height="10" rx="3" /><path d="M20 7h8" stroke={A} /><g fill="currentColor" stroke="none" opacity="0.5"><rect x="14" y="16" width="10" height="7" rx="2" /><rect x="27" y="16" width="10" height="7" rx="2" /><rect x="40" y="16" width="10" height="7" rx="2" /><rect x="14" y="26" width="10" height="7" rx="2" /><rect x="27" y="26" width="10" height="7" rx="2" /><rect x="40" y="26" width="10" height="7" rx="2" /><rect x="14" y="36" width="23" height="7" rx="2" /></g><rect x="40" y="36" width="10" height="7" rx="2" fill={A} stroke="none" /></> },
+  { name: 'Graph', does: 'Drag and watch it move', draw: <><path d="M6 3v30h54" /><path d="M8 31C22 30 30 22 36 12s14-8 22-9" stroke={A} /><path d="M10 40h44" /><circle cx="36" cy="40" r="3.4" fill={A} stroke="none" /></> },
+  { name: 'Match Pairs', does: 'Join each pair', draw: <><rect x="3" y="4" width="18" height="9" rx="3" /><rect x="3" y="17" width="18" height="9" rx="3" /><rect x="3" y="30" width="18" height="9" rx="3" /><rect x="43" y="4" width="18" height="9" rx="3" /><rect x="43" y="17" width="18" height="9" rx="3" /><rect x="43" y="30" width="18" height="9" rx="3" /><path d="M21 8.5L43 34.5M21 21.5L43 8.5" stroke={A} /></> },
+  { name: 'Put in Order', does: 'Drag steps into place', draw: <><g fill={A} stroke="none"><circle cx="9" cy="8" r="4" /><circle cx="9" cy="22" r="4" opacity="0.6" /><circle cx="9" cy="36" r="4" opacity="0.3" /></g><rect x="17" y="3" width="43" height="10" rx="4" /><rect x="17" y="17" width="43" height="10" rx="4" /><rect x="17" y="31" width="43" height="10" rx="4" /></> },
+  { name: 'Build From Tiles', does: 'Make it from tiles', draw: <><path d="M5 12h10M21 9l4 4m0-4l-4 4" /><rect x="31" y="4" width="14" height="13" rx="3" stroke={A} strokeDasharray="3 2.5" /><path d="M50 10h8M50 14h8" /><rect x="8" y="28" width="12" height="12" rx="3" /><rect x="26" y="28" width="12" height="12" rx="3" fill={A} opacity="0.3" /><rect x="44" y="28" width="12" height="12" rx="3" /></> },
 ]
 const TABS = [
   ['courses', 'Your Courses'],
@@ -64,7 +68,7 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
       returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       requestAnimationFrame(() => back.current?.focus({ preventScroll: true }))
       const onKey = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') closeCreate()
+        if (event.key === 'Escape' && !(event.target instanceof HTMLElement && event.target.isContentEditable)) closeCreate()
       }
       window.addEventListener('keydown', onKey)
       return () => window.removeEventListener('keydown', onKey)
@@ -78,7 +82,15 @@ export function CreateSpace({ request }: { request: CreateSheetRequest | null })
       <Drawer.Root open={open} onOpenChange={next => !next && closeCreate()} direction="bottom" dismissible closeThreshold={0.25} modal>
         <Drawer.Portal>
           <Drawer.Overlay className="sx-sheet-overlay" />
-          <Drawer.Content className="sx-sheet-content sx-space-sheet" data-testid="create-space" aria-describedby={undefined}>
+          <Drawer.Content
+            className="sx-sheet-content sx-space-sheet"
+            data-testid="create-space"
+            aria-describedby={undefined}
+            // Escape while typing in the editor ends the typing; it does not close the sheet.
+            onEscapeKeyDown={event => {
+              if (event.target instanceof HTMLElement && event.target.isContentEditable) event.preventDefault()
+            }}
+          >
             <div className="sx-sheet-handle-row">
               <Drawer.Handle className="sx-sheet-handle" />
             </div>
@@ -135,11 +147,13 @@ function Space({ phone, reduced, topic, title, close }: { phone: boolean; reduce
   const [tab, setTab] = useState<Tab>('courses')
   const [from, setFrom] = useState(0)
   const [course, setCourse] = useState<string | null>(null)
+  // Editing: null when not, else the lesson to open at ('' for the first).
+  const [editing, setEditing] = useState<string | null>(null)
   const body = useRef<HTMLDivElement>(null)
-  // Every tab and every course opens at its top.
+  // Every tab, course and editor opens at its top.
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0
-  }, [tab, course])
+  }, [tab, course, editing])
   const courses = useMemo(() => {
     const all = getSampleCourses()
     return MINE.map(id => all.find(item => item.id === id)).filter((item): item is SiteCourse => Boolean(item))
@@ -149,6 +163,11 @@ function Space({ phone, reduced, topic, title, close }: { phone: boolean; reduce
     setFrom(at)
     setTab(next)
     setCourse(null)
+    setEditing(null)
+  }
+  const openCourse = (id: string | null) => {
+    setCourse(id)
+    setEditing(null)
   }
   const ahead = at >= from
   const slide = reduced
@@ -191,10 +210,27 @@ function Space({ phone, reduced, topic, title, close }: { phone: boolean; reduce
       )}
       <div ref={body} className="sx-space-body">
         <AnimatePresence mode="wait" initial={false}>
-          <m.div key={course ? `course-${course}` : tab} className="sx-space-page" {...slide}>
-            {tab === 'courses' && !course && <Courses courses={courses} open={setCourse} />}
-            {tab === 'courses' && course && (
-              <CourseView course={courses.find(item => item.id === course) ?? courses[0]} index={Math.max(0, MINE.indexOf(course))} back={() => setCourse(null)} />
+          <m.div
+            key={editing !== null ? `edit-${course}` : course ? `course-${course}` : tab}
+            className={editing !== null ? 'sx-space-page is-wide' : 'sx-space-page'}
+            {...slide}
+          >
+            {tab === 'courses' && !course && <Courses courses={courses} open={openCourse} />}
+            {tab === 'courses' && course && editing === null && (
+              <CourseView
+                course={courses.find(item => item.id === course) ?? courses[0]}
+                index={Math.max(0, MINE.indexOf(course))}
+                back={() => openCourse(null)}
+                edit={lesson => setEditing(lesson)}
+              />
+            )}
+            {tab === 'courses' && course && editing !== null && (
+              <CreateEdit
+                course={courses.find(item => item.id === course) ?? courses[0]}
+                aiName={aiChoice(CONNECTED).label}
+                start={editing || null}
+                back={() => setEditing(null)}
+              />
             )}
             {tab === 'ai' && <YourAi connect={() => pick('connect')} />}
             {tab === 'connect' && <Connect topic={topic} />}
@@ -227,7 +263,7 @@ function Courses({ courses, open }: { courses: SiteCourse[]; open: (id: string) 
       <ul className="sx-space-grid">
         {courses.map((course, index) => (
           <li key={course.id}>
-            <button type="button" className="sx-space-card sx-pressable" onClick={() => open(course.id)}>
+            <button type="button" className="sx-space-card" onClick={() => open(course.id)}>
               <Art course={course} />
               <span className="sx-space-card-words">
                 <span className="sx-space-card-name">{course.name}</span>
@@ -240,7 +276,7 @@ function Courses({ courses, open }: { courses: SiteCourse[]; open: (id: string) 
           </li>
         ))}
         <li>
-          <a className="sx-space-card sx-space-new sx-pressable" href={ai.href} target="_blank" rel="noreferrer">
+          <a className="sx-space-card sx-space-new" href={ai.href} target="_blank" rel="noreferrer">
             <span className="sx-space-new-mark">
               <Plus size={22} strokeWidth={2} aria-hidden="true" />
             </span>
@@ -262,19 +298,18 @@ function Who({ shared }: { shared: boolean }) {
   )
 }
 
-function CourseView({ course, index, back }: { course: SiteCourse; index: number; back: () => void }) {
+function CourseView({ course, index, back, edit }: { course: SiteCourse; index: number; back: () => void; edit: (lesson: string) => void }) {
   const ai = aiChoice(CONNECTED)
   const [shared, setShared] = useState(index === 0)
   const [copied, setCopied] = useState(false)
   const [sure, setSure] = useState(false)
-  const [picked, setPicked] = useState<string | null>(null)
   const pages = course.lessons.reduce((sum, lesson) => sum + (lesson.pages?.length ?? 0), 0)
   return (
     <>
-      <button type="button" className="sx-connect-back sx-pressable" onClick={back}>
-        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+      <Key tone="quiet" size="small" width="words" className="sx-space-back" onClick={back}>
+        <ArrowLeft aria-hidden="true" />
         Your Courses
-      </button>
+      </Key>
       <div className="sx-space-course-top">
         <Art course={course} big />
         <div className="sx-space-course-words">
@@ -283,18 +318,22 @@ function CourseView({ course, index, back }: { course: SiteCourse; index: number
             {course.lessons.length} lessons · {pages} pages · Made with {ai.label} · {CHANGED[index]}
           </p>
           <div className="sx-space-actions">
-            <button type="button" className="sx-space-play sx-pressable">
-              <Play size={15} strokeWidth={2.4} aria-hidden="true" />
+            <Key size="small" width="words">
+              <Play aria-hidden="true" />
               Play
-            </button>
-            <a className="sx-connect-action sx-pressable" href={ai.href} target="_blank" rel="noreferrer">
-              Ask {ai.label} for Changes
-              <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-            </a>
-            <button type="button" className="sx-connect-action sx-pressable sx-space-danger" onClick={() => setSure(value => !value)}>
-              <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
+            </Key>
+            <Key tone="quiet" size="small" width="words" onClick={() => edit('')}>
+              <Pencil aria-hidden="true" />
+              Edit
+            </Key>
+            <Key tone="quiet" size="small" width="words" href={ai.href} target="_blank" rel="noreferrer">
+              Ask {ai.label}
+              <ExternalLink aria-hidden="true" />
+            </Key>
+            <Key tone="danger" size="small" width="words" onClick={() => setSure(value => !value)}>
+              <Trash2 aria-hidden="true" />
               {sure ? 'Press Again to Delete' : 'Delete'}
-            </button>
+            </Key>
           </div>
         </div>
       </div>
@@ -313,39 +352,33 @@ function CourseView({ course, index, back }: { course: SiteCourse; index: number
           </button>
         </span>
         {shared && (
-          <button type="button" className="sx-connect-action sx-pressable" onClick={() => setCopied(true)}>
-            {copied && <Check size={15} strokeWidth={2.4} aria-hidden="true" />}
+          <Key tone="quiet" size="small" width="words" onClick={() => setCopied(true)}>
+            {copied && <Check aria-hidden="true" />}
             {copied ? 'Copied' : 'Copy Link'}
-          </button>
+          </Key>
         )}
       </div>
 
-      <h2 className="sx-space-label">Every Page</h2>
-      {course.lessons.map((lesson, lessonIndex) => (
-        <section key={lesson.id} className="sx-space-lesson">
-          <h3 className="sx-space-lesson-name">
-            <span>Lesson {lessonIndex + 1}</span>
-            {lesson.name}
-          </h3>
-          <ol className="sx-space-pages">
-            {(lesson.pages ?? []).map((page, pageIndex) => {
-              const input = page.input as { prompt?: string; title?: string }
-              const id = `${lesson.id}/${page.id}`
-              return (
-                <li key={page.id}>
-                  <button type="button" className="sx-space-pagecard sx-pressable" aria-pressed={picked === id} onClick={() => setPicked(picked === id ? null : id)}>
-                    <span className="sx-space-pagecard-top">
-                      <span className="sx-space-kind">{KIND_NAMES[page.kind] ?? page.kind}</span>
-                      <span className="sx-space-pagenum">{pageIndex + 1}</span>
-                    </span>
-                    <span className="sx-space-pagecard-text">{input.title ?? input.prompt ?? ''}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
-      ))}
+      <h2 className="sx-space-label">Lessons</h2>
+      <ol className="sx-space-lessons">
+        {course.lessons.map((lesson, lessonIndex) => (
+          <li key={lesson.id}>
+            <button type="button" className="sx-space-pagecard sx-space-lessonrow" onClick={() => edit(lesson.id)}>
+              <span className="sx-space-lessonnum">{lessonIndex + 1}</span>
+              <span className="sx-space-lessonwords">
+                <span className="sx-space-card-name">{lesson.name}</span>
+                <span className="sx-space-card-meta">
+                  {(lesson.pages ?? []).length} pages: {[...new Set((lesson.pages ?? []).map(page => KIND_NAMES[page.kind] ?? page.kind))].join(', ')}
+                </span>
+              </span>
+              <span className="sx-space-lessongo">
+                <Pencil size={15} strokeWidth={2} aria-hidden="true" />
+                Edit
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
     </>
   )
 }
@@ -371,16 +404,16 @@ function YourAi({ connect }: { connect: () => void }) {
           <span className="sx-connect-ai-who sx-space-on">Connected since 12 Dec</span>
         </span>
         <span className="sx-space-device-actions">
-          <a className="sx-connect-action sx-pressable" href={ai.href} target="_blank" rel="noreferrer">
+          <Key tone="quiet" size="small" width="words" href={ai.href} target="_blank" rel="noreferrer">
             Open {ai.label}
-            <ExternalLink size={15} strokeWidth={2} aria-hidden="true" />
-          </a>
-          <button type="button" className="sx-connect-action sx-pressable sx-space-danger" onClick={() => setSure(value => !value)}>
+            <ExternalLink aria-hidden="true" />
+          </Key>
+          <Key tone="danger" size="small" width="words" onClick={() => setSure(value => !value)}>
             {sure ? 'Press Again' : 'Disconnect'}
-          </button>
+          </Key>
         </span>
       </div>
-      <button type="button" className="sx-connect-ai sx-pressable sx-space-add" onClick={connect}>
+      <button type="button" className="sx-connect-ai sx-space-add" onClick={connect}>
         <span className="sx-connect-mark sx-space-plus">
           <Plus size={20} strokeWidth={2} aria-hidden="true" />
         </span>
@@ -393,10 +426,10 @@ function YourAi({ connect }: { connect: () => void }) {
       <h2 className="sx-space-label">What {ai.label} Did</h2>
       <ol className="sx-connect-steps">
         <Line title={undone ? 'Took back Patterns in Sound' : 'Made Patterns in Sound'} detail="Today, 14:02">
-          <button type="button" className="sx-connect-action sx-pressable" onClick={() => setUndone(value => !value)}>
-            <Undo2 size={15} strokeWidth={2} aria-hidden="true" />
+          <Key tone="quiet" size="small" width="words" onClick={() => setUndone(value => !value)}>
+            <Undo2 aria-hidden="true" />
             {undone ? 'Redo' : 'Undo'}
-          </button>
+          </Key>
         </Line>
         <Line title="Added a lesson to Orbits and Gravity" detail="Yesterday" />
         <Line title="Fixed a question in Springs and Pendulums" detail="9 December" />
@@ -431,13 +464,16 @@ function Connect({ topic }: { topic: string }) {
         <ConnectPanel topic={topic} />
       </div>
       <div>
-        <h2 className="sx-space-label sx-space-label-top">These Are the Course Components</h2>
-        <p className="sx-space-lead sx-space-lead-small">Your AI makes every lesson from these. Each one checks the answer and says why.</p>
-        <ul className="sx-space-components">
-          {COMPONENT_LINES.map(([name, line]) => (
-            <li key={name}>
-              <span className="sx-space-kind">{name}</span>
-              <span>{line}</span>
+        <h2 className="sx-space-label sx-space-label-top">Course Components</h2>
+        <p className="sx-space-lead sx-space-lead-small">Every page of a course is one of these. Your AI picks them, and each one checks the answer and says why.</p>
+        <ul className="sx-space-glance">
+          {COMPONENTS.map(item => (
+            <li key={item.name}>
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                {item.draw}
+              </svg>
+              <span className="sx-space-glance-name">{item.name}</span>
+              <span className="sx-space-glance-does">{item.does}</span>
             </li>
           ))}
         </ul>

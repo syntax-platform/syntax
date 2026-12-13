@@ -793,9 +793,9 @@
 }
 
 /*
- * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it shows the three AIs it
- * works with. Pointing at it, or now and then by itself, a rainbow streak sweeps across: each AI pops away as the
- * streak reaches it, and "Create" rises letter by letter just behind it. Pointing away runs it all backwards.
+ * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it says "Create". Pointing at
+ * it, or now and then by itself, a rainbow streak sweeps across: each letter drops away as the streak reaches it, and
+ * the three AIs it works with swipe in just behind it (owner, 2026-12-13). Pointing away runs it all backwards.
  * Every part moves on its own transform and opacity (N41), timed by --at, where it sits along the button from 0 at
  * the left to 1 at the right; nothing is cut out or carried by another part, so nothing shimmers.
  */
@@ -880,10 +880,12 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 1.5px var(--sx-tint-1);
-  /* Coming back, each waits for the streak to pass it on its way home. */
+  opacity: 0;
+  transform: translateX(-12px) scale(0.8);
+  /* Going back, each slips away as the returning streak reaches it. */
   transition:
-    transform 340ms var(--sx-ease-out) calc(var(--enter) + (1 - var(--at)) * var(--cross) + 20ms),
-    opacity 160ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross) + 20ms);
+    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + (1 - var(--at)) * var(--cross) - 20ms),
+    opacity 90ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross));
 }
 
 .sx-create-open-ais > img + img {
@@ -902,11 +904,10 @@
 
 .sx-create-open-word > span {
   display: inline-block;
-  opacity: 0;
-  transform: translateY(8px);
+  /* Coming back, each letter rises just behind the returning streak. */
   transition:
-    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + (1 - var(--at)) * var(--cross) - 60ms),
-    opacity 120ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross) - 20ms);
+    transform 420ms var(--sx-ease-out) calc(var(--enter) + (1 - var(--at)) * var(--cross) + 30ms),
+    opacity 160ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross) + 30ms);
 }
 
 /* Where the streak shows: it brightens as it comes in and dims as it leaves, so the round ends never cut a hard slice
@@ -964,17 +965,17 @@
   }
 }
 
-/* Going: each AI fades away as the streak reaches it, and each letter rises just behind it. */
+/* Going: each letter drops away as the streak reaches it, and each AI swipes in just behind it. */
 @media (hover: hover) {
-  .sx-create-open:hover .sx-create-open-ais > img {
+  .sx-create-open:hover .sx-create-open-word > span {
     opacity: 0;
-    transform: scale(0.7);
+    transform: translateY(-8px);
     transition:
-      transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 20ms),
-      opacity 90ms linear calc(var(--enter) + var(--at) * var(--cross));
+      transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 60ms),
+      opacity 120ms linear calc(var(--enter) + var(--at) * var(--cross) - 20ms);
   }
 
-  .sx-create-open:hover .sx-create-open-word > span {
+  .sx-create-open:hover .sx-create-open-ais > img {
     opacity: 1;
     transform: none;
     transition:
@@ -983,15 +984,15 @@
   }
 }
 
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-ais > img {
+.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-word > span {
   opacity: 0;
-  transform: scale(0.7);
+  transform: translateY(-8px);
   transition:
-    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 20ms),
-    opacity 90ms linear calc(var(--enter) + var(--at) * var(--cross));
+    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 60ms),
+    opacity 120ms linear calc(var(--enter) + var(--at) * var(--cross) - 20ms);
 }
 
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-word > span {
+.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-ais > img {
   opacity: 1;
   transform: none;
   transition:

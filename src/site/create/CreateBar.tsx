@@ -12,11 +12,11 @@ import { readCreateReturn } from './returnPath'
 import './create.css'
 
 /**
- * Where the streak reaches each part, from 0 at the button's left to 1 at its right (create.css, --at). An AI goes as
- * the streak touches its left edge; a letter comes once the streak has passed its right edge. So an AI is always
- * gone before a letter appears where it stood.
+ * Where the streak reaches each part, from 0 at the button's left to 1 at its right (create.css, --at). A letter goes
+ * as the streak touches its left edge; an AI comes once the streak has passed its right edge. So a letter is always
+ * gone before an AI appears where it stood.
  */
-const AI_AT = [0.14, 0.36, 0.57]
+const AI_AT = [0.43, 0.64, 0.86]
 /** Each letter of the word, so each can rise on its own. */
 const WORD = [...'Create']
 /** How long a tap's own movement runs before the pop-up rises over it. */
@@ -36,9 +36,9 @@ function teasedThisVisit(): boolean {
 }
 
 /**
- * The way into Create from the top bar. It never changes size. At rest it is still and shows the three AIs it works
- * with. Pointed at, or reached by keyboard, a rainbow streak sweeps across: the AIs fade away and "Create" rises behind
- * it, letter by letter. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a phone,
+ * The way into Create from the top bar. It never changes size. At rest it is still and says "Create". Pointed at, or
+ * reached by keyboard, a rainbow streak sweeps across: the letters drop away and the three AIs it works with swipe in
+ * behind it. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a phone,
  * where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in create.css.
  */
 export function CreateOpenButton() {
@@ -110,7 +110,7 @@ export function CreateOpenButton() {
         </span>
         <span className="sx-create-open-word">
           {WORD.map((letter, index) => (
-            <span key={index} style={{ '--at': 0.13 + ((index + 1) * 0.74) / WORD.length } as CSSProperties}>
+            <span key={index} style={{ '--at': 0.13 + (index * 0.74) / WORD.length } as CSSProperties}>
               {letter}
             </span>
           ))}
