@@ -173,7 +173,11 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     // 1. Hovering Math planet hints at the Math slice in the ring and shows tooltip
     fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('true')
-    expect(physicsPlanet.classList.contains('is-dimmed')).toBe(true)
+    expect(physicsPlanet.getAttribute('data-highlighted')).toBe('false')
+    // Pointing at one planet never greys out the others, and the planets only turn: nothing to grab
+    // and no ring handles (owner, 2026-12-13).
+    expect(document.querySelector('.sx-orbit-planet-btn.is-dimmed')).toBeNull()
+    expect(screen.queryAllByTestId(/^profile-ring-/)).toHaveLength(0)
     expect(screen.getByTestId('profile-planet-tooltip-math').textContent).toBe('Math: 2 lessons')
     expect(hinted()).toBe('subject:math')
 
@@ -184,7 +188,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const physicsLegendRow = screen.getByTestId('donut-legend-row-subject:physics')
     fireEvent.pointerEnter(physicsLegendRow, { pointerType: 'mouse' })
     expect(physicsPlanet.getAttribute('data-highlighted')).toBe('true')
-    expect(mathPlanet.classList.contains('is-dimmed')).toBe(true)
+    expect(mathPlanet.getAttribute('data-highlighted')).toBe('false')
 
     fireEvent.pointerLeave(physicsLegendRow, { pointerType: 'mouse' })
     fireEvent.focus(mathPlanet)

@@ -1318,7 +1318,7 @@ Rejected: leaving the early merges in and fixing on top of them.
 
 1. **Home has two layouts, chosen in Settings: the Stage (the whole screen in the course's colour) and the Board.** The owner liked both, the Stage more, and asked for both to be improved. The Stage is the default, which is our reading of that. The Desk is parked.
 2. **Words on colour must read easily.** The first drafts were hard to read on their backgrounds. Small text is at least 4.5 to 1 against the pixels behind it.
-3. **A drag on the Profile orbit moves only the ring that was grabbed, a little, and it settles.** The version that bent every ring "became like a slinky".
+3. **A drag on the Profile orbit moves only the ring that was grabbed, a little, and it settles.** The version that bent every ring "became like a slinky". Replaced by N80: nothing on the orbit is grabbed now.
 4. **The Create button is still at rest and its edges are clean.** It was "a little bit too active".
 5. **One part at a time.** Home first, then the Library from the same covers, then course cards.
 
@@ -1348,3 +1348,13 @@ The owner: icon buttons "bounce", and "the little circle around it is always com
 3. **The desk search circle is drawn whole at rest.** It used to be two half rings that met with a visible seam at the top and bottom. The two halves now show only while the field opens and closes.
 
 Rejected: `liquid-glass-react` (MIT, 180 kB unpacked). Its bending of the light is an SVG filter that only Chromium applies, so Firefox and Safari would see plain blur. Its blur over scrolling content is what N41 forbids. On a 40 px button over an almost opaque bar, it would show next to nothing. A blur on the buttons was rejected for the same reason.
+
+## N80. The Profile planets only turn, and pointing at one greys out nothing (owner, 2026-12-13)
+
+The owner: "Just make the planet spin and remove any grabbing mechanic for now." In the Profile trial they also found the greying of the other planets, while one is pointed at, made the page worse.
+
+1. **Nothing on the orbit is grabbed.** The drag on a planet or a ring's line, the lean it left, the keyboard ring handles and the hand cursor are deleted, not hidden. This replaces N77 item 3. The planets keep turning on their own, slow down while one is highlighted, and hold still with reduced motion.
+2. **Pointing at a planet, or its subject in the ring, greys out nothing.** The highlighted planet grows a little and shows its name.
+3. **A highlighted planet keeps its depth.** In front of Sema it is drawn over Sema. Behind Sema it stays behind, and Sema turns 80% see-through in a soft circle just where the planet is, so it reads as pulled forward without jumping in front.
+
+Rejected: hiding the grab behind a switch (code nobody can reach still has to be read and kept working); drawing a highlighted planet over Sema wherever it is (it jumped through Sema, which the owner called out); fading the whole of Sema (it lost the face for one small planet).
