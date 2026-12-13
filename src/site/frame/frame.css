@@ -471,9 +471,8 @@
   display: none;
 }
 
-/* The profile dropdown (D1). Same surface family as the bar: the frosted float
-   tint, the 1px border, the float shadow. It grows from the button's top right
-   corner (framer-motion sets the transform; transform-origin is inline). */
+/* The profile menu (plan/design/profile-menu.md). The panel, rows, hover and
+   motion are the shared menu's (ui/menu); only the width and the header are its own. */
 .sx-profile-menu {
   position: relative;
   display: inline-flex;
@@ -484,72 +483,60 @@
   background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 9%);
 }
 
-.sx-profile-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: -4px;
-  z-index: var(--sx-z-popover);
-  width: 328px;
-  max-height: calc(100dvh - var(--sx-bar-height) - 24px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  max-width: calc(100vw - 24px);
-  padding: 8px;
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border);
-  /* Opaque: nothing on the page may show through the account panel. */
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  box-shadow: var(--sx-shadow-overlay);
-  outline: none;
+.sx-menu-panel.sx-profile-panel {
+  width: 300px;
+  max-width: min(300px, calc(100vw - 32px));
 }
 
-.sx-profile-panel-head {
-  position: relative;
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  row-gap: 12px;
+/* Who you are. It is not a row: it does not light up and cannot be chosen.
+   The Sema card (data-form="card", the default) is a framed card with the
+   large Sema and your two numbers set large. The compact form drops the frame,
+   takes a smaller Sema and says your progress in one line. */
+.sx-profile-menu-head {
+  display: flex;
   align-items: center;
-  padding: 14px 14px 14px 10px;
-  margin-bottom: 6px;
-  border-radius: calc(var(--sx-radius-lg) - 8px);
-  background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--sx-accent) 16%, transparent) 0%, transparent 62%),
-    var(--sx-tint-1);
-  overflow: hidden;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 4px;
+  border: 1px solid var(--sx-border);
+  border-radius: var(--sx-radius-sm);
 }
 
-.sx-profile-panel-sema {
-  grid-row: 1 / span 2;
+.sx-profile-menu-head[data-form='compact'] {
+  padding: 6px 10px 8px 4px;
+  margin-bottom: 0;
+  border-color: transparent;
+}
+
+.sx-profile-menu-head-sema {
+  flex: none;
   display: inline-flex;
-  align-items: flex-end;
   justify-content: center;
-  width: 76px;
   line-height: 0;
   pointer-events: none;
   user-select: none;
 }
 
-.sx-profile-panel-who {
+.sx-profile-menu-head[data-form='compact'] .sx-profile-menu-head-sema {
+  width: 60px;
+}
+
+.sx-profile-menu-head-who {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
 }
 
-.sx-profile-panel-name {
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+.sx-profile-menu-head-name {
+  font-size: var(--sx-text-item);
+  font-weight: 600;
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sx-profile-panel-sub {
+.sx-profile-menu-head-line {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
@@ -558,148 +545,28 @@
   white-space: nowrap;
 }
 
-.sx-profile-panel-stats {
+.sx-profile-menu-head-stats {
   display: flex;
-  gap: 6px;
-  min-width: 0;
+  gap: 18px;
+  margin-top: 8px;
 }
 
-.sx-profile-panel-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-bg);
-  box-shadow: var(--sx-shadow-pill);
-  font-size: var(--sx-text-meta);
-  line-height: 1.2;
+/* The number on its own line, the word under it. */
+.sx-profile-menu-head-stat {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.3;
   color: var(--sx-ink-muted);
   white-space: nowrap;
 }
 
-.sx-profile-panel-stat strong {
-  font-size: var(--sx-text-body);
-  font-weight: 500;
+.sx-profile-menu-head-stat strong {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--sx-ink);
   font-variant-numeric: tabular-nums;
-}
-
-/* The panel itself takes focus when opened by pointer; the rows show the ring. */
-.sx-site-root .sx-profile-panel:focus-visible {
-  outline: none;
-}
-
-/* The rows touch each other, so moving down them never falls between two. One
-   light slides to the row under the pointer or with the keyboard's focus. It is
-   the only thing that moves, and it sits under the words. */
-.sx-profile-panel-rows {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-
-.sx-profile-panel-light {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 46px;
-  border-radius: var(--sx-radius-md);
-  background-color: color-mix(in srgb, var(--sx-accent) 7%, var(--sx-bg));
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity var(--sx-dur-fast) var(--sx-ease-out),
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sx-profile-panel-light[data-on] {
-  opacity: 1;
-}
-
-/* Coming back to the list, the light fades in where the pointer is. */
-.sx-profile-panel-light[data-arriving] {
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-profile-panel-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  position: relative;
-  width: 100%;
-  height: 46px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink);
-  font-family: inherit;
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  line-height: var(--sx-leading-snug);
-  text-align: left;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .sx-profile-panel-row:is(:hover, :focus-visible) .sx-profile-panel-row-chevron {
-    color: var(--sx-accent);
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.sx-profile-panel-row:active > * {
-  opacity: 0.7;
-}
-
-/* Leaving stands apart by its line. The line belongs to the row, so there is
-   no gap to fall into on the way to it. */
-.sx-profile-panel-row.is-farewell::before {
-  content: '';
-  position: absolute;
-  inset: 0 8px auto;
-  height: 1px;
-  background-color: var(--sx-border);
-}
-
-.sx-profile-panel-row-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  color: var(--sx-ink-muted);
-  border-radius: var(--sx-radius-sm);
-  background: var(--sx-tint-1);
-}
-
-.sx-profile-panel-row:is(:hover, :focus-visible) .sx-profile-panel-row-icon {
-  color: var(--sx-accent);
-  background: var(--sx-bg);
-}
-
-.sx-profile-panel-row-label {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.sx-profile-panel-row-chevron {
-  display: inline-flex;
-  color: var(--sx-ink-subtle);
-  opacity: 0;
-  transform: translateX(-4px);
-  transition:
-    opacity var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-profile-panel-light,
-  .sx-profile-panel-row-chevron {
-    transition: none;
-  }
 }
 
 .sx-profile-avatar {
