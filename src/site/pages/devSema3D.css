@@ -1,0 +1,184 @@
+.sx-sema3d-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 980px;
+  margin-inline: auto;
+  padding: 18px var(--sx-gutter, 20px) 56px;
+}
+
+.sx-sema3d-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sx-sema3d-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-sema3d-lead {
+  margin: 4px 0 0;
+  font-size: var(--sx-text-body, 14px);
+  color: var(--sx-ink-muted);
+  max-width: 60ch;
+}
+
+.sx-sema3d-top-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sx-sema3d-island {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sx-sema3d-stage,
+.sx-sema3d-meet-stage,
+.sx-sema3d-finish-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--sx-tint-1, transparent);
+}
+
+.sx-sema3d-meet-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 132px;
+  text-align: center;
+}
+
+.sx-sema3d-say {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--sx-ink);
+}
+
+.sx-sema3d-sub {
+  margin: 0;
+  color: var(--sx-ink-muted);
+}
+
+.sx-sema3d-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.sx-sema3d-card {
+  padding: 18px 8px;
+  border: 2px solid var(--sx-border);
+  border-radius: 14px;
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--sx-dur-fast, 120ms) var(--sx-ease-out, ease-out),
+    opacity var(--sx-dur-fast, 120ms) var(--sx-ease-out, ease-out);
+}
+
+.sx-sema3d-card:hover,
+.sx-sema3d-card:focus-visible {
+  border-color: var(--sx-border-strong);
+}
+
+.sx-sema3d-card.is-picked {
+  border-color: #5069ce;
+}
+
+.sx-sema3d-card:disabled:not(.is-picked) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sx-sema3d-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sx-sema3d-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sx-sema3d-ms {
+  margin-inline-start: 4px;
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.sx-sema3d-finish-copy {
+  position: absolute;
+  inset: 22px 12px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  transition: opacity 500ms ease-out, transform 500ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+.sx-sema3d-finish-copy.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+.sx-sema3d-finish-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--sx-ink);
+}
+
+.sx-sema3d-finish-sub {
+  margin: 0;
+  color: var(--sx-ink-muted);
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 400ms ease-out, transform 400ms ease-out;
+}
+
+.sx-sema3d-finish-sub.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+.sx-sema3d-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-sema3d-finish-copy,
+  .sx-sema3d-finish-sub {
+    transition: none;
+  }
+}

@@ -1408,3 +1408,13 @@ The finish plan asks for one palette (step 4.6). The lesson parts kept their own
 Decided, in the owner's place while the owner was asleep: ink, muted and subtle ink, the hairline, the accent and the colour on it, the focus ring and the right-answer green now read the site's tokens through `var()`, so they can no longer drift. The see-through steps stay, so a part works on any surface. The wrong-answer red stays the lesson's own: the site's "try again" is amber and the lesson frame already uses it, so whether a wrong row turns red or amber is the owner's to judge, and nothing about it changed here. N84 is taken by the classes design in draft #424.
 
 Rejected: moving the site to the lesson's blue. The site's blue is on every other screen and on the lesson's own Check button already.
+
+## N86. Sema gets a 3D layer, drawn with three.js and loaded only where it is shown (owner, 2026-12-13)
+
+The owner asked for Sema to have 3D animations as good as the product study's mascot, a much better way of moving, a proper shadow with light from a chosen side, and a big burst when a course is finished.
+
+Decided: a new layer of the Sema library, `src/site/sema/three/`, draws Sema in three.js 0.187.0 with its moves written as data. It loads by a dynamic import, so it costs nothing until a page shows it. Where WebGL is missing, the person asked for less motion, or loading fails, the pixel Sema stands in. The pixel Sema stays the Sema of every screen; which screens use the 3D one is a later decision, made with the owner looking at it. The study gave timings and choreography only, measured into the private planning folder; none of its code, files or art is used.
+
+Blueprint: `plan/blueprints/sema-3d.md`.
+
+Rejected: growing the pixel renderer's turn into full 3D, which would mean writing lighting, jumps and the light show by hand; react-three-fiber, a second way to write the same scene; animation files from an animation tool, which nobody can review line by line and which cannot make a hop of any length.

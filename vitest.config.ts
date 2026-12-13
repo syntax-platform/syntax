@@ -18,6 +18,7 @@ const NODE_UNIT_TESTS = [
   'src/site/__tests__/sema-last-frames-88.test.ts',
   'src/site/__tests__/sema-last-frames-168.test.ts',
   'src/site/__tests__/sema-renderer.test.ts',
+  'src/site/__tests__/sema-3d-moves.test.ts',
 ]
 
 export default defineConfig(({ mode }) => {
