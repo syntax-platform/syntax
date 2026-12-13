@@ -12,7 +12,7 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 | The Library to the same quality | Same helper, after Home | Waiting |
 | The details: Map only, icon buttons, text size, profile button, notices, Create button, the Map's lesson buttons | Opus High helper (the builder of the lesson screen) | Started |
 
-After the audit: parts (the new name, AGENTS.md), a trigonometry part first, then the connect pages, then the MCP. The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
+After the audit: components (AGENTS.md), a trigonometry component first, then the connect pages, then the MCP. The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
 
 ## Now (2026-12-12, end of the night, N77)
 

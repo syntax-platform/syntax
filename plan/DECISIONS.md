@@ -1334,7 +1334,7 @@ The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The 
 4. **Icon buttons across the site** stop bouncing, their circle is centred, and they take the round see-through glass of the top right menu button, whose animation is kept.
 5. **Notices** get better motion, the close X on the left, and never cover a lesson's buttons.
 6. **The Create button** plays quickly: a gradient sweeps across, the icon slides out behind it, the AI marks come back with a glimmer. Once started it finishes.
-7. **The interactive pieces are called parts** (AGENTS.md, Terminology). After the audit: parts with more interaction and play, a trigonometry part first for the owner's test, then the connect pages (an AI's own space in Syntax once one is connected, with what Syntax supports), then the MCP.
+7. **The interactive pieces are called components, or course components; the pieces inside one are its parts** (AGENTS.md, Terminology; the owner's word, replacing "parts" for the whole). After the audit: components with more interaction and play, a trigonometry component first for the owner's test, then the connect pages (an AI's own space in Syntax once one is connected, with what Syntax supports), then the MCP.
 8. Two helpers at most, both Opus High: one on Home and the Library, one on the details.
 
-Rejected: building the Stage now; a setting to show unfinished lessons in Your Progress; "course pieces" and "SDK" as names.
+Rejected: building the Stage now; a setting to show unfinished lessons in Your Progress; "course pieces", "SDK" and "parts" as names for the whole.
