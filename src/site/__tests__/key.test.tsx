@@ -41,4 +41,30 @@ describe('the key', () => {
     expect(key.getAttribute('href')).toBe('#/course/a')
     expect(key.dataset).toMatchObject({ tone: 'course', width: 'words' })
   })
+
+  it('comes quiet, as a danger and small, for a row of actions on Profile', () => {
+    render(
+      <>
+        <Key tone="quiet" size="small" width="words">Download a Backup</Key>
+        <Key tone="danger" width="words">Delete Everything</Key>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Download a Backup' }).dataset).toMatchObject({ tone: 'quiet', size: 'small' })
+    const danger = screen.getByRole('button', { name: 'Delete Everything' })
+    expect(danger.dataset.tone).toBe('danger')
+    expect(danger.dataset.size).toBeUndefined()
+  })
+
+  it('shows a press made with Enter, and still hands the key on', () => {
+    vi.useFakeTimers()
+    const onKeyDown = vi.fn()
+    render(<Key onKeyDown={onKeyDown}>Save</Key>)
+    const key = screen.getByRole('button', { name: 'Save' })
+    fireEvent.keyDown(key, { key: 'Enter' })
+    expect(key.dataset.down).toBe('')
+    expect(onKeyDown).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(150)
+    expect(key.dataset.down).toBeUndefined()
+    vi.useRealTimers()
+  })
 })
