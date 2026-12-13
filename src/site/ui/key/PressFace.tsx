@@ -13,9 +13,22 @@ const FULL = 4.5
 /** A face wider than this moves less, so a big card is calmer than a small tile and not only larger. */
 const CALM_FROM = 260
 
+/**
+ * A pointer sweeping across the key rests on it more lightly: at SWEEP pixels a millisecond and faster the face goes in
+ * half as far, and below DRIFT not less at all. Speed is smoothed over about SMOOTH milliseconds, and once the pointer has
+ * been still for SETTLE milliseconds the face sinks back to its full depth. The owner asked for this (2026-12-13).
+ */
+const DRIFT = 0.3
+const SWEEP = 1.5
+const SMOOTH = 80
+const SETTLE = 120
+const LIGHTEST = 0.5
+
 /** Follows the finger closely and settles without a bounce: a key has no wobble. */
 const FOLLOW = { stiffness: 420, damping: 38, mass: 1 }
 const PRESS = { stiffness: 1500, damping: 78, mass: 1 }
+/** Lighter and back again, slower than the pointer is followed, so the depth never jumps. */
+const EASE = { stiffness: 260, damping: 34, mass: 1 }
 
 /** The glint's middle, in hundredths of the face's width from its left, and how much of it shows. */
 interface Light {
@@ -44,10 +57,13 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
   const y = useSpring(0, FOLLOW)
   const resting = useSpring(0, FOLLOW)
   const pressed = useSpring(0, PRESS)
+  // How far in the face goes, 1 when the pointer is still or slow, LIGHTEST when it sweeps.
+  const depth = useSpring(1, EASE)
+  const speed = useRef({ x: 0, y: 0, at: 0, smooth: 0, settle: 0 })
 
   const transform = useTransform(() => {
     const down = pressed.get()
-    const lean = resting.get() * (1 - down)
+    const lean = resting.get() * depth.get() * (1 - down)
     const px = x.get() * 2
     const py = y.get() * 2
     if (lean < 0.002 && down < 0.002) return 'none'
@@ -73,7 +89,7 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
   // Pressed in the middle the face goes in level, with no slope to show: only a little of the shade stays.
   const shade = useTransform(() => {
     const slope = Math.min(1, Math.hypot(x.get(), y.get()) * 2.4)
-    return resting.get() * (1 - pressed.get() * 0.6) * (0.3 + 0.7 * slope)
+    return resting.get() * depth.get() * (1 - pressed.get() * 0.6) * (0.3 + 0.7 * slope)
   })
   // The face tips toward the pointer, so the glint slides the other way.
   const across = useTransform(() => 50 - x.get() * 90)
@@ -87,6 +103,20 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
     return [within((event.pageX - left) / width - 0.5), within((event.pageY - top) / height - 0.5)] as const
   }
   const press = (value: 0 | 1) => (still ? pressed.jump(value) : pressed.set(value))
+  const follow = (event: PointerEvent<HTMLElement>) => {
+    const was = speed.current
+    const gap = Math.max(1, event.timeStamp - was.at)
+    const now = Math.hypot(event.pageX - was.x, event.pageY - was.y) / gap
+    const smooth = was.smooth + (now - was.smooth) * (1 - Math.exp(-gap / SMOOTH))
+    window.clearTimeout(was.settle)
+    speed.current = { x: event.pageX, y: event.pageY, at: event.timeStamp, smooth, settle: window.setTimeout(calm, SETTLE) }
+    const fast = Math.min(1, Math.max(0, (smooth - DRIFT) / (SWEEP - DRIFT)))
+    depth.set(1 - (1 - LIGHTEST) * fast)
+  }
+  const calm = () => {
+    speed.current.smooth = 0
+    depth.set(1)
+  }
 
   return (
     <a
@@ -102,6 +132,9 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
         const [px, py] = place(event)
         x.jump(px)
         y.jump(py)
+        window.clearTimeout(speed.current.settle)
+        speed.current = { x: event.pageX, y: event.pageY, at: event.timeStamp, smooth: 0, settle: 0 }
+        depth.jump(1)
         resting.set(1)
       }}
       onPointerMove={event => {
@@ -110,9 +143,11 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
         const [px, py] = place(event)
         x.set(px)
         y.set(py)
+        follow(event)
       }}
       onPointerLeave={event => {
         onPointerLeave?.(event)
+        window.clearTimeout(speed.current.settle)
         resting.set(0)
         press(0)
       }}

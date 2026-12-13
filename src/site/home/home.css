@@ -679,6 +679,8 @@
 }
 
 .sx-home-up-add .sx-home-up-words {
+  /* The name is centred, so it starts half the face less half itself from the left (PressName). */
+  --press-text-left: calc(50cqw - 50%);
   position: relative;
   inset: auto;
   justify-items: center;

@@ -44,6 +44,7 @@ One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a rai
 - A mouse over the key is a finger resting on it, and it is only a hint. The middle of the face goes in 1.5px, the edge nearest the pointer about 3px, and the edge across from it stays where it was. Nothing rises. The owner found 2.6px "way too intense" and 0.9px reduced too much (2026-12-13).
 - A face wider than 260px moves less, in proportion: the lead card's near edge goes in about 1px. The owner asked for the big card to be calmer than the tiles.
 - It follows the pointer closely and without a bounce.
+- **A sweep rests lighter.** A pointer moving fast across the face presses it about half as far: from 0.3 pixels a millisecond the dent gets shallower, and from 1.5 it is half. Speed is smoothed over about 80ms, the depth follows on a spring and never jumps, and 120ms after the pointer stops it sinks back to full depth. The owner moves the pointer all over a card and asked for the big movements to be subtler and the small ones unchanged (2026-12-13).
 - **Light shows the tip, not a spot.** One slope of light lies over the face: up to 26% black where the face has gone in, up to 10% white where it turns to the light. Its middle is past the pointer, outside the face near an edge, so nobody sees a dark circle on the cursor. In the exact middle the face goes in level and the slope is a third as strong. The stops follow a curve and carry a fine grain, because the eye sees rings in a plain gradient this faint.
 - **The glint.** A soft slanted band, 8% white, slides across the face the other way from the pointer.
 - **The name** (`PressName`) is underlined under the pointer. Its letters rest at 88% white (93% on the lead), and where the glint passes they and the line are fully white. It has no glow. The underline stays inside the row of text: below it, the box that cuts a long name after two rows cut the line off, so it came and went as the tile tipped.
@@ -65,8 +66,9 @@ One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a rai
 | 6 | The underline is whole, wherever the pointer is | enlarged pictures at 1366x768 |
 | 7 | No rings in the shade | pictures with the contrast raised nine times |
 | 8 | The base does not move during hover, press or release | same run |
-| 9 | With reduced motion the tiles stay flat | run with reduced motion |
-| 10 | Phone and tablet layouts are unchanged | pictures at 390 and 800 |
+| 9 | A fast sweep goes in about half as far as a slow drift, and both come back to the same depth when the pointer stops | measured, both browsers |
+| 10 | With reduced motion the tiles stay flat | run with reduced motion |
+| 11 | Phone and tablet layouts are unchanged | pictures at 390 and 800 |
 
 ## 4. Pull requests
 
