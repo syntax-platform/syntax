@@ -51,11 +51,11 @@
   left: auto;
   right: auto;
   top: auto;
-  order: 2;
+  order: -1;
   flex: none;
   width: 40px;
   height: 40px;
-  margin-left: 4px;
+  margin-right: 4px;
   transform: none;
   border-radius: var(--sx-radius-md);
   border: 1px solid var(--sx-border);
@@ -84,4 +84,32 @@
 
 .sx-toaster [data-sonner-toast].sx-toast[data-swiping='true'] {
   cursor: grabbing;
+}
+
+/* Reserve the height Sonner measures between the tools and the scrolling page.
+   Even on a phone, the notice and the answers never share a hit area. */
+.sx-lesson > section:has(.sx-lesson-toaster) {
+  flex: none;
+}
+
+[data-sonner-toaster].sx-lesson-toaster[data-y-position='top'] {
+  position: relative;
+  z-index: 1;
+  inset: auto;
+  transform: none;
+  width: min(420px, 100% - 32px);
+  height: var(--front-toast-height);
+  margin: 0 auto;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+
+.sx-lesson-toaster [data-sonner-toast].sx-toast {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-sonner-toaster].sx-lesson-toaster {
+    transition: height 200ms var(--sx-ease-out);
+  }
 }
