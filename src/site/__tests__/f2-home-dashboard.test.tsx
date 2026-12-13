@@ -451,10 +451,11 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
   })
 
   it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
-    const [coverCss, cardCss, homeCss, welcomeCss] = await Promise.all([
+    const [coverCss, cardCss, homeCss, pressCss, welcomeCss] = await Promise.all([
       readSiteCss('../components/courseCover.css'),
       readSiteCss('../ui/card/card.css'),
       readSiteCss('../home/home.css'),
+      readSiteCss('../ui/key/pressFace.css'),
       readSiteCss('../welcome/welcome.css'),
     ])
 
@@ -466,10 +467,11 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Home's course list: a focus ring, and on hover the course's colour behind it and its name underlined
-    expect(homeCss).toMatch(/\.sx-home-up:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover::before\s*\{[\s\S]*?opacity:\s*1;/)
-    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
+    // Home's course list is raised keys: a focus ring, and on hover the key goes in under the pointer (owner,
+    // 2026-12-13: no light behind the picture) and its name is underlined
+    expect(pressCss).toMatch(/\.sx-press:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(homeCss).not.toMatch(/\.sx-course-ground::after/)
+    expect(pressCss).toMatch(/\.sx-press:not\(\[aria-disabled='true'\]\):hover \.sx-press-name-words\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
 
     // Welcome uses the same shared CourseCard rules checked above.
     expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
@@ -518,11 +520,12 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
 
     // The Board (owner, 2026-12-13): welcome and progress beside the lead, the course list below
     expect(homeCss).toMatch(/grid-template-areas:\s*'w l'\s*'p l'\s*'n n';/)
-    // B34: no cover rotation or 1.04 scale zoom anywhere
-    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
-    // B35: on hover the lead's title is underlined, with a soft light behind it (owner, 2026-12-13)
+    // B34: no covers set at alternating angles, and a picture never moves apart from its tile on hover
+    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)/)
+    expect(homeCss).not.toMatch(/:hover \.sx-home-(?:lead|up)-object/)
+    // B35: the lead's title is a PressName, underlined on hover, and has no glow of its own (owner, 2026-12-13)
     expect(homeCss).not.toMatch(/\.sx-lead-title-stage::before/)
-    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title > span\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
+    expect(homeCss).not.toMatch(/text-shadow/)
     // On a phone the course tiles swipe sideways in one row (owner, 2026-12-13)
     expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-up-list\s*\{[\s\S]*?overflow-x:\s*auto;[\s\S]*?scroll-snap-type:\s*x mandatory;/)
     // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated

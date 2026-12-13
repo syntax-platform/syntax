@@ -149,42 +149,41 @@
    -------------------------------------------------------------------------- */
 .sx-home-island-lead {
   position: relative;
-  overflow: hidden;
+  display: grid;
   min-height: 340px;
   padding: 0;
   border: 0;
   border-radius: 30px;
-  background: var(--ground);
+  background: none;
   color: #fff;
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 58%, #000);
-  transition: transform var(--sx-dur-press) var(--sx-ease-out);
 }
 
-:root[data-theme='dark'] .sx-home-island-lead {
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
-.sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active) {
-  transform: translateY(4px);
-}
-
-.sx-home-island-lead:has(.sx-home-lead:focus-visible) {
-  outline: 3px solid var(--sx-accent);
-  outline-offset: 3px;
-}
-
+/* The lead and the course tiles are raised keys (ui/key, PressFace). Here is only their colour, size and insides. */
 .sx-home-lead {
   --floor: 30%;
+  --press-text-left: 34px;
+  /* Its words stand on the wall, the lightest part of a card, so the light on it is softer. */
+  --press-lit: 0.4;
+  --press-name-rest: rgb(255 255 255 / 0.93);
   --glow: 62% 74% at 70% 42%;
-  position: relative;
+  --press-face: var(--ground);
+  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
+  min-width: 0;
+  border-radius: inherit;
+}
+
+:root[data-theme='dark'] .sx-home-lead {
+  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
+}
+
+.sx-home-lead > .sx-press-face {
   display: flex;
-  height: 100%;
-  min-height: inherit;
   padding: 32px 34px 34px;
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
-  outline: none;
+}
+
+.sx-home-lead:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
 }
 
 .sx-home-lead .sx-course-ground::before {
@@ -210,7 +209,6 @@
   object-fit: contain;
   object-position: 50% 100%;
   user-select: none;
-  transition: transform 320ms var(--sx-ease-out);
 }
 
 .sx-home-lead-cover-col {
@@ -223,6 +221,7 @@
 
 .sx-home-lead-body {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -280,7 +279,7 @@
   width: 100%;
 }
 
-/* On hover the title is underlined and glows a little. The light box behind it is gone (owner, 2026-12-13). */
+/* On hover the title is underlined and the key's glint crosses its letters (PressName). It has no glow of its own. */
 .sx-lead-lesson-title {
   position: relative;
   margin: 0;
@@ -290,28 +289,6 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: break-word;
-}
-
-.sx-lead-lesson-title > span {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
-  text-decoration-color: transparent;
-}
-
-@media (hover: hover) {
-  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-lesson-title > span {
-    text-decoration-color: currentColor;
-    text-shadow: 0 0 10px rgb(255 255 255 / 0.35);
-  }
-
-  .sx-home-lead:not([aria-disabled='true']):hover .sx-home-lead-object {
-    transform: translateY(-8px);
-  }
-}
-
-.sx-home-lead:focus-visible .sx-lead-lesson-title > span {
-  text-decoration-color: currentColor;
 }
 
 .sx-lead-lesson-title.is-rolling-in {
@@ -564,39 +541,14 @@
 /* One course: a tile in its own colour, its object on the wall and its name and
    progress in white on the floor (the Board mockup's tiles, owner 2026-12-13). */
 .sx-home-up {
-  position: relative;
-  display: block;
+  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
   height: 208px;
   border-radius: 22px;
-  background: var(--ground);
   color: #fff;
-  text-decoration: none;
-  outline: none;
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 58%, #000);
-  transition:
-    transform var(--sx-dur-press) var(--sx-ease-out),
-    box-shadow var(--sx-dur-press) var(--sx-ease-out);
 }
 
 :root[data-theme='dark'] .sx-home-up {
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
-.sx-home-up::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(255 255 255 / 0.08);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-home-up:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
+  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
 }
 
 .sx-home-up[aria-disabled='true'] {
@@ -604,33 +556,9 @@
   cursor: default;
 }
 
-.sx-home-up:not([aria-disabled='true']):active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--course-l) 58%, #000);
-}
-
-:root[data-theme='dark'] .sx-home-up:not([aria-disabled='true']):active {
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
-@media (hover: hover) {
-  .sx-home-up:not([aria-disabled='true']):hover::before {
-    opacity: 1;
-  }
-
-  .sx-home-up:not([aria-disabled='true']):hover .sx-course-card-name {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-
-  .sx-home-up:not([aria-disabled='true']):hover .sx-home-up-object {
-    transform: translateY(-6px);
-  }
-}
-
 .sx-home-up-art {
-  --floor: 46%;
+  /* Room for a name of two lines and its underline; the picture takes what is left. */
+  --floor: 49%;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -647,14 +575,14 @@
   position: absolute;
   inset: 6% 8% auto;
   width: 84%;
-  height: 46%;
+  height: calc(92% - var(--floor));
   object-fit: contain;
   object-position: 50% 100%;
   user-select: none;
-  transition: transform 260ms var(--sx-ease-out);
 }
 
 .sx-home-up-words {
+  --press-text-left: 16px;
   position: absolute;
   z-index: 2;
   inset: auto 16px 15px;
@@ -682,8 +610,12 @@
   white-space: nowrap;
 }
 
-/* On a tile a long name takes a second line instead of being cut off. */
+/* On a tile a long name takes a second line instead of being cut off, and so does its glinting copy. */
 .sx-home-up .sx-course-card-name {
+  line-height: 1.45;
+}
+
+.sx-home-up :is(.sx-course-card-name, .sx-press-name-copy) {
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -692,7 +624,7 @@
 }
 
 .sx-home-up .sx-course-card-meta {
-  color: rgb(255 255 255 / 0.85);
+  color: rgb(255 255 255 / 0.9);
 }
 
 .sx-home-up .sx-lesson-steps {
@@ -703,26 +635,24 @@
   margin-top: 4px;
 }
 
-/* Add a Course: a quiet tile in the page's own colours. */
-.sx-home-up-add {
+/* Add a Course: a quiet tile in the page's own colours, its side the page's line. */
+.sx-home-up-add,
+:root[data-theme='dark'] .sx-home-up-add {
+  --press-face: var(--sx-tint-1);
+  --press-side: var(--sx-tab-line);
+  --press-shade: 0.4;
+  --press-lit: 0.5;
+  --press-name-rest: var(--sx-ink);
+  --press-name-glint: color-mix(in oklab, var(--sx-ink) 62%, var(--sx-bg));
+  color: var(--sx-ink);
+}
+
+.sx-home-up-add > .sx-press-face {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 12px;
-  background: var(--sx-tint-1);
   border: 2px solid var(--sx-tab-line);
-  color: var(--sx-ink);
-  box-shadow: 0 6px 0 var(--sx-tab-line);
-}
-
-:root[data-theme='dark'] .sx-home-up-add,
-.sx-home-up-add:not([aria-disabled='true']):active,
-:root[data-theme='dark'] .sx-home-up-add:not([aria-disabled='true']):active {
-  box-shadow: 0 6px 0 var(--sx-tab-line);
-}
-
-.sx-home-up-add:not([aria-disabled='true']):active {
-  box-shadow: 0 2px 0 var(--sx-tab-line);
 }
 
 .sx-home-up-add .sx-home-up-art {
@@ -739,7 +669,10 @@
 }
 
 .sx-home-up-add .sx-home-up-words {
-  position: static;
+  /* The name is centred, so it starts half the face less half itself from the left (PressName). */
+  --press-text-left: calc(50cqw - 50%);
+  position: relative;
+  inset: auto;
   justify-items: center;
   text-align: center;
   padding: 0 12px;
@@ -748,6 +681,13 @@
 .sx-home-up-add .sx-course-card-meta {
   color: var(--sx-ink-muted);
   white-space: normal;
+}
+
+/* A tile still loading: its place and its side, nothing to press. */
+.sx-home-up-waiting {
+  position: relative;
+  overflow: hidden;
+  background: var(--sx-tint-1);
 }
 
 /* --------------------------------------------------------------------------
@@ -1077,6 +1017,9 @@
 
   .sx-home-lead {
     --floor: 0%;
+  }
+
+  .sx-home-lead > .sx-press-face {
     flex-direction: column;
     padding: 0;
   }
@@ -1161,22 +1104,8 @@
     animation: none;
   }
 
-  .sx-home-island-lead,
-  .sx-home-lead-object,
-  .sx-home-up,
-  .sx-home-up-object,
   .sx-hp-profile {
     transition: none;
-  }
-
-  .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active),
-  .sx-home-up:not([aria-disabled='true']):active {
-    transform: none;
-  }
-
-  .sx-home-lead:hover .sx-home-lead-object,
-  .sx-home-up:hover .sx-home-up-object {
-    transform: none;
   }
 }
 

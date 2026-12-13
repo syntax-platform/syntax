@@ -43,6 +43,7 @@ import {
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
+import { PressFace, PressName } from '../ui/key'
 import { HomeProgress } from './HomeProgress'
 import { CourseObject, hasCourseObject } from '../course/pictures'
 import type { AccountMode } from '../account/accountState'
@@ -477,7 +478,7 @@ export function HomePage({
 
             return (
               <li key={course.id}>
-                <a
+                <PressFace
                   href={cardUnavailable ? undefined : `#${coursePath}`}
                   className="sx-home-up"
                   style={courseColorVars(course.hue)}
@@ -499,19 +500,19 @@ export function HomePage({
                     )}
                   </span>
                   <span className="sx-home-up-words">
-                    <h3 className="sx-course-card-name">{course.name}</h3>
+                    <h3 className="sx-course-card-name"><PressName>{course.name}</PressName></h3>
                     <span className="sx-course-card-meta">{quietLine}</span>
                     {showProgress && (
                       <LessonSteps total={course.totalLessons} done={course.completedLessons} />
                     )}
                   </span>
-                </a>
+                </PressFace>
               </li>
             )
           })}
           {options.kind === 'next-up' && options.courses.length < 5 && (
             <li>
-              <a
+              <PressFace
                 href="#/add"
                 className="sx-home-up sx-home-up-add"
                 data-testid="home-add-course"
@@ -525,10 +526,10 @@ export function HomePage({
                   <Plus size={24} strokeWidth={2.25} aria-hidden="true" />
                 </span>
                 <span className="sx-home-up-words">
-                  <h3 className="sx-course-card-name">Add a Course</h3>
+                  <h3 className="sx-course-card-name"><PressName>Add a Course</PressName></h3>
                   <span className="sx-course-card-meta">From Syntax, or one you make</span>
                 </span>
-              </a>
+              </PressFace>
             </li>
           )}
         </ul>
@@ -637,7 +638,7 @@ export function HomePage({
             <div className="sx-home-skeleton-heading" />
             <ul className="sx-home-up-list" role="list">
               {[0, 1, 2, 3].map(idx => (
-                <li key={idx} className="sx-home-up">
+                <li key={idx} className="sx-home-up sx-home-up-waiting">
                   <div className="sx-home-skeleton-card-cover" />
                   <div className="sx-home-up-words">
                     <div className="sx-home-skeleton-card-line" />
@@ -676,7 +677,8 @@ export function HomePage({
                 data-testid="home-continue-island"
                 style={courseColorVars(course.hue)}
               >
-                <a
+                <PressFace
+                  feel="lean"
                   href={unavailableOffline || loadError ? undefined : `#${lessonPath}`}
                   className="sx-home-lead"
                   aria-label={leadAriaLabel}
@@ -742,7 +744,7 @@ export function HomePage({
                         className={`sx-lead-lesson-title${finishTransition && finishTransition.courseId === course.id && !loadError ? ' is-rolling-in' : ''}`}
                         data-testid="home-lead-title"
                       >
-                        <span>{loadError ? "This course didn't load" : course.nextLessonTitle}</span>
+                        <PressName>{loadError ? "This course didn't load" : course.nextLessonTitle}</PressName>
                       </h2>
                     </span>
 
@@ -759,7 +761,7 @@ export function HomePage({
                       </span>
                     )}
                   </span>
-                </a>
+                </PressFace>
               </Island>
             )
           })() : (() => {
