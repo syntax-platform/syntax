@@ -11,6 +11,8 @@ import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
 import { applyOps, checkCourse, listOps, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
+import { workCourse } from '@syntax-platform/course/work'
+import { workEdits } from './workEdits.ts'
 import { z } from 'zod'
 import type { Db } from './db/index.ts'
 import { courseChanges, courseMembers, courses, runs } from './db/schema.ts'
@@ -134,7 +136,10 @@ export async function readCourse(db: Db, courseId: string) {
 
 /** Make a course from `input`, checked by the core. Version 1 of its log is one `course.create`. */
 export async function createCourse(db: Db, actor: Actor, input: unknown): Promise<Done<{ id: string; version: number; course: CourseDoc }>> {
-  const checked = checkCourse(input, kinds)
+  const worked = workCourse(input)
+  const checked = worked.problems.length
+    ? { ok: false as const, problems: worked.problems }
+    : checkCourse(worked.course, kinds)
   if (!checked.ok) {
     const first = checked.problems[0]!
     log('warn', 'course.create_refused', { at: first.at, problem: first.message })
@@ -250,7 +255,13 @@ export function applyCourseOps(db: Db, courseId: string, actor: Actor, ops: unkn
       log('warn', 'course.stale_base', { courseId, baseVersion, version: current.version })
       return fail(409, `The course is at version ${current.version}, not ${baseVersion}. Read GET /api/courses/${courseId}/changes?after=${baseVersion} and send the ops again.`)
     }
-    return { ops: ops as OpCall[], kind: 'edit', ...(summary ? { summary: summary.slice(0, 200) } : {}) }
+    // Work only new edits. The inverse and replay operations in the log already have answers.
+    const prepared = workEdits(current.course, ops)
+    if (!prepared.ok) {
+      log('warn', 'course.ops_refused', { courseId, fix: prepared.error, actor })
+      return { ...fail(422, prepared.error), problems: prepared.problems }
+    }
+    return { ops: prepared.ops, kind: 'edit', ...(summary ? { summary: summary.slice(0, 200) } : {}) }
   })
 }
 
