@@ -8,7 +8,7 @@ The rebuild is finished only when every milestone below is done. A milestone is 
 
 1. **The Library and classes design** (draft #424, preview link sent): the owner's look, and one question, whether a class made by someone under 16 may be stored at all. Finish plan step 4.3 and Create steps 13, 14, 16 and 18 wait on it.
 2. **A host for the course server.** `server/` is complete and tested, and a course already reaches a second device through it when it runs on one machine (2026-12-13), but putting it on a public host is an outside step. Finish plan step 1.3.
-3. **The landing page** (#336) is the owner's to merge. The signed-out site, the style clean-up and the top bar wordmark (#426) come after the Library, by the owner's order of 2026-12-13.
+3. **The landing page** (#336) is the owner's to merge. The signed-out site and the style clean-up come after the Library, by the owner's order of 2026-12-13.
 4. **A real ChatGPT round trip** (step 5) needs a real account, which no agent may use.
 5. **Who builds next.** The Codex builders are at their weekly limit until 2026-12-18 at 23:11 Toronto time.
 
