@@ -91,6 +91,8 @@
   justify-content: center;
   gap: 10px;
   height: 48px;
+  /* Reserve the side when the browser centres a button face. */
+  margin-bottom: 4px;
   padding: 0 24px;
   border-radius: 24px;
   background: var(--key-face);

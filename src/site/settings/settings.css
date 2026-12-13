@@ -86,7 +86,7 @@
 @media (hover: hover) and (pointer: fine) {
   .sx-set-quiet-choice:not(:disabled):hover {
     background-color: var(--sx-tint-1);
-    border-color: var(--sx-ink-subtle);
+    border-color: var(--sx-control-border);
   }
 }
 
@@ -675,7 +675,7 @@
 @media (hover: hover) and (pointer: fine) {
   .sx-item-action-btn:not(:disabled):hover {
     background-color: var(--sx-tint-1);
-    border-color: var(--sx-ink-subtle);
+    border-color: var(--sx-control-border);
   }
 }
 

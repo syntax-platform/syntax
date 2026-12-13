@@ -270,7 +270,7 @@
 
 .sx-dev-orbit-chip:hover,
 .sx-dev-orbit-chip.is-active {
-  border-color: var(--sx-border-strong);
+  border-color: var(--sx-control-border);
   background: var(--sx-tint-1);
 }
 
