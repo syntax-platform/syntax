@@ -8,7 +8,7 @@ import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
 import { logInfo, logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
 import { NotHerePage } from './Placeholders'
-import { DEFAULT_COURSE_LAYOUT, type CourseLayout } from '../course/courseLayout'
+import { DEFAULT_COURSE_LAYOUT, shownCourseLayout, type CourseLayout } from '../course/courseLayout'
 
 export interface CourseNoticeAction {
   label: string
@@ -167,7 +167,7 @@ export function CourseRemakePage({
   return (
     <CoursePage
       course={course}
-      layout={courseLayout}
+      layout={shownCourseLayout(courseLayout)}
       owned={!isAvailableToAdd}
       cameFromLesson={lastLessonCourseId === course.id}
       onSeen={() => {
