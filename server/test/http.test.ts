@@ -6,7 +6,10 @@ import { verifyClerkToken } from '../src/auth.ts'
 import { auth, ORIGIN, sampleCourse, setText, setup, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
-before(async () => (t = await setup()))
+before(async () => {
+  t = await setup()
+  await t.call('PUT', '/api/maker', 'user_ann', { displayName: 'Ann' })
+})
 after(() => t.close())
 
 async function made(owner = 'user_ann') {
@@ -239,7 +242,7 @@ describe('changes', () => {
 
   it('does not let an earlier publish overwrite a newer one', async () => {
     const id = await made()
-    const original = t.db.update.bind(t.db)
+    const original = t.db.transaction.bind(t.db)
     let first = true
     let release: () => void = () => {}
     let opened: () => void = () => {}
@@ -249,44 +252,22 @@ describe('changes', () => {
     const started = new Promise<void>(resolve => {
       opened = resolve
     })
-    t.db.update = ((...args: unknown[]) => {
-      const hit = { delay: false, name: '' }
-      const wrap = (builder: any): any =>
-        new Proxy(builder, {
-          get(target, prop, recv) {
-            if (prop === 'then') {
-              const then = target.then
-              if (typeof then !== 'function') return undefined
-              return (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) => {
-                const run = () => then.call(target, resolve, reject)
-                if (!hit.delay) return run()
-                opened()
-                return gate.then(run, reject)
-              }
-            }
-            const value = Reflect.get(target, prop, recv)
-            if (typeof value !== 'function') return value
-            return (...inner: unknown[]) => {
-              const set = inner[0] as { publishedDocument?: { name?: string } } | undefined
-              if (prop === 'set' && set && typeof set === 'object' && set.publishedDocument && first) {
-                first = false
-                hit.delay = true
-                hit.name = set.publishedDocument.name ?? ''
-              }
-              const next = value.apply(target, inner)
-              return next && typeof next === 'object' && typeof next.then === 'function' ? wrap(next) : next
-            }
-          },
-        })
-      return wrap((original as (...a: unknown[]) => unknown)(...args))
-    }) as typeof t.db.update
+    // Pause before the transaction opens, so the database lock cannot hide a queue bug.
+    t.db.transaction = async (work, config) => {
+      if (first) {
+        first = false
+        opened()
+        await gate
+      }
+      return original(work, config)
+    }
     try {
-      const older = publishCourse(t.db, id)
+      const older = publishCourse(t.db, id, 'user_ann')
       await started
       const edit = t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [{ op: 'course.rename', args: { name: 'Later' } }] })
       // The edit is given a moment to commit. If publish is outside the edit queue, it does, and the second publish then writes the new course while the first write is still waiting.
       const edited = await Promise.race([edit.then(result => result.status), new Promise<number>(resolve => setTimeout(() => resolve(0), 1000))])
-      const newer = publishCourse(t.db, id)
+      const newer = publishCourse(t.db, id, 'user_ann')
       const newerVersion = await Promise.race([
         newer.then(result => (result.ok ? result.publishedVersion : 0)),
         new Promise<number>(resolve => setTimeout(() => resolve(0), 1000)),
@@ -299,7 +280,7 @@ describe('changes', () => {
       assert.deepEqual([published.body.version, published.body.course.name], [2, 'Later'])
     } finally {
       release()
-      t.db.update = original
+      t.db.transaction = original
     }
   })
 

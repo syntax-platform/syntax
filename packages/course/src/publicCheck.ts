@@ -1,0 +1,54 @@
+import { advice, pathText, type Problem } from './problems.js'
+
+export const publicFixes = {
+  'public-email': 'Remove the email address before publishing.',
+  'public-phone': 'Remove the phone number before publishing.',
+  'public-link': 'Remove the link or use a link to Syntax.',
+  'public-name': 'Choose a name without a check mark or the words Official or Verified.',
+  'public-post': 'Shorten the post to 500 characters or fewer.',
+}
+
+const email = /[^\s@]@[^\s@.]+(?:\.[^\s@.]+)+/u
+// Keep decimal examples such as 3.14159265 distinct from grouped phone numbers.
+const phone = /(?<!\d|\d\.)\+?(?:\d[ ()-]{0,3}){6,14}\d|\b\d{3}\.\d{3}\.\d{4}\b/
+const badge = /[\u2713\u2714\u2705\u2611\u{1f5f8}]|\b(?:official|verified)\b/iu
+const link = /(?:[a-z][a-z0-9+.-]{0,15}:\/\/|\/\/|\bwww\.|\b[\w-]{1,63}\.[a-z]{2,63}\b)[^\s<>"']*/giu
+
+function outsideSyntax(text: string, site?: string) {
+  for (const [raw] of text.matchAll(link)) {
+    if (!site) return true
+    const target = raw.replace(/[.,;!?)\]]$/, '')
+    const url = target.includes('://') || target.startsWith('//') ? target : 'https://' + target
+    if (!URL.canParse(url, site) || new URL(url, site).origin !== new URL(site).origin) return true
+  }
+  return false
+}
+
+/** Run after format checks. Only the picture above a question may use an external address. */
+export function publicCheck(doc: unknown, site?: string): Problem[] {
+  const problems: Problem[] = []
+  function visit(value: unknown, path: (string | number)[]): void {
+    if (Array.isArray(value)) return value.forEach((item, i) => visit(item, [...path, i]))
+    if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) visit(item, [...path, key])
+      return
+    }
+    if (typeof value !== 'string') return
+    const at = pathText(path)
+    const key = path.at(-1)
+    const text = value.normalize('NFKC')
+    const report = (code: keyof typeof publicFixes, message: string) => {
+      problems.push({ at, message, ...advice(publicFixes, code) })
+    }
+    const picture = /^lessons\[\d+\]\.pages\[\d+\]\.before\[\d+\]\.picture$/.test(at) && text.startsWith('https://')
+    if (email.test(text)) report('public-email', 'This contains an email address.')
+    else if (phone.test(text)) report('public-phone', 'This looks like a phone number.')
+    else if (!picture && outsideSyntax(text, site)) report('public-link', 'This link goes outside Syntax.')
+    if (typeof key === 'string' && /^(?:name|displayName|author|teacher|teacherName|title)$/i.test(key) && badge.test(text))
+      report('public-name', 'This name could be mistaken for an endorsement.')
+    if ((key === 'post' || path.at(-2) === 'post') && Array.from(value).length > 500)
+      report('public-post', 'This post is too long.')
+  }
+  visit(doc, [])
+  return problems
+}
