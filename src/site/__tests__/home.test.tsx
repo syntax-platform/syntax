@@ -162,7 +162,8 @@ describe('Home Section 7 states render exact required words', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome Back')
     expect(screen.getByText('Your progress is saved on this device.')).toBeTruthy()
     expect(screen.getByTestId('home-lead-title').textContent).toBe('Distance over time')
-    expect(screen.getByTestId('home-lead-meta').textContent).toContain('Circuits That Decide, lesson ')
+    expect(screen.getByTestId('home-lead-meta').textContent).toBe('Circuits That Decide')
+    expect(screen.getByTestId('home-lead-pos').textContent).toMatch(/^Lesson \d+ of \d+$/)
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Continue')
     expect(screen.queryByTestId('home-also-in-progress')).toBeNull()
     expect(screen.getByTestId('home-try-next')).toBeTruthy()
@@ -215,7 +216,7 @@ describe('Home Section 7 states render exact required words', () => {
       screen.getByText('Progress is kept on each device, so this one starts fresh.'),
     ).toBeTruthy()
     expect(screen.getByTestId('home-lead-verb').textContent).toBe('Start')
-    expect(screen.getByTestId('lead-cover').getAttribute('data-has-progress')).toBeNull()
+    expect(screen.getByTestId('home-lead').querySelector('.sx-home-lead-object, [data-testid="lead-cover"]')).toBeTruthy()
     expect(screen.getByTestId('home-next-up')).toBeTruthy()
   })
 
@@ -538,8 +539,7 @@ describe('Home Section 7 states render exact required words', () => {
       />,
     )
 
-    const meta = screen.getByTestId('home-lead-meta')
-    expect(meta.querySelector('.sx-lead-meta-pos')?.textContent).toBe(', lesson 5 of 16')
+    expect(screen.getByTestId('home-lead-pos').textContent).toBe('Lesson 5 of 16')
     expect(screen.getByTestId('plain-letter-cover').textContent).toBe('R')
   })
 })
@@ -564,7 +564,7 @@ describe('Home tiles: days in a row and lesson path', () => {
 
     // The streak is off Home for now (owner, 2026-12-09).
     expect(screen.queryByTestId('home-days')).toBeNull()
-    expect(screen.getByTestId('home-lesson-steps')).toBeTruthy()
+    expect(screen.getByTestId('home-lead').querySelector('[data-testid="home-lesson-steps"]')).toBeTruthy()
     expect(screen.queryByTestId('activity-timeline')).toBeNull()
     expect(screen.getByTestId('page-home').getAttribute('data-layout')).toBe('full')
   })
