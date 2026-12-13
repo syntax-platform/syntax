@@ -224,8 +224,11 @@
   color: #fff;
 }
 
-.sx-uikit-press.is-big {
-  grid-column: span 2;
+/* Twice as wide where there is room for two tiles in a row. */
+@media (min-width: 600px) {
+  .sx-uikit-press.is-big {
+    grid-column: span 2;
+  }
 }
 
 .sx-uikit-press.is-quiet {
