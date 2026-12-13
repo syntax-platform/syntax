@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
 ## Now (2026-12-13, N78)
 
@@ -16,7 +16,7 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 | Plot pages in Charts and Sorting | Orchestrator | Merged (#378, #380); CI now runs on course-only changes (#379) |
 | The AI tab ("Syntax Create") | Opus High designer | The owner rejected three new-look mockups. Their ruling: before an AI is connected Create stays the original pop-up exactly; once connected it opens Syntax Create with tabs (a swipe-down sheet on a phone); the button says Create at rest with the AI icons only on hover. A trial built from the site's own parts is on `trial/create-space`, never to merge, waiting for the owner |
 | Trials waiting for the owner, never to merge | Opus High designer | `trial/create-space` (the owner loved it, then asked for fixes, which are in), `trial/library`, `trial/home-hover` (tiles press in under the pointer, softened after the owner found it too strong; Home fits the desktop screen within limits, otherwise scrolls). Next: Create in the phone menu, then one Add place |
-| Classes | Opus High planner | Third pass merged (#394), waiting for the owner: two places (Home and Library, or Home and Classes once there is a class), who teaches and who made it, updates, Past Work, Stream and Classwork, and a Google Classroom plan |
+| Classes | Opus High planner | The owner looked at the third pass (#394): the look is good, the layout must be far simpler. Fourth pass, after the Profile trial: a class opens as a small library of its own. Google Classroom is not being worked on |
 | Profile rework | Opus High planner | A trial with more tabs (Classes, Statistics) and its plan are being made on `trial/profile` |
 | The chat mockup | Orchestrator | What making a course by chat could feel like, played through in both browsers. On the private preview, waiting for the owner |
 | Profile planets | Codex builder | Only spin; every grab is removed, by the owner's word |
