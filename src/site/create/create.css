@@ -806,8 +806,6 @@
   --cross: calc(var(--sweep) * 0.54);
   --enter: calc(var(--sweep) * 0.23);
   --shown: 0;
-  /* Where the ring ends: 7px out. */
-  --ring-end: scale(1.043, 1.08);
   position: relative;
   flex: none;
   width: var(--wide);
@@ -1000,7 +998,7 @@
 }
 
 /* When it plays by itself, and on a tap, a soft rainbow ring ripples out once. It is laid out 5px outside the button, about where it is
-   brightest, so it is a true pill with an even line there. It starts on the button's edge and ends at --ring-end. */
+   brightest, so it is a true pill with an even line there. It starts on the button's edge and ends 7px out. */
 .sx-create-open-glow {
   position: absolute;
   inset: -5px;
@@ -1030,7 +1028,7 @@
 
   100% {
     opacity: 0;
-    transform: var(--ring-end);
+    transform: scale(1.043, 1.08);
   }
 }
 
@@ -1055,12 +1053,40 @@
   }
 }
 
-@media (max-width: 639px) {
-  .sx-create-open {
-    height: 44px;
-    /* There are only 6px above it here, so the ring ends inside them. */
-    --ring-end: scale(1.012, 1.018);
-  }
+/* Create in the phone's menu: the one raised key above the flat rows (CreateMenuKey.tsx). */
+.sx-create-menu-key {
+  margin-bottom: 4px;
+}
+
+.sx-create-menu-key.sx-create-menu-key > .sx-key-face {
+  justify-content: space-between;
+  padding: 0 10px 0 12px;
+}
+
+.sx-create-menu-word {
+  font-family: 'Bricolage Grotesque Variable', var(--sx-font-sans);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sx-create-menu-ais {
+  display: flex;
+}
+
+.sx-create-menu-ais > img {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  box-sizing: border-box;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--key-face);
+}
+
+.sx-create-menu-ais > img + img {
+  margin-left: -6px;
 }
 
 .sx-create-trail {
@@ -1073,12 +1099,6 @@
 .sx-create-trail.sx-mark-rainbow {
   display: inline-block;
   animation: sx-rainbow-flow 7s linear infinite;
-}
-
-/* Hide the door while the phone search fills the bar, like the other bar items. */
-.sx-phone-top-bar:has(.sx-search-wrap.is-open) > .sx-create-open,
-.sx-phone-top-bar:has(.sx-search-field-shell.is-phone-expanded) > .sx-create-open {
-  display: none;
 }
 
 /* A box outside Create that carries a student's words in (Home). */

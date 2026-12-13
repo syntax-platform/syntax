@@ -38,8 +38,9 @@ function teasedThisVisit(): boolean {
 /**
  * The way into Create from the top bar. It never changes size. At rest it is still and shows the three AIs it works
  * with. Pointed at, or reached by keyboard, a rainbow streak sweeps across: the AIs fade away and "Create" rises behind
- * it, letter by letter. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a phone,
- * where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in create.css.
+ * it, letter by letter. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a tablet,
+ * where nothing can hover, plays the streak and the ring, and then the pop-up rises. On a phone the way in is the
+ * menu's first key instead (CreateMenuKey). The movement is all in create.css.
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -57,8 +58,8 @@ export function CreateOpenButton() {
     return () => window.clearTimeout(timer)
   }, [tapped])
 
-  // Never with reduced motion, and not while the page or this button is out of sight (the phone and desk bars each have
-  // one). A person already on it has seen it, so that counts as the visit's one time.
+  // Never with reduced motion, and not while the page or this button is out of sight. A person already on it has seen it,
+  // so that counts as the visit's one time.
   useEffect(() => {
     if (still || teasedThisVisit()) return
     let timer = window.setTimeout(function play() {

@@ -180,3 +180,22 @@ has mounted.
 
 The Profile menu trigger reports whether its menu is expanded. The standalone
 signed-out Profile link still reports when it points to the current page.
+
+## Create on a phone
+
+Owner, 2026-12-13: on a phone the Create button leaves the top bar. It is the
+first item in the menu, and stands out "but not in a weird way".
+
+- It is the one raised key above the flat rows (`CreateMenuKey.tsx`, a small
+  quiet `Key`), the same 44px height as they are: "Create" on the left, the
+  three AIs on the right. It is always there, so nothing has to be learned.
+- Pressing it closes the menu and opens Create. Closing Create puts focus back
+  on the menu's button.
+- The menu always ends at least 12px above the tab bar, measured in `dvh`, and
+  scrolls inside itself when it is taller than that (320 by 568).
+- The phone bar is then the mark, Search and the menu. From 640px wide Create
+  is in the top bar as before and not in the menu.
+- Rejected: a flat row like the others (what the menu had before), because it
+  did not stand out.
+- Left for later: the trial's rainbow streak crossing the key once a visit. It
+  needs the visit's once-only rule shared with the bar's button.
