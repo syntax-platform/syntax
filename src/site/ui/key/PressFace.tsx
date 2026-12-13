@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { m, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
+import { pressFeel } from './pressFeel'
 import './pressFace.css'
 
 /**
@@ -23,6 +24,17 @@ const SWEEP = 1.5
 const SMOOTH = 80
 const SETTLE = 120
 const LIGHTEST = 0.5
+
+/**
+ * Held down (feels "held" and "lift"): the whole face sinks PRESS_SINK and the edge under the finger PRESS_TIP further,
+ * the edge across from it as much less, so it still never rises. Ready to press ("lift") raises the face LIFT under a
+ * resting pointer.
+ */
+const PRESS_SINK = 3
+const PRESS_TIP = 1.6
+const LIFT = 0.8
+/** Where the finger is, with some weight: it lags a little behind the pointer and settles without a wobble. */
+const WEIGHT = { stiffness: 210, damping: 30, mass: 1.15 }
 
 /** Follows the finger closely and settles without a bounce: a key has no wobble. */
 const FOLLOW = { stiffness: 420, damping: 38, mass: 1 }
@@ -57,43 +69,59 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
   const y = useSpring(0, FOLLOW)
   const resting = useSpring(0, FOLLOW)
   const pressed = useSpring(0, PRESS)
+  const heavyX = useSpring(0, WEIGHT)
+  const heavyY = useSpring(0, WEIGHT)
   // How far in the face goes, 1 when the pointer is still or slow, LIGHTEST when it sweeps.
   const depth = useSpring(1, EASE)
   const speed = useRef({ x: 0, y: 0, at: 0, smooth: 0, settle: 0 })
   useEffect(() => () => window.clearTimeout(speed.current.settle), [])
 
-  const transform = useTransform(() => {
+  /** How the face sits: how far it sinks, how far its near edge goes in further, and where the finger is. */
+  const pose = () => {
     const down = pressed.get()
-    const lean = resting.get() * depth.get() * (1 - down)
-    const px = x.get() * 2
-    const py = y.get() * 2
-    if (lean < 0.002 && down < 0.002) return 'none'
+    const over = resting.get() * (1 - down)
+    const calm = Math.min(1, CALM_FROM / box.current.width)
+    const feel = pressFeel()
+    if (feel === 'lean') {
+      const lean = over * depth.get()
+      return { sink: REST * calm * lean + FULL * down, tip: LEAN * calm * lean, at: [x.get(), y.get()] }
+    }
+    return { sink: (feel === 'lift' ? -LIFT * over : 0) + PRESS_SINK * down, tip: PRESS_TIP * calm * down, at: [heavyX.get(), heavyY.get()] }
+  }
+
+  const transform = useTransform(() => {
+    const { sink, tip, at } = pose()
+    if (Math.abs(sink) < 0.003 && tip < 0.003) return 'none'
     const { width, height } = box.current
-    const calm = Math.min(1, CALM_FROM / width)
+    const px = at[0] * 2
+    const py = at[1] * 2
     // We look at the key from a little in front, so "in" is drawn as down the screen, over the side. Leaning left or
     // right is a slant; leaning to the front or back is a stretch; the turn makes the pressed corner go away from us.
-    // In a corner the two share one lean, so the corner across from the finger stays where it was and never rises.
-    const share = (LEAN * calm * lean) / Math.max(1, Math.abs(px) + Math.abs(py))
+    // In a corner the two share one tip, so the corner across from the finger stays where it was and never rises.
+    const share = tip / Math.max(1, Math.abs(px) + Math.abs(py))
     const slant = Math.atan((px * share) / (width / 2))
     const stretch = 1 + (py * share) / (height / 2)
-    const turn = (half: number) => Math.asin(Math.min(0.5, (2.3 * calm) / half)) * lean
+    const turn = (half: number) => Math.asin(Math.min(0.5, (1.53 * tip) / half))
     return (
-      `translateY(${(REST * calm * lean + FULL * down).toFixed(3)}px) skewY(${slant.toFixed(5)}rad) scaleY(${stretch.toFixed(5)}) ` +
-      `perspective(${Math.max(900, width * 4.6).toFixed(0)}px) translateZ(${(-2.3 * calm * lean).toFixed(2)}px) rotateX(${(-py * turn(height / 2)).toFixed(5)}rad) rotateY(${(px * turn(width / 2)).toFixed(5)}rad)`
+      `translateY(${sink.toFixed(3)}px) skewY(${slant.toFixed(5)}rad) scaleY(${stretch.toFixed(5)}) ` +
+      `perspective(${Math.max(900, width * 4.6).toFixed(0)}px) translateZ(${(-1.53 * tip).toFixed(2)}px) rotateX(${(-py * turn(height / 2)).toFixed(5)}rad) rotateY(${(px * turn(width / 2)).toFixed(5)}rad)`
     )
   })
 
   // The shade's middle lies beyond the pointer, outside the face when the pointer is near an edge. So what shows is a
   // slope from dark to light across the face, never a spot that sits on the pointer (pressFace.css).
-  const shadeX = useTransform(() => `${((x.get() * 150) / SHADE_SIZE).toFixed(3)}%`)
-  const shadeY = useTransform(() => `${((y.get() * 150) / SHADE_SIZE).toFixed(3)}%`)
+  const shadeX = useTransform(() => `${((pose().at[0] * 150) / SHADE_SIZE).toFixed(3)}%`)
+  const shadeY = useTransform(() => `${((pose().at[1] * 150) / SHADE_SIZE).toFixed(3)}%`)
   // Pressed in the middle the face goes in level, with no slope to show: only a little of the shade stays.
+  // The light shows only what the face did: its tip, and a little of how far it sank.
   const shade = useTransform(() => {
-    const slope = Math.min(1, Math.hypot(x.get(), y.get()) * 2.4)
-    return resting.get() * depth.get() * (1 - pressed.get() * 0.6) * (0.3 + 0.7 * slope)
+    const { sink, tip, at } = pose()
+    const slope = Math.min(1, Math.hypot(at[0], at[1]) * 2.4)
+    if (pressFeel() === 'lean') return resting.get() * depth.get() * (1 - pressed.get() * 0.6) * (0.3 + 0.7 * slope)
+    return Math.min(1, (tip / PRESS_TIP) * slope + Math.max(0, sink) / (PRESS_SINK * 4))
   })
   // The face tips toward the pointer, so the glint slides the other way.
-  const across = useTransform(() => 50 - x.get() * 90)
+  const across = useTransform(() => 50 - pose().at[0] * 90)
   const shown = useTransform(() => resting.get() * (1 - pressed.get()))
   const light = useRef<Light>({ across, shown })
   const glint = useTransform(() => `translateX(${(across.get() - 50).toFixed(3)}%)`)
@@ -121,6 +149,8 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
 
   return (
     <a
+      // Held down and moved, a link would be dragged away instead of tipping.
+      draggable={false}
       {...rest}
       className={`sx-press${className ? ` ${className}` : ''}`}
       onPointerEnter={event => {
@@ -133,6 +163,8 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
         const [px, py] = place(event)
         x.jump(px)
         y.jump(py)
+        heavyX.jump(px)
+        heavyY.jump(py)
         window.clearTimeout(speed.current.settle)
         speed.current = { x: event.pageX, y: event.pageY, at: event.timeStamp, smooth: 0, settle: 0 }
         depth.jump(1)
@@ -140,10 +172,14 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
       }}
       onPointerMove={event => {
         onPointerMove?.(event)
-        if (off || still || event.pointerType !== 'mouse') return
+        if (off || still) return
+        // A finger on a touch screen moves the tip only while it is down.
+        if (event.pointerType !== 'mouse' && pressed.get() < 0.01) return
         const [px, py] = place(event)
         x.set(px)
         y.set(py)
+        heavyX.set(px)
+        heavyY.set(py)
         follow(event)
       }}
       onPointerLeave={event => {
@@ -154,7 +190,14 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
       }}
       onPointerDown={event => {
         onPointerDown?.(event)
-        if (!off && event.button === 0) press(1)
+        if (off || event.button !== 0) return
+        // The finger lands where it lands, and the tip starts there.
+        if (event.pointerType !== 'mouse') {
+          const [px, py] = place(event)
+          heavyX.jump(px)
+          heavyY.jump(py)
+        }
+        press(1)
       }}
       onPointerUp={event => {
         onPointerUp?.(event)
@@ -168,6 +211,11 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
       onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) => {
         onKeyDown?.(event)
         if (off || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return
+        // A key on the keyboard presses the middle, unless a mouse is resting on the face.
+        if (resting.get() < 0.01) {
+          heavyX.jump(0)
+          heavyY.jump(0)
+        }
         press(1)
         window.setTimeout(() => press(0), 110)
       }}
