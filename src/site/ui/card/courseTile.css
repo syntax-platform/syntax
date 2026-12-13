@@ -13,10 +13,11 @@
   color: #fff;
   text-decoration: none;
   outline: none;
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 58%, #000);
+  --edge: color-mix(in oklab, var(--course-l) 58%, #000);
+  box-shadow: 0 6px 0 var(--edge);
   transition:
-    transform var(--sx-dur-press) var(--sx-ease-out),
-    box-shadow var(--sx-dur-press) var(--sx-ease-out);
+    transform 240ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.2, 1.4, 0.36, 1);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -34,20 +35,7 @@
 }
 
 :root[data-theme='dark'] .sx-course-tile {
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
-/* The light that rises on hover: an overlay, so only its opacity moves. */
-.sx-course-tile::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(255 255 255 / 0.08);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+  --edge: color-mix(in oklab, var(--course-l) 26%, #050608);
 }
 
 .sx-course-tile:focus-visible,
@@ -63,16 +51,19 @@
 
 .sx-course-tile:not([aria-disabled='true']):active {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--course-l) 58%, #000);
+  box-shadow: 0 2px 0 var(--edge);
+  transition-duration: 70ms;
+  transition-timing-function: ease-out;
 }
 
-:root[data-theme='dark'] .sx-course-tile:not([aria-disabled='true']):active {
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
+/* Home's tile hover: it rises onto a deeper edge and leans toward the mouse (--tx, --ty from tiltHandlers), its
+   picture grows from where it stands (the shadow is drawn into it), and a light comes up on the wall. */
 @media (hover: hover) {
-  .sx-course-tile:not([aria-disabled='true']):hover::before {
-    opacity: 1;
+  .sx-course-tile:not([aria-disabled='true']):hover:not(:active) {
+    transform: perspective(900px) translateY(-2px) rotateX(calc(var(--ty, 0) * -7deg)) rotateY(calc(var(--tx, 0) * 7deg));
+    box-shadow: 0 8px 0 var(--edge);
+    transition-duration: 160ms, 240ms;
+    transition-timing-function: ease-out, cubic-bezier(0.2, 1.4, 0.36, 1);
   }
 
   .sx-course-tile:not([aria-disabled='true']):hover .sx-course-tile-name {
@@ -82,8 +73,43 @@
   }
 
   .sx-course-tile:not([aria-disabled='true']):hover .sx-course-tile-object {
-    transform: translateY(-6px);
+    transform: translate(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 6px)) scale(1.06);
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
   }
+
+  .sx-course-tile:not([aria-disabled='true']):hover .sx-course-ground::after {
+    opacity: 1;
+  }
+}
+
+.sx-course-tile .sx-course-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--floor, 30%);
+  background: radial-gradient(60% 75% at 50% 55%, rgb(255 255 255 / 0.22), transparent 70%);
+  opacity: 0;
+  transition: opacity 240ms var(--sx-ease-out);
+}
+
+:root[data-theme='dark'] .sx-course-tile .sx-course-ground::after {
+  background: radial-gradient(60% 75% at 50% 55%, rgb(255 255 255 / 0.12), transparent 70%);
+}
+
+.sx-course-tile-art {
+  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
+  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
+}
+
+:root[data-theme='dark'] :is(.sx-course-tile, .sx-course-tile-art) {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
+}
+
+:root[data-theme='dark'] .sx-course-tile {
+  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
 }
 
 .sx-course-tile-art {
@@ -107,8 +133,9 @@
   height: 50%;
   object-fit: contain;
   object-position: 50% 100%;
+  transform-origin: 50% 100%;
   user-select: none;
-  transition: transform 260ms var(--sx-ease-out);
+  transition: transform 320ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
 
 .sx-course-tile-words {
@@ -175,7 +202,9 @@
 }
 
 /* Make a course: a quiet tile in the page's own colours (Home's Add a Course). */
-.sx-course-tile.is-make {
+.sx-course-tile.is-make,
+:root[data-theme='dark'] .sx-course-tile.is-make {
+  --edge: var(--sx-tab-line);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -183,11 +212,6 @@
   background: var(--sx-tint-1);
   border: 2px solid var(--sx-tab-line);
   color: var(--sx-ink);
-  box-shadow: 0 6px 0 var(--sx-tab-line);
-}
-
-.sx-course-tile.is-make:not([aria-disabled='true']):active {
-  box-shadow: 0 2px 0 var(--sx-tab-line);
 }
 
 .sx-course-tile-plus {
@@ -196,9 +220,9 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: var(--sx-bg);
-  border: 2px solid var(--sx-tab-line);
-  color: var(--sx-ink-muted);
+  background: var(--sx-key-face);
+  color: var(--sx-key-ink);
+  box-shadow: 0 4px 0 var(--sx-key-side);
 }
 
 .sx-course-tile.is-make .sx-course-tile-words {
@@ -220,6 +244,7 @@
   }
 
   .sx-course-tile:not([aria-disabled='true']):active,
+  .sx-course-tile:not([aria-disabled='true']):hover:not(:active),
   .sx-course-tile:hover .sx-course-tile-object {
     transform: none;
   }

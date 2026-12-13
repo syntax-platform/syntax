@@ -209,8 +209,9 @@
   height: 74%;
   object-fit: contain;
   object-position: 50% 100%;
+  transform-origin: 50% 100%;
   user-select: none;
-  transition: transform 320ms var(--sx-ease-out);
+  transition: transform 360ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
 
 .sx-home-lead-cover-col {
@@ -305,8 +306,9 @@
     text-shadow: 0 0 10px rgb(255 255 255 / 0.35);
   }
 
+  /* Grown from where it stands: its shadow is drawn into it, so a lift would carry the shadow up too. */
   .sx-home-lead:not([aria-disabled='true']):hover .sx-home-lead-object {
-    transform: translateY(-8px);
+    transform: scale(1.04);
   }
 }
 
@@ -572,26 +574,16 @@
   color: #fff;
   text-decoration: none;
   outline: none;
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 58%, #000);
+  --edge: color-mix(in oklab, var(--course-l) 58%, #000);
+  box-shadow: 0 6px 0 var(--edge);
+  /* Let go: it springs back past its place and settles, like the raised key. */
   transition:
-    transform var(--sx-dur-press) var(--sx-ease-out),
-    box-shadow var(--sx-dur-press) var(--sx-ease-out);
+    transform 240ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
 
 :root[data-theme='dark'] .sx-home-up {
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
-.sx-home-up::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(255 255 255 / 0.08);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+  --edge: color-mix(in oklab, var(--course-l) 26%, #050608);
 }
 
 .sx-home-up:focus-visible {
@@ -604,18 +596,23 @@
   cursor: default;
 }
 
+/* Pressed: it goes down onto its edge in 70ms. */
 .sx-home-up:not([aria-disabled='true']):active {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--course-l) 58%, #000);
+  box-shadow: 0 2px 0 var(--edge);
+  transition-duration: 70ms;
+  transition-timing-function: ease-out;
 }
 
-:root[data-theme='dark'] .sx-home-up:not([aria-disabled='true']):active {
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
+/* Under the pointer the tile stands 2px taller, its picture grows a little from where it stands (its shadow is
+   drawn into it, so lifting it would lift the shadow too), and a light comes up on the wall behind it. */
 @media (hover: hover) {
-  .sx-home-up:not([aria-disabled='true']):hover::before {
-    opacity: 1;
+  /* It leans toward the pointer (--tx and --ty, set by tiltHandlers), following it quickly and without a bounce. */
+  .sx-home-up:not([aria-disabled='true']):hover:not(:active) {
+    transform: perspective(900px) translateY(-2px) rotateX(calc(var(--ty, 0) * -7deg)) rotateY(calc(var(--tx, 0) * 7deg));
+    box-shadow: 0 8px 0 var(--edge);
+    transition-duration: 160ms, 240ms;
+    transition-timing-function: ease-out, cubic-bezier(0.2, 1.4, 0.36, 1);
   }
 
   .sx-home-up:not([aria-disabled='true']):hover .sx-course-card-name {
@@ -624,9 +621,29 @@
     text-underline-offset: 4px;
   }
 
+  /* The picture moves a little further than the tile, so it seems to stand in front of the wall. */
   .sx-home-up:not([aria-disabled='true']):hover .sx-home-up-object {
-    transform: translateY(-6px);
+    transform: translate(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 6px)) scale(1.06);
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
   }
+
+  .sx-home-up:not([aria-disabled='true']):hover .sx-course-ground::after {
+    opacity: 1;
+  }
+}
+
+.sx-home-up .sx-course-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--floor, 30%);
+  background: radial-gradient(60% 75% at 50% 55%, rgb(255 255 255 / 0.22), transparent 70%);
+  opacity: 0;
+  transition: opacity 240ms var(--sx-ease-out);
+}
+
+:root[data-theme='dark'] .sx-home-up .sx-course-ground::after {
+  background: radial-gradient(60% 75% at 50% 55%, rgb(255 255 255 / 0.12), transparent 70%);
 }
 
 .sx-home-up-art {
@@ -650,8 +667,9 @@
   height: 46%;
   object-fit: contain;
   object-position: 50% 100%;
+  transform-origin: 50% 100%;
   user-select: none;
-  transition: transform 260ms var(--sx-ease-out);
+  transition: transform 320ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
 
 .sx-home-up-words {
@@ -712,17 +730,12 @@
   background: var(--sx-tint-1);
   border: 2px solid var(--sx-tab-line);
   color: var(--sx-ink);
-  box-shadow: 0 6px 0 var(--sx-tab-line);
 }
 
-:root[data-theme='dark'] .sx-home-up-add,
-.sx-home-up-add:not([aria-disabled='true']):active,
-:root[data-theme='dark'] .sx-home-up-add:not([aria-disabled='true']):active {
-  box-shadow: 0 6px 0 var(--sx-tab-line);
-}
-
-.sx-home-up-add:not([aria-disabled='true']):active {
-  box-shadow: 0 2px 0 var(--sx-tab-line);
+/* Its edge is the page's line, in both themes. */
+.sx-home-up-add,
+:root[data-theme='dark'] .sx-home-up-add {
+  --edge: var(--sx-tab-line);
 }
 
 .sx-home-up-add .sx-home-up-art {
@@ -1170,7 +1183,8 @@
   }
 
   .sx-home-island-lead:has(.sx-home-lead:not([aria-disabled='true']):active),
-  .sx-home-up:not([aria-disabled='true']):active {
+  .sx-home-up:not([aria-disabled='true']):active,
+  .sx-home-up:not([aria-disabled='true']):hover:not(:active) {
     transform: none;
   }
 

@@ -1,7 +1,7 @@
 import { forwardRef, type MouseEvent, type ReactNode } from 'react'
 import { CourseCover, type CourseCoverCourse } from '../../components/CourseCover'
 import { CourseObject, hasCourseObject } from '../../course/pictures'
-import { CourseGround, LessonSteps, courseColorVars } from '../../home/HomeDecor'
+import { CourseGround, LessonSteps, courseColorVars, tiltHandlers } from '../../home/HomeDecor'
 import { Part, Slot } from '../../slots/Part'
 import './courseTile.css'
 
@@ -58,6 +58,7 @@ export const CourseTile = forwardRef<HTMLAnchorElement, CourseTileProps>(functio
           event.preventDefault()
           onOpen?.()
         }}
+        {...tiltHandlers}
       >
         <span className="sx-course-tile-art">
           {hasCourseObject(course.id) ? (

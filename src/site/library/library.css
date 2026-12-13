@@ -46,27 +46,6 @@
 
 .sx-lib-add-btn {
   margin-left: auto;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sx-space-2);
-  height: 44px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background: transparent;
-  color: var(--sx-ink);
-  font-size: var(--sx-text-body);
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-lib-add-btn:hover {
-    background-color: var(--sx-tint-1);
-    border-color: var(--sx-border-strong);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -116,6 +95,42 @@
   position: relative;
   flex-shrink: 0;
   margin-left: auto;
+}
+
+/* The place for a switch between ways of showing the Library (the classes plan's), first in the row. */
+.sx-lib-mode {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+/* Grouped: each group a name and one quiet line over its own even grid. */
+.sx-lib-sections {
+  display: grid;
+  gap: 36px;
+}
+
+.sx-lib-sections.is-updating {
+  animation: sx-lib-grid-settle var(--sx-dur-enter) var(--sx-ease-out) both;
+}
+
+.sx-lib-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sx-lib-section-title {
+  margin: 0;
+  font-size: var(--sx-text-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.sx-lib-section-detail {
+  font-size: var(--sx-text-meta);
+  color: var(--sx-ink-muted);
 }
 
 /* Before-grid extension slot */
@@ -236,10 +251,6 @@
     display: none;
   }
 
-  .sx-lib-add-btn {
-    height: 44px;
-    padding: 0 var(--sx-space-3);
-  }
 
   .sx-lib-controls-row {
     flex-wrap: wrap;
@@ -299,7 +310,8 @@
     transition: none !important;
   }
 
-  .sx-lib-grid.is-updating {
+  .sx-lib-grid.is-updating,
+  .sx-lib-sections.is-updating {
     animation: none !important;
   }
 

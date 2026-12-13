@@ -463,9 +463,9 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Home's course list: a focus ring, and on hover the course's colour behind it and its name underlined
+    // Home's course list: a focus ring, and on hover a light on the wall behind the picture and its name underlined
     expect(homeCss).toMatch(/\.sx-home-up:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover::before\s*\{[\s\S]*?opacity:\s*1;/)
+    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover \.sx-course-ground::after\s*\{[\s\S]*?opacity:\s*1;/)
     expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
     // Welcome uses the same shared CourseCard rules checked above.
@@ -515,8 +515,10 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
 
     // The Board (owner, 2026-12-13): welcome and progress beside the lead, the course list below
     expect(homeCss).toMatch(/grid-template-areas:\s*'w l'\s*'p l'\s*'n n';/)
-    // B34: no cover rotation or 1.04 scale zoom anywhere
-    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
+    // B34: no covers set at alternating angles. A course picture may grow a little on hover, from where it stands,
+    // because its shadow is drawn into it (owner, 2026-12-13: the hover was "not smooth, something is missing").
+    expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)/)
+    expect(homeCss).toMatch(/\.sx-home-lead-object\s*\{[\s\S]*?transform-origin:\s*50% 100%;/)
     // B35: on hover the lead's title is underlined, with a soft light behind it (owner, 2026-12-13)
     expect(homeCss).not.toMatch(/\.sx-lead-title-stage::before/)
     expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title > span\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
