@@ -24,6 +24,8 @@ An AI connected to Syntax can make and change your courses. Publishing makes a c
 
 **Recommendation: only you press Publish.** An AI can get a course ready and tell you it is ready, but it cannot put it in front of anyone.
 
+The owner has since said the AI "will handle publishing" and that what you make stays private until it goes to the community (2026-12-13). [agent-guide.md](agent-guide.md) reads that as: the AI does all the work of publishing, and one press from you makes it public.
+
 ### 4. Taking back what your AI did
 
 Today Undo takes back one change at a time. An AI can make thirty changes in one go.
@@ -89,6 +91,8 @@ Clerk, the service Syntax's accounts run on, does not allow storing anything abo
 You said "use those community pages and redesign one". Nothing on the site is called that. The closest are Courses and Tools and Add, where courses and tools made by others arrive.
 
 **Recommendation:** merge those two into one place called Add, in the Create trial's look, with Courses, Classes and Tools tabs ([classes.md](classes.md)). If you meant the community website on GitHub instead, say so and that is redesigned in the same look.
+
+**Answered 2026-12-13:** the owner wants a mockup that combines the two. The designer makes it after the Library.
 
 ## Already decided here, unless the orchestrator objects
 
