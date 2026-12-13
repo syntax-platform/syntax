@@ -15,6 +15,21 @@ Switching between them is one press, and it is the same covers moving: they fly 
 
 **A school has a Library of its own,** every course its classes use, to look through and sort even if you are in none of them.
 
+**Everyone has an account.** Syntax now signs everyone up first, in a full-screen welcome (owner, 2026-12-13 evening). So there is no signed-out Library, and everything here is kept on the account as well as on the device.
+
+## 1a. What the welcome hands over
+
+The welcome asks nothing about schools or classes; a new person may not know their teacher's name or what "grade" means here. It hands the Library one thing: **how they arrived.**
+
+| They arrived | What they meet |
+|---|---|
+| On their own | Home. Their Library is empty, in the "Nothing at all" state (section 8) |
+| From a shared course link | That course's page, with the course already in their Library |
+| From a class link or invite | Add a Class, open on that class, with one press to say yes (Piece 2). Then section 7.4: their Library changes into Classes |
+| From a school's link | Add a Class, open on that school (Piece 2) |
+
+Nothing is added to a Library before the person says yes.
+
 ## 2. The bar
 
 | You have | The bar (desk) | The bar (phone) |
@@ -154,7 +169,7 @@ About one second in all. Any press finishes it at once. Leaving your last class 
 
 | State | Classes | Your Library | A school's Library |
 |---|---|---|---|
-| **Nothing at all** | Not shown (tab says Library) | Centred: a small picture, "Nothing Here Yet", "Add a course to start, or add your school's classes.", **Add a Course** (raised) and **Add a Class** (quiet) | Not reachable |
+| **Nothing at all** (a new person) | Not shown (tab says Library) | Centred: a small picture, "Nothing Here Yet", "Add a class to see your courses by class, or add any course to start.", **Add a Class** and **Add a Course**, the same size. No question, no list to fill in | Not reachable |
 | **Courses, no class** | Not shown | The wall. **Add a Class** beside **Add a Course** | Not reachable |
 | **One school** | One group | The wall, with the arrow after the title | As section 5 |
 | **Three schools** | Three groups, pins on top | The same | One per school |
@@ -172,13 +187,15 @@ About one second in all. Any press finishes it at once. Leaving your last class 
 
 | What | On this device | On the server |
 |---|---|---|
-| Your classes, their order, pins, past ones | Yes, always | Also, if signed in and 16 or over; joined when signing in, nothing dropped |
-| Progress, finished, last opened | Yes | Also, if signed in |
+| Your classes, their order, pins, past ones | A copy, so it opens at once and works offline | Yes, on your account. The newest change wins, device by device; nothing is dropped when two devices disagree |
+| Progress, finished, last opened | A copy | Yes |
 | Courses in your classes | Yes, whole, so classes work offline | The published copy |
-| Order and Hide Finished, per library | Yes | No |
+| Order and Hide Finished, per library | Yes | Yes, so a shared laptop looks like yours |
 | Which word the strip is on | Not kept: every visit starts on All | No |
 | Schools: name, mark, grades, classes and the courses they use | The last copy, for offline and instant opening | Yes: the owner's list. Real schools are never in this repository |
-| "Your courses are sorted by class now" was shown | Yes | No |
+| "Your courses are sorted by class now" was shown | Yes | Yes, so it is never shown twice |
+
+**On a shared laptop:** signing in brings the whole Library; signing out takes every copy of it off the device.
 
 **What the server needs for this piece** (shapes are Builder L's): a list of schools; for one school, its classes (id, name, subject, grade, teacher, maker, official) and for each class its topics and course references; for each course reference, its card (name, picture, colour, lesson count, added date). Small enough to send for a school of 500 courses in one answer, and cached.
 

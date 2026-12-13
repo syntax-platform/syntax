@@ -6,13 +6,13 @@ Names are placeholders. A "school" here is any place that gives classes: a day s
 
 ## Ana: 14, grade 9, classes at three schools
 
-Ana goes to **Example Academy** (Math 9, Science 9, English 9, History 9, French 9), has Saturday math at **Example Tutoring** (Math Booster), and goes to **Example Coding Club** on Wednesdays (Making Games). Ana has a phone, a laptop at home, and uses a school laptop in class that nobody signs in to with a personal account. Ana is under 16, so nothing about Ana can be kept on a server: everything lives on each device.
+Ana goes to **Example Academy** (Math 9, Science 9, English 9, History 9, French 9), has Saturday math at **Example Tutoring** (Math Booster), and goes to **Example Coding Club** on Wednesdays (Making Games). Ana has a phone, a laptop at home, and uses a shared school laptop in class. Ana signed up on the first visit, like everyone (owner, 2026-12-13 evening), so the classes follow Ana to any device once signed in.
 
 | When | What Ana is doing | What Ana needs | What goes wrong today |
 |---|---|---|---|
 | **7:45, bus, phone, one hand** | "Is anything due?" | One glance, no reading. (This is Home's job: Next Up.) | Home knows nothing about classes, so it cannot say |
-| **8:55, math room, school laptop** | Teacher A says "Open Circles." | Classes, then Math 9, then Circles: under 15 seconds, on a device that has never seen Ana | No classes exist. The laptop is empty, and nothing on it says how to get Ana's classes back |
-| **9:40, science** | The last class bell rings with a course half done | To stop anywhere and find it again tonight on the phone, or at least to know exactly where | Under 16 nothing joins up between devices, and nothing says so |
+| **8:55, math room, shared laptop** | Teacher A says "Open Circles." | Sign in, then Classes, then Math 9, then Circles: under 30 seconds on a device that has never seen Ana, and the classes are there the moment Ana is in | No classes exist |
+| **9:40, science** | The last class bell rings with a course half done | To stop anywhere and find it again tonight on the phone, on the same page | Progress follows the account; the class it belongs to does not exist |
 | **12:10, lunch, phone** | A friend sends a link to a course on Orbits that belongs to no class | To keep it without it getting lost among school things | It would sit in one flat Library, next to nothing in particular |
 | **16:30, Wednesday, Coding Club** | Opens the club's class | The club's class next to the school's, not mixed into Math | One school at a time was all the last mockup showed |
 | **19:30, desk, laptop** | Homework: the Circle Worksheet, due tomorrow, and the help for it | Math 9, Circles, the worksheet and its help together. When it is done, it goes away | In #424 the assignment opened into a page of words like a news feed. The owner: "the worst possible layout" |
@@ -28,7 +28,7 @@ Ana goes to **Example Academy** (Math 9, Science 9, English 9, History 9, French
 2. Ana sees their classes many times a day and the whole Library a few times a week. So the everyday place must be the classes, and the Library must be one press away from it.
 3. Three schools at once, with nobody switching anything. Every class shows which school it is from at a glance.
 4. **Done things get out of the way by themselves and come back with one press.** Never a hunt, never a loss.
-5. A borrowed laptop has to be as quick to fill as the phone was. That is the way in (Piece 2), and it shapes Piece 1: the Library with nothing in it must lead straight to adding a class.
+5. A shared laptop is full the moment Ana signs in, with nothing to set up again. A person who has just signed up and has nothing must be led straight to adding a class or a course, and never asked a question they cannot answer.
 
 ## Ben: 15, no classes here
 
@@ -62,4 +62,4 @@ A teacher uses the same Library and Classes as a student: their own classes are 
 4. **A school has a library of its own,** to browse and sort, whether or not you are in those classes.
 5. **Schools side by side,** each class wearing its school's mark.
 6. **Same order every day.** Cards do not jump around between visits. Pinned ones are first because the person put them there.
-7. **It works with no account, offline, and on a laptop that has never met you.**
+7. **It works offline, and it is complete on any laptop the moment you sign in.**
