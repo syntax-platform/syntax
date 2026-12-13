@@ -471,14 +471,14 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     // Welcome uses the same shared CourseCard rules checked above.
     expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
 
-    // Verify a rendered Library course card accepts keyboard focus and holds .sx-lib-cover + title
+    // Verify a rendered Library course tile accepts keyboard focus and holds its art and name
     const libLoc = memoryLocation({ path: '/library' })
     render(<SiteApp channelOverride="dev" routerHook={libLoc.hook} samplesOverride={true} />)
     const firstCard = screen.getAllByTestId('library-course-card')[0]!
     firstCard.focus()
     expect(document.activeElement).toBe(firstCard)
-    expect(firstCard.querySelector('.sx-lib-cover')).toBeTruthy()
-    expect(firstCard.querySelector('.sx-card-title')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-course-tile-art')).toBeTruthy()
+    expect(firstCard.querySelector('.sx-course-tile-name')).toBeTruthy()
   })
 })
 

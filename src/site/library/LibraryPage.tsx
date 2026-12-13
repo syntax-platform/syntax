@@ -5,7 +5,7 @@ import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
 import { logDebug, logInfo, logWarn } from '../core/log'
 import { Part, Slot } from '../slots/Part'
-import { CourseCard } from '../ui/card'
+import { CourseTile } from '../ui/card'
 import { CountMark } from '../ui/countMark'
 import {
   readLastKnownCourseCount,
@@ -17,7 +17,6 @@ import {
   buildLibraryUrl,
   filterAndOrderCourses,
   formatCardAriaLabel,
-  formatLessonProgressLine,
   formatLibraryCount,
   getAvailableSubjects,
   getCourseState,
@@ -99,18 +98,21 @@ const LibraryCardItem = memo(function LibraryCardItem({
 }: LibraryCardItemProps) {
   const state = getCourseState(course)
   const unavailable = isOffline && Boolean(course.needsConnection)
+  // One quiet line, as on Home: where you are, or how long the course is.
   const metaText = unavailable
     ? 'Needs a connection'
     : course.disabled
       ? 'Turned off'
       : course.loadFailed
         ? "Didn't load"
-        : state === 'in-progress'
-          ? formatLessonProgressLine(course.completedLessons, course.totalLessons)
-          : ''
+        : state === 'finished'
+          ? 'Finished'
+          : state === 'in-progress'
+            ? `Lesson ${Math.min(course.completedLessons + 1, course.totalLessons)} of ${course.totalLessons}`
+            : `${course.totalLessons} ${course.totalLessons === 1 ? 'lesson' : 'lessons'}`
+  const showSteps = !unavailable && !course.disabled && !course.loadFailed && state === 'in-progress'
 
   const ariaLabel = formatCardAriaLabel(course, isOffline)
-  const href = `#/course/${encodeURIComponent(course.id)}`
   const setCardRef = useCallback(
     (el: HTMLElement | null) => {
       registerCardRef(course.id, el)
@@ -120,29 +122,18 @@ const LibraryCardItem = memo(function LibraryCardItem({
 
   return (
     <li className="sx-lib-grid-item">
-      <CourseCard
+      <CourseTile
         ref={setCardRef}
         course={course}
-        href={unavailable ? undefined : href}
+        href={unavailable ? undefined : `#/course/${encodeURIComponent(course.id)}`}
+        onOpen={() => onOpen(course)}
         ariaLabel={ariaLabel}
-        data-course-id={course.id}
-        tabIndex={unavailable ? -1 : undefined}
-        disabled={unavailable}
-        isOffline={isOffline}
+        meta={metaText}
+        steps={showSteps ? { total: course.totalLessons, done: course.completedLessons } : null}
+        finished={state === 'finished'}
         justAdded={justAdded}
         showBadgeSlot={true}
-        meta={metaText || '\u00A0'}
-        className="sx-lib-card"
         testId="library-course-card"
-        onClick={event => {
-          if (unavailable) {
-            event.preventDefault()
-            return
-          }
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          onOpen(course)
-        }}
       />
     </li>
   )
@@ -609,7 +600,7 @@ export function LibraryPage({
                 <li className="sx-lib-grid-item">
                   <a
                     href="#/create"
-                    className="sx-lib-make-tile sx-pressable"
+                    className="sx-course-tile is-make"
                     data-testid="library-make-course"
                     onClick={event => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -618,13 +609,13 @@ export function LibraryPage({
                       openCreate('library-end')
                     }}
                   >
-                    <span className="sx-lib-make-tile-cover" aria-hidden="true">
-                      <span className="sx-lib-make-tile-plus">
-                        <Plus size={24} strokeWidth={2.5} />
-                      </span>
+                    <span className="sx-course-tile-plus" aria-hidden="true">
+                      <Plus size={24} strokeWidth={2.25} />
                     </span>
-                    <span className="sx-lib-make-tile-name">Make Your Own Course</span>
-                    <span className="sx-lib-make-tile-meta">With the AI you already use</span>
+                    <span className="sx-course-tile-words">
+                      <span className="sx-course-tile-name">Make Your Own Course</span>
+                      <span className="sx-course-tile-meta">With the AI you already use</span>
+                    </span>
                   </a>
                 </li>
               )}
