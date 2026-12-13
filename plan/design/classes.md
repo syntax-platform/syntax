@@ -1,41 +1,77 @@
 # Classes and the school sign-in
 
-Written 2026-12-13 from the owner's message of that day. It plans one thing: a student adds their school's classes to Syntax and the Library shows them like a classroom, sorted by class and teacher. It covers the school sign-in the owner asked for, the class pack the owner publishes, classes anyone can make, privacy for students under 18, and the pull requests a Codex builder takes, each with its check.
+Written 2026-12-13 from the owner's message of that day, and reworked the same day after the owner saw the first mockup and asked how the Library and the classes should be separated. It plans one thing: a student adds their school's classes, and the Library shows them like a classroom. It covers the model, the school sign-in, the class pack the owner publishes, classes anyone can make, privacy for students under 18, and the pull requests a Codex builder takes, each with its check.
 
-The mockup is [classes.html](classes.html). Open it as a file in a browser, press **Add a Class** and go through it. It is built only from the parts of the Syntax Create trial the owner liked (branch `trial/create-space`): the full window layer on a desk, the tall sheet on a phone that a swipe down closes, the sliding tabs, the rows with a round mark and a chevron, the numbered steps and the pill buttons. Nothing in it is new. The school, the teachers and the classes in it are placeholders.
+The mockup is [classes.html](classes.html). Open it as a file in a browser and press **Add Your Classes**. Adding `?state=classes` to the address starts with three classes, and `?theme=dark` starts in the dark. It is built from the parts of the Syntax Create trial the owner loves (branch `trial/create-space`): the raised keys, the raised cards with a grey hover line that go down when pressed, and the swipe sheet on a phone. The Library's course cards in it stand in for the current ones, because that page is being redesigned separately. The school, the teachers, the classes and the drawings are placeholders.
 
 The owner's school is named only in the owner's message. Nothing about it goes into the repository: no name, no logo, no teacher. The placeholder is "Example Academy" with teachers "Teacher A" to "Teacher F".
 
+## The model: one Library, with your classes on top
+
+**A class is a group of courses with a teacher. So your classes are a shelf at the top of the Library, above all your courses.** Tap a class and it opens like a room: its picture, its teacher, its courses in order. There is no new tab, no mode, no switch and no setting that changes what the Library is. A person with no classes sees the Library exactly as it is, plus one small **Add Your Classes** key.
+
+Why a 14 year old gets it at once: the first thing they see is a card for each class with its picture and teacher, which is what Google Classroom opens to. Under it is everything else they have, where it always was. Nothing is ever hidden, so there is nothing to find.
+
+### How other apps handle two ways of seeing your things
+
+From general knowledge of these apps, not measured:
+
+- **Google Classroom** opens on a grid of class cards. A class is a room you go into. It has no second home to switch to.
+- **Spotify** and **Steam** keep one library and put groups inside it: pinned things and collections sit at the top, everything else is below. Nobody has to choose which library they are in.
+- **Apple Music** does have two places, but they hold different things: Library is yours, the other tabs are what Apple picked for you. Classes and courses are both yours, so that reason does not apply here.
+- **Duolingo** switches between courses from a menu at the top, which works because you only ever study one at a time. A student has six or eight classes at once.
+
+### The owner's ideas, judged
+
+| Idea | Why it loses |
+|---|---|
+| Classes as a new tab beside Home and Library | The same course would live in two tabs, so "where is my course?" gets two answers. The tab would also sit empty for everyone who has no school. |
+| A pop-up that swaps the Library for Classes, with a hidden way back | It asks a question before the person has seen either answer, and a hidden way back is a trap: one tap by mistake and half their courses are gone from sight. What was right in it is kept: the raised recommended button, the picture layout, **Add More Classes**, and a swipe-away sheet. |
+| A mode in Settings, with left and right arrows | A setting nobody opens decides what a main page looks like. Arrows say "next", not "another view". |
+| The first mockup's Classes and All Courses switch | It is a mode too, only smaller. It looked exactly like the progress filter beside it, and the progress filter vanished while it was on. |
+
+### What was wrong with the first mockup
+
+1. The switch above: two views to keep track of, and the progress filter disappeared.
+2. Five steps before anything appeared. "Keep it on every device?" and "Are you 16 or older?" came before the person had a single class.
+3. The pop-up had its own tabs, so there were three places to change classes.
+4. A full window for a three-question form, on a desk.
+5. Flat pill buttons and plain cards with initials: not the raised look, and no pictures.
+6. A **Continue** button after one tap on a grade, and a Done page that only repeated what the person had just picked.
+7. A made class started with no courses, so it looked broken.
+
 ## What the person sees
 
-### Adding a class
+### Adding your classes
 
-1. **The way in.** The Library has an **Add a Class** button beside its strip, and Settings has a **Classes** row. Both open the same pop-up, with two tabs: **Add a Class** and **Your Classes**. On a desk the pop-up fills the window with a back arrow, as Create does. On a phone it is the tall sheet: drag it down or press the cross to close it.
-2. **Choose Your School.** One row for each official school, with the school's mark, its name, an **Official** label and how many grades and teachers it has. Below is **Make Your Own Class**, for a study group, a club, or a school that has no pack yet.
-3. **Keep It on Every Device?** Two rows. **Sign In With Example Academy** uses the student's school Google account and says "For students 16 and older". **Keep It on This Device** needs no account, and says that nothing about the person leaves the browser. A note under them says what signing in tells Syntax and what it never does: Syntax never reads Google Classroom and never sees other students.
-4. **Pick Your Grade.** The grades the school's pack lists, two to a row, for example Grade 9 to Grade 12. **Continue** is off until one is picked.
-5. **Select Your Teachers.** The classes for that grade, grouped under their subject. Each row is a teacher with their mark, their name and "Grade 9 Maths". A row is picked or not, like a checkbox. The button counts: **Add 3 Classes**. With nothing picked it reads **Pick a Teacher** and is off.
-6. **Done.** "3 Classes Are in Your Library", the school and how it is kept, the grade and the teachers, then **Edit Classes** and **Open Library**.
+**Add Your Classes** in the Library opens a pop-up: a dialog in the middle on a desk, the swipe sheet on a phone. Three questions, one each:
 
-The four dots at the top say where the person is, and **Back** steps back one page without losing what was picked.
+1. **Find Your School.** A search box and the official schools, each with its mark, an **Official** label and its grades. A school that is not there yet says so, and points to **Make Your Own Class** at the bottom.
+2. **Which Grade Are You In?** Four big numbers. One tap picks and moves on.
+3. **Select Your Teachers.** A card for each teacher, under their subject, with the subject's picture. Tap the ones you have. The button counts: **Add 3 Classes**.
 
-### The Library in class mode
+The pop-up closes straight to the Library, where the new class cards rise into place. No Done page. The back arrow goes back a question without losing anything, and the cross, Escape, a tap outside and a swipe down all close it.
 
-Once a class is added, the Library's strip changes from **All, In Progress, Not Started, Finished** to **Classes** and **All Courses**.
+### The Library with classes
 
-- **Classes** shows one card for each class, in the subject's colour: the class ("Grade 9 Maths"), the teacher's name and mark, then the class's courses. A class with no courses yet says "No courses yet. Your teacher can add some." A course card opens the course as it always does.
-- **All Courses** is the Library exactly as it is today, strip and all.
-- The **Add a Class** button becomes **Edit Classes**.
+- **Your Classes** first: a raised card for each class with its subject's picture, its teacher, how many courses it has and how far along they are. The school's mark and the grade sit beside the heading. The last card is **Add More Classes**.
+- **All Your Courses** below: every course, with the same **All, In Progress, Not Started, Finished** strip as today. Adding a class adds its courses here too.
 
-Without a class, nothing in the Library changes. Class mode is never on by default.
+### Inside a class
+
+Its picture with the subject and grade, the teacher, then the class's courses in the teacher's order. A class with nothing in it yet says "Teacher C has not added courses yet. They show up here when they do." At the bottom, **Leave This Class**. Leaving keeps the person's progress in every course, and says so.
 
 ### Changing it later
 
-**Your Classes** lists the school, the grade and the teachers as numbered steps, each with **Change**. Change opens that page of the flow with what was picked already filled in. Each class has **Remove**. **Leave** takes the school and all its classes away and the Library goes back to normal. The person's progress in every course stays, because progress belongs to the course, not the class.
+One place does it all. **Add More Classes**, and a **Classes** row in Settings, open **Select Your Teachers** with the person's teachers already picked: tap to add, tap again to take away, then **Save 4 Classes**. The back arrow reaches the grade and the school. Picking another grade starts the teachers again, because the classes are different.
 
 ### Making your own class
 
-**Make Your Own Class** asks two things: **Class Name** and **Your Name as Its Teacher**. The class appears in the Library at once, kept on the device. It starts with no courses; the maker adds courses to it from the Library. To share it the maker signs in, and then gets a link. Anyone who opens the link sees the class name, the teacher name and its courses, and can add it to their own Library without an account. Nobody ever sees who else added it.
+From the bottom of **Find Your School**: a name, then pick its courses from your Library. It appears in **Your Classes** beside the school ones, marked "Your class". To share it the maker signs in and gets a link. Anyone with the link sees the class name, the maker's shown name and its courses, and can add it without an account. Nobody ever sees who else added it.
+
+### Keeping it on every device
+
+Until the person signs in, the classes live on this device, and the line under the school's name says so, with a small **Sign In** key beside it. That key opens the school sign-in: "Are You 16 or Older?" with **Yes, Sign In With Example Academy** and **No**. **No** says the classes stay here and everything works the same. The question comes after the classes are in the Library, when the person can see what signing in is for.
 
 ## Signing in with the school
 
@@ -59,7 +95,7 @@ What signing in gives today is small, on purpose: the person's classes follow th
 - **The email is not at the school.** "This account is not an Example Academy account. Sign in with your school email, or keep your classes on this device." The person stays signed in to Syntax with their classes on the device.
 - **Google refuses the sign-in.** Google's own admin help says: "Users designated as under 18 by the age-based access setting are blocked from using unconfigured third-party apps" ([Google Workspace admin help](https://knowledge.workspace.google.com/admin/getting-started/editions/manage-access-to-unconfigured-third-party-apps-for-users-designated-as-under-18), read 2026-12-13). The school's admin can allow Syntax, or allow every app that asks only for name, email and picture, which is all Syntax asks for. This needs checking with the owner's school before the button ships (see the privacy section). The message: "Your school has not allowed Syntax yet. Keep your classes on this device, and ask your school to allow Syntax."
 - **An in-app browser.** Google sign-in does not work inside the browser of another app. The message says to open Syntax in the phone's own browser, with a **Copy Link** button.
-- **The server cannot be reached.** The classes stay on the device, the row says "Not saved to your account yet", and the save is tried again later.
+- **The server cannot be reached.** The classes stay on the device, the line under the school's name says "Not saved to your account yet", and the save is tried again later.
 
 Each of these writes a log entry with the pack id and the reason, never the email.
 
@@ -94,7 +130,7 @@ interface ClassPack {
 }
 ```
 
-A class in Syntax is one teacher's subject for one grade. A teacher with two groups of the same grade is one class, because Syntax has no class lists and both groups see the same courses. The **Select Your Teachers** page lists classes, labelled by their teacher, so a teacher with two subjects shows twice.
+A class in Syntax is one teacher's subject for one grade. A teacher with two groups of the same grade is one class, because Syntax has no class lists and both groups see the same courses. The **Select Your Teachers** page lists classes as teacher cards under their subject, so a teacher with two subjects shows once under each.
 
 The pack's courses are ordinary courses. Adding a class adds any of its courses that are not in the Library yet, the way an extension brings what it relies on ([extension-system.md](extension-system.md), 8.2). A course the pack names but cannot find shows on the class card as "This course is missing from the pack" with the pack's name, and is logged.
 
@@ -130,11 +166,11 @@ Only for people who sign in. Two small tables:
 ## Privacy for students under 18
 
 1. **Clerk's terms forbid accounts for children under 16** without proof of a parent's consent: "Customer shall not send or store in the Service any personal information of any end user under the age of 16", except "with evidence of verifiable parental consent" (Clerk's terms, updated 2026-10-01). This applies to every Syntax account, not just the school sign-in, and is listed for the owner in [open-questions.md](open-questions.md) as item 14.
-2. **So classes never need an account.** Everything in this plan works on the device, with nothing personal in it: a pack id, a grade and some class ids. A student of any age gets the whole class mode.
-3. **The school sign-in is for students 16 and older.** The row says so, and pressing it first asks one question, "Are you 16 or older?", with **Yes** and **No**. No leads back to **Keep It on This Device**, with no sign-in. The answer is not stored.
+2. **So classes never need an account.** Everything in this plan works on the device, with nothing personal in it: a pack id, a grade and some class ids. A student of any age gets all of it.
+3. **The school sign-in is for students 16 and older.** It asks first, and **No** keeps everything on the device with no sign-in. The answer is not stored.
 4. **Syntax never reads Google Classroom**, never asks Google for more than the email and name every Google sign-in gives, and never shows one student to another. Teachers in a pack are adults who agreed to be listed, by the name they chose.
 5. **A shared class shows only** its name, its teacher name and its courses. Nobody sees who added it.
-6. **Before the school button goes live**, the owner checks two things with the school: whether its Google admin allows Syntax for students under 18, and whether the school wants Syntax listed at all. Until then the button stays behind a switch that is off, and the rest of class mode ships.
+6. **Before the school button goes live**, the owner checks two things with the school: whether its Google admin allows Syntax for students under 18, and whether the school wants Syntax listed at all. Until then the button stays behind a switch that is off, and the rest ships without it.
 
 ## "Courses, tools, and add", and "community pages"
 
@@ -142,7 +178,7 @@ The owner said "the courses, tools, and add thing massively need to be improved"
 
 **What those are on `next`.** "Courses and Tools" is the screen at `#/settings/extensions` (`src/site/settings/ExtensionsPage.tsx`): what is added, with on, off and remove. "Add" is `#/add` (`src/site/settings/AddPage.tsx`): the list to add from, search, and importing a file or a link. Both are tabs beside Settings on a desk and a phone. Nothing on `next` is called a community page. The nearest are those two screens, which is where things the community makes arrive, and the `syntax-community` site on GitHub Pages, which lists community work.
 
-**The recommendation.** Read for sense, the owner means: take the design that worked in the Create trial and use it to redesign one of the places where people add things. So the two screens become **one place, Add**, in the Create trial's look: a full window layer on a desk and a tall sheet on a phone, with three tabs, **Courses**, **Classes** and **Tools**. Each tab shows what is already added at the top, with its switch and **Remove**, and what can be added below. Importing a file or link is a row at the end of each tab. The Classes tab is this plan's pop-up. Settings keeps one row that opens it.
+**The recommendation.** Read for sense, the owner means: take the design that worked in the Create trial and use it to redesign one of the places where people add things. So the two screens become **one place, Add**, in the Create trial's look: a full window layer on a desk and a tall sheet on a phone, with three tabs, **Courses**, **Classes** and **Tools**. Each tab shows what is already added at the top, with its switch and **Remove**, and what can be added below. Importing a file or link is a row at the end of each tab. The Classes tab opens this plan's pop-up. Settings keeps one row that opens it.
 
 That redesign is its own design job with its own mockup before any code, because it replaces two working screens. This plan's pop-up is built so it can move into that place unchanged. If the owner meant the `syntax-community` site instead, the same look applies there; the open question is item 15 in [open-questions.md](open-questions.md).
 
@@ -170,21 +206,21 @@ The shape, its JSON Schema and `checkClassPack` in `packages/course`, exported b
 
 ### 4. The Classes pop-up
 
-The flow and the Your Classes tab, as the mockup shows, built from the Create trial's parts and the site's shared parts in `src/site/ui`. Opened from the Library's **Add a Class** and Settings' **Classes** row, and at `#/library?classes=add`. The school sign-in row is present but behind an off switch.
+The three questions, the same flow opened for changing, and **Make Your Own Class**, as the mockup shows. Built from the Create trial's raised keys and cards once they are in `src/site/ui`, and the site's own dialog and swipe sheet. Opened from the Library, from Settings' **Classes** row, and at `#/library?classes=add`. The **Sign In** key is present but behind an off switch.
 
-**Check:** the walk-through in Chromium and Firefox at 1440x900 and 390x844, light and dark, side by side with the mockup. Finished with the keyboard alone, Escape closes it, a swipe down closes the phone sheet, reduced motion removes the slides. Only `transform` and `opacity` animate (N41).
+**Check:** the walk-through in Chromium and Firefox at 1440x900 and 390x844, light and dark, side by side with the mockup. Finished with the keyboard alone: focus starts in the pop-up, stays in it, and lands on the first new class when it closes. Escape and a swipe down close it. On a phone the search box does not open the keyboard by itself. Only `transform` and `opacity` animate (N41), and reduced motion removes the slides.
 
-### 5. The Library in class mode
+### 5. Your Classes in the Library
 
-The **Classes** and **All Courses** strip, the class cards, the empty and missing states, **Edit Classes**.
+The shelf above **All Your Courses**, the class cards with their pictures and progress, **Add More Classes**, the line with the school and where the classes are kept. With no classes the Library is unchanged but for the **Add Your Classes** key. It fits into the Library as the other redesign leaves it.
 
-**Check:** Library tests for the strip with and without classes; screenshots at both sizes in both themes; a scroll trace at 4x CPU slowdown with Paint near 0 on a Library with six classes.
+**Check:** Library tests with and without classes, and the progress strip working the same in both. Screenshots at both sizes in both themes. A scroll trace at 4x CPU slowdown with Paint near 0 on a Library with eight classes.
 
-### 6. Making your own class, on the device
+### 6. Inside a class
 
-**Make Your Own Class**, adding courses to it from the Library, removing it.
+The class page at `#/library/class/<id>`: the picture, the teacher, the courses in order, the empty and missing states, **Leave This Class**.
 
-**Check:** a made class survives reload; an empty name keeps the person on the page with the field focused and a message.
+**Check:** opening and leaving a class by address and by tap; Back returns to the Library at the same place; leaving keeps every course's progress.
 
 ### 7. Class choices on the server, and the school check
 
