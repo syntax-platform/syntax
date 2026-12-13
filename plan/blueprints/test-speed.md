@@ -1,5 +1,7 @@
 # A test suite twice as fast, with nothing taken out
 
+Vitest must start with the same account setup on every machine. Turn off Vite's loading of local environment files in the test configuration only. Tests that need an account provide their own settings. Prove this by running the account states with a synthetic local sign-in key present and absent.
+
 This tooling slice makes `npm test` and the CI website check faster: on the owner's Windows laptop about 1.8 times from a cold start and 2.4 times once warm, and on CI 2.7 times for the whole website check. Every test that ran before still runs, with the same assertions. Measurements and proofs are in the pull request.
 
 - Where the time went (Windows laptop, 6 workers, about 104 s): each of the 82 jsdom files started a fresh process and loaded jsdom again, about 2.5 s a file, mostly file reads. Transforming source again on every run was the next cost. The Sema drawing sweeps are the longest single files and are product drawing code, so they are left as they are.
