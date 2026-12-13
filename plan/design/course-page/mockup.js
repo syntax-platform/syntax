@@ -85,7 +85,7 @@ function tileHtml(course) {
   return `<button class="tile" data-key="${course.key}" style="--tc:${hueOf(course)}" aria-label="${course.name}">
     <span class="tile-face">
       <span class="wall"><img src="${ART}course-${course.id}.webp" alt=""></span>
-      <span class="floor"><b>${course.name}</b><small>${quiet}</small>${r.done ? '' : `<span class="steps">${stepsHtml(r)}</span>`}</span>
+      <span class="floor"><b>${course.name}</b><small>${quiet}</small><span class="steps">${stepsHtml(r)}</span></span>
       ${r.done ? `<span class="tick">${ICON.check}</span>` : ''}
     </span>
   </button>`
@@ -119,7 +119,8 @@ function upNextHtml(course, r, where) {
 function courseHtml(course, r) {
   const phone = state.size === 'phone'
   const head = `<div class="panel" id="panel">
-      <div class="wall"><img src="${ART}course-${course.id}.webp" alt=""><button class="glass more" data-act="more" aria-label="More">${ICON.dots}</button></div>
+      <div class="wall"><img src="${ART}course-${course.id}.webp" alt=""></div>
+      <button class="glass more" data-act="more" aria-label="More">${ICON.dots}</button>
       <div class="pbody">
         <h1>${course.name}</h1>
         <p class="greet">${ICON.spark}<span>${greeting(r)}</span></p>
@@ -195,7 +196,7 @@ function layoutMap(r) {
   const natural = placeMap(map, r, 1)
   if (state.size !== 'desk') return
   const mapTop = map.getBoundingClientRect().top - scr.getBoundingClientRect().top + scr.scrollTop
-  const avail = scr.clientHeight - mapTop - 20
+  const avail = scr.clientHeight - mapTop - 30
   // Words keep their size, so only part of the height shrinks: settle u in a few steps.
   let u = 1
   let total = natural
@@ -291,30 +292,52 @@ function rectIn(el) {
 }
 const box = r => ({ left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` })
 
+const EDGE = 2 // the card's border: what is inside is placed from its inner edge
 function makeFlyer(from, course) {
   const f = document.createElement('div')
   f.className = 'flyer'
   f.style.setProperty('--c', hueOf(course))
-  f.innerHTML = `<div class="wall" style="--c:${hueOf(course)}"></div><img class="flyer-obj" src="${ART}course-${course.id}.webp" alt="">`
+  f.innerHTML = `<div class="wall" style="--c:${hueOf(course)}"></div><img class="flyer-obj" src="${ART}course-${course.id}.webp" alt=""><b class="flyer-name">${course.name}</b>`
   Object.assign(f.style, box(from.card), { borderRadius: `${from.radius}px` })
-  $('.wall', f).style.height = `${from.wall}px`
+  Object.assign($('.wall', f).style, { width: `${from.wall.w}px`, height: `${from.wall.h}px` })
   Object.assign($('.flyer-obj', f).style, box(from.obj))
   $('#flyers').appendChild(f)
   return f
 }
-function cardGeometry(cardEl, wallEl, objEl, radius) {
-  const card = rectIn(cardEl)
-  return { card, wall: rectIn(wallEl).h, obj: rectIn(objEl), radius }
+function cardGeometry(cardEl, radius) {
+  const nameEl = $('h1, .floor b', cardEl)
+  const type = getComputedStyle(nameEl)
+  return {
+    card: rectIn(cardEl),
+    wall: rectIn($('.wall', cardEl)),
+    obj: rectIn($('.wall img', cardEl)),
+    name: rectIn(nameEl),
+    font: { fontSize: type.fontSize, lineHeight: type.lineHeight },
+    radius,
+  }
 }
 function fly(f, from, to, ms) {
   const o = { duration: ms, easing: EASE, fill: 'forwards' }
-  const objFrom = { ...from.obj, x: from.obj.x - from.card.x, y: from.obj.y - from.card.y }
-  const objTo = { ...to.obj, x: to.obj.x - to.card.x, y: to.obj.y - to.card.y }
+  const objFrom = { ...from.obj, x: from.obj.x - from.card.x - EDGE, y: from.obj.y - from.card.y - EDGE }
+  const objTo = { ...to.obj, x: to.obj.x - to.card.x - EDGE, y: to.obj.y - to.card.y - EDGE }
   return Promise.all([
     f.animate([{ ...box(from.card), borderRadius: `${from.radius}px` }, { ...box(to.card), borderRadius: `${to.radius}px` }], o).finished,
-    $('.wall', f).animate([{ height: `${from.wall}px` }, { height: `${to.wall}px` }], o).finished,
+    $('.wall', f).animate([from, to].map(g => ({ width: `${g.wall.w}px`, height: `${g.wall.h}px` })), o).finished,
+    $('.flyer-name', f).animate([from, to].map(g => ({ left: `${g.name.x - g.card.x - EDGE}px`, top: `${g.name.y - g.card.y - EDGE}px`, width: `${g.name.w}px`, ...g.font })), o).finished,
     $('.flyer-obj', f).animate([box(objFrom), box(objTo)], o).finished,
   ])
+}
+
+// The page being left stays a moment behind the card and fades, so nothing blinks out.
+function leaveBehind() {
+  const ghost = document.createElement('div')
+  ghost.className = 'ghost'
+  const inner = scr.firstElementChild.cloneNode(true)
+  inner.style.transform = `translateY(${-scr.scrollTop}px)`
+  ghost.appendChild(inner)
+  dev.insertBefore(ghost, $('#sheet'))
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ghost.remove())
+  return inner
 }
 
 let busy = false
@@ -323,13 +346,17 @@ async function openCourse(tile) {
   busy = true
   const key = tile.dataset.key
   const course = courseOf(key)
-  const from = cardGeometry($('.tile-face', tile), $('.wall', tile), $('.wall img', tile), 22)
+  const from = cardGeometry($('.tile-face', tile), 22)
+  if (!reduced()) {
+    tile.style.visibility = 'hidden'
+    leaveBehind()
+  }
   state.key = key
   state.view = 'course'
   render()
   scr.scrollTop = 0
   const panel = $('#panel')
-  const to = cardGeometry(panel, $('.wall', panel), $('.wall img', panel), 26)
+  const to = cardGeometry(panel, 26)
   if (reduced()) {
     scr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 })
     busy = false
@@ -348,43 +375,45 @@ async function openCourse(tile) {
   if (row) row.animate([{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 160, easing: EASE, fill: 'backwards' })
   topBar.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 300 })
 
-  await fly(f, from, to, 460)
+  // The lessons start rising while the card is still growing: one movement, not two.
+  arriveMap(map, svg, parts, 170)
+  await fly(f, from, to, 440)
   panel.style.visibility = ''
   f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }).finished.then(() => f.remove())
   bodyParts.forEach((p, i) => {
     p.style.opacity = ''
+    if (i === 0) return // the name came with the card
     p.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 35, easing: EASE, fill: 'backwards' })
   })
   const greet = $('.greet svg', panel)
   greet?.animate([{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.3) rotate(10deg)' }, { transform: 'none' }], { duration: 520, delay: 160, easing: SPRING, fill: 'backwards' })
-  arriveMap(map, svg, parts)
   busy = false
 }
 
-function arriveMap(map, svg, parts) {
+function arriveMap(map, svg, parts, after) {
   // Stops rise one after another down the line, and the line draws to where you are.
   const stops = $$('.stop, .cardstop', map)
   stops.forEach((s, i) => {
     s.style.opacity = ''
-    s.animate([{ transform: 'translateY(14px) scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, delay: 40 + i * 60, easing: SPRING, fill: 'backwards' })
+    s.animate([{ transform: 'translateY(14px) scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, delay: after + i * 60, easing: SPRING, fill: 'backwards' })
   })
   parts.filter(p => p.classList.contains('lbl')).forEach(l => {
     const i = l.dataset.for === 'card' ? stops.length - 1 : Number(l.dataset.for)
     l.style.opacity = ''
-    l.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 120 + i * 60, easing: EASE, fill: 'backwards' })
+    l.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: after + 80 + i * 60, easing: EASE, fill: 'backwards' })
   })
   svg.style.opacity = ''
   const lit = $('.lit', svg)
   const rest = $('.rest', svg)
-  rest?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200, fill: 'backwards' })
+  rest?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: after + 160, fill: 'backwards' })
   if (lit && lit.getAttribute('d')) {
     const len = lit.getTotalLength()
     lit.style.strokeDasharray = `${len}`
-    lit.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 520, delay: 120, easing: EASE, fill: 'backwards' }).finished.then(() => (lit.style.strokeDasharray = ''))
+    lit.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 520, delay: after + 80, easing: EASE, fill: 'backwards' }).finished.then(() => (lit.style.strokeDasharray = ''))
   }
   const cur = $('.stop.is-current', map)
   if (cur) {
-    const t = 120 + Number(cur.dataset.i) * 60 + 300
+    const t = after + 80 + Number(cur.dataset.i) * 60 + 300
     $('.halo', cur).animate([{ transform: 'scale(0.7)', opacity: 0 }, { transform: 'scale(1.14)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: t, easing: SPRING, fill: 'backwards' })
     $('.flag', cur).animate([{ scale: '0.5', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 420, delay: t + 120, easing: SPRING, fill: 'backwards' })
   }
@@ -395,8 +424,9 @@ async function closeCourse() {
   busy = true
   const course = courseOf(state.key)
   const panel = $('#panel')
-  const from = cardGeometry(panel, $('.wall', panel), $('.wall img', panel), 26)
+  const from = cardGeometry(panel, 26)
   const scrolled = panel.getBoundingClientRect().bottom > dev.getBoundingClientRect().top + 40
+  if (!reduced() && scrolled) $('#panel', leaveBehind()).style.visibility = 'hidden'
   state.view = 'library'
   render()
   const tile = $(`.tile[data-key="${state.key}"]`)
@@ -406,7 +436,7 @@ async function closeCourse() {
     busy = false
     return
   }
-  const to = cardGeometry($('.tile-face', tile), $('.wall', tile), $('.wall img', tile), 22)
+  const to = cardGeometry($('.tile-face', tile), 22)
   const f = makeFlyer(from, course)
   tile.style.visibility = 'hidden'
   $$('.tile', scr).forEach(t => t !== tile && t.animate([{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 80, easing: EASE, fill: 'backwards' }))

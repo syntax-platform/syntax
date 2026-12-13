@@ -154,7 +154,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: 14px;
   padding: 0 max(24px, calc((100% - 1100px) / 2));
-  background: color-mix(in srgb, var(--sx-bg) 94%, transparent);
+  background: var(--sx-bg);
 }
 .dev[data-size='phone'] .top { padding: 0 16px; gap: 10px; }
 .mark { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
@@ -234,6 +234,7 @@ button { font: inherit; color: inherit; }
   -webkit-tap-highlight-color: transparent;
 }
 .tile-face {
+  display: block;
   position: relative;
   border-radius: 22px;
   overflow: hidden;
@@ -252,14 +253,14 @@ button { font: inherit; color: inherit; }
 .wall {
   position: relative;
   aspect-ratio: 16 / 10;
-  display: grid;
-  place-items: center;
-  background:
-    repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--c) 5%, transparent) 14px 28px),
-    color-mix(in srgb, var(--c) 11%, var(--sx-bg));
+  display: block;
+  overflow: hidden;
+  --s: color-mix(in srgb, var(--c) 16%, var(--sx-bg));
+  --g: color-mix(in srgb, var(--c) 11%, var(--sx-bg));
+  background: linear-gradient(135deg, var(--s) 25%, var(--g) 25% 50%, var(--s) 50% 75%, var(--g) 75%) 0 0 / 40px 40px;
 }
-.wall img { height: 78%; width: auto; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.12)); }
-.floor { padding: 12px 14px 14px; }
+.wall img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; height: 100%; width: auto; max-width: none; }
+.floor { display: block; padding: 12px 14px 14px; }
 .floor b { display: block; font-size: 16px; line-height: 21px; font-weight: 650; }
 .floor small { display: block; margin-top: 3px; font-size: 13px; color: var(--sx-ink-muted); }
 .steps { display: flex; gap: 4px; margin-top: 10px; }
@@ -302,7 +303,7 @@ button { font: inherit; color: inherit; }
   overflow: hidden;
 }
 .panel .wall { aspect-ratio: auto; height: 188px; --c: var(--course); }
-.panel .wall img { height: 150px; }
+.panel .wall img { height: 190px; }
 .more {
   position: absolute;
   top: 12px;
@@ -348,7 +349,7 @@ button { font: inherit; color: inherit; }
   place-items: center;
   overflow: hidden;
 }
-.upnext-pic img { width: 84%; }
+.upnext-pic img { width: 128%; max-width: none; }
 .upnext small { display: block; font-size: 12.5px; line-height: 16px; font-weight: 650; color: var(--course); }
 .dev[data-theme='dark'] .upnext small { color: color-mix(in srgb, var(--course), #fff 25%); }
 .upnext strong { display: block; font-size: 16px; line-height: 21px; font-weight: 650; }
@@ -422,7 +423,7 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 6px 0 var(--course-side);
   transition: transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1), box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
-.disc img { width: 80%; height: 80%; object-fit: contain; pointer-events: none; }
+.disc img { width: 124%; height: 124%; max-width: none; object-fit: contain; pointer-events: none; }
 .disc .num { font-size: 34px; font-weight: 750; color: var(--course); }
 .stop:hover .disc { transform: translateY(-1px); box-shadow: 0 7px 0 var(--course-side); }
 .stop[data-down] .disc { transform: translateY(6px); box-shadow: 0 0 0 var(--course-side); transition-duration: 80ms; }
@@ -610,7 +611,7 @@ button { font: inherit; color: inherit; }
 }
 .sheet-row {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) 116px;
+  grid-template-columns: 46px minmax(0, 1fr) minmax(116px, auto);
   gap: 10px;
   align-items: center;
   padding: 12px 4px 12px;
@@ -629,7 +630,7 @@ button { font: inherit; color: inherit; }
   line-height: 19px;
   font-weight: 650;
 }
-.sheet-row .key > span { font-size: 15px; }
+.sheet-row .key > span { font-size: 15px; padding: 0 16px; white-space: nowrap; }
 .ptabs { display: grid; grid-template-columns: repeat(3, 1fr); }
 .ptabs button {
   border: 0;
@@ -679,7 +680,9 @@ button { font: inherit; color: inherit; }
   border: 2px solid var(--sx-tile-line);
   background: var(--sx-tile-face);
 }
-.flyer .wall { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: auto; }
+.flyer .wall { position: absolute; left: 0; top: 0; aspect-ratio: auto; }
+.flyer-name { position: absolute; font-weight: 650; letter-spacing: -0.01em; }
+.ghost { position: absolute; inset: 0; padding-top: var(--top-h); overflow: hidden; background: var(--sx-bg); z-index: 8; pointer-events: none; }
 .flyer-obj { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 
 @keyframes wiggle { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
@@ -698,7 +701,8 @@ button { font: inherit; color: inherit; }
   border-radius: 22px;
 }
 .dev[data-size='phone'] .panel .wall { height: auto; min-height: 100%; }
-.dev[data-size='phone'] .panel .wall img { height: auto; width: 124px; max-width: none; }
+/* The drawings carry wide empty margins, so on the small wall they are drawn past its edges. */
+.dev[data-size='phone'] .panel .wall img { height: auto; width: 210px; }
 .dev[data-size='phone'] .more { top: 8px; right: 8px; left: auto; width: 36px; height: 36px; }
 .dev[data-size='phone'] .panel > .more { position: absolute; }
 .dev[data-size='phone'] .pbody { padding: 14px 44px 14px 14px; }
@@ -717,7 +721,7 @@ button { font: inherit; color: inherit; }
 .dev[data-size='phone'] .facts { display: none; }
 .dev[data-size='phone'] .pprog { margin-top: 10px; padding-top: 0; border-top: 0; }
 .dev[data-size='phone'] .pprog small { margin-top: 5px; font-size: 12px; }
-.dev[data-size='phone'] .panel .wall { position: static; }
+
 
 .dev[data-size='desk'] .cardstop { --cw: 82px; --ch: 108px; }
 /* On a desk the tag stands beside the next stop, pointing at it, so it costs no height. */
@@ -729,3 +733,13 @@ button { font: inherit; color: inherit; }
 @keyframes bobxl { 50% { transform: translateX(-3px); } }
 .stop.flag-side .flag { animation-name: bobx; }
 .stop.flag-side.flag-left .flag { animation-name: bobxl; }
+
+/* Keyboard focus, the site's own ring. */
+.dev button:focus-visible { outline: 3px solid #1d55ee; outline-offset: 3px; border-radius: 22px; }
+.stop:focus-visible { border-radius: 50%; }
+
+/* Every tile is the same size, whatever its name or state. */
+.tile { display: flex; height: 100%; }
+.tile-face { flex: 1; min-width: 0; }
+.dev[data-size='phone'] .floor b { min-height: 42px; }
+.dev[data-size='phone'] .sheet:not(.is-joined) { background: color-mix(in srgb, var(--sx-tint-1) 50%, var(--sx-bg)); }
