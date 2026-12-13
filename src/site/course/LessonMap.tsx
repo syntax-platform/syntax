@@ -1,3 +1,4 @@
+import { Play } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { lessonLine, type LessonReading } from './courseReading'
 import {
@@ -53,10 +54,16 @@ export function LessonMap(props: LessonsProps) {
     measure()
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
     observer?.observe(root)
+    const play = root.querySelector('.sx-cp-play')
+    const visibility = play && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => root.toggleAttribute('data-play-visible', entry.isIntersecting))
+      : null
+    if (play) visibility?.observe(play)
     document.fonts?.ready.then(measure)
     return () => {
       active = false
       observer?.disconnect()
+      visibility?.disconnect()
     }
   }, [reading])
 
@@ -94,7 +101,11 @@ export function LessonMap(props: LessonsProps) {
         {reading.lessons.map(lesson => (
           <li key={lesson.id}>
             <LessonLink lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen} className="sx-cp-stop">
-              <span className="sx-cp-disc" data-face><LessonFace lesson={lesson} /></span>
+              <span className="sx-cp-disc" data-face>
+                {lesson.standing === 'current'
+                  ? <Play aria-hidden="true" className="sx-cp-play" fill="currentColor" />
+                  : <LessonFace lesson={lesson} />}
+              </span>
               {lesson.standing === 'finished' && <Tick />}
               <span className="sx-cp-stop-words">
                 <small>{lessonHeading(lesson)}</small>
