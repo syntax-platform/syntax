@@ -171,28 +171,9 @@
    Overflow (owner, 2026-12-11: acrylic arrows when tabs overflow). A capsule
    with data-overflow holds a scroller; a round glass arrow shows at each end
    that has more, and the words fade out under it instead of being cut.
-   The glass: a translucent fill, a top sheen, a bright inner edge and one
+   The glass is the site's one glass (tokens.css, --sx-glass-*), with one
    backdrop blur, dense enough to read where a browser skips the blur.
    -------------------------------------------------------------------------- */
-:root {
-  --sx-glass-bg: rgba(255, 255, 255, 0.84);
-  --sx-glass-bg-hover: rgba(255, 255, 255, 0.96);
-  --sx-glass-sheen: rgba(255, 255, 255, 0.75);
-  --sx-glass-edge: rgba(255, 255, 255, 0.95);
-  --sx-glass-line: rgba(17, 19, 24, 0.08);
-  --sx-glass-shadow: rgba(17, 19, 24, 0.14);
-  --sx-glass-blur: blur(10px) saturate(1.8);
-}
-
-:root[data-theme='dark'] {
-  --sx-glass-bg: rgba(38, 41, 49, 0.84);
-  --sx-glass-bg-hover: rgba(50, 54, 64, 0.94);
-  --sx-glass-sheen: rgba(255, 255, 255, 0.09);
-  --sx-glass-edge: rgba(255, 255, 255, 0.12);
-  --sx-glass-line: rgba(244, 245, 247, 0.1);
-  --sx-glass-shadow: rgba(0, 0, 0, 0.45);
-}
-
 .sx-capsule[data-overflow='true'] {
   min-inline-size: 0;
   padding: 0;

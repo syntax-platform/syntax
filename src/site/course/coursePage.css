@@ -99,20 +99,6 @@
   top: 8px;
   right: 8px;
 }
-.sx-cp-more {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--sx-ink);
-  cursor: pointer;
-}
-.sx-cp-more:hover {
-  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
-}
 .sx-cp-body {
   padding: 24px 28px 28px;
 }
@@ -208,8 +194,7 @@
   box-shadow: 0 0 0 var(--course-side), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
 }
 .sx-cp-key:focus-visible,
-.sx-cp-quiet:focus-visible,
-.sx-cp-more:focus-visible {
+.sx-cp-quiet:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 3px;
 }

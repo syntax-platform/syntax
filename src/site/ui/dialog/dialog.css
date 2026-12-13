@@ -70,26 +70,7 @@
 }
 
 .sx-dialog-close {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin: -4px -4px -4px 0;
-  border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-dialog-close:hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
-  }
+  margin: -2px -2px -2px 0;
 }
 
 .sx-dialog-body {

@@ -67,6 +67,16 @@
   /* Light theme palette (default) */
   --sx-bg: #ffffff;
   --sx-tint-1: #f4f5f7;
+  /* Glass: one material for the round icon buttons (ui/action) and the capsule's arrows. A see-through
+     fill, a sheen from above, a bright top edge, one fine line and a soft shadow. */
+  --sx-glass-bg: rgba(255, 255, 255, 0.84);
+  --sx-glass-bg-hover: rgba(243, 244, 247, 0.96);
+  --sx-glass-bg-down: rgba(232, 234, 238, 0.94);
+  --sx-glass-sheen: rgba(255, 255, 255, 0.75);
+  --sx-glass-edge: rgba(255, 255, 255, 0.95);
+  --sx-glass-line: rgba(17, 19, 24, 0.1);
+  --sx-glass-shadow: rgba(17, 19, 24, 0.14);
+  --sx-glass-blur: blur(10px) saturate(1.8);
   --sx-tint-2: #eaecef;
   --sx-tint-3: #dfe3e8;
 
@@ -184,6 +194,13 @@
 :root[data-theme='dark'] {
   --sx-bg: #111215;
   --sx-tint-1: #1a1c21;
+  --sx-glass-bg: rgba(38, 41, 49, 0.84);
+  --sx-glass-bg-hover: rgba(50, 54, 64, 0.94);
+  --sx-glass-bg-down: rgba(30, 32, 38, 0.94);
+  --sx-glass-sheen: rgba(255, 255, 255, 0.09);
+  --sx-glass-edge: rgba(255, 255, 255, 0.12);
+  --sx-glass-line: rgba(244, 245, 247, 0.12);
+  --sx-glass-shadow: rgba(0, 0, 0, 0.45);
   --sx-tint-2: #24272e;
   --sx-tint-3: #2e323b;
 
