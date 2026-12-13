@@ -36,7 +36,7 @@ export interface CourseRemakePageProps {
 }
 
 /** The course whose lesson was on screen last, so its course page knows the learner came back from it. */
-let lastLessonCourseId: string | null = null
+let lastLesson: { courseId: string; lessonId: string } | null = null
 
 export function CourseRemakePage({
   courseId,
@@ -147,7 +147,7 @@ export function CourseRemakePage({
   }
 
   if (isLessonView && lessonId) {
-    lastLessonCourseId = course.id
+    lastLesson = { courseId: course.id, lessonId }
     return (
       <LessonScreen
         key={lessonId}
@@ -169,9 +169,10 @@ export function CourseRemakePage({
       course={course}
       layout={shownCourseLayout(courseLayout)}
       owned={!isAvailableToAdd}
-      cameFromLesson={lastLessonCourseId === course.id}
+      cameFromLesson={lastLesson?.courseId === course.id}
+      finishedLesson={lastLesson?.courseId === course.id && course.progress.completedLessonIds.includes(lastLesson.lessonId)}
       onSeen={() => {
-        lastLessonCourseId = null
+        lastLesson = null
       }}
       onNavigate={onNavigate}
       onNotice={onNotice}
