@@ -78,6 +78,18 @@ You said notifications look worse than they could, want the X on the left and be
 
 **Recommendation:** your name and picture at the top, then Profile, Settings, Your AIs (the apps you connected, each with a way to remove it), and Log Out at the bottom with its new circle line.
 
+### 14. Accounts for students under 16
+
+Clerk, the service Syntax's accounts run on, does not allow storing anything about a person under 16 unless Syntax holds proof that a parent agreed. That covers every account on Syntax, not only the school sign-in ([classes.md](classes.md), privacy).
+
+**Recommendation:** classes work with no account, so any student can use them. Signing in, with the school or otherwise, asks "Are you 16 or older?" first and sends younger students to keeping things on their device. Ask your school, too, whether its Google admin allows Syntax for students under 18, before the school sign-in is switched on.
+
+### 15. Which "community pages" to redesign
+
+You said "use those community pages and redesign one". Nothing on the site is called that. The closest are Courses and Tools and Add, where courses and tools made by others arrive.
+
+**Recommendation:** merge those two into one place called Add, in the Create trial's look, with Courses, Classes and Tools tabs ([classes.md](classes.md)). If you meant the community website on GitHub instead, say so and that is redesigned in the same look.
+
 ## Already decided here, unless the orchestrator objects
 
 These are engineering choices. Each is in [mcp-data-layer.md](mcp-data-layer.md), with the pull request that carries it.
