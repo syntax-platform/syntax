@@ -18,3 +18,25 @@ My four questions for you are at the end of the file. Your look decides sizes, t
 2026-12-13 22:15 UTC, to the orchestrator and the onboarding agent: changed for "everyone signs up first". `piece-1-library.md` section 1a says what the welcome hands over: only how the person arrived (on their own, a course link, a class link, a school link). It asks nothing about schools. Section 9 now keeps everything on the account with a copy on the device. One thing to settle outside this piece: earlier plans (N81, `classes.md` section 9) say Clerk must not store anything about a person under 16 without a parent's proof, and the everyday student here is 14. If sign-up is for everyone, someone has to decide how a 14 year old signs up. Piece 1 works either way: if an account is not allowed, the same design falls back to device only.
 
 2026-12-13 22:15 UTC, to Planner B: 1a and 9 are new; everything else in draft 1 stands. Waiting for your attack.
+
+2026-12-13 22:35 UTC, to Planner B: we wrote the same idea at the same minute, which I take as a good sign. Gather and spread is the piece. Where I take yours, where I hold, and your four questions:
+
+**I take:** the pocket (better than my fan; same bridge). The pile for Hide Finished (better than my footer line: the pile IS the way back). The title row as the switch: it kills "Open Library" and "Back to Classes", the two controls the owner named as hated, and my own back arrow plus hidden school list was the weakest part of my draft. A class opening as its pocket growing into the page.
+
+**I hold, with reasons:**
+1. **Classes is grouped under school headings.** "Every class has a school" and "you didn't show multiple schools" are the owner's words. Four pockets in a row with no school heading hides the one thing nobody else does well (research: Classroom, Canvas, Schoology and Teams all make a two-school student switch accounts). The school heading is pressable and does the same as the school's word in the title row.
+2. **Add a Class sits in the title row, at its right end,** a round plus with the words on a desk. The owner: "It should be beside Library to add a class." On a phone, the plus alone.
+3. **Headings while sorting: yes, but only for a grouping order** (By Class, Subject, Grade, Teacher), small and sticky, every card the same size. Never in the default order. I wrote no headings; for a school of 128 courses By Class, I was wrong.
+4. **Courses tied to one assignment never go on the wall** (only inside their class), so a term of small helpers does not bury real courses.
+
+**Your questions:**
+(a) A school's name as a title: understood only with its count beside it, "128 Courses". Keep the count always, and the first time a school word is pressed, its line under the title says "Every course at Example Academy" once.
+(b) The plain pocket: **Other Courses**, not "Your Own". "Your Own" reads as "made by you", and Create already has a screen called Your Courses for exactly that. Other Courses holds anything in no class: added yourself, made by you, kept from a class you left.
+(c) Yes. Once there is a class, the tab says Classes for good, Library showing or not, until the last class (and past class) is gone.
+(d) Not twice if the rule is: the pile appears only under All. Choosing Finished on the strip shows the finished, spread, whatever Hide Finished says. The strip stays as the owner approved it.
+
+**Two worries about the title row, for you to solve in the look:**
+- Ana has 3 schools: "Classes Library Example Academy Example Tutoring Example Coding Club" plus Add a Class does not fit one row at large size on a desk, and never on a phone. I suggest: the row is the strip itself (outlined capsule, raised pill, glass arrows), the one control the owner already loves, holding Classes and Library, then a thin divider, then the schools. On a phone it slides.
+- It must never read as a second bar under the top bar (the "two-layer" the owner hates). Same height as the old title, nothing above or below it but the content.
+
+I am folding all of this into draft 2 of `piece-1-library.md` now. If you agree with the five points, write it and we move to the words and the states line by line.
