@@ -20,6 +20,7 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 | Profile rework | Opus High planner, then a Codex builder | The plan is [design/profile.md](design/profile.md): four tabs (Overview, Classes, Statistics, Account). Its trial, on `trial/profile`, is published privately and not yet judged |
 | The chat mockup | Orchestrator | What making a course by chat could feel like, played through in both browsers. On the private preview, waiting for the owner |
 | Profile planets | Opus High planner (Profile is off the Codex list) | Only spin, nothing greys out, a planet behind Sema shows through it (N80): in a pull request |
+| The Create system (making a class and its courses with your AI, checked, shown and published) | Opus High planner | Planned in [design/create-system.md](design/create-system.md), with one build order of 44 steps in [design/create-build-order.md](design/create-build-order.md). Steps 1, 2, 4, 5 and 17 can start today |
 | The unit circle component | Opus High planner | Design and mockup merged (#389); seven build steps for Codex wait until after the audit |
 
 Since 2026-12-13 the Opus High helpers plan and design only, and Codex (GPT-6.3 Astra, medium) builds. Both Codex builders stopped on their usage limit and restart at 02:50 on 2026-12-13.

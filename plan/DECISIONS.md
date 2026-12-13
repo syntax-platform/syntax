@@ -1358,3 +1358,20 @@ The owner: "Just make the planet spin and remove any grabbing mechanic for now."
 3. **A highlighted planet keeps its depth.** In front of Sema it is drawn over Sema. Behind Sema it stays behind, and Sema turns 80% see-through in a soft circle just where the planet is, so it reads as pulled forward without jumping in front.
 
 Rejected: hiding the grab behind a switch (code nobody can reach still has to be read and kept working); drawing a highlighted planet over Sema wherever it is (it jumped through Sema, which the owner called out); fading the whole of Sema (it lost the face for one small planet).
+
+## N81. The Create system: one machine for courses and classes, and only a person publishes (2026-12-13)
+
+The owner called the system by which a person makes a class and its courses with their own AI "the most important thing of them all", with no progress yet. It is planned in [design/create-system.md](design/create-system.md) and ordered in [design/create-build-order.md](design/create-build-order.md), which merges the data layer, guide, command line and classes step lists into one.
+
+1. **Publishing is only a person's press in Syntax.** The server refuses it from every AI and command line token. Today an AI connected for a course's owner can call the publish route; the first step closes that.
+2. **A course and a class are one machine on the server:** a checked draft with a change log, and numbered releases that never change. Learners only ever get releases.
+3. **Publish means listed on the community site, unofficial.** Everything starts Only You. Only the owner's list places a class under a school or grants the check mark.
+4. **A class points at course releases by a short reference** (`syntax:<id>`, `course:<id>@<n>`). One press of Send Update releases the maker's own changed courses and moves the class's pins with them.
+5. **Make It Your Own** copies a course or class into a new private one that says "Based on ... by ...", and progress comes with it by page.
+6. **A run is one AI job across every document it touched.** Undo What Claude Did reverses it, all or nothing per document, never touching releases.
+7. **One guide and one reply on every door, twelve tools.** Every reply has `next`, and `show` links the person clicks: watch, try, press Publish.
+8. **The run's status line is set by the server from the guide,** so Syntax Create and the chat card always agree.
+9. **Under 16, everything stays on the device.** Making and publishing need an account (16+), and every door to making says so first. A teacher with no AI can make a class by hand.
+10. **Before anything is public:** a public check (no contact details, outside links or fake check marks), daily limits, Report a Problem and owner takedown.
+
+Rejected: a queue of publish requests (a mark on the document is enough); classes in their own code path (two sets of code to test); the AI or the command line publishing with a flag (the owner's rule, and strangers under 18 will see it); a class that follows its courses' newest release by itself (it would change under a student).

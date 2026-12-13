@@ -2,6 +2,8 @@
 
 Written 2026-12-13 for a Codex builder. It answers one question: what is still missing or fragile before an AI can read a course, check it, list the kinds and apply edits with undo through the course server. The MCP itself is the last pull request here, and it stays thin, as the finish plan's step 5 says: "read a course, check it, list kinds, apply edits with undo".
 
+**Since 2026-12-13:** this plan's steps are ordered with the others in [create-build-order.md](create-build-order.md), and [create-system.md](create-system.md) wins where the two disagree (its section 11 lists every change).
+
 The MCP still waits for the owner's word that the website is right ([STATE.md](../STATE.md), the row "6. The link, then the MCP"). Pull requests 1 to 9 do not: they make the server and the core sound for the website too, and each one is small.
 
 ## What is there today

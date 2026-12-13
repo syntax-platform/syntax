@@ -6,6 +6,8 @@ The mockup is [classes.html](classes.html), not yet judged. Its top bar picks th
 
 How an AI is led through making a class, and who presses Publish, is in [agent-guide.md](agent-guide.md). This file only lists the data and the actions classes need from it.
 
+**Since 2026-12-13:** this plan's steps are ordered with the others in [create-build-order.md](create-build-order.md), and [create-system.md](create-system.md) wins where the two disagree (its section 11 lists every change).
+
 ## 1. The idea in five lines
 
 1. **A class is a teacher's subject at a school: its work, and what is new.** The courses in it are ordinary courses.
