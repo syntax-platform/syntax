@@ -5,33 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Classes: mockup, not yet judged</title>
 <!--
-  A mockup of adding a class (plan/design/classes.md). Not kept code. Every part is a part of the
-  Syntax Create trial (branch trial/create-space): its layer on a desk, its tall sheet on a phone, the
-  sliding tabs, the rows with a round mark, the numbered steps and the pill buttons. Values are copied
-  from tokens.css, create.css and createSpace.css. The school, the teachers and the classes are
-  placeholders.
+  A mockup of classes in the Library (plan/design/classes.md), second version. Not kept code.
+  The model: one Library. Your classes are a shelf at its top; tapping one opens the class. No new tab,
+  no mode, no switch. Adding and changing classes is one short pop-up: school, grade, teachers.
+  Parts and values come from the Syntax Create trial (branch trial/create-space, commit 8895e644):
+  ui/key's raised key, the raised tile with its grey hover line and 3px press, the swipe sheet on a phone.
+  The Library's course cards are a stand-in for the current site's card; that page is being redesigned
+  elsewhere. The school, the teachers, the classes and the drawings are placeholders of our own.
 -->
 <style>
   :root {
     --bg: #ffffff; --tint-1: #f4f5f7; --tint-2: #eaecef; --tint-3: #dfe3e8;
     --ink: #111318; --ink-muted: #525866; --ink-subtle: #5a6170; --border: rgba(17,19,24,.12);
-    --accent: #1d55ee; --pill-bg: #ffffff; --shadow-pill: 0 1px 2px rgba(17,19,24,.08), 0 0 0 1px rgba(17,19,24,.06);
-    --right-fill: #1fa155; --danger-ink: #b91c1c; --overlay: rgba(17,19,24,.32);
+    --control-border: #808794; --accent: #1d55ee; --pill-bg: #ffffff;
+    --shadow-pill: 0 1px 2px rgba(17,19,24,.08), 0 0 0 1px rgba(17,19,24,.06);
+    --key-face: #3b3f4a; --key-face-hover: #484d59; --key-side: #0b0c10; --key-ink: #ffffff;
+    --tile-face: #ffffff; --tile-line: #c3c9d3; --tile-side: #8b92a0;
+    --pick-tint: #edf2ff; --pick-side: #1546cc; --right-face: #178442;
+    --danger-ink: #b91c1c; --overlay: rgba(17,19,24,.36);
     --radius-md: 14px; --radius-lg: 22px; --pill: 9999px;
     --text-display: 1.75rem; --text-item: 1rem; --text-body: .9375rem; --text-meta: .8125rem;
-    --ease: cubic-bezier(.22,1,.36,1);
+    --ease: cubic-bezier(.22,1,.36,1); --spring: cubic-bezier(.2,1.4,.36,1);
     --font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --c-maths: #e8efff; --c-maths-ink: #1d55ee; --c-english: #fdeee4; --c-english-ink: #b4530f;
-    --c-science: #e3f5ef; --c-science-ink: #17795f; --c-history: #f1ebff; --c-history-ink: #6a47d6; --c-art: #fdebf1; --c-art-ink: #b4235a;
+    --maths: #e8efff; --maths-ink: #1d55ee; --english: #fdeee4; --english-ink: #b4530f;
+    --science: #e3f5ef; --science-ink: #17795f; --history: #f1ebff; --history-ink: #6a47d6;
+    --art: #fdebf1; --art-ink: #b4235a; --own: #eef0f3; --own-ink: #3b3f4a;
     color-scheme: light;
   }
   [data-theme='dark'] {
     --bg: #111215; --tint-1: #1a1c21; --tint-2: #24272e; --tint-3: #2e323b;
     --ink: #f4f5f7; --ink-muted: #a0a7b5; --ink-subtle: #939aa8; --border: rgba(244,245,247,.13);
-    --accent: #5c8bff; --pill-bg: #262932; --shadow-pill: 0 1px 2px rgba(0,0,0,.28), 0 0 0 1px rgba(244,245,247,.08);
-    --right-fill: #4fd07e; --danger-ink: #fca5a5; --overlay: rgba(0,0,0,.55);
-    --c-maths: #1b2540; --c-maths-ink: #8fb0ff; --c-english: #33230f; --c-english-ink: #ffb27a;
-    --c-science: #102b24; --c-science-ink: #6fd6b6; --c-history: #241c3d; --c-history-ink: #b9a3ff; --c-art: #351726; --c-art-ink: #ff94bb;
+    --control-border: #737a87; --accent: #5c8bff; --pill-bg: #262932;
+    --shadow-pill: 0 1px 2px rgba(0,0,0,.28), 0 0 0 1px rgba(244,245,247,.08);
+    --key-face: #f4f5f7; --key-face-hover: #ffffff; --key-side: #969dab; --key-ink: #111318;
+    --tile-face: #1a1c21; --tile-line: #434853; --tile-side: #6d7482;
+    --pick-tint: #1b2540; --pick-side: #3a62c9; --right-face: #4fd07e;
+    --danger-ink: #fca5a5; --overlay: rgba(0,0,0,.6);
+    --maths: #1b2540; --maths-ink: #8fb0ff; --english: #33230f; --english-ink: #ffb27a;
+    --science: #102b24; --science-ink: #6fd6b6; --history: #241c3d; --history-ink: #b9a3ff;
+    --art: #351726; --art-ink: #ff94bb; --own: #24272e; --own-ink: #d5d9e0;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -39,361 +51,481 @@
   body { min-height: 100dvh; background: var(--bg); color: var(--ink); font: var(--text-body)/1.5 var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
   button, input { font: inherit; color: inherit; }
   :focus { outline: none; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  h1, h2, h3, p { margin: 0; }
 
-  /* ---- The mockup's own switch ---- */
-  .mock { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px dashed var(--border); font-size: 13px; color: var(--ink-muted); }
+  /* ---- The mockup's own bar ---- */
+  .mock { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px dashed var(--border); font-size: 13px; color: var(--ink-muted); }
   .mock b { color: var(--ink); font-weight: 600; }
-  .mock button { margin-left: auto; height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--pill); background: none; cursor: pointer; font-size: 13px; }
+  .mock span { flex: 1; min-width: 0; }
+  .mock button { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--pill); background: none; cursor: pointer; font-size: 13px; white-space: nowrap; }
 
-  /* ---- The Library behind (simplified) ---- */
-  .lib { width: min(1040px, 100% - 48px); margin: 0 auto; padding: 28px 0 64px; }
-  .lib-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .lib-title { margin: 0; font-size: var(--text-display); font-weight: 600; letter-spacing: -0.025em; }
-  .lib-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 16px 0 18px; }
-  .seg { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--pill); background: var(--tint-1); }
-  .seg button { position: relative; padding: 7px 14px; border: 0; border-radius: var(--pill); background: none; color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; cursor: pointer; white-space: nowrap; }
-  .seg button[aria-pressed='true'] { background: var(--pill-bg); color: var(--ink); box-shadow: var(--shadow-pill); }
-  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 14px; }
-  .card { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); box-shadow: 0 3px 0 var(--tint-3); }
-  .card-art { aspect-ratio: 16 / 10; display: grid; place-items: center; }
-  .card-art i { width: 38%; aspect-ratio: 1; border-radius: 30%; background: currentColor; opacity: .55; }
-  .card-words { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 14px; }
-  .card-name { font-size: var(--text-item); font-weight: 500; letter-spacing: -0.01em; }
-  .card-meta { font-size: var(--text-meta); color: var(--ink-muted); }
-  .class { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); box-shadow: 0 3px 0 var(--tint-3); }
-  .class-band { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
-  .class-band b { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; }
-  .class-band span { font-size: var(--text-meta); opacity: .85; }
-  .class-mark { margin-bottom: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: 0 0 0 3px var(--bg); }
-  .class-courses { list-style: none; margin: 0; padding: 12px 16px 14px; display: grid; gap: 8px; }
-  .class-courses li { display: flex; align-items: center; gap: 10px; font-size: var(--text-meta); }
-  .class-courses li i { flex: none; width: 26px; height: 26px; border-radius: 8px; }
-  .class-courses .none { color: var(--ink-muted); }
-  .empty-note { margin: 10px 0 0; font-size: var(--text-meta); color: var(--ink-muted); }
+  /* ---- Stand-in for the site frame: Home and Library, nothing new ---- */
+  .frame { display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 700; letter-spacing: -0.02em; font-size: 1.0625rem; }
+  .capsule { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--pill); background: var(--tint-1); }
+  .capsule span { padding: 6px 16px; border-radius: var(--pill); font-size: var(--text-meta); font-weight: 500; color: var(--ink-muted); }
+  .capsule span.on { background: var(--pill-bg); color: var(--ink); box-shadow: var(--shadow-pill); }
+  .phonetabs { display: none; }
 
-  /* ---- Parts of the Create pop-up (create.css, createSpace.css) ---- */
-  .action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; min-width: 88px; padding: 0 16px; border: 1.5px solid var(--border); border-radius: var(--pill); background: var(--bg); color: var(--ink); font-size: var(--text-meta); font-weight: 500; white-space: nowrap; cursor: pointer; }
-  @media (hover: hover) { .action:hover:not(:disabled) { border-color: var(--ink); } }
-  .action:disabled { opacity: .45; cursor: default; }
-  .play { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 22px; border: 0; border-radius: var(--pill); background: var(--ink); color: var(--bg); font-size: var(--text-meta); font-weight: 600; cursor: pointer; }
-  .play:disabled { background: var(--tint-2); color: var(--ink-muted); cursor: default; }
-  .press { transition: transform .12s var(--ease); }
-  .press:active:not(:disabled) { transform: scale(.97); }
-  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 12px 16px 12px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); box-shadow: 0 3px 0 var(--tint-3); color: var(--ink); text-align: left; cursor: pointer; }
-  .row.small { min-height: 60px; }
-  .row[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
-  @media (hover: hover) { .row:hover { border-color: var(--ink); } .row:hover .go { transform: translateX(3px); } }
-  .go { color: var(--ink-subtle); transition: transform .15s var(--ease); }
-  .mark { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tint-1); color: var(--ink); font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); }
-  .mark.school { background: #0f3d8a; color: #fff; box-shadow: none; font-size: 13px; letter-spacing: .02em; }
-  .mark.small { width: 28px; height: 28px; font-size: 11px; }
-  .row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .row-name { font-size: var(--text-item); font-weight: 500; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
-  .row-who { font-size: var(--text-meta); color: var(--ink-muted); }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: var(--pill); background: var(--tint-1); font-size: 11px; font-weight: 600; color: var(--ink-muted); }
-  .tick { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border); display: grid; place-items: center; color: transparent; transition: background-color .15s ease, border-color .15s ease; }
-  .row[aria-pressed='true'] .tick { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  /* ---- The raised key (ui/key .sx-key): a face on a darker side ---- */
+  .key { --face: var(--key-face); --hover: var(--key-face-hover); --side: var(--key-side); --ink-k: var(--key-ink); --line: transparent;
+    position: relative; display: inline-block; flex: none; height: 52px; margin: 0; padding: 0; border: 0; border-radius: 24px; background: none; cursor: pointer; }
+  .key > span { display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; padding: 0 24px; border-radius: 24px; background: var(--face); color: var(--ink-k);
+    font-size: 16px; line-height: 20px; font-weight: 600; white-space: nowrap; user-select: none; -webkit-user-select: none;
+    box-shadow: 0 4px 0 var(--side), inset 0 0 0 2px var(--line);
+    transition: transform 220ms var(--spring), box-shadow 220ms var(--spring), background-color 200ms ease; }
+  .key svg { flex: none; width: 18px; height: 18px; }
+  .key.full { display: block; width: 100%; }
+  .key.quiet, .key.danger { --face: var(--tile-face); --hover: var(--tile-face); --side: var(--tile-side); --line: var(--tile-line); --ink-k: var(--ink); }
+  .key.danger { --ink-k: var(--danger-ink); }
+  .key.small { height: 44px; border-radius: 14px; }
+  .key.small > span { height: 40px; padding: 0 14px; gap: 8px; border-radius: 14px; font-size: 15px; font-weight: 500; }
+  .key.small svg { width: 16px; height: 16px; }
+  .key:disabled { cursor: default; }
+  .key:disabled > span { opacity: .45; }
+  @media (hover: hover) {
+    .key:hover:not(:disabled) > span { background: var(--hover); transform: translateY(-1px); box-shadow: 0 5px 0 var(--side), inset 0 0 0 2px var(--line); }
+    .key:is(.quiet, .danger):hover:not(:disabled) { --line: var(--control-border); }
+  }
+  .key:active:not(:disabled) > span, .key[data-down] > span { transform: translateY(4px); box-shadow: 0 0 0 var(--side), inset 0 0 0 2px var(--line); transition-duration: 70ms, 70ms, 200ms; }
+
+  /* ---- The raised tile (the trial's card material): a 2px line, a 5px side, grey on hover, 3px press ---- */
+  .tile { position: relative; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; overflow: visible;
+    border: 2px solid var(--tile-line); border-bottom: 5px solid var(--tile-side); border-radius: var(--radius-lg);
+    background: var(--tile-face); color: var(--ink); text-align: left; cursor: pointer; transition: border-color 150ms var(--ease); }
+  @media (hover: hover) { .tile:hover:not(:disabled) { border-top-color: var(--control-border); border-left-color: var(--control-border); border-right-color: var(--control-border); } }
+  .tile:active:not(:disabled) { margin-top: 3px; border-bottom-width: 2px; }
+  .tile[aria-pressed='true'] { border-color: var(--accent); border-bottom-color: var(--pick-side); background: var(--pick-tint); }
+  .tick { position: absolute; right: -8px; top: -10px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: #fff; box-shadow: 0 0 0 3px var(--bg); opacity: 0; transform: scale(.6); transition: opacity 150ms ease, transform 220ms var(--spring); }
+  [data-theme='dark'] .tick { color: #0b1430; }
+  .tile[aria-pressed='true'] .tick { opacity: 1; transform: none; }
+  .tick svg { width: 14px; height: 14px; }
+
+  /* ---- The Library ---- */
+  main { width: min(1040px, 100% - 48px); margin: 0 auto; padding: 28px 0 96px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .title { font-size: var(--text-display); font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; }
+  .section { margin-top: 30px; }
+  .section:first-of-type { margin-top: 18px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .h2 { font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.015em; }
+  .school { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .school-words { display: flex; flex-direction: column; min-width: 0; }
+  .school-words small { font-size: var(--text-meta); color: var(--ink-muted); }
+  .mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #0f3d8a; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+  .mark.big { width: 44px; height: 44px; font-size: 14px; }
+  .strip { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--pill); background: var(--tint-1); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .strip button { padding: 7px 14px; border: 0; border-radius: var(--pill); background: none; color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .strip button[aria-pressed='true'] { background: var(--pill-bg); color: var(--ink); box-shadow: var(--shadow-pill); }
+
+  /* Class cards: a raised tile with the subject's picture */
+  .classes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 16px; }
+  .class { width: 100%; height: 100%; }
+  .banner { position: relative; aspect-ratio: 16 / 8; border-radius: 19px 19px 0 0; overflow: hidden; }
+  .banner svg { position: absolute; right: 6%; bottom: 0; height: 92%; width: auto; }
+  .class-words { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 22px 14px 14px; }
+  .avatar { position: absolute; left: 12px; top: -22px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 13px; font-weight: 700; box-shadow: 0 0 0 3px var(--tile-face); }
+  .tile[aria-pressed='true'] .avatar { box-shadow: 0 0 0 3px var(--pick-tint); }
+  .class-name { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; }
+  .class-meta { font-size: var(--text-meta); color: var(--ink-muted); }
+  .bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--tint-2); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--right-face); transform-origin: left; }
+  @media (hover: hover) { .class:hover .class-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; } }
+  .more { align-items: flex-start; justify-content: flex-end; gap: 3px; min-height: 100%; padding: 16px; }
+  .more-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 16px; background: var(--key-face); color: var(--key-ink); box-shadow: 0 4px 0 var(--key-side); transition: transform 220ms var(--spring), box-shadow 220ms var(--spring); }
+  @media (hover: hover) { .more:hover .more-mark { transform: translateY(-1px); box-shadow: 0 5px 0 var(--key-side); } }
+  .new { animation: rise 420ms var(--spring) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+
+  /* Course cards: stand-in for the current site's card (cover, then caption) */
+  .courses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 16px; }
+  .card { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .cover { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); overflow: hidden; outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 150ms var(--ease), transform 90ms var(--ease); }
+  .cover svg { position: absolute; left: 50%; bottom: 10%; height: 62%; transform: translateX(-50%); }
+  .card-title { margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .card-meta { font-size: 13px; color: var(--ink-muted); line-height: 1.35; }
+  @media (hover: hover) { .card:hover .cover { outline-color: var(--ink-subtle); } .card:hover .card-title { text-decoration: underline; text-underline-offset: 3px; } }
+  .card:active .cover { transform: scale(.97); }
+  .empty { padding: 18px; border-radius: var(--radius-lg); background: var(--tint-1); color: var(--ink-muted); font-size: var(--text-meta); }
+
+  /* One class */
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 9px; border: 0; border-radius: var(--pill); background: var(--tint-1); color: var(--ink); font-size: var(--text-meta); font-weight: 500; cursor: pointer; }
-  .steps { list-style: none; margin: 0; padding: 0; }
-  .step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; padding: 14px 0; }
-  .step + .step { border-top: 1px solid var(--border); }
-  .num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border); color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; }
-  .step[data-done] .num { border-color: var(--ink); background: var(--ink); color: var(--bg); }
-  .step-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .step-title { font-weight: 500; letter-spacing: -0.01em; }
-  .step-detail { font-size: var(--text-meta); line-height: 1.45; color: var(--ink-muted); }
-  .rules { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--tint-1); font-size: var(--text-meta); line-height: 1.45; color: var(--ink-muted); }
-  .label { margin: 26px 0 10px; font-size: var(--text-item); font-weight: 500; letter-spacing: -0.01em; }
-  .grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .grades .row { grid-template-columns: minmax(0, 1fr) auto; }
-  .field { display: grid; gap: 6px; margin-top: 14px; font-size: var(--text-meta); font-weight: 500; }
-  .field input { height: 44px; padding: 0 14px; border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg); font-size: var(--text-body); }
-  .field input:focus-visible { border-color: var(--accent); outline: none; }
-  .danger { color: var(--danger-ink); }
+  .hero { position: relative; margin-top: 16px; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 16 / 4.6; min-height: 150px; }
+  .hero svg { position: absolute; right: 5%; bottom: 0; height: 94%; width: auto; }
+  .hero-words { position: absolute; left: 24px; bottom: 20px; display: flex; flex-direction: column; gap: 2px; }
+  .hero-words h1 { font-size: 2rem; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
+  .hero-words p { font-size: var(--text-body); font-weight: 500; opacity: .85; }
+  .teacher { display: flex; align-items: center; gap: 12px; margin: 18px 0 24px; }
+  .teacher .avatar { position: static; box-shadow: none; }
+  .teacher-words { display: flex; flex-direction: column; }
+  .teacher-words small { color: var(--ink-muted); font-size: var(--text-meta); }
+  .leave { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--ink-muted); font-size: var(--text-meta); }
 
-  /* ---- The layer (desk) and the sheet (phone) ---- */
-  .overlay { position: fixed; inset: 0; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity .28s var(--ease); z-index: 9; }
+  /* ---- The pop-up: a dialog on a desk, a swipe sheet on a phone ---- */
+  .overlay { position: fixed; inset: 0; z-index: 9; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity 260ms var(--ease); }
   .pop { position: fixed; z-index: 10; display: flex; flex-direction: column; background: var(--bg); opacity: 0; pointer-events: none; }
+  .is-open .overlay { opacity: 1; pointer-events: auto; }
   .is-open .pop { opacity: 1; pointer-events: auto; }
   @media (min-width: 640px) {
-    .pop { inset: 0; transform: translateY(24px); transition: transform .28s var(--ease), opacity .28s var(--ease); }
-    .is-open .pop { transform: none; }
+    .pop { left: 50%; top: 50%; width: min(600px, 100% - 48px); max-height: min(760px, 100dvh - 64px); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 0 0 1px var(--border);
+      transform: translate(-50%, -48%) scale(.97); transition: transform 260ms var(--ease), opacity 200ms var(--ease); }
+    .is-open .pop { transform: translate(-50%, -50%); }
+    .pop .grab { display: none; }
   }
   @media (max-width: 639px) {
-    .pop { left: 0; right: 0; bottom: 0; height: 94dvh; border-radius: 22px 22px 0 0; transform: translateY(100%); transition: transform .34s var(--ease), opacity .01s linear .34s; box-shadow: 0 -8px 30px rgba(0,0,0,.18); }
-    .is-open .pop { transform: translateY(var(--drag, 0px)); transition: transform .34s var(--ease); }
-    .pop.is-dragging { transition: none; }
-    .is-open .overlay { opacity: 1; pointer-events: auto; }
+    .pop { left: 0; right: 0; bottom: 0; height: 94dvh; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18);
+      transform: translateY(100%); transition: transform 340ms var(--ease), opacity .01s linear .34s; }
+    .is-open .pop { transform: translateY(var(--drag, 0px)); transition: transform 340ms var(--ease); }
+    .pop.dragging { transition: none; }
   }
-  .bar { flex: none; position: relative; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 20px; border-bottom: 1px solid var(--border); }
-  .round { width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer; }
-  .name { margin: 0; font-size: var(--text-item); font-weight: 600; letter-spacing: -0.01em; }
-  .tabs { position: relative; display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--pill); background: var(--tint-1); }
-  .bar .tabs { position: absolute; left: 50%; transform: translateX(-50%); }
-  .tab { position: relative; padding: 7px 16px; border: 0; border-radius: var(--pill); background: none; color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; cursor: pointer; white-space: nowrap; }
-  .tab[aria-selected='true'] { color: var(--ink); }
-  .tab span { position: relative; }
-  .light { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: var(--pill); background: var(--pill-bg); box-shadow: var(--shadow-pill); transition: transform .26s var(--ease), width .26s var(--ease); }
-  [data-theme='dark'] .light { background: var(--tint-3); }
-  .phonehead { display: none; }
-  .body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
-  .page { width: min(640px, 100% - 48px); margin: 0 auto; padding: 36px 0 120px; }
-  .slide { animation: slide-in .26s var(--ease); }
+  .grab { flex: none; display: flex; justify-content: center; padding: 10px 0 2px; touch-action: none; cursor: grab; }
+  .grab i { width: 40px; height: 5px; border-radius: 3px; background: var(--tint-3); }
+  .pop-head { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 12px 14px 6px; touch-action: none; }
+  .pop-step { text-align: center; font-size: var(--text-meta); font-weight: 500; color: var(--ink-muted); }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--tint-1); cursor: pointer; }
+  .round[hidden] { visibility: hidden; display: grid; }
+  .pop-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 28px 0; }
+  .pop-foot { flex: none; padding: 14px 28px calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+  .pop-foot:empty { display: none; }
+  .slide { animation: slide-in 260ms var(--ease); }
   .slide.from-left { animation-name: slide-back; }
   @keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
   @keyframes slide-back { from { opacity: 0; transform: translateX(-24px); } }
-  .intro { margin-bottom: 22px; }
-  .title { margin: 0; font-size: var(--text-display); font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; }
-  .lead { margin: 6px 0 0; max-width: 56ch; color: var(--ink-muted); line-height: 1.45; }
-  .topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  .dots { display: flex; gap: 5px; }
-  .dots i { width: 18px; height: 5px; border-radius: 3px; background: var(--tint-3); transition: background-color .2s ease; }
-  .dots i.on { background: var(--ink); }
-  .foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 0 calc(16px + env(safe-area-inset-bottom)); margin-top: 18px; background: linear-gradient(transparent, var(--bg) 30%); }
+  .pop-title { font-size: 1.625rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+  .pop-lead { margin: 6px 0 20px; color: var(--ink-muted); line-height: 1.45; }
+  .search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 2px solid var(--tile-line); border-radius: var(--radius-md); background: var(--tile-face); }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font-size: var(--text-body); outline: none; }
+  .list { list-style: none; margin: 14px 0 0; padding: 0 0 6px; display: grid; gap: 12px; }
+  .row { flex-direction: row; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 12px 16px 12px 14px; border-radius: 18px; }
+  .row-words { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .row-name { display: flex; align-items: center; gap: 8px; font-size: var(--text-item); font-weight: 600; letter-spacing: -0.01em; }
+  .row-meta { font-size: var(--text-meta); color: var(--ink-muted); }
+  .chip { padding: 2px 8px; border-radius: var(--pill); background: var(--tint-2); font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+  .go { flex: none; color: var(--ink-subtle); transition: transform 150ms var(--ease); }
+  @media (hover: hover) { .row:hover .go { transform: translateX(3px); } }
+  .plain { margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: var(--tint-1); display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left; cursor: pointer; }
+  @media (hover: hover) { .plain:hover { background: var(--tint-2); } }
+  .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-bottom: 6px; }
+  .grade { align-items: center; justify-content: center; gap: 0; padding: 14px 8px 12px; border-radius: 18px; }
+  .grade small { font-size: var(--text-meta); color: var(--ink-muted); font-weight: 500; }
+  .grade b { font-size: 2.25rem; font-weight: 650; letter-spacing: -0.04em; line-height: 1.1; }
+  .subject { margin: 18px 0 10px; font-size: var(--text-meta); font-weight: 600; color: var(--ink-muted); }
+  .subject:first-child { margin-top: 0; }
+  .teachers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .teachers .tile { width: 100%; height: 100%; }
+  .teachers .banner { aspect-ratio: 16 / 6; border-radius: 15px 15px 0 0; }
+  .teachers .class-words { padding: 20px 12px 12px; }
+  .teachers .avatar { width: 36px; height: 36px; top: -20px; font-size: 12px; }
+  .teachers .class-name { font-size: var(--text-item); }
+  .field { display: grid; gap: 6px; font-size: var(--text-meta); font-weight: 600; }
+  .field input { height: 48px; padding: 0 14px; border: 2px solid var(--tile-line); border-radius: var(--radius-md); background: var(--tile-face); font-size: var(--text-body); font-weight: 400; }
+  .field input:focus-visible { outline: none; border-color: var(--accent); }
+  .field .err { color: var(--danger-ink); font-weight: 500; }
+  .picks { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pick { flex-direction: row; align-items: center; gap: 10px; width: 100%; padding: 8px 10px 8px 8px; border-radius: 16px; }
+  .pick .swatch { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+  .pick .swatch svg { height: 70%; }
+  .pick span:last-of-type { font-size: var(--text-meta); font-weight: 600; line-height: 1.3; }
+  .note { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--tint-1); color: var(--ink-muted); font-size: var(--text-meta); line-height: 1.45; }
+  .choices { display: grid; gap: 12px; margin-top: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 8; padding: 10px 16px; border-radius: var(--pill); background: var(--key-face); color: var(--key-ink); font-size: var(--text-meta); font-weight: 500; opacity: 0; transform: translate(-50%, 12px); transition: opacity 200ms ease, transform 260ms var(--ease); pointer-events: none; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
   @media (max-width: 639px) {
-    .lib { width: calc(100% - 32px); padding-top: 18px; }
-    .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .bar { display: none; }
-    .phonehead { display: block; flex: none; padding: 0 16px 10px; border-bottom: 1px solid var(--border); }
-    .handle-row { display: flex; justify-content: center; padding: 10px 0 6px; touch-action: none; cursor: grab; }
-    .handle { width: 40px; height: 5px; border-radius: 3px; background: var(--tint-3); }
-    .sheethead { display: flex; align-items: center; justify-content: space-between; min-height: 44px; touch-action: none; }
-    .phonehead .tabs { display: flex; width: 100%; margin-top: 4px; }
-    .phonehead .tab { flex: 1; padding: 8px 6px; }
-    .page { width: calc(100% - 32px); padding: 20px 0 100px; }
-    .title { font-size: 1.5rem; }
-    .row { min-height: 66px; gap: 12px; padding: 10px 14px 10px 12px; }
-    .grid.classes { grid-template-columns: 1fr; }
+    .frame { display: none; }
+    .phonetabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; justify-content: space-around; padding: 8px 0 calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--bg); }
+    .phonetabs span { font-size: 11px; font-weight: 600; color: var(--ink-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .phonetabs span::before { content: ''; width: 22px; height: 22px; border-radius: 7px; background: var(--tint-3); }
+    .phonetabs span.on { color: var(--ink); }
+    .phonetabs span.on::before { background: var(--ink); }
+    main { width: calc(100% - 32px); padding: 18px 0 120px; }
+    .classes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .class-words { padding: 20px 10px 12px; }
+    .avatar { width: 34px; height: 34px; top: -18px; left: 10px; font-size: 11px; }
+    .class-name { font-size: var(--text-item); }
+    .courses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+    .hero { aspect-ratio: 16 / 9; }
+    .hero-words { left: 16px; bottom: 14px; }
+    .hero-words h1 { font-size: 1.625rem; }
+    .pop-body { padding: 4px 16px 0; }
+    .pop-foot { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+    .pop-title { font-size: 1.5rem; }
+    .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .teachers { gap: 12px; }
+    .picks { grid-template-columns: minmax(0, 1fr); }
+    .toast { bottom: calc(76px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; }
+    .hero svg { height: 78%; right: 3%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pop, .overlay, .light, .press, .go, .tick { transition: none !important; }
-    .slide { animation: none; }
+    .pop, .overlay, .key > span, .tick, .go, .more-mark, .cover, .toast { transition: none !important; }
+    .slide, .new { animation: none; }
   }
 </style>
 </head>
 <body>
-<div class="mock"><span><b>Classes</b>, mockup, not yet judged. The school, teachers and classes are placeholders.</span><button type="button" id="theme">Dark</button></div>
-
-<main class="lib" id="lib"></main>
+<div class="mock"><span><b>Classes</b>, second mockup, not yet judged. School, teachers, classes and drawings are placeholders.</span><button type="button" id="reset">Start Again</button><button type="button" id="theme">Dark</button></div>
+<header class="frame" aria-hidden="true"><span class="brand">Syntax</span><span class="capsule"><span>Home</span><span class="on">Library</span></span></header>
+<main id="main"></main>
+<nav class="phonetabs" aria-hidden="true"><span>Home</span><span class="on">Library</span><span>Profile</span></nav>
+<div class="toast" id="toast" role="status"></div>
 
 <div class="overlay" id="overlay"></div>
-<div class="pop" id="pop" role="dialog" aria-modal="true" aria-label="Classes">
-  <header class="bar">
-    <button class="round press" type="button" id="close" aria-label="Back to Syntax"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
-    <p class="name">Classes</p>
-    <div class="tabs" role="tablist" aria-label="Classes" id="tabsDesk"></div>
-  </header>
-  <div class="phonehead">
-    <div class="handle-row" id="handle"><span class="handle"></span></div>
-    <div class="sheethead" id="sheethead"><p class="name">Classes</p><button class="round press" type="button" id="closePhone" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div class="tabs" role="tablist" aria-label="Classes" id="tabsPhone"></div>
+<div class="pop" id="pop" inert role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="grab" id="grab"><i></i></div>
+  <div class="pop-head" id="popHead">
+    <button class="round" type="button" id="back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span class="pop-step" id="step"></span>
+    <button class="round" type="button" id="close" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="body" id="body"><div class="page" id="page"></div></div>
+  <div class="pop-body" id="popBody"><div id="page"></div></div>
+  <div class="pop-foot" id="popFoot"></div>
 </div>
 
 <script>
-// ---- Placeholder data: one official pack, as the owner would publish it ----
+// ---- Drawings of our own, one per subject ----
+const ART = {
+  maths: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><circle cx="58" cy="46" r="30" opacity=".35"/><path d="M14 46h92M58 8v78" opacity=".35"/><path d="M14 46c10-26 20-26 30 0s20 26 30 0 20-26 30 0"/><circle cx="84" cy="25" r="5" fill="currentColor"/></svg>',
+  english: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M60 24c-12-8-28-9-42-5v58c14-4 30-3 42 5 12-8 28-9 42-5V19c-14-4-30-3-42 5z"/><path d="M60 24v58"/><path d="M28 36h20M28 48h20M72 36h20M72 48h14" opacity=".5"/></svg>',
+  science: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10h20M54 10v26L32 80h56L66 36V10"/><path d="M41 62h38" opacity=".5"/><circle cx="56" cy="70" r="3.5" fill="currentColor"/><circle cx="68" cy="64" r="2.5" fill="currentColor"/><circle cx="92" cy="22" r="6" opacity=".45"/></svg>',
+  history: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34l38-20 38 20z"/><path d="M28 40v34M46 40v34M74 40v34M92 40v34" /><path d="M18 82h84M24 34h72" opacity=".55"/></svg>',
+  art: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M60 12c-26 0-44 16-44 34 0 16 14 28 30 28 8 0 8-8 4-12s0-10 8-10h12c14 0 24-8 24-18 0-12-14-22-34-22z"/><circle cx="40" cy="38" r="5" fill="currentColor"/><circle cx="58" cy="28" r="5" fill="currentColor" opacity=".6"/><circle cx="78" cy="32" r="5" fill="currentColor"/></svg>',
+  own: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="44" cy="36" r="12"/><circle cx="78" cy="36" r="12" opacity=".55"/><path d="M22 78c2-14 12-22 22-22s20 8 22 22M58 78c2-14 10-22 20-22s18 8 20 22" /></svg>',
+}
+const tick = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
+const chev = '<svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
+const plus = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>'
+
+// ---- Placeholder data: one official pack and the courses it names ----
+const COURSES = {
+  circle: ['The Unit Circle', 'maths'], slopes: ['Slopes and Lines', 'maths'], counting: ['Counting Arrangements', 'maths'],
+  springs: ['Springs and Pendulums', 'science'], orbits: ['Orbits and Gravity', 'science'],
+  time: ['Patterns in Time', 'history'], sound: ['Patterns in Sound', 'art'], sorting: ['Sorting and Order', 'english'],
+}
+const MINE = ['springs', 'sound', 'sorting']           // courses already in this person's Library
 const PACK = {
   school: { name: 'Example Academy', short: 'EA' },
   grades: [9, 10, 11, 12],
-  teachers: [
-    { id: 'a', name: 'Teacher A', subject: 'Maths', colour: 'maths' },
-    { id: 'b', name: 'Teacher B', subject: 'Maths', colour: 'maths' },
-    { id: 'c', name: 'Teacher C', subject: 'English', colour: 'english' },
-    { id: 'd', name: 'Teacher D', subject: 'Science', colour: 'science' },
-    { id: 'e', name: 'Teacher E', subject: 'History', colour: 'history' },
-    { id: 'f', name: 'Teacher F', subject: 'Art', colour: 'art' },
+  classes: [                                             // the same teachers teach every grade in this placeholder
+    { id: 'a', subject: 'Maths', art: 'maths', teacher: 'Teacher A', courses: ['circle', 'slopes'] },
+    { id: 'b', subject: 'Maths', art: 'maths', teacher: 'Teacher B', courses: ['counting'] },
+    { id: 'c', subject: 'English', art: 'english', teacher: 'Teacher C', courses: [] },
+    { id: 'd', subject: 'Science', art: 'science', teacher: 'Teacher D', courses: ['springs', 'orbits'] },
+    { id: 'e', subject: 'History', art: 'history', teacher: 'Teacher E', courses: ['time'] },
+    { id: 'f', subject: 'Art', art: 'art', teacher: 'Teacher F', courses: ['sound'] },
   ],
-  courses: {
-    maths: ['The Unit Circle', 'Slopes and Lines'],
-    science: ['Springs and Pendulums', 'Orbits and Gravity'],
-    english: [], history: ['Patterns in Time'], art: ['Patterns in Sound'],
-  },
 }
-const COURSES = [
-  ['Springs and Pendulums', 'science'], ['Circuits That Decide', 'maths'], ['Patterns in Sound', 'art'],
-  ['Orbits and Gravity', 'history'], ['Sorting and Order', 'english'], ['Counting Arrangements', 'maths'],
-]
-const TABS = [['add', 'Add a Class'], ['mine', 'Your Classes']]
+const DONE = { springs: 1, sound: .4, circle: .25 }     // progress per course, 0 to 1
 
 // ---- State ----
-let classMode = false, libView = 'classes', libFilter = 'all'
-let chosen = { school: null, signedIn: false, grade: null, teachers: [], own: [] }
-let draft = null, tab = 'add', step = 'school', lastStep = 0
-const ORDER = ['school', 'keep', 'age', 'grade', 'teachers', 'done', 'own']
+const fresh = () => ({ school: false, grade: null, picked: [], own: [], signedIn: false, library: [...MINE] })
+let S = fresh()
+let view = 'library', strip = 'all', added = []
+let flow = null                                           // { step, grade, picked, ownName, ownCourses, error, editing }
 const $ = id => document.getElementById(id)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const check = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
-const chev = '<svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
-const backArrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>'
-const teacher = id => PACK.teachers.find(t => t.id === id)
-const initials = name => name.split(' ').map(w => w[0]).join('')
+const phone = () => matchMedia('(max-width: 639px)').matches
+const klass = id => PACK.classes.find(c => c.id === id)
+const initials = n => n.split(' ').map(w => w[0]).join('')
+const progress = ids => ids.length ? ids.reduce((s, id) => s + (DONE[id] ?? 0), 0) / ids.length : 0
+const myClasses = () => [...S.picked.map(id => ({ ...klass(id), key: id, grade: S.grade })), ...S.own.map((o, i) => ({ key: 'own' + i, subject: o.name, art: 'own', teacher: 'You', courses: o.courses, own: true }))]
 
-// ---- The Library behind ----
+// ---- The Library ----
+function courseCard(id) {
+  const [name, art] = COURSES[id], p = DONE[id] ?? 0
+  return `<li><button type="button" class="card"><span class="cover" style="background:var(--${art});color:var(--${art}-ink)">${ART[art]}</span><span class="card-title">${name}</span><span class="card-meta">${p >= 1 ? 'Finished' : p > 0 ? 'In progress' : '4 lessons'}</span></button></li>`
+}
+function classCard(c) {
+  const p = progress(c.courses), n = c.courses.length
+  return `<li class="${added.includes(c.key) ? 'new' : ''}"><button type="button" class="tile class" data-class="${c.key}">
+    <span class="banner" style="background:var(--${c.art});color:var(--${c.art}-ink)">${ART[c.art]}</span>
+    <span class="class-words"><span class="avatar" style="background:var(--${c.art});color:var(--${c.art}-ink)">${initials(c.teacher)}</span>
+      <span class="class-name">${c.subject}</span><span class="class-meta">${c.own ? 'Your class' : c.teacher}, ${n ? `${n} ${n === 1 ? 'course' : 'courses'}` : 'no courses yet'}</span>
+      <span class="bar" aria-hidden="true"><i style="transform:scaleX(${p})"></i></span></span></button></li>`
+}
 function renderLibrary() {
-  const classes = chosen.teachers.map(teacher)
-  const tools = classMode
-    ? `<div class="seg" role="group" aria-label="Show"><button type="button" data-view="classes" aria-pressed="${libView === 'classes'}">Classes</button><button type="button" data-view="all" aria-pressed="${libView === 'all'}">All Courses</button></div>
-       <button type="button" class="action press" data-open="mine">Edit Classes</button>`
-    : `<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true">All</button><button type="button">In Progress</button><button type="button">Not Started</button><button type="button">Finished</button></div>
-       <button type="button" class="action press" data-open="add"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>Add a Class</button>`
-  let body
-  if (classMode && libView === 'classes') {
-    const own = chosen.own.map(c => `<li class="class"><div class="class-band" style="background:var(--tint-1);color:var(--ink)"><span class="class-mark" aria-hidden="true">${initials(c.teacher)}</span><b>${c.name}</b><span>${c.teacher}</span></div><ul class="class-courses"><li class="none">No courses yet. Add one from the Library.</li></ul></li>`).join('')
-    body = `<ul class="grid classes">${own}${classes.map(t => {
-      const list = PACK.courses[t.colour] ?? []
-      return `<li class="class"><div class="class-band" style="background:var(--c-${t.colour});color:var(--c-${t.colour}-ink)"><span class="class-mark" aria-hidden="true">${initials(t.name)}</span><b>Grade ${chosen.grade} ${t.subject}</b><span>${t.name}</span></div>
-        <ul class="class-courses">${list.length ? list.map(n => `<li><i style="background:var(--c-${t.colour})"></i>${n}</li>`).join('') : '<li class="none">No courses yet. Your teacher can add some.</li>'}</ul></li>`
-    }).join('')}</ul>`
-  } else {
-    body = `<ul class="grid">${COURSES.map(([n, c]) => `<li class="card"><span class="card-art" style="background:var(--c-${c});color:var(--c-${c}-ink)"><i></i></span><span class="card-words"><span class="card-name">${n}</span><span class="card-meta">4 lessons</span></span></li>`).join('')}</ul>`
-  }
-  $('lib').innerHTML = `<div class="lib-head"><h1 class="lib-title">Library</h1></div><div class="lib-tools">${tools}</div>${body}`
-  $('lib').querySelectorAll('[data-view]').forEach(b => b.onclick = () => { libView = b.dataset.view; renderLibrary() })
-  $('lib').querySelectorAll('[data-open]').forEach(b => b.onclick = () => open(b.dataset.open))
+  const mine = myClasses()
+  const shown = S.library.filter(id => strip === 'all' || (strip === 'progress' && (DONE[id] ?? 0) > 0 && DONE[id] < 1) || (strip === 'new' && !DONE[id]) || (strip === 'done' && DONE[id] >= 1))
+  const classSection = mine.length ? `<section class="section" aria-labelledby="yc">
+      <div class="section-head"><h2 class="h2" id="yc">Your Classes</h2>
+        ${S.school ? `<span class="school"><span class="mark">${PACK.school.short}</span><span class="school-words"><b>${PACK.school.name}</b><small>Grade ${S.grade}, ${S.signedIn ? 'on every device' : 'on this device'}</small></span>${S.signedIn ? '' : `<button type="button" class="key quiet small" data-signin><span>Sign In</span></button>`}</span>` : ''}</div>
+      <ul class="classes">${mine.map(classCard).join('')}
+        <li><button type="button" class="tile more" data-add><span class="more-mark">${plus.replace('<svg', '<svg width="20" height="20"')}</span><span class="class-name">Add More Classes</span><span class="class-meta">Or change your grade and teachers</span></button></li></ul></section>` : ''
+  $('main').innerHTML = `<div class="head"><h1 class="title">Library</h1>${mine.length ? '' : `<button type="button" class="key quiet small" data-add><span>${plus}Add Your Classes</span></button>`}</div>
+    ${classSection}
+    <section class="section" aria-labelledby="ac"><div class="section-head"><h2 class="h2" id="ac">${mine.length ? 'All Your Courses' : 'Your Courses'}</h2>
+      <div class="strip" role="group" aria-label="Show">${[['all', 'All'], ['progress', 'In Progress'], ['new', 'Not Started'], ['done', 'Finished']].map(([k, l]) => `<button type="button" data-strip="${k}" aria-pressed="${strip === k}">${l}</button>`).join('')}</div></div>
+      ${shown.length ? `<ul class="courses">${shown.map(courseCard).join('')}</ul>` : '<p class="empty">Nothing here yet.</p>'}</section>`
+  added = []
+  wireMain()
+}
+function renderClass(key) {
+  const c = myClasses().find(x => x.key === key)
+  if (!c) { view = 'library'; return renderLibrary() }
+  $('main').innerHTML = `<button type="button" class="back" data-home><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Library</button>
+    <div class="hero" style="background:var(--${c.art});color:var(--${c.art}-ink)">${ART[c.art]}<div class="hero-words"><h1>${c.subject}</h1><p>${c.own ? 'A class you made' : `Grade ${c.grade}, ${PACK.school.name}`}</p></div></div>
+    <div class="teacher"><span class="avatar" style="background:var(--${c.art});color:var(--${c.art}-ink)">${initials(c.teacher)}</span><span class="teacher-words"><b>${c.teacher}</b><small>${c.own ? 'You made this class' : 'Your teacher'}</small></span></div>
+    <div class="section-head"><h2 class="h2">Courses</h2></div>
+    ${c.courses.length ? `<ul class="courses">${c.courses.map(courseCard).join('')}</ul>` : `<p class="empty">${c.own ? 'No courses yet. Add some from Add More Classes.' : `${c.teacher} has not added courses yet. They show up here when they do.`}</p>`}
+    <div class="leave"><span>${c.own ? 'Only you can see this class.' : 'Leaving keeps your progress in every course.'}</span><button type="button" class="key danger small" data-leave="${c.key}"><span>${c.own ? 'Delete This Class' : 'Leave This Class'}</span></button></div>`
+  wireMain()
+  scrollTo(0, 0)
+}
+function render() { view === 'library' ? renderLibrary() : renderClass(view) }
+function wireMain() {
+  const m = $('main')
+  m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openFlow())
+  m.querySelectorAll('[data-signin]').forEach(b => b.onclick = () => openFlow('age'))
+  m.querySelectorAll('[data-strip]').forEach(b => b.onclick = () => { strip = b.dataset.strip; renderLibrary() })
+  m.querySelectorAll('[data-class]').forEach(b => b.onclick = () => { view = b.dataset.class; render() })
+  m.querySelectorAll('[data-home]').forEach(b => b.onclick = () => { view = 'library'; render(); m.querySelector(`[data-add]`)?.focus() })
+  m.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => {
+    const k = b.dataset.leave
+    if (k.startsWith('own')) S.own.splice(Number(k.slice(3)), 1)
+    else { S.picked = S.picked.filter(x => x !== k); if (!S.picked.length) { S.school = false; S.grade = null; S.signedIn = false } }
+    view = 'library'; render(); toast(k.startsWith('own') ? 'Class deleted' : 'You left the class. Your progress is kept.')
+  })
 }
 
-// ---- The pop-up ----
-function open(which) {
-  tab = which; step = 'school'; draft = structuredClone(chosen)
+// ---- The pop-up: school, grade, teachers. The same flow adds and changes. ----
+const ORDER = ['school', 'grade', 'teachers', 'own', 'age', 'age-no']
+function openFlow(step) {
+  const editing = S.school && !step
+  flow = { step: step ?? (editing ? 'teachers' : 'school'), grade: S.grade, picked: [...S.picked], ownName: '', ownCourses: [], error: '', editing, query: '' }
   document.body.classList.add('is-open'); $('pop').style.removeProperty('--drag')
-  renderTabs(); renderPage(true)
-  requestAnimationFrame(() => (matchMedia('(max-width: 639px)').matches ? $('closePhone') : $('close')).focus())
+  $('pop').inert = false; $('main').inert = true           // the keyboard stays in the pop-up, and out of it once closed
+  renderFlow(true)
+  requestAnimationFrame(() => ($('page').querySelector(phone() ? '.tile, .key' : 'input, .tile, .key') ?? $('close')).focus())
 }
-function close() { document.body.classList.remove('is-open'); renderLibrary() }
-function renderTabs() {
-  for (const id of ['tabsDesk', 'tabsPhone']) {
-    const el = $(id)
-    el.innerHTML = '<span class="light"></span>' + TABS.map(([t, label]) => `<button type="button" role="tab" class="tab" data-tab="${t}" aria-selected="${tab === t}"><span>${label}</span></button>`).join('')
-    el.querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.tab; draft = structuredClone(chosen); step = 'school'; renderTabs(); renderPage(true) })
-    requestAnimationFrame(() => placeLight(el))
+function closeFlow() {
+  const landed = added[0]
+  document.body.classList.remove('is-open'); $('pop').inert = true; $('main').inert = false; flow = null; render()
+  const m = $('main'); (m.querySelector(`[data-class="${landed}"]`) ?? m.querySelector('[data-add]') ?? m.querySelector('button'))?.focus({ preventScroll: true })
+}
+function go(step) { const back = ORDER.indexOf(step) < ORDER.indexOf(flow.step); flow.step = step; renderFlow(false, back) }
+function renderFlow(still, back) {
+  const f = flow, page = $('page'), foot = $('popFoot')
+  let html = '', footer = '', stepText = '', backTo = null
+  if (f.step === 'school') {
+    stepText = '1 of 3'
+    const q = f.query.trim().toLowerCase(), hit = !q || PACK.school.name.toLowerCase().includes(q)
+    html = `<h2 class="pop-title" id="popTitle">Find Your School</h2><p class="pop-lead">Your school's classes come with their teachers and courses.</p>
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search Schools" aria-label="Search Schools" value="${f.query}" autocomplete="off"></label>
+      <ul class="list">${hit ? `<li><button type="button" class="tile row" data-school><span class="mark big">${PACK.school.short}</span><span class="row-words"><span class="row-name">${PACK.school.name}<span class="chip">Official</span></span><span class="row-meta">Grades 9 to 12</span></span>${chev}</button></li>` : `<li class="note">No school called "${f.query.replace(/</g, '&lt;')}" yet. You can make your own class below.</li>`}</ul>
+      <button type="button" class="plain" data-own><span class="row-words"><span class="row-name">Make Your Own Class</span><span class="row-meta">For a club, a study group, or a school that is not here yet.</span></span>${chev}</button>`
+  } else if (f.step === 'grade') {
+    stepText = '2 of 3'; backTo = 'school'
+    html = `<h2 class="pop-title" id="popTitle">Which Grade Are You In?</h2><p class="pop-lead">${PACK.school.name} has classes for these grades.</p>
+      <div class="grades">${PACK.grades.map(g => `<button type="button" class="tile grade" data-grade="${g}" aria-pressed="${f.grade === g}"><span class="tick">${tick}</span><small>Grade</small><b>${g}</b></button>`).join('')}</div>`
+  } else if (f.step === 'teachers') {
+    stepText = f.editing ? `${PACK.school.name}, Grade ${f.grade}` : '3 of 3'; backTo = 'grade'
+    const subjects = [...new Set(PACK.classes.map(c => c.subject))]
+    html = `<h2 class="pop-title" id="popTitle">Select Your Teachers</h2><p class="pop-lead">Pick the teachers you have in Grade ${f.grade}. Each one is a class in your Library.</p>
+      ${subjects.map(s => `<h3 class="subject">${s}</h3><ul class="teachers">${PACK.classes.filter(c => c.subject === s).map(c => `<li><button type="button" class="tile" data-teacher="${c.id}" aria-pressed="${f.picked.includes(c.id)}"><span class="tick">${tick}</span>
+        <span class="banner" style="background:var(--${c.art});color:var(--${c.art}-ink)">${ART[c.art]}</span>
+        <span class="class-words"><span class="avatar" style="background:var(--${c.art});color:var(--${c.art}-ink)">${initials(c.teacher)}</span><span class="class-name">${c.teacher}</span><span class="class-meta">${c.courses.length ? `${c.courses.length} ${c.courses.length === 1 ? 'course' : 'courses'}` : 'No courses yet'}</span></span></button></li>`).join('')}</ul>`).join('')}`
+    const n = f.picked.length
+    const label = f.editing ? (n ? `Save ${n} ${n === 1 ? 'Class' : 'Classes'}` : 'Remove All Classes') : (n ? `Add ${n} ${n === 1 ? 'Class' : 'Classes'}` : 'Pick Your Teachers')
+    footer = `<button type="button" class="key full" data-finish ${!f.editing && !n ? 'disabled' : ''}><span>${label}</span></button>`
+  } else if (f.step === 'own') {
+    stepText = 'Your Own Class'; backTo = 'school'
+    html = `<h2 class="pop-title" id="popTitle">Make Your Own Class</h2><p class="pop-lead">Give it a name and pick its courses. You can share it once you are signed in.</p>
+      <label class="field">Class Name<input id="ownName" value="${f.ownName.replace(/"/g, '&quot;')}" placeholder="Physics Study Group" autocomplete="off" ${f.error ? 'aria-invalid="true" aria-describedby="ownErr"' : ''}>${f.error ? `<span class="err" id="ownErr">${f.error}</span>` : ''}</label>
+      <h3 class="subject" style="margin-top:22px">Its Courses</h3>
+      <ul class="picks">${S.library.map(id => { const [name, art] = COURSES[id]; return `<li><button type="button" class="tile pick" data-pick="${id}" aria-pressed="${f.ownCourses.includes(id)}"><span class="tick">${tick}</span><span class="swatch" style="background:var(--${art});color:var(--${art}-ink)">${ART[art]}</span><span>${name}</span></button></li>` }).join('')}</ul>`
+    footer = `<button type="button" class="key full" data-make><span>Make Class</span></button>`
+  } else if (f.step === 'age') {
+    stepText = 'Sign In'
+    html = `<h2 class="pop-title" id="popTitle">Are You 16 or Older?</h2><p class="pop-lead">Signing in keeps your classes on every device. It is for students 16 and older. Syntax does not keep your answer.</p>
+      <div class="choices"><button type="button" class="key full" data-age="yes"><span><span class="mark" style="width:26px;height:26px;font-size:10px">${PACK.school.short}</span>Yes, Sign In With ${PACK.school.name}</span></button>
+      <button type="button" class="key quiet full" data-age="no"><span>No</span></button></div>
+      <p class="note">Signing in tells Syntax only your school email, so it knows you are at ${PACK.school.name}. Syntax never reads Google Classroom and never shows you to other students.</p>`
+  } else if (f.step === 'age-no') {
+    stepText = 'Sign In'; backTo = 'age'
+    html = `<h2 class="pop-title" id="popTitle">Your Classes Stay Here</h2><p class="pop-lead">Everything works the same. Your classes are kept on this device, and nothing about you leaves it.</p>`
+    footer = `<button type="button" class="key full" data-closeflow><span>Got It</span></button>`
   }
-}
-function placeLight(el) {
-  const on = el.querySelector('[aria-selected="true"]'), light = el.querySelector('.light')
-  if (!on || !light) return
-  light.style.width = on.offsetWidth + 'px'; light.style.transform = `translateX(${on.offsetLeft}px)`
-}
-function go(next) { const back = ORDER.indexOf(next) < ORDER.indexOf(step); step = next; renderPage(false, back) }
-
-function dots(at) { return `<span class="dots" aria-label="Step ${at} of 4">${[1, 2, 3, 4].map(i => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</span>` }
-function stepBar(at, back) { return `<div class="topline">${back ? `<button type="button" class="back press" data-back="${back}">${backArrow}Back</button>` : '<span></span>'}${dots(at)}</div>` }
-
-function renderPage(fresh, back) {
-  const page = $('page'); let html = ''
-  if (tab === 'mine') html = mine()
-  else if (step === 'school') html = `${stepBar(1)}<div class="intro"><h1 class="title">Choose Your School</h1><p class="lead">Your school's classes come with their teachers and courses. You can change this at any time.</p></div>
-      <ul class="rows">
-        <li><button type="button" class="row press" data-school="pack"><span class="mark school">${PACK.school.short}</span><span class="row-text"><span class="row-name">${PACK.school.name}<span class="badge">Official</span></span><span class="row-who">${PACK.grades.length} grades, ${PACK.teachers.length} teachers</span></span>${chev}</button></li>
-        <li><button type="button" class="row press" data-own><span class="mark"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></span><span class="row-text"><span class="row-name">Make Your Own Class</span><span class="row-who">For a study group, a club, or a class we do not have yet.</span></span>${chev}</button></li>
-      </ul>`
-  else if (step === 'keep') html = `${stepBar(2, 'school')}<div class="intro"><h1 class="title">Keep It on Every Device?</h1><p class="lead">Your classes can stay in this browser, or follow your school account.</p></div>
-      <ul class="rows">
-        <li><button type="button" class="row press" data-keep="school"><span class="mark school">${PACK.school.short}</span><span class="row-text"><span class="row-name">Sign In With ${PACK.school.name}</span><span class="row-who">Use your school Google account. For students 16 and older.</span></span>${chev}</button></li>
-        <li><button type="button" class="row press" data-keep="device"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span class="row-text"><span class="row-name">Keep It on This Device</span><span class="row-who">No account needed. Nothing about you leaves this browser.</span></span>${chev}</button></li>
-      </ul>
-      <p class="rules">Syntax never reads Google Classroom and never sees other students. Signing in only tells Syntax your school email, so it knows you are at ${PACK.school.name}.</p>`
-  else if (step === 'age') html = `${stepBar(2, 'keep')}<div class="intro"><h1 class="title">Are You 16 or Older?</h1><p class="lead">Signing in with your school is for students 16 and older. Younger students keep their classes on this device, with everything else the same.</p></div>
-      <ul class="rows">
-        <li><button type="button" class="row small press" data-age="yes"><span class="row-text"><span class="row-name">Yes, I Am 16 or Older</span><span class="row-who">Continue to your school's Google sign-in.</span></span>${chev}</button></li>
-        <li><button type="button" class="row small press" data-age="no"><span class="row-text"><span class="row-name">No</span><span class="row-who">Keep your classes on this device instead.</span></span>${chev}</button></li>
-      </ul>
-      <p class="rules">Syntax does not keep your answer. In the real flow, Yes opens Google here; this mockup pretends you signed in.</p>`
-  else if (step === 'grade') html = `${stepBar(3, 'keep')}<div class="intro"><h1 class="title">Pick Your Grade</h1><p class="lead">${PACK.school.name} has classes for these grades.</p></div>
-      <div class="grades">${PACK.grades.map(g => `<button type="button" class="row small press" data-grade="${g}" aria-pressed="${draft.grade === g}"><span class="row-text"><span class="row-name">Grade ${g}</span><span class="row-who">${PACK.teachers.length} classes</span></span><span class="tick">${check}</span></button>`).join('')}</div>
-      <div class="foot"><button type="button" class="play press" data-next="teachers" ${draft.grade ? '' : 'disabled'}>Continue</button></div>`
-  else if (step === 'teachers') {
-    const subjects = [...new Set(PACK.teachers.map(t => t.subject))]
-    const n = draft.teachers.length
-    html = `${stepBar(4, 'grade')}<div class="intro"><h1 class="title">Select Your Teachers</h1><p class="lead">Pick the teachers you have this year in Grade ${draft.grade}. Each one becomes a class in your Library.</p></div>
-      ${subjects.map(s => `<h2 class="label">${s}</h2><ul class="rows">${PACK.teachers.filter(t => t.subject === s).map(t => `<li><button type="button" class="row small press" data-teacher="${t.id}" aria-pressed="${draft.teachers.includes(t.id)}"><span class="mark" style="background:var(--c-${t.colour});color:var(--c-${t.colour}-ink)">${initials(t.name)}</span><span class="row-text"><span class="row-name">${t.name}</span><span class="row-who">Grade ${draft.grade} ${t.subject}</span></span><span class="tick">${check}</span></button></li>`).join('')}</ul>`).join('')}
-      <div class="foot"><button type="button" class="play press" data-finish ${n ? '' : 'disabled'}>${n ? `Add ${n} ${n === 1 ? 'Class' : 'Classes'}` : 'Pick a Teacher'}</button></div>`
-  } else if (step === 'done') {
-    const n = chosen.teachers.length
-    html = `<div class="intro"><h1 class="title">${n} ${n === 1 ? 'Class Is' : 'Classes Are'} in Your Library</h1><p class="lead">Your Library now shows your classes, like a classroom. All your other courses are one tap away under All Courses.</p></div>
-      <ol class="steps">
-        <li class="step" data-done><span class="num">${check}</span><span class="step-words"><span class="step-title">${PACK.school.name}</span><span class="step-detail">${chosen.signedIn ? 'Signed in with your school account' : 'Kept on this device'}</span></span><span></span></li>
-        <li class="step" data-done><span class="num">${check}</span><span class="step-words"><span class="step-title">Grade ${chosen.grade}</span><span class="step-detail">${chosen.teachers.map(id => teacher(id).name + ', ' + teacher(id).subject).join('. ')}</span></span><span></span></li>
-      </ol>
-      <div class="foot"><button type="button" class="action press" data-tab-go="mine">Edit Classes</button><button type="button" class="play press" data-library>Open Library</button></div>`
-  } else if (step === 'own') html = `${stepBar(1, 'school')}<div class="intro"><h1 class="title">Make Your Own Class</h1><p class="lead">Name it, add courses, then share the link with the people in it.</p></div>
-      <label class="field">Class Name<input id="ownName" placeholder="Physics Study Group" autocomplete="off"></label>
-      <label class="field">Your Name as Its Teacher<input id="ownTeacher" placeholder="The name people will see" autocomplete="off"></label>
-      <p class="rules">Anyone with the link can join and see the class name, your teacher name and its courses. Nobody sees who else joined.</p>
-      <div class="foot"><button type="button" class="play press" data-make>Make Class</button></div>`
-  page.innerHTML = html
+  page.innerHTML = html; foot.innerHTML = footer
+  $('step').textContent = stepText
+  $('back').hidden = !backTo; $('back').dataset.to = backTo ?? ''
   page.classList.remove('slide', 'from-left'); void page.offsetWidth
-  if (!reduced.matches && !fresh) page.classList.add('slide'), back && page.classList.add('from-left')
-  if (!fresh) $('body').scrollTop = 0
-  wire(page)
+  if (!still && !reduced.matches) { page.classList.add('slide'); if (back) page.classList.add('from-left') }
+  if (!still) $('popBody').scrollTop = 0
+  wireFlow()
 }
-
-function mine() {
-  const ownRows = chosen.own.map((c, i) => `<li class="row small" style="cursor:default"><span class="mark">${initials(c.teacher)}</span><span class="row-text"><span class="row-name">${c.name}</span><span class="row-who">Made by ${c.teacher}</span></span><button type="button" class="action press" data-remove-own="${i}">Remove</button></li>`).join('')
-  if (!chosen.school && ownRows) return `<div class="intro"><h1 class="title">Your Classes</h1><p class="lead">Classes you made. Add your school's classes from Add a Class.</p></div><ul class="rows">${ownRows}</ul>`
-  if (!chosen.school) return `<div class="intro"><h1 class="title">Your Classes</h1><p class="lead">You have no classes yet. Add your school's classes, or make one of your own.</p></div><div class="foot" style="justify-content:flex-start"><button type="button" class="play press" data-tab-go="add">Add a Class</button></div>`
-  return `<div class="intro"><h1 class="title">Your Classes</h1><p class="lead">${PACK.school.name}, Grade ${chosen.grade}. Change anything here, or from Settings.</p></div>
-    <ol class="steps">
-      <li class="step" data-done><span class="num">1</span><span class="step-words"><span class="step-title">School</span><span class="step-detail">${PACK.school.name}, ${chosen.signedIn ? 'signed in' : 'on this device'}</span></span><button type="button" class="action press danger" data-leave>Leave</button></li>
-      <li class="step" data-done><span class="num">2</span><span class="step-words"><span class="step-title">Grade</span><span class="step-detail">Grade ${chosen.grade}</span></span><button type="button" class="action press" data-change="grade">Change</button></li>
-      <li class="step" data-done><span class="num">3</span><span class="step-words"><span class="step-title">Teachers</span><span class="step-detail">${chosen.teachers.length} chosen</span></span><button type="button" class="action press" data-change="teachers">Change</button></li>
-    </ol>
-    <h2 class="label">In Your Library</h2>
-    <ul class="rows">${chosen.teachers.map(id => { const t = teacher(id); return `<li class="row small" style="cursor:default"><span class="mark" style="background:var(--c-${t.colour});color:var(--c-${t.colour}-ink)">${initials(t.name)}</span><span class="row-text"><span class="row-name">Grade ${chosen.grade} ${t.subject}</span><span class="row-who">${t.name}</span></span><button type="button" class="action press" data-remove="${id}">Remove</button></li>` }).join('')}${ownRows}</ul>`
-}
-
-function wire(page) {
-  page.querySelectorAll('[data-back]').forEach(b => b.onclick = () => go(b.dataset.back))
-  page.querySelectorAll('[data-school]').forEach(b => b.onclick = () => { draft.school = 'pack'; go('keep') })
-  page.querySelectorAll('[data-own]').forEach(b => b.onclick = () => go('own'))
-  page.querySelectorAll('[data-keep]').forEach(b => b.onclick = () => { draft.signedIn = false; go(b.dataset.keep === 'school' ? 'age' : 'grade') })
-  page.querySelectorAll('[data-age]').forEach(b => b.onclick = () => { draft.signedIn = b.dataset.age === 'yes'; go('grade') })
-  page.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => { draft.grade = Number(b.dataset.grade); renderPage(true) })
-  page.querySelectorAll('[data-next]').forEach(b => b.onclick = () => go(b.dataset.next))
-  page.querySelectorAll('[data-teacher]').forEach(b => b.onclick = () => {
-    const id = b.dataset.teacher; draft.teachers = draft.teachers.includes(id) ? draft.teachers.filter(x => x !== id) : [...draft.teachers, id]
-    const y = $('body').scrollTop; renderPage(true); $('body').scrollTop = y
-    page.querySelector(`[data-teacher="${id}"]`)?.focus({ preventScroll: true })
+function wireFlow() {
+  const p = $('page'), foot = $('popFoot'), f = flow
+  const q = p.querySelector('#q'); if (q) q.oninput = () => { f.query = q.value; renderFlow(true); const n = $('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
+  p.querySelectorAll('[data-school]').forEach(b => b.onclick = () => go('grade'))
+  p.querySelectorAll('[data-own]').forEach(b => b.onclick = () => go('own'))
+  p.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
+    const g = Number(b.dataset.grade); if (g !== f.grade) f.picked = []
+    f.grade = g; b.setAttribute('aria-pressed', 'true'); setTimeout(() => go('teachers'), reduced.matches ? 0 : 180)
   })
-  page.querySelectorAll('[data-finish]').forEach(b => b.onclick = () => { chosen = structuredClone(draft); classMode = true; libView = 'classes'; renderLibrary(); go('done') })
-  page.querySelectorAll('[data-library]').forEach(b => b.onclick = close)
-  page.querySelectorAll('[data-tab-go]').forEach(b => b.onclick = () => { tab = b.dataset.tabGo; if (tab === 'add') { draft = structuredClone(chosen); step = 'school' } renderTabs(); renderPage(false) })
-  page.querySelectorAll('[data-change]').forEach(b => b.onclick = () => { draft = structuredClone(chosen); tab = 'add'; step = b.dataset.change; renderTabs(); renderPage(false) })
-  page.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { chosen.teachers = chosen.teachers.filter(x => x !== b.dataset.remove); if (!chosen.teachers.length) leave(); renderLibrary(); renderPage(true) })
-  page.querySelectorAll('[data-remove-own]').forEach(b => b.onclick = () => { chosen.own.splice(Number(b.dataset.removeOwn), 1); classMode = !!(chosen.school || chosen.own.length); renderLibrary(); renderPage(true) })
-  page.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { leave(); renderLibrary(); renderPage(true) })
-  page.querySelectorAll('[data-make]').forEach(b => b.onclick = () => {
-    const n = $('ownName'), t = $('ownTeacher')
-    if (!n.value.trim()) { n.focus(); n.placeholder = 'Give the class a name first'; return }
-    chosen.own.push({ name: n.value.trim(), teacher: t.value.trim() || 'You' }); classMode = true; libView = 'classes'; close()
+  p.querySelectorAll('[data-teacher]').forEach(b => b.onclick = () => {
+    const id = b.dataset.teacher; f.picked = f.picked.includes(id) ? f.picked.filter(x => x !== id) : [...f.picked, id]
+    const y = $('popBody').scrollTop; renderFlow(true); $('popBody').scrollTop = y; p.querySelector(`[data-teacher="${id}"]`).focus({ preventScroll: true })
+  })
+  p.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    const id = b.dataset.pick; f.ownName = $('ownName').value; f.ownCourses = f.ownCourses.includes(id) ? f.ownCourses.filter(x => x !== id) : [...f.ownCourses, id]
+    const y = $('popBody').scrollTop; renderFlow(true); $('popBody').scrollTop = y; p.querySelector(`[data-pick="${id}"]`).focus({ preventScroll: true })
+  })
+  p.querySelectorAll('[data-age]').forEach(b => b.onclick = () => {
+    if (b.dataset.age === 'yes') { S.signedIn = true; closeFlow(); toast(`Signed in with ${PACK.school.name}. Your classes are on every device.`) } else go('age-no')
+  })
+  foot.querySelectorAll('[data-closeflow]').forEach(b => b.onclick = closeFlow)
+  foot.querySelectorAll('[data-finish]').forEach(b => b.onclick = () => {
+    const before = S.picked
+    added = f.picked.filter(id => !before.includes(id))
+    S.school = f.picked.length > 0; S.grade = S.school ? f.grade : null; S.picked = [...f.picked]
+    if (!S.school) S.signedIn = false
+    for (const id of S.picked) for (const c of klass(id).courses) if (!S.library.includes(c)) S.library.push(c)
+    view = 'library'; closeFlow()
+    const n = S.picked.length
+    toast(n ? `${n} ${n === 1 ? 'class' : 'classes'} in your Library` : 'Your classes were removed. Your progress is kept.')
+  })
+  foot.querySelectorAll('[data-make]').forEach(b => b.onclick = () => {
+    const name = $('ownName').value.trim()
+    if (!name) { f.error = 'Give the class a name first.'; f.ownName = ''; renderFlow(true); $('ownName').focus(); return }
+    S.own.push({ name, courses: [...f.ownCourses] }); added = ['own' + (S.own.length - 1)]; view = 'library'; closeFlow(); toast(`${name} is in your Library`)
   })
 }
-function leave() { chosen = { ...chosen, school: null, signedIn: false, grade: null, teachers: [] }; classMode = chosen.own.length > 0 }
+let toastTimer
+function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600) }
 
-// ---- Closing: the back arrow, Escape, the overlay, or a swipe down on a phone ----
-$('close').onclick = close; $('closePhone').onclick = close; $('overlay').onclick = close
-addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('is-open')) close() })
+// ---- Closing: the cross, Escape, the dim behind, or a swipe down on a phone ----
+$('close').onclick = closeFlow; $('overlay').onclick = closeFlow
+$('back').onclick = () => { const to = $('back').dataset.to; if (to) go(to) }
+addEventListener('keydown', e => {
+  if (!flow) return
+  if (e.key === 'Escape') closeFlow()
+  if (e.key === 'Tab') {                                   // keep the keyboard inside the pop-up
+    const all = [...$('pop').querySelectorAll('button:not([hidden]):not(:disabled), input')].filter(el => el.offsetParent !== null)
+    const first = all[0], last = all[all.length - 1]
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+  }
+})
 let startY = null
-for (const el of [$('handle'), $('sheethead')]) {
-  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; startY = e.clientY; el.setPointerCapture(e.pointerId); $('pop').classList.add('is-dragging') })
-  el.addEventListener('pointermove', e => { if (startY === null) return; $('pop').style.setProperty('--drag', Math.max(0, e.clientY - startY) + 'px') })
-  el.addEventListener('pointerup', e => {
-    if (startY === null) return; const moved = e.clientY - startY; startY = null; $('pop').classList.remove('is-dragging')
-    if (moved > $('pop').offsetHeight * 0.25) close(); else $('pop').style.setProperty('--drag', '0px')
-  })
+for (const el of [$('grab'), $('popHead')]) {
+  el.addEventListener('pointerdown', e => { if (!phone() || e.target.closest('button')) return; startY = e.clientY; el.setPointerCapture(e.pointerId); $('pop').classList.add('dragging') })
+  el.addEventListener('pointermove', e => { if (startY !== null) $('pop').style.setProperty('--drag', Math.max(0, e.clientY - startY) + 'px') })
+  const end = e => {
+    if (startY === null) return; const moved = e.clientY - startY; startY = null; $('pop').classList.remove('dragging')
+    if (moved > $('pop').offsetHeight * 0.25) closeFlow(); else $('pop').style.setProperty('--drag', '0px')
+  }
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end)
 }
-addEventListener('resize', () => { placeLight($('tabsDesk')); placeLight($('tabsPhone')) })
 
-// ---- Mockup controls ----
+// ---- Mockup controls: ?state=classes starts with three classes; ?theme=dark ----
 const setTheme = t => { document.documentElement.dataset.theme = t; $('theme').textContent = t === 'dark' ? 'Light' : 'Dark' }
-const q = new URLSearchParams(location.search)
-setTheme(q.get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+const params = new URLSearchParams(location.search)
+setTheme(params.get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
 $('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
-renderLibrary()
+$('reset').onclick = () => { S = fresh(); view = 'library'; strip = 'all'; render() }
+if (params.get('state') === 'classes') { S.school = true; S.grade = 9; S.picked = ['a', 'c', 'd']; for (const id of S.picked) for (const c of klass(id).courses) if (!S.library.includes(c)) S.library.push(c) }
+render()
 </script>
 </body>
 </html>
