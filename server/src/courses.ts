@@ -5,13 +5,13 @@
 // Ported from Syntax's own data layer in the old fork (113ec4a5): canvas/server/courses.ts
 // (applyCourseOps, serialize, fix-style errors) and canvas/server/db/courseDocs.ts (the versioned
 // save in one transaction). Frames, canvases and drawCourse are gone: the document is the course.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
 import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
-import { applyOps, checkCourse, listOps, publicCheck, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { applyOps, checkCourse, courseJsonSchema, kindReference, listOps, publicCheck, upgradeCourse, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
-import { workCourse } from '@syntax-platform/course/work'
+import { workCourse, workPage } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import { z } from 'zod'
 import type { Db } from './db/index.ts'
@@ -556,7 +556,10 @@ export async function setLinkAccess(db: Db, courseId: string, access: unknown): 
 
 /** A dry run of one page through the core's checker, writing nothing. */
 export function checkPage(kind: unknown, input: unknown) {
-  const page = { id: 'page', kind, input }
+  // Keypad and tiles answers are worked out here too, as they are when a course is saved.
+  const worked = typeof kind === 'string' ? workPage(kind, input) : { ok: true as const, input }
+  if (!worked.ok) return { ok: false as const, problems: worked.problems.map(p => ({ ...p, at: p.at ? 'page.input.' + p.at : 'page.input' })) }
+  const page = { id: 'page', kind, input: worked.input }
   const checked = checkCourse(
     { schemaVersion: 1, kind: 'course', id: 'check', name: 'Check', lessons: [{ id: 'lesson', name: 'Lesson', pages: [page] }] },
     kinds,
@@ -565,20 +568,40 @@ export function checkPage(kind: unknown, input: unknown) {
   return { ok: false as const, problems: checked.problems.map(p => ({ ...p, at: p.at.replace('lessons[0].pages[0]', 'page') })) }
 }
 
-/** The ops and the page kinds, with input schemas and examples: what a course may be made of. */
+/** The whole course as a save would see it: upgraded, worked out and checked. Writes nothing. */
+export function checkWholeCourse(input: unknown) {
+  const upgraded = upgradeCourse(input)
+  const worked = workCourse(upgraded.input)
+  if (worked.problems.length) return { ok: false as const, problems: worked.problems, warnings: [], notes: upgraded.notes }
+  const checked = checkCourse(worked.course, kinds)
+  if (!checked.ok) log('info', 'course.check_found_problems', { problems: checked.problems.length, first: checked.problems[0]?.at })
+  return { ok: checked.ok, problems: checked.problems, warnings: checked.warnings, notes: upgraded.notes }
+}
+
+/** What a course may be made of: the ops, each kind with its usual task, input and answer shape,
+ *  the whole course schema and a written guide. `version` changes whenever any of it does. */
 export function reference() {
-  return (referenceCache ??= {
+  if (referenceCache) return referenceCache
+  const courseSchema = courseJsonSchema(kinds)
+  const defs = (courseSchema.$defs ?? {}) as Record<string, { 'x-answer'?: unknown }>
+  const body = {
     ops: listOps(),
     kinds: kinds.list().map(k => ({
       kind: k.kind,
       purpose: k.purpose,
+      task: k.task,
       input: z.toJSONSchema(k.input as z.ZodType, { unrepresentable: 'any' }),
+      ...(defs[`kind:${k.kind}`]?.['x-answer'] ? { answer: defs[`kind:${k.kind}`]!['x-answer'] } : {}),
       example: k.example,
       advice: k.advice,
     })),
-  })
+    courseSchema,
+    guide: kindReference(kinds),
+  }
+  const version = createHash('sha256').update(JSON.stringify(body)).digest('hex').slice(0, 12)
+  return (referenceCache = { version, ...body })
 }
-let referenceCache: { ops: ReturnType<typeof listOps>; kinds: unknown[] } | undefined
+let referenceCache: ({ version: string } & Record<string, unknown>) | undefined
 
 const wrongRun = () => fail(403, 'This job belongs to someone else. Start a new job.')
 
