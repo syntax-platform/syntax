@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SemaExpressionName } from '../bloub'
-import {
-  ProfileSemaEngine,
-  type ProfileReactionName,
-  type ProfileSemaSnapshot,
-  type ReactionInput,
-} from './profileSemaEngine'
+import { ProfileSemaEngine, type ProfileReactionName, type ProfileSemaSnapshot } from './profileSemaEngine'
 
 export interface ProfileSemaControl {
   snapshot: ProfileSemaSnapshot
-  react: (name: ProfileReactionName, extra?: Omit<ReactionInput, 'rest'>) => void
+  react: (name: ProfileReactionName) => void
 }
 
 /**
@@ -42,13 +37,8 @@ export function useProfileSema(rest: SemaExpressionName): ProfileSemaControl {
   useEffect(() => () => window.clearTimeout(timerRef.current), [])
 
   const react = useCallback(
-    (name: ProfileReactionName, extra?: Omit<ReactionInput, 'rest'>) => {
-      const engine = engineRef.current!
-      // The greeting already settles into "attend"; leaving the rows during it does not cut it short.
-      if (name === 'attend' && engine.snapshot().reaction === 'open' && engine.msUntilNext(performance.now()) !== null) {
-        return
-      }
-      setSnapshot(engine.react(name, performance.now(), extra))
+    (name: ProfileReactionName) => {
+      setSnapshot(engineRef.current!.react(name, performance.now()))
       schedule()
     },
     [schedule],

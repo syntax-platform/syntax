@@ -40,7 +40,7 @@ import {
 import { KeepAlivePane } from './frame/KeepAlivePane'
 import { whenCalm } from './core/whenCalm'
 import { SiteFrame } from './frame/SiteFrame'
-import { profileSummary, type ProfileMenuModel } from './frame/ProfileMenu'
+import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
@@ -777,12 +777,11 @@ function SiteAppInner({
     [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel],
   )
 
-  // The profile dropdown (D1): its summary counts what Profile counts, finished lessons of the courses that are on.
+  // The profile menu: its two numbers count what Profile counts, finished lessons of the courses that are on.
   const profileMenu = useMemo<ProfileMenuModel>(() => {
     const onCourses = siteCourses.filter(course => course.enabled !== false)
     const lessons = onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0)
     return {
-      summary: profileSummary(lessons, onCourses.length),
       stats: { lessons, courses: onCourses.length },
       semaShape: prefs.semaShape,
       semaTail: prefs.semaTail,
