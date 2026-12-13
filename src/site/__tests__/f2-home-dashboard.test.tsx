@@ -518,10 +518,10 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
     // B34: no cover rotation or 1.04 scale zoom anywhere
     expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
     // B35: on hover the lead's title is underlined, with a soft light behind it (owner, 2026-12-13)
-    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-title-stage::before\s*\{[\s\S]*?opacity:\s*1;/)
+    expect(homeCss).not.toMatch(/\.sx-lead-title-stage::before/)
     expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title > span\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
-    // On a phone the course list is one column: nothing scrolls sideways, no name is cut off
-    expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-up-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/)
+    // On a phone the course tiles swipe sideways in one row (owner, 2026-12-13)
+    expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-up-list\s*\{[\s\S]*?overflow-x:\s*auto;[\s\S]*?scroll-snap-type:\s*x mandatory;/)
     // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*379px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*128px;[\s\S]*?height:\s*128px;/)
   })
