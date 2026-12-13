@@ -226,7 +226,7 @@ export function LessonScreen({
         hint={canHint ? { open: hintOpen, onToggle: () => setHintOpen(open => !open) } : null}
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} fresh={fresh} onStartOver={startOver} />}
       />
-      <main className="sx-lesson-frame">
+      <div className="sx-lesson-frame">
         <div className="sx-lesson-stage" ref={stage}>
           <div className="sx-lesson-column" ref={column}>
             {empty ? (
@@ -274,7 +274,7 @@ export function LessonScreen({
             {label}
           </Key>
         </div>
-      </main>
+      </div>
     </section>
   )
 }
