@@ -6,9 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type MouseEvent,
 } from 'react'
-import { Plus } from 'lucide-react'
 import {
   HOME_RECENCY_EVENT,
   SITE_COURSES_EVENT,
@@ -42,7 +40,7 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
+import { CourseGround, CourseTile, LessonSteps, PlusTile, courseColorVars } from '../ui/card'
 import { PressFace, PressName } from '../ui/key'
 import { HomeProgress } from './HomeProgress'
 import { CourseObject, hasCourseObject } from '../course/pictures'
@@ -445,7 +443,7 @@ export function HomePage({
               ? 'Needs a connection'
               : showProgress
                 ? `Lesson ${course.nextLessonNumber} of ${course.totalLessons}`
-                : `${course.totalLessons} lessons`
+                : `${course.totalLessons} ${course.totalLessons === 1 ? 'lesson' : 'lessons'}`
 
             const ariaLabel = cardUnavailable
               ? `${course.name}. Needs a connection.`
@@ -456,7 +454,6 @@ export function HomePage({
                   : `${course.name}. Not in your Library yet.`
 
             const navigateCourse = () => {
-              if (cardUnavailable) return
               logInfo('course', 'course.opened', `Opened course "${course.name}".`, {
                 courseId: course.id,
                 courseName: course.name,
@@ -466,70 +463,29 @@ export function HomePage({
               onNavigate(coursePath)
             }
 
-            const onCardClick = (event: MouseEvent<HTMLAnchorElement>) => {
-              if (cardUnavailable) {
-                event.preventDefault()
-                return
-              }
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              navigateCourse()
-            }
-
             return (
               <li key={course.id}>
-                <PressFace
+                <CourseTile
+                  course={course}
                   href={cardUnavailable ? undefined : `#${coursePath}`}
-                  className="sx-home-up"
-                  style={courseColorVars(course.hue)}
-                  aria-label={ariaLabel}
-                  aria-disabled={cardUnavailable || undefined}
-                  tabIndex={cardUnavailable ? -1 : undefined}
-                  data-testid={`course-card-${course.id}`}
-                  onClick={onCardClick}
-                  onKeyDown={event => handleSpaceActivate(event, cardUnavailable, navigateCourse)}
-                >
-                  <span className="sx-home-up-art">
-                    {hasCourseObject(course.id) ? (
-                      <>
-                        <CourseGround courseId={course.id} />
-                        <CourseObject courseId={course.id} className="sx-home-up-object" />
-                      </>
-                    ) : (
-                      <CourseCover course={course} isOffline={offline} size="card" showBadgeSlot={false} showProgressLine={false} />
-                    )}
-                  </span>
-                  <span className="sx-home-up-words">
-                    <h3 className="sx-course-card-name"><PressName>{course.name}</PressName></h3>
-                    <span className="sx-course-card-meta">{quietLine}</span>
-                    {showProgress && (
-                      <LessonSteps total={course.totalLessons} done={course.completedLessons} />
-                    )}
-                  </span>
-                </PressFace>
+                  onOpen={navigateCourse}
+                  line={quietLine}
+                  ariaLabel={ariaLabel}
+                  testId={`course-card-${course.id}`}
+                  isOffline={offline}
+                />
               </li>
             )
           })}
           {options.kind === 'next-up' && options.courses.length < 5 && (
             <li>
-              <PressFace
+              <PlusTile
+                name="Add a Course"
+                line="From Syntax, or one you make"
                 href="#/add"
-                className="sx-home-up sx-home-up-add"
-                data-testid="home-add-course"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                  event.preventDefault()
-                  onNavigate('/add')
-                }}
-              >
-                <span className="sx-home-up-art">
-                  <Plus size={24} strokeWidth={2.25} aria-hidden="true" />
-                </span>
-                <span className="sx-home-up-words">
-                  <h3 className="sx-course-card-name"><PressName>Add a Course</PressName></h3>
-                  <span className="sx-course-card-meta">From Syntax, or one you make</span>
-                </span>
-              </PressFace>
+                onOpen={() => onNavigate('/add')}
+                testId="home-add-course"
+              />
             </li>
           )}
         </ul>
@@ -638,9 +594,9 @@ export function HomePage({
             <div className="sx-home-skeleton-heading" />
             <ul className="sx-home-up-list" role="list">
               {[0, 1, 2, 3].map(idx => (
-                <li key={idx} className="sx-home-up sx-home-up-waiting">
+                <li key={idx} className="sx-home-up-waiting">
                   <div className="sx-home-skeleton-card-cover" />
-                  <div className="sx-home-up-words">
+                  <div className="sx-home-up-waiting-words">
                     <div className="sx-home-skeleton-card-line" />
                     <div className="sx-home-skeleton-card-line sx-home-skeleton-card-line-short" />
                   </div>

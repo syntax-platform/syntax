@@ -259,7 +259,7 @@ describe('Home Section 7 states render exact required words', () => {
 
     // One row: what is under way first, then what is waiting, and the way to all of them.
     const row = screen.getByTestId('home-next-up')
-    const names = [...row.querySelectorAll('.sx-course-card-name')].map(el => el.textContent)
+    const names = [...row.querySelectorAll('.sx-course-tile-name')].map(el => el.textContent)
     expect(names).toHaveLength(5)
     expect(names.every(name => name?.startsWith('In Progress'))).toBe(true)
     expect(screen.getByTestId('home-next-up-see-all').getAttribute('aria-label')).toBe('See all your courses')

@@ -304,6 +304,17 @@ export function truncateSearchQuote(rawQuery: string, maxChars = 20): string {
   return `${trimmed.slice(0, maxChars)}...`
 }
 
+/** The one quiet line on a course's tile in the Library: why it cannot open, or how far along it is. */
+export function formatTileLine(course: LibraryCourse, isOffline: boolean): string {
+  if (isOffline && course.needsConnection) return 'Needs a connection'
+  if (course.disabled) return 'Turned off'
+  if (course.loadFailed) return "Didn't load"
+  const state = getCourseState(course)
+  if (state === 'finished') return 'Finished'
+  if (state === 'in-progress') return formatLessonProgressLine(course.completedLessons, course.totalLessons)
+  return `${course.totalLessons} ${course.totalLessons === 1 ? 'lesson' : 'lessons'}`
+}
+
 export function formatCardAriaLabel(course: LibraryCourse, isOffline: boolean): string {
   if (isOffline && course.needsConnection) {
     return `${course.name}. Needs a connection.`
