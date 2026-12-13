@@ -1,6 +1,13 @@
 // Match each left side with its right side. The answer maps a left id to a right id.
 import { z } from 'zod'
+import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+
+export const matchPairsFixes = {
+  'match-pairs-duplicate-id': 'Give each pair a unique id.',
+  'match-pairs-duplicate-left': 'Make each left side different.',
+  'match-pairs-duplicate-right': 'Make each right side different.',
+}
 
 const Label = z.string().trim().min(1, 'This side needs words.').max(60, 'A label is at most 60 characters.')
 const PairId = z.string().trim().min(1, 'Give this pair an id.')
@@ -24,15 +31,15 @@ export const matchPairsInput = z
   .superRefine((input, ctx) => {
     const ids = input.pairs.map(pair => pair.id)
     if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({ code: 'custom', path: ['pairs'], message: 'Two pairs share an id. Give each pair its own id.' })
+      ctx.addIssue({ code: 'custom', params: advice(matchPairsFixes, 'match-pairs-duplicate-id'), path: ['pairs'], message: 'Two pairs share an id. Give each pair its own id.' })
     }
     const lefts = input.pairs.map(pair => pair.left)
     if (new Set(lefts).size !== lefts.length) {
-      ctx.addIssue({ code: 'custom', path: ['pairs'], message: 'Two pairs have the same words on the left. Make each left side different.' })
+      ctx.addIssue({ code: 'custom', params: advice(matchPairsFixes, 'match-pairs-duplicate-left'), path: ['pairs'], message: 'Two pairs have the same words on the left. Make each left side different.' })
     }
     const rights = input.pairs.map(pair => pair.right)
     if (new Set(rights).size !== rights.length) {
-      ctx.addIssue({ code: 'custom', path: ['pairs'], message: 'Two pairs have the same words on the right. Make each right side different.' })
+      ctx.addIssue({ code: 'custom', params: advice(matchPairsFixes, 'match-pairs-duplicate-right'), path: ['pairs'], message: 'Two pairs have the same words on the right. Make each right side different.' })
     }
   })
 

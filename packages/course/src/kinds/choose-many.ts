@@ -1,6 +1,14 @@
 // Choose every right answer. The learner is told "Choose all that apply".
 import { z } from 'zod'
+import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+
+export const chooseManyFixes = {
+  'choose-many-duplicate-choice': 'Give each choice a unique id.',
+  'choose-many-answer-not-an-option': 'Use only ids from choices in answers.',
+  'choose-many-duplicate-answer': 'List each right choice once.',
+  'choose-many-all-right': 'Leave at least one choice out of answers.',
+}
 
 const Label = z.string().trim().min(1, 'A choice needs a label.').max(60, 'A label is at most 60 characters.')
 const ChoiceId = z.string().trim().min(1, 'Give this choice an id.')
@@ -25,25 +33,25 @@ export const chooseManyInput = z
   .superRefine((input, ctx) => {
     const ids = input.choices.map(choice => choice.id)
     if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({ code: 'custom', path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
+      ctx.addIssue({ code: 'custom', params: advice(chooseManyFixes, 'choose-many-duplicate-choice'), path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
     }
     const seen = new Set<string>()
     input.answers.forEach((answer, index) => {
       if (!ids.includes(answer)) {
         ctx.addIssue({
-          code: 'custom',
+          code: 'custom', params: advice(chooseManyFixes, 'choose-many-answer-not-an-option'),
           path: ['answers', index],
           message: `"answers" names "${answer}", which is not a choice. Use one of: ${ids.join(', ')}.`,
         })
       }
       if (seen.has(answer)) {
-        ctx.addIssue({ code: 'custom', path: ['answers', index], message: `The choice "${answer}" is listed twice in "answers". List each right choice once.` })
+        ctx.addIssue({ code: 'custom', params: advice(chooseManyFixes, 'choose-many-duplicate-answer'), path: ['answers', index], message: `The choice "${answer}" is listed twice in "answers". List each right choice once.` })
       }
       seen.add(answer)
     })
     if (input.answers.length >= input.choices.length) {
       ctx.addIssue({
-        code: 'custom',
+        code: 'custom', params: advice(chooseManyFixes, 'choose-many-all-right'),
         path: ['answers'],
         message: 'Leave at least one choice out of "answers". The learner is told to choose all that apply, so one choice is not right.',
       })
