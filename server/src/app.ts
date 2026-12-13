@@ -130,7 +130,10 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     return refused ?? reply(c, await courses.restoreCourse(db, c.req.param('id'), c.get('caller').userId))
   })
 
-  app.post('/api/courses', async c => reply(c, await courses.createCourse(db, c.get('actor'), (await json(c)).course), 201))
+  app.post('/api/courses', async c => {
+    const { course, requestId } = await json(c)
+    return reply(c, await courses.createCourse(db, c.get('actor'), course, requestId), 201)
+  })
 
   app.get('/api/courses/:id', async c => {
     const done = await courses.requireRole(db, c.req.param('id'), c.get('caller').userId, 'viewer')
@@ -156,20 +159,20 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
       return c.json({ error: 'baseVersion must be a whole number: the version the ops were made against.' }, 400)
     if (body.summary !== undefined && typeof body.summary !== 'string') return c.json({ error: 'summary must be one line of text.' }, 400)
     const id = c.req.param('id')
-    return reply(c, await courses.applyCourseOps(db, id, c.get('actor'), body.ops, body.baseVersion as number | undefined, body.summary as string | undefined))
+    return reply(c, await courses.applyCourseOps(db, id, c.get('actor'), body.ops, body.baseVersion as number | undefined, body.summary as string | undefined, body.requestId))
   })
 
   app.post('/api/courses/:id/undo', async c => {
     const refused = await gate(c, 'editor')
     if (refused) return refused
-    const { version } = await json(c)
+    const { version, requestId } = await json(c)
     if (version !== undefined && !Number.isSafeInteger(version)) return c.json({ error: 'version must be a whole number.' }, 400)
-    return reply(c, await courses.undoChange(db, c.req.param('id'), c.get('actor'), version as number | undefined))
+    return reply(c, await courses.undoChange(db, c.req.param('id'), c.get('actor'), version as number | undefined, requestId))
   })
 
   app.post('/api/courses/:id/redo', async c => {
     const refused = await gate(c, 'editor')
-    return refused ?? reply(c, await courses.redoChange(db, c.req.param('id'), c.get('actor')))
+    return refused ?? reply(c, await courses.redoChange(db, c.req.param('id'), c.get('actor'), (await json(c)).requestId))
   })
 
   app.post('/api/courses/:id/publish', async c => {

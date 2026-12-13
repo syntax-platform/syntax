@@ -107,6 +107,79 @@ describe('auth', () => {
   })
 })
 
+describe('request ids', () => {
+  it('repeats creation and a page move without repeating a write, even after later changes', async () => {
+    const course = sampleCourse()
+    course.lessons[0]!.pages.push({ id: 'second', kind: 'text', input: { body: 'Another page.' } })
+    const create = () => t.call('POST', '/api/courses', 'user_ann', { course, requestId: 'start_1' })
+    const [a, b] = await Promise.all([create(), create()])
+    assert.equal(a.status, 201)
+    assert.deepEqual(a.body, b.body)
+    const url = `/api/courses/${a.body.id}`
+    const move = () => t.call('POST', url + '/ops', 'user_ann', {
+      baseVersion: 1, requestId: 'move-1',
+      ops: [{ op: 'page.move', args: { lessonId: 'rise-over-run', pageId: 'intro', to: 1 } }],
+    })
+    const [first, second] = await Promise.all([move(), move()])
+    assert.equal(first.body.version, 2)
+    assert.equal(first.body.course.lessons[0].pages[0].id, 'second')
+    assert.deepEqual(second.body, first.body)
+    const edit = await t.call('POST', url + '/ops', 'user_ann', { ops: [setText('steeper', 'compare', 'Later')] })
+    assert.equal(edit.body.version, 3)
+    assert.deepEqual((await move()).body, first.body)
+    assert.deepEqual((await create()).body, a.body)
+    const changes = await t.call('GET', url + '/changes?after=1', 'user_ann')
+    assert.equal(changes.body.changes.length, 2)
+    const other = await t.call('POST', '/api/courses', 'user_bob', { course: sampleCourse(), requestId: 'start_1' })
+    assert.notEqual(other.body.id, a.body.id)
+  })
+
+  it('repeats undo and redo, keeps failed ids free, and separates courses and writers', async () => {
+    const url = `/api/courses/${await made()}`
+    const write = (route: string, requestId: string) => t.call('POST', url + route, 'user_ann', { requestId })
+    assert.equal((await write('/undo', 'undo')).status, 409)
+    const edit = { requestId: 'edit', ops: [setText('steeper', 'compare', 'Changed')] }
+    assert.equal((await t.call('POST', url + '/ops', 'user_ann', edit)).body.version, 2)
+    const undo = await write('/undo', 'undo')
+    assert.equal(undo.body.version, 3)
+    assert.deepEqual((await write('/undo', 'undo')).body, undo.body)
+    const redo = await write('/redo', 'redo')
+    assert.equal(redo.body.version, 4)
+    assert.deepEqual((await write('/redo', 'redo')).body, redo.body)
+    assert.deepEqual((await write('/undo', 'undo')).body, undo.body)
+    await t.call('PUT', url + '/members', 'user_ann', { userId: 'user_bob', role: 'editor' })
+    assert.equal((await t.call('POST', url + '/ops', 'user_bob', edit)).status, 409)
+    assert.equal((await t.call('POST', `/api/courses/${await made()}/ops`, 'user_ann', edit)).body.version, 2)
+  })
+
+  it('lets the same connection retry but keeps its answer private from another connection', async () => {
+    const first = (await t.connect('user_ann')).tokens.access_token
+    const second = (await t.connect('user_ann')).tokens.access_token
+    const create = { requestId: 'from-a-tool', course: sampleCourse() }
+    const made = await t.call('POST', '/api/courses', first, create)
+    assert.equal(made.status, 201)
+    assert.deepEqual((await t.call('POST', '/api/courses', first, create)).body, made.body)
+    assert.equal((await t.call('POST', '/api/courses', second, create)).status, 409)
+    const url = `/api/courses/${made.body.id}/ops`
+    const edit = { requestId: 'x'.repeat(64), ops: [setText('steeper', 'compare', 'Changed')] }
+    const saved = await t.call('POST', url, first, edit)
+    assert.equal(saved.status, 200)
+    assert.deepEqual((await t.call('POST', url, first, edit)).body, saved.body)
+    assert.equal((await t.call('POST', url, second, edit)).status, 409)
+  })
+
+  it('rejects malformed ids before any change', async () => {
+    const url = `/api/courses/${await made()}`
+    for (const requestId of ['', 'a b', null, 3, 'x'.repeat(65)]) {
+      for (const path of ['/api/courses', url + '/ops', url + '/undo', url + '/redo']) {
+        const reply = await t.call('POST', path, 'user_ann', { requestId, course: sampleCourse() })
+        assert.equal(reply.status, 400)
+        assert.match(reply.body.error, /requestId/)
+      }
+    }
+  })
+})
+
 describe('changes', () => {
   it('works a keypad page before saving, refuses a broken question and undoes the add', async () => {
     const id = await made()
