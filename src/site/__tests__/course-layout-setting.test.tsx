@@ -4,6 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearLogEntries, getLogEntries } from '../core/log'
 import { SettingsPage } from '../settings/SettingsPage'
 import { DEFAULT_SITE_PREFS, loadSitePrefs, PREFS_STORAGE_KEY } from '../settings/settingsModel'
+import { shownCourseLayout } from '../course/courseLayout'
+
+// The choice is closed for now (N78). These tests open it, so it still works when it comes back.
+const choice = vi.hoisted(() => ({ open: true }))
+vi.mock('../course/courseLayout', async load => {
+  const real = await load<typeof import('../course/courseLayout')>()
+  return {
+    ...real,
+    get COURSE_LAYOUT_CHOICE_OPEN() { return choice.open },
+    shownCourseLayout: (saved: Parameters<typeof real.shownCourseLayout>[0]) => (choice.open ? saved : real.DEFAULT_COURSE_LAYOUT),
+  }
+})
 
 function renderSettings() {
   const onPatchPrefs = vi.fn()
@@ -33,6 +45,7 @@ function renderSettings() {
 
 describe('Course Page Layout setting', () => {
   beforeEach(() => {
+    choice.open = true
     localStorage.clear()
     clearLogEntries()
   })
@@ -87,6 +100,18 @@ describe('Course Page Layout setting', () => {
       event: 'settings.course_layout_unknown',
       data: { saved: 'spiral' },
     }))
+  })
+
+  it('while closed, Settings does not offer it and every course shows the Map', async () => {
+    choice.open = false
+    render(
+      <SettingsPage colorMode="system" soundOn prefs={{ ...DEFAULT_SITE_PREFS, courseLayout: 'shelf' }} onPatchPrefs={vi.fn()}
+        onChangeColorMode={vi.fn()} onChangeSound={vi.fn()} onResetAllSettings={vi.fn()} onNavigate={vi.fn()} />,
+    )
+    expect(screen.queryByRole('radiogroup', { name: 'Course Page Layout' })).toBeNull()
+    const real = await vi.importActual<typeof import('../course/courseLayout')>('../course/courseLayout')
+    expect(real.COURSE_LAYOUT_CHOICE_OPEN).toBe(false)
+    expect(real.shownCourseLayout('shelf')).toBe('map')
   })
 
   it('reads a known saved layout', () => {
