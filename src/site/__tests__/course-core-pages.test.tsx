@@ -81,10 +81,10 @@ describe('course files read through the course core', () => {
     expect(document.querySelector('.sx-bar')).toBeNull()
     const action = screen.getByTestId('lesson-action')
     expect(action.getAttribute('data-label')).toBe('Check')
-    expect((action as HTMLButtonElement).disabled).toBe(true)
+    expect(action.getAttribute('aria-disabled')).toBe('true')
 
     for (const key of ['3', '0']) fireEvent.click(screen.getByRole('button', { name: key }))
-    expect((action as HTMLButtonElement).disabled).toBe(false)
+    expect(action.getAttribute('aria-disabled')).toBe(null)
     fireEvent.click(action)
     expect(screen.getByTestId('lesson-action').getAttribute('data-label')).toBe('Try Again')
     fireEvent.click(screen.getByTestId('lesson-action'))
@@ -128,7 +128,7 @@ describe('course files read through the course core', () => {
     ])
   })
 
-  it('plays the pages: Continue, Check, Try again, then Finish', () => {
+  it('plays the pages: Continue, Check, the answer after the only wrong choice, the page again, then Finish', () => {
     vi.useFakeTimers()
     const course = courseFrom(file)
     const onNavigate = vi.fn()
@@ -140,12 +140,15 @@ describe('course files read through the course core', () => {
 
     const action = () => screen.getByTestId(/^lesson-(action|finish)$/)
     expect(action().getAttribute('data-label')).toBe('Check')
-    expect((action() as HTMLButtonElement).disabled).toBe(true)
+    expect(action().getAttribute('aria-disabled')).toBe('true')
 
     fireEvent.click(screen.getByTestId('page-choice-two'))
     fireEvent.click(action())
-    expect(action().getAttribute('data-label')).toBe('Try Again')
+    // One choice is left, so nobody is asked to press it. The page comes back at the end.
+    expect(action().getAttribute('data-label')).toBe('Continue')
+    expect(screen.getByTestId('page-choice-half').dataset.look).toBe('shown')
     fireEvent.click(action())
+    expect(screen.getByTestId('lesson-task').textContent).toBe('One more go at this')
 
     fireEvent.click(screen.getByTestId('page-choice-half'))
     fireEvent.click(action())
@@ -157,7 +160,7 @@ describe('course files read through the course core', () => {
     expect(onNavigate).toHaveBeenCalledWith('/course/slope')
   })
 
-  it('the lesson menu starts the lesson over and closes it', () => {
+  it('the lesson menu asks, then starts the lesson over', () => {
     const course = courseFrom(file)
     const onNavigate = vi.fn()
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={onNavigate} />)
@@ -167,11 +170,15 @@ describe('course files read through the course core', () => {
 
     fireEvent.click(screen.getByTestId('lesson-menu'))
     fireEvent.click(screen.getByTestId('lesson-menu-restart'))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep Going' }))
+    expect(screen.queryByTestId('page-text')).toBeNull()
+    fireEvent.click(screen.getByTestId('lesson-menu'))
+    fireEvent.click(screen.getByTestId('lesson-menu-restart'))
+    fireEvent.click(screen.getByRole('button', { name: 'Start Over' }))
     expect(screen.getByTestId('page-text')).toBeTruthy()
     expect(screen.getByTestId('lesson-page-bar').getAttribute('aria-valuetext')).toBe('Page 1 of 2')
 
-    fireEvent.click(screen.getByTestId('lesson-menu'))
-    fireEvent.click(screen.getByTestId('lesson-menu-close'))
+    fireEvent.click(screen.getByTestId('remake-back-course'))
     expect(onNavigate).toHaveBeenCalled()
   })
 })

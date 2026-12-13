@@ -90,6 +90,32 @@
   --sx-accent-hover: #1546cc;
   --sx-accent-ink: #ffffff;
 
+  /* The lesson's keys and verdicts (plan/design/in-course.md section 2.2). Everything a learner presses
+     is one raised key: a face on a darker side. Green only ever means right, amber only ever not yet. */
+  --sx-key-face: #3b3f4a;
+  --sx-key-face-hover: #484d59;
+  --sx-key-side: #0b0c10;
+  --sx-key-ink: #ffffff;
+  --sx-tile-face: #ffffff;
+  --sx-tile-line: #c3c9d3;
+  --sx-tile-side: #8b92a0;
+  --sx-pick-tint: #edf2ff;
+  --sx-pick-side: #1546cc;
+  --sx-right-face: #178442;
+  --sx-right-side: #0d5429;
+  --sx-right-ink: #ffffff;
+  --sx-right-line: #178442;
+  --sx-right-fill: #1fa155;
+  --sx-right-tint: #e7f7ec;
+  --sx-right-text: #0f5f2e;
+  --sx-again-line: #b07400;
+  --sx-again-side: #855800;
+  --sx-again-tint: #fff5dc;
+  --sx-again-text: #6b4700;
+  --sx-again-badge: #9a6500;
+  --sx-again-badge-ink: #ffffff;
+  --sx-again-fill: #f0b52e;
+
   /* Semantic danger palette (AA-safe ink >= 5.8:1 on bg/tint, >= 3:1 line) */
   --sx-danger-ink: #b91c1c;
   --sx-danger-line: #dc2626;
@@ -180,6 +206,30 @@
   --sx-accent: #5c8bff;
   --sx-accent-hover: #749cff;
   --sx-accent-ink: #0b0e17;
+
+  --sx-key-face: #f4f5f7;
+  --sx-key-face-hover: #ffffff;
+  --sx-key-side: #969dab;
+  --sx-key-ink: #111318;
+  --sx-tile-face: #1a1c21;
+  --sx-tile-line: #434853;
+  --sx-tile-side: #6d7482;
+  --sx-pick-tint: #1b2540;
+  --sx-pick-side: #3a62c9;
+  --sx-right-face: #4fd07e;
+  --sx-right-side: #23914c;
+  --sx-right-ink: #06210f;
+  --sx-right-line: #4fd07e;
+  --sx-right-fill: #4fd07e;
+  --sx-right-tint: #12301d;
+  --sx-right-text: #b9efcc;
+  --sx-again-line: #f2c14e;
+  --sx-again-side: #a67c1d;
+  --sx-again-tint: #33270b;
+  --sx-again-text: #f8e0a1;
+  --sx-again-badge: #f2c14e;
+  --sx-again-badge-ink: #2a1e00;
+  --sx-again-fill: #f2c14e;
 
   /* Semantic danger palette (AA-safe ink >= 8.8:1 on bg/tint, >= 6:1 line) */
   --sx-danger-ink: #fca5a5;

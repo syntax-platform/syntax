@@ -1,0 +1,73 @@
+// What the lesson says back, in the shelf under the page. The spoken region is there from the start, so a
+// screen reader hears the title and then the reason.
+import { Fragment } from 'react'
+import { Eye, Info, Lightbulb, RotateCw, Check } from 'lucide-react'
+import type { LessonReading } from '@syntax-platform/course'
+import { Rich } from '../parts/core/Rich'
+import { plain } from '../parts/core/text'
+
+export type NoteTone = 'right' | 'wrong' | 'shown' | 'quiet'
+export interface NoteWords { tone: NoteTone; title: string; body: string; icon: 'tick' | 'turn' | 'eye' | 'lamp' | 'info' }
+
+const FIRST: Record<string, string> = {
+  'choose-one': 'Pick an Answer First',
+  'choose-many': 'Pick an Answer First',
+  'match-pairs': 'Match Every Pair First',
+  'put-in-order': 'Finish the Order First',
+  'build-from-tiles': 'Fill the Space First',
+  keypad: 'Type an Answer First',
+  plot: 'Move It First',
+}
+const NO_HINT = "That's not it. Read the question once more."
+const COMES_BACK = "You'll see this one again at the end."
+const SHORT = 24
+
+/** The words for where the page stands, or null when there is nothing to say. */
+export function noteFor(reading: LessonReading): NoteWords | null {
+  const { phase, note, why, rightWords, canCheck, hint, page } = reading
+  if (!page) return null
+  const answer = rightWords && plain(rightWords).length <= SHORT ? rightWords : ''
+  if (phase === 'right') return { tone: 'right', icon: 'tick', title: answer ? `Yes, ${answer}` : 'Yes', body: why || note }
+  if (phase === 'hint') return { tone: 'wrong', icon: 'turn', title: 'Not Yet', body: note || hint || NO_HINT }
+  if (phase === 'reveal') {
+    const body = answer || !rightWords ? why : `${rightWords}. ${why}`
+    return { tone: 'shown', icon: 'eye', title: answer ? `The Answer Is ${answer}` : "Here's the Answer", body: `${body} ${COMES_BACK}`.trim() }
+  }
+  if (phase !== 'ask' || !note) return null
+  return canCheck
+    ? { tone: 'quiet', icon: 'info', title: "That Isn't Counted", body: note }
+    : { tone: 'quiet', icon: 'info', title: FIRST[page.kind] ?? 'Answer First', body: '' }
+}
+
+const ICONS = { tick: Check, turn: RotateCw, eye: Eye, lamp: Lightbulb, info: Info }
+
+export interface NoteProps {
+  words: NoteWords | null
+  /** Changes with each thing said, so the words arrive again. The spoken region itself stays. */
+  saying: string
+  showAnswer: (() => void) | null
+}
+
+export function Note({ words, saying, showAnswer }: NoteProps) {
+  const Icon = words ? ICONS[words.icon] : null
+  return (
+    <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
+      {Icon ? <span key={saying} className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={2.6} /></span> : null}
+      <div className="sx-lesson-say">
+        <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={showAnswer ? '' : undefined}>
+          {words ? (
+            <Fragment key={saying}>
+              <p className="sx-lesson-said-title"><Rich text={words.title} /></p>
+              {words.body ? (
+                <p className="sx-lesson-said-body" data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
+              ) : null}
+            </Fragment>
+          ) : null}
+        </div>
+        {showAnswer ? (
+          <button type="button" className="sx-lesson-link" data-testid="lesson-show-answer" onClick={showAnswer}>Show Answer</button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
