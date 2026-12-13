@@ -1400,3 +1400,19 @@ What stays as it was:
 - **The raw capture** is opened only by the study's own agents.
 
 Rejected: waiting for a study agent to take pictures, as N32 asked. No pictures were taken, so designers worked without the study at all.
+
+## N84. One Library of shelves, and classes made of topics (2026-12-13)
+
+The owner rejected the fourth classes mockup and, before going to bed, asked for the idea to be nailed down in words and then drawn and improved end to end, deciding in their place. [classes-words.md](design/classes-words.md) has the words: nine kinds of people, three whole layouts counted press by press, the shortcomings ranked, a course for one assignment, and life with and without Google Classroom. The winner, drawn in [classes.html](design/classes.html):
+
+1. The tab stays **Library**. It is one page of shelves: Your Classes under each school, Past Classes, Courses, Made by You. This sets aside the 12-12 plan to rename the tab Classes, because the owner's newer words put Add a Class "beside Library" and call it "the library of all these things". If the owner wants the rename, it is one word.
+2. A class is topics, each a heading and rows, like Google Classroom. Help for an assignment is a course, named on one pressable line under its row.
+3. Every class shows the community symbol beside its name and says who made it at the top.
+4. Nothing is ever in two places: a pinned thing goes first in its own shelf, and search finds anything.
+5. What a maker saves is live at once; Update is only for a change inside a course. A maker under 16 makes a class on their device and asks someone of 16 or older to publish it; whether such a class may be stored at all is a question for the owner.
+6. Confirmed in Google's reference: a student's own permission (`classroom.coursework.me.readonly`) reads their own submission's state (turned in, returned, or taken back), so help can fold away when work is handed in. Nothing is connected or built.
+
+A review by a second planning agent (15 findings) was accepted in full the same day and is folded into the points above and the words file's "Changed after review".
+
+Not yet judged by the owner.
+
