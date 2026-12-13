@@ -73,7 +73,7 @@ The approved strip and menu, unchanged in look, 16 below the title row and 20 ab
 - **Front:** light `color-mix(in oklab, var(--class-l) 88%, #000)`, dark `58%` into `#0c0e14` (white words on it are 5.5 to 1 at worst, measured on all 13 hues). A lip of light along its top, 1.5 px white at 28%, so it reads as the edge of something. A 6 px side under it, `50%` of the hue into black.
 - **Back:** the inside of the pocket, `62%` of the hue into black (dark: `30%` into `#08090c`).
 - **On the front,** padding 18 (phone 12), all at the bottom: the class, with the school's shield, 20 px, 8 px before it, 20 px weight 600 (phone 16), with the community symbol or the check mark 16 px after it; the teacher, 14 px at 88% white (phone 12); a 1 px white line at 22%, 8 above the live line; the live line, 14 px (phone 12). On a desk the live line is one line, cut with "..." only in the thing's name, never in its day: "Circle Worksh..., Tomorrow". On a phone it may take two lines and the front grows to fit.
-- **The cards behind:** scaled to 44% of the pocket's width (114 px at 260). The first three stand fanned: across at -24%, 0 and +24% of the pocket's width, 8 px lower at the sides, turned -7, 0 and +7 degrees, the middle one in front. They stand up out of the back by about 84 px, so the picture shows and the name never does. Cards past the third are inside the pocket, unseen.
+- **The cards behind:** scaled to 44% of the pocket's width (114 px at 260). The first three stand fanned: across at -24%, 0 and +24% of the pocket's width, 8 px lower at the sides, turned -7, 0 and +7 degrees, the middle one in front. They stand up out of the back by about 84 px, so the picture shows and the name never does. Cards past the third are inside the pocket, unseen. With fewer than three the fan is centred, so the back never shows a hole: one card stands upright in the middle; two stand at -12% and +12% of the width, 4 px lower, turned -4 and +4 degrees.
 - **Pointing at a pocket** lifts its three cards 10 px, one after another, 30 ms apart, 260 ms `--sx-ease-out`; letting go drops them together. **Pressing** sinks the front 3 px onto its side in 90 ms.
 - **Update and the three dots:** 32 px round glass buttons, 12 from the front's top right, 6 apart.
 
@@ -134,7 +134,7 @@ Cards in both glide to their new places, 480 ms Thrown. Cards leaving fade and s
 
 ### 6.5 Hide Finished and the pile
 
-- **On:** each finished card flies to the pile, 480 ms Thrown, while the others close up. In the pile the cards are at 94%, each 3 px right and 5 px up from the one under it, turned -4, 3, -2, 5, -3 degrees in turn; at most five show. Their names are hidden. Under the top card a white pill (`--sx-bg`, `--sx-shadow-float`, 14 px weight 500): "12 Finished". It fades in at 380 ms, 260 ms.
+- **On:** each finished card flies to the pile, 480 ms Thrown, while the others close up. In the pile the cards are at 94%, each 3 px right and 5 px up from the one under it, turned -4, 3, -2, 5, -3 degrees in turn; at most five show. Their names are hidden. A pile always shows at least two edges behind its top card: for a pile of one or two, the missing layers are blank backs in the top card's colour (62% into the page in light, 40% into #0c0e14 in dark, with the 5 px side), carrying on the same offsets and turned 5 and -3 degrees. They rise with the pile at 300 ms, 300 ms, and leave in 120 ms. So a pile of one never reads as a finished card turned a little. Under the top card a white pill (`--sx-bg`, `--sx-shadow-float`, 14 px weight 500): "12 Finished". It fades in at 380 ms, 260 ms.
 - **Pressing the pile** spreads them back to their places in the same way and turns the switch off.
 
 ### 6.6 The first class
@@ -161,6 +161,13 @@ Chromium, 1366 by 657, 28 cards, 7 pockets, two gathers and two spreads each, fr
 
 Once moving, every frame was 16.7 ms: the work happens off the page's own thread. The only cost is one pause right after the press, while positions are read, at or under the 100 ms that a person does not notice. Reading every position first, then starting every animation, is what the study does now. Builder L measures the real build the same way, with 60 cards.
 
+**At 60 cards** (Builder L's copy, now `?many=1` on the study) the press first cost 25 to 50 ms, and 170 to 800 ms slowed 6 times. A profile showed why: asking each card for its running animations, to cancel them, made the page work out every style again, once per card. Keeping each card's own move and cancelling that instead brought the press to 5 ms, and 50 to 125 ms slowed 6 times. Two rules for the real code follow:
+
+- Keep each element's running move yourself; never ask the page for it inside the loop. Never read a style or a position after the first write of a press.
+- Only cards on the screen fly (Planner A's 8.1). The rest are simply placed. That caps the press at what one screen holds, whatever the Library's size.
+
+The finished cards' foil now drifts by `transform` on a layer three times the card's size, never by `background-position`, so it is not painted again while it moves (N41). It is not frozen while cards fly: nothing visible is cut for speed (N45). Hidden altogether, it changed the slowed frames very little on this laptop, so it was not the main cost here. Headless Chromium draws in software, so frame counts while moving are judged in a real window, as Builder L did.
+
 ## 9. What the study taught, kept here so it is not tried again
 
 1. **A wall of full-colour tiles with the name on the colour is loud.** 24 of them read as a game screen. With the picture on its colour and the name in ink under it, the same 24 read as a collection of albums. Home keeps its tiles; the Library uses this card.
@@ -169,3 +176,5 @@ Once moving, every frame was 16.7 ms: the work happens off the page's own thread
 4. **A pocket's back must not arrive before its cards.** Seen empty, it is a dark box.
 5. **Cards hidden inside a pocket show through a fading front.** They are kept clear until they leave.
 6. **Turning round halfway** was tracked frame by frame on one card at a fifth of the speed: the largest step between two frames was 2 px in Chromium and 4 px in Firefox. No jump.
+7. **Nothing may be left behind when a movement is turned round.** Every press gives every card, edge and label a new target, the ones leaving included, so no second name or card can stay in a place. Checked on the study after five quick sequences (Library, a class and back, a school and back, Classes and Library twice, Hide Finished on and off): no two visible cards in one place, and no pile edge left in Classes.
+8. **Asking the page for an element's animations, or reading any style, between writes** costs a full style pass each time: with 60 cards it was most of the press. Each element's move is kept by the code that started it.

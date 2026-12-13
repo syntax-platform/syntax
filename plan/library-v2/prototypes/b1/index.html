@@ -54,11 +54,13 @@
   .face .bar2 i { display: block; height: 100%; background: #fff; border-radius: 3px; }
   .face .tick { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--course-l); z-index: 3; }
   /* Finished: foil. A slow band of light that drifts, and follows the pointer when you point. */
-  .foil { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; mix-blend-mode: soft-light; opacity: .9;
-    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .0) 38%, rgb(255 236 179 / .75) 45%, rgb(170 226 255 / .75) 50%, rgb(255 170 238 / .7) 55%, transparent 63%) 0 0 / 300% 300%;
-    background-position: var(--fx, 100%) var(--fy, 0%); animation: drift 9s ease-in-out infinite alternate; }
-  .card.pointing .foil { animation: none; }
-  @keyframes drift { from { background-position: 100% 0%; } to { background-position: 0% 100%; } }
+  /* Moved by transform, never by background-position, so it is never painted again while it drifts or while cards fly. */
+  .foil { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; mix-blend-mode: soft-light; opacity: .9; overflow: hidden; }
+  .foil::before { content: ''; position: absolute; left: 0; top: 0; width: 300%; height: 300%;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .0) 38%, rgb(255 236 179 / .75) 45%, rgb(170 226 255 / .75) 50%, rgb(255 170 238 / .7) 55%, transparent 63%);
+    transform: translate(calc(var(--fx, 1) * -66.667%), calc(var(--fy, 0) * -66.667%)); animation: drift 9s ease-in-out infinite alternate; }
+  .card.pointing .foil::before { animation: none; }
+  @keyframes drift { from { transform: translate(-66.667%, 0); } to { transform: translate(0, -66.667%); } }
   .rim { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); }
   .card.done .rim { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55); }
   /* Album card: the picture on its colour, the name in ink under it. */
@@ -107,6 +109,9 @@
   .heading.topic { font-size: 18px; font-weight: 500; color: var(--sx-ink); }
   .back-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--sx-glass-line); background: var(--sx-glass-bg); align-self: center; display: grid; place-items: center; margin-right: -6px; }
   .card[data-pile='1'] .cap { opacity: 0; }
+  .edge { pointer-events: none; opacity: 0; }
+  .edge i { position: absolute; left: 0; right: 0; top: 0; height: var(--ah); border-radius: 18px; background: color-mix(in oklab, var(--course-l) 62%, var(--sx-bg)); box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 50%, #000); }
+  :root[data-theme='dark'] .edge i { background: color-mix(in oklab, var(--course-l) 40%, #0c0e14); box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 28%, #050608); }
   .titlerow { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 40px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 40px), #0000); }
   .pilelabel { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; display: grid; place-items: center; }
   .pilelabel span { background: var(--sx-bg); color: var(--sx-ink); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; box-shadow: var(--sx-shadow-float); }
@@ -158,6 +163,8 @@ const COURSES = [
   C('c20','Waves at the Beach','patterns-in-sound','sky','own',0,4), C('c21','Gravity Games','orbits-and-gravity','violet','own',3,3), C('c22','Logic Gates','boolean-circuits','teal','own',1,3), C('c23','Pendulum Clocks','springs-and-pendulums','amber','own',0,4), C('c24','Dice and Chance','counting-arrangements','coral','own',0,4),
   C('x1','Grade 10 Algebra','charts-that-tell-truth','blue','ea:10',0,6,false), C('x2','Chemistry Basics','patterns-in-sound','green','ea:10',0,5,false), C('x3','Poetry Patterns','patterns-in-sound','plum','ea:10',0,4,false), C('x4','World Maps','orbits-and-gravity','amber','ea:10',0,4,false),
 ]
+// ?many=1 adds 36 more courses, for measuring a full Library (the same 36 as Builder L's 60-card copy).
+if (new URLSearchParams(location.search).get('many')) COURSES.push(C('m0','Extra Course 1','modular-clocks','blue','m9',4,4), C('m1','Extra Course 2','counting-arrangements','indigo','s9',1,4), C('m2','Extra Course 3','springs-and-pendulums','sky','e9',2,4), C('m3','Extra Course 4','orbits-and-gravity','rose','h9',0,4), C('m4','Extra Course 5','boolean-circuits','orange','f9',1,4), C('m5','Extra Course 6','patterns-in-sound','emerald','mb',4,4), C('m6','Extra Course 7','sorting-and-order','teal','own',0,4), C('m7','Extra Course 8','charts-that-tell-truth','plum','m9',1,4), C('m8','Extra Course 9','modular-clocks','violet','s9',2,4), C('m9','Extra Course 10','counting-arrangements','amber','e9',0,4), C('m10','Extra Course 11','springs-and-pendulums','coral','h9',4,4), C('m11','Extra Course 12','orbits-and-gravity','green','f9',2,4), C('m12','Extra Course 13','boolean-circuits','blue','mb',0,4), C('m13','Extra Course 14','patterns-in-sound','indigo','own',1,4), C('m14','Extra Course 15','sorting-and-order','sky','m9',2,4), C('m15','Extra Course 16','charts-that-tell-truth','rose','s9',4,4), C('m16','Extra Course 17','modular-clocks','orange','e9',1,4), C('m17','Extra Course 18','counting-arrangements','emerald','h9',2,4), C('m18','Extra Course 19','springs-and-pendulums','teal','f9',0,4), C('m19','Extra Course 20','orbits-and-gravity','plum','mb',1,4), C('m20','Extra Course 21','boolean-circuits','violet','own',4,4), C('m21','Extra Course 22','patterns-in-sound','amber','m9',0,4), C('m22','Extra Course 23','sorting-and-order','coral','s9',1,4), C('m23','Extra Course 24','charts-that-tell-truth','green','e9',2,4), C('m24','Extra Course 25','modular-clocks','blue','h9',0,4), C('m25','Extra Course 26','counting-arrangements','indigo','f9',4,4), C('m26','Extra Course 27','springs-and-pendulums','sky','mb',2,4), C('m27','Extra Course 28','orbits-and-gravity','rose','own',0,4), C('m28','Extra Course 29','boolean-circuits','orange','m9',1,4), C('m29','Extra Course 30','patterns-in-sound','emerald','s9',2,4), C('m30','Extra Course 31','sorting-and-order','teal','e9',4,4), C('m31','Extra Course 32','charts-that-tell-truth','plum','h9',1,4), C('m32','Extra Course 33','modular-clocks','violet','f9',2,4), C('m33','Extra Course 34','counting-arrangements','amber','mb',0,4), C('m34','Extra Course 35','springs-and-pendulums','coral','own',1,4), C('m35','Extra Course 36','orbits-and-gravity','green','m9',4,4))
 const schoolOf = c => c.cls.startsWith('ea') ? 'ea' : (CLASSES.find(k => k.id === c.cls)?.school ?? null)
 
 let present = { classes: null, courses: null }
@@ -200,6 +207,8 @@ for (const s of Object.keys(SCHOOLS)) { const h = document.createElement('div');
 const header = document.createElement('div'); header.className = 'item header'; stage.appendChild(header)
 const topicEls = []; for (let i = 0; i < 6; i++) { const t = document.createElement('div'); t.className = 'heading topic'; stage.appendChild(t); topicEls.push(t) }
 const pileLabels = [0,1,2,3,4,5].map(() => { const l = document.createElement('div'); l.className = 'pilelabel'; stage.appendChild(l); return l })
+// A pile always shows at least two edges behind its top card: blank backs for a pile of one or two.
+const pileEdges = [...Array(12)].map(() => { const e = document.createElement('div'); e.className = 'item card edge'; e.innerHTML = '<i></i>'; stage.appendChild(e); return e })
 
 function hoverClass(id, on) {
   if (view !== 'classes') return
@@ -238,10 +247,11 @@ function layout() {
       out.fronts[k.id] = { x: px, y: py + S.ph - frontH, h: frontH, o: 1 }
       const inside = COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === k.id)
       inside.forEach((c, j) => {
-        const fan = [[-0.24, 8, -7], [0, 0, 0], [0.24, 8, 7]][j]
+        // Fewer than three cards: the fan is centred, so the back never shows a hole.
+        const fan = (inside.length === 1 ? [[0, 0, 0]] : inside.length === 2 ? [[-0.12, 4, -4], [0.12, 4, 4]] : [[-0.24, 8, -7], [0, 0, 0], [0.24, 8, 7]])[j]
         const cx = px + S.pw / 2 + (fan ? fan[0] * S.pw : 0)
         const cy = py + (S.ch * s) / 2 + (fan ? fan[1] : S.ph * 0.42) + 2 + (S.album ? 6 : 0)
-        out.cards[c.id] = { cx, cy, s, r: fan ? fan[2] : 0, o: fan ? 1 : 0, z: fan ? (j === 1 ? 4 : 3) : 2 }
+        out.cards[c.id] = { cx, cy, s, r: fan ? fan[2] : 0, o: fan ? 1 : 0, z: fan ? (j === 1 && inside.length > 2 ? 4 : 3 + j) : 2 }
       })
       i++
     }
@@ -258,7 +268,7 @@ function layout() {
       const items = inClass.filter(c => (TOPIC[c.id] ?? 'More') === t), open = items.filter(c => c.done < c.total), fin = items.filter(c => c.done >= c.total)
       open.forEach((c, i) => { const p = cardAt(i); out.cards[c.id] = { cx: p.x + S.cw / 2, cy: y + p.y + S.ch / 2, s: 1, r: 0, o: 1, z: 5 } })
       let n = open.length
-      if (fin.length) { const p = cardAt(n); fin.forEach((c, j) => { const q = fin.length - 1 - j; out.cards[c.id] = { cx: p.x + S.cw / 2 + q * 3, cy: y + p.y + S.ch / 2 - q * 5, s: 0.94, r: [-4, 3, -2][j % 3], o: 1, z: 5 + j, pile: true } }); out.piles = (out.piles ?? []).concat([{ x: p.x, y: y + p.y + S.ah - 30, w: S.cw, count: fin.length }]); n++ }
+      if (fin.length) { const p = cardAt(n); fin.forEach((c, j) => { const q = fin.length - 1 - j; out.cards[c.id] = { cx: p.x + S.cw / 2 + q * 3, cy: y + p.y + S.ch / 2 - q * 5, s: 0.94, r: [-4, 3, -2][j % 3], o: 1, z: 5 + j, pile: true } }); out.piles = (out.piles ?? []).concat([{ x: p.x, y: y + p.y + S.ah - 30, w: S.cw, count: fin.length, cx: p.x + S.cw / 2, cy: y + p.y + S.ch / 2, top: fin[fin.length - 1] }]); n++ }
       y += Math.ceil(n / S.cols) * (S.ch + S.gy) + 8
     })
     for (const c of COURSES) if (out.cards[c.id] === undefined) out.cards[c.id] = null
@@ -276,7 +286,7 @@ function layout() {
         const k = finished.length - 1 - j
         out.cards[c.id] = { cx: p.x + S.cw / 2 + k * 3, cy: p.y + S.ch / 2 - k * 5, s: 0.94, r: [-4, 3, -2, 5, -3][j % 5], o: 1, z: 5 + j, pile: true }
       })
-      out.pile = { x: p.x, y: p.y + S.ch - 34, w: S.cw, count: finished.length }
+      out.pile = { x: p.x, y: p.y + S.ch - 34, w: S.cw, count: finished.length, cx: p.x + S.cw / 2, cy: p.y + S.ch / 2, top: finished[finished.length - 1] }
       n++
     }
     for (const c of COURSES) if (out.cards[c.id] === undefined) out.cards[c.id] = null
@@ -290,15 +300,20 @@ function layout() {
 // ---------- motion: every move starts from where the thing is now, so a second press turns it round ----------
 const last = new Map()
 const snap = new Map()
+// Read every position before writing any: one read in the middle of the writes makes the page work out every card again.
+const opacityAtPress = el => +(snap.get(el)?.[1] ?? 0)
+// Each element's own move, kept here: asking the page for its animations makes it work out every style again, once per card.
+const moving = new WeakMap()
+const stop = el => { moving.get(el)?.cancel(); moving.delete(el) }
 function snapshot(els) { snap.clear(); for (const el of els) { const cs = getComputedStyle(el); snap.set(el, [cs.transform, cs.opacity]) } }
 function moveTo(el, to, { duration, delay = 0, easing }) {
   const [t0, o0] = snap.get(el) ?? (cs => [cs.transform, cs.opacity])(getComputedStyle(el))
   const fromT = t0 === 'none' ? 'translate(0px, 0px)' : t0, fromO = o0
-  el.getAnimations().forEach(a => a.cancel())
+  stop(el)
   el.style.transform = to.transform; el.style.opacity = to.opacity
   if (fromT === to.transform && +fromO === +to.opacity) return
-  el.animate([{ transform: fromT, opacity: fromO }, { transform: to.transform, opacity: to.opacity }],
-    { duration: duration * slow, delay: delay * slow, easing, fill: 'backwards' })
+  moving.set(el, el.animate([{ transform: fromT, opacity: fromO }, { transform: to.transform, opacity: to.opacity }],
+    { duration: duration * slow, delay: delay * slow, easing, fill: 'backwards' }))
 }
 const T = { x: (x, y, r = 0, s = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})` }
 
@@ -308,7 +323,7 @@ function render(animate = true) {
   const ease = EASE[easeName], fly = 480
   const prev = last.get('view'), gathering = view === 'classes' && prev && prev !== 'classes', spreading = view !== 'classes' && prev === 'classes'
   // Cards leave in reading order of where they are now.
-  snapshot([...Object.values(cardEls), ...Object.values(backEls), ...Object.values(frontEls), ...Object.values(headEls), ...topicEls, ...pileLabels])
+  snapshot([...Object.values(cardEls), ...Object.values(backEls), ...Object.values(frontEls), ...Object.values(headEls), ...topicEls, ...pileLabels, ...pileEdges])
   const order = COURSES.map(c => { const r = cardEls[c.id].getBoundingClientRect(); return [c, r.top * 4 + r.left] }).sort((a, b) => a[1] - b[1]).map(a => a[0])
   const classIx = id => classList().findIndex(k => k.id === id)
   const opening = view.startsWith('class:'), leavingClass = prev && prev.startsWith('class:')
@@ -323,8 +338,8 @@ function render(animate = true) {
       el.style.pointerEvents = 'none'; return
     }
     el.style.zIndex = t.z; el.style.pointerEvents = view === 'classes' ? 'none' : 'auto'; el.dataset.pile = t.pile ? '1' : ''
-    const appearing = !was || +getComputedStyle(el).opacity === 0
-    if (appearing && animate) { el.getAnimations().forEach(a => a.cancel()); el.style.transform = T.x(t.cx - S.cw / 2, t.cy - S.ch / 2 + 16, t.r, t.s * 0.96); el.style.opacity = 0 }
+    const appearing = !was || opacityAtPress(el) === 0
+    if (appearing && animate) { stop(el); el.style.transform = T.x(t.cx - S.cw / 2, t.cy - S.ch / 2 + 16, t.r, t.s * 0.96); el.style.opacity = 0 }
     moveTo(el, { transform: T.x(t.cx - S.cw / 2, t.cy - S.ch / 2, t.r, t.s), opacity: t.o },
       animate ? { duration: appearing ? 320 : fly, delay: appearing ? 120 + Math.min(i * 14, 200) : groupDelay(c, i), easing: ease } : { duration: 0 })
     last.set(c.id, t)
@@ -380,6 +395,17 @@ function render(animate = true) {
     const p = pl ?? last.get('pile' + i); l.style.zIndex = 30
     if (p) moveTo(l, { transform: T.x(p.x, p.y + (pl ? 0 : 8)), opacity: pl ? 1 : 0 }, { duration: 260 * (animate ? 1 : 0), delay: (pl ? 380 : 0) * (animate ? 1 : 0), easing: ease })
   })
+  // Edges: for each pile of one or two, the missing layers behind, continuing its offsets and turns.
+  const edgeT = []
+  piles.forEach(pl => { for (let q = pl.count; q < 3; q++) edgeT.push({ pl, q }) })
+  pileEdges.forEach((e, i) => {
+    const t = edgeT[i], w = last.get('edge' + i)
+    if (t) { e.style.setProperty('--course-l', HUE[t.pl.top.hue]); e.style.zIndex = 4 - t.q; last.set('edge' + i, t) }
+    const u = t ?? w; if (!u) return
+    const tr = T.x(u.pl.cx - S.cw / 2 + u.q * 3, u.pl.cy - S.ch / 2 - u.q * 5, [5, -3, 4][u.q], 0.94)
+    if (t && opacityAtPress(e) === 0) { stop(e); e.style.transform = T.x(u.pl.cx - S.cw / 2, u.pl.cy - S.ch / 2, 0, 0.94); snap.delete(e) }
+    moveTo(e, { transform: tr, opacity: t ? 1 : 0 }, { duration: (t ? 300 : 120) * (animate ? 1 : 0), delay: (t ? 300 : 0) * (animate ? 1 : 0), easing: t ? ease : 'ease-in' })
+  })
   const own = frontEls.own.querySelector('[data-own-count]'); own.textContent = COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === 'own').length + ' Courses'
   last.set('view', view)
   drawTitle(); arriveWords()
@@ -424,7 +450,7 @@ for (const c of COURSES) {
     tilt.style.transition = 'transform 80ms linear'
     tilt.style.transform = `perspective(700px) rotateX(${-py * 8}deg) rotateY(${px * 8}deg)`
     img.style.transform = `translate(${px * 10}px, ${py * 8}px)`
-    el.classList.add('pointing'); el.style.setProperty('--fx', `${50 + px * 120}%`); el.style.setProperty('--fy', `${50 + py * 120}%`)
+    el.classList.add('pointing'); el.style.setProperty('--fx', 0.5 + px * 1.2); el.style.setProperty('--fy', 0.5 + py * 1.2)
   })
   el.addEventListener('pointerleave', () => { tilt.style.transition = ''; tilt.style.transform = ''; img.style.transform = ''; el.classList.remove('pointing') })
 }
