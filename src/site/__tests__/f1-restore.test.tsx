@@ -283,6 +283,6 @@ describe('F1 items 1, 2, 5, and 10: Welcome tab, pixel Sema, progress bar, and r
     expect(welcomeTab.className).toContain('sx-home-welcome-tab')
     expect(welcomeTab.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
     expect(welcomeTab.querySelectorAll('canvas').length).toBe(3)
-    expect(screen.getAllByTestId('course-progress-plate').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
   })
 })
