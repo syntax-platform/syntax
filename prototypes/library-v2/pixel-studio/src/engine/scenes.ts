@@ -15,22 +15,30 @@ export type SceneId =
   | 'light-and-prisms'
   | 'parabolas-and-curves'
 
-export type CardTier = 'standard' | 'foil' | 'gold'
+export type CardEdition = 'holo' | 'cosmos' | 'gold'
+
+export interface CardSkill {
+  pips: 1 | 2
+  name: string
+  detail: string
+  stat: string
+}
 
 export interface SceneMeta {
   id: SceneId
   title: string
-  subject: string
+  subject: 'Math' | 'Physics' | 'Computing' | 'Data'
   classTag: string
+  school: string
   cardNo: string
-  shortNote: string
-  lessonsTotal: number
-  lessonsDone: number
-  defaultHue: SyntaxHue
+  specimenTag: string
   blurb: string
-  tier: CardTier
-  finished?: boolean
-  progress?: number // 0..1
+  defaultHue: SyntaxHue
+  unlocked: boolean
+  edition: CardEdition
+  masteryScore: string
+  earnedDate: string
+  skills: readonly [CardSkill, CardSkill]
 }
 
 export const ALL_SCENES: readonly SceneMeta[] = [
@@ -39,171 +47,228 @@ export const ALL_SCENES: readonly SceneMeta[] = [
     title: 'Lines and Slope',
     subject: 'Math',
     classTag: 'Math 9',
+    school: 'Example Academy',
     cardNo: '01',
-    shortNote: 'Rise over run along straight rails.',
-    lessonsTotal: 6,
-    lessonsDone: 4,
+    specimenTag: 'NO. 001  ·  MATH  ·  MATH 9',
     defaultHue: 'blue',
     blurb: 'Laser-straight 3:2 beveled rail, hatched rise-run shadow, gliding luminous bead.',
-    tier: 'standard',
-    progress: 4 / 6,
+    unlocked: true,
+    edition: 'holo',
+    masteryScore: '94',
+    earnedDate: 'Earned Nov 2026',
+    skills: [
+      { pips: 1, name: 'Rise Over Run', detail: 'Read exact steepness between any two points.', stat: '3/2' },
+      { pips: 2, name: 'Intercept Lock', detail: 'Anchor any straight rail from one clean clue.', stat: 'y=mx' },
+    ],
   },
   {
     id: 'perpendicular-lines',
     title: 'Perpendicular Lines',
     subject: 'Math',
     classTag: 'Math 9',
+    school: 'Example Academy',
     cardNo: '02',
-    shortNote: 'Lock two beams at exact 90 degrees.',
-    lessonsTotal: 5,
-    lessonsDone: 2,
+    specimenTag: 'NO. 002  ·  MATH  ·  MATH 9',
     defaultHue: 'sky',
     blurb: 'Exact orthogonal -1/2 and +2/1 3D beams meeting at a pulsing golden 90-degree lock.',
-    tier: 'standard',
-    progress: 2 / 5,
+    unlocked: true,
+    edition: 'cosmos',
+    masteryScore: '98',
+    earnedDate: 'Earned Dec 2026',
+    skills: [
+      { pips: 1, name: 'Opposite Reciprocal', detail: 'Flip sign and ratio to guarantee a square corner.', stat: '-1/m' },
+      { pips: 2, name: 'Right-Angle Lock', detail: 'Cross two tilted beams at a true 90 degrees.', stat: '90°' },
+    ],
   },
   {
     id: 'orbits-and-gravity',
     title: 'Orbits and Gravity',
     subject: 'Physics',
     classTag: 'Science 9',
+    school: 'Example Academy',
     cardNo: '03',
-    shortNote: 'Keep moons balanced in tilted rings.',
-    lessonsTotal: 6,
-    lessonsDone: 6,
+    specimenTag: 'NO. 003  ·  PHYSICS  ·  SCIENCE 9',
     defaultHue: 'teal',
     blurb: 'Tilted 3D planetary rings, rotating banded sphere, and an orbiting moon with true depth.',
-    tier: 'gold',
-    finished: true,
-    progress: 1,
+    unlocked: true,
+    edition: 'gold',
+    masteryScore: '100',
+    earnedDate: 'Mastered Dec 2026',
+    skills: [
+      { pips: 1, name: 'Orbital Pull', detail: 'Balance sideways speed against inward gravity.', stat: 'v²/r' },
+      { pips: 2, name: 'Kepler Sweep', detail: 'Predict faster passes near the bright centre.', stat: '100' },
+    ],
   },
   {
     id: 'patterns-in-sound',
     title: 'Patterns in Sound',
     subject: 'Physics',
     classTag: 'Science 9',
+    school: 'Example Academy',
     cardNo: '04',
-    shortNote: 'Feel rhythm and wave spacing.',
-    lessonsTotal: 6,
-    lessonsDone: 3,
+    specimenTag: 'NO. 004  ·  PHYSICS  ·  SCIENCE 9',
     defaultHue: 'orange',
     blurb: '3D beveled acoustic speaker cabinet pumping concentric luminous wave arcs.',
-    tier: 'standard',
-    progress: 3 / 6,
+    unlocked: false,
+    edition: 'holo',
+    masteryScore: '90',
+    earnedDate: 'Complete to Unlock',
+    skills: [
+      { pips: 1, name: 'Pitch Pulse', detail: 'Shape tight or wide waves to shift every note.', stat: 'Hz' },
+      { pips: 2, name: 'Harmonic Echo', detail: 'Layer matching waves that ring out twice as loud.', stat: '2×' },
+    ],
   },
   {
     id: 'boolean-circuits',
     title: 'Circuits That Decide',
     subject: 'Computing',
     classTag: 'Computing 10',
+    school: 'Example Academy',
     cardNo: '05',
-    shortNote: 'Wire switches that light the bulb.',
-    lessonsTotal: 7,
-    lessonsDone: 3,
+    specimenTag: 'NO. 005  ·  COMPUTING  ·  COMP 10',
     defaultHue: 'indigo',
     blurb: 'Raised circuit board, copper traces, racing electric pulses lighting a 3D bulb.',
-    tier: 'standard',
-    progress: 3 / 7,
+    unlocked: true,
+    edition: 'holo',
+    masteryScore: '96',
+    earnedDate: 'Earned Dec 2026',
+    skills: [
+      { pips: 1, name: 'Gate Wire', detail: 'Route clean on-off signals through AND and NOT.', stat: '1/0' },
+      { pips: 2, name: 'Truth Cascade', detail: 'Chain switches so the bulb lights only when right.', stat: '60' },
+    ],
   },
   {
     id: 'springs-and-pendulums',
     title: 'Springs and Pendulums',
     subject: 'Physics',
     classTag: 'Physics 11',
+    school: 'Example Academy',
     cardNo: '06',
-    shortNote: 'Time each bounce and steady swing.',
-    lessonsTotal: 5,
-    lessonsDone: 5,
+    specimenTag: 'NO. 006  ·  PHYSICS  ·  PHYSICS 11',
     defaultHue: 'emerald',
     blurb: '3D metallic crossbar, oscillating coil spring, swinging glossy sphere with cast shadow.',
-    tier: 'foil',
-    finished: true,
-    progress: 1,
+    unlocked: true,
+    edition: 'cosmos',
+    masteryScore: '97',
+    earnedDate: 'Earned Nov 2026',
+    skills: [
+      { pips: 1, name: 'Restoring Pull', detail: 'Stretch twice as far and feel twice the snap back.', stat: '-kx' },
+      { pips: 2, name: 'Steady Beat', detail: 'Match swing time by tuning cord length alone.', stat: '2π' },
+    ],
   },
   {
     id: 'counting-arrangements',
     title: 'Counting Arrangements',
     subject: 'Math',
     classTag: 'Math 9',
+    school: 'Example Academy',
     cardNo: '07',
-    shortNote: 'Spot every roll and coin stack.',
-    lessonsTotal: 5,
-    lessonsDone: 0,
+    specimenTag: 'NO. 007  ·  MATH  ·  MATH 9',
     defaultHue: 'violet',
     blurb: 'Levitating 3D beveled ivory and coral dice over soft cast shadows with stacked gold coins.',
-    tier: 'standard',
-    progress: 0,
+    unlocked: false,
+    edition: 'holo',
+    masteryScore: '92',
+    earnedDate: 'Complete to Unlock',
+    skills: [
+      { pips: 1, name: 'Choice Tree', detail: 'Multiply independent picks without double-counting.', stat: 'n!' },
+      { pips: 2, name: 'Fair Odds', detail: 'Spot every dice sum that lands more often.', stat: '36' },
+    ],
   },
   {
     id: 'modular-clocks',
     title: 'Clocks and Leftovers',
     subject: 'Math',
     classTag: 'Computing 10',
+    school: 'Example Academy',
     cardNo: '08',
-    shortNote: 'Wrap numbers cleanly round a dial.',
-    lessonsTotal: 6,
-    lessonsDone: 0,
+    specimenTag: 'NO. 008  ·  MATH  ·  COMP 10',
     defaultHue: 'rose',
     blurb: '3D desk clock with twin golden bells, recessed shaded dial, and glowing modular ticks.',
-    tier: 'standard',
-    progress: 0,
+    unlocked: false,
+    edition: 'cosmos',
+    masteryScore: '95',
+    earnedDate: 'Complete to Unlock',
+    skills: [
+      { pips: 1, name: 'Clock Wrap', detail: 'Jump hours ahead and land on the exact remainder.', stat: 'mod' },
+      { pips: 2, name: 'Cycle Sync', detail: 'Find when two spinning dials strike twelve together.', stat: '12' },
+    ],
   },
   {
     id: 'sorting-and-order',
     title: 'Sorting and Order',
     subject: 'Computing',
     classTag: 'Computing 10',
+    school: 'Example Academy',
     cardNo: '09',
-    shortNote: 'Swap pairs until every bar aligns.',
-    lessonsTotal: 6,
-    lessonsDone: 0,
+    specimenTag: 'NO. 009  ·  COMPUTING  ·  COMP 10',
     defaultHue: 'plum',
     blurb: '3D extruded columns on a lit pedestal swapping beneath a luminous golden comparison arc.',
-    tier: 'standard',
-    progress: 0,
+    unlocked: false,
+    edition: 'holo',
+    masteryScore: '93',
+    earnedDate: 'Complete to Unlock',
+    skills: [
+      { pips: 1, name: 'Pair Swap', detail: 'Compare neighbors and bubble order into place.', stat: 'O(n)' },
+      { pips: 2, name: 'Split Merge', detail: 'Halve the stack to sort huge lists in a flash.', stat: 'log' },
+    ],
   },
   {
     id: 'charts-that-tell-truth',
     title: 'Charts That Fool You',
     subject: 'Data',
     classTag: 'Physics 11',
+    school: 'Example Academy',
     cardNo: '10',
-    shortNote: 'Catch tricky scales and wedges.',
-    lessonsTotal: 4,
-    lessonsDone: 4,
+    specimenTag: 'NO. 010  ·  DATA  ·  PHYSICS 11',
     defaultHue: 'green',
     blurb: '3D cylindrical pie disc standing on a lit floor with a breathing highlighted wedge.',
-    tier: 'foil',
-    finished: true,
-    progress: 1,
+    unlocked: true,
+    edition: 'gold',
+    masteryScore: '100',
+    earnedDate: 'Mastered Nov 2026',
+    skills: [
+      { pips: 1, name: 'Zero Baseline', detail: 'Catch cropped axes that blow up tiny gaps.', stat: '0%' },
+      { pips: 2, name: 'True Wedge', detail: 'Compare real area before trusting a flashy chart.', stat: '100' },
+    ],
   },
   {
     id: 'light-and-prisms',
     title: 'Light and Prisms',
     subject: 'Physics',
     classTag: 'Science 9',
+    school: 'Example Academy',
     cardNo: '11',
-    shortNote: 'Split a clear beam into full colour.',
-    lessonsTotal: 5,
-    lessonsDone: 0,
+    specimenTag: 'NO. 011  ·  PHYSICS  ·  SCIENCE 9',
     defaultHue: 'coral',
     blurb: 'Faceted crystal 3D prism refracting a white beam into five shimmering spectral rays.',
-    tier: 'standard',
-    progress: 0,
+    unlocked: false,
+    edition: 'cosmos',
+    masteryScore: '96',
+    earnedDate: 'Complete to Unlock',
+    skills: [
+      { pips: 1, name: 'Glass Bend', detail: 'Slow a beam inside crystal to steer its angle.', stat: 'n₁' },
+      { pips: 2, name: 'Full Spectrum', detail: 'Split white light cleanly from red to violet.', stat: '7×' },
+    ],
   },
   {
     id: 'parabolas-and-curves',
     title: 'Parabolas and Vertex Form',
     subject: 'Math',
     classTag: 'Math 9',
+    school: 'Example Academy',
     cardNo: '12',
-    shortNote: 'Shape symmetric arches from one point.',
-    lessonsTotal: 6,
-    lessonsDone: 2,
+    specimenTag: 'NO. 012  ·  MATH  ·  MATH 9',
     defaultHue: 'amber',
     blurb: 'Sub-pixel smooth 3D parabolic rail with golden vertex jewel and symmetric reflection beads.',
-    tier: 'standard',
-    progress: 2 / 6,
+    unlocked: false,
+    edition: 'gold',
+    masteryScore: '99',
+    earnedDate: 'Complete to Unlock',
+    skills: [
+      { pips: 1, name: 'Vertex Shift', detail: 'Move the entire arch by sliding one jewel point.', stat: '(h,k)' },
+      { pips: 2, name: 'Mirror Beads', detail: 'Pair twin points evenly across the centre line.', stat: 'x²' },
+    ],
   },
 ] as const
 

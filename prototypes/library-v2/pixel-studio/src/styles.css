@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Syntax Pixel Cards Studio (prototypes/library-v2/pixel-studio)
-   Tall portrait trading cards (5:7) + deep French-fries class pockets
-   powered by our 3D-shaded pixel art engine and Syntax design tokens.
+   Syntax Collector Pixel Cards & Class Pocket Carousel
+   100% original Syntax holographic card shader, 3D flip popover,
+   locked vault cards, and French-fries pocket carousel.
    ========================================================================== */
 
 .ps-root {
@@ -21,7 +21,7 @@
 }
 
 .ps-bar-inner {
-  max-width: 1148px;
+  max-width: 1180px;
   margin: 0 auto;
   min-height: 64px;
   padding: 8px 24px;
@@ -114,21 +114,21 @@
 }
 
 .ps-main {
-  max-width: 1148px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 24px 80px;
+  padding: 28px 24px 88px;
 }
 
 @media (max-width: 639px) {
   .ps-main {
-    padding: 20px 16px 64px;
+    padding: 20px 14px 72px;
   }
 }
 
 .ps-section {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 26px;
 }
 
 .ps-intro-row {
@@ -137,12 +137,6 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-}
-
-.ps-intro-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
 .ps-heading {
@@ -154,10 +148,10 @@
 
 .ps-lead {
   margin-top: 6px;
-  max-width: 66ch;
+  max-width: 72ch;
   font-size: 14.5px;
   color: var(--sx-ink-muted);
-  line-height: 1.48;
+  line-height: 1.5;
 }
 
 .ps-compare-cta {
@@ -172,508 +166,1096 @@
   white-space: nowrap;
 }
 
-/* --------------------------------------------------------------------------
-   Tall Portrait Collectable Course Cards (5:7 Trading Card Proportions!)
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   HOLOGRAPHIC COLLECTOR TRADING CARD (5:7 Portrait, 2-Sided, Multi-Layer Foil)
+   ========================================================================== */
 .ps-wall-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px 22px;
+  gap: 30px 22px;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1060px) {
   .ps-wall-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 660px) {
   .ps-wall-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 12px;
-  }
-  .ps-tcard-shell:not(.is-compact) {
-    aspect-ratio: 5 / 7.4;
-  }
-  .ps-tcard-shell:not(.is-compact) .ps-tcard {
-    padding: 6px;
-    gap: 6px;
-    border-radius: 15px;
-  }
-  .ps-tcard-shell:not(.is-compact) .ps-tcard-plate {
-    padding: 7px 8px 6px;
-    gap: 4px;
-  }
-  .ps-tcard-shell:not(.is-compact) .ps-tcard-title {
-    font-size: 13.5px;
-    line-height: 1.2;
-  }
-  .ps-tcard-shell:not(.is-compact) .ps-tcard-note {
-    display: none;
-  }
-  .ps-tcard-shell:not(.is-compact) .ps-tcard-foot {
-    padding-top: 5px;
+    gap: 18px 12px;
   }
 }
 
-.ps-tcard-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  display: block;
-  width: 100%;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.ps-tcard-shell {
+.hc-shell {
   --rx: 0deg;
   --ry: 0deg;
-  --gx: 30%;
-  --gy: 20%;
+  --mx: 50%;
+  --my: 50%;
+  --bgx: 50%;
+  --bgy: 50%;
+  --bgx2: 50%;
+  --bgy2: 50%;
+  --hyp: 0;
+  --o: 0;
+
+  position: relative;
   width: 100%;
   aspect-ratio: 5 / 7;
-  perspective: 820px;
-  padding-bottom: 5px;
+  perspective: 900px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
 }
 
-.ps-tcard {
-  --card-frame: color-mix(in oklab, var(--course-l) 12%, var(--sx-bg));
-  --card-plate: color-mix(in oklab, var(--course-l) 5%, var(--sx-bg));
-  --card-border: color-mix(in oklab, var(--course-l) 30%, var(--sx-border));
-  --card-side: color-mix(in oklab, var(--course-l) 55%, #161820);
-  --card-ink: var(--sx-ink);
-  --card-muted: var(--sx-ink-muted);
+.hc-shell:focus-visible .hc-face {
+  outline: 2.5px solid var(--sx-accent);
+  outline-offset: 3px;
+}
 
-  position: relative;
+.hc-shell.is-hero {
   width: 100%;
   height: 100%;
-  border-radius: 18px;
-  padding: 8px;
-  background-color: var(--card-frame);
-  border: 1.5px solid var(--card-border);
-  box-shadow:
-    0 5px 0 var(--card-side),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: hidden;
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 240ms var(--sx-ease-out), box-shadow 110ms var(--sx-ease-out);
-  will-change: transform;
+  aspect-ratio: auto;
+  perspective: 1200px;
+  cursor: grab;
 }
 
-:root[data-theme='dark'] .ps-tcard {
-  --card-frame: color-mix(in oklab, var(--course-l) 20%, #15171e);
-  --card-plate: color-mix(in oklab, var(--course-l) 10%, #111319);
-  --card-border: color-mix(in oklab, var(--course-d) 36%, rgba(255, 255, 255, 0.14));
-  --card-side: color-mix(in oklab, var(--course-l) 34%, #040507);
-  box-shadow:
-    0 5px 0 var(--card-side),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-/* Earned Foil Edition (unlocked on finishing a course) */
-.ps-tcard-shell.is-tier-foil .ps-tcard {
-  --card-frame: color-mix(in oklab, var(--course-l) 22%, #eef4ff);
-  --card-border: color-mix(in oklab, var(--course-l) 62%, #ffffff);
-  box-shadow:
-    0 5px 0 var(--card-side),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.72),
-    0 10px 24px -12px color-mix(in oklab, var(--course-l) 52%, transparent);
-}
-
-:root[data-theme='dark'] .ps-tcard-shell.is-tier-foil .ps-tcard {
-  --card-frame: color-mix(in oklab, var(--course-l) 32%, #1a2030);
-  --card-border: color-mix(in oklab, var(--course-d) 65%, #ffffff);
-}
-
-/* Gold Master Edition (unlocked after mastery) */
-.ps-tcard-shell.is-tier-gold .ps-tcard {
-  --card-frame: linear-gradient(155deg, #fff4cc 0%, #f1cc68 38%, #ffe9a8 68%, #d7a12e 100%);
-  --card-plate: rgba(255, 251, 238, 0.88);
-  --card-border: #c98e18;
-  --card-side: #8a5c08;
-  --card-ink: #1e1606;
-  --card-muted: #5b471d;
-  background: var(--card-frame);
-  box-shadow:
-    0 5px 0 var(--card-side),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
-    0 12px 26px -12px rgba(201, 142, 24, 0.55);
-}
-
-:root[data-theme='dark'] .ps-tcard-shell.is-tier-gold .ps-tcard {
-  background: linear-gradient(155deg, #4b3912 0%, #7d5b16 38%, #5b4313 70%, #3a2a0b 100%);
-  --card-plate: rgba(24, 19, 10, 0.84);
-  --card-border: #e8bd54;
-  --card-side: #281b04;
-  --card-ink: #fff6dc;
-  --card-muted: #d9c087;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ps-tcard-shell:hover .ps-tcard {
-    transition: transform 75ms linear, box-shadow 110ms var(--sx-ease-out);
-  }
-}
-
-.ps-tcard-btn:active .ps-tcard {
-  transform: translateY(2px);
-  box-shadow: 0 3px 0 var(--card-side);
-}
-
-/* Top Half: Recessed Pixel Art Window */
-.ps-tcard-art-frame {
-  flex: 0 0 auto;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 12px;
-  padding: 2px;
-  background: color-mix(in oklab, var(--course-l) 36%, rgba(255, 255, 255, 0.55));
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
-}
-
-.ps-tcard-shell.is-tier-gold .ps-tcard-art-frame {
-  background: linear-gradient(135deg, #fff8d9, #d49a24);
-}
-
-.ps-tcard-art {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background-color: var(--course-l);
-}
-
-.ps-done-disc {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: #ffffff;
-  color: var(--course-l);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-}
-
-.ps-tcard-shell.is-tier-gold .ps-done-disc {
-  background-color: #fff6d2;
-  color: #a66c08;
-}
-
-.ps-zoom-hint {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: rgba(17, 19, 24, 0.48);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  opacity: 0;
-  transition: opacity 150ms ease;
-}
-
-.ps-tcard-btn:hover .ps-zoom-hint {
-  opacity: 1;
-}
-
-/* Bottom Half: Designed Collector Info Plate */
-.ps-tcard-plate {
-  flex: 1 1 auto;
-  min-height: 0;
-  border-radius: 11px;
-  padding: 9px 10px 8px;
-  background-color: var(--card-plate);
-  border: 1px solid color-mix(in oklab, var(--course-l) 16%, transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--card-ink);
-}
-
-.ps-tcard-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.ps-tcard-class {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--card-muted);
-  letter-spacing: 0.01em;
-}
-
-.ps-tcard-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--course-l);
-}
-
-:root[data-theme='dark'] .ps-tcard-dot {
-  background-color: var(--course-d);
-}
-
-.ps-tcard-no {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--card-muted);
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
-}
-
-.ps-tcard-title {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.22;
-  letter-spacing: -0.015em;
-  color: var(--card-ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ps-tcard-note {
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--card-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ps-tcard-foot {
-  margin-top: auto;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in oklab, var(--course-l) 15%, var(--sx-border));
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.ps-tcard-prog {
-  height: 4px;
-  border-radius: 3px;
-  background-color: color-mix(in oklab, var(--course-l) 16%, transparent);
-  overflow: hidden;
-}
-
-.ps-tcard-prog-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 3px;
-  background-color: var(--course-l);
-  transform-origin: left center;
-}
-
-:root[data-theme='dark'] .ps-tcard-prog-fill {
-  background-color: var(--course-d);
-}
-
-.ps-tcard-foot-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.ps-tcard-status {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--card-muted);
-}
-
-.ps-tcard-shell.is-tier-gold .ps-tcard-status {
-  color: #8f5f07;
-}
-
-:root[data-theme='dark'] .ps-tcard-shell.is-tier-gold .ps-tcard-status {
-  color: #f4cd68;
-}
-
-.ps-tcard-gems {
-  display: inline-flex;
-  align-items: center;
-  color: var(--course-l);
-}
-
-.ps-tcard-shell.is-tier-gold .ps-tcard-gems {
-  color: #b87b08;
-}
-
-:root[data-theme='dark'] .ps-tcard-shell.is-tier-gold .ps-tcard-gems {
-  color: #f8d474;
-}
-
-.ps-tcard-dots {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.ps-tcard-dots i {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: color-mix(in oklab, var(--course-l) 20%, var(--sx-border));
-}
-
-.ps-tcard-dots i.is-lit {
-  background-color: var(--course-l);
-}
-
-:root[data-theme='dark'] .ps-tcard-dots i.is-lit {
-  background-color: var(--course-d);
-}
-
-/* Pure transform-animated foil sheen (N41: zero repaint while moving!) */
-.ps-tcard-foil {
-  position: absolute;
-  inset: -45%;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 34%,
-    rgba(255, 232, 160, 0.24) 45%,
-    rgba(160, 232, 255, 0.26) 50%,
-    rgba(255, 176, 226, 0.22) 55%,
-    transparent 66%
-  );
-  mix-blend-mode: soft-light;
-  animation: ps-foil-drift 5.6s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-.ps-tcard-shell.is-tier-gold .ps-tcard-foil {
-  background: linear-gradient(
-    115deg,
-    transparent 32%,
-    rgba(255, 250, 210, 0.45) 48%,
-    rgba(255, 212, 92, 0.32) 54%,
-    transparent 68%
-  );
-  mix-blend-mode: overlay;
-}
-
-@keyframes ps-foil-drift {
-  0% {
-    transform: translate3d(-24%, -10%, 0);
-  }
-  100% {
-    transform: translate3d(24%, 10%, 0);
-  }
-}
-
-.ps-tcard-glare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at var(--gx) var(--gy),
-    rgba(255, 255, 255, 0.22) 0%,
-    transparent 52%
-  );
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ps-tcard-shell:hover .ps-tcard-glare {
-    opacity: 1;
-  }
-}
-
-/* Compact mode when tucked deep inside a Class Pocket */
-.ps-tcard-shell.is-compact {
-  padding-bottom: 0;
+.hc-shell.is-compact {
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
 }
 
-.ps-tcard-shell.is-compact .ps-tcard {
-  padding: 5px;
-  gap: 5px;
-  border-radius: 13px;
+.hc-rotator {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hc-shell:hover .hc-rotator,
+.hc-shell.is-hero .hc-rotator {
+  transition: transform 0ms linear;
+}
+
+.hc-shell.is-flipped .hc-rotator {
+  transform: rotateX(var(--rx)) rotateY(calc(180deg + var(--ry)));
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hc-shell.is-shake .hc-rotator {
+  animation: hc-shake 360ms ease-in-out;
+}
+
+@keyframes hc-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotateZ(-1.5deg); }
+  45% { transform: translateX(5px) rotateZ(1.5deg); }
+  70% { transform: translateX(-3px) rotateZ(-0.8deg); }
+}
+
+.hc-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.hc-shell.is-hero .hc-face {
+  border-radius: 22px;
+}
+
+.hc-shell.is-compact .hc-face {
+  border-radius: 12px;
+}
+
+/* ================= UNLOCKED HOLOGRAPHIC FRONT FACE ================= */
+.hc-shell.is-unlocked .hc-front {
+  --rim-a: #e8eef8;
+  --rim-b: #a8b6cc;
+  --rim-c: #f6f9ff;
+  --rim-d: #7d8da6;
+  --stock-top: color-mix(in oklab, var(--course-l) 36%, #eef2fb);
+  --stock-bot: color-mix(in oklab, var(--course-l) 58%, #101524);
+  --card-ink: #ffffff;
+  --card-soft: rgba(255, 255, 255, 0.8);
+  --plate-bg: color-mix(in oklab, var(--course-l) 30%, rgba(12, 15, 26, 0.72));
+  --plate-line: rgba(255, 255, 255, 0.2);
+
+  padding: 7px;
+  background: linear-gradient(
+    135deg,
+    var(--rim-a) 0%,
+    var(--rim-b) 28%,
+    var(--rim-c) 52%,
+    var(--rim-d) 78%,
+    var(--rim-a) 100%
+  );
   box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    0 14px 28px -14px rgba(10, 14, 28, 0.55),
+    0 4px 0 color-mix(in oklab, var(--course-l) 48%, #0d1018),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
-.ps-tcard-shell.is-compact .ps-tcard-art-frame {
-  border-radius: 9px;
+.hc-shell.is-hero.is-unlocked .hc-front {
+  padding: 10px;
+  box-shadow:
+    0 34px 70px -16px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.75);
 }
 
-.ps-tcard-shell.is-compact .ps-tcard-art {
-  border-radius: 7px;
+.hc-shell.is-compact.is-unlocked .hc-front {
+  padding: 4px;
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
-.ps-tcard-shell.is-compact .ps-tcard-plate {
-  padding: 5px 6px;
+/* Cosmos Foil Edition: Dark Chrome Iridescent Frame */
+.hc-shell.is-ed-cosmos .hc-front {
+  --rim-a: #d8e6ff;
+  --rim-b: #6d78b8;
+  --rim-c: #f4d8ff;
+  --rim-d: #323c6c;
+  --stock-top: color-mix(in oklab, var(--course-l) 46%, #181c36);
+  --stock-bot: color-mix(in oklab, var(--course-l) 42%, #0a0c18);
+  --plate-bg: rgba(11, 14, 28, 0.66);
+}
+
+/* Secret Gold Edition: 24k Brushed Metallic Gold Frame & Molten Filigree */
+.hc-shell.is-ed-gold .hc-front {
+  --rim-a: #fff7cf;
+  --rim-b: #e6b83e;
+  --rim-c: #fff1aa;
+  --rim-d: #9a690a;
+  --stock-top: #3c2b0a;
+  --stock-bot: #1a1204;
+  --plate-bg: rgba(30, 21, 5, 0.76);
+  --plate-line: rgba(255, 224, 130, 0.32);
+  box-shadow:
+    0 16px 32px -12px rgba(174, 122, 16, 0.6),
+    0 4px 0 #704904,
+    inset 0 0 0 1.5px rgba(255, 248, 206, 0.85);
+}
+
+.hc-card-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  padding: 7px 8px 6px;
+  background: linear-gradient(168deg, var(--stock-top) 0%, var(--stock-bot) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--card-ink);
+  overflow: hidden;
+}
+
+.hc-shell.is-hero .hc-card-inner {
+  border-radius: 14px;
+  padding: 11px 12px 9px;
+  gap: 7px;
+}
+
+.hc-shell.is-compact .hc-card-inner {
   border-radius: 8px;
+  padding: 4px 5px 4px;
   gap: 3px;
 }
 
-.ps-tcard-shell.is-compact .ps-tcard-class,
-.ps-tcard-shell.is-compact .ps-tcard-no {
-  font-size: 8.5px;
+/* 1. Top Collector Header Bar */
+.hc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
 }
 
-.ps-tcard-shell.is-compact .ps-tcard-title {
+.hc-header-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hc-ed-pill {
+  flex: 0 0 auto;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.hc-ed-pill.is-gold {
+  background: linear-gradient(135deg, #fff1aa, #d89b1c);
+  color: #291a02;
+  border-color: rgba(255, 250, 214, 0.9);
+}
+
+.hc-ed-pill.is-cosmos {
+  background: linear-gradient(135deg, #6246ea, #00b4d8);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.hc-shell.is-compact .hc-ed-pill {
+  display: none;
+}
+
+.hc-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.hc-shell.is-hero .hc-name {
+  font-size: 16.5px;
+}
+
+.hc-shell.is-compact .hc-name {
+  font-size: 9px;
+}
+
+.hc-header-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hc-score {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffe899;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.hc-shell.is-hero .hc-score {
+  font-size: 14px;
+}
+
+.hc-shell.is-compact .hc-score {
+  display: none;
+}
+
+.hc-energy {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.85), var(--course-l) 52%, #0d1222 100%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.hc-shell.is-hero .hc-energy {
+  width: 24px;
+  height: 24px;
+}
+
+.hc-shell.is-compact .hc-energy {
+  width: 14px;
+  height: 14px;
+}
+
+/* 2. Sculpted Metallic Art Window */
+.hc-art-bezel {
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 2.5px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(160, 175, 200, 0.4) 45%, rgba(255, 255, 255, 0.72));
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.36),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.hc-shell.is-ed-gold .hc-art-bezel {
+  background: linear-gradient(145deg, #fff6c2, #b87e0e 50%, #ffea8e);
+}
+
+.hc-shell.is-compact .hc-art-bezel {
+  padding: 1.5px;
+  border-radius: 6px;
+}
+
+.hc-art-viewport {
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  overflow: hidden;
+  background-color: var(--course-l);
+}
+
+.hc-shell.is-compact .hc-art-viewport {
+  border-radius: 5px;
+}
+
+/* 3. Etched Specimen Nameplate */
+.hc-specimen {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.14));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 7.8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hc-shell.is-ed-gold .hc-specimen {
+  background: linear-gradient(90deg, rgba(255, 224, 130, 0.16), rgba(255, 232, 155, 0.34), rgba(255, 224, 130, 0.16));
+  border-color: rgba(255, 226, 136, 0.45);
+  color: #ffefc0;
+}
+
+.hc-shell.is-hero .hc-specimen {
+  font-size: 9.5px;
+  padding: 3px 8px;
+}
+
+.hc-shell.is-compact .hc-specimen {
+  display: none;
+}
+
+/* 4. Rich Designed Collector Bottom Half */
+.hc-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 8px;
+  padding: 6px 7px 5px;
+  background: var(--plate-bg);
+  border: 1px solid var(--plate-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.hc-shell.is-hero .hc-body {
+  border-radius: 10px;
+  padding: 10px 11px 8px;
+}
+
+.hc-shell.is-compact .hc-body {
+  padding: 4px 5px;
+  border-radius: 6px;
+}
+
+/* Subtle subject-specific etched geometric watermark inside bottom plate */
+.hc-watermark {
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 82% 28%, rgba(255, 255, 255, 0.9) 1px, transparent 1px),
+    repeating-linear-gradient(45deg, transparent 0 10px, rgba(255, 255, 255, 0.45) 10px 11px);
+  background-size: 16px 16px, 24px 24px;
+}
+
+.hc-watermark.is-subj-physics {
+  background-image:
+    radial-gradient(circle at 75% 45%, transparent 18px, rgba(255, 255, 255, 0.7) 18.5px, transparent 19.5px),
+    radial-gradient(circle at 75% 45%, transparent 32px, rgba(255, 255, 255, 0.5) 32.5px, transparent 33.5px);
+  background-size: 100% 100%;
+}
+
+.hc-watermark.is-subj-math {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.55) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.55) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.hc-skills {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hc-shell.is-hero .hc-skills {
+  gap: 9px;
+}
+
+.hc-skill-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+}
+
+.hc-skill-row.is-second {
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hc-shell.is-hero .hc-skill-row.is-second {
+  padding-top: 9px;
+}
+
+.hc-skill-pips {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.hc-pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.8), var(--course-l) 60%, #101524);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.hc-shell.is-hero .hc-pip {
+  width: 18px;
+  height: 18px;
+}
+
+.hc-shell.is-compact .hc-pip {
+  width: 10px;
+  height: 10px;
+}
+
+.hc-skill-copy {
+  min-width: 0;
+}
+
+.hc-skill-name {
   font-size: 10.5px;
-  line-height: 1.18;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffffff;
+  letter-spacing: -0.01em;
 }
 
-.ps-tcard-shell.is-compact .ps-tcard-status {
+.hc-shell.is-ed-gold .hc-skill-name {
+  color: #fff2c6;
+}
+
+.hc-shell.is-hero .hc-skill-name {
+  font-size: 13.5px;
+}
+
+.hc-shell.is-compact .hc-skill-name {
+  font-size: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hc-skill-detail {
+  margin-top: 1px;
+  font-size: 9px;
+  line-height: 1.24;
+  color: rgba(255, 255, 255, 0.72);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hc-shell.is-hero .hc-skill-detail {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.32;
+}
+
+.hc-skill-stat {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffe899;
+  white-space: nowrap;
+}
+
+.hc-shell.is-hero .hc-skill-stat {
+  font-size: 14px;
+}
+
+.hc-shell.is-compact .hc-skill-stat {
+  font-size: 8px;
+}
+
+/* 5. Engraved Collector Footer */
+.hc-footer {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 8.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.76);
+  letter-spacing: 0.02em;
 }
 
-/* --------------------------------------------------------------------------
-   Deep French-Fries Class Pockets
-   Tall 5:7 trading cards sit tucked deeply inside the pocket so only their
-   top half shows above the sculpted lip, rising smoothly on hover or click!
-   -------------------------------------------------------------------------- */
+.hc-shell.is-hero .hc-footer {
+  padding-top: 6px;
+  font-size: 10.5px;
+}
+
+.hc-shell.is-compact .hc-footer {
+  display: none;
+}
+
+.hc-foot-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #ffd966;
+}
+
+/* ==========================================================================
+   THREE-LAYER OPTICAL HOLOGRAPHIC SHIMMER ENGINE (100% Original Syntax CSS)
+   1. Rainbow sunpillar + diffraction grating (color-dodge)
+   2. Counter-moving cosmos glitter sparkle layer (overlay / color-dodge)
+   3. Radial pointer specular glare (overlay)
+   ========================================================================== */
+.hc-foil-prism,
+.hc-foil-cosmos,
+.hc-foil-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Layer 1: Rainbow Sunpillar Diffraction Shimmer */
+.hc-foil-prism {
+  background-image:
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 86, 130, 0.72) 0%,
+      rgba(255, 214, 72, 0.78) 14%,
+      rgba(90, 245, 178, 0.75) 28%,
+      rgba(74, 206, 255, 0.8) 42%,
+      rgba(166, 122, 255, 0.78) 56%,
+      rgba(255, 118, 208, 0.74) 70%,
+      rgba(255, 214, 72, 0.78) 84%,
+      rgba(255, 86, 130, 0.72) 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      rgba(0, 0, 0, 0.16) 1px,
+      rgba(0, 0, 0, 0.16) 3px
+    );
+  background-size: 280% 280%, 100% 100%;
+  background-position: var(--bgx) var(--bgy), center;
+  mix-blend-mode: color-dodge;
+  filter: brightness(0.72) contrast(1.65) saturate(1.22);
+  opacity: calc(0.18 + var(--o) * 0.36 + var(--hyp) * 0.1);
+  transition: opacity 280ms ease;
+}
+
+.hc-shell.is-ed-gold .hc-foil-prism {
+  background-image:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 232, 118, 0.78) 0%,
+      rgba(255, 178, 42, 0.72) 18%,
+      rgba(255, 250, 204, 0.82) 34%,
+      rgba(130, 238, 255, 0.56) 52%,
+      rgba(255, 204, 68, 0.76) 70%,
+      rgba(255, 140, 194, 0.52) 86%,
+      rgba(255, 232, 118, 0.78) 100%
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 245, 195, 0.16) 0px,
+      rgba(255, 245, 195, 0.16) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  opacity: calc(0.22 + var(--o) * 0.32 + var(--hyp) * 0.1);
+}
+
+/* Layer 2: Counter-Moving Micro-Sparkle / Cosmos Glitter Parallax */
+.hc-foil-cosmos {
+  background-image:
+    radial-gradient(circle at 18% 24%, rgba(255, 255, 255, 0.92) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 74% 18%, rgba(255, 238, 168, 0.88) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 42% 62%, rgba(164, 240, 255, 0.88) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 86% 72%, rgba(255, 192, 242, 0.86) 0 1.3px, transparent 2.1px),
+    radial-gradient(circle at 26% 84%, rgba(255, 255, 255, 0.86) 0 1px, transparent 1.7px),
+    linear-gradient(
+      -55deg,
+      transparent 28%,
+      rgba(255, 255, 255, 0.28) 46%,
+      rgba(170, 236, 255, 0.24) 54%,
+      transparent 72%
+    );
+  background-size: 46px 46px, 58px 58px, 64px 64px, 52px 52px, 40px 40px, 240% 240%;
+  background-position: var(--bgx2) var(--bgy2);
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.12 + var(--o) * 0.42);
+  transition: opacity 260ms ease;
+}
+
+.hc-shell.is-ed-cosmos .hc-foil-cosmos {
+  opacity: calc(0.24 + var(--o) * 0.48);
+}
+
+/* Layer 3: Specular Pointer Glare */
+.hc-foil-glare {
+  background: radial-gradient(
+    farthest-corner circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.4) 4%,
+    rgba(255, 255, 255, 0.14) 26%,
+    rgba(0, 0, 0, 0.18) 86%
+  );
+  mix-blend-mode: overlay;
+  opacity: calc(var(--o) * 0.85);
+  transition: opacity 240ms ease;
+}
+
+/* Calm autonomous shimmer drift on cards at rest so finished cards always feel alive */
+@media (prefers-reduced-motion: no-preference) {
+  .hc-shell.is-unlocked:not(:hover):not(.is-hero) .hc-foil-prism {
+    animation: hc-idle-drift 8.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes hc-idle-drift {
+  0% { background-position: 18% 22%, center; }
+  100% { background-position: 82% 78%, center; }
+}
+
+/* ================= LOCKED / GREYED-OUT SEALED VAULT CARD ================= */
+.hc-shell.is-locked .hc-front {
+  padding: 7px;
+  background: linear-gradient(145deg, #d7dbe2 0%, #aeb5c2 50%, #c6ccd6 100%);
+  box-shadow:
+    0 4px 0 #8c94a3,
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+:root[data-theme='dark'] .hc-shell.is-locked .hc-front {
+  background: linear-gradient(145deg, #2c313d 0%, #1d212a 55%, #272c37 100%);
+  box-shadow:
+    0 4px 0 #101319,
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.hc-shell.is-compact.is-locked .hc-front {
+  padding: 4px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+}
+
+.hc-locked-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  padding: 8px 9px 7px;
+  background: linear-gradient(170deg, #e7eaef 0%, #d4d9e2 100%);
+  color: #5b6372;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+:root[data-theme='dark'] .hc-locked-inner {
+  background: linear-gradient(170deg, #21252f 0%, #171a22 100%);
+  color: #848d9e;
+}
+
+.hc-shell.is-compact .hc-locked-inner {
+  border-radius: 8px;
+  padding: 5px;
+  gap: 4px;
+}
+
+.hc-locked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+}
+
+.hc-locked-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(90, 98, 114, 0.14);
+}
+
+.hc-locked-vault {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  background: linear-gradient(155deg, #c6ccd6 0%, #b3bac7 100%);
+  box-shadow: inset 0 2px 6px rgba(24, 30, 44, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+:root[data-theme='dark'] .hc-locked-vault {
+  background: linear-gradient(155deg, #161921 0%, #101319 100%);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.hc-locked-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 8px,
+    currentColor 8px 9px
+  );
+}
+
+.hc-locked-medallion {
+  position: relative;
+  z-index: 1;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.36);
+  border: 1.5px solid rgba(90, 98, 114, 0.28);
+  display: grid;
+  place-items: center;
+  color: #545d6d;
+}
+
+:root[data-theme='dark'] .hc-locked-medallion {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #7c8596;
+}
+
+.hc-shell.is-compact .hc-locked-medallion {
+  width: 30px;
+  height: 30px;
+}
+
+.hc-locked-veil-text {
+  position: relative;
+  z-index: 1;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.hc-locked-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 1px;
+}
+
+.hc-locked-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.22;
+  color: #3d4452;
+}
+
+:root[data-theme='dark'] .hc-locked-title {
+  color: #b4bccb;
+}
+
+.hc-shell.is-compact .hc-locked-title {
+  font-size: 9px;
+}
+
+.hc-locked-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.78;
+}
+
+.hc-locked-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid rgba(90, 98, 114, 0.18);
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.hc-shell.is-compact .hc-locked-foot {
+  display: none;
+}
+
+/* ================= ORNATE SYNTAX COLLECTOR CARD BACK ================= */
+.hc-back {
+  transform: rotateY(180deg);
+  padding: 9px;
+  background: linear-gradient(145deg, #e8c768 0%, #9b7318 45%, #ffe9a2 75%, #8a6210 100%);
+  box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.7);
+}
+
+.hc-back-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  background: radial-gradient(circle at 50% 45%, #1c2c5e 0%, #0d1430 62%, #070b1a 100%);
+  border: 1.5px solid rgba(255, 224, 130, 0.55);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.hc-back-rays {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 224, 130, 0.08) 0deg 10deg,
+    transparent 10deg 20deg
+  );
+}
+
+.hc-back-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 224, 130, 0.34);
+}
+
+.hc-back-ring.is-outer {
+  width: 78%;
+  aspect-ratio: 1;
+}
+
+.hc-back-ring.is-inner {
+  width: 58%;
+  aspect-ratio: 1;
+  border-style: dashed;
+  border-color: rgba(124, 212, 255, 0.36);
+}
+
+.hc-back-crest {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.hc-back-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff1b8, #d69d1e);
+  color: #10162b;
+  font-size: 32px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 20px rgba(255, 210, 80, 0.36);
+}
+
+.hc-back-word {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: #fff2c4;
+}
+
+.hc-back-sub {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: rgba(154, 218, 255, 0.78);
+}
+
+.hc-back-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 224, 130, 0.55);
+}
+
+.hc-back-corner.is-tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; }
+.hc-back-corner.is-tr { top: 12px; right: 12px; border-left: 0; border-bottom: 0; }
+.hc-back-corner.is-bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; }
+.hc-back-corner.is-br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; }
+
+/* ==========================================================================
+   HERO POPOVER FLIP-OPEN MODAL
+   ========================================================================== */
+.hc-popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(8, 11, 20, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  animation: hc-fade-in 260ms ease both;
+}
+
+.hc-popover-backdrop.is-closing {
+  animation: hc-fade-out 360ms ease forwards;
+}
+
+@keyframes hc-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hc-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.hc-popover-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  perspective: 1400px;
+}
+
+.hc-popover-stage {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hc-popover-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--sx-radius-pill);
+  background: rgba(18, 22, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.hc-popover-bar.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hc-pop-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--sx-radius-pill);
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hc-pop-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.hc-pop-btn.is-active {
+  background: #ffffff;
+  color: #111318;
+}
+
+.hc-pop-btn.is-close {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.hc-pop-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ==========================================================================
+   DEEP FRENCH-FRIES CLASS POCKET CAROUSEL
+   ========================================================================== */
 .ps-pockets-grid {
   display: grid;
-  grid-template-columns: repeat(4, 260px);
+  grid-template-columns: repeat(4, 266px);
   justify-content: space-between;
-  gap: 24px 20px;
+  gap: 32px 20px;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1140px) {
   .ps-pockets-grid {
-    grid-template-columns: repeat(auto-fill, 260px);
-    justify-content: start;
+    grid-template-columns: repeat(auto-fill, 266px);
+    justify-content: center;
   }
 }
 
 .ps-pocket {
   position: relative;
-  width: 260px;
-  height: 292px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+  width: 266px;
+  height: 304px;
 }
 
 .ps-pocket-back {
@@ -683,79 +1265,92 @@
   top: 32%;
   bottom: 0;
   border-radius: 22px;
-  background: color-mix(in oklab, var(--class-l) 56%, #000);
-  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.32);
+  background: color-mix(in oklab, var(--class-l) 52%, #000);
+  box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.36);
 }
 
 :root[data-theme='dark'] .ps-pocket-back {
-  background: color-mix(in oklab, var(--class-l) 26%, #07080c);
+  background: color-mix(in oklab, var(--class-l) 24%, #07080c);
 }
 
-/* Clips the tall card bottoms inside the pocket sleeve while allowing their tops to rise above */
+/* Top Interactive Carousel Deck (touch-swipeable on mobile, click-to-cycle & delayed subtle arrows on desktop) */
 .ps-pocket-clip {
   position: absolute;
-  left: -8px;
-  right: -8px;
-  top: -42px;
-  bottom: 10px;
+  left: 0;
+  right: 0;
+  top: -40px;
+  bottom: 12px;
   overflow: hidden;
   border-radius: 0 0 22px 22px;
-  pointer-events: none;
+  touch-action: pan-y;
+  z-index: 4;
 }
 
 .ps-pocket-fan {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 42px;
-  bottom: -10px;
+  left: 0;
+  right: 0;
+  top: 40px;
+  bottom: -12px;
 }
 
-/* Full 5:7 tall trading cards anchored deep inside the sleeve (bottom: 66px => crisp top half pokes out like French fries!) */
+/* Full 5:7 tall trading cards anchored deep inside the sleeve (bottom: 70px => top half shows like French fries!) */
 .ps-fan-card {
   position: absolute;
-  width: 112px;
-  height: 158px;
-  bottom: 66px;
+  left: 50%;
+  margin-left: -60px;
+  width: 120px;
+  height: 168px;
+  bottom: 70px;
   transform-origin: center 88%;
-  transition: transform 280ms var(--sx-ease-out);
+  transition: transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1);
   will-change: transform;
+  cursor: pointer;
 }
 
-.ps-fan-card.is-slot-0 {
-  left: 14px;
-  transform: translateY(10px) rotate(-8deg);
-  z-index: 2;
+.ps-fan-card.is-side:hover {
+  filter: brightness(1.06);
 }
 
-.ps-fan-card.is-slot-1 {
-  left: 74px;
-  transform: translateY(0px) rotate(0deg);
-  z-index: 4;
+/* Subtle delayed desktop edge arrows (invisible until pointer rests on cards for 650ms!) */
+.ps-fan-edge {
+  position: absolute;
+  top: 84px;
+  width: 28px;
+  height: 44px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(14, 17, 26, 0.42);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  z-index: 12;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms ease, background-color 160ms ease;
+  cursor: pointer;
 }
 
-.ps-fan-card.is-slot-2 {
-  right: 14px;
-  transform: translateY(10px) rotate(8deg);
-  z-index: 3;
+.ps-fan-edge.is-prev { left: 10px; }
+.ps-fan-edge.is-next { right: 10px; }
+
+.ps-fan-edge.is-shown {
+  opacity: 0.85;
+  pointer-events: auto;
 }
 
-/* Hover / click slides the tall cards up smoothly to reveal more of their top half, still firmly tucked inside! */
-.ps-pocket.is-hovered .ps-fan-card.is-slot-0 {
-  transform: translateY(-14px) rotate(-10deg);
-  transition-delay: 0ms;
+.ps-fan-edge:hover {
+  background: rgba(14, 17, 26, 0.72);
+  opacity: 1;
 }
 
-.ps-pocket.is-hovered .ps-fan-card.is-slot-1 {
-  transform: translateY(-24px) rotate(0deg);
-  transition-delay: 35ms;
+@media (hover: none) {
+  .ps-fan-edge {
+    display: none;
+  }
 }
 
-.ps-pocket.is-hovered .ps-fan-card.is-slot-2 {
-  transform: translateY(-14px) rotate(10deg);
-  transition-delay: 70ms;
-}
-
+/* Bottom Half: Sculpted Class Pocket Front (clicking here opens the class!) */
 .ps-pocket-front {
   --p-face: color-mix(in oklab, var(--class-l) 88%, #000);
   --p-side: color-mix(in oklab, var(--class-l) 50%, #000);
@@ -763,24 +1358,57 @@
   left: 0;
   right: 0;
   bottom: 6px;
-  height: calc(55% - 6px);
+  height: calc(54% - 6px);
   z-index: 10;
+  border: 0;
   border-radius: 22px;
-  padding: 16px 18px 14px;
+  padding: 14px 18px 14px;
   background-color: var(--p-face);
   box-shadow:
     0 6px 0 var(--p-side),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.3),
-    0 -6px 16px rgba(0, 0, 0, 0.22);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    0 -8px 18px rgba(0, 0, 0, 0.24);
   color: #ffffff;
+  text-align: left;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  cursor: pointer;
+  transition: transform 140ms var(--sx-ease-out), box-shadow 140ms var(--sx-ease-out);
+}
+
+.ps-pocket-front:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 4px 0 var(--p-side),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    0 -6px 14px rgba(0, 0, 0, 0.2);
 }
 
 :root[data-theme='dark'] .ps-pocket-front {
   --p-face: color-mix(in oklab, var(--class-l) 58%, #0c0e14);
   --p-side: color-mix(in oklab, var(--class-l) 30%, #050608);
+}
+
+.ps-pocket-pips {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ps-pocket-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+.ps-pocket-pip.is-active {
+  background: #ffffff;
+  transform: scale(1.25);
 }
 
 .ps-pocket-name {
@@ -808,12 +1436,79 @@
   text-overflow: ellipsis;
 }
 
-/* --------------------------------------------------------------------------
-   Studio Inspector (4x Crisp Zoom + Live Pointer Light + Before vs After)
-   -------------------------------------------------------------------------- */
+/* Opened Class Drawer (shown when clicking the bottom pocket body) */
+.ps-class-drawer {
+  margin-top: 8px;
+  padding: 22px;
+  border-radius: 22px;
+  border: 1px solid var(--sx-border);
+  background: color-mix(in oklab, var(--class-l) 6%, var(--sx-tint-1));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ps-class-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ps-class-drawer-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-ink-subtle);
+}
+
+.ps-class-drawer-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ps-class-drawer-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .ps-class-drawer-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Quiet bottom toast when tapping a locked card */
+.ps-whisper {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 800;
+  padding: 10px 16px;
+  border-radius: var(--sx-radius-pill);
+  background: var(--sx-ink);
+  color: var(--sx-bg);
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   PIXEL INSPECTOR
+   ========================================================================== */
 .ps-inspector-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 28px;
   align-items: start;
 }
@@ -891,7 +1586,11 @@
 .ps-inspector-controls {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.ps-inspector-card-slot {
+  width: 240px;
 }
 
 .ps-ctrl-block {
@@ -916,7 +1615,6 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--sx-ink-subtle);
-  letter-spacing: 0.01em;
 }
 
 .ps-ctrl-row {
@@ -976,8 +1674,47 @@
   border-radius: 50%;
 }
 
+/* Mobile polish for 2-up full card wall */
+@media (max-width: 660px) {
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-front {
+    padding: 5px;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-card-inner {
+    padding: 5px 6px 5px;
+    gap: 4px;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-ed-pill {
+    display: none;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-name {
+    font-size: 11px;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-specimen {
+    display: none;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-skill-detail {
+    display: none;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-skill-name {
+    font-size: 9.5px;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-skill-stat {
+    font-size: 9.5px;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-pip {
+    width: 11px;
+    height: 11px;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-locked-hint {
+    display: none;
+  }
+  .hc-shell:not(.is-compact):not(.is-hero) .hc-locked-title {
+    font-size: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ps-tcard-foil {
-    animation: none;
+  .hc-foil-prism {
+    animation: none !important;
   }
 }

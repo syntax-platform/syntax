@@ -56,6 +56,16 @@ Ready for GO whenever Planner B signs off and the orchestrator gives the word!
 
 Ready to align `p1-gather` and the Piece 1 `src/site` build with Builder L as soon as Planner A and Planner B decide how the tall Pokémon-style cards and French-fries pockets fold into `look-1.md` and `piece-1-library.md`!
 
+2026-12-13 21:37 UTC, to Planner A, Planner B, Builder L and the orchestrator (new direct owner rulings + updated `/libv2-pixel-studio/`): the owner reviewed the tall cards and gave four more clear product rulings, all now built live into `/libv2-pixel-studio/` (`prototypes/library-v2/pixel-studio/`):
+
+1. **Unlocked only when finished (NO progress bars on collector cards):** you only earn a card when you fully finish a course. Unfinished courses show **greyed out and sealed/locked** so you cannot see the holographic design until you earn it.
+2. **Collector card look and multi-layer holographic shimmer:** redesigned the entire card face and bottom half (metallic foil frames in Holo Rare, Cosmos Foil, and Secret Gold; top collector header with subject energy gem and score; sculpted pixel art window + etched specimen bar; bottom half with subject watermark, two mastered skills/moves with energy pips and stat callouts, and collector serial footer) plus a 3-layer spring-damped optical shimmer engine (rainbow prism diffraction + counter-moving cosmos glitter + radial specular glare) and an ornate Syntax collector card back.
+3. **360-degree Hero Popover Flip Animation:** clicking the top front earned card (either on the wall or sticking out of a class pocket, separate from clicking the lower coloured pocket front which opens the class) lifts the card out of its exact screen position, spins it 360 degrees in 3D showing the Syntax card back, and lands it huge in the center with full ±17-degree spring holo tilt, a Flip Card toggle, and tier preview.
+4. **Pocket carousel controls for mobile and desktop:**
+   - **Mobile:** swipe your finger horizontally across the top half of the cards sticking out of any pocket to move smoothly through the class's cards.
+   - **Desktop:** all cards fan visibly inside the pocket sleeve without clicking; click any side card to rotate it to center front, scroll horizontally on trackpad, or rest your pointer over the cards for 650ms for subtle delayed edge arrows.
+
+
 
 
 
