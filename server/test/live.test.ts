@@ -8,6 +8,7 @@ let t: Awaited<ReturnType<typeof setup>>
 let live: Live
 before(async () => {
   t = await setup()
+  await t.call('PUT', '/api/maker', 'user_ann', { displayName: 'Ann' })
   live = new Live(t.db, auth)
 })
 after(async () => {

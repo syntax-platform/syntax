@@ -65,10 +65,16 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     const body = await json(c)
     return c.json(courses.checkPage(body.kind, body.input))
   })
+  app.get('/api/published/course/:id/:number?', async c => {
+    const raw = c.req.param('number')
+    if (raw !== undefined && !/^[1-9]\d{0,8}$/.test(raw)) return c.json({ error: 'Choose a release number starting at 1.' }, 400)
+    const release = await courses.readRelease(db, c.req.param('id'), raw === undefined ? undefined : Number(raw))
+    return release ? c.json(release) : c.json({ error: 'This release is unavailable. Ask the maker for a current link.' }, 404)
+  })
   app.get('/api/published/:id', async c => {
-    const row = await courses.readCourse(db, c.req.param('id'))
-    if (!row?.publishedDocument) return c.json({ error: 'This course is not published.' }, 404)
-    return c.json({ version: row.publishedVersion, course: row.publishedDocument })
+    const release = await courses.readRelease(db, c.req.param('id'))
+    if (!release) return c.json({ error: 'This course is not published.' }, 404)
+    return c.json({ version: release.version, course: release.course })
   })
 
   /* everything below needs a signed-in caller */
@@ -105,6 +111,16 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   const personOnly = (c: Context<Env>, error = 'Only a person signed in on Syntax can do this.') =>
     c.get('caller').via === 'clerk' ? null : c.json({ error }, 403)
 
+  app.get('/api/maker', async c => {
+    const refused = personOnly(c, 'Sign in to Syntax to see your maker name.')
+    return refused ?? c.json({ displayName: await courses.makerName(db, c.get('caller').userId) })
+  })
+
+  app.put('/api/maker', async c => {
+    const refused = personOnly(c, 'Sign in to Syntax to change your maker name.')
+    return refused ?? reply(c, await courses.setMakerName(db, c.get('caller').userId, (await json(c)).displayName))
+  })
+
   app.get('/api/courses', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId, c.req.query('removed') === '1') }))
 
   app.post('/api/runs/:id/undo', async c => reply(c, await courses.undoRun(db, c.get('actor'), c.req.param('id'))))
@@ -121,7 +137,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     if (!done.ok) return reply(c, done)
     const row = await courses.readCourse(db, c.req.param('id'))
     if (!row || row.removedAt !== null) return c.json({ error: 'Ask the owner to put this course back from Removed.' }, 404)
-    return c.json({ id: row.id, version: row.version, course: row.document, role: done.role, linkAccess: row.linkAccess, publishedVersion: row.publishedVersion })
+    return c.json({ id: row.id, version: row.version, course: row.document, role: done.role, linkAccess: row.linkAccess, listed: row.listed, publishedVersion: row.publishedVersion })
   })
 
   app.get('/api/courses/:id/changes', async c => {
@@ -165,7 +181,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
       log('warn', 'course.publish_refused', { courseId, kind: c.get('actor').kind })
       return signInRequired
     }
-    return reply(c, await courses.publishCourse(db, courseId))
+    return reply(c, await courses.publishCourse(db, courseId, c.get('caller').userId, (await json(c)).note, urls.site))
   })
 
   app.get('/api/courses/:id/members', async c => {
@@ -239,7 +255,10 @@ async function json(c: Context): Promise<Record<string, unknown>> {
 }
 
 function reply<T extends object>(c: Context, done: Done<T>, status: 200 | 201 = 200) {
-  if (!done.ok) return c.json({ error: done.error, problems: done.problems }, done.status)
+  if (!done.ok) {
+    const { ok: _ok, status: code, ...body } = done
+    return c.json(body, code)
+  }
   const { ok: _ok, ...rest } = done as { ok: true } & T
   return c.json(rest, status)
 }
