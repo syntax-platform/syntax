@@ -139,7 +139,7 @@ Cards in both glide to their new places, 480 ms Thrown. Cards leaving fade and s
 
 ### 6.6 The first class
 
-As 6.1, but only the new pocket and Other Courses. The new pocket also rises 24 px. In the title row, **Classes** fades in before **Library**, the words after it slide right to make room (260 ms, Thrown), and the current word's colour moves to it. In the top bar, the tab's word rolls: Library rises 10 px and fades out while Classes rises in from 10 px below, 240 ms; the pill does not move.
+As 6.1, with three differences learned in the study. **The new class leads:** its cards (from the wall, and the ones new to this person, which rise from inside it) go first; the cards for Other Courses start 320 ms later, so the eye follows the gift, not the tidying. **The new pocket's back and front rise together as one piece**, 24 px further than usual, from 300 ms, after the wall cards standing in its place have started to leave; a back that arrives first is a dark slab over cards that are still there. **The title row's new words arrive:** each rises 10 px and fades in over 320 ms, Thrown, from 180 ms, 50 ms apart.  In the top bar, the tab's word rolls: Library rises 10 px and fades out while Classes rises in from 10 px below, 240 ms; the pill does not move.
 
 ### 6.7 Reduced motion
 

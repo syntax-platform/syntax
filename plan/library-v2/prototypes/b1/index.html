@@ -127,6 +127,7 @@
   <b>Study B1</b>
   <div class="row">Curve <select id="ease"><option value="calm">Calm</option><option value="throw" selected>Thrown</option><option value="settle">Settle</option></select></div>
   <div class="row"><button id="slow">Slow x5: Off</button><button id="theme">Dark</button><button id="phone">Phone</button></div>
+  <div class="row"><button id="story">Story: First Class</button><button id="all">Story: Ana</button></div>
   <div class="row"><button id="card">Card: Album</button><button id="hide">Hide Finished: Off</button></div>
 </div>
 <script type="module">
@@ -159,6 +160,11 @@ const COURSES = [
 ]
 const schoolOf = c => c.cls.startsWith('ea') ? 'ea' : (CLASSES.find(k => k.id === c.cls)?.school ?? null)
 
+let present = { classes: null, courses: null }
+const hasClass = id => !present.classes || present.classes.has(id)
+const hasCourse = c => !present.courses || present.courses.has(c.id)
+const eff = c => (c.cls.includes(':') || hasClass(c.cls)) ? c.cls : 'own'
+const classList = () => CLASSES.filter(k => k.own ? COURSES.some(c => c.mine && hasCourse(c) && eff(c) === 'own') : hasClass(k.id))
 let view = 'classes', hideFinished = false, slow = 1, easeName = 'throw'
 const EASE = { calm: 'cubic-bezier(0.2, 0.8, 0.2, 1)', throw: 'cubic-bezier(0.16, 1, 0.3, 1)',
   settle: 'linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 20.4%, 1.043 24.3%, 1.04 28.5%, 1.016 38.8%, 0.996 55.1%, 1)' }
@@ -184,8 +190,7 @@ for (const c of COURSES) {
 for (const k of CLASSES) {
   const b = document.createElement('div'); b.className = 'item back' + (k.own ? ' own' : ''); b.style.setProperty('--class-l', HUE[k.hue] ?? '#888')
   const f = document.createElement('div'); f.className = 'item front' + (k.own ? ' own' : ''); f.style.setProperty('--class-l', HUE[k.hue] ?? '#888')
-  const n = COURSES.filter(c => c.cls === k.id).length
-  f.innerHTML = k.own ? `<span class="cname">Other Courses</span><span class="live">${n} Courses</span>`
+  f.innerHTML = k.own ? `<span class="cname">Other Courses</span><span class="live" data-own-count></span>`
     : `<span class="cname">${shield(k.school, 20)}${k.name} ${people}</span><span class="teacher">${k.teacher}</span><span class="live">${k.live}</span>`
   f.addEventListener('click', () => k.own ? go('library') : go('class:' + k.id))
   f.addEventListener('pointerenter', () => hoverClass(k.id, true)); f.addEventListener('pointerleave', () => hoverClass(k.id, false))
@@ -223,14 +228,15 @@ function layout() {
     // One grid of pockets. A school's heading sits over its first pocket; the next school carries on in the same row.
     const s = (S.pw * 0.44) / S.cw, frontH = Math.round(S.ph * 0.6), rowH = S.head + S.ph + S.gy
     let i = 0
-    for (const k of CLASSES) {
+    const CL = classList()
+    for (const k of CL) {
       const col = i % S.pcols, row = Math.floor(i / S.pcols)
       const px = col * (S.pw + S.g), py = row * rowH + S.head
-      const prev = CLASSES[i - 1]
+      const prev = CL[i - 1]
       if (!k.own && (!prev || prev.school !== k.school)) out.heads[k.school] = { x: px, y: py - S.head, o: 1 }
       out.backs[k.id] = { x: px, y: py + S.ph * 0.16, h: S.ph * 0.84, o: 1, s: 1 }
       out.fronts[k.id] = { x: px, y: py + S.ph - frontH, h: frontH, o: 1 }
-      const inside = COURSES.filter(c => c.cls === k.id)
+      const inside = COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === k.id)
       inside.forEach((c, j) => {
         const fan = [[-0.24, 8, -7], [0, 0, 0], [0.24, 8, 7]][j]
         const cx = px + S.pw / 2 + (fan ? fan[0] * S.pw : 0)
@@ -240,6 +246,7 @@ function layout() {
       i++
     }
     for (const c of COURSES) if (!out.cards[c.id]) out.cards[c.id] = null
+    for (const k of CLASSES) if (out.backs[k.id] === undefined) { out.backs[k.id] = null; out.fronts[k.id] = null }
     out.height = Math.ceil(i / S.pcols) * rowH
   } else if (view.startsWith('class:')) {
     const k = CLASSES.find(x => x.id === view.slice(6)), HH = S.phone ? 120 : 150
@@ -258,7 +265,7 @@ function layout() {
     for (const kk of CLASSES) { out.backs[kk.id] = null; out.fronts[kk.id] = null }
     out.height = y
   } else {
-    const list = COURSES.filter(c => view === 'library' ? c.mine : schoolOf(c) === view)
+    const list = COURSES.filter(c => hasCourse(c) && (view === 'library' ? c.mine : schoolOf(c) === view))
     const shown = hideFinished ? list.filter(c => c.done < c.total) : list
     shown.forEach((c, i) => { const p = cardAt(i); out.cards[c.id] = { cx: p.x + S.cw / 2, cy: p.y + S.ch / 2, s: 1, r: 0, o: 1, z: 5 } })
     let n = shown.length
@@ -303,9 +310,9 @@ function render(animate = true) {
   // Cards leave in reading order of where they are now.
   snapshot([...Object.values(cardEls), ...Object.values(backEls), ...Object.values(frontEls), ...Object.values(headEls), ...topicEls, ...pileLabels])
   const order = COURSES.map(c => { const r = cardEls[c.id].getBoundingClientRect(); return [c, r.top * 4 + r.left] }).sort((a, b) => a[1] - b[1]).map(a => a[0])
-  const classIx = id => CLASSES.findIndex(k => k.id === id)
+  const classIx = id => classList().findIndex(k => k.id === id)
   const opening = view.startsWith('class:'), leavingClass = prev && prev.startsWith('class:')
-  const groupDelay = (c, i) => gathering || spreading ? (spreading ? 90 : 0) + Math.max(0, classIx(c.cls)) * 35 + (COURSES.filter(x => x.cls === c.cls).indexOf(c) % 6) * 12
+  const groupDelay = (c, i) => firstMoment ? (eff(c) === 'own' ? 320 : 0) + (COURSES.filter(x => eff(x) === eff(c)).indexOf(c) % 6) * 30 : gathering || spreading ? (spreading ? 90 : 0) + Math.max(0, classIx(eff(c))) * 35 + (COURSES.filter(x => eff(x) === eff(c)).indexOf(c) % 6) * 12
     : opening ? 60 + i * 20 : Math.min(i * 14, 280)
   order.forEach((c, i) => {
     const el = cardEls[c.id], t = out.cards[c.id]
@@ -332,10 +339,11 @@ function render(animate = true) {
     if (!bt) return
     const A = animate ? 1 : 0
     // Gather: the back rises first, cards drop in, then the front closes over them. Spread: the front opens first.
-    const gx = gathering ? 1 : 0
-    moveTo(backEls[k.id], { transform: T.x(bt.x, bt.y + (b ? 0 : 18)), opacity: b ? 1 : 0 }, { duration: (b ? 240 : 120) * A, delay: (b ? gx * (200 + i * 35) : 0) * A, easing: b ? ease : 'ease-in' })
+    const gx = gathering ? 1 : 0, lead = firstMoment && !k.own ? 24 : 0, wait = firstMoment && k.own ? 320 : 0
+    if (lead && b) { backEls[k.id].style.transform = T.x(bt.x, bt.y + 42); frontEls[k.id].style.transform = T.x(ft.x, ft.y + 52); snap.delete(backEls[k.id]); snap.delete(frontEls[k.id]) }
+    moveTo(backEls[k.id], { transform: T.x(bt.x, bt.y + (b ? 0 : 18)), opacity: b ? 1 : 0 }, { duration: (b ? 240 + lead * 8 : 120) * A, delay: (b ? (firstMoment ? 300 + wait : gx * (200 + i * 35)) : 0) * A, easing: b ? ease : 'ease-in' })
     const isOpened = opening && view === 'class:' + k.id
-    moveTo(frontEls[k.id], { transform: T.x(ft.x, ft.y + (f ? 0 : isOpened ? 0 : 28)), opacity: f ? 1 : 0 }, { duration: (f ? 300 : isOpened ? 120 : 180) * A, delay: (f ? (gathering ? 250 + i * 35 : leavingClass ? 260 : 0) : 0) * A, easing: f ? ease : 'ease-in' })
+    moveTo(frontEls[k.id], { transform: T.x(ft.x, ft.y + (f ? 0 : isOpened ? 0 : 28)), opacity: f ? 1 : 0 }, { duration: (f ? 300 : isOpened ? 120 : 180) * A, delay: (f ? (firstMoment ? 330 + wait : gathering ? 250 + i * 35 : leavingClass ? 260 : 0) : 0) * A, easing: f ? ease : 'ease-in' })
     if (b) { last.set('b' + k.id, b); last.set('f' + k.id, f) }
   })
   for (const s of Object.keys(SCHOOLS)) {
@@ -372,13 +380,21 @@ function render(animate = true) {
     const p = pl ?? last.get('pile' + i); l.style.zIndex = 30
     if (p) moveTo(l, { transform: T.x(p.x, p.y + (pl ? 0 : 8)), opacity: pl ? 1 : 0 }, { duration: 260 * (animate ? 1 : 0), delay: (pl ? 380 : 0) * (animate ? 1 : 0), easing: ease })
   })
+  const own = frontEls.own.querySelector('[data-own-count]'); own.textContent = COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === 'own').length + ' Courses'
   last.set('view', view)
-  drawTitle()
+  drawTitle(); arriveWords()
 }
 
+let shownWords = new Set()
+function arriveWords() {
+  const now = new Set([...titlerow.querySelectorAll('[data-go], .divider')].map(b => b.dataset.go ?? 'div'))
+  if (shownWords.size) titlerow.querySelectorAll('[data-go], .divider').forEach((b, i) => { if (!shownWords.has(b.dataset.go ?? 'div')) b.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320 * slow, delay: (180 + i * 50) * slow, fill: 'backwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }) })
+  shownWords = now
+}
 function drawTitle() {
-  const mine = COURSES.filter(c => c.mine).length
-  const places = [['classes', 'Classes'], ['library', 'Library', mine], ['ea', 'Example Academy', COURSES.filter(c => schoolOf(c) === 'ea').length], ['et', 'Example Tutoring', COURSES.filter(c => schoolOf(c) === 'et').length]]
+  const mine = COURSES.filter(c => c.mine && hasCourse(c)).length
+  if (!classList().some(k => !k.own)) { titlerow.innerHTML = `<button class="place on" data-go="library">Library<span class="n">${mine}</span></button>`; document.getElementById('titleend').innerHTML = '<button class="quiet" id="addclass">+ Add a Class</button>'; document.getElementById('addclass').onclick = firstClass; return }
+  const places = [['classes', 'Classes'], ['library', 'Library', mine], ['ea', 'Example Academy', COURSES.filter(c => schoolOf(c) === 'ea').length], ['et', 'Example Tutoring', COURSES.filter(c => schoolOf(c) === 'et').length]].filter(([id]) => !['ea', 'et'].includes(id) || classList().some(k => k.school === id))
   if (view.startsWith('class:')) {
     titlerow.innerHTML = '<button class="back-btn" data-go="classes" aria-label="Back to Classes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
       CLASSES.filter(k => !k.own).map(k => `<button class="place${view === 'class:' + k.id ? ' on' : ''}" data-go="class:${k.id}">${k.name}</button>`).join('')
@@ -388,6 +404,15 @@ function drawTitle() {
   titlerow.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go))
 }
 function go(v) { view = v; render() }
+function setTab(word, animate) {
+  const t = document.getElementById('tabword'); if (t.textContent === word) return
+  if (!animate) { t.textContent = word; return }
+  t.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-10px)', opacity: 0 }], { duration: 120 * slow, easing: 'ease-in' }).onfinish = () => {
+    t.textContent = word; t.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160 * slow, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }) }
+}
+function startFirst() { present = { classes: new Set(), courses: new Set(['c1', 'c4', 'c9', 'c20', 'c21', 'c22', 'c23', 'c24']) }; view = 'library'; setTab('Library'); render(false) }
+let firstMoment = false
+function firstClass() { firstMoment = true; setTimeout(() => firstMoment = false, 1500 * slow); present = { classes: new Set(['m9']), courses: new Set(['c1', 'c2', 'c3', 'c4', 'c5', 'c9', 'c20', 'c21', 'c22', 'c23', 'c24']) }; view = 'classes'; render(); setTimeout(() => setTab('Classes', true), 260 * slow) }
 function setHide(on) { hideFinished = on; document.getElementById('hide').textContent = 'Hide Finished: ' + (on ? 'On' : 'Off'); render() }
 
 // ---------- tilt and foil, only on the wall ----------
@@ -410,6 +435,8 @@ document.getElementById('theme').onclick = () => { const d = document.documentEl
 document.getElementById('phone').onclick = () => { document.body.classList.toggle('phone'); render(false) }
 document.getElementById('card').onclick = e => { const a = document.body.classList.toggle('album'); e.target.textContent = 'Card: ' + (a ? 'Album' : 'Tile'); render(false) }
 document.getElementById('hide').onclick = () => setHide(!hideFinished)
+document.getElementById('story').onclick = startFirst
+document.getElementById('all').onclick = () => { present = { classes: null, courses: null }; view = 'classes'; setTab('Classes'); render(false) }
 const q = new URLSearchParams(location.search)
 if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
 if (q.get('card') !== 'tile') document.body.classList.add('album')
@@ -417,8 +444,8 @@ if (q.get('phone')) document.body.classList.add('phone')
 if (q.get('view')) view = q.get('view')
 if (q.get('hide')) hideFinished = true
 addEventListener('resize', () => render(false))
-document.fonts.ready.then(() => render(false))
-window.__go = go; window.__hide = setHide
+document.fonts.ready.then(() => { if (q.get('story') === 'first') startFirst(); else render(false) })
+window.__go = go; window.__hide = setHide; window.__first = firstClass
 </script>
 </body>
 </html>
