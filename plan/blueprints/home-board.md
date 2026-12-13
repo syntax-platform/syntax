@@ -1,0 +1,75 @@
+# Blueprint: Home as the Board
+
+## Purpose
+
+Home at `/` laid out as the Board the owner chose (DECISIONS N78, item 1): the welcome and Your Progress on the left, the lesson to do next as one large card in its course's colour beside them, and the learner's other courses in one row below.
+
+It is not for the Library, the course page, the lesson, or the top bar and its icon buttons, which another helper owns. It replaces the layout parts of `web-s2-home.md` and `web-f2-home-dashboard.md`. Their data, states, logs and slots still hold.
+
+## What the person sees
+
+- **Welcome.** Sema, "Welcome Back, Ada" at the site's display size, one quiet line. It is the right size from the start and does not move (the owner: it "takes too long to get smaller").
+- **The lead.** The whole card is one link to the next lesson. There is no button. Its course's colour fills it: a wall lit behind the course's object, the course's pattern faint on the right only, a floor below. Top left: the verb ("Continue", "Start", "Try Again") and the course's name. Under it the lesson's name, large. At the bottom, the progress, now the second loudest thing: "Lesson 3 of 4" and one step for each lesson, 12px tall. On hover, the title is underlined, with a soft light behind it and a faint glow on the letters, and the object lifts 8px. A press sinks the card 4px. A course without an object shows its Library cover instead.
+- **Your Progress.** The Profile's own ring (`ProgressDonut`), lessons finished by subject, with its even gaps, hover, focus and pinned readouts. Pressing the middle of the ring shows every lesson in the Library: each subject's finished part, then the part still to do, pale. Pressing again goes back. The legend then reads "3/12". A "Profile" pill button opens Profile.
+- **Next Up.** On a desk, one row of up to five cards: the course's object on its colour, its name, "Lesson 3 of 4" and its steps, or "4 lessons". On hover, the course's colour shows faintly behind the card and its name is underlined. With fewer than five courses, the row ends in Add a Course. On a phone, the same courses as a list of rows, one column, so no name is cut off and nothing scrolls sideways.
+- Desk, 1024px and wider: columns `minmax(300px, 360px)` and the rest, areas `'w l' 'p l' 'n n'`. Signed out there is no Your Progress: `'w l' 'n n'`. Under 640px: welcome, lead, Next Up, Your Progress, in one column.
+
+## Files
+
+| File | Why |
+|---|---|
+| `src/site/home/HomePage.tsx` | The lead's new markup and the course list. Everything else is unchanged: data, states, logs, slots, the loading skeleton. |
+| `src/site/home/HomeProgress.tsx` (new) | The Your Progress tile: heading, one line, the Profile button, and `ProgressDonut` with `everything`. |
+| `src/site/home/HomeDecor.tsx` | `courseColorVars(hue)`, `CourseGround({ courseId })`, and `LessonSteps`, which now takes its colour from the tile around it. |
+| `src/site/home/home.css` | The ground, the lead, the course list, the tile, the Board grid, the phone order, reduced motion. Leftover styles for the old lanes and cards are deleted. |
+| `src/site/components/ProgressDonut.tsx` | The optional `everything` prop and the button in the ring's middle. `LearningStatsIsland` is deleted: nothing uses it any more. |
+| `src/site/components/progressDonut.css` | Pale "still to do" segments and the middle button. The unused stats grid styles are deleted. |
+| `src/site/courses/stats.ts` | `subjects: SubjectProgress[]` on `LearningStatsSummary`. |
+| `src/site/course/coursePattern.ts` (new) | Each course's pattern, worked out from its subject, as a CSS image. |
+| `src/site/course/pictures.tsx` | `CourseObject` and `hasCourseObject`: each course's object, cropped close. |
+| `public/course-art/object-<course>.webp` (8 new) | The objects, see-through. Our own three.js renders, made for the Home mockups. |
+| `courses/sample-charts-that-tell-truth.syntax` | Its colour goes from rose to plum, so Charts and Counting no longer share one colour. |
+
+## Exports
+
+- `HomeProgress({ stats: LearningStatsSummary, state: ProgressStatsState, onRetry?, onOpenProfile? })`.
+- `ProgressDonut` gains `everything?: readonly SubjectProgress[]`. Without it, the ring is exactly what Profile has today.
+- `interface SubjectProgress { id; label; done; total; color: ThemeColorPair }`.
+- `courseColorVars(hue: CourseCoverHue): CSSProperties` sets `--course-l` and `--course-d`, the course page's names.
+- `CourseGround({ courseId })`, `CourseObject({ courseId, className? })`, `hasCourseObject(courseId)`, `coursePatternUrl(courseId): string | null`.
+- `LessonSteps({ total, done, animate? })`. The `hue` prop is gone.
+
+## Key lines
+
+- **Subjects, one order and one set of colours.** `groupBySubject` groups every enabled course with lessons by subject, adding `done` and `total`. Subjects with something finished come first, most first. The rest follow, largest first. Each subject takes the colour of its courses that count most, by lessons finished or, with none finished, by lessons in all. Past six, the smallest are joined into "Other". The donut's subject slices are the subjects with `done > 0`, so Home and Profile can never disagree on a subject's colour.
+- **Every lesson.** With `everything` given, the middle button toggles `showAll`. The ring's segments are then each subject's `done` and its remainder (`id + ':left'`, drawn pale), built by the same `buildDonutSegments`, so gaps and corners are identical in both views. Hover and pins work on whole subjects: `sliceOf` strips `:left`. With nothing finished, the empty ring keeps the button, so a new learner can still see what is ahead.
+- **The ground.** `--ground` is the course colour 92% with black. Dark mode: 52% with the dark page. `--ground-lit` lightens it behind the object, `--ground-floor` darkens the band at the bottom. The pattern sits on the wall only and fades out over the left half, where the words are.
+- **Steps.** `--step-ink` and `--step-rest` come from the tile: white on the lead, the course's own colour in the list.
+
+## Edge cases
+
+- No object for a course (any course but Syntax's eight): the Library cover, as before.
+- No pattern: a plain ground.
+- Offline course: the card is dimmed and does nothing. "Needs a connection" replaces the course name.
+- A course that did not load: "Try Again" as the verb, "Your progress in it is safe." as the line, no steps.
+- Long names: the lead's title wraps and is balanced. The list clips its name and line with an ellipsis, on one line each.
+- More than 14 lessons: one continuous bar instead of steps (unchanged).
+- Reduced motion: no lift, no press movement, no fades on the ring's middle or segments. The ring and list still change at once.
+
+## Tests
+
+`home.test.tsx`, `f2-home-dashboard.test.tsx`, `ua3-home-audit.test.tsx`, `account-states.test.tsx` and `profile-v2.test.tsx` cover the states and wording. They were updated where they checked the old layout: the twelve-column grid, the cover outline on hover, the sideways lane, and the meta line "Circuits That Decide, lesson 3 of 4". These now check the Board grid, the lead's hover light and underline, the one-column phone list, the course list's hover, and "Lesson 3 of 4".
+
+## Other ways
+
+1. **A ring of Home's own with no gaps.** Tried first: each colour drawn from its start to the top, so every edge lies over the colour before it. It looked like stacked shapes and its pale parts looked like holes. The owner asked for the Profile's ring, gaps and all, and for it to respond to the pointer. One ring for both screens is simpler.
+2. **The old 5, 3 and 4 grid with a white lead card and a blue button.** That is what the owner called flat. The Board puts the lesson first, in colour.
+3. **Patterns as image files.** Eight more files, with no way to recolour or tune them. Code that draws each one is smaller and stays sharp at any size.
+
+## Against the original
+
+Not compared side by side: N78 builds Home to the owner's own design, and the owner judges it. What must not get worse from today's Home: one press reaches the next lesson, the keyboard order (welcome, lead, Your Progress, Next Up) is kept, and every state keeps its words.
+
+## From the product study
+
+Nothing. The glow behind the title on hover is the owner's request, written from their description.

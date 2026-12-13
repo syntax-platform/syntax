@@ -31,6 +31,15 @@ export interface DonutSliceData {
   color: ThemeColorPair
 }
 
+/** One subject on Home's ring: its lessons finished and its lessons in all. */
+export interface SubjectProgress {
+  id: string
+  label: string
+  done: number
+  total: number
+  color: ThemeColorPair
+}
+
 export interface LearningDonutData {
   mode: 'course' | 'subject'
   total: number
@@ -47,6 +56,11 @@ export interface LearningStatsSummary {
   coursesStudied: number
   daysActive: number
   donut: LearningDonutData
+  /**
+   * Every subject in the Library, also those with nothing finished: finished first, as the donut
+   * orders them and in the same colours, then the rest by size. Many are joined into "Other".
+   */
+  subjects: SubjectProgress[]
 }
 
 const MAX_COURSE_SLICES = 5
@@ -167,6 +181,59 @@ function pickSubjectColor(
 }
 
 /**
+ * The courses grouped by subject, in one order and one set of colours for the donut and for Home's
+ * ring: most lessons finished first, then subjects not begun, largest first. Past six, the smallest
+ * are joined into "Other".
+ */
+function groupBySubject(courses: readonly LearningCourseStatInput[]): SubjectProgress[] {
+  const bySubject = new Map<string, { label: string; done: number; total: number; hueWeights: Map<CourseCoverHue, number> }>()
+  for (const course of courses) {
+    const total = Math.max(0, Math.floor(course.totalLessons))
+    if (total === 0) continue
+    const done = Math.min(total, Math.max(0, Math.floor(course.completedLessons)))
+    const label = cleanStatLabel(course.subject?.trim() || 'General')
+    const entry = bySubject.get(label) ?? { label, done: 0, total: 0, hueWeights: new Map<CourseCoverHue, number>() }
+    entry.done += done
+    entry.total += total
+    bySubject.set(label, entry)
+  }
+  // A subject takes the colour of the courses that count most in it: by lessons finished, or by
+  // lessons in all while nothing is finished.
+  for (const course of courses) {
+    const entry = bySubject.get(cleanStatLabel(course.subject?.trim() || 'General'))
+    if (!entry) continue
+    const weight = entry.done > 0 ? Math.max(0, Math.floor(course.completedLessons)) : Math.max(0, Math.floor(course.totalLessons))
+    entry.hueWeights.set(course.hue, (entry.hueWeights.get(course.hue) ?? 0) + weight)
+  }
+  const sorted = Array.from(bySubject.values()).sort(
+    (a, b) =>
+      Number(b.done > 0) - Number(a.done > 0) ||
+      (a.done > 0 ? b.done - a.done : b.total - a.total) ||
+      a.label.localeCompare(b.label),
+  )
+  const usedHues = new Set<CourseCoverHue>()
+  const groups = sorted.map(item => ({
+    id: `subject:${item.label.toLowerCase()}`,
+    label: item.label,
+    done: item.done,
+    total: item.total,
+    color: pickSubjectColor(item.hueWeights, usedHues),
+  }))
+  if (groups.length <= MAX_SUBJECT_SLICES) return groups
+  const rest = groups.slice(MAX_SUBJECT_SLICES - 1)
+  return [
+    ...groups.slice(0, MAX_SUBJECT_SLICES - 1),
+    {
+      id: 'subject:other',
+      label: 'Other',
+      done: rest.reduce((sum, item) => sum + item.done, 0),
+      total: rest.reduce((sum, item) => sum + item.total, 0),
+      color: COURSE_HUE_LINE_COLORS.neutral,
+    },
+  ]
+}
+
+/**
  * Single source of truth for learning stats and the donut chart across Home
  * and Profile. Groups finished lessons by course when 5 or fewer courses have
  * finishes, and by subject when more than 5 courses have finishes.
@@ -213,6 +280,8 @@ export function computeLearningStats(input: {
     : []
   const daysActive = new Set(validRecords.map(r => r.localDay)).size
 
+  const subjects = groupBySubject(enabledCourses)
+
   const mode: 'course' | 'subject' =
     input.groupBy ?? (coursesWithFinishes.length > MAX_COURSE_SLICES ? 'subject' : 'course')
 
@@ -245,57 +314,8 @@ export function computeLearningStats(input: {
       }),
     }))
   } else {
-    const bySubject = new Map<
-      string,
-      { label: string; count: number; hueWeights: Map<CourseCoverHue, number> }
-    >()
-
-    for (const course of coursesWithFinishes) {
-      const label = cleanStatLabel(course.subject?.trim() || 'General')
-      const count = Math.max(0, Math.floor(course.completedLessons))
-      const entry = bySubject.get(label) ?? {
-        label,
-        count: 0,
-        hueWeights: new Map<CourseCoverHue, number>(),
-      }
-      entry.count += count
-      entry.hueWeights.set(course.hue, (entry.hueWeights.get(course.hue) ?? 0) + count)
-      bySubject.set(label, entry)
-    }
-
-    const sortedSubjects = Array.from(bySubject.values()).sort(
-      (a, b) => b.count - a.count || a.label.localeCompare(b.label),
-    )
-
-    const usedHues = new Set<CourseCoverHue>()
-
-    if (sortedSubjects.length > MAX_SUBJECT_SLICES) {
-      const topFive = sortedSubjects.slice(0, MAX_SUBJECT_SLICES - 1)
-      const restCount = sortedSubjects
-        .slice(MAX_SUBJECT_SLICES - 1)
-        .reduce((sum, item) => sum + item.count, 0)
-
-      rawSlices = topFive.map(item => ({
-        id: `subject:${item.label.toLowerCase()}`,
-        label: item.label,
-        count: item.count,
-        color: pickSubjectColor(item.hueWeights, usedHues),
-      }))
-      rawSlices.push({
-        id: 'subject:other',
-        label: 'Other',
-        count: restCount,
-        color: COURSE_HUE_LINE_COLORS.neutral,
-        isOther: true,
-      })
-    } else {
-      rawSlices = sortedSubjects.map(item => ({
-        id: `subject:${item.label.toLowerCase()}`,
-        label: item.label,
-        count: item.count,
-        color: pickSubjectColor(item.hueWeights, usedHues),
-      }))
-    }
+    const withFinishes = subjects.filter(item => item.done > 0)
+    rawSlices = withFinishes.map(item => ({ id: item.id, label: item.label, count: item.done, color: item.color }))
   }
 
   const percentages = computeIntegerPercentages(rawSlices.map(s => s.count))
@@ -321,5 +341,6 @@ export function computeLearningStats(input: {
       total: lessonsFinished,
       slices,
     },
+    subjects,
   }
 }
