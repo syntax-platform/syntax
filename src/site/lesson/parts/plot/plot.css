@@ -19,7 +19,7 @@
 .sx-plot-axis { margin: 0; font-size: 14px; line-height: 20px; color: var(--sx-ink-muted); }
 .sx-plot-axis[data-axis='x'] { text-align: right; }
 
-.sx-plot[data-mark='right'] .sx-plot-canvas { border-color: #29cc57; }
+.sx-plot[data-mark='right'] .sx-plot-canvas { border-color: var(--sx-right-line); }
 .sx-plot[data-mark='wrong'] .sx-plot-canvas { border-color: var(--sx-danger-line); }
 
 .sx-plot-grid line { stroke: var(--sx-ink); stroke-opacity: 0.08; stroke-width: 1; }
