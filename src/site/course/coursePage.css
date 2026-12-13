@@ -300,7 +300,8 @@
     position: relative;
     top: auto;
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
+    --cover-size: 84px;
+    grid-template-columns: var(--cover-size) minmax(0, 1fr);
     column-gap: 14px;
     align-items: center;
   }
@@ -315,8 +316,8 @@
   }
   .sx-cp-cover {
     position: static;
-    width: 84px;
-    height: 84px;
+    width: var(--cover-size);
+    height: var(--cover-size);
     border-radius: 18px;
   }
   .sx-cp-cover-render {
@@ -371,6 +372,9 @@
 }
 
 @media (max-width: 359px) {
+  .sx-cp .sx-cp-about {
+    --cover-size: 64px;
+  }
   .sx-cp-lead {
     display: -webkit-box;
     -webkit-line-clamp: 4;
