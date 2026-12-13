@@ -61,14 +61,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
       - run: npm ci
       - run: npm run build
 
+  # The tests are split across two runners by file (Vitest --shard), so each runner's cores take half the files.
   website-test:
     needs: changes
     if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,16 +80,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
       - run: npm ci
-      # Vitest's on-disk cache of transformed files (vitest.config.ts, fsModuleCache). Each entry is keyed by the
-      # file's content and the config, so restoring an older run's cache can only skip work, never serve a stale file.
-      - uses: actions/cache@v6
-        with:
-          path: node_modules/.experimental-vitest-cache
-          key: vitest-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: vitest-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.shard }}/2
 
   course:
     needs: changes
