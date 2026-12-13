@@ -1,6 +1,15 @@
 import { afterEach } from 'vitest'
 import { toast } from 'sonner'
 
+// The jsdom files run in Vitest's vmForks pool, which keeps files apart only by giving each one a fresh context. With a
+// single worker (--maxWorkers=1, --no-file-parallelism) Vitest runs every file in one shared context instead, so one
+// file's modules, storage and page would leak into the next. Stop rather than run with that leak.
+const marked = globalThis as { syntaxTestFileContext?: true }
+if (marked.syntaxTestFileContext) {
+  throw new Error('Two test files share one context. Run the jsdom tests with at least two workers.')
+}
+marked.syntaxTestFileContext = true
+
 // Node 22 and later ship their own global localStorage and sessionStorage. Without a storage
 // file they are undefined, and they hide the versions jsdom provides, so tests fail on newer
 // Node while passing on older Node. Vitest keeps the jsdom instance on `globalThis.jsdom`;
