@@ -62,6 +62,7 @@ Sema's bubble follows the step:
 | Sign In, first step | "Welcome back." |
 | Checking a code sent by email | "Check your email for a code." |
 | A password step | "Nearly there." |
+| Clerk's check that this is a person | "Just checking you're a person." |
 | An error under a field | Sema looks curious; the bubble does not change. The error itself says what to do. |
 
 Sema looks toward the field the person is typing in, and back to them when they stop.
@@ -132,6 +133,16 @@ Each has a message, a next step and a log entry.
 - Progress, finished lessons and courses already on the device before the account existed join the new account (the existing merge in `clerkAuth.tsx`). You're In says so; if the welcome did not show (already signed in), the site's notice "Your progress on this device is now in your account" does.
 - Courses made in Create stay on the device and go to the course server once it is hosted (STATE 1.3).
 - After signing out, the device remembers whose its saved progress was. If a different person then signs in on the same device, the first person's progress is not given to them: it is cleared from the device first (it is already in the first person's account). Progress with no owner, made before any account, always joins.
+
+## Why signing in was broken (2026-12-13)
+
+Reproduced in Firefox and Chromium, desk and phone, from every way in. Three causes:
+
+1. **The Sign In window closed itself in the middle of signing up.** Its history store read Clerk's own steps (`#/protect-check` in Chromium, `#/verify-email-address` in Firefox) as a Back press past its first entry, so the window closed and the site showed "There's nothing at this address." The window is gone; the welcome owns the address while it is up.
+2. **Previews had no account service.** The preview build had no Clerk key, so Profile offered no way to sign in at all, and previews count as the released channel, so there was no demo either. Previews are now built like the Dev site.
+3. **Clerk waited for a reload that never came.** When a sign-in or sign-up finishes, Clerk moves the page to the "done" address and, by default, waits for the page to unload before it switches the session on. Syntax's "done" address differs only after `#`, so the page never unloads, and the account stayed half made: the email code was accepted and nothing happened. Syntax now gives Clerk its own way to move within the page (`clerkRouter` in `clerkAuth.tsx`): the address changes in place and Clerk carries on.
+
+Once Clerk's form has been drawn, no message replaces it: being offline then shows one line above the form instead.
 
 ## What is cut, and why
 

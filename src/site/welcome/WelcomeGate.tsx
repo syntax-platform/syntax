@@ -12,7 +12,7 @@ import { Slot } from '../slots/Part'
 import { Key } from '../ui/key'
 import { signInProblem, startDemo, type SignInAvailability } from '../account/accountState'
 import { AGE_METADATA_KEY, readAgeAnswer, rememberAgeAnswer, type AgeAnswer } from './ageAnswer'
-import { clearReturnRoute, isClerkStep, keepArrivalRoute, readReturnRoute, routeOfHash } from './returnPath'
+import { clearReturnRoute, isClerkStep, keepArrivalRoute, logKeptArrival, readReturnRoute, routeOfHash } from './returnPath'
 import { getFirstLesson, startFirstLesson } from './welcomeData'
 import { holdWelcome, releaseWelcome } from './welcomeStore'
 import { WelcomeStage } from './WelcomeStage'
@@ -80,6 +80,7 @@ function bubbleFor(tab: Tab, route: string): string {
   if (step === 'verify-email-address' || step === 'verify') return 'Check your email for a code.'
   if (step === 'factor-one' || step === 'factor-two') return 'Nearly there.'
   if (step === 'continue') return 'Nearly there.'
+  if (step === 'protect-check') return "Just checking you're a person."
   if (step === 'reset-password') return 'Choose a new password.'
   return tab === 'sign-in' ? 'Welcome back.' : "Hi, I'm Sema."
 }
@@ -107,6 +108,8 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
   const [burstKey, setBurstKey] = useState(0)
   const [lookAt, setLookAt] = useState<SemaLookPoint | null>(null)
   const [formFailed, setFormFailed] = useState(false)
+  // Clerk's form has been drawn: proof that signing in can work here. Nothing replaces it after.
+  const [formShown, setFormShown] = useState(false)
   const [demoError, setDemoError] = useState<string | null>(null)
   const sawFormRef = useRef(false)
   const finishedRef = useRef(false)
@@ -117,18 +120,22 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
   }, [])
 
   // Before the form mounts: an address inside Syntax is kept for after the account, and the form
-  // starts at its first step. Not React state, so this is safe while rendering.
-  useState(() => {
-    if (keepArrivalRoute(window.location.hash)) {
+  // starts at its first step. It writes no React state and logs nothing, so it is safe while drawing.
+  const [arrival] = useState(() => {
+    const kept = keepArrivalRoute(window.location.hash)
+    if (kept) {
       try {
         window.history.replaceState(window.history.state, '', pageAddress('#/'))
       } catch {
         // Clerk shows its first step for an address it does not know.
       }
     }
-    logInfo('welcome', 'welcome.shown', 'Showed the welcome.', { tab: firstTab() })
-    return null
+    return kept
   })
+  useEffect(() => {
+    logKeptArrival(arrival)
+    logInfo('welcome', 'welcome.shown', 'Showed the welcome.', { tab: firstTab() })
+  }, [arrival])
 
   // The welcome holds the screen from its first frame until it says where to go.
   useLayoutEffect(() => {
@@ -289,8 +296,14 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
     }
   }, [moment, play])
 
-  const problemKind: SignInAvailability | null = formFailed ? 'unavailable' : signIn === 'offline' || signIn === 'unavailable' ? signIn : null
-  const problem = problemKind ? signInProblem(problemKind) : null
+  const problemKind: SignInAvailability | null = formFailed
+    ? 'unavailable'
+    : signIn === 'offline'
+      ? 'offline'
+      : signIn === 'unavailable' && !formShown
+        ? 'unavailable'
+        : null
+  const problem = problemKind && !formShown ? signInProblem(problemKind) : null
 
   useEffect(() => {
     if (!problemKind) return
@@ -356,7 +369,14 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
               )}
             </div>
           ) : (
-            <ClerkForm key={tab} tab={tab} onTimeout={() => setFormFailed(true)} />
+            <>
+              {problemKind === 'offline' && (
+                <p className="sx-wel-offline-line" role="status" data-testid="welcome-offline-line">
+                  You're offline. Connect to the internet to carry on.
+                </p>
+              )}
+              <ClerkForm key={tab} tab={tab} onShown={() => setFormShown(true)} onTimeout={() => setFormFailed(true)} />
+            </>
           )}
           {demoAvailable && (
             <div className="sx-wel-demo">
@@ -426,7 +446,7 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
  * Clerk's own form, flat inside the form's page. Its steps live in the address after "#", which
  * the welcome owns while it is up. Until Clerk has drawn it a placeholder holds its place.
  */
-function ClerkForm({ tab, onTimeout }: { tab: Tab; onTimeout: () => void }) {
+function ClerkForm({ tab, onShown, onTimeout }: { tab: Tab; onShown: () => void; onTimeout: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(false)
   const redirectUrl = useMemo(() => doneAddress(), [])
@@ -439,6 +459,8 @@ function ClerkForm({ tab, onTimeout }: { tab: Tab; onTimeout: () => void }) {
   )
   const onTimeoutRef = useRef(onTimeout)
   onTimeoutRef.current = onTimeout
+  const onShownRef = useRef(onShown)
+  onShownRef.current = onShown
 
   useEffect(() => {
     const host = hostRef.current
@@ -447,14 +469,18 @@ function ClerkForm({ tab, onTimeout }: { tab: Tab; onTimeout: () => void }) {
     let done = false
     const check = () => {
       if (done) return
-      const root = host.querySelector<HTMLElement>('.sx-ck-root')
-      if (!root || root.offsetParent === null) return
+      // Shown once Clerk has drawn a field or its card with a size. Firefox reveals the card by a
+      // class, not a style, so every attribute change is watched until then.
+      const drawn = host.querySelector<HTMLElement>('.sx-ck-root, input')
+      if (!drawn || drawn.getClientRects().length === 0) return
       done = true
+      observer.disconnect()
       setMounted(true)
+      onShownRef.current()
       logInfo('welcome', 'welcome.form_shown', "Clerk's form is on the welcome.", { tab, ms: Math.round(performance.now() - startedAt) })
     }
     const observer = new MutationObserver(check)
-    observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+    observer.observe(host, { childList: true, subtree: true, attributes: true })
     check()
     const timer = window.setTimeout(() => {
       if (done) return

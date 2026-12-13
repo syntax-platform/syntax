@@ -25,7 +25,7 @@ vi.mock('@clerk/react', () => ({
 
 import { getSiteAccount, resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest } from '../account/accountState'
-import { DEVICE_OWNER_KEY, SyntaxAuthProvider } from '../core/auth/clerkAuth'
+import { clerkRouter, DEVICE_OWNER_KEY, SyntaxAuthProvider } from '../core/auth/clerkAuth'
 import { resetCloudSyncStoreForTest } from '../core/sync/clerkSync'
 import { installSiteExtension, markCourseLessonFinished, readCourseProgress, readInstalledExtensions } from '../courses'
 import { clearLogEntries, getLogEntries } from '../core/log'
@@ -131,11 +131,31 @@ describe('The address to come back to', () => {
 
   it('is kept in the tab, and goes stale after six hours', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    expect(keepArrivalRoute('#/course/a')).toBe(true)
+    expect(keepArrivalRoute('#/course/a')).toEqual({ route: '/course/a', saved: true })
     expect(readReturnRoute()).toBe('/course/a')
     vi.setSystemTime(Date.now() + 6 * 60 * 60 * 1000 + 1)
     expect(readReturnRoute()).toBeNull()
-    expect(keepArrivalRoute('#/')).toBe(false)
+    expect(keepArrivalRoute('#/')).toBeNull()
+  })
+})
+
+describe("Clerk's moves inside this page", () => {
+  it('change the address in place and say so, so Clerk carries on instead of waiting for a reload', () => {
+    const seen: string[] = []
+    const onPop = () => seen.push('popstate')
+    const onHash = () => seen.push('hashchange')
+    window.addEventListener('popstate', onPop)
+    window.addEventListener('hashchange', onHash)
+    try {
+      clerkRouter(false)('/#/verify-email-address')
+      expect(window.location.hash).toBe('#/verify-email-address')
+      clerkRouter(true)(`${window.location.origin}/#/`)
+      expect(window.location.hash).toBe('#/')
+      expect(seen).toEqual(['popstate', 'hashchange', 'popstate', 'hashchange'])
+    } finally {
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('hashchange', onHash)
+    }
   })
 })
 

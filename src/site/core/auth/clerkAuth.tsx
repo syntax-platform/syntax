@@ -183,6 +183,35 @@ function hasPendingClerkHandshake(): boolean {
 }
 
 /** Where Clerk sends the person after signing in or up: this page, without its hash route. */
+/**
+ * How Clerk moves within this page: its form's steps, "done" after a sign-in or sign-up, and the
+ * address after signing out. The address changes in place and Clerk carries on at once. Left to
+ * itself, Clerk sets the address and waits for the page to unload before it switches the session
+ * on, and an address that differs only after "#" never unloads: the sign-up stopped after its
+ * code (2026-12-13). Another site (Google, Apple) is still a real page change.
+ */
+export function clerkRouter(replace: boolean) {
+  return (to: string): void => {
+    const url = new URL(to, window.location.href)
+    if (url.origin !== window.location.origin) {
+      window.location.assign(url.href)
+      return
+    }
+    const before = window.location.href
+    const next = `${url.pathname}${url.search}${url.hash}`
+    if (replace) window.history.replaceState(window.history.state, '', next)
+    else window.history.pushState(null, '', next)
+    // Clerk's form and the site's routes both follow the address by these events.
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+    if (new URL(before).hash !== url.hash) {
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: before, newURL: url.href }))
+    }
+  }
+}
+
+const clerkRouterPush = clerkRouter(false)
+const clerkRouterReplace = clerkRouter(true)
+
 export function resolveBaseRedirectUrl(): string {
   const basePath = import.meta.env.BASE_URL || '/'
   if (typeof window === 'undefined') return basePath
@@ -551,6 +580,8 @@ export function SyntaxAuthProvider({ children, publishableKeyOverride }: SyntaxA
       signUpFallbackRedirectUrl={redirectUrl}
       afterSignOutUrl={redirectUrl}
       allowedRedirectOrigins={allowedRedirectOrigins}
+      routerPush={clerkRouterPush}
+      routerReplace={clerkRouterReplace}
       appearance={clerkAppearance}
       localization={clerkLocalization}
       ui={ui}

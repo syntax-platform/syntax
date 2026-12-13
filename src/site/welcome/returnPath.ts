@@ -48,23 +48,34 @@ export function isKeepableRoute(route: string): boolean {
   return !isClerkStep(route)
 }
 
+/** What keeping the arrival address did, for the log. */
+export type KeptArrival = { route: string; saved: boolean } | null
+
 /**
- * Keeps the address the page opened on, if it is one of Syntax's own, and returns whether the
- * hash should be cleared so the form starts at its first step.
+ * Keeps the address the page opened on, if it is one of Syntax's own. Null when there was nothing
+ * to keep; otherwise the hash should be cleared so the form starts at its first step. It does not
+ * log, so it can run while the welcome is first drawn: the welcome logs what it returns.
  */
-export function keepArrivalRoute(hash: string): boolean {
+export function keepArrivalRoute(hash: string): KeptArrival {
   const route = routeOfHash(hash)
-  if (!isKeepableRoute(route)) return false
+  if (!isKeepableRoute(route)) return null
   try {
     sessionStorage.setItem(RETURN_KEY, JSON.stringify({ route, at: Date.now() }))
-    logInfo('welcome', 'welcome.return_kept', 'Kept the address this person arrived on.', { route })
+    return { route, saved: true }
   } catch {
-    logWarn('welcome', 'welcome.return_not_saved', 'Could not keep the address to return to after signing up.', {
-      route,
-    })
     memoryRoute = route
+    return { route, saved: false }
   }
-  return true
+}
+
+/** Logs what keepArrivalRoute did. */
+export function logKeptArrival(kept: KeptArrival): void {
+  if (!kept) return
+  if (kept.saved) logInfo('welcome', 'welcome.return_kept', 'Kept the address this person arrived on.', { route: kept.route })
+  else
+    logWarn('welcome', 'welcome.return_not_saved', 'Could not keep the address to return to after signing up.', {
+      route: kept.route,
+    })
 }
 
 let memoryRoute: string | null = null

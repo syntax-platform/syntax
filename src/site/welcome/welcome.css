@@ -260,6 +260,18 @@
   box-shadow: none;
 }
 
+/* The email code: six boxes outlined like the other fields, so each one reads as a place to type. */
+.sx-wel .sx-ck-code {
+  min-height: 52px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-md);
+}
+
+.sx-wel .sx-ck-code[data-focus-within='true'] {
+  border-color: var(--sx-accent);
+  outline: none;
+}
+
 .sx-wel .sx-ck-footer,
 .sx-wel .sx-ck-footer > * {
   justify-content: center;
@@ -296,6 +308,13 @@
 
 .sx-wel-ph.is-accent {
   background: color-mix(in srgb, var(--sx-accent) 22%, var(--sx-bg));
+}
+
+.sx-wel-offline-line {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: var(--sx-ink-muted);
+  text-align: center;
 }
 
 .sx-wel-problem {

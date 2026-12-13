@@ -150,6 +150,8 @@ export function WelcomeStage({
 
   const at = (seconds: number) => (instant ? 0 : full ? seconds : Math.min(seconds, 0.2))
   const words = ['Learn', 'by', 'doing.']
+  // The first line waits for Sema to arrive; every later one comes at once.
+  const bubbleDelay = arrived ? 0 : at(ARRIVAL.bubble)
 
   return (
     <div
@@ -214,7 +216,7 @@ export function WelcomeStage({
               initial={{ opacity: 0, scale: 0.4 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
-              transition={{ ...BUBBLE_SPRING, delay: at(ARRIVAL.bubble), opacity: { duration: 0.12, delay: at(ARRIVAL.bubble) } }}
+              transition={{ ...BUBBLE_SPRING, delay: bubbleDelay, opacity: { duration: 0.12, delay: bubbleDelay } }}
             >
               {bubble}
             </m.p>
