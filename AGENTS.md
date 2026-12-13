@@ -55,7 +55,7 @@ So: understand what the owner is after, decide as a senior engineer and designer
 - **Blueprint**: the reviewed plan for one small part. Its kept code follows it.
 - **Council**: independent critics, each attacking one idea from a different seat. About twenty for a decision that is costly to undo, five otherwise.
 - **The reference build**: the original, unchanged, running at a private address, for side-by-side comparison.
-- **The product study**: the private study of another product (DECISIONS N11, N32). Its own agents also rebuild every kind of component there, in our own code (N35). It has one name (N36, item 12).
+- **The product study**: the private study of another product (DECISIONS N11, N32). When you design a screen you may open it and look at it running, but not read its code (N83). Its own agents also rebuild every kind of component there, in our own code (N35). It has one name (N36, item 12).
 - **Trial**: throwaway code written to learn something. It lives on a `trial/` branch and never enters `next`.
 
 ## The four ways to hurt the project
