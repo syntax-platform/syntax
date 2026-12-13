@@ -9,9 +9,9 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 ## What the person sees
 
 - **Welcome.** Sema, "Welcome Back, Ada" at the site's display size, one quiet line. It is the right size from the start and does not move (the owner: it "takes too long to get smaller").
-- **The lead.** The whole card is one link to the next lesson. There is no button. Its course's colour fills it: a wall lit behind the course's object, the course's pattern faint on the right only, a floor below. Top left: the verb ("Continue", "Start", "Try Again") and the course's name. Under it the lesson's name, large. At the bottom, the progress, now the second loudest thing: "Lesson 3 of 4" and one step for each lesson, 12px tall. On hover, the title is underlined, with a soft light behind it and a faint glow on the letters, and the object lifts 8px. A press sinks the card 4px. A course without an object shows its Library cover instead.
+- **The lead.** The whole card is one link to the next lesson. There is no button. Its course's colour fills it: a wall lit behind the course's object, the course's pattern faint on the right only, a floor below. Top left: the verb ("Continue", "Start", "Try Again") and the course's name. Under it the lesson's name, large. At the bottom, the progress, now the second loudest thing: "Lesson 3 of 4" and one step for each lesson, 12px tall. The card is a `PressFace` that leans (`feel="lean"`, [press-face.md](press-face.md)): under the mouse it goes in a little toward the pointer, held down it sinks and tips toward the finger, and its title, a `PressName`, is underlined and caught by the glint. The object moves with the card, never by itself, and nothing glows (owner, 2026-12-13). A course without an object shows its Library cover instead.
 - **Your Progress.** The Profile's own ring (`ProgressDonut`), lessons finished by subject, with its even gaps, hover, focus and pinned readouts. Pressing the middle of the ring shows every lesson in the Library: each subject's finished part, then the part still to do, pale. Pressing again goes back. The legend then reads "3/12". A "Profile" pill button opens Profile.
-- **Next Up.** On a desk, one row of up to five cards: the course's object on its colour, its name, "Lesson 3 of 4" and its steps, or "4 lessons". On hover, the course's colour shows faintly behind the card and its name is underlined. With fewer than five courses, the row ends in Add a Course. On a phone, the same courses as a list of rows, one column, so no name is cut off and nothing scrolls sideways.
+- **Next Up.** On a desk, one row of up to five cards: the course's object on its colour, its name, "Lesson 3 of 4" and its steps, or "4 lessons". Each card, and Add a Course, is a `PressFace` that is ready to press: under the mouse it lifts 0.8px and glints, its name (a `PressName`) is underlined, and held down it tips toward the finger. With fewer than five courses, the row ends in Add a Course. On a phone, the same courses as a list of rows, one column, so no name is cut off and nothing scrolls sideways.
 - Desk, 1024px and wider: columns `minmax(300px, 360px)` and the rest, areas `'w l' 'p l' 'n n'`. Signed out there is no Your Progress: `'w l' 'n n'`. Under 640px: welcome, lead, Next Up, Your Progress, in one column.
 
 ## Files
@@ -21,6 +21,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 | `src/site/home/HomePage.tsx` | The lead's new markup and the course list. Everything else is unchanged: data, states, logs, slots, the loading skeleton. |
 | `src/site/home/HomeProgress.tsx` (new) | The Your Progress tile: heading, one line, the Profile button, and `ProgressDonut` with `everything`. |
 | `src/site/home/HomeDecor.tsx` | `courseColorVars(hue)`, `CourseGround({ courseId })`, and `LessonSteps`, which now takes its colour from the tile around it. |
+| `src/site/home/HomePage.tsx` and `home.css`, for the press | The lead, the course cards and Add a Course are `PressFace` links; `home.css` gives them only their colours (`--press-face`, `--press-side`, `--press-lit`, `--press-name-*`), size and insides. A loading card is `sx-home-up-waiting`, a plain place with no press. |
 | `src/site/home/home.css` | The ground, the lead, the course list, the tile, the Board grid, the phone order, reduced motion. Leftover styles for the old lanes and cards are deleted. |
 | `src/site/components/ProgressDonut.tsx` | The optional `everything` prop and the button in the ring's middle. `LearningStatsIsland` is deleted: nothing uses it any more. |
 | `src/site/components/progressDonut.css` | Pale "still to do" segments and the middle button. The unused stats grid styles are deleted. |
@@ -54,11 +55,11 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 - A course that did not load: "Try Again" as the verb, "Your progress in it is safe." as the line, no steps.
 - Long names: the lead's title wraps and is balanced. The list clips its name and line with an ellipsis, on one line each.
 - More than 14 lessons: one continuous bar instead of steps (unchanged).
-- Reduced motion: no lift, no press movement, no fades on the ring's middle or segments. The ring and list still change at once.
+- Reduced motion: no lean, lift or tip, an instant press, no fades on the ring's middle or segments. The ring and list still change at once.
 
 ## Tests
 
-`home.test.tsx`, `f2-home-dashboard.test.tsx`, `ua3-home-audit.test.tsx`, `account-states.test.tsx` and `profile-v2.test.tsx` cover the states and wording. They were updated where they checked the old layout: the twelve-column grid, the cover outline on hover, the sideways lane, and the meta line "Circuits That Decide, lesson 3 of 4". These now check the Board grid, the lead's hover light and underline, the one-column phone list, the course list's hover, and "Lesson 3 of 4".
+`home.test.tsx`, `f2-home-dashboard.test.tsx`, `ua3-home-audit.test.tsx`, `account-states.test.tsx` and `profile-v2.test.tsx` cover the states and wording. They were updated where they checked the old layout: the twelve-column grid, the cover outline on hover, the sideways lane, and the meta line "Circuits That Decide, lesson 3 of 4". These now check the Board grid, the press (the key's focus ring and the name's underline in `pressFace.css`, no glow, no picture moving on its own), the one-column phone list, the course list's hover, and "Lesson 3 of 4".
 
 ## Other ways
 
@@ -72,4 +73,4 @@ Not compared side by side: N78 builds Home to the owner's own design, and the ow
 
 ## From the product study
 
-Nothing. The glow behind the title on hover is the owner's request, written from their description.
+Nothing. The press is the owner's request, written from their description and tuned with them on the trial.
