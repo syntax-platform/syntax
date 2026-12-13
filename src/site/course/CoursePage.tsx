@@ -29,9 +29,9 @@ export interface CoursePageProps {
   layout: CourseLayout
   /** False for a course on the list that this device does not have yet. */
   owned: boolean
-  /** The lesson the learner came back here from, and whether they finished it on that visit. */
-  cameFrom: { lessonId: string; finishedNow: boolean } | null
-  /** Called once the page has read `cameFrom`. */
+  /** True when the learner came back here from one of this course's lessons. */
+  cameFromLesson: boolean
+  /** Called once the page has read `cameFromLesson`. */
   onSeen?: () => void
   onNavigate: (path: string) => void
   onNotice?: (message: string, action?: { label: string; onPress: () => void }) => void
@@ -49,16 +49,14 @@ const LAYOUTS: Record<CourseLayout, { Lessons: ComponentType<LessonsProps>; look
   next: { Lessons: NextLesson, look: 'short-head', buttonInPanel: false },
 }
 
-export function CoursePage({ course, layout, owned, cameFrom: cameFromProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
+export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLessonProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
   const [removeOpen, setRemoveOpen] = useState(false)
   // Read once: the wrapper forgets it after the first look.
-  const [cameFrom] = useState(cameFromProp)
-  const cameFromLesson = cameFrom !== null
-  const justFinished = cameFrom?.finishedNow ? cameFrom.lessonId : null
+  const [cameFromLesson] = useState(cameFromLessonProp)
   useEffect(() => {
     onSeen?.()
   }, [onSeen])
-  const reading = useMemo(() => readCourse(course, { owned, justFinished }), [course, owned, justFinished])
+  const reading = useMemo(() => readCourse(course, { owned }), [course, owned])
   const cover = useMemo(() => siteCourseToLibraryCourse(course), [course])
   const hue = coursePageHue(course.cover.hue)
 

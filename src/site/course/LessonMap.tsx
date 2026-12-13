@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { lessonLine, type LessonReading } from './courseReading'
 import {
   CardStop, CourseCardFace, LessonFace, LessonLink, PrimaryKey, Tick,
-  cardLine, haloClass, moveBetweenStops, type LessonsProps,
+  cardLine, moveBetweenStops, type LessonsProps,
 } from './lessonParts'
 import './lessonMap.css'
 
@@ -25,9 +25,6 @@ function measureMap(section: HTMLElement, finished: number) {
     width: box.width,
     height: box.height,
     lit: segments.slice(0, finished).join(' '),
-    // The stretch the lesson just finished has earned, drawn on top while it runs on.
-    newest: segments[finished - 1],
-    before: segments.slice(0, finished - 1).join(' '),
     rest: segments.slice(finished).join(' '),
     gaps,
   }
@@ -42,7 +39,6 @@ function lessonHeading(lesson: LessonReading) {
 export function LessonMap(props: LessonsProps) {
   const { reading, primary, hrefOf, onOpen, onCard, courseId, courseName } = props
   const current = reading.lessons.find(lesson => lesson.standing === 'current')
-  const arriving = reading.lessons.some(lesson => lesson.arrival === 'finished')
   const section = useRef<HTMLElement>(null)
   const mask = useId()
   const blur = useId()
@@ -89,15 +85,7 @@ export function LessonMap(props: LessonsProps) {
             </defs>
             <g mask={`url(#${mask})`} fill="none" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round">
               <path className="is-rest" d={line.rest} />
-              {arriving ? (
-                <>
-                  <path className="is-rest" d={line.newest} />
-                  <path className="is-lit" d={line.before} />
-                  <path className="is-lit is-newest" pathLength={1} d={line.newest} />
-                </>
-              ) : (
-                <path className="is-lit" d={line.lit} />
-              )}
+              <path className="is-lit" d={line.lit} />
             </g>
           </>
         )}
@@ -106,7 +94,7 @@ export function LessonMap(props: LessonsProps) {
         {reading.lessons.map(lesson => (
           <li key={lesson.id}>
             <LessonLink lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen} className="sx-cp-stop">
-              <span className={`sx-cp-disc${haloClass(lesson)}`} data-face><LessonFace lesson={lesson} /></span>
+              <span className="sx-cp-disc" data-face><LessonFace lesson={lesson} /></span>
               {lesson.standing === 'finished' && <Tick />}
               <span className="sx-cp-stop-words">
                 <small>{lessonHeading(lesson)}</small>

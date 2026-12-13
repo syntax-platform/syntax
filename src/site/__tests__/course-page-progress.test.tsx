@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteCourse } from '../courses'
 import { withDoc } from '../courses/fromDoc'
+import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 function course(): SiteCourse {
@@ -63,5 +64,56 @@ describe('course page progress', () => {
     fireEvent.keyDown(current, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
     expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  describe('lessons locked until the one before is finished (N76)', () => {
+    const withPages = (progress: Partial<SiteCourse['progress']> = {}): SiteCourse => {
+      const base = course()
+      return {
+        ...base,
+        lessons: base.lessons.map(lesson => ({ ...lesson, pages: [{ id: 'p1', kind: 'text', input: {} }, { id: 'p2', kind: 'text', input: {} }] })),
+        progress: { ...base.progress, completedLessonIds: ['l1'], lastOpenedLessonId: 'l2', ...progress },
+      } as SiteCourse
+    }
+    const standings = (value: SiteCourse) => readCourse(value, { owned: true }).lessons.map(lesson => lesson.standing)
+
+    it('locks from finished lessons, and opens the next one when the one before is finished', () => {
+      expect(standings(withPages())).toEqual(['finished', 'current', 'locked', 'locked'])
+      expect(standings(withPages({ completedLessonIds: ['l1', 'l2'] }))).toEqual(['finished', 'finished', 'current', 'locked'])
+      expect(standings(withPages({ completedLessonIds: [], lastOpenedLessonId: null }))).toEqual(['current', 'locked', 'locked', 'locked'])
+    })
+
+    it('never shuts a lesson that was finished, opened last or saved part way', () => {
+      expect(standings(withPages({ completedLessonIds: ['l4'], lastOpenedLessonId: null }))[3]).toBe('finished')
+      expect(standings(withPages({ completedLessonIds: [], lastOpenedLessonId: 'l3' }))[2]).toBe('current')
+      localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({
+        'progress-course/l4': { version: 2, visits: { p1: { phase: 'passed', repeat: 0 }, p2: { phase: 'read', repeat: 0 } } },
+      }))
+      expect(standings(withPages())[3]).toBe('opened')
+      localStorage.clear()
+    })
+
+    it('a lesson with no pages cannot be finished, so it holds nothing back', () => {
+      const base = withPages()
+      const value = { ...base, lessons: base.lessons.map(lesson => (lesson.id === 'l2' ? { ...lesson, pages: [] } : lesson)) }
+      expect(standings(value)).toEqual(['finished', 'current', 'new', 'locked'])
+    })
+
+    it('says what opens a locked lesson when it is pressed, and opens nothing', () => {
+      const onNavigate = vi.fn()
+      const onNotice = vi.fn()
+      render(<CourseRemakePage courseId="progress-course" lessonId={null} course={withPages()} onNavigate={onNavigate} onNotice={onNotice} />)
+      fireEvent.click(screen.getByTestId('course-lesson-l3'))
+      expect(onNotice).toHaveBeenCalledWith('Finish Lesson 2 and this one opens')
+      expect(onNavigate).not.toHaveBeenCalled()
+    })
+
+    it('refuses the address of a locked lesson with a way back', () => {
+      const onNavigate = vi.fn()
+      render(<CourseRemakePage courseId="progress-course" lessonId="l4" course={withPages()} onNavigate={onNavigate} />)
+      expect(screen.getByTestId('page-lesson-locked').textContent).toContain('Finish Lesson 3')
+      fireEvent.click(screen.getByTestId('lesson-locked-back'))
+      expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
+    })
   })
 })

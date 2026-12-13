@@ -9,7 +9,7 @@
 //
 // proof:   breaks the page on purpose, one thing at a time, and fails if the matching check stays quiet.
 // measure: every check in every layout, size, theme and case.
-// press:   every button on the page, the locks, and the way back from a finished lesson.
+// press:   every button on the page and the locks.
 //
 // It exits 1 when any check fails and prints a table for the pull request.
 import { spawn } from 'node:child_process'
@@ -261,14 +261,10 @@ function hardClips({ layout, barTop }) {
   const dockBox = dock?.getBoundingClientRect()
   // The page scrolls under these, which is fine where they fade it out and a hard cut where they do not.
   const fades = el => {
-    for (let at = el, up = 0; at && up < 3; at = at.parentElement, up++) {
-      for (const pseudo of [null, '::before', '::after']) {
-        const style = getComputedStyle(at, pseudo)
-        if (pseudo && style.content === 'none') continue
-        if (style.backgroundImage.includes('gradient') || style.maskImage.includes('gradient')) return true
-      }
-    }
-    return false
+    return Boolean(el) && [null, '::before', '::after'].some(pseudo => {
+      const style = getComputedStyle(el, pseudo)
+      return !(pseudo && style.content === 'none') && style.backgroundImage.includes('gradient')
+    })
   }
   const topBarEl = [...document.querySelectorAll('.sx-desk-bar, .sx-phone-header-shell')].find(el => el.getBoundingClientRect().height > 0)
   const bars = [
@@ -630,40 +626,6 @@ async function press(browser, which) {
         return [there > start + 100 && Math.abs(back - start) <= 2, `${start}, ${there}, ${back}`]
       })
     }
-    for (const motion of ['no-preference', 'reduce']) {
-      await step(`Back from a finished lesson${motion === 'reduce' ? ', motion reduced' : ''}`, motion === 'reduce' ? 'simply there' : 'tick lands, next one opens, once', async () => {
-        await page.emulateMedia({ reducedMotion: motion })
-        await open()
-        await goes(t('course-primary-action'), '/lesson/lesson-2')
-        await page.waitForTimeout(300)
-        await page.evaluate(async id => {
-          const store = await import('/src/site/courses/deviceStore.ts')
-          store.markCourseLessonFinished(id, 'lesson-2', 4)
-        }, doc.id)
-        await page.evaluate(id => { location.hash = `#/course/${id}` }, doc.id)
-        await page.waitForSelector(t('page-course'), { timeout: 4000 })
-        await page.waitForTimeout(60)
-        const moving = await page.evaluate(() => {
-          const own = document.getAnimations().filter(a => /^sx-cp-/.test(a.animationName ?? ''))
-          const props = new Set(own.flatMap(a => a.effect.getKeyframes().flatMap(f => Object.keys(f))))
-          for (const k of ['offset', 'computedOffset', 'easing', 'composite']) props.delete(k)
-          return { n: own.length, props: [...props].sort(), endless: own.some(a => a.effect.getComputedTiming().iterations === Infinity) }
-        })
-        if (motion === 'no-preference' && SHOTS) for (const ms of [0, 250, 250, 250, 250, 250, 600]) {
-          await page.waitForTimeout(ms)
-          frames[`${which}-${layout}-${w}`] = (frames[`${which}-${layout}-${w}`] ?? 0) + 1
-          await page.screenshot({ path: path.join(SHOTS, `back-${which}-${layout}-${w}-${frames[`${which}-${layout}-${w}`]}.png`) })
-        }
-        await page.waitForTimeout(1200)
-        const end = await page.evaluate(() => ({
-          standing: [...document.querySelectorAll('[data-stop]')].map(x => x.dataset.standing).filter(Boolean).join(' '),
-          left: document.getAnimations().filter(a => /^sx-cp-/.test(a.animationName ?? '') && a.playState === 'running').length,
-        }))
-        const allowed = moving.props.every(x => ['transform', 'opacity', 'scale', 'strokeDashoffset', 'outlineColor'].includes(x))
-        const played = motion === 'reduce' ? moving.n === 0 : moving.n >= 4 && !moving.endless && allowed
-        return [played && end.left === 0 && end.standing === 'finished finished current locked', `${moving.n} moves (${moving.props.join(', ')}), then ${end.standing}`]
-      })
-    }
     ok(layout, at, 'Errors on the page while pressing', 'none', errors.length === 0, errors[0] ?? 'none')
     await context.close()
   }
@@ -672,7 +634,6 @@ async function press(browser, which) {
 const server = await startServer()
 const fail = []
 const proofs = []
-const frames = {}
 const ok = (layout, scenario, label, plan, pass, measured) => {
   check(results[layout], scenario, label, plan, pass, measured)
   if (pass === false) fail.push(`${layout}: ${label} (${scenario}): ${measured}`)

@@ -32,15 +32,6 @@
 .sx-cp-map-line .is-lit {
   stroke: var(--course);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .sx-cp-map-line .is-newest {
-    stroke-dasharray: 1 1.1;
-    animation: sx-cp-run-on 500ms ease-in-out 400ms backwards;
-  }
-}
-@keyframes sx-cp-run-on {
-  from { stroke-dashoffset: 1.05; }
-}
 .sx-cp-map ol {
   position: relative;
   list-style: none;
@@ -65,11 +56,7 @@
   text-align: center;
   scroll-margin-bottom: 160px;
 }
-/* The halo starts outside this disc's 4 px border. */
 .sx-cp-disc {
-  --cp-halo-inset: -13px;
-  --cp-halo-round: 50%;
-  position: relative;
   display: grid;
   place-items: center;
   width: var(--disc);
