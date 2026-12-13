@@ -6,7 +6,7 @@ async function readSiteCss(relativePath: string): Promise<string> {
   return fs.readFileSync(new URL(relativePath, import.meta.url), 'utf8')
 }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   DONUT_GAP_PX,
@@ -341,6 +341,13 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     return { values, slices, ring }
   }
 
+  // Profile's ring is on Overview and its numbers are on Statistics.
+  function readProfileStats(container: HTMLElement) {
+    const { slices } = readDisplayedStats(container)
+    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Statistics' }))
+    return { values: readDisplayedStats(container).values, slices }
+  }
+
   it('shows identical totals and donut breakdown on Home and Profile with 40 sample courses', () => {
     const homeLoc = memoryLocation({ path: '/' })
     const homeRender = render(
@@ -353,7 +360,7 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     const profileRender = render(
       <SiteApp channelOverride="dev" routerHook={profileLoc.hook} samplesOverride={true} />,
     )
-    const profileStats = readDisplayedStats(profileRender.container)
+    const profileStats = readProfileStats(profileRender.container)
 
     // Home shows the ring alone, by subject; its total is the number Profile counts.
     expect(homeStats.ring).toBe(profileStats.values.lessonsFinished)
@@ -415,7 +422,7 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     const profileRender = render(
       <SiteApp channelOverride="stable" routerHook={profileLoc.hook} samplesOverride={false} />,
     )
-    const profileStats = readDisplayedStats(profileRender.container)
+    const profileStats = readProfileStats(profileRender.container)
 
     expect(homeStats.ring).toBe('5')
     expect(homeStats.slices).toEqual([
