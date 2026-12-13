@@ -21,7 +21,7 @@ From 1024px wide, everything on the Board is measured in one length, `--u`. It i
 | Course names | in `--u` | 16 | 14 |
 | Body words | in `--u` | 15 | 13 |
 | Quiet lines | in `--u` | 13 | 12 |
-| A tile's floor, where its words stand | 46% of the tile, never under 76px, so a name of two lines always fits. The picture takes what is left | 96 | 76 |
+| A tile's floor, where its words stand | 49% of the tile, never under 82px, so a name of two lines always fits. The picture takes what is left | 102 | 82 |
 | Sema | two drawn sizes, never in between, because it is pixel art | 88 | 64 in a window under 800 high |
 | "Lessons finished by subject" | left out in a window under 700 high. The ring says "lessons" | shown | gone |
 | Corner radius, lines, the 6px side of a key, the bar | do not change | | |
@@ -42,9 +42,14 @@ One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a rai
 
 - The base never moves. It is the key's side, 6px deep, and it stands behind the whole face.
 - A mouse over the key is a finger resting on it, and it is only a hint. The middle of the face goes in 1.5px, the edge nearest the pointer about 3px, and the edge across from it stays where it was. Nothing rises. The owner found 2.6px "way too intense" and 0.9px reduced too much (2026-12-13).
-- The deep spot follows the pointer, closely and without a bounce. A soft shade (about 21% black at its middle; the owner liked 24% and asked for a tiny bit less) sits under the pointer, beneath the words. It has no rings: it fades along a smooth curve with a fine grain in it.
+- A face wider than 260px moves less, in proportion: the lead card's near edge goes in about 1px. The owner asked for the big card to be calmer than the tiles.
+- It follows the pointer closely and without a bounce.
+- **Light shows the tip, not a spot.** One slope of light lies over the face: up to 26% black where the face has gone in, up to 10% white where it turns to the light. Its middle is past the pointer, outside the face near an edge, so nobody sees a dark circle on the cursor. In the exact middle the face goes in level and the slope is a third as strong. The stops follow a curve and carry a fine grain, because the eye sees rings in a plain gradient this faint.
+- **The glint.** A soft slanted band, 8% white, slides across the face the other way from the pointer.
+- **The name** (`PressName`) is underlined under the pointer. Its letters rest at 88% white (93% on the lead), and where the glint passes they and the line are fully white. It has no glow. The underline stays inside the row of text: below it, the box that cuts a long name after two rows cut the line off, so it came and went as the tile tipped.
+- The lead's words stand on the lightest part of the card, so the light on it is at 40% (`--press-lit`). Every word keeps at least 4.5 to 1 against the face behind it at nine pointer places, light and dark.
 - A press sends the whole face down 4.5px, flat and fast. Enter and Space show the same press.
-- The picture moves with the face, never by itself. No light comes up behind it. The name is underlined, as before.
+- The picture moves with the face, never by itself. No light comes up behind it.
 - Touch has no resting finger, only the press. With reduced motion nothing leans, and the press is instant.
 - The tile is measured once, when the pointer comes in, so moving the pointer or scrolling reads no layout.
 
@@ -56,9 +61,12 @@ One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a rai
 | 2 | Every word is whole at all ten, and none is under 12px | same run |
 | 3 | At 1440x900 Home looks as it did at full size | side by side |
 | 4 | The far corner of a pressed tile stays within half a pixel of its place | nine pointer places |
-| 5 | The base does not move during hover, press or release | same run |
-| 6 | With reduced motion the tiles stay flat | run with reduced motion |
-| 7 | Phone and tablet layouts are unchanged | pictures at 390 and 800 |
+| 5 | Every word on a card is at least 4.5 to 1 against what is behind it, wherever the pointer is | nine pointer places, light and dark |
+| 6 | The underline is whole, wherever the pointer is | enlarged pictures at 1366x768 |
+| 7 | No rings in the shade | pictures with the contrast raised nine times |
+| 8 | The base does not move during hover, press or release | same run |
+| 9 | With reduced motion the tiles stay flat | run with reduced motion |
+| 10 | Phone and tablet layouts are unchanged | pictures at 390 and 800 |
 
 ## 4. Pull requests
 

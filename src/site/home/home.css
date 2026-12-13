@@ -171,6 +171,10 @@
 /* The lead and the course tiles are raised keys (ui/key, PressFace). Here is only their colour, size and insides. */
 .sx-home-lead {
   --floor: 30%;
+  --press-text-left: calc(var(--u) * 34);
+  /* Its words stand on the wall, the lightest part of a card, so the light on it is softer. */
+  --press-lit: 0.4;
+  --press-name-rest: rgb(255 255 255 / 0.93);
   --glow: 62% 74% at 70% 42%;
   --press-face: var(--ground);
   --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
@@ -285,7 +289,7 @@
   width: 100%;
 }
 
-/* On hover the title is underlined and glows a little. The light box behind it is gone (owner, 2026-12-13). */
+/* On hover the title is underlined and the key's glint crosses its letters (PressName). It has no glow of its own. */
 .sx-lead-lesson-title {
   position: relative;
   margin: 0;
@@ -295,24 +299,6 @@
   letter-spacing: -0.03em;
   text-wrap: balance;
   overflow-wrap: break-word;
-}
-
-.sx-lead-lesson-title > span {
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
-  text-decoration-color: transparent;
-}
-
-@media (hover: hover) {
-  .sx-home-lead:not([aria-disabled='true']):hover .sx-lead-lesson-title > span {
-    text-decoration-color: currentColor;
-    text-shadow: 0 0 10px rgb(255 255 255 / 0.35);
-  }
-}
-
-.sx-home-lead:focus-visible .sx-lead-lesson-title > span {
-  text-decoration-color: currentColor;
 }
 
 .sx-lead-lesson-title.is-rolling-in {
@@ -580,17 +566,9 @@
   cursor: default;
 }
 
-@media (hover: hover) {
-  .sx-home-up:not([aria-disabled='true']):hover .sx-course-card-name {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-}
-
 .sx-home-up-art {
   /* Room for a name of two lines, however low the tile is; the picture takes what is left. */
-  --floor: max(46%, 4.75rem);
+  --floor: max(49%, 5.1rem);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -614,6 +592,7 @@
 }
 
 .sx-home-up-words {
+  --press-text-left: calc(var(--u) * 16);
   position: absolute;
   z-index: 2;
   inset: auto calc(var(--u) * 16) calc(var(--u) * 15);
@@ -641,8 +620,12 @@
   white-space: nowrap;
 }
 
-/* On a tile a long name takes a second line instead of being cut off. */
+/* On a tile a long name takes a second line instead of being cut off, and so does its glinting copy. */
 .sx-home-up .sx-course-card-name {
+  line-height: 1.45;
+}
+
+.sx-home-up :is(.sx-course-card-name, .sx-press-name-copy) {
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -651,7 +634,7 @@
 }
 
 .sx-home-up .sx-course-card-meta {
-  color: rgb(255 255 255 / 0.85);
+  color: rgb(255 255 255 / 0.9);
 }
 
 .sx-home-up .sx-lesson-steps {
@@ -667,7 +650,10 @@
 :root[data-theme='dark'] .sx-home-up-add {
   --press-face: var(--sx-tint-1);
   --press-side: var(--sx-tab-line);
-  --press-dent: rgb(0 0 0 / 0.1);
+  --press-shade: 0.4;
+  --press-lit: 0.5;
+  --press-name-rest: var(--sx-ink);
+  --press-name-glint: color-mix(in oklab, var(--sx-ink) 62%, var(--sx-bg));
   color: var(--sx-ink);
 }
 

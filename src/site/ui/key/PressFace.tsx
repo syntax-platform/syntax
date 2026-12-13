@@ -1,19 +1,28 @@
-import { useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
-import { m, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { createContext, useContext, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { m, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
 import './pressFace.css'
 
 /**
  * In pixels, over a side 6 deep. Under a resting finger the middle goes in by REST; the edge nearest the finger goes in
- * LEAN further and the edge across from it LEAN less, so nothing ever rises. A full press takes the whole face to FULL. Resting is a hint, not a press: the
- * owner found 2.6 too strong and 0.9 too weak (2026-12-13).
+ * LEAN further and the edge across from it LEAN less, so nothing ever rises. A full press takes the whole face to FULL.
+ * Resting is a hint, not a press: the owner found 2.6 too strong and 0.9 too weak (2026-12-13).
  */
 const REST = 1.5
 const LEAN = 1.5
 const FULL = 4.5
+/** A face wider than this moves less, so a big card is calmer than a small tile and not only larger. */
+const CALM_FROM = 260
 
 /** Follows the finger closely and settles without a bounce: a key has no wobble. */
 const FOLLOW = { stiffness: 420, damping: 38, mass: 1 }
 const PRESS = { stiffness: 1500, damping: 78, mass: 1 }
+
+/** The glint's middle, in hundredths of the face's width from its left, and how much of it shows. */
+interface Light {
+  across: MotionValue<number>
+  shown: MotionValue<number>
+}
+const LightContext = createContext<Light | null>(null)
 
 export interface PressFaceProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   ref?: Ref<HTMLAnchorElement>
@@ -21,9 +30,10 @@ export interface PressFaceProps extends AnchorHTMLAttributes<HTMLAnchorElement> 
 
 /**
  * A large raised link: a face standing on a darker side, as one wide key. The side never moves. A mouse over it is a
- * finger resting on the key: the face goes in a little, deepest under the pointer, and that deep spot follows the
- * pointer around. A press sends the whole face down. What the key looks like (its size, colour and side) belongs to
- * whoever uses it; pressFace.css says how.
+ * finger resting on the key: the face goes in a little, deepest under the pointer, and follows the pointer around. The
+ * light shows it: the part that has gone in falls into shade, the part across from it catches the light, and a soft
+ * glint slides over the face as it tips. A press sends the whole face down. What the key looks like (its size, colour
+ * and side) belongs to whoever uses it; pressFace.css says how.
  */
 export function PressFace({ children, className, onPointerEnter, onPointerMove, onPointerLeave, onPointerDown, onPointerUp, onPointerCancel, onKeyDown, ...rest }: PressFaceProps) {
   const still = useReducedMotion() ?? false
@@ -42,22 +52,34 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
     const py = y.get() * 2
     if (lean < 0.002 && down < 0.002) return 'none'
     const { width, height } = box.current
+    const calm = Math.min(1, CALM_FROM / width)
     // We look at the key from a little in front, so "in" is drawn as down the screen, over the side. Leaning left or
     // right is a slant; leaning to the front or back is a stretch; the turn makes the pressed corner go away from us.
     // In a corner the two share one lean, so the corner across from the finger stays where it was and never rises.
-    const share = (LEAN * lean) / Math.max(1, Math.abs(px) + Math.abs(py))
+    const share = (LEAN * calm * lean) / Math.max(1, Math.abs(px) + Math.abs(py))
     const slant = Math.atan((px * share) / (width / 2))
     const stretch = 1 + (py * share) / (height / 2)
-    const turn = (half: number) => Math.asin(Math.min(0.5, 2.3 / half)) * lean
+    const turn = (half: number) => Math.asin(Math.min(0.5, (2.3 * calm) / half)) * lean
     return (
-      `translateY(${(REST * lean + FULL * down).toFixed(3)}px) skewY(${slant.toFixed(5)}rad) scaleY(${stretch.toFixed(5)}) ` +
-      `perspective(${Math.max(900, width * 4.6).toFixed(0)}px) translateZ(${(-2.3 * lean).toFixed(2)}px) rotateX(${(-py * turn(height / 2)).toFixed(5)}rad) rotateY(${(px * turn(width / 2)).toFixed(5)}rad)`
+      `translateY(${(REST * calm * lean + FULL * down).toFixed(3)}px) skewY(${slant.toFixed(5)}rad) scaleY(${stretch.toFixed(5)}) ` +
+      `perspective(${Math.max(900, width * 4.6).toFixed(0)}px) translateZ(${(-2.3 * calm * lean).toFixed(2)}px) rotateX(${(-py * turn(height / 2)).toFixed(5)}rad) rotateY(${(px * turn(width / 2)).toFixed(5)}rad)`
     )
   })
-  // The dent: soft shade that sits under the pointer. It is 1.6 times the face's size (pressFace.css).
-  const dentX = useTransform(() => `${x.get() * 62.5}%`)
-  const dentY = useTransform(() => `${y.get() * 62.5}%`)
-  const dent = useTransform(() => resting.get() * (1 - pressed.get() * 0.6))
+
+  // The shade's middle lies beyond the pointer, outside the face when the pointer is near an edge. So what shows is a
+  // slope from dark to light across the face, never a spot that sits on the pointer (pressFace.css).
+  const shadeX = useTransform(() => `${((x.get() * 150) / SHADE_SIZE).toFixed(3)}%`)
+  const shadeY = useTransform(() => `${((y.get() * 150) / SHADE_SIZE).toFixed(3)}%`)
+  // Pressed in the middle the face goes in level, with no slope to show: only a little of the shade stays.
+  const shade = useTransform(() => {
+    const slope = Math.min(1, Math.hypot(x.get(), y.get()) * 2.4)
+    return resting.get() * (1 - pressed.get() * 0.6) * (0.3 + 0.7 * slope)
+  })
+  // The face tips toward the pointer, so the glint slides the other way.
+  const across = useTransform(() => 50 - x.get() * 90)
+  const shown = useTransform(() => resting.get() * (1 - pressed.get()))
+  const light = useRef<Light>({ across, shown })
+  const glint = useTransform(() => `translateX(${(across.get() - 50).toFixed(3)}%)`)
 
   const place = (event: PointerEvent<HTMLElement>) => {
     const { left, top, width, height } = box.current
@@ -76,7 +98,7 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
         const at = event.currentTarget.getBoundingClientRect()
         box.current = { left: at.left + window.scrollX, top: at.top + window.scrollY, width: at.width || 1, height: at.height || 1 }
         if (still || event.pointerType !== 'mouse') return
-        // The finger lands where it lands: the dent starts there and does not slide in from the last place.
+        // The finger lands where it lands: the shade starts there and does not slide in from the last place.
         const [px, py] = place(event)
         x.jump(px)
         y.jump(py)
@@ -115,9 +137,41 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
       }}
     >
       <m.span className="sx-press-face" style={{ transform }}>
-        {children}
-        <m.span className="sx-press-dent" aria-hidden="true" style={{ x: dentX, y: dentY, opacity: dent }} />
+        <LightContext value={light.current}>{children}</LightContext>
+        <m.span className="sx-press-shade" aria-hidden="true" style={{ x: shadeX, y: shadeY, opacity: shade }} />
+        <m.span className="sx-press-glint" aria-hidden="true" style={{ transform: glint, opacity: shown }} />
       </m.span>
     </a>
+  )
+}
+
+/** The shade is this many times as wide and as high as the face (pressFace.css: inset -110% on every side). */
+const SHADE_SIZE = 3.2
+
+/**
+ * The name on a PressFace. Under the pointer it is underlined and rests a shade softer, and where the glint passes, its
+ * letters and the line under them are fully bright. The bright words are a copy seen through a window: the window slides
+ * one way and the copy the other, so only transforms move. `--press-text-left` is how far the name starts from the
+ * face's left edge.
+ */
+export function PressName({ children }: { children: string }) {
+  const light = useContext(LightContext)
+  return (
+    <span className="sx-press-name">
+      <span className="sx-press-name-words">{children}</span>
+      {light && <Glinting words={children} light={light} />}
+    </span>
+  )
+}
+
+function Glinting({ words, light }: { words: string; light: Light }) {
+  // From the middle of the name to the middle of the glint: cqw is a hundredth of the face's width.
+  const away = (way: 1 | -1) => () => `translateX(calc(${way} * (${light.across.get().toFixed(3)}cqw - var(--press-text-left, 0px) - 50%)))`
+  const window = useTransform(away(1))
+  const copy = useTransform(away(-1))
+  return (
+    <m.span className="sx-press-name-window" aria-hidden="true" style={{ transform: window, opacity: light.shown }}>
+      <m.span className="sx-press-name-copy" data-words={words} style={{ transform: copy }} />
+    </m.span>
   )
 }

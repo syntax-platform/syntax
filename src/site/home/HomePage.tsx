@@ -43,7 +43,7 @@ import {
 } from './homeData'
 import { HomeSema } from './HomeSema'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
-import { PressFace } from '../ui/key'
+import { PressFace, PressName } from '../ui/key'
 import { HomeProgress } from './HomeProgress'
 import { CourseObject, hasCourseObject } from '../course/pictures'
 import type { AccountMode } from '../account/accountState'
@@ -500,7 +500,7 @@ export function HomePage({
                     )}
                   </span>
                   <span className="sx-home-up-words">
-                    <h3 className="sx-course-card-name">{course.name}</h3>
+                    <h3 className="sx-course-card-name"><PressName>{course.name}</PressName></h3>
                     <span className="sx-course-card-meta">{quietLine}</span>
                     {showProgress && (
                       <LessonSteps total={course.totalLessons} done={course.completedLessons} />
@@ -526,7 +526,7 @@ export function HomePage({
                   <Plus size={24} strokeWidth={2.25} aria-hidden="true" />
                 </span>
                 <span className="sx-home-up-words">
-                  <h3 className="sx-course-card-name">Add a Course</h3>
+                  <h3 className="sx-course-card-name"><PressName>Add a Course</PressName></h3>
                   <span className="sx-course-card-meta">From Syntax, or one you make</span>
                 </span>
               </PressFace>
@@ -743,7 +743,7 @@ export function HomePage({
                         className={`sx-lead-lesson-title${finishTransition && finishTransition.courseId === course.id && !loadError ? ' is-rolling-in' : ''}`}
                         data-testid="home-lead-title"
                       >
-                        <span>{loadError ? "This course didn't load" : course.nextLessonTitle}</span>
+                        <PressName>{loadError ? "This course didn't load" : course.nextLessonTitle}</PressName>
                       </h2>
                     </span>
 

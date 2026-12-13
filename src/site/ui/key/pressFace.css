@@ -28,6 +28,8 @@
   overflow: hidden;
   border-radius: inherit;
   background: var(--press-face);
+  /* cqw inside it is a hundredth of its width, which the name's glint is measured in. */
+  container-type: inline-size;
 }
 
 .sx-press:focus-visible {
@@ -35,27 +37,104 @@
   outline-offset: 2px;
 }
 
-/* The dent: shade with its middle under the pointer, gone well before its own edges. It is under the words, so they
-   stay crisp. It fades along a curve with no point in the middle, and a fine grain breaks up the steps between one
-   shade and the next: without both, the eye sees rings round the pointer. The grain (pressGrain.png) is plain random noise, made for this;
-   it takes a little off the shade. */
-.sx-press-dent {
+/* How the face shows that it tips. One slope of light, 3.2 times the face's size: dark where the face has gone in, then
+   nothing, then light where it faces the lamp. Its middle lies past the pointer (PressFace.tsx), so on the face it is a
+   slope and not a spot. The stops follow a curve, and a fine grain (pressGrain.png, plain random noise made for this)
+   breaks up the steps between one shade and the next; without both, the eye sees rings. It is under the words. */
+.sx-press-shade {
+  --dark: calc(var(--press-shade, 1) * 1%);
+  --lit: calc(var(--press-lit, 1) * 1%);
   position: absolute;
   z-index: 1;
-  inset: -30%;
+  inset: -110%;
   pointer-events: none;
-  --dent: var(--press-dent, rgb(0 0 0 / 0.22));
   background: radial-gradient(
     closest-side,
-    var(--dent),
-    color-mix(in srgb, var(--dent) 95%, transparent) 14%,
-    color-mix(in srgb, var(--dent) 80%, transparent) 28%,
-    color-mix(in srgb, var(--dent) 58%, transparent) 42%,
-    color-mix(in srgb, var(--dent) 35%, transparent) 56%,
-    color-mix(in srgb, var(--dent) 16%, transparent) 70%,
-    color-mix(in srgb, var(--dent) 5%, transparent) 85%,
-    transparent
+    rgb(0 0 0 / calc(var(--dark) * 26)),
+    rgb(0 0 0 / calc(var(--dark) * 25)) 8%,
+    rgb(0 0 0 / calc(var(--dark) * 21.5)) 17%,
+    rgb(0 0 0 / calc(var(--dark) * 16)) 27%,
+    rgb(0 0 0 / calc(var(--dark) * 9.5)) 37%,
+    rgb(0 0 0 / calc(var(--dark) * 4)) 46%,
+    rgb(0 0 0 / calc(var(--dark) * 1)) 53%,
+    rgb(0 0 0 / 0) 58%,
+    rgb(255 255 255 / 0) 58%,
+    rgb(255 255 255 / calc(var(--lit) * 1.5)) 64%,
+    rgb(255 255 255 / calc(var(--lit) * 5)) 73%,
+    rgb(255 255 255 / calc(var(--lit) * 8.5)) 83%,
+    rgb(255 255 255 / calc(var(--lit) * 10)) 92%
   );
   -webkit-mask: url('./pressGrain.png') 0 0 / 64px;
   mask: url('./pressGrain.png') 0 0 / 64px;
+}
+
+/* The glint: a soft slanted band of light as wide as the face, sliding the other way from the pointer. */
+.sx-press-glint {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    rgb(255 255 255 / 0) 26%,
+    rgb(255 255 255 / calc(var(--press-lit, 1) * 0.02)) 36%,
+    rgb(255 255 255 / calc(var(--press-lit, 1) * 0.07)) 46%,
+    rgb(255 255 255 / calc(var(--press-lit, 1) * 0.08)) 50%,
+    rgb(255 255 255 / calc(var(--press-lit, 1) * 0.07)) 54%,
+    rgb(255 255 255 / calc(var(--press-lit, 1) * 0.02)) 64%,
+    rgb(255 255 255 / 0) 74%
+  );
+}
+
+/* A name on the face (PressName). The line under it stays inside its row of text: a name that is cut after two rows
+   would cut a lower line off with it, and then the line comes and goes as the face tips. */
+.sx-press-name {
+  position: relative;
+  display: block;
+}
+
+.sx-press-name-words,
+.sx-press-name-copy::after {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: max(2px, 0.085em);
+  text-underline-offset: 0.15em;
+  /* One whole line: no gaps where a letter's tail crosses it. */
+  text-decoration-skip-ink: none;
+}
+
+.sx-press-name-window,
+.sx-press-name-copy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sx-press-name-window {
+  -webkit-mask: linear-gradient(105deg, transparent 18%, #000 44%, #000 56%, transparent 82%);
+  mask: linear-gradient(105deg, transparent 18%, #000 44%, #000 56%, transparent 82%);
+}
+
+.sx-press-name-copy::after {
+  content: attr(data-words);
+  color: var(--press-name-glint, #fff);
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) {
+  .sx-press:not([aria-disabled='true']):hover .sx-press-name-words {
+    color: var(--press-name-rest, rgb(255 255 255 / 0.88));
+    text-decoration-color: currentColor;
+  }
+}
+
+.sx-press:focus-visible .sx-press-name-words {
+  text-decoration-color: currentColor;
+}
+
+/* With reduced motion the light does not follow the pointer, so the name stays as bright as it was. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-press:not([aria-disabled='true']):hover .sx-press-name-words {
+    color: inherit;
+  }
 }
