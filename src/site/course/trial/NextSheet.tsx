@@ -6,7 +6,8 @@ import { Key } from '../../ui/key'
 import type { Trial } from './model'
 
 const SMALL = '168px'
-const TALL = '396px'
+// Up, it shows the wheel and no more: on a short phone it leaves as much of the stage as it can.
+const TALL = `${Math.min(396, Math.max(330, Math.round(window.innerHeight / 2)))}px`
 
 export function NextSheet({ trial, hue }: { trial: Trial; hue: { light: string; dark: string } }) {
   const [snap, setSnap] = useState<number | string | null>(SMALL)
@@ -43,7 +44,9 @@ export function NextSheet({ trial, hue }: { trial: Trial; hue: { light: string; 
           </div>
           <div className="cj-sheet-more" data-shown={tall || undefined} inert={!tall}>
             <ProgressDonut key={stop.id} donut={donut} state="ready" lessonsInAll={total} />
-            <p>{stop.kind === 'card' ? `${done} of ${total} lessons` : stop.standing === 'current' && done > 0 ? `Page ${done + 1} of ${total}` : `${total} pages`}</p>
+            {/* The wheel says how far into it you are; the words say what it is, never the same thing. */}
+            <p><b>{stop.kind === 'card' ? `${lessons} Lessons` : `Lesson ${trial.picked + 1} of ${lessons}`}</b>
+              <small>{stop.kind === 'card' ? (stop.standing === 'finished' ? 'All done' : 'Finish every lesson to earn it') : stop.standing === 'locked' ? `Opens after Lesson ${trial.stops.findIndex(item => item.standing === 'current') + 1}` : `${total} pages`}</small></p>
           </div>
         </Drawer.Content>
       </Drawer.Portal>

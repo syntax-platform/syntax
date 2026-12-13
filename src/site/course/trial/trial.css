@@ -40,7 +40,7 @@
 
 /* ---- A. One at a time ---- */
 .cj-flight { position: fixed; left: 0; right: 0; z-index: 150; pointer-events: none; }
-.cj-one { position: relative; height: calc(100dvh - 64px); min-height: 440px; overflow: hidden; isolation: isolate; }
+.cj-one { position: relative; height: calc(100dvh - 64px); min-height: 440px; overflow: clip; isolation: isolate; }
 /* The colour is larger than the screen, so its round corners start like the card's and end out of sight. */
 .cj-one .cj-wall { inset: -36px; border-radius: 120px; }
 .cj-stand { position: absolute; inset: 0; }
@@ -158,8 +158,10 @@ button.cj-tile:active { transform: translateY(6px); box-shadow: 0 0 0 var(--rail
   .cj-sheet-row .sx-key { flex: none; }
   .cj-sheet-more .sx-donut-legend { display: none; }
   .cj-sheet-more .sx-donut-wrap { width: auto; }
-  .cj-sheet-more p { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; }
-  .cj-sheet-more { display: flex; align-items: center; gap: 28px; padding: 22px 24px 0; opacity: 0; transition: opacity 200ms; }
+  .cj-sheet-more p { margin: 0; display: grid; gap: 4px; }
+  .cj-sheet-more b { white-space: nowrap; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .cj-sheet-more small { font-size: 15px; line-height: 20px; font-weight: 550; color: var(--sx-ink-subtle); }
+  .cj-sheet-more { display: flex; align-items: center; gap: clamp(16px, 6vw, 28px); padding: 22px clamp(16px, 6vw, 24px) 0; opacity: 0; transition: opacity 200ms; }
   .cj-sheet-more[data-shown] { opacity: 1; }
   .sx-site-root:has(.cj) .sx-phone-bottom-fade { display: none; }
   .sx-site-root:has(.cj) .sx-phone-bottom-bar { border-color: transparent; box-shadow: none; background: var(--sx-bg); margin-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }

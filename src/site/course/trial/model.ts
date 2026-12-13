@@ -47,7 +47,7 @@ export function useTrial(course: SiteCourse, reading: CourseReading, open: (id: 
   const action = stop.standing === 'locked'
     ? { word: `Go to Lesson ${current + 1}`, quiet: true, press: () => pick(current) }
     : stop.kind === 'card'
-      ? { word: 'See Your Card', quiet: false, press: openCard }
+      ? { word: 'Open', quiet: false, press: openCard }
       : { word: stop.standing === 'finished' ? 'Review' : stop.done > 0 ? 'Continue' : 'Start', quiet: false, press: () => open(stop.id) }
   return { course, stops, picked, pick, action, finished: reading.finished }
 }

@@ -59,7 +59,7 @@ export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
     const fit = () => {
       const box = view.current
       if (!box || !ring.current) return
-      const [high, words] = phone ? [350, 78] : [500, 282]
+      const [high, words] = phone ? [350, 90] : [500, 282]
       const room = box.clientHeight - words - 20
       const scale = Math.min(phone ? 1.12 : 1.16, room / high)
       ring.current.style.top = `${16 + room / 2 + 20 * scale}px`
@@ -130,7 +130,7 @@ export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
             <button
               key={item.id} type="button" className="cj-turn" data-standing={item.standing} data-kind={item.kind} data-picked={index === picked || undefined}
               aria-label={`${item.kind === 'lesson' ? `Lesson ${index + 1}, ` : ''}${item.name}, ${item.standing === 'current' ? 'next' : item.standing}`}
-              aria-current={index === picked ? 'step' : undefined} tabIndex={Math.abs(index - picked) > 2 ? -1 : 0}
+              aria-current={index === picked ? 'step' : undefined} tabIndex={index === picked ? 0 : -1}
               onClick={() => { if (performance.now() - swallow.current < 60) return; if (index === picked) action.press(); else pick(index) }}
             >
               <span className="cj-turn-in" data-open={index === picked ? undefined : 'rest'}>
