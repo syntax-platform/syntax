@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unit Circle: mockup, not yet judged</title>
+<!--
+  A mockup of the unit circle component (plan/design/components/unit-circle.md). Not kept code: it shows
+  what a learner sees, touches and hears, inside the lesson's own frame. Four example pages, a light and
+  dark switch and a sound switch sit above the lesson. Colours are the site's tokens, copied by value.
+-->
+<style>
+  :root {
+    --bg: #ffffff; --tint-1: #f4f5f7; --tint-2: #eaecef; --tint-3: #dfe3e8;
+    --ink: #111318; --ink-muted: #525866; --line: rgba(17,19,24,.22);
+    --accent: #1d55ee; --cos: #279b8d; --sin: #e77a16; --tan: #7c5ce6;
+    --tile-face: #fff; --tile-line: #c3c9d3; --tile-side: #8b92a0;
+    --right-tint: #e7f7ec; --right-line: #178442; --right-text: #0f5f2e; --right-face: #178442; --right-ink: #fff;
+    --again-tint: #fff5dc; --again-fill: #f0b52e; --again-text: #6b4700; --again-badge: #9a6500; --again-ink: #fff;
+    --key: #2a2f3a; --key-side: #11141a; --key-ink: #fff;
+    --font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: light;
+  }
+  [data-theme='dark'] {
+    --bg: #111215; --tint-1: #1a1c21; --tint-2: #24272e; --tint-3: #2e323b;
+    --ink: #f4f5f7; --ink-muted: #a0a7b5; --line: rgba(244,245,247,.24);
+    --accent: #5c8bff; --cos: #61c4b8; --sin: #ffa95a; --tan: #a78bfa;
+    --tile-face: #1a1c21; --tile-line: #434853; --tile-side: #6d7482;
+    --right-tint: #12301d; --right-line: #4fd07e; --right-text: #b9efcc; --right-face: #4fd07e; --right-ink: #0b1f12;
+    --again-tint: #33270b; --again-fill: #f2c14e; --again-text: #f8e0a1; --again-badge: #f2c14e; --again-ink: #2a1d00;
+    --key: #f4f5f7; --key-side: #a0a7b5; --key-ink: #111318;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 16px/24px var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---- The mockup's own controls: not part of the component ---- */
+  .mock { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px dashed var(--line); font-size: 13px; color: var(--ink-muted); }
+  .mock b { color: var(--ink); font-weight: 600; }
+  .mock-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--tint-1); overflow-x: auto; max-width: 100%; }
+  .mock-tabs button, .mock-switch { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none; cursor: pointer; white-space: nowrap; font-size: 13px; color: var(--ink-muted); }
+  .mock-tabs button[aria-pressed='true'] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .mock-switch { border: 1px solid var(--line); }
+  .mock-end { display: flex; gap: 6px; margin-left: auto; }
+
+  /* ---- The lesson around the component (as on the site) ---- */
+  .lesson { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .bar { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 16px; height: 64px; padding: 0 24px; }
+  .round { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; }
+  .steps { display: flex; gap: 6px; justify-content: center; }
+  .steps i { height: 8px; width: 40px; border-radius: 4px; background: var(--tint-3); }
+  .steps i.on { background: var(--ink); }
+  .frame { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; margin: 0 24px 24px; border: 3px solid var(--tint-3); border-radius: 26px; overflow: hidden; transition: border-color .2s ease; }
+  .lesson[data-verdict='right'] .frame { border-color: var(--right-line); }
+  .lesson[data-verdict='wrong'] .frame { border-color: var(--again-fill); }
+  .stage { flex: 1; display: flex; min-height: 0; padding: 24px 20px 12px; overflow: hidden auto; }
+  .column { width: 100%; max-width: 760px; margin: auto; display: flex; flex-direction: column; gap: 20px; }
+  .task { margin: 0 0 -12px; color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+  .prompt { margin: 0; font-size: 20px; line-height: 30px; font-weight: 500; letter-spacing: -0.005em; text-wrap: pretty; }
+
+  /* ---- The component ---- */
+  .uc { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 32px; align-items: center; }
+  .uc[data-wave] { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
+  .uc-circle { position: relative; width: 100%; aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .uc-circle.is-dragging { cursor: grabbing; }
+  .uc-circle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .uc-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .uc-angle { font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .uc-reads { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; margin: 0; }
+  .uc-reads dt { font-size: 15px; font-weight: 600; }
+  .uc-reads dd { margin: 0; font-size: 22px; line-height: 30px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .uc-reads .is-sin { color: var(--sin); } .uc-reads .is-cos { color: var(--cos); } .uc-reads .is-tan { color: var(--tan); }
+  .uc-exact { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0 8px; height: 22px; border-radius: 11px; background: var(--tint-2); color: var(--ink-muted); font-size: 12px; font-weight: 600; vertical-align: 4px; opacity: 0; transform: scale(.8); transition: opacity .15s ease, transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .uc-exact.on { opacity: 1; transform: none; }
+  .uc-found { font-size: 14px; color: var(--ink-muted); }
+  .uc-found b { color: var(--ink); }
+  .uc-pins { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .uc-pin-btn { height: 40px; padding: 0 16px; border-radius: 20px; border: 2px solid var(--tile-line); border-bottom-width: 4px; background: var(--tile-face); font-weight: 600; cursor: pointer; }
+  .uc-pin-btn:active { border-bottom-width: 2px; margin-top: 2px; }
+  .uc-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: 16px; background: var(--tint-1); font-variant-numeric: tabular-nums; }
+  .uc-chip[data-state='right'] { background: var(--right-tint); color: var(--right-text); }
+  .uc-chip[data-state='wrong'] { background: var(--again-tint); color: var(--again-text); }
+  .uc-chip button { width: 24px; height: 24px; border: 0; border-radius: 12px; background: none; cursor: pointer; display: grid; place-items: center; }
+  .uc-wave { width: 100%; }
+  .uc-wave svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+  /* ---- The shelf (as on the site) ---- */
+  .shelf { flex: none; display: flex; flex-direction: column; align-items: center; padding: 0 24px 20px; background: var(--shelf, transparent); border-top: 2px solid var(--shelf-line, transparent); }
+  .shelf[data-tone='right'] { --shelf: var(--right-tint); --shelf-line: var(--right-line); --shelf-ink: var(--right-text); --sign: var(--right-face); --sign-ink: var(--right-ink); }
+  .shelf[data-tone='wrong'] { --shelf: var(--again-tint); --shelf-line: var(--again-fill); --shelf-ink: var(--again-text); --sign: var(--again-badge); --sign-ink: var(--again-ink); }
+  .said { display: none; width: 100%; max-width: 540px; gap: 14px; align-items: center; padding: 14px 0 12px; color: var(--shelf-ink); }
+  .shelf[data-tone] .said { display: flex; }
+  .sign { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--sign); color: var(--sign-ink); font-weight: 800; }
+  .said-title { font-size: 20px; line-height: 26px; font-weight: 700; }
+  .said-body { font-size: 17px; line-height: 24px; }
+  .main { width: 100%; max-width: 340px; height: 48px; margin-top: 12px; border: 0; border-radius: 24px; background: var(--key); color: var(--key-ink); font-weight: 600; box-shadow: 0 4px 0 var(--key-side); cursor: pointer; }
+  .main:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+  .main:disabled { background: var(--tint-2); color: var(--ink-muted); box-shadow: 0 4px 0 var(--tint-3); cursor: default; }
+
+  /* SVG pieces */
+  .rim { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .axis { stroke: var(--line); stroke-width: 1.5; }
+  .tick { stroke: var(--line); stroke-width: 1.5; }
+  .tick.special { stroke: var(--ink-muted); stroke-width: 2; }
+  .stamp { fill: var(--accent); transform-box: fill-box; transform-origin: center; }
+  .stamp.pop { animation: pop .5s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes pop { from { transform: scale(0); } }
+  .radius { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+  .leg-cos { stroke: var(--cos); stroke-width: 4; stroke-linecap: round; }
+  .leg-sin { stroke: var(--sin); stroke-width: 4; stroke-linecap: round; }
+  .arc { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .arc-fill { fill: var(--accent); opacity: .1; }
+  .arc-label { fill: var(--accent); font-size: 13px; font-weight: 600; }
+  .level { stroke: var(--again-badge); stroke-width: 2; stroke-dasharray: 6 7; opacity: 0; transition: opacity .3s ease; }
+  .level.on { opacity: 1; }
+  .level-label { fill: var(--again-badge); font-size: 12px; font-weight: 600; opacity: 0; transition: opacity .3s ease; }
+  .level-label.on { opacity: 1; }
+  .pin { fill: var(--bg); stroke: var(--ink); stroke-width: 2.5; }
+  .pin[data-state='right'] { stroke: var(--right-line); fill: var(--right-tint); }
+  .pin[data-state='wrong'] { stroke: var(--again-fill); fill: var(--again-tint); }
+  .handle-disc { fill: var(--accent); opacity: .16; transform-box: fill-box; transform-origin: center; transition: transform .18s cubic-bezier(.3,1.5,.5,1); }
+  .is-dragging .handle-disc { transform: scale(1.5); }
+  .handle-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2.5; }
+  .handle-ring { fill: none; stroke: var(--right-line); stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .handle-ring.burst { animation: burst .7s ease-out; }
+  @keyframes burst { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(2.4); } }
+  .wave-axis { stroke: var(--line); stroke-width: 1.5; }
+  .wave-ghost { fill: none; stroke: var(--sin); stroke-width: 2; opacity: .25; }
+  .wave-trace { fill: none; stroke: var(--sin); stroke-width: 3; stroke-linecap: round; }
+  .wave-dot { fill: var(--sin); stroke: var(--bg); stroke-width: 2.5; }
+  .wave-label { fill: var(--ink-muted); font-size: 12px; }
+  .coord { fill: var(--ink-muted); font-size: 12px; }
+
+  @media (max-width: 639px) {
+    .bar { padding: 0 12px; height: 56px; }
+    .steps i { width: 18px; }
+    .frame { margin: 0 8px 8px; border-radius: 22px; }
+    .stage { padding: 16px 14px 8px; }
+    .column { gap: 14px; }
+    .uc, .uc[data-wave] { grid-template-columns: 1fr; gap: 10px; }
+    .uc-circle { width: min(100%, 300px, 40dvh); margin: 0 auto; }
+    .uc[data-wave] .uc-circle { width: min(100%, 220px, 26dvh); }
+    .uc[data-pins] .uc-circle { width: min(100%, 260px, 31dvh); }
+    .mock { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; gap: 8px; }
+    .mock > span { display: none; }
+    .mock-tabs { flex: none; }
+    .mock-end { flex: none; }
+    .uc-side { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; }
+    .uc-angle { font-size: 30px; line-height: 34px; }
+    .uc-reads { grid-template-columns: auto auto auto auto; gap: 0 8px; }
+    .uc-reads dd { font-size: 18px; line-height: 26px; }
+    .uc-found, .uc-pins, .uc-wave { grid-column: 1 / -1; }
+    .prompt { font-size: 18px; line-height: 27px; }
+    .shelf { padding: 0 14px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stamp.pop, .handle-ring.burst { animation: none; }
+    .handle-disc, .uc-exact { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="mock" role="group" aria-label="Mockup controls">
+  <span><b>Unit circle</b>, mockup, not yet judged</span>
+  <div class="mock-tabs" id="pages"></div>
+  <div class="mock-end">
+    <button class="mock-switch" id="theme" type="button">Dark</button>
+    <button class="mock-switch" id="sound" type="button" aria-pressed="true">Sound On</button>
+  </div>
+</div>
+
+<div class="lesson" id="lesson">
+  <div class="bar">
+    <button class="round" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div class="steps" id="steps"></div>
+    <button class="round" type="button" aria-label="More"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.6" fill="currentColor"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/><circle cx="13" cy="8" r="1.6" fill="currentColor"/></svg></button>
+  </div>
+  <div class="frame">
+    <div class="stage"><div class="column">
+      <p class="task" id="task"></p>
+      <p class="prompt" id="prompt"></p>
+      <div class="uc" id="uc">
+        <div class="uc-circle" id="circle" role="slider" tabindex="0" aria-label="Angle" aria-valuemin="0" aria-valuemax="359">
+          <svg viewBox="0 0 360 360" aria-hidden="true">
+            <line class="axis" x1="20" y1="180" x2="340" y2="180"/>
+            <line class="axis" x1="180" y1="20" x2="180" y2="340"/>
+            <g id="ticks"></g>
+            <circle class="rim" cx="180" cy="180" r="130"/>
+            <g id="stamps"></g>
+            <path class="arc-fill" id="arcFill"/>
+            <path class="arc" id="arc"/>
+            <text class="arc-label" id="arcLabel"></text>
+            <line class="level" id="level"/>
+            <text class="level-label" id="levelLabel"></text>
+            <line class="leg-cos" id="legCos"/>
+            <line class="leg-sin" id="legSin"/>
+            <line class="radius" id="radius"/>
+            <g id="pins"></g>
+            <text class="coord" id="coord"></text>
+            <g id="handle">
+              <circle class="handle-ring" id="ring" r="20"/>
+              <circle class="handle-disc" r="20"/>
+              <circle class="handle-dot" r="7"/>
+            </g>
+          </svg>
+        </div>
+        <div class="uc-side">
+          <div class="uc-angle" id="angle">0°</div>
+          <dl class="uc-reads" id="reads">
+            <dt class="is-sin">sin</dt><dd class="is-sin" id="sinV"></dd>
+            <dt class="is-cos">cos</dt><dd class="is-cos" id="cosV"></dd>
+          </dl>
+          <div class="uc-found" id="found"></div>
+          <div class="uc-pins" id="pinsUi"></div>
+          <div class="uc-wave" id="wave" hidden>
+            <svg viewBox="0 0 360 170" aria-hidden="true">
+              <line class="wave-axis" x1="20" y1="85" x2="350" y2="85"/>
+              <line class="wave-axis" x1="20" y1="15" x2="20" y2="155"/>
+              <path class="wave-ghost" id="waveGhost"/>
+              <path class="wave-trace" id="waveTrace"/>
+              <circle class="wave-dot" id="waveDot" r="6"/>
+              <text class="wave-label" x="350" y="104" text-anchor="end">2π</text>
+              <text class="wave-label" x="185" y="104" text-anchor="middle">π</text>
+              <text class="wave-label" x="12" y="25" text-anchor="end">1</text>
+              <text class="wave-label" x="12" y="152" text-anchor="end">−1</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="shelf" id="shelf">
+      <div class="said"><span class="sign" id="sign"></span><div><div class="said-title" id="saidTitle"></div><div class="said-body" id="saidBody"></div></div></div>
+      <button class="main" id="main" type="button" disabled>Check</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- What an author writes: four example pages, in the declaration's own shape ----
+const PAGES = [
+  { tab: 'Explore', input: {
+      prompt: 'Drag the point around the circle. Every exact angle you land on is stamped on the rim. Can you find all 16?',
+      step: 15, show: { sin: true, cos: true } } },
+  { tab: 'Find One', input: {
+      prompt: 'Drag the point to an angle where sine is 1/2.',
+      step: 15, start: 90, show: { sin: true, cos: true },
+      goal: { say: 'Sine is 1/2 at 30° and at 150°.', find: 'one', all: [{ value: 'sin', equals: '1/2' }] },
+      why: 'Sine is the height of the point. The point is 1/2 high at 30°, and again at 150° on the other side.',
+      hint: 'Sine is how high the point is. Look for a height of one half.' } },
+  { tab: 'Find All', input: {
+      prompt: 'Cosine is −1/2 at two angles. Pin both.',
+      step: 15, start: 0, show: { sin: false, cos: true },
+      goal: { say: 'Cosine is −1/2 at 120° and at 240°.', find: 'all', all: [{ value: 'cos', equals: '-1/2' }] },
+      why: 'Cosine is how far left or right the point is. Half a step to the left happens twice: above the axis at 120° and below it at 240°.' } },
+  { tab: 'Radians and the Wave', input: {
+      prompt: 'Drag the point all the way round. The wave draws the height of the point as the angle grows.',
+      units: 'radians', step: 15, show: { sin: true, cos: false, wave: 'sin' } } },
+]
+
+// ---- Numbers ----
+const C = 180, R = 130
+const rad = d => d * Math.PI / 180
+const norm = d => ((d % 360) + 360) % 360
+const EXACT = { '0': '0', '0.5': '1/2', '0.7071': '√2/2', '0.866': '√3/2', '1': '1' }
+function exact(v) {
+  const word = EXACT[String(Math.round(Math.abs(v) * 10000) / 10000)]
+  if (!word) return null
+  return word === '0' ? '0' : (v < 0 ? '−' : '') + word
+}
+const isSpecial = d => norm(d) % 30 === 0 || norm(d) % 45 === 0
+const gcd = (a, b) => b ? gcd(b, a % b) : a
+function radians(d) {
+  d = norm(d); if (d === 0) return '0'
+  const g = gcd(d, 180), p = d / g, q = 180 / g
+  return (p === 1 ? '' : p) + 'π' + (q === 1 ? '' : '/' + q)
+}
+const fixed = v => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(2).replace('-', '−')
+function readValue(name, d) { return name === 'sin' ? Math.sin(rad(d)) : name === 'cos' ? Math.cos(rad(d)) : name === 'angle' ? norm(d) : NaN }
+function target(text) { const [a, b] = String(text).split('/'); return b ? Number(a) / Number(b) : Number(a) }
+const meets = (input, d) => input.goal.all.every(c => Math.abs(readValue(c.value, d) - target(c.equals)) <= (c.within ?? 0.005))
+const solutions = input => { const out = []; for (let d = 0; d < 360; d += input.step) if (meets(input, d)) out.push(d); return out }
+
+// ---- Sound: three short tones, made here, never a file ----
+let audio = null, soundOn = true
+function tone(freq, length = 0.05, gain = 0.035, delay = 0) {
+  if (!soundOn) return
+  audio ??= new (window.AudioContext || window.webkitAudioContext)()
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain()
+  o.type = 'sine'; o.frequency.value = freq
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + length)
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length + 0.02)
+}
+const tick = special => special ? (tone(1320, 0.09, 0.04), tone(1980, 0.07, 0.015)) : tone(880, 0.035, 0.022)
+const chime = () => { tone(784, 0.18, 0.05); tone(1175, 0.28, 0.05, 0.09) }
+
+// ---- State ----
+const $ = id => document.getElementById(id)
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let page = 0, input, angle = 0, shown = 0, velocity = 0, raf = 0, moved = false
+let verdict = null, tries = 0, pins = [], collected = new Set(), dragging = false
+
+function setPage(i) {
+  page = i; input = PAGES[i].input
+  angle = shown = input.start ?? 0; velocity = 0; moved = false; verdict = null; tries = 0; pins = []; collected = new Set()
+  $('pages').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)))
+  $('steps').innerHTML = PAGES.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')
+  $('task').textContent = !input.goal ? 'Explore' : input.goal.find === 'all' ? 'Pin every angle that fits' : 'Move it until it fits'
+  $('prompt').textContent = input.prompt
+  $('uc').toggleAttribute('data-wave', input.show.wave === 'sin')
+  $('uc').toggleAttribute('data-pins', input.goal?.find === 'all')
+  $('wave').hidden = input.show.wave !== 'sin'
+  $('reads').innerHTML = (input.show.sin ? '<dt class="is-sin">sin</dt><dd class="is-sin" id="sinV"></dd>' : '') + (input.show.cos ? '<dt class="is-cos">cos</dt><dd class="is-cos" id="cosV"></dd>' : '')
+  drawTicks(); drawStamps(); drawWaveGhost(); setLevel(false); renderPins(); setShelf(); draw(); readout()
+}
+
+// ---- Drawing ----
+const at = (d, r = R) => [C + r * Math.cos(rad(d)), C - r * Math.sin(rad(d))]
+function drawTicks() {
+  let out = ''
+  for (let d = 0; d < 360; d += input.step) {
+    const [x1, y1] = at(d, R - 5), [x2, y2] = at(d, R + 5)
+    out += `<line class="tick${isSpecial(d) ? ' special' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`
+  }
+  $('ticks').innerHTML = out
+}
+function drawStamps(fresh) {
+  if (input.goal || input.show.wave) { $('stamps').innerHTML = ''; $('found').textContent = ''; return }
+  $('stamps').innerHTML = [...collected].map(d => { const [x, y] = at(d, R + 16); return `<circle class="stamp${d === fresh && !reduced.matches ? ' pop' : ''}" cx="${x}" cy="${y}" r="4.5"/>` }).join('')
+  $('found').innerHTML = `Exact angles found: <b>${collected.size} of 16</b>`
+}
+function drawWaveGhost() {
+  let d = ''
+  for (let a = 0; a <= 360; a += 3) d += (a ? 'L' : 'M') + (20 + a / 360 * 330).toFixed(1) + ' ' + (85 - 65 * Math.sin(rad(a))).toFixed(1)
+  $('waveGhost').setAttribute('d', d)
+}
+function arcPath(d) {
+  const a = norm(d), r = 34, [x, y] = at(a, r), large = a > 180 ? 1 : 0
+  return a < 0.5 ? '' : `M${C + r} ${C} A${r} ${r} 0 ${large} 0 ${x.toFixed(2)} ${y.toFixed(2)}`
+}
+function draw() {
+  const d = shown, [px, py] = at(d), cx = C + R * Math.cos(rad(d))
+  $('handle').setAttribute('transform', `translate(${px.toFixed(2)} ${py.toFixed(2)})`)
+  $('radius').setAttribute('x1', C); $('radius').setAttribute('y1', C); $('radius').setAttribute('x2', px); $('radius').setAttribute('y2', py)
+  const legs = input.show.sin || input.show.cos
+  $('legCos').style.display = input.show.cos ? '' : 'none'; $('legSin').style.display = input.show.sin ? '' : 'none'
+  Object.entries({ x1: C, y1: C, x2: cx, y2: C }).forEach(([k, v]) => $('legCos').setAttribute(k, v))
+  Object.entries({ x1: cx, y1: C, x2: cx, y2: py }).forEach(([k, v]) => $('legSin').setAttribute(k, v))
+  const arc = arcPath(d); $('arc').setAttribute('d', arc)
+  $('arcFill').setAttribute('d', arc ? `M${C} ${C} L${C + 34} ${C} ${arc.slice(arc.indexOf('A'))} Z` : '')
+  const [lx, ly] = at(norm(d) / 2, 50); $('arcLabel').setAttribute('x', lx - 6); $('arcLabel').setAttribute('y', ly + 4)
+  $('arcLabel').textContent = norm(angle) === 0 ? '' : 'θ'
+  if (input.show.wave === 'sin') {
+    const end = norm(d) === 0 && angle !== 0 ? 360 : norm(d)
+    let path = ''
+    for (let a = 0; a <= end; a += 2) path += (a ? 'L' : 'M') + (20 + a / 360 * 330).toFixed(1) + ' ' + (85 - 65 * Math.sin(rad(a))).toFixed(1)
+    $('waveTrace').setAttribute('d', path)
+    $('waveDot').setAttribute('cx', 20 + end / 360 * 330); $('waveDot').setAttribute('cy', 85 - 65 * Math.sin(rad(d)))
+  }
+}
+function readout() {
+  const d = norm(angle), special = isSpecial(d)
+  $('angle').innerHTML = (input.units === 'radians' ? radians(d) : d + '°') + `<span class="uc-exact${special ? ' on' : ''}">Exact</span>`
+  const s = Math.sin(rad(d)), c = Math.cos(rad(d))
+  if ($('sinV')) $('sinV').textContent = special ? exact(s) : fixed(s)
+  if ($('cosV')) $('cosV').textContent = special ? exact(c) : fixed(c)
+  const words = `${input.units === 'radians' ? radians(d).replace('π', ' pi') + ' radians' : d + ' degrees'}` +
+    (input.show.sin ? `, sine ${special ? exact(s) : fixed(s)}` : '') + (input.show.cos ? `, cosine ${special ? exact(c) : fixed(c)}` : '')
+  $('circle').setAttribute('aria-valuenow', d); $('circle').setAttribute('aria-valuetext', words.replace(/−/g, 'minus '))
+}
+
+// ---- Motion: the point springs to each stop, the way the graph's handles do ----
+function animate() {
+  cancelAnimationFrame(raf)
+  if (reduced.matches) { shown = angle; velocity = 0; draw(); return }
+  let last = performance.now()
+  const step = now => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now
+    const k = 1400, c = 2 * Math.sqrt(k) * 0.82
+    velocity += (k * (angle - shown) - c * velocity) * dt; shown += velocity * dt
+    if (Math.abs(angle - shown) < 0.02 && Math.abs(velocity) < 0.5) { shown = angle; velocity = 0; draw(); return }
+    draw(); raf = requestAnimationFrame(step)
+  }
+  raf = requestAnimationFrame(step)
+}
+function moveTo(raw) {
+  if (verdict === 'right') return
+  const snapped = Math.round(raw / input.step) * input.step
+  let next = snapped + 360 * Math.round((angle - snapped) / 360)
+  if (next === angle) return
+  angle = next; moved = true
+  tick(isSpecial(norm(angle)))
+  if (verdict === 'wrong') { verdict = null; setShelf() }
+  if (!input.goal && !input.show.wave && isSpecial(norm(angle)) && !collected.has(norm(angle))) {
+    collected.add(norm(angle)); drawStamps(norm(angle))
+    if (collected.size === 16) { chime(); burst() }
+  }
+  readout(); animate(); setShelf()
+}
+function burst() { const ring = $('ring'); ring.classList.remove('burst'); void ring.getBoundingClientRect(); ring.classList.add('burst') }
+
+// ---- Touch, mouse and keyboard ----
+const circle = $('circle')
+function pointerAngle(e) {
+  const box = circle.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2
+  return { a: norm(Math.atan2(-y, x) * 180 / Math.PI), far: Math.hypot(x, y) / (box.width / 2) }
+}
+circle.addEventListener('pointerdown', e => {
+  const { a, far } = pointerAngle(e)
+  if (far < 0.12 || far > 1.25) return
+  dragging = true; circle.setPointerCapture(e.pointerId); circle.classList.add('is-dragging')
+  tone(660, 0.04, 0.02); moveTo(a)
+})
+circle.addEventListener('pointermove', e => { if (dragging) moveTo(pointerAngle(e).a) })
+const end = () => { if (!dragging) return; dragging = false; circle.classList.remove('is-dragging'); tone(520, 0.05, 0.018) }
+circle.addEventListener('pointerup', end); circle.addEventListener('pointercancel', end)
+circle.addEventListener('keydown', e => {
+  const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]
+  if (by) { e.preventDefault(); moveTo(angle + by * input.step) }
+  else if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); moveTo(angle + (e.key === 'PageUp' ? 90 : -90)) }
+  else if (e.key === 'Home') { e.preventDefault(); moveTo(0) }
+  else if (e.key === ' ' && input.goal?.find === 'all') { e.preventDefault(); addPin() }
+})
+
+// ---- Pins, for a goal with more than one answer ----
+function addPin() {
+  const d = norm(angle)
+  if (pins.includes(d) || verdict === 'right') return
+  pins.push(d); tone(990, 0.06, 0.03); if (verdict === 'wrong') verdict = null
+  renderPins(); setShelf()
+}
+function renderPins(states = {}) {
+  const ui = $('pinsUi')
+  if (input.goal?.find !== 'all') { ui.innerHTML = ''; $('pins').innerHTML = ''; return }
+  ui.innerHTML = `<button class="uc-pin-btn" type="button" id="pinBtn">Pin This Angle</button>` +
+    pins.map(d => `<span class="uc-chip" data-state="${states[d] ?? ''}">${d}°<button type="button" aria-label="Remove ${d} degrees" data-remove="${d}"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 2l6 6M8 2L2 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span>`).join('')
+  $('pins').innerHTML = pins.map(d => { const [x, y] = at(d); return `<circle class="pin" data-state="${states[d] ?? ''}" cx="${x}" cy="${y}" r="9"/>` }).join('')
+  $('pinBtn').onclick = addPin
+  ui.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { pins = pins.filter(p => p !== Number(b.dataset.remove)); if (verdict === 'wrong') verdict = null; renderPins(); setShelf() })
+}
+
+// ---- The hint line: after a wrong try, every place where the goal's value holds ----
+function setLevel(on) {
+  const c = input.goal?.all[0], level = $('level'), label = $('levelLabel')
+  if (!on || !c || (c.value !== 'sin' && c.value !== 'cos')) { level.classList.remove('on'); label.classList.remove('on'); return }
+  const v = target(c.equals), word = exact(v) ?? fixed(v)
+  if (c.value === 'sin') { const y = C - R * v; Object.entries({ x1: C - R - 14, y1: y, x2: C + R + 14, y2: y }).forEach(([k, n]) => level.setAttribute(k, n)); label.setAttribute('x', C + R + 20); label.setAttribute('y', y + 4); label.setAttribute('text-anchor', 'start') }
+  else { const x = C + R * v; Object.entries({ x1: x, y1: C - R - 14, x2: x, y2: C + R + 14 }).forEach(([k, n]) => level.setAttribute(k, n)); label.setAttribute('x', x); label.setAttribute('y', C + R + 30); label.setAttribute('text-anchor', 'middle') }
+  label.textContent = `${c.value === 'sin' ? 'sine' : 'cosine'} = ${word}`
+  level.classList.add('on'); label.classList.add('on')
+}
+
+// ---- The player's half: Check, the verdict, the shelf ----
+function setShelf(title, body) {
+  const shelf = $('shelf'), main = $('main')
+  $('lesson').dataset.verdict = verdict ?? ''
+  if (verdict) shelf.dataset.tone = verdict; else delete shelf.dataset.tone
+  $('sign').textContent = verdict === 'right' ? '✓' : '↻'
+  if (title) { $('saidTitle').textContent = title; $('saidBody').textContent = body }
+  if (!input.goal) { main.textContent = 'Continue'; main.disabled = !moved; return }
+  main.textContent = verdict === 'right' ? 'Continue' : verdict === 'wrong' ? 'Try Again' : 'Check'
+  main.disabled = verdict === null && (input.goal.find === 'all' ? pins.length === 0 : !moved)
+}
+function check() {
+  const c = input.goal.all[0]
+  tries += 1
+  if (input.goal.find === 'all') {
+    const want = solutions(input), states = {}
+    pins.forEach(d => states[d] = want.includes(d) ? 'right' : 'wrong')
+    const right = pins.filter(d => want.includes(d)).length
+    if (right === want.length && pins.length === want.length) { verdict = 'right'; renderPins(states); chime(); setShelf('Right', input.why); return }
+    verdict = 'wrong'; renderPins(states)
+    const extra = pins.length - right
+    const note = right < want.length ? `You found ${right} of ${want.length}.` : ''
+    const wrong = extra ? ` ${extra === 1 ? 'One pin is' : extra + ' pins are'} not where cosine is ${exact(target(c.equals))}.` : ''
+    if (tries >= 2) setLevel(true)
+    setShelf('Not Yet', (note + wrong).trim() + (tries >= 2 ? ' The dashed line shows every place it fits.' : ''))
+    return
+  }
+  const d = norm(angle)
+  if (meets(input, d)) { verdict = 'right'; chime(); burst(); setLevel(false); setShelf('Right', input.why); return }
+  verdict = 'wrong'; setLevel(true)
+  const now = readValue(c.value, d), name = c.value === 'sin' ? 'sine' : 'cosine'
+  setShelf('Not Yet', `Here ${name} is ${isSpecial(d) ? exact(now) : fixed(now)}. You want ${exact(target(c.equals)) ?? c.equals}. Every point on the dashed line fits.`)
+}
+$('main').addEventListener('click', () => {
+  if (!input.goal) return setPage((page + 1) % PAGES.length)
+  if (verdict === 'right') return setPage((page + 1) % PAGES.length)
+  if (verdict === 'wrong') { verdict = null; if (input.goal.find === 'all') renderPins(); setShelf(); circle.focus(); return }
+  check()
+})
+
+// ---- Mockup controls ----
+$('pages').innerHTML = PAGES.map((p, i) => `<button type="button">${p.tab}</button>`).join('')
+$('pages').querySelectorAll('button').forEach((b, i) => b.onclick = () => setPage(i))
+const setTheme = t => { document.documentElement.dataset.theme = t; $('theme').textContent = t === 'dark' ? 'Light' : 'Dark' }
+setTheme(new URLSearchParams(location.search).get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+$('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+$('sound').onclick = () => { soundOn = !soundOn; $('sound').setAttribute('aria-pressed', String(soundOn)); $('sound').textContent = soundOn ? 'Sound On' : 'Sound Off' }
+setPage(Number(new URLSearchParams(location.search).get('page') ?? 0))
+</script>
+</body>
+</html>
