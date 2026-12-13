@@ -19,11 +19,9 @@ export interface CapsuleOverflow {
   step(direction: -1 | 1): void
   /** Scroll just enough to show an item clear of the arrows. */
   reveal(item: HTMLElement | null): void
-  /** Read the edges again (after the items change). */
-  sync(): void
 }
 
-export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, trackRef: RefObject<HTMLElement | null>): CapsuleOverflow {
+export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, trackRef: RefObject<HTMLElement | null>, active: string | null): CapsuleOverflow {
   const [edges, setEdges] = useState({ hasLeft: false, hasRight: false })
 
   const sync = useCallback(() => {
@@ -34,33 +32,6 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
     const hasRight = scroller.scrollLeft < max - EDGE_SLACK_PX
     setEdges(current => (current.hasLeft === hasLeft && current.hasRight === hasRight ? current : { hasLeft, hasRight }))
   }, [scrollRef])
-
-  useLayoutEffect(() => {
-    sync()
-  }, [sync])
-
-  useEffect(() => {
-    const scroller = scrollRef.current
-    const track = trackRef.current
-    if (!scroller) return
-    let frame = 0
-    const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        sync()
-      })
-    }
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => sync())
-    observer?.observe(scroller)
-    if (track) observer?.observe(track)
-    return () => {
-      if (frame) cancelAnimationFrame(frame)
-      scroller.removeEventListener('scroll', onScroll)
-      observer?.disconnect()
-    }
-  }, [scrollRef, trackRef, sync])
 
   const scrollTo = useCallback(
     (left: number) => {
@@ -89,7 +60,7 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
     (item: HTMLElement | null) => {
       const scroller = scrollRef.current
       if (!scroller || !item) return
-      const left = item.offsetLeft
+      const left = item.getBoundingClientRect().left - scroller.getBoundingClientRect().left + scroller.scrollLeft
       const right = left + item.offsetWidth
       const viewLeft = scroller.scrollLeft
       const viewRight = viewLeft + scroller.clientWidth
@@ -99,7 +70,45 @@ export function useCapsuleOverflow(scrollRef: RefObject<HTMLElement | null>, tra
     [scrollRef, scrollTo],
   )
 
-  return { ...edges, step, reveal, sync }
+  // A change of page or available width can hide the selection. A swipe or
+  // arrow press must only refresh the edges, never pull the row back.
+  const showCurrent = useCallback(() => {
+    const track = trackRef.current
+    if (!track) return
+    const focused = document.activeElement
+    const item = focused instanceof HTMLElement && track.contains(focused)
+      ? focused
+      : track.querySelector<HTMLElement>('[aria-current="page"], [aria-pressed="true"]')
+    reveal(item)
+    sync()
+  }, [trackRef, reveal, sync])
+
+  useLayoutEffect(showCurrent, [showCurrent, active])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    const track = trackRef.current
+    if (!scroller) return
+    let frame = 0
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        sync()
+      })
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(showCurrent)
+    observer?.observe(scroller)
+    if (track) observer?.observe(track)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      scroller.removeEventListener('scroll', onScroll)
+      observer?.disconnect()
+    }
+  }, [scrollRef, trackRef, sync, showCurrent])
+
+  return { ...edges, step, reveal }
 }
 
 export function CapsuleArrows({

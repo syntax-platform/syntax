@@ -291,81 +291,6 @@
   max-width: 100%;
 }
 
-/* Overflowing Switch row with edge fade cues and 44px scroll buttons (C24) */
-.sx-set-overflow-switch {
-  position: relative;
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.sx-set-overflow-switch::before,
-.sx-set-overflow-switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  width: 36px;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0;
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-set-overflow-switch::before {
-  left: 2px;
-  border-radius: var(--sx-radius-pill) 0 0 var(--sx-radius-pill);
-  background: linear-gradient(90deg, var(--sx-bg) 25%, transparent 100%);
-}
-
-.sx-set-overflow-switch::after {
-  right: 2px;
-  border-radius: 0 var(--sx-radius-pill) var(--sx-radius-pill) 0;
-  background: linear-gradient(270deg, var(--sx-bg) 25%, transparent 100%);
-}
-
-.sx-set-overflow-switch[data-overflow-left='true']::before,
-.sx-set-overflow-switch[data-overflow-right='true']::after {
-  opacity: 1;
-}
-
-.sx-set-overflow-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border-strong);
-  background-color: var(--sx-bg);
-  color: var(--sx-ink);
-  cursor: pointer;
-}
-
-.sx-set-overflow-btn.is-left {
-  left: 0;
-}
-
-.sx-set-overflow-btn.is-right {
-  right: 0;
-}
-
-.sx-set-overflow-btn:active {
-  transform: translateY(calc(-50% + 1px)) scale(0.98);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-set-overflow-btn:hover {
-    background-color: var(--sx-tint-1);
-  }
-}
-
 /* Labelled select picker for long option lists (C45: Sema expression) */
 .sx-set-select-wrap {
   position: relative;
@@ -1099,15 +1024,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sx-set-saved-note,
-  .sx-set-overflow-switch::before,
-  .sx-set-overflow-switch::after,
   .sx-item-row[data-extension-enabled='false'] .sx-item-thumb-ext,
   .sx-ext-switch-thumb {
     transition: none;
-  }
-
-  .sx-set-overflow-btn:active {
-    transform: translateY(-50%);
   }
 }
 

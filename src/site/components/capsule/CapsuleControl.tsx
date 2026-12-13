@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { CapsuleArrows, useCapsuleOverflow } from './CapsuleArrows'
 import { useSlidingPill } from './useSlidingPill'
 import './capsule.css'
@@ -41,16 +41,7 @@ export function CapsuleControl<T extends string>({
   const scrollerRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const pill = useSlidingPill<T>(value, [scrollerRef, trackRef])
-  const overflow = useCapsuleOverflow(scrollerRef, trackRef)
-  const { itemFor } = pill
-  const { reveal, sync } = overflow
-
-  // Keep the chosen word in view when it changes, clear of the arrows.
-  useLayoutEffect(() => {
-    sync()
-    reveal(itemFor(value) ?? null)
-  }, [value, itemFor, reveal, sync, choices])
-
+  const overflow = useCapsuleOverflow(scrollerRef, trackRef, value)
   return (
     <div
       className={`sx-capsule${className ? ` ${className}` : ''}`}
@@ -80,6 +71,7 @@ export function CapsuleControl<T extends string>({
                 aria-label={choice.ariaLabel}
                 disabled={disabled}
                 data-choice={choice.value}
+                onFocus={event => overflow.reveal(event.currentTarget)}
                 onClick={() => {
                   if (disabled || active) return
                   onChange(choice.value)
