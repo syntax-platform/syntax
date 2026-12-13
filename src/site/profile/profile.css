@@ -283,8 +283,9 @@
 /* --------------------------------------------------------------------------
    Orbit stage, back to front (ProfileOrbit.tsx re-sorts the planets by depth
    every frame): back planets 10+, back rings 30, avatar 40, front planets
-   50+, front rings 70, a highlighted planet 90. A grab starts on a planet.
-   The rest of the stage still scrolls the page.
+   50+, front rings 70, a highlighted planet 90 in front of Sema, or 39 when
+   it is behind Sema, which then shows it through. The planets only turn, so
+   the whole stage scrolls the page.
    -------------------------------------------------------------------------- */
 .sx-orbit-stage {
   position: relative;
@@ -295,13 +296,6 @@
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.sx-orbit-stage[data-ring-drag],
-.sx-orbit-stage[data-ring-drag] *,
-.sx-orbit-stage[data-spinning],
-.sx-orbit-stage[data-spinning] * {
-  cursor: grabbing;
 }
 
 .sx-orbit-rings-layer {
@@ -351,9 +345,9 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  cursor: grab;
+  cursor: pointer;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -379,17 +373,12 @@
   outline-offset: -6px;
 }
 
-/* A little gray line around the planet you can grab. The rings' lines can be dragged too, but are not marked. */
+/* A little grey line round the planet under the pointer. */
 @media (hover: hover) {
   .sx-orbit-planet-btn:hover .sx-orbit-planet-canvas {
     filter: drop-shadow(1px 0 0 var(--sx-ink-muted)) drop-shadow(-1px 0 0 var(--sx-ink-muted))
       drop-shadow(0 1px 0 var(--sx-ink-muted)) drop-shadow(0 -1px 0 var(--sx-ink-muted));
   }
-}
-
-.sx-orbit-planet-btn.is-held .sx-orbit-planet-canvas {
-  filter: drop-shadow(1px 0 0 var(--sx-ink-muted)) drop-shadow(-1px 0 0 var(--sx-ink-muted))
-    drop-shadow(0 1px 0 var(--sx-ink-muted)) drop-shadow(0 -1px 0 var(--sx-ink-muted));
 }
 
 .sx-orbit-planet-tooltip {
@@ -411,27 +400,6 @@
   z-index: 10;
 }
 
-/* The rings' keyboard handles: no box of their own; the focused ring is
-   drawn in the accent colour on the canvas. */
-.sx-orbit-ring-handles {
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 0;
-  overflow: visible;
-}
-
-.sx-orbit-ring-handle {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* --------------------------------------------------------------------------
    Avatar (144px desk / 120px phone, Clerk photo or interactive Sema face)
    -------------------------------------------------------------------------- */
@@ -443,6 +411,17 @@
   z-index: 40;
   flex: none;
   pointer-events: auto;
+  /* Where a highlighted planet passes behind, Sema turns see-through (ProfileOrbit sets the image).
+     The mask is three times Sema's box, so a stretched Sema is never cut off at its edge. */
+  -webkit-mask-size: 300% 300%;
+  mask-size: 300% 300%;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  mask-clip: no-clip;
 }
 
 .sx-profile-avatar-shell {

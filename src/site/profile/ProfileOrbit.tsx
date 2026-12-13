@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react'
 import { usePageVisible } from '../frame/pageVisibility'
-import { logInfo } from '../core/log'
 import {
   getCategoriesVersion,
   hashCategoryKey,
@@ -28,14 +27,12 @@ import {
   CAMERA_DISTANCE,
   projectRingPoint,
   ringBasis,
-  ringScreenTangent,
   type RingBasis,
   RING_PERIODS_SEC,
   RING_RATIO,
   sceneReach,
   TAU,
 } from './orbitGeometry'
-import { RingSpin } from './orbitPose'
 import {
   depthHaze,
   hazeArt,
@@ -177,7 +174,6 @@ function parseCssRgba(raw: string, fallback: [number, number, number, number]): 
 
 interface RingInk {
   rgb: [number, number, number]
-  accent: [number, number, number]
   bg: [number, number, number]
   dark: boolean
 }
@@ -195,11 +191,9 @@ function resolveRingColor(host: Element | null): RingInk {
     typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-theme') === 'dark'
   const line = cssColor(host, '--sx-tab-line', dark ? [255, 255, 255, 0.12] : [0, 0, 0, 0.1])
-  const accent = cssColor(host, '--sx-accent', dark ? [92, 139, 255, 1] : [29, 85, 238, 1])
   const bg = cssColor(host, '--sx-bg', dark ? [17, 18, 21, 1] : [255, 255, 255, 1])
   return {
     rgb: [line[0], line[1], line[2]],
-    accent: [accent[0], accent[1], accent[2]],
     bg: [bg[0], bg[1], bg[2]],
     dark,
   }
@@ -447,7 +441,7 @@ export function rasterRings(
   }
 }
 
-/** How far past their resting height the rings may reach while they lean (LEAN_MAX). */
+/** Spare room above and below the rings' resting reach on their canvas, as the hero was tuned with. */
 const TURN_ROOM = 1.5
 
 /** CSS px per ring art pixel. */
@@ -455,8 +449,7 @@ export const RING_ART_PX = 2
 
 /**
  * Draws the back and front halves of the three rings onto two small canvases
- * scaled by whole art pixels. The ring being spun (or focused) is drawn in
- * the accent colour.
+ * scaled by whole art pixels.
  */
 function drawPixelRings(
   backCanvas: HTMLCanvasElement | null,
@@ -468,7 +461,6 @@ function drawPixelRings(
   ringRatio: readonly [number, number, number],
   spins: readonly [number, number, number],
   occluders: readonly RingOccluder[],
-  activeRing: number,
   grey: boolean,
   phone = false,
 ): void {
@@ -495,15 +487,11 @@ function drawPixelRings(
     phone ? 1.45 : 1,
   )
   const [r, g, b] = ink.rgb
-  const [ar, ag, ab] = ink.accent
   for (let i = 0; i < cells.count; i += 1) {
     const k = cells.touched[i]!
     const a = cells.alpha[k]!
     if (a <= 0) continue
-    const active = cells.ring[k] === activeRing
-    const color = active
-      ? packRgba(ar, ag, ab, Math.min(1, a * 1.2 + 0.08))
-      : packRgba(r, g, b, Math.min(1, a))
+    const color = packRgba(r, g, b, Math.min(1, a))
     if (cells.front[k]) front.pixels[k] = color
     else back.pixels[k] = color
   }
@@ -558,16 +546,15 @@ export interface ProfileOrbitStageProps {
 export const ORBIT_SLOW_SPEED = 0.25
 const ORBIT_EASE_SEC = 0.35
 
-/** Extra spin one arrow key press gives a focused ring. */
-export const SPIN_KEY_IMPULSE = 0.6
 /**
- * A press that moves less than this (px) is a tap, not a turn. A finger
- * jitters, so the phone asks for a clearer stroke before the orbit leaves
- * the planet's click.
+ * A highlighted planet passing behind Sema shows through it: Sema turns see-through in a soft circle
+ * just where the planet is, so the planet reads as pulled forward (owner, 2026-12-13). How see-through,
+ * how soft the edge is (px), and how quickly it eases in and out.
  */
-const SPIN_SLOP_PX = { mouse: 8, touch: 22 } as const
-/** How near a ring's line (px) a press on empty space must be to take that ring. */
-const RING_REACH_PX = { mouse: 28, touch: 40 } as const
+const SEE_THROUGH = 0.8
+const SEE_THROUGH_EDGE_PX = 7
+const SEE_THROUGH_EASE_SEC = 0.12
+
 /** Planet press areas (px). On a phone the area is larger than the planet, so a thumb can land it. */
 export const PLANET_HIT = { desk: 64, phone: 112, pad: 36 } as const
 
@@ -576,21 +563,6 @@ const RING_STREAK_FPS = 20
 
 /** Base angular speed of each ring's planets (radians a second). */
 const BASE_OMEGA = RING_PERIODS_SEC.map(p => TAU / p) as [number, number, number]
-
-interface DragState {
-  pointerId: number
-  /** The ring in the hand: the planet's own, or the one whose line is nearest. */
-  ring: 0 | 1 | 2
-  /** The planet the drag started on (its click is skipped once the turn begins), if any. */
-  planetId: string | null
-  /** Still a tap. Past the slop it becomes a turn. */
-  pending: boolean
-  startX: number
-  startY: number
-  lastX: number
-  lastY: number
-  pointerType: string
-}
 
 /** Even whole number of px at least `n`. */
 function evenCeil(n: number): number {
@@ -630,25 +602,19 @@ export function ProfileOrbitStage({
   const anchorRefs = useRef<Map<string, HTMLDivElement>>(new Map())
   const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map())
   const paintKeys = useRef<Map<string, string>>(new Map())
+  const avatarSlotRef = useRef<HTMLDivElement | null>(null)
+  const avatarSizeRef = useRef(avatarSize)
+  avatarSizeRef.current = avatarSize
+  /** How far Sema's see-through circles have eased in (0 to 1), when, and for which planets. */
+  const seeThroughRef = useRef<{ s: number; at: number; ids: ReadonlySet<string> }>({ s: 0, at: 0, ids: new Set() })
   const orbitElapsedRef = useRef<number>(0)
   const spinsRef = useRef<[number, number, number]>([0, 0, 0])
-  const dragRef = useRef<DragState | null>(null)
-  /** What the hand does to each ring, apart from the others. */
-  const ringSpins = useRef([new RingSpin(), new RingSpin(), new RingSpin()] as const)
-  /** How much of its own pace each ring keeps: 0 in the hand, back to 1 after. */
-  const paces = useRef<[number, number, number]>([1, 1, 1])
-  const skipClickRef = useRef<string | null>(null)
   const lastPointerTypeRef = useRef<string | null>(null)
   const highlightedRef = useRef<ReadonlySet<string> | null>(highlightedCategoryIds)
   highlightedRef.current = highlightedCategoryIds
   const slowedRef = useRef(slowed)
   slowedRef.current = slowed
   const orbitSpeedRef = useRef(slowed ? ORBIT_SLOW_SPEED : 1)
-  const [activeRing, setActiveRing] = useState<number>(-1)
-  const activeRingRef = useRef(-1)
-  activeRingRef.current = activeRing
-  const [heldPlanetId, setHeldPlanetId] = useState<string | null>(null)
-  const [spinning, setSpinning] = useState(false)
   const frameRef = useRef<() => void>(() => {})
 
   const pageVisible = usePageVisible()
@@ -689,9 +655,9 @@ export function ProfileOrbitStage({
     return { pt, pos }
   }
 
-  /** Every ring as it stands now: its own tilt, plus the lean a hand left on it. */
+  /** Every ring as it stands now. */
   const basesNow = () => {
-    const basis = (ring: 0 | 1 | 2) => ringBasis(ring, orbitElapsedRef.current, ringSpins.current[ring].lean)
+    const basis = (ring: 0 | 1 | 2) => ringBasis(ring, orbitElapsedRef.current)
     return [basis(0), basis(1), basis(2)] as const
   }
 
@@ -702,6 +668,16 @@ export function ProfileOrbitStage({
     const spins = spinsRef.current
     const occluders: RingOccluder[] = []
     const order: { id: string; z: number; highlighted: boolean; behind: boolean }[] = []
+    const see = seeThroughRef.current
+    const now = performance.now()
+    const seeTarget = activeSet && activeSet.size > 0 ? 1 : 0
+    if (activeSet && activeSet.size > 0) see.ids = activeSet
+    const seeEase = 1 - Math.exp(-Math.min(0.1, (now - see.at) / 1000) / SEE_THROUGH_EASE_SEC)
+    see.at = now
+    see.s = reducedMotion || paused ? seeTarget : see.s + (seeTarget - see.s) * seeEase
+    if (Math.abs(see.s - seeTarget) < 0.03) see.s = seeTarget
+    const holes: string[] = []
+    const slotPx = avatarSizeRef.current
     const gridCx = grid.w / 2
     const gridCy = grid.cy
     for (let i = 0; i < placed.length; i += 1) {
@@ -709,7 +685,6 @@ export function ProfileOrbitStage({
       const theta = planet.angleRad + spins[planet.ringIndex]!
       const { pt, pos } = pointOn(bases, planet.ringIndex, theta)
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
-      const isDimmed = activeSet !== null && !isHighlighted
       const artPx = planet.size <= 28 ? 1 : 2
       const drawn = planet.size * pt.depthScale * (isHighlighted ? 1.14 : 1)
       const sphereGrid = Math.max(6, evenCeil(drawn / artPx - 1))
@@ -737,8 +712,8 @@ export function ProfileOrbitStage({
         const spin = planet.spinShift + (orbitElapsedRef.current * planet.spinRate) / TAU
         const spinQ = Math.floor(spin * TEX_W)
         const haze = isHighlighted ? 0 : ink.dark
-            ? Math.min(0.6, depthHaze(pt.depth, 0.34) + (isDimmed ? 0.34 : 0) + (grey ? 0.12 : 0))
-            : Math.min(0.85, depthHaze(pt.depth) + (isDimmed ? 0.42 : 0) + (grey ? 0.18 : 0))
+            ? Math.min(0.6, depthHaze(pt.depth, 0.34) + (grey ? 0.12 : 0))
+            : Math.min(0.85, depthHaze(pt.depth) + (grey ? 0.18 : 0))
         const ringQ = planet.ringed ? Math.floor(orbitElapsedRef.current * RING_STREAK_FPS) : 0
         const lq = `${Math.round(light[0] * 24)},${Math.round(light[1] * 24)},${Math.round(light[2] * 24)}`
         const key = `${sphereGrid}|${spinQ}|${lq}|${haze}|${ringQ}|${isHighlighted ? 1 : 0}|${ink.dark ? 1 : 0}|${ink.bg.join(',')}`
@@ -772,23 +747,39 @@ export function ProfileOrbitStage({
         scale: pt.depthScale,
       })
       order.push({ id: planet.categoryId, z: pos[2], highlighted: isHighlighted, behind: pt.behind })
+
+      // Behind Sema and highlighted: a soft see-through circle in Sema where the planet is. The mask
+      // is three times Sema's box, so a stretched Sema is never cut off at its own edge.
+      const r = (sphereGrid * artPx) / 2 + 4
+      if (see.s > 0 && pt.behind && see.ids.has(planet.categoryId) && Math.hypot(x, y) < slotPx / 2 + r) {
+        const alpha = (1 - SEE_THROUGH * see.s).toFixed(3)
+        const at = `${x + slotPx * 1.5}px ${y + slotPx * 1.5}px`
+        holes.push(`radial-gradient(circle ${r}px at ${at}, rgb(0 0 0 / ${alpha}) ${Math.max(0, r - SEE_THROUGH_EDGE_PX)}px, #000 ${r}px)`)
+      }
+    }
+
+    const slot = avatarSlotRef.current
+    const mask = holes.join(', ')
+    if (slot && (slot.dataset.seeThrough ?? '') !== mask) {
+      slot.dataset.seeThrough = mask
+      slot.style.maskImage = mask
+      slot.style.setProperty('-webkit-mask-image', mask)
     }
 
     // Depth order, every frame: back planets under the back rings and the
     // avatar, front planets over the avatar and under the front rings, each
-    // side sorted far to near. A highlighted planet comes to the top.
+    // side sorted far to near. A highlighted planet in front comes to the top; one behind stays
+    // behind Sema, over every other back planet, and Sema shows it through.
     order.sort((a, b) => a.z - b.z)
     let backRank = 0
     let frontRank = 0
     for (const item of order) {
       const anchor = anchorRefs.current.get(item.id)
       if (!anchor) continue
-      const grabbed = dragRef.current?.pending === false && dragRef.current.planetId === item.id
-      const z = grabbed ? '96' : item.highlighted ? '90' : item.behind ? String(10 + backRank++) : String(50 + frontRank++)
+      const z = item.highlighted ? (item.behind ? '39' : '90') : item.behind ? String(10 + backRank++) : String(50 + frontRank++)
       if (anchor.style.zIndex !== z) anchor.style.zIndex = z
     }
 
-    const active = activeRingRef.current
     drawPixelRings(
       backCanvasRef.current,
       frontCanvasRef.current,
@@ -799,7 +790,6 @@ export function ProfileOrbitStage({
       ringRatio,
       spins,
       occluders,
-      active,
       grey,
       isPhone,
     )
@@ -816,144 +806,24 @@ export function ProfileOrbitStage({
 
     return subscribePlanetClock((_phaseSec, dtSec) => {
       // Ease toward the slow drift (or back to full speed) so a highlight
-      // never jerks the planets to a halt. Reduced motion: no drift of its
-      // own, but a drag still moves the ring it took.
+      // never jerks the planets to a halt. Reduced motion: the planets hold still.
       const target = reducedMotion ? 0 : slowedRef.current ? ORBIT_SLOW_SPEED : 1
       const ease = 1 - Math.exp(-dtSec / ORBIT_EASE_SEC)
       orbitSpeedRef.current += (target - orbitSpeedRef.current) * ease
       const speed = orbitSpeedRef.current
       orbitElapsedRef.current += dtSec * speed
       for (const ring of [0, 1, 2] as const) {
-        const spin = ringSpins.current[ring]
-        paces.current[ring] += ((spin.held ? 0 : 1) - paces.current[ring]) * ease
-        spinsRef.current[ring] += dtSec * BASE_OMEGA[ring] * speed * paces.current[ring] + spin.step(dtSec)
+        spinsRef.current[ring] += dtSec * BASE_OMEGA[ring] * speed
       }
       draw()
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ringsSize, ringRatio, placed, paused, reducedMotion, pageVisible, themeRev, grid, grey, hitMin, isPhone])
 
-  // Keep highlights, the active ring and the hovered ring drawn even while paused.
+  // Keep highlights drawn even while paused.
   useEffect(() => {
     frameRef.current()
-  }, [highlightedCategoryIds, activeRing])
-
-  /** A pointer event's position in stage px from the centre (the hero may be scaled by the scroll shrink). */
-  const stagePoint = (event: { clientX: number; clientY: number }) => {
-    const el = stageRef.current
-    if (!el) return null
-    const rect = el.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return null
-    const scale = rect.width / stageW
-    return {
-      x: (event.clientX - rect.left) / scale - stageW / 2,
-      y: (event.clientY - rect.top) / scale - centerY,
-    }
-  }
-
-  /** The spot on a ring's line nearest a point, and how far off it is (px). */
-  const nearestOn = (ring: 0 | 1 | 2, x: number, y: number) => {
-    const basis = basesNow()[ring]
-    const radius = (ringsSize * ringRatio[ring]) / 2
-    let theta = 0
-    let away = Infinity
-    for (let i = 0; i < 120; i += 1) {
-      const at = (i / 120) * TAU
-      const pt = projectRingPoint(basis, radius, at, ringsSize / 2)
-      const d = Math.hypot(pt.x - x, pt.y - y)
-      if (d < away) {
-        away = d
-        theta = at
-      }
-    }
-    return { theta, away }
-  }
-
-  /**
-   * A hand moves one ring: a planet's own, or on empty space the one whose
-   * line is near. Elsewhere a press does nothing. The other rings carry on
-   * (orbitPose.ts). A short press is still a tap. Reduced motion follows the
-   * hand and does not coast.
-   */
-  const beginSpin = (event: React.PointerEvent<HTMLElement>, planetId: string | null, planetRing?: 0 | 1 | 2) => {
-    const p = stagePoint(event)
-    if (!p || dragRef.current) return
-    let ring = planetRing
-    if (ring === undefined) {
-      let reach: number = event.pointerType === 'mouse' ? RING_REACH_PX.mouse : RING_REACH_PX.touch
-      for (const i of [0, 1, 2] as const) {
-        const { away } = nearestOn(i, p.x, p.y)
-        if (away > reach) continue
-        reach = away
-        ring = i
-      }
-      if (ring === undefined) return
-    }
-    dragRef.current = {
-      pointerId: event.pointerId,
-      ring,
-      planetId,
-      pending: true,
-      startX: p.x,
-      startY: p.y,
-      lastX: p.x,
-      lastY: p.y,
-      pointerType: event.pointerType,
-    }
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } catch {
-      // A synthetic pointer (tests, some assistive tools) cannot be captured.
-    }
-  }
-
-  const endDrag = (event: { pointerId: number }) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
-    if (drag.pending) return
-    ringSpins.current[drag.ring].release(!reducedMotion)
-    setSpinning(false)
-    setHeldPlanetId(null)
-  }
-
-  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return false
-    const p = stagePoint(event)
-    if (!p) return false
-    const spin = ringSpins.current[drag.ring]
-    if (drag.pending) {
-      const slop = drag.pointerType === 'mouse' ? SPIN_SLOP_PX.mouse : SPIN_SLOP_PX.touch
-      if (Math.hypot(p.x - drag.startX, p.y - drag.startY) < slop) return true
-      drag.pending = false
-      spin.grab()
-      skipClickRef.current = drag.planetId
-      onPlanetHover(null)
-      setHeldPlanetId(drag.planetId)
-      setSpinning(true)
-      logInfo('profile', 'profile.orbit_turned', 'A ring was turned.', {
-        pointerType: drag.pointerType,
-        held: drag.planetId ? 'planet' : 'ring',
-        ring: drag.ring,
-      })
-    }
-    const dx = p.x - drag.lastX
-    const dy = p.y - drag.lastY
-    const basis = basesNow()[drag.ring]
-    const radius = (ringsSize * ringRatio[drag.ring]) / 2
-    const { theta } = nearestOn(drag.ring, drag.lastX, drag.lastY)
-    const line = ringScreenTangent(basis, radius, theta, ringsSize / 2)
-    const along = dx * line.x + dy * line.y
-    const near = projectRingPoint(basis, radius, theta, ringsSize / 2).behind ? -1 : 1
-    spin.pull(along / radius, (dy - along * line.y) / radius, near)
-    drag.lastX = p.x
-    drag.lastY = p.y
-    if (paused || !pageVisible) frameRef.current()
-    return true
-  }
-
-  const ringNames = ['inner', 'middle', 'outer'] as const
+  }, [highlightedCategoryIds])
 
   return (
     <div
@@ -962,23 +832,7 @@ export function ProfileOrbitStage({
       data-testid="profile-orbit-stage"
       data-paused={paused ? 'true' : undefined}
       data-slowed={slowed ? 'true' : undefined}
-      data-ring-drag={activeRing >= 0 ? 'true' : undefined}
-      data-spinning={spinning ? 'true' : undefined}
       style={{ width: stageW, height: stageH, '--orbit-cy': `${centerY}px` } as CSSProperties}
-      onPointerDown={event => {
-        // Near a ring's line takes that ring. Planets and Sema take their own presses.
-        if (grey || (event.button !== 0 && event.pointerType === 'mouse')) return
-        if ((event.target as Element).closest('button, a, .sx-profile-avatar-slot')) return
-        beginSpin(event, null)
-      }}
-      onPointerMove={event => {
-        moveDrag(event)
-      }}
-      onPointerUp={event => endDrag(event)}
-      onPointerCancel={event => endDrag(event)}
-      onLostPointerCapture={event => {
-        if (dragRef.current?.pointerId === event.pointerId) endDrag(event)
-      }}
     >
       <div
         className="sx-orbit-rings-layer"
@@ -998,7 +852,7 @@ export function ProfileOrbitStage({
         />
       </div>
 
-      <div className="sx-profile-avatar-slot" style={{ width: avatarSize, height: avatarSize }}>
+      <div ref={avatarSlotRef} className="sx-profile-avatar-slot" style={{ width: avatarSize, height: avatarSize }}>
         {avatar}
       </div>
 
@@ -1007,11 +861,9 @@ export function ProfileOrbitStage({
           className="sx-orbit-planets-layer"
           data-testid="profile-orbit"
           data-paused={paused ? 'true' : undefined}
-          data-dimming={highlightedCategoryIds ? 'true' : undefined}
         >
           {placed.map(planet => {
             const isHighlighted = highlightedCategoryIds?.has(planet.categoryId) ?? false
-            const isDimmed = highlightedCategoryIds !== null && !isHighlighted
             const showTooltip = !grey && activeTooltipCategoryId === planet.categoryId
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
             const tooltipText = `${planet.name}: ${planet.lessons} ${lessonWord}`
@@ -1050,7 +902,7 @@ export function ProfileOrbitStage({
                 ) : (
                   <button
                     type="button"
-                    className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}${isDimmed ? ' is-dimmed' : ''}${heldPlanetId === planet.categoryId ? ' is-held' : ''}`}
+                    className={`sx-orbit-planet-btn${isHighlighted ? ' is-highlighted' : ''}`}
                     aria-label={tooltipText}
                     aria-pressed={pinnedCategoryId === planet.categoryId}
                     data-testid={`profile-planet-${planet.categoryId}`}
@@ -1058,31 +910,13 @@ export function ProfileOrbitStage({
                     data-lessons={planet.lessons}
                     data-highlighted={isHighlighted ? 'true' : 'false'}
                     onPointerEnter={event => {
-                      if (event.pointerType === 'mouse' && !dragRef.current) onPlanetHover(planet.categoryId)
+                      if (event.pointerType === 'mouse') onPlanetHover(planet.categoryId)
                     }}
                     onPointerLeave={event => {
-                      if (event.pointerType === 'mouse' && !dragRef.current) onPlanetHover(null)
+                      if (event.pointerType === 'mouse') onPlanetHover(null)
                     }}
                     onPointerDown={event => {
                       lastPointerTypeRef.current = event.pointerType
-                      if (event.button !== 0 && event.pointerType === 'mouse') return
-                      // A press on a planet is a tap until it moves, then its ring turns.
-                      beginSpin(event, planet.categoryId, planet.ringIndex)
-                    }}
-                    onPointerMove={event => {
-                      if (moveDrag(event)) event.stopPropagation()
-                    }}
-                    onPointerUp={event => {
-                      endDrag(event)
-                      event.stopPropagation()
-                    }}
-                    onPointerCancel={event => {
-                      endDrag(event)
-                      event.stopPropagation()
-                    }}
-                    onLostPointerCapture={event => {
-                      endDrag(event)
-                      event.stopPropagation()
                     }}
                     onFocus={() => {
                       // A press focuses the button too; only keyboard focus
@@ -1094,11 +928,6 @@ export function ProfileOrbitStage({
                     onBlur={() => onPlanetFocus(null)}
                     onClick={() => {
                       lastPointerTypeRef.current = null
-                      // A drag that started on the planet is not a click.
-                      if (skipClickRef.current === planet.categoryId) {
-                        skipClickRef.current = null
-                        return
-                      }
                       onPlanetToggle(planet.categoryId)
                     }}
                   >
@@ -1120,37 +949,6 @@ export function ProfileOrbitStage({
         </div>
       )}
 
-      <div className="sx-orbit-ring-handles">
-        {ringNames.map((name, index) => (
-          <button
-            key={name}
-            type="button"
-            className="sx-orbit-ring-handle"
-            data-testid={`profile-ring-${name}`}
-            aria-label={`Spin the ${name} ring: Left and Right Arrow keys`}
-            onFocus={() => setActiveRing(index)}
-            onBlur={() => setActiveRing(-1)}
-            onKeyDown={event => {
-              const dir =
-                event.key === 'ArrowRight' || event.key === 'ArrowUp'
-                  ? 1
-                  : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
-                    ? -1
-                    : 0
-              if (!dir) return
-              event.preventDefault()
-              const ring = index as 0 | 1 | 2
-              ringSpins.current[ring].push(dir * SPIN_KEY_IMPULSE)
-              if (paused || !pageVisible) {
-                spinsRef.current[ring] += dir * 0.3
-                frameRef.current()
-              }
-            }}
-          >
-            {`Spin the ${name} ring`}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }
