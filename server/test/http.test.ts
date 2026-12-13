@@ -227,6 +227,23 @@ describe('changes', () => {
     }
   })
 
+  it('requires the owner to publish in person even when their connection can edit', async () => {
+    const id = await made()
+    const path = `/api/courses/${id}`
+    const { tokens } = await t.connect('user_ann')
+    for (const actor of ['ai', 'cli', 'person']) {
+      const refused = await t.call('POST', `${path}/publish`, tokens.access_token, undefined, { 'x-syntax-actor': actor })
+      assert.equal(refused.status, 403)
+      assert.equal(refused.body.error, 'Only the person can publish. Ask them to press Publish in Syntax.')
+    }
+    assert.equal((await t.call('GET', path, 'user_ann')).body.publishedVersion, null)
+    assert.equal((await t.call('GET', `/api/published/${id}`)).status, 404)
+
+    const published = await t.call('POST', `${path}/publish`, 'user_ann')
+    assert.equal(published.status, 200)
+    assert.equal(published.body.publishedVersion, 1)
+  })
+
   it('publishes a copy that learners read while editing goes on', async () => {
     const id = await made()
     assert.equal((await t.call('GET', `/api/published/${id}`)).status, 404)

@@ -98,6 +98,9 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     return done.ok ? null : reply(c, done)
   }
 
+  const personOnly = (c: Context<Env>, error = 'Only a person signed in on Syntax can do this.') =>
+    c.get('caller').via === 'clerk' ? null : c.json({ error }, 403)
+
   app.get('/api/courses', async c => c.json({ courses: await courses.listCourses(db, c.get('caller').userId) }))
 
   app.post('/api/courses', async c => reply(c, await courses.createCourse(db, c.get('actor'), (await json(c)).course), 201))
@@ -143,7 +146,14 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
 
   app.post('/api/courses/:id/publish', async c => {
     const refused = await gate(c, 'owner')
-    return refused ?? reply(c, await courses.publishCourse(db, c.req.param('id')))
+    if (refused) return refused
+    const courseId = c.req.param('id')
+    const signInRequired = personOnly(c, 'Only the person can publish. Ask them to press Publish in Syntax.')
+    if (signInRequired) {
+      log('warn', 'course.publish_refused', { courseId, kind: c.get('actor').kind })
+      return signInRequired
+    }
+    return reply(c, await courses.publishCourse(db, courseId))
   })
 
   app.get('/api/courses/:id/members', async c => {
@@ -182,9 +192,6 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
 
   /* Connecting an AI: the website's approval screen and Profile's list. Only a signed-in person,
      never a connection, may allow or remove connections. */
-  const personOnly = (c: Context<Env>) =>
-    c.get('caller').via === 'clerk' ? null : c.json({ error: 'Only a person signed in on Syntax can do this.' }, 403)
-
   app.get('/api/connect/app', async c => {
     const client = await clientOf(db, c.req.query('client_id'))
     return client ? c.json({ name: client.name }) : c.json({ error: 'This AI app is not registered with Syntax.' }, 404)
