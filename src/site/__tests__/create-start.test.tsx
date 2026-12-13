@@ -129,6 +129,32 @@ describe('the Create button in the top bar', () => {
     fireEvent.click(screen.getByTestId('create-open'))
     expect(screen.getByTestId('probe').textContent).toBe('top-bar:')
   })
+
+  it('plays by itself once a visit, then stays still', async () => {
+    const { act } = await import('@testing-library/react')
+    sessionStorage.removeItem('syntax.create.teased.v1')
+    vi.useFakeTimers()
+    // jsdom lays nothing out, so it calls every button hidden.
+    const inSight = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
+    try {
+      const first = wrap(<CreateOpenButton />)
+      const playing = () => screen.getByTestId('create-open').hasAttribute('data-tease')
+      expect(playing()).toBe(false)
+      act(() => vi.advanceTimersByTime(9_100))
+      expect(playing()).toBe(true)
+      act(() => vi.advanceTimersByTime(3_000))
+      expect(playing()).toBe(false)
+      first.unmount()
+      wrap(<CreateOpenButton />)
+      for (let i = 0; i < 12; i += 1) {
+        act(() => vi.advanceTimersByTime(10_000))
+        expect(playing()).toBe(false)
+      }
+    } finally {
+      inSight.mockRestore()
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('the Create pop-up and moving between pages', () => {
