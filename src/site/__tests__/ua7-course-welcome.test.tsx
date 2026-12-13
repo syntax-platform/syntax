@@ -62,9 +62,9 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
       />,
     )
 
-    // Slice 1 (N56): the course card holds the More menu; the dock holds the one primary link
-    const page = screen.getByTestId('page-course-remake')
-    const stage = page.querySelector('.sx-course-summary')
+    // In-course PR 3: the panel holds the More menu and the one primary link
+    const page = screen.getByTestId('page-course')
+    const stage = page.querySelector('[data-testid="course-about"]')
     expect(stage).toBeTruthy()
 
     const primary = screen.getByTestId('course-primary-action')
@@ -146,7 +146,7 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
     expect(screen.getByTestId('page-lesson-not-found')).toBeTruthy()
     const backBtn = screen.getByTestId('lesson-not-found-back')
-    expect(backBtn.textContent).toBe('Back to course')
+    expect(backBtn.textContent).toBe('Back to Course')
     fireEvent.click(backBtn)
     expect(onNavigate).toHaveBeenCalledWith(`/course/${encodeURIComponent(course.id)}`)
   })
