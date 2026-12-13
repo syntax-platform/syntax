@@ -1313,3 +1313,13 @@ Rejected: animating widths (a layout on every frame, the cause of the old jerk);
 5. **The lesson screen is built before more course page work is called done.** It was designed first and skipped.
 
 Rejected: leaving the early merges in and fixing on top of them.
+
+## N77. Home is the Stage, with the Board as the other choice (owner, 2026-12-12 night)
+
+1. **Home has two layouts, chosen in Settings: the Stage (the whole screen in the course's colour) and the Board.** The owner liked both, the Stage more, and asked for both to be improved. The Stage is the default, which is our reading of that. The Desk is parked.
+2. **Words on colour must read easily.** The first drafts were hard to read on their backgrounds. Small text is at least 4.5 to 1 against the pixels behind it.
+3. **A drag on the Profile orbit moves only the ring that was grabbed, a little, and it settles.** The version that bent every ring "became like a slinky".
+4. **The Create button is still at rest and its edges are clean.** It was "a little bit too active".
+5. **One part at a time.** Home first, then the Library from the same covers, then course cards.
+
+Rejected: turning the whole orbit with a drag; choosing one Home and dropping the other.
