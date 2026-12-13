@@ -4,7 +4,7 @@
 .sx-canvas-layer {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--sx-z-canvas);
   display: flex;
   flex-direction: column;
   background: var(--sx-bg);
