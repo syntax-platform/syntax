@@ -977,7 +977,7 @@
    (rule 2). Logs live in the Menu, so nothing else floats. */
 @media (min-width: 769px) {
   .sx-site-root[data-dev-tools='true'] .sx-site-main:not(.sx-site-main-course):not(.sx-site-main-lesson) {
-    padding-bottom: 88px;
+    padding-bottom: var(--sx-main-bottom, 88px);
   }
 }
 

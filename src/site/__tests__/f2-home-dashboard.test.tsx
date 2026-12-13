@@ -524,6 +524,8 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
     // B34: no covers set at alternating angles, and a picture never moves apart from its tile on hover
     expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)/)
     expect(homeCss).not.toMatch(/:hover \.sx-home-(?:lead|up)-object/)
+    // The fit: the whole Board is measured in one length that follows the window's height, down to a least
+    expect(homeCss).toMatch(/--u: clamp\(var\(--u-least\), calc\(\(100dvh /)
     // B35: the lead's title is a PressName, underlined on hover, and has no glow of its own (owner, 2026-12-13)
     expect(homeCss).not.toMatch(/\.sx-lead-title-stage::before/)
     expect(homeCss).not.toMatch(/text-shadow/)

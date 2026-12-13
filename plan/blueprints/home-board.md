@@ -10,9 +10,10 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 
 - **Welcome.** Sema, "Welcome Back, Ada" at the site's display size, one quiet line. It is the right size from the start and does not move (the owner: it "takes too long to get smaller").
 - **The lead.** The whole card is one link to the next lesson. There is no button. Its course's colour fills it: a wall lit behind the course's object, the course's pattern faint on the right only, a floor below. Top left: the verb ("Continue", "Start", "Try Again") and the course's name. Under it the lesson's name, large. At the bottom, the progress, now the second loudest thing: "Lesson 3 of 4" and one step for each lesson, 12px tall. The card is a `PressFace` that leans (`feel="lean"`, [press-face.md](press-face.md)): under the mouse it goes in a little toward the pointer, held down it sinks and tips toward the finger, and its title, a `PressName`, is underlined and caught by the glint. The object moves with the card, never by itself, and nothing glows (owner, 2026-12-13). A course without an object shows its Library cover instead.
-- **Your Progress.** The Profile's own ring (`ProgressDonut`), lessons finished by subject, with its even gaps, hover, focus and pinned readouts. Pressing the middle of the ring shows every lesson in the Library: each subject's finished part, then the part still to do, pale. Pressing again goes back. The legend then reads "3/12". A "Profile" pill button opens Profile.
+- **Your Progress.** The Profile's own ring (`ProgressDonut`), lessons finished by subject, with its even gaps, hover, focus and pinned readouts. Pressing the middle of the ring shows every lesson in the Library: each subject's finished part, then the part still to do, pale. Pressing again goes back. The legend then reads "3/12". On the desktop Board each subject is one line, its name and its number, so the six a person can have at most stand beside the ring; the word "lessons" is left out there, because the card and the ring already say it. A screen reader still hears it. A "Profile" pill button opens Profile.
 - **Next Up.** On a desk, one row of up to five cards: the course's object on its colour, its name, "Lesson 3 of 4" and its steps, or "4 lessons". Each card, and Add a Course, is a `PressFace` that is ready to press: under the mouse it lifts 0.8px and glints, its name (a `PressName`) is underlined, and held down it tips toward the finger. With fewer than five courses, the row ends in Add a Course. On a phone, the same courses as a list of rows, one column, so no name is cut off and nothing scrolls sideways.
-- Desk, 1024px and wider: columns `minmax(300px, 360px)` and the rest, areas `'w l' 'p l' 'n n'`. Signed out there is no Your Progress: `'w l' 'n n'`. Under 640px: welcome, lead, Next Up, Your Progress, in one column.
+- **One screen.** From 1024px wide the whole Board is measured in one length, `--u`, which follows the window's height, so Home fits without scrolling and scrolls only below its least size. [home-fit.md](../design/screens/home-fit.md), section 1, has the sizes.
+- Desk, 1024px and wider: columns `max(18rem, 360 --u)` and the rest, areas `'w l' 'p l' 'n n'`. Signed out there is no Your Progress: `'w l' 'n n'`. Under 640px: welcome, lead, Next Up, Your Progress, in one column.
 
 ## Files
 
@@ -23,6 +24,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 | `src/site/home/HomeDecor.tsx` | `courseColorVars(hue)`, `CourseGround({ courseId })`, and `LessonSteps`, which now takes its colour from the tile around it. |
 | `src/site/home/HomePage.tsx` and `home.css`, for the press | The lead, the course cards and Add a Course are `PressFace` links; `home.css` gives them only their colours (`--press-face`, `--press-side`, `--press-lit`, `--press-name-*`), size and insides. A loading card is `sx-home-up-waiting`, a plain place with no press. |
 | `src/site/home/home.css` | The ground, the lead, the course list, the tile, the Board grid, the phone order, reduced motion. Leftover styles for the old lanes and cards are deleted. |
+| `home.css`, `HomeSema.tsx`, `SiteFrame.tsx` and `frame.css`, for the fit | `--u` and everything measured in it. Sema is drawn at 64 in a window under 800px high, because pixel art has no sizes in between. Home's `main` has its own class, `sx-site-main-home`, so `--u` can count the space above and below the Board, and `frame.css` reads the space below from `--sx-main-bottom`. |
 | `src/site/components/ProgressDonut.tsx` | The optional `everything` prop and the button in the ring's middle. `LearningStatsIsland` is deleted: nothing uses it any more. |
 | `src/site/components/progressDonut.css` | Pale "still to do" segments and the middle button. The unused stats grid styles are deleted. |
 | `src/site/courses/stats.ts` | `subjects: SubjectProgress[]` on `LearningStatsSummary`. |
@@ -49,6 +51,7 @@ It is not for the Library, the course page, the lesson, or the top bar and its i
 
 ## Edge cases
 
+- A notice strip under the bar, or an island an extension adds, makes Home scroll by its own height.
 - No object for a course (any course but Syntax's eight): the Library cover, as before.
 - No pattern: a plain ground.
 - Offline course: the card is dimmed and does nothing. "Needs a connection" replaces the course name.

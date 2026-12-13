@@ -13,7 +13,9 @@ From 1024px wide, everything on the Board is measured in one length, `--u`. It i
 | What | Rule | Full size | Least |
 |---|---|---|---|
 | Lead card, course tiles | Height in `--u`. The Board is at most 1320 `--u` wide, so a low window makes the Board narrower and the pieces keep their shape. At most a fifth wider for their height than at full size | lead 441, tile 208 high | lead 295, tile 137 at 1280x620 |
-| Ring | in `--u` | 144 | 100 |
+| Ring | in `--u`, but never smaller than its longest name needs in the middle (the shared ring grows by itself, up to 1.3 times) | 144 | 100, or 130 with "Computing" |
+| List beside the ring | one line a subject, name and number. Six lines, the most there can be, are no taller than the ring | 24 a line | 21 |
+| Welcome and Your Progress in a window under 800 high | 14 `--u` above and below their words, and 8 `--u` under the progress title, so the ring keeps its size | 24 and 16 | 9 and 5 |
 | Gaps and the space inside a tab | in `--u` | 24 | 15 |
 | Space above and below the Board | 2.6% and 3% of the window's height | 32 and 48 | 12 and 16 |
 | Welcome, lead title | in `--u` | 28 and 35 | 20 and 25 |
@@ -76,8 +78,7 @@ One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a rai
 
 In this order, each on the one before:
 
-1. This plan and the blueprint of `PressFace` ([press-face.md](../../blueprints/press-face.md)).
-2. `PressFace` and `PressName`, with their test and their place in the parts gallery.
-3. Home's lead, course tiles and Add a Course on `PressFace` ([home-board.md](../../blueprints/home-board.md)).
-4. The fit.
-5. The Library's tiles on `PressFace`, with their own plan.
+1. This plan and the blueprint of `PressFace` ([press-face.md](../../blueprints/press-face.md)): #402.
+2. `PressFace` and `PressName`, with their test and their place in the parts gallery: #403.
+3. Home: the lead, course tiles and Add a Course on `PressFace`, and the fit ([home-board.md](../../blueprints/home-board.md)).
+4. The Library's tiles on `PressFace`, with their own plan.

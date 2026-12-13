@@ -392,7 +392,9 @@ export function SiteFrame({
             ? 'sx-site-main sx-site-main-lesson'
             : isLegacyCourse
               ? 'sx-site-main sx-site-main-course'
-              : 'sx-site-main'
+              : route.cleanPath === '/'
+                ? 'sx-site-main sx-site-main-home'
+                : 'sx-site-main'
         }
       >
         <ModStatusBar hideSafeModeNotice={startedWithoutExtensions} />
