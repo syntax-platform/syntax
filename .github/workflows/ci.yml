@@ -43,7 +43,7 @@ jobs:
             fi
           }
 
-          shared=(packages/course/ .github/workflows/ci.yml)
+          shared=(packages/course/ courses/ .github/workflows/ci.yml)
           website=$(changed "${shared[@]}" src/ public/ scripts/ index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
           server=$(changed "${shared[@]}" server/ src/site/core/dev/reports/reportFormat.ts src/site/core/dev/reports/reportVocabulary.ts)
