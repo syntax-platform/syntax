@@ -10,6 +10,20 @@ How an AI is led through making a class, and who presses Publish, is in [agent-g
 
 **Since 2026-12-13:** this plan's steps are ordered with the others in [create-build-order.md](create-build-order.md), and [create-system.md](create-system.md) wins where the two disagree (its section 11 lists every change).
 
+## 0. The fifth pass: one Library of shelves (2026-12-13, wins where it differs)
+
+The owner rejected the fourth pass ("not simple... not organized") and asked for the idea in words first, then a mockup that tells the whole story. The words are [classes-words.md](classes-words.md); the mockup is [classes.html](classes.html), sixteen steps from a maker making Math 9 to June. N84 records it. Where this section and the rest of this file differ, this section wins; the rest is rewritten after the owner has looked.
+
+- **The tab is always Library.** It is one page of shelves, each a heading and then its things: **Pinned, Your Classes (under each school's own mark), Past Classes (one closed line), Courses, Made by You.** A shelf with nothing in it is not drawn. This replaces section 2's renaming of the tab to Classes.
+- **One bar sticks:** Library on the left, with the name of the shelf you are in beside it once its own heading has scrolled away, and **Add a Class** on the right. There is never a second bar.
+- **A class is topics, each a heading and rows,** in the maker's order, as Google Classroom's Classwork is. A topic whose work is all done closes to one line. Each row is a name and a day, with its help (a course) joined under it. This replaces section 5's Next Up and shelf of tiles.
+- **Every class carries the community symbol** beside its name, never a check mark and never the word. The top of a class says "Unofficial, Made by Maker One". Pressing it says who made it and who has not checked it.
+- **Add a Class** is a sheet in the school's own colours, with its mark, a row of grades, and subjects as headings with classes as rows, each with a plus. With no school yet, it first asks for the school.
+- **Pinned** holds up to four classes or courses. Pinning moves a thing there, so nothing is ever shown twice.
+- **What you make** is not under a school. It sits in Made by You, Only You until you share it.
+- **A course for one assignment** sits under that assignment and folds away with it: when it is ticked, two weeks after its date, or, with a Google connection, when Google says it was handed in.
+- **Home** keeps the Board. With classes, its big tile picks the soonest thing due, with its help.
+
 ## 1. The idea in five lines
 
 1. **A class is a teacher's subject at a school: its work, and what is new.** The courses in it are ordinary courses.
