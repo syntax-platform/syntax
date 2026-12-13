@@ -185,7 +185,7 @@
 
 /* ---- The raised material, as the lesson's answers draw it (ui/key's .sx-key-tile): a 2px line,
    a 5px darker side, and a press that closes 3px of it. Hover greys the line; nothing turns white.
-   To move into ui/key as .sx-key-card and .sx-key-small (plan/design/create-connected.md). ---- */
+   To move into ui/key as .sx-key-card and .sx-key-small (plan/design/screens/create.md). ---- */
 :is(.sx-space, .sx-space-sheet) :is(.sx-space-card, .sx-connect-ai, .sx-space-pagecard) {
   border: 2px solid var(--sx-tile-line);
   border-bottom: 5px solid var(--sx-tile-side);

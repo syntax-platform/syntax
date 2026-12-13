@@ -61,7 +61,7 @@ export function MenuPanel({
     // Bound popup height to available viewport below the trigger with 16px outer clearance (C25).
     const available = Math.floor(window.innerHeight - rect.bottom - 22)
     if (available > 120) {
-      setMaxHeightPx(Math.min(440, available))
+      setMaxHeightPx(Math.min(480, available))
     } else {
       setMaxHeightPx(Math.max(120, Math.floor(window.innerHeight - 32)))
     }

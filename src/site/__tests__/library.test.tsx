@@ -691,8 +691,8 @@ describe('UA5 audit fixes (C25, C31, C44, C49, C53, C65, C71)', () => {
     fireEvent.click(trigger)
     const dropdown = screen.getByTestId('library-menu-dropdown')
     expect(dropdown.className).toContain('sx-menu-panel')
-    // Viewport height 740 - rect.bottom 236 - 22 = 482, capped at 440px -> ends well above 740 - 16
-    expect(dropdown.style.maxHeight).toBe('440px')
+    // Viewport height 740 - rect.bottom 236 - 22 = 482, capped at 480px (the phone menu's own height) -> ends well above 740 - 16
+    expect(dropdown.style.maxHeight).toBe('480px')
 
     // Selected radio item renders shared 16px/2-stroke Check icon (C49)
     const activeItem = screen.getByRole('menuitemradio', { name: 'In Progress First' })
