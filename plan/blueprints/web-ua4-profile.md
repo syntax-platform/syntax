@@ -11,12 +11,10 @@ The Profile route tests cover notch geometry inputs, both layouts, keyboard and 
 
 Moving progress into the hero would change the owner's desktop arrangement. A separate category list would add a second place to learn about the same progress. Keeping the existing structure and shared parts avoids both. The changes draw on the existing Syntax implementation and UI final plan.
 
-## Turning the orbit
+## Turning a ring
 
-In `ProfileOrbit.tsx`, keep the size each ring had when grabbed, limited by the canvas. After release, ease from the last size shown toward the usual fit on each clock tick. In `orbitPose.ts`, `ringScale(reach, room, previous, dt)` takes numbers and returns the scale. An absent previous scale starts at the usual fit. Zero elapsed time holds the size. Test the cap, a second grab and equal elapsed times at different frame rates in `ProfileOrbit.test.tsx`. Also check that arrow keys still turn a paused ring immediately.
+The owner, after playing with an orbit that turned as one globe: "it became like a slinky ... way too strong in effect ... I just want a cool orbiting thing, but it does a little bit and it should be per ring not all the rings."
 
-Use the same turn and fan for a planet and empty space. A steep turn sends more of the planet's travel into depth, so give it extra travel along the ring. A planet is always drawn on its ring, never at the hand: past the rim, or while a steep tip leaves a gap, the orbit still turns and gains speed with the hand. A second grab takes over immediately. A tap still selects, and reduced motion throws nothing.
+A drag moves one ring: the planet's own, or on empty space the ring whose line is near the press. Anywhere else a press does nothing. The other two rings carry on untouched. A pull along the ring sends its planets round at a lap in four seconds at most, and they coast back to the calm orbit in about two and a half seconds. A pull across the ring gives less speed and leans that ring a few degrees, and the lean eases back with no swing. Both limits hold however often the ring is flicked. Planets always stay on their ring. A tap still selects, and reduced motion does not coast.
 
-Perspective can briefly double a planet's screen speed even as the ring slows. Remember the last centre for each planet. After release, limit travel per second from there toward the moving target. Use the same centre for a new press so an off-centre grab does not jump.
-
-More attempts to turn the ring cannot reach beyond its radius. Enlarging it to follow the hand would clip it. Compare eight directions before and after in both browsers and sizes, checking the distance to the hand and the first and later half seconds of travel. This follows the owner's new drag request. No study material or new dependency is involved.
+`RingSpin` in `orbitPose.ts` holds one ring's speed and lean and knows nothing of the screen. `ProfileOrbit.tsx` finds the ring and splits a pull into along and across. `ringBasis` takes the lean. `orbit-pose.test.ts` checks the limits after forty flicks, the return to calm, and that a stopped hand stops the ring.
