@@ -27,10 +27,7 @@ import {
   type RecentFinishTransition,
 } from '../courses'
 import { CourseCover } from '../components/CourseCover'
-import {
-  LearningStatsIsland,
-  type ProgressStatsState,
-} from '../components/ProgressDonut'
+import type { ProgressStatsState } from '../components/ProgressDonut'
 import { logError, logInfo, logWarn } from '../core/log'
 import { dismissNotice, notify } from '../notice/notify'
 import { Part, Slot } from '../slots/Part'
@@ -45,7 +42,9 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { LessonSteps } from './HomeDecor'
+import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
+import { HomeProgress } from './HomeProgress'
+import { CourseObject, hasCourseObject } from '../course/pictures'
 import type { AccountMode } from '../account/accountState'
 import './home.css'
 
@@ -435,12 +434,7 @@ export function HomePage({
           )}
         </div>
 
-        <ul
-          className="sx-home-card-list"
-          role="list"
-          data-lane="true"
-          data-count={options.courses.length}
-        >
+        <ul className="sx-home-up-list" role="list" data-count={options.courses.length}>
           {options.courses.map(course => {
             const cardUnavailable = offline && Boolean(course.needsConnection)
             const coursePath = `/course/${encodeURIComponent(course.id)}`
@@ -449,7 +443,7 @@ export function HomePage({
             const quietLine = cardUnavailable
               ? 'Needs a connection'
               : showProgress
-                ? `${course.completedLessons} of ${course.totalLessons} lessons`
+                ? `Lesson ${course.nextLessonNumber} of ${course.totalLessons}`
                 : `${course.totalLessons} lessons`
 
             const ariaLabel = cardUnavailable
@@ -482,10 +476,11 @@ export function HomePage({
             }
 
             return (
-              <li key={course.id} className="sx-home-card-item">
+              <li key={course.id}>
                 <a
                   href={cardUnavailable ? undefined : `#${coursePath}`}
-                  className="sx-course-card"
+                  className="sx-home-up"
+                  style={courseColorVars(course.hue)}
                   aria-label={ariaLabel}
                   aria-disabled={cardUnavailable || undefined}
                   tabIndex={cardUnavailable ? -1 : undefined}
@@ -493,31 +488,32 @@ export function HomePage({
                   onClick={onCardClick}
                   onKeyDown={event => handleSpaceActivate(event, cardUnavailable, navigateCourse)}
                 >
-                  <CourseCover
-                    course={course}
-                    isOffline={offline}
-                    size="card"
-                    showBadgeSlot={false}
-                    showProgressLine={showProgress}
-                  />
-                  <h3 className="sx-course-card-name" title={course.name}>
-                    {course.name}
-                  </h3>
-                  {quietLine && (
+                  <span className="sx-home-up-art">
+                    {hasCourseObject(course.id) ? (
+                      <>
+                        <CourseGround courseId={course.id} />
+                        <CourseObject courseId={course.id} className="sx-home-up-object" />
+                      </>
+                    ) : (
+                      <CourseCover course={course} isOffline={offline} size="card" showBadgeSlot={false} showProgressLine={false} />
+                    )}
+                  </span>
+                  <span className="sx-home-up-words">
+                    <h3 className="sx-course-card-name">{course.name}</h3>
                     <span className="sx-course-card-meta">{quietLine}</span>
-                  )}
+                    {showProgress && (
+                      <LessonSteps total={course.totalLessons} done={course.completedLessons} />
+                    )}
+                  </span>
                 </a>
               </li>
             )
           })}
           {options.kind === 'next-up' && options.courses.length < 5 && (
-            <li
-              className="sx-home-card-item sx-home-add-item"
-              style={{ gridColumnStart: options.courses.length + 1 }}
-            >
+            <li>
               <a
                 href="#/add"
-                className="sx-home-add-card sx-pressable"
+                className="sx-home-up sx-home-up-add"
                 data-testid="home-add-course"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -525,8 +521,13 @@ export function HomePage({
                   onNavigate('/add')
                 }}
               >
-                <Plus size={22} strokeWidth={2} aria-hidden="true" />
-                Add a Course
+                <span className="sx-home-up-art">
+                  <Plus size={24} strokeWidth={2.25} aria-hidden="true" />
+                </span>
+                <span className="sx-home-up-words">
+                  <h3 className="sx-course-card-name">Add a Course</h3>
+                  <span className="sx-course-card-meta">From Syntax, or one you make</span>
+                </span>
               </a>
             </li>
           )}
@@ -625,22 +626,23 @@ export function HomePage({
           </Island>
 
           {showAccountTiles && (
-            <LearningStatsIsland
+            <HomeProgress
               stats={learningStats}
               state="loading"
-              numbers={false}
               onOpenProfile={() => onNavigate('/profile')}
             />
           )}
 
           <Island className="sx-home-row-section sx-home-skeleton-lane-primary" aria-hidden="true">
             <div className="sx-home-skeleton-heading" />
-            <ul className="sx-home-card-list" role="list" data-lane="true">
-              {[0, 1, 2, 3, 4].map(idx => (
-                <li key={idx} className="sx-home-card-item">
+            <ul className="sx-home-up-list" role="list">
+              {[0, 1, 2, 3].map(idx => (
+                <li key={idx} className="sx-home-up">
                   <div className="sx-home-skeleton-card-cover" />
-                  <div className="sx-home-skeleton-card-line" />
-                  <div className="sx-home-skeleton-card-line sx-home-skeleton-card-line-short" />
+                  <div className="sx-home-up-words">
+                    <div className="sx-home-skeleton-card-line" />
+                    <div className="sx-home-skeleton-card-line sx-home-skeleton-card-line-short" />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -651,14 +653,6 @@ export function HomePage({
           {viewModel.lead.kind === 'lesson' ? (() => {
             const { course, verb, unavailableOffline, loadError } = viewModel.lead
             const lessonPath = `/course/${encodeURIComponent(course.id)}/lesson/${encodeURIComponent(course.nextLessonId)}`
-            const showProgressLine = !loadError && verb === 'Continue'
-            const animateFromPercent =
-              finishTransition &&
-              finishTransition.courseId === course.id &&
-              course.totalLessons > 0
-                ? Math.round((finishTransition.prevCompletedCount / course.totalLessons) * 100)
-                : null
-
             const leadAriaLabel = loadError
               ? `Try again. This course didn't load. Your progress in it is safe.`
               : unavailableOffline
@@ -680,6 +674,7 @@ export function HomePage({
                 as="div"
                 className="sx-home-island-lead sx-home-lead-wrap"
                 data-testid="home-continue-island"
+                style={courseColorVars(course.hue)}
               >
                 <a
                   href={unavailableOffline || loadError ? undefined : `#${lessonPath}`}
@@ -705,81 +700,65 @@ export function HomePage({
                   }}
                   onKeyDown={event => handleSpaceActivate(event, unavailableOffline, activateLead)}
                 >
-                  <div className="sx-home-lead-cover-col">
-                    <CourseCover
-                      course={loadError ? { ...course, loadFailed: true } : course}
-                      isOffline={unavailableOffline}
-                      size="lead"
-                      showBadgeSlot={false}
-                      showProgressLine={showProgressLine}
-                      animateFromPercent={animateFromPercent}
-                    />
-                  </div>
+                  <CourseGround courseId={course.id} />
+                  {hasCourseObject(course.id) ? (
+                    <CourseObject courseId={course.id} className="sx-home-lead-object" />
+                  ) : (
+                    <span className="sx-home-lead-cover-col">
+                      <CourseCover
+                        course={loadError ? { ...course, loadFailed: true } : course}
+                        isOffline={unavailableOffline}
+                        size="lead"
+                        showBadgeSlot={false}
+                        showProgressLine={false}
+                      />
+                    </span>
+                  )}
 
-                  <div className="sx-home-lead-body">
-                    <div className="sx-lead-title-stage">
+                  <span className="sx-home-lead-body">
+                    <span className="sx-lead-meta">
+                      <span className="sx-lead-filled-word" data-unavailable={unavailableOffline || undefined} data-testid="home-lead-verb">
+                        {openingLead ? (
+                          <span className="sx-lead-spinner" data-testid="home-lead-spinner" />
+                        ) : loadError ? (
+                          'Try Again'
+                        ) : (
+                          verb
+                        )}
+                      </span>
+                      <i aria-hidden="true" />
+                      <span className="sx-lead-meta-course" data-testid="home-lead-meta">
+                        {loadError ? 'Your progress in it is safe.' : unavailableOffline ? 'Needs a connection' : course.name}
+                      </span>
+                    </span>
+
+                    <span className="sx-lead-title-stage">
                       {finishTransition && finishTransition.courseId === course.id && !loadError && (
-                        <span
-                          className="sx-lead-lesson-title sx-lead-lesson-title-prev"
-                          aria-hidden="true"
-                        >
+                        <span className="sx-lead-lesson-title sx-lead-lesson-title-prev" aria-hidden="true">
                           {finishTransition.prevLessonTitle}
                         </span>
                       )}
                       <h2
                         className={`sx-lead-lesson-title${finishTransition && finishTransition.courseId === course.id && !loadError ? ' is-rolling-in' : ''}`}
-                        title={loadError ? "This course didn't load" : course.nextLessonTitle}
                         data-testid="home-lead-title"
                       >
-                        {loadError ? "This course didn't load" : course.nextLessonTitle}
+                        <span>{loadError ? "This course didn't load" : course.nextLessonTitle}</span>
                       </h2>
-                    </div>
-
-                    {loadError ? (
-                      <span className="sx-lead-meta" data-testid="home-lead-meta">
-                        Your progress in it is safe.
-                      </span>
-                    ) : unavailableOffline ? (
-                      <span className="sx-lead-meta" data-testid="home-lead-meta">
-                        Needs a connection
-                      </span>
-                    ) : (
-                      <span
-                        className="sx-lead-meta"
-                        title={`${course.name}, lesson ${course.nextLessonNumber} of ${course.totalLessons}`}
-                        data-testid="home-lead-meta"
-                      >
-                        <span className="sx-lead-meta-course">{course.name}</span>
-                        <span className="sx-lead-meta-pos">
-                          , lesson {course.nextLessonNumber} of {course.totalLessons}
-                        </span>
-                      </span>
-                    )}
-
-                    {!loadError && !unavailableOffline && (
-                      <LessonSteps
-                        total={course.totalLessons}
-                        done={course.completedLessons}
-                        hue={course.hue}
-                        animate={Boolean(finishTransition && finishTransition.courseId === course.id)}
-                      />
-                    )}
-
-                    <span
-                      className="sx-lead-filled-word"
-                      aria-hidden="true"
-                      data-unavailable={unavailableOffline || undefined}
-                      data-testid="home-lead-verb"
-                    >
-                      {openingLead ? (
-                        <span className="sx-lead-spinner" data-testid="home-lead-spinner" />
-                      ) : loadError ? (
-                        'Try Again'
-                      ) : (
-                        verb
-                      )}
                     </span>
-                  </div>
+
+                    {!loadError && (
+                      <span className="sx-lead-progress">
+                        <span className="sx-lead-meta-pos" data-testid="home-lead-pos">
+                          Lesson {course.nextLessonNumber} of {course.totalLessons}
+                        </span>
+                        <LessonSteps
+                          total={course.totalLessons}
+                          done={course.completedLessons}
+                          animate={Boolean(finishTransition && finishTransition.courseId === course.id)}
+                        />
+                      </span>
+                    )}
+                  </span>
                 </a>
               </Island>
             )
@@ -954,10 +933,9 @@ export function HomePage({
 
           {/* Your Progress: the ring and its subjects. The rest of the numbers live on Profile. */}
           {showAccountTiles && (!effectiveLoadError || fixture?.statsState) && (
-            <LearningStatsIsland
+            <HomeProgress
               stats={learningStats}
               state={resolvedStatsState}
-              numbers={false}
               onRetry={() => {
                 setStatsRetried(true)
                 setProgressRev(n => n + 1)

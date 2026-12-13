@@ -279,7 +279,7 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     }
     expect(page.querySelector('.sx-home-welcome-tab')).toBeTruthy()
     expect(page.querySelector('[data-sema-renderer="pixel"]')).toBeTruthy()
-    expect(screen.getAllByTestId('course-progress-plate').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('home-lesson-steps').length).toBeGreaterThan(0)
   })
 
   it('stacks the islands and internal stats grid to one column at phone width', async () => {
@@ -308,7 +308,6 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
     const donutCss = await readSiteCss('../components/progressDonut.css')
     const islandCss = await readSiteCss('../ui/island/island.css')
     const homeCss = await readSiteCss('../home/home.css')
-    expect(donutCss).toMatch(/@media\s*\(max-width:\s*859px\)[\s\S]*?\.sx-stats-grid\s*\{[\s\S]*?grid-template-columns:\s*1fr/)
     expect(donutCss).not.toMatch(/\.sx-island\s*\{/)
     expect(islandCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-island\s*\{[\s\S]*?padding:\s*18px/)
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*152px;[\s\S]*?height:\s*152px/)
@@ -464,10 +463,10 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Home: focus-visible selection ring + hover cover outline + hover title underline
-    expect(homeCss).toMatch(/\.sx-course-card:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
-    expect(homeCss).toMatch(/\.sx-course-card:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
+    // Home's course list: a focus ring, and on hover the course's colour behind it and its name underlined
+    expect(homeCss).toMatch(/\.sx-home-up:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover::before\s*\{[\s\S]*?opacity:\s*1;/)
+    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
     // Welcome uses the same shared CourseCard rules checked above.
     expect(welcomeCss).toMatch(/\.sx-welcome-lead:focus-visible\s+\.sx-lib-cover\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
@@ -508,21 +507,21 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
     expect(screen.queryByTestId('home-try-next')).toBeNull()
   })
 
-  it('enforces 5+3+4 grid, zero cover rotation/zoom (B34), lead hover outline+underline (B35), unclipped phone snap (B15), and 360px legend fit (B25)', async () => {
+  it('enforces the Board grid, zero cover rotation/zoom (B34), lead hover light+underline (B35), one-column phone list, and 360px legend fit (B25)', async () => {
     const [homeCss, donutCss] = await Promise.all([
       readSiteCss('../home/home.css'),
       readSiteCss('../components/progressDonut.css'),
     ])
 
-    // Row 1 desktop Board grid: Welcome takes the streak's room (owner, 2026-12-09)
-    expect(homeCss).toContain("'w w w w w w w w p p p p'")
+    // The Board (owner, 2026-12-13): welcome and progress beside the lead, the course list below
+    expect(homeCss).toMatch(/grid-template-areas:\s*'w l'\s*'p l'\s*'n n';/)
     // B34: no cover rotation or 1.04 scale zoom anywhere
     expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)|scale\(1\.04\)/)
-    // B35: Lead hover outline and title underline
-    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
-    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
-    // B15 / C18: Phone lanes snap with page-gutter inline padding (16px) and 6px block padding so outlines never clip
-    expect(homeCss).toMatch(/\.sx-home-card-list\s*\{[\s\S]*?margin-inline:\s*-18px;[\s\S]*?padding-inline:\s*var\(--sx-gutter\);[\s\S]*?padding-block:\s*6px;[\s\S]*?scroll-snap-type:\s*x mandatory;[\s\S]*?scroll-padding-inline:\s*var\(--sx-gutter\);/)
+    // B35: on hover the lead's title is underlined, with a soft light behind it (owner, 2026-12-13)
+    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-title-stage::before\s*\{[\s\S]*?opacity:\s*1;/)
+    expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title > span\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)
+    // On a phone the course list is one column: nothing scrolls sideways, no name is cut off
+    expect(homeCss).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.sx-home-up-list\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/)
     // B25: Narrow phone (360px) shrinks donut stage to 128px so legend labels fit untruncated
     expect(donutCss).toMatch(/@media\s*\(max-width:\s*379px\)[\s\S]*?\.sx-donut-stage\s*\{[\s\S]*?width:\s*128px;[\s\S]*?height:\s*128px;/)
   })
