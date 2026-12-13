@@ -53,19 +53,21 @@ export function Note({ words, saying, showAnswer }: NoteProps) {
   return (
     <div className="sx-lesson-note" data-empty={words ? undefined : ''}>
       {Icon ? <span key={saying} className="sx-lesson-sign" aria-hidden="true"><Icon strokeWidth={2.6} /></span> : null}
-      <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={showAnswer ? '' : undefined}>
-        {words ? (
-          <Fragment key={saying}>
-            <p className="sx-lesson-said-title"><Rich text={words.title} /></p>
-            {words.body ? (
-              <p className="sx-lesson-said-body" data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
-            ) : null}
-          </Fragment>
+      <div className="sx-lesson-say">
+        <div className="sx-lesson-said" role="status" data-testid="lesson-note" data-link={showAnswer ? '' : undefined}>
+          {words ? (
+            <Fragment key={saying}>
+              <p className="sx-lesson-said-title"><Rich text={words.title} /></p>
+              {words.body ? (
+                <p className="sx-lesson-said-body" data-testid={words.tone === 'wrong' ? 'page-hint' : 'page-why'}><Rich text={words.body} /></p>
+              ) : null}
+            </Fragment>
+          ) : null}
+        </div>
+        {showAnswer ? (
+          <button type="button" className="sx-lesson-link" data-testid="lesson-show-answer" onClick={showAnswer}>Show Answer</button>
         ) : null}
       </div>
-      {showAnswer ? (
-        <button type="button" className="sx-lesson-link" data-testid="lesson-show-answer" onClick={showAnswer}>Show Answer</button>
-      ) : null}
     </div>
   )
 }

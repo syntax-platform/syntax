@@ -67,7 +67,7 @@ describe('lesson loop', () => {
     const choose = (id: string) => ({
       id,
       kind: 'choose-one',
-      input: { prompt: 'Pick', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], answer: 'a' },
+      input: { prompt: 'Pick', choices: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], answer: 'a' },
     })
     const { unmount } = render(
       <CourseRemakePage courseId="loop-course" lessonId="one" course={course([choose('q')])} onNavigate={vi.fn()} />,
@@ -82,8 +82,8 @@ describe('lesson loop', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-action').textContent).toBe('Try Again')
     fireEvent.click(screen.getByTestId('lesson-action'))
-    expect((screen.getByTestId('page-choice-a') as HTMLButtonElement).disabled).toBe(false)
-    expect(screen.getByTestId('page-choice-b').getAttribute('data-state')).toBe('chosen')
+    expect(screen.getByTestId('page-choice-a').getAttribute('aria-disabled')).toBeNull()
+    expect(screen.getByTestId('page-choice-b').dataset.look).toBe('tried')
   })
 
   const twoPages = [

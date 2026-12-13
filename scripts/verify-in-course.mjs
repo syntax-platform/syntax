@@ -2,18 +2,21 @@
 //   npm run dev -- --port 5241      (in another window)
 //   node scripts/verify-in-course.mjs [http://127.0.0.1:5241] [folder for pictures]
 // Needs Playwright's own browsers: npx playwright-core install chromium firefox
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, firefox } from 'playwright-core'
 
 const site = process.argv[2] ?? 'http://127.0.0.1:5241'
 const pictures = process.argv[3]
+// Without --all: one whole lesson on a desk in light and a phone in dark, and each other kind of page once.
+const all = process.argv.includes('--all')
 if (pictures) mkdirSync(pictures, { recursive: true })
 
 const failures = []
 const rows = []
 function check(name, ok, measured) {
-  rows.push([ok ? 'ok  ' : 'FAIL', name, measured])
+  rows.push(name)
+  console.log([ok ? 'ok  ' : 'FAIL', name, measured].join('  '))
   if (!ok) failures.push(name)
 }
 
@@ -38,7 +41,14 @@ const course = (id, count) => ({
   lessons: [1, 2].map(l => ({ id: `lesson-${l}`, name: `Lesson ${l}`, pages: Array.from({ length: count }, (_, i) => apples(i + 1)) })),
 })
 
-async function open(browser, { width, height, theme = 'light', still = false, count = 9 }) {
+// One page of each other kind, from the courses that ship with Syntax.
+const others = {}
+for (const file of readdirSync('courses')) {
+  const read = JSON.parse(readFileSync(path.join('courses', file), 'utf8'))
+  for (const lesson of (read.course ?? read).lessons) for (const page of lesson.pages) if (page.kind !== 'choose-one') others[page.kind] ??= page
+}
+
+async function open(browser, { width, height, theme = 'light', still = false, count = 9, doc = course(`check-${count}`, count) }) {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: still ? 'reduce' : 'no-preference', colorScheme: theme, hasTouch: width < 640 })
   const page = await context.newPage()
   page.on('pageerror', error => check(`no error on the page at ${width}`, false, String(error)))
@@ -48,8 +58,8 @@ async function open(browser, { width, height, theme = 'light', still = false, co
     const { installSiteExtension } = await import('/src/site/courses/index.ts')
     installSiteExtension({ id: doc.id, kind: 'course', name: doc.name, doc })
     document.documentElement.dataset.theme = theme
-  }, [course(`check-${count}`, count), theme])
-  await page.goto(`${site}/#/course/check-${count}/lesson/lesson-1`)
+  }, [doc, theme])
+  await page.goto(`${site}/#/course/${doc.id}/lesson/lesson-1`)
   await page.getByTestId('page-lesson-remake').waitFor()
   await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
   await page.evaluate(() => document.fonts.ready)
@@ -93,7 +103,8 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
   const browser = await type.launch()
   const sizes = [['1440', 1440, 900, [550, 789, 340, 52]], ['390', 390, 844, [27, 769, 336, 52]], ['320', 320, 640, [23, 567, 274, 52]]]
   for (const [size, width, height, plan] of sizes) {
-    for (const theme of ['light', 'dark']) {
+    if (!all && size === '320') continue
+    for (const theme of all ? ['light', 'dark'] : [size === '1440' ? 'light' : 'dark']) {
       const page = await open(browser, { width, height, theme })
       const boxes = {}
       const first = {}
@@ -116,7 +127,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
       if (size === '390') check(`${where}: the first answer stays`, Math.abs(first.ask[1] - first.right[1]) <= 1 && first.ask[2] === first.right[2], `${first.ask} then ${first.right}`)
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       check(`${where}: no sideways scroll`, wide <= 0, `${wide} px`)
-      if (size === '1440') {
+      if (!Object.keys(tokens[theme]).length) {
         Object.assign(tokens[theme], await page.evaluate(() => {
           const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
           return Object.fromEntries(['key-ink', 'key-face', 'tile-side', 'bg', 'right-ink', 'right-face', 'right-line', 'right-fill', 'right-text', 'right-tint',
@@ -131,7 +142,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     }
   }
 
-  for (const [width, height] of [[1280, 640], [390, 664]]) {
+  for (const [width, height] of all ? [[1280, 640], [390, 664]] : []) {
     const page = await open(browser, { width, height })
     const gaps = []
     await states(page, async state => {
@@ -157,7 +168,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
   await page.keyboard.press('1')
   check(`${name}: an answer after a miss is try again and a pick`, await page.locator('.sx-lesson').getAttribute('data-phase') === 'ask' && await tile(page, 'four').getAttribute('data-look') === 'tried', 'picked, the first try greyed')
   await page.keyboard.press('Enter'); await rest(page)
-  check(`${name}: spoken after right`, (await note.textContent()).startsWith('Yes, 6 cm'), await note.textContent())
+  check(`${name}: spoken after right`, (await note.textContent()).replace(/\u00a0/g, ' ').startsWith('Yes, 6 cm'), await note.textContent())
   await page.keyboard.press('Escape')
   check(`${name}: Escape does not leave`, page.url().includes('/lesson/lesson-1'), page.url().split('#')[1])
   const before = await box(key(page))
@@ -187,7 +198,7 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
   await phone.context().close()
 
   // ---- The pieces ----
-  for (const count of [5, 9, 16, 30]) for (const [width, height] of [[1440, 900], [390, 844], [320, 640]]) {
+  for (const count of all ? [5, 9, 16, 30] : [16]) for (const [width, height] of all ? [[1440, 900], [390, 844], [320, 640]] : [[1440, 900], [390, 844]]) {
     const at = await open(browser, { width, height, count })
     for (const pick of ['six', 'four']) {
       await tile(at, pick).click(); await key(at).click(); await at.waitForTimeout(60)
@@ -209,6 +220,19 @@ for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     check(`${name} ${width}: ${count} pages clear of the tools`, found.left >= 0 && found.right >= 0, JSON.stringify(found))
     await at.context().close()
   }
+
+  // ---- Every other kind still plays inside the frame ----
+  for (const [width, height, theme] of [[1440, 900, 'light'], [390, 844, 'dark']]) for (const kind of Object.keys(others)) {
+    const at = await open(browser, { width, height, theme, doc: { ...course(`kind-${kind}`, 1), lessons: [{ id: 'lesson-1', name: kind, pages: [others[kind]] }] } })
+    if (pictures) await at.screenshot({ path: path.join(pictures, `${name}-kind-${kind}-${width}.png`) })
+    const button = await box(key(at))
+    if (await key(at).getAttribute('data-label') === 'Check') { await key(at).click({ force: true }); await rest(at) }
+    const said = await at.getByTestId('lesson-note').textContent()
+    const now = await box(key(at))
+    if (pictures) await at.screenshot({ path: path.join(pictures, `${name}-kind-${kind}-${width}-pressed.png`) })
+    check(`${name} ${width}: ${kind} draws, and the button stays`, String(button) === String(now) && await at.getByTestId('lesson-page').isVisible(), said || 'no note')
+    await at.context().close()
+  }
   await browser.close()
 }
 
@@ -220,6 +244,5 @@ for (const [ink, on, ...least] of PAIRS) for (const [i, theme] of ['light', 'dar
 }
 check('no "Close Lesson" in the menu', !readFileSync('src/site/lesson/screen/LessonMenu.tsx', 'utf8').includes('Close Lesson'), 'read from the source')
 
-for (const row of rows) console.log(row.join('  '))
 console.log(failures.length ? `\n${failures.length} of ${rows.length} checks failed.` : `\nAll ${rows.length} checks passed.`)
 process.exit(failures.length ? 1 : 0)

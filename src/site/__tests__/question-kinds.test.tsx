@@ -104,10 +104,10 @@ describe('the three new questions', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
-    expect(action().disabled).toBe(true)
+    expect(action().getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByTestId('many-two'))
     fireEvent.click(screen.getByTestId('many-four'))
-    expect(action().disabled).toBe(false)
+    expect(action().getAttribute('aria-disabled')).toBe(null)
     // Leaving and coming back keeps the ticks.
     first.unmount()
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)
