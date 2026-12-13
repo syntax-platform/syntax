@@ -159,7 +159,7 @@ Built by the screens helpers, never here. Each row says which system step it nee
 | S3. Your Courses, a course, Connected AIs, Course Components, on real data | screens/create.md PR 3 | 11, 16 |
 | S4. Edit, saving through the server | screens/create.md PR 4 | 15 |
 | S5. Publish restyled, and Make a Class by hand (pick courses, type work and dates) | classes.md C10 | 20, 16 |
-| S6. Home and Classes, the pop-up, a class with Stream and Classwork, Past Work | classes.md C4, C5, C6 | 21 for real data |
+| S6. Home and Classes, the pop-up, a class with Next Up, its tiles, Finished and News | classes.md C4, C5, C6 | 21 for real data |
 | S7. The Update button and every message | classes.md C7 | 35 |
 | S8. Past Classes and Pick New Classes | classes.md C8 | 42 |
 | S9. Profile's Classes tab | profile.md | 41 for signed-in data |
