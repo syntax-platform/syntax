@@ -880,7 +880,7 @@
 .pg-pile-pill-btn {
   position: absolute;
   left: 50%;
-  bottom: 24px;
+  bottom: 58px;
   transform: translateX(-50%);
   z-index: 22;
   height: 36px;
@@ -976,10 +976,6 @@
 }
 
 /* Following at 80ms linear while hovered (look-1.md 3) */
-.pg-stage[data-flying='true'] .pg-card-foil {
-  animation-play-state: paused;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .pg-card-pic-shell:hover .pg-card-pic {
     transition: transform 80ms linear, box-shadow 90ms var(--sx-ease-out);
@@ -1047,10 +1043,7 @@
   mix-blend-mode: soft-light;
   opacity: 0.9;
   animation: pg-foil-drift 9s ease-in-out infinite alternate;
-}
-
-.pg-stage[data-flying='true'] .pg-card-foil {
-  animation-play-state: paused;
+  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {

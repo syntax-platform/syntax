@@ -567,13 +567,8 @@ export function App() {
       }
     }
 
-    // Pause foil drift while cards are flying so 6x-throttled CPUs keep 60fps (Builder L finding #3)
-    stage.dataset.flying = 'true'
-    const clearFlyingTimer = window.setTimeout(() => {
-      if (stageRef.current) delete stageRef.current.dataset.flying
-    }, 820 * timeMult)
-
     // 3. WRITE / ANIMATE PHASE (class-by-class Thrown flight, 100% compositor!)
+    // Foil stays moving during flight via compositor transform (N41 & N45, no visible motion cut).
     const viewTop = -stageRect.top - 260
     const viewBottom = window.innerHeight - stageRect.top + 260
 
@@ -687,7 +682,7 @@ export function App() {
       }
     }
 
-    // Animate Pocket Backs & Fronts arriving class by class (look-1.md 6.1)
+    // Animate Pocket Backs & Fronts arriving class by class as their cards land (look-1.md 6.1 & 9.3)
     if (face.kind === 'classes' && !isInitialMount && !reduced && prevKind !== 'classes') {
       for (const pId of pocketOrderList) {
         const cIdx = pocketIndexMap.get(pId) ?? 0
@@ -704,7 +699,7 @@ export function App() {
             ],
             {
               duration: 240 * timeMult,
-              delay: (anyRunning ? 0 : 200 + cIdx * 35) * timeMult,
+              delay: (anyRunning ? 140 : 270 + cIdx * 35) * timeMult,
               easing: THROWN,
               fill: 'both',
             },
@@ -727,8 +722,8 @@ export function App() {
               { opacity: 1, transform: 'translate3d(0, 0, 0)' },
             ],
             {
-              duration: 300 * timeMult,
-              delay: (anyRunning ? 0 : 250 + cIdx * 35) * timeMult,
+              duration: 280 * timeMult,
+              delay: (anyRunning ? 180 : 320 + cIdx * 35) * timeMult,
               easing: THROWN,
               fill: 'both',
             },
@@ -759,8 +754,6 @@ export function App() {
         },
       )
     }
-
-    return () => window.clearTimeout(clearFlyingTimer)
   }, [
     face,
     stageCourses,

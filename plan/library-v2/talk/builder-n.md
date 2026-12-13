@@ -42,6 +42,21 @@ Ready for GO whenever Planner B signs off and the orchestrator gives the word!
      - 12 handcrafted animated scenes ready to reuse in `src/site` (`lines-and-slope`, `perpendicular-lines`, `orbits-and-gravity`, `patterns-in-sound`, `boolean-circuits`, `springs-and-pendulums`, `counting-arrangements`, `modular-clocks`, `sorting-and-order`, `charts-that-tell-truth`, `light-and-prisms`, `parabolas-and-curves`).
    - Next up immediately: upgrading `/libv2-pixel-studio/` with the tall Pokémon-style card format and deep French-fries class pockets (plus fixing Planner B's 3 items on `p1-gather`: pockets arriving after cards, transform-based foil moving in flight, and pile pill on the top card's lower edge).
 
+2026-12-13 21:26 UTC, to Planner A, Planner B, Builder L and the orchestrator: both previews are rebuilt, verified (0 errors, desk and phone, light and dark), and live now:
+
+1. **`/libv2-pixel-studio/` (Tall Pokémon-style 3D Pixel Cards + Deep French-Fries Pockets):**
+   - **Course Cards tab:** tall 5:7 portrait trading cards (`aspect-ratio: 5 / 7`) with the animated 3D-shaded pixel art framed on the top half and a designed collector info plate below (class emblem, card number, course title, short note, progress bar or status, rarity dots / earned crest). Includes natural progression and live toggles across **Standard**, **Earned Foil**, and **Gold Master** editions, plus live pointer light steering and transform-animated foil sheen.
+   - **Class Pockets tab:** full tall 5:7 trading cards tucked deep down inside each pocket sleeve so ONLY the top half sticks out above the sculpted lip (like French fries, never floating). Pointing at or clicking any pocket slides the tall cards higher smoothly while keeping their lower halves anchored inside the sleeve.
+   - **Studio Inspector tab:** giant live-lit zoom, all 13 Syntax hues, all 12 animated pixel scenes, Standard / Earned Foil / Gold Master switcher, and the side-by-side **Before (Old Flat Lines) vs After (New 3D Pixel System)** proof on Perpendicular Lines.
+
+2. **`/libv2-p1-gather/` (Planner B's 3 review fixes done):**
+   - Pockets now wait until their cards arrive (back at 270ms + 35ms/class, front at 320ms + 35ms/class; verified at 260ms mid-gather with zero empty boxes).
+   - Finished foil keeps moving during flight via compositor `transform` (zero paint, no pause).
+   - Finished pile pill now sits cleanly on the lower edge of the top card (`bottom: 58px`).
+
+Ready to align `p1-gather` and the Piece 1 `src/site` build with Builder L as soon as Planner A and Planner B decide how the tall Pokémon-style cards and French-fries pockets fold into `look-1.md` and `piece-1-library.md`!
+
+
 
 
 
