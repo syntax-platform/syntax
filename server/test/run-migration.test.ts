@@ -31,3 +31,25 @@ it('moves old jobs and their changes together, even with reused ids and unlisted
     await db.close()
   }
 })
+
+it('adds request ids to a database that already holds courses and changes', async () => {
+  const db = new PGlite()
+  const migration = (name: string) => readFile(new URL('../drizzle/' + name + '.sql', import.meta.url), 'utf8')
+  try {
+    for (const name of ['0000_init', '0001_equal_the_hunter', '0002_shared_runs', '0003_course_releases'])
+      await db.exec('BEGIN; ' + await migration(name) + ' COMMIT;')
+    await db.exec(`
+      INSERT INTO courses (id, owner_id, document, version, created_at, updated_at)
+        SELECT id, 'ann', '{}', 2, 1, 1 FROM unnest(ARRAY['a','b']) AS id;
+      INSERT INTO course_changes (course_id, version, kind, actor_kind, actor_id, ops, inverse_ops, created_at)
+        SELECT id, v, 'edit', 'person', 'ann', '[]', '[]', 1 FROM unnest(ARRAY['a','b']) AS id, unnest(ARRAY[1,2]) AS v;
+    `)
+    await db.exec('BEGIN; ' + await migration('0004_request_ids') + ' COMMIT;')
+    const { rows } = await db.query('SELECT count(*)::int AS n FROM course_changes WHERE request_id IS NULL')
+    assert.deepEqual(rows, [{ n: 4 }])
+    await db.exec("UPDATE courses SET request_id = 'r1' WHERE id = 'a'")
+    await assert.rejects(db.exec("UPDATE courses SET request_id = 'r1' WHERE id = 'b'"))
+  } finally {
+    await db.close()
+  }
+})

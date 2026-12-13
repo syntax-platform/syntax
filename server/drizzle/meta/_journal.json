@@ -29,6 +29,13 @@
       "when": 1797167564545,
       "tag": "0003_course_releases",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797184887278,
+      "tag": "0004_request_ids",
+      "breakpoints": true
     }
   ]
 }
