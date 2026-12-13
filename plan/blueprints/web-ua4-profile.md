@@ -1,5 +1,11 @@
 # Profile audit follow-up
 
+## Saved Work
+
+Below 360 px, put the account status above the action so the entire button stays inside its border. Check both themes at 320, 390 and desktop widths.
+
+Profile only offers Delete for a saved course. Confirming removes that course's summary and all its lesson drafts, preserving similarly named courses. Write drafts first and restore them if the summary fails. Only publish a change after both writes succeed. Keep the removed course link even without progress. Failed deletion and backup creation each get a warning and a retry step. Test both failed writes, cancellation, and reopening the lesson after deletion.
+
 Profile keeps the layout from #132 and uses the shared controls and type scale. Home gets a spacing fix for the seven Streak controls.
 
 - `ProfilePage.tsx` keeps the hero, progress, activity, installed items and account in their current order. The shared Notch reserves avatar clearance and owns padding. Shared buttons, section headings, the Lane, course cards and the empty state replace their Profile-specific counterparts. The uninstall link and destructive button stay separate inside the account tab, with a hairline before the destructive row.

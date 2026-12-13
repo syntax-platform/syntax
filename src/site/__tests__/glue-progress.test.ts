@@ -1,7 +1,34 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+import { deleteCourseProgress, LESSON_DRAFTS, SITE_PROGRESS_STORAGE_KEY } from '../courses'
 import { getSiteCourses, installSiteExtension, markCourseLessonFinished, readCourseProgress, readAllCourseProgress, mergeRemoteCourseProgress, finishedLessonCount, removeSiteExtension } from '../courses'
 
 afterEach(() => localStorage.clear())
+
+it('deletes only the selected course and its answers', () => {
+  markCourseLessonFinished('one', 'a', 2)
+  localStorage.setItem(LESSON_DRAFTS, JSON.stringify({ 'one/a': {}, 'one/b': {}, 'one-more/a': {} }))
+  expect(deleteCourseProgress('one')).toBe(true)
+  expect(readCourseProgress('one').completedLessonIds).toEqual([])
+  expect(JSON.parse(localStorage.getItem(LESSON_DRAFTS)!)).toEqual({ 'one-more/a': {} })
+})
+
+it.each([LESSON_DRAFTS, SITE_PROGRESS_STORAGE_KEY])('keeps answers and progress if %s cannot be changed', key => {
+  markCourseLessonFinished('one', 'a', 2)
+  const drafts = JSON.stringify({ 'one/a': {}, 'other/b': {} })
+  localStorage.setItem(LESSON_DRAFTS, drafts)
+  const write = Storage.prototype.setItem
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, value) {
+    if (k === key) throw new Error('Full')
+    write.call(this, k, value)
+  })
+  try {
+    expect(deleteCourseProgress('one')).toBe(false)
+    expect(localStorage.getItem(LESSON_DRAFTS)).toBe(drafts)
+    expect(readCourseProgress('one').completedLessonIds).toEqual(['a'])
+  } finally {
+    spy.mockRestore()
+  }
+})
 
 it.each(['constructor', '__proto__'])('tracks a course named %s like any other', id => {
   markCourseLessonFinished(id, 'one', 2)
