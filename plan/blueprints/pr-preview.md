@@ -1,15 +1,17 @@
 # A preview link on every pull request
 
-The owner asked for a link to see a pull request without running it (2026-12-12, N82). This slice adds one workflow and changes no website code.
+The owner asked for a link to see a pull request without running it (2026-12-12, N82), and on 2026-12-14 said the previews belong on Infra, after the first version's links all gave GitHub's 404 page.
 
-- `.github/workflows/preview.yml` runs on pull requests into `next`. It builds the pull request with `VITE_BASE=/<repo>/pr-<number>/`, the base `vite.config.ts` already reads, and copies `dist` into `pr-<number>/` on the `gh-pages` branch. GitHub Pages serves that branch.
-- It leaves one comment on the pull request with the link, and the landing, courses, make, open-source and changelog pages when the build has them. Each push updates the same comment instead of adding another.
-- Closing or merging the pull request removes its folder.
-- The build job runs the pull request's code with a read-only token. Only the publish job, which runs no code from the pull request, can write. Pull requests from forks get no preview, since their token cannot write.
-- One preview job runs at a time, so two pushes to `gh-pages` never race.
-- `ci.yml` and `release.yml` are untouched.
+Why the first version never worked: this repository's own GitHub Pages serves the live site through a workflow, so the `gh-pages` branch it wrote to was never served. Every `/syntax/pr-<number>/` link was a 404 from the start.
+
+- `.github/workflows/preview.yml` runs on pull requests into `next`. It builds the pull request with `VITE_BASE` set to the path of `<SYNTAX_INFRA_ORIGIN>/pr-<number>/`, and copies `dist` into `pr-<number>/` on the `gh-pages` branch of the Infra repository (`SYNTAX_INFRA_REPO`). GitHub Pages serves that branch.
+- The two repository variables say where Infra is: `SYNTAX_INFRA_ORIGIN` (the https address) and `SYNTAX_INFRA_REPO` (owner/name). Infra moved to the owner's own account in N73, so today they are `https://i-am-drunk.github.io/syntax-infra` and `I-am-drunk/syntax-infra`. If Infra moves again, change the two variables, nothing else.
+- The publish job writes with the deploy key `SYNTAX_INFRA_DEPLOY_KEY`, kept in the `syntax-infra` environment. The key has write access to the Infra repository only.
+- It leaves one comment on the pull request with the link, and the landing, courses, make, open-source and changelog pages when the build has them. Each push updates the same comment.
+- A merged pull request keeps its preview, so a link already sent to the owner still opens after the merge. A pull request closed without merging loses it. Only the newest 30 previews, by number, are kept.
+- The build job runs the pull request's code with a read-only token and no secrets. Only the publish and remove jobs, which run no code from the pull request, see the key. Pull requests from forks get no preview.
+- One preview job runs at a time, and a push that loses a race tries again, up to 5 times.
 - Hash routing and the service worker's relative paths work under the `pr-<number>/` path.
 - Sign in may not work on a preview, because Clerk only allows the addresses it was set up with. Every preview is public, like the repository.
-- Pages has to be set once by the owner: Settings, Pages, Source "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
 
-Verify: the workflow parses, a build with the preview base points its scripts and styles at `/<repo>/pr-<number>/`, and the comment text is built as intended. The first real run happens on GitHub.
+Verify: the pull request that makes this change previews itself; its link must open, not 404.
