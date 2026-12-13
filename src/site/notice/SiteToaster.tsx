@@ -24,11 +24,11 @@ function useDocumentTheme(): DocTheme {
  * swipe to close and pause on hover, themed with the site's font, colours and light or dark mode (notice.css).
  * Top right under the bar, lined up with the content's right edge; on a phone, across the top under the bar.
  */
-export function SiteToaster() {
+export function SiteToaster({ lesson = false }: { lesson?: boolean }) {
   const theme = useDocumentTheme()
   return (
     <Toaster
-      position="top-right"
+      position={lesson ? 'top-center' : 'top-right'}
       theme={theme}
       offset={{
         top: 'calc(var(--sx-bar-height) + 10px)',
@@ -36,10 +36,10 @@ export function SiteToaster() {
       }}
       mobileOffset={{ top: 'calc(var(--sx-phone-bar-height) + 8px)', left: 'var(--sx-gutter)', right: 'var(--sx-gutter)' }}
       gap={10}
-      visibleToasts={3}
+      visibleToasts={lesson ? 1 : 3}
       closeButton
       containerAriaLabel="Notices"
-      className="sx-toaster"
+      className={lesson ? 'sx-toaster sx-lesson-toaster' : 'sx-toaster'}
       toastOptions={{ closeButtonAriaLabel: 'Close', className: 'sx-toast' }}
     />
   )

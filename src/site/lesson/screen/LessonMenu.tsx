@@ -58,7 +58,10 @@ export function LessonMenu({ soundOn, onSoundChange, fresh, onStartOver }: Lesso
         <MenuItem
           icon={soundOn ? <Volume2 size={16} strokeWidth={2} /> : <VolumeX size={16} strokeWidth={2} />}
           hint={soundOn ? 'On' : 'Off'}
-          onSelect={() => onSoundChange?.(!soundOn)}
+          onSelect={() => {
+            close()
+            onSoundChange?.(!soundOn)
+          }}
           testId="lesson-menu-sounds"
         >
           Sounds
