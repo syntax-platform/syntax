@@ -169,6 +169,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
 
     const state = screen.getByTestId('page-not-here')
     expect(state.classList.contains('sx-state')).toBe(true)
+    expect(state.getAttribute('role')).toBe('status')
+    expect(state.textContent).toContain('Check the link')
     fireEvent.click(screen.getByRole('button', { name: 'Go Home' }))
     expect(onNavigate).toHaveBeenCalledWith('/')
     fireEvent.click(screen.getByRole('button', { name: 'Open Your Library' }))
