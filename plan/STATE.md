@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-13 noon. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+Last updated 2026-12-13 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
 ## Now (2026-12-13, morning, N84)
 
@@ -32,7 +32,9 @@ Waiting for the owner, not to merge without them:
 
 Merged later that morning: #440 (Create step 5: the server works out keypad and tiles answers) and #441 (Create step 12: numbered releases, maker names, a daily publish limit and the public check, narrowed so big numbers, dates and code are not mistaken for phone numbers or links).
 
-**Building is paused.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time. Step 6 (a repeated request changes nothing twice) was finished by the orchestrator and merged as #444, with migration 0004 and an upgrade test on existing rows. The owner decides whether to wait, add Codex credits, or let a Claude helper build. The classes design (draft #424) took a hard review in the meantime, and all 15 findings are in it.
+**Building is paused.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time. Step 6 (a repeated request changes nothing twice) was finished by the orchestrator and merged as #444, with migration 0004 and an upgrade test on existing rows. The orchestrator then built steps 9 to 11 itself, one pull request each, every one with HTTP tests and green checks: #446 (one owner never holds two courses with the same short id), #447 (a reference an AI can write from, and `POST /api/check-course`) and #448 (a course read as an outline, then one lesson at a time).
+
+What is left of the build order waits on the owner. Steps 13, 14, 16 and 18 build classes, and the classes design (draft #424) waits for the owner's look and one question: may a class made by someone under 16 be stored at all. Steps 7 and 17 change screens (keeping your version as a copy after a clash, and the Allow screen for connecting an AI), which the owner judges. Step 15 (one code path for courses and classes) only pays off once classes are approved. The owner decides whether to wait, add Codex credits, or let a Claude helper build. The classes design (draft #424) took a hard review in the meantime, and all 15 findings are in it.
 
 ## Now (2026-12-13, N78)
 
