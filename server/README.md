@@ -58,7 +58,7 @@ The website's approval screen is not part of this PR (the website is being reorg
 | `POST /api/check-page` | none | `{ kind, input }`: a dry run of one page through the checker. |
 | `GET /api/published/:id` | none | The published copy, for learners. |
 | `GET /api/courses` | signed in | My courses, owned and shared. |
-| `POST /api/courses` | signed in | `{ course }`: checked, saved as version 1. |
+| `POST /api/courses` | signed in | `{ course }` checked and saved as version 1. On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
 | `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, publishedVersion }` |
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
 | `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
