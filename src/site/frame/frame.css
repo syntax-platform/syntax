@@ -912,8 +912,7 @@
   }
 
   .sx-phone-back-btn {
-    margin-left: -10px;
-    color: var(--sx-ink);
+    margin-left: -4px;
   }
 
   .sx-phone-top-title {
@@ -1350,22 +1349,6 @@
 .sx-site-menu {
   position: relative;
   flex-shrink: 0;
-}
-
-.sx-site-menu-trigger {
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-}
-
-.sx-site-menu-trigger[data-open] {
-  background-color: var(--sx-tint-2);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-site-menu-trigger:hover {
-    background-color: var(--sx-tint-2);
-  }
 }
 
 /* Three lines that fold into a cross while the menu is open. */

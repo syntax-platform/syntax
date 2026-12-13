@@ -1338,3 +1338,13 @@ The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The 
 8. Two helpers at most, both Opus High: one on Home and the Library, one on the details.
 
 Rejected: building the Stage now; a setting to show unfinished lessons in Your Progress; "course pieces", "SDK" and "parts" as names for the whole.
+
+## N79. Every icon button is one round piece of glass, and none of them bounce (owner, 2026-12-13)
+
+The owner: icon buttons "bounce", and "the little circle around it is always completely misaligned". They liked the round, see-through menu button and want that glass "on all of those icons", ideally from a liquid glass library, without losing the menu's pancake animation.
+
+1. **One button:** `IconButton` in `src/site/ui/action/` draws a 40 px circle in a 44 px box to press, in the site's one glass (`--sx-glass-*` in `tokens.css`, which the capsule's arrows already used). The menu, search, back, the course's three dots and the dialog, sheet and Sign In close buttons all use it. The lesson's own tools keep the key material (in-course.md 2.1).
+2. **A press darkens the glass and moves nothing.** The old press helper scaled and dropped the button, which read as a bounce.
+3. **The desk search circle is drawn whole at rest.** It used to be two half rings that met with a visible seam at the top and bottom. The two halves now show only while the field opens and closes.
+
+Rejected: `liquid-glass-react` (MIT, 180 kB unpacked). Its bending of the light is an SVG filter that only Chromium applies, so Firefox and Safari would see plain blur. Its blur over scrolling content is what N41 forbids. On a 40 px button over an almost opaque bar, it would show next to nothing. A blur on the buttons was rejected for the same reason.
