@@ -208,7 +208,7 @@ export function Dialog({
           </h2>
           <button
             type="button"
-            className="sx-dialog-close sx-pressable"
+            className="sx-icon-btn sx-dialog-close"
             aria-label="Close"
             onClick={onClose}
           >

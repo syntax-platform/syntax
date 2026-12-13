@@ -120,7 +120,7 @@ export function Sheet({
                 <Drawer.Title className="sx-sheet-title">{title}</Drawer.Title>
                 <button
                   type="button"
-                  className="sx-sheet-close sx-pressable"
+                  className="sx-icon-btn sx-sheet-close"
                   aria-label="Close"
                   onClick={onClose}
                 >
@@ -164,7 +164,7 @@ export function Sheet({
                 <Dialog.Title className="sx-sheet-title">{title}</Dialog.Title>
                 <button
                   type="button"
-                  className="sx-sheet-close sx-pressable"
+                  className="sx-icon-btn sx-sheet-close"
                   aria-label="Close"
                   onClick={onClose}
                 >

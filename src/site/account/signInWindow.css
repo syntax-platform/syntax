@@ -227,39 +227,7 @@
 }
 
 .sx-sw-close {
-  display: inline-grid;
-  place-items: center;
   flex: none;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-  cursor: pointer;
-  transition:
-    background-color var(--sx-dur-fast) var(--sx-ease-out),
-    border-color var(--sx-dur-fast) var(--sx-ease-out),
-    color var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-sw-close:hover {
-    background-color: var(--sx-tint-2);
-    border-color: var(--sx-border-strong);
-    color: var(--sx-ink);
-  }
-}
-
-.sx-sw-close:active {
-  transform: scale(0.94);
-}
-
-.sx-sw-close:focus-visible {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 2px;
 }
 
 .sx-sw-visually-hidden {

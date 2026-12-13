@@ -25,7 +25,8 @@
 .sx-search-field-shell.is-desk {
   --open: min(340px, 100vw - 400px);
   --slide: calc(var(--open) - 40px);
-  --move: 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  --sx-search-move-time: 360ms;
+  --move: var(--sx-search-move-time) cubic-bezier(0.32, 0.72, 0, 1);
   width: 40px;
   height: 40px;
 }
@@ -48,6 +49,39 @@
 
 .sx-search-desk-trigger[aria-expanded='true'] {
   visibility: hidden;
+}
+
+/* At rest the round button is one piece of glass (the icon button's), so its edge has no seam. The
+   two ends of the outline that slide are shown only while the field is open or on its way closed. */
+.sx-search-field-shell.is-desk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: var(--sx-glass-fill);
+  background-image: var(--sx-glass-shine);
+  box-shadow: var(--sx-glass-shadow);
+  transition: visibility 0s var(--sx-search-move-time), background-color var(--sx-dur-fast) var(--sx-ease-out);
+}
+
+.sx-search-field-shell.is-desk:has(> .is-open)::before {
+  visibility: hidden;
+  transition: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sx-search-field-shell.is-desk:has(> .sx-search-desk-trigger:hover)::before {
+    background-color: var(--sx-glass-fill-hover);
+  }
+}
+
+.sx-search-field-shell.is-desk:has(> .sx-search-desk-trigger:active)::before {
+  background-color: var(--sx-glass-fill-down);
+}
+
+.is-desk > .sx-search-wrap:not(.is-open) .sx-search-outline {
+  visibility: hidden;
+  transition: visibility 0s var(--sx-search-move-time);
 }
 
 .sx-search-field-shell.is-desk > .sx-search-wrap {
@@ -174,11 +208,6 @@
   width: max(var(--open), 320px);
 }
 
-@media (hover: hover) {
-  .sx-search-desk-trigger:hover + .sx-search-wrap:not(.is-open) .sx-search-outline-edge {
-    background-color: var(--sx-tint-2);
-  }
-}
 
 /* An invisible layer that closes the list on a press outside it. On a desk the page behind
    stays exactly as it was (SITE.md, "Search"), so the layer has no colour. */
@@ -524,29 +553,8 @@
   color: var(--sx-ink-subtle);
 }
 
-/* Phone: search starts as a 44px icon button; while expanded the logo, back button,
+/* Phone: search starts as the round glass icon button (sx-icon-btn); while expanded the logo, back button,
    title and menu step aside so the field and Cancel have the whole bar. */
-.sx-search-icon-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: var(--sx-radius-pill);
-  border: 1px solid var(--sx-border);
-  background-color: var(--sx-tint-1);
-  color: var(--sx-ink);
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sx-search-icon-trigger:hover {
-    background-color: var(--sx-tint-2);
-  }
-}
-
 .sx-search-field-shell.is-phone-collapsed {
   justify-content: flex-end;
 }

@@ -83,7 +83,7 @@ export function CourseAbout({
           <button
             ref={moreRef}
             type="button"
-            className="sx-cp-more"
+            className="sx-icon-btn sx-cp-more"
             aria-label="More"
             aria-haspopup="menu"
             aria-expanded={moreOpen}

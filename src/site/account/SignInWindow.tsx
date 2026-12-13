@@ -411,7 +411,7 @@ export function SignInWindow({ signIn, demoAvailable, semaShape, onDemoStarted }
                   )}
                   <button
                     type="button"
-                    className="sx-sw-close"
+                    className="sx-icon-btn sx-sw-close"
                     aria-label="Close"
                     data-testid="sign-in-close"
                     onClick={() => close('close-button')}

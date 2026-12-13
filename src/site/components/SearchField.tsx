@@ -461,7 +461,7 @@ export function SearchField({
         <button
           ref={triggerRef}
           type="button"
-          className="sx-search-icon-trigger sx-pressable"
+          className="sx-icon-btn sx-search-icon-trigger"
           aria-label={placeholder}
           aria-expanded={false}
           data-testid="phone-search-trigger"
@@ -604,7 +604,7 @@ export function SearchField({
         {value && (
           <button
             type="button"
-            className="sx-site-search-clear sx-pressable"
+            className="sx-site-search-clear"
             aria-label="Clear Search"
             onClick={() => {
               onChange('')
