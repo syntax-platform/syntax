@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque/wght.css'
 import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
@@ -9,45 +9,34 @@ import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
+import { useOpenSweep, type SweepParts } from './openSweep'
+import { markTeased, teasedThisVisit } from './tease'
 import './create.css'
 
-/**
- * Where the streak reaches each part, from 0 at the button's left to 1 at its right (create.css, --at). An AI goes as
- * the streak touches its left edge; a letter comes once the streak has passed its right edge. So an AI is always
- * gone before a letter appears where it stood.
- */
-const AI_AT = [0.14, 0.36, 0.57]
-/** Each letter of the word, so each can rise on its own. */
-const WORD = [...'Create']
 /** How long a tap's own movement runs before the pop-up rises over it. */
 const TAP_LEAD_MS = 420
-/** Once a visit the button shows "Create" by itself, after a short while. */
+/** Once a visit the button shows its AIs by itself after a short while, for TEASE_HOLD_MS, with its ring. */
 const TEASE_AFTER_MS = 9_000
 const TEASE_HOLD_MS = 2_200
-const TEASED_KEY = 'syntax.create.teased.v1'
-
-function teasedThisVisit(): boolean {
-  try {
-    return sessionStorage.getItem(TEASED_KEY) !== null
-  } catch {
-    // No storage, no way to know: stay still.
-    return true
-  }
-}
 
 /**
- * The way into Create from the top bar. It never changes size. At rest it is still and shows the three AIs it works
- * with. Pointed at, or reached by keyboard, a rainbow streak sweeps across: the AIs fade away and "Create" rises behind
- * it, letter by letter. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a tablet,
- * where nothing can hover, plays the streak and the ring, and then the pop-up rises. On a phone the way in is the
- * menu's first key instead (CreateMenuKey). The movement is all in create.css.
+ * The way into Create from the top bar. It never changes size. At rest it says "Create". Pointed at, or reached by
+ * keyboard, a rainbow streak glints across and the three AIs it works with are there behind it; they stay while the
+ * pointer does. Pointed away, the streak comes back from the right and "Create" is there behind it (openSweep.ts).
+ * Once a visit it does that by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays the
+ * streak and the ring, and then the pop-up rises. On a phone the way in is the menu's first key instead
+ * (CreateMenuKey).
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false)
   const [teasing, setTeasing] = useState(false)
+  const [pointed, setPointed] = useState(false)
+  const [focused, setFocused] = useState(false)
   const sheetOpen = useCreateSheet() !== null
-  const still = useReducedMotion()
+  const still = useReducedMotion() ?? false
+  const parts = useRef<SweepParts>({ ais: null, word: null, streak: null, spark: null }).current
+  useOpenSweep(parts, pointed || focused || tapped || sheetOpen || teasing, still, tapped)
 
   useEffect(() => {
     if (!tapped) return
@@ -62,14 +51,14 @@ export function CreateOpenButton() {
   // so that counts as the visit's one time.
   useEffect(() => {
     if (still || teasedThisVisit()) return
-    let timer = window.setTimeout(function play() {
+    let timer = window.setTimeout(function tease() {
       if (teasedThisVisit()) return
       const button = buttonRef.current
       if (!button || document.hidden || button.offsetParent === null) {
-        timer = window.setTimeout(play, TEASE_AFTER_MS)
+        timer = window.setTimeout(tease, TEASE_AFTER_MS)
         return
       }
-      sessionStorage.setItem(TEASED_KEY, '1')
+      markTeased()
       if (button.matches(':hover, :focus-visible, [data-on]')) return
       setTeasing(true)
       timer = window.setTimeout(() => setTeasing(false), TEASE_HOLD_MS)
@@ -89,6 +78,10 @@ export function CreateOpenButton() {
       data-on={tapped || sheetOpen || undefined}
       data-tease={teasing || undefined}
       aria-label="Create a course with your AI"
+      onPointerEnter={event => event.pointerType === 'mouse' && setPointed(true)}
+      onPointerLeave={() => setPointed(false)}
+      onFocus={event => setFocused(event.currentTarget.matches(':focus-visible'))}
+      onBlur={() => setFocused(false)}
       onClick={() => {
         if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
         else openCreate('top-bar')
@@ -96,27 +89,19 @@ export function CreateOpenButton() {
     >
       <span className="sx-create-open-glow" aria-hidden="true" />
       <span className="sx-create-open-inside" aria-hidden="true">
-        <span className="sx-create-open-ais">
-          {AI_CHOICES.map((choice, index) => (
-            <img
-              key={choice.id}
-              src={choice.mark}
-              alt=""
-              width={24}
-              height={24}
-              draggable={false}
-              style={{ '--at': AI_AT[index] } as CSSProperties}
-            />
-          ))}
+        <span className="sx-create-open-pane" ref={element => void (parts.word = element)}>
+          <span className="sx-create-open-word">Create</span>
         </span>
-        <span className="sx-create-open-word">
-          {WORD.map((letter, index) => (
-            <span key={index} style={{ '--at': 0.13 + ((index + 1) * 0.74) / WORD.length } as CSSProperties}>
-              {letter}
-            </span>
-          ))}
+        <span className="sx-create-open-pane is-ais" ref={element => void (parts.ais = element)}>
+          <span className="sx-create-open-ais">
+            {AI_CHOICES.map(choice => (
+              <img key={choice.id} src={choice.mark} alt="" width={32} height={32} draggable={false} />
+            ))}
+          </span>
         </span>
-        <span className="sx-create-open-sheen" />
+        <span className="sx-create-open-streak" ref={element => void (parts.streak = element)}>
+          <span className="sx-create-open-spark" ref={element => void (parts.spark = element)} />
+        </span>
       </span>
     </button>
   )
