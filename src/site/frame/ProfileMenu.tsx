@@ -234,7 +234,7 @@ export function ProfileMenu({
     const items = Array.from(panel.querySelectorAll<HTMLElement>(ITEM_SELECTOR))
     const target =
       focusOnOpen.current === 'first' ? items[0] : focusOnOpen.current === 'last' ? items[items.length - 1] : panel
-    target?.focus({ preventScroll: true })
+    target?.focus()
   }, [open])
 
   // Escape from anywhere, and a press outside, close it.
@@ -286,6 +286,17 @@ export function ProfileMenu({
       case 'Tab':
         close('tab', false)
         break
+      default:
+        if (event.ctrlKey || event.altKey || event.metaKey || !/^[a-z]$/i.test(event.key)) return
+        // Repeating S cycles through Settings and Sign Out.
+        for (let step = 1; step <= items.length; step++) {
+          const item = items[(index + step) % items.length]
+          if (item?.textContent?.toLowerCase().startsWith(event.key.toLowerCase())) {
+            event.preventDefault()
+            item.focus()
+            break
+          }
+        }
     }
   }
 
@@ -323,7 +334,7 @@ export function ProfileMenu({
       <a
         ref={buttonRef}
         href="#/profile"
-        className="sx-profile-btn sx-pressable"
+        className="sx-profile-btn"
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
