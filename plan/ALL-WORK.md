@@ -51,6 +51,8 @@ Everywhere
 
 ## 3. The system
 
+Groups 3, 5, 6 and 7 are one system, planned in [design/create-system.md](design/create-system.md) and built in the order of [design/create-build-order.md](design/create-build-order.md). That order wins over the order of the lines below. It adds, before anything else: publishing only by a person's press (today an AI's token can publish), releases that never change, runs across documents, and the smallest end-to-end proof.
+
 28. One way to move a page, with a guard.
 29. The card's picture, colour and facts are edited like everything else in a course.
 30. Syntax works out keypad and tiles answers itself.

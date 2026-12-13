@@ -2,6 +2,8 @@
 
 Written 2026-12-13 by the orchestrator. A plan for the owner to react to, nothing is built. It sits on top of [course-cli.md](course-cli.md) (the commands) and [mcp-data-layer.md](mcp-data-layer.md) (the server), and changes both where section 9 says so. [classes.md](classes.md) says what a class holds.
 
+**Since 2026-12-13:** this plan's steps are ordered with the others in [create-build-order.md](create-build-order.md), and [create-system.md](create-system.md) wins where the two disagree (its section 11 lists every change).
+
 ## 1. The owner's words this answers
 
 Dictated, read for sense, 2026-12-13:
