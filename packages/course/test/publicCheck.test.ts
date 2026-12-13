@@ -3,6 +3,27 @@ import { publicCheck, publicFixes } from '../src/publicCheck.js'
 
 const site = 'https://syntax.test'
 
+it.each([
+  'Earth radius is 6371000 m.',
+  'A year is 31 536 000 seconds.',
+  'x = 1234567',
+  'Dates like 2026-12-13.',
+  'Use Math.sqrt(x) here.',
+  'Call items.length to count.',
+  'console.log(total)',
+  'Read the file notes.md first.',
+  'Run server.dev() locally.',
+  'A billion is 1 000 000 000.',
+])('allows lesson text "%s"', body => {
+  expect(publicCheck({ body }, site)).toEqual([])
+})
+
+it.each(['+442071234567', '+44 20 7123 4567', '(416) 555-0123', '416 555 0123', '416-555-0123', '555-0123'])(
+  'refuses a phone number shaped like %s', teacher => {
+    expect(publicCheck({ teacher })[0]?.code).toBe('public-phone')
+  },
+)
+
 it('names private details and the exact fields to fix', () => {
   expect(publicCheck({ body: 'Use 3.14159265 for this estimate.' })).toEqual([])
   expect(publicCheck({ teacherName: 'Alex 416.555.0123' })[0]?.code).toBe('public-phone')
@@ -27,10 +48,10 @@ it('allows Syntax links and checked pictures, and checks every other link', () =
   const picture = 'https://pictures.test/mountain.png'
   const before = [{ picture, alt: 'Mountain' }]
   expect(publicCheck({ lessons: [{ pages: [{ before }] }], body: site + '/#/home' }, site)).toEqual([])
-  for (const body of ['Visit example.org.', 'www.example.org', '//external.test', site + '.other.test', 'https://outside.test/'])
+  for (const body of ['Visit example.org.', 'example.dev/docs', 'example.co.uk', 'www.example.test', '//external.test', site + '.other.test', 'https://outside.test/'])
     expect(publicCheck({ body }, site)[0]?.code).toBe('public-link')
   expect(publicCheck({ picture }, site)[0]?.code).toBe('public-link')
-  before[0]!.alt = 'Visit outside.test'
+  before[0]!.alt = 'Visit outside.org'
   expect(publicCheck({ lessons: [{ pages: [{ before }] }] }, site)[0]?.at).toBe('lessons[0].pages[0].before[0].alt')
 })
 

@@ -9,10 +9,12 @@ export const publicFixes = {
 }
 
 const email = /[^\s@]@[^\s@.]+(?:\.[^\s@.]+)+/u
-// Keep decimal examples such as 3.14159265 distinct from grouped phone numbers.
-const phone = /(?<!\d|\d\.)\+?(?:\d[ ()-]{0,3}){6,14}\d|\b\d{3}\.\d{3}\.\d{4}\b/
+// Plain numbers, thousands groups and dates are common in lessons.
+const international = /\+[1-9](?:[ ().-]{0,3}\d){6,14}\b/
+const local = /(?:\(\d{3}\) ?|\b\d{3}[ .-])\d{3}[ .-]\d{4}\b|\b\d{3}-\d{4}\b/
 const badge = /[\u2713\u2714\u2705\u2611\u{1f5f8}]|\b(?:official|verified)\b/iu
-const link = /(?:[a-z][a-z0-9+.-]{0,15}:\/\/|\/\/|\bwww\.|\b[\w-]{1,63}\.[a-z]{2,63}\b)[^\s<>"']*/giu
+// A bare name must have a common domain ending and must not be a function call.
+const link = /(?:[a-z][a-z0-9+.-]{0,15}:\/\/|\/\/|\bwww\.|\b[\w-]{1,63}\.(?:com|org|net|io|co|ca|us|uk|edu|gov|me|app|dev|ly|gg|xyz|info|ai|biz|de|fr|au|nz|in|jp)\b(?!\(|\.\w))[^\s<>"']*/giu
 
 function outsideSyntax(text: string, site?: string) {
   for (const [raw] of text.matchAll(link)) {
@@ -42,7 +44,7 @@ export function publicCheck(doc: unknown, site?: string): Problem[] {
     }
     const picture = /^lessons\[\d+\]\.pages\[\d+\]\.before\[\d+\]\.picture$/.test(at) && text.startsWith('https://')
     if (email.test(text)) report('public-email', 'This contains an email address.')
-    else if (phone.test(text)) report('public-phone', 'This looks like a phone number.')
+    else if (international.test(text) || local.test(text)) report('public-phone', 'This looks like a phone number.')
     else if (!picture && outsideSyntax(text, site)) report('public-link', 'This link goes outside Syntax.')
     if (typeof key === 'string' && /^(?:name|displayName|author|teacher|teacherName|title)$/i.test(key) && badge.test(text))
       report('public-name', 'This name could be mistaken for an endorsement.')
