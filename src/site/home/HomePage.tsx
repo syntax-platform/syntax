@@ -42,7 +42,7 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
+import { CourseGround, LessonSteps, courseColorVars, tiltHandlers } from './HomeDecor'
 import { HomeProgress } from './HomeProgress'
 import { CourseObject, hasCourseObject } from '../course/pictures'
 import type { AccountMode } from '../account/accountState'
@@ -487,6 +487,7 @@ export function HomePage({
                   data-testid={`course-card-${course.id}`}
                   onClick={onCardClick}
                   onKeyDown={event => handleSpaceActivate(event, cardUnavailable, navigateCourse)}
+                  {...tiltHandlers}
                 >
                   <span className="sx-home-up-art">
                     {hasCourseObject(course.id) ? (
