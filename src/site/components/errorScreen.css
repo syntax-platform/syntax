@@ -1,3 +1,4 @@
+.sx-state.sx-error-screen,
 .sx-error-screen {
   min-height: 48vh;
   display: flex;
@@ -7,6 +8,11 @@
   text-align: center;
   gap: var(--sx-space-3);
   padding: var(--sx-space-8) var(--sx-gutter);
+}
+
+/* The missing address uses the same emphasis and room as a load failure. */
+.sx-error-screen .sx-state-actions {
+  margin-top: var(--sx-space-3);
 }
 
 .sx-error-screen-full {
