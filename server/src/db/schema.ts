@@ -1,4 +1,4 @@
-// The four tables. A course is one checked document with a version; every change to it is a row in
+// A course is one checked document with a version; every change to it is a row in
 // course_changes with the ops that made it and the ops that undo it, so history, catch-up and undo
 // all read the same log.
 import { bigint, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
@@ -13,6 +13,7 @@ export const courses = pgTable(
     version: integer('version').notNull(),
     /** Who else may open it with the link: none, viewer, commenter or editor. */
     linkAccess: text('link_access').notNull().default('none'),
+    removedAt: bigint('removed_at', { mode: 'number' }),
     publishedVersion: integer('published_version'),
     publishedDocument: jsonb('published_document').$type<CourseDoc>(),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
@@ -26,39 +27,35 @@ export const courseChanges = pgTable(
   {
     courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
     version: integer('version').notNull(),
-    /** create, edit, undo or redo. */
+    /** create, edit, undo, redo or remove. */
     kind: text('kind').notNull(),
     /** For undo and redo: the version this change reverses. */
     undoes: integer('undoes'),
     actorKind: text('actor_kind').notNull(),
     actorId: text('actor_id').notNull(),
+    connectionId: text('connection_id'),
     runId: text('run_id'),
+    undoneVersions: integer('undone_versions').array(),
     /** One line saying what the change does, from its sender. */
     summary: text('summary'),
     ops: jsonb('ops').$type<OpCall[]>().notNull(),
     inverseOps: jsonb('inverse_ops').$type<OpCall[]>().notNull(),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   },
-  table => [primaryKey({ columns: [table.courseId, table.version] })],
+  table => [primaryKey({ columns: [table.courseId, table.version] }), index('changes_run').on(table.runId)],
 )
 
-/** An AI's session of work on a course, for the AI Steps panel. Its changes carry its id. */
-export const courseRuns = pgTable(
-  'course_runs',
-  {
-    id: text('id').notNull(),
-    courseId: text('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
-    actorKind: text('actor_kind').notNull(),
-    actorId: text('actor_id').notNull(),
-    /** running or ended. */
-    status: text('status').notNull(),
-    /** What the AI says it is doing now, or, once ended, what it did. */
-    summary: text('summary'),
-    startedAt: bigint('started_at', { mode: 'number' }).notNull(),
-    endedAt: bigint('ended_at', { mode: 'number' }),
-  },
-  table => [primaryKey({ columns: [table.courseId, table.id] })],
-)
+export const runs = pgTable('runs', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  connectionId: text('connection_id'),
+  aiName: text('ai_name'),
+  job: text('job'),
+  status: text('status').notNull(),
+  line: text('line'),
+  startedAt: bigint('started_at', { mode: 'number' }).notNull(),
+  endedAt: bigint('ended_at', { mode: 'number' }),
+})
 
 export const courseMembers = pgTable(
   'course_members',
