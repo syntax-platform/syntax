@@ -37,6 +37,8 @@ Switching between them is one press, and it is the same covers moving: they fly 
 5. **Other Courses,** one card the same size as a class card, only if you have courses in no class. It holds every one of them, so nothing you own is missing from this page. Its line is the count: "8 Courses". Pressing it opens the Library showing only those.
 6. **Past Classes,** only if you have any: one closed line, "Past Classes, 2025 to 2026", with an arrow. Pressing it opens the cards below it, drawn quieter. Never open on its own.
 
+**Why all schools on one page:** Google Classroom, Canvas, Schoology and Microsoft Teams all make a student with two schools switch accounts or organisations. None shows them together. This page is better than all of them on the day a second school is added.
+
 A pinned class is not repeated under its school. Its card always shows its school's mark, so you still know where it is from.
 
 ### 3.2 The class card
@@ -49,7 +51,9 @@ One press area, the size of a small album, in the class's own colour:
 - **One live line:** the next thing that matters. Section 3.3.
 - **Top right:** the three dots (on a desk they appear when you point at the card, on a phone they are always there). **Update** sits just left of them, only when the class has one.
 
-The three dots: **Pin to Top** (or **Unpin**), **Who Made This**, **Class Settings** (Piece 3), **Leave This Class**.
+The three dots: **Pin to Top** (or **Unpin**), **Who Made This**, **Class Settings** (Piece 3), **Move to Past Classes**, **Leave This Class**. Moving a class to Past is the student's own tidying: it never waits for a teacher (in Google Classroom only the teacher can archive, and old classes piling up is a top complaint). It asks nothing, and a small note offers **Undo**.
+
+**When a class goes to Past or is left, everything from it stops being due everywhere,** Home included. Microsoft Teams keeps work from archived and left classes in its list, and students cannot get rid of it.
 
 ### 3.3 The live line, in order of what wins
 
