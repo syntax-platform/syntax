@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -32,6 +33,17 @@ export interface ProgressDonutProps {
    * lesson: each subject's finished part, then the part still to do, pale.
    */
   everything?: readonly SubjectProgress[]
+  /**
+   * Every lesson in the courses this person added. When given, the middle of the ring at rest shows
+   * the share of them finished. The percent lives in the middle and the lessons in the list.
+   */
+  lessonsInAll?: number
+}
+
+/** The share of every lesson that is finished, in whole percent, never 0 once one is finished. */
+function finishedShare(done: number, all: number): number {
+  const share = Math.floor((done / all) * 100)
+  return done > 0 ? Math.max(1, share) : 0
 }
 
 /** The part of a subject still to do, when the ring shows every lesson. */
@@ -39,6 +51,21 @@ const LEFT = ':left'
 const sliceOf = (segmentId: string) => (segmentId.endsWith(LEFT) ? segmentId.slice(0, -LEFT.length) : segmentId)
 
 type Row = DonutSliceData & { total?: number }
+
+/** The share of the ring's width the words in its middle may use: the hole, less a little room. */
+const WORDS_SHARE = 0.5
+/** The ring grows to fit its longest name, up to this much larger than the page asks for. */
+const MOST_GROWTH = 1.3
+
+/** How wide a name is at its widest line, set on at most two lines broken between words. */
+function widestLine(label: string, measure: (text: string) => number): number {
+  const words = label.split(' ')
+  let best = measure(label)
+  for (let i = 1; i < words.length; i++) {
+    best = Math.min(best, Math.max(measure(words.slice(0, i).join(' ')), measure(words.slice(i).join(' '))))
+  }
+  return best
+}
 
 const MASK_RADIUS = (DONUT_OUTER_RADIUS + DONUT_INNER_RADIUS) / 2
 const MASK_STROKE_WIDTH = DONUT_OUTER_RADIUS - DONUT_INNER_RADIUS + 8
@@ -87,9 +114,11 @@ export function ProgressDonut({
   highlightedSliceId = null,
   onActiveSliceChange,
   everything,
+  lessonsInAll = 0,
 }: ProgressDonutProps) {
   const maskId = useId().replace(/:/g, '')
   const wrapRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [pinnedId, setPinnedId] = useState<string | null>(null)
@@ -153,15 +182,53 @@ export function ProgressDonut({
     }
   }, [pinnedId])
 
-  const internalActiveId = hoveredId ?? focusedId ?? pinnedId
-  const externalActiveId =
+  // A pointer or the keyboard resting on a slice only hints at it. Pressing it selects it: then the
+  // middle names it and the others step back a little (owner, 2026-12-13). A selection holds
+  // wherever the pointer goes, until it is pressed again, a press lands elsewhere, or Escape: while
+  // one is selected nothing else hints, and the page is told only about the selection.
+  const externalHintId =
     highlightedSliceId && sliceById.has(highlightedSliceId) ? highlightedSliceId : null
-  const activeId = internalActiveId ?? externalActiveId
+  const activeId = pinnedId
   const activeSlice = activeId ? (sliceById.get(activeId) ?? null) : null
+  const hintId = activeId ? null : (hoveredId ?? focusedId ?? externalHintId)
+  const reportedId = pinnedId ?? hoveredId ?? focusedId
 
   useEffect(() => {
-    onActiveSliceChange?.(internalActiveId)
-  }, [internalActiveId, onActiveSliceChange])
+    onActiveSliceChange?.(reportedId)
+  }, [reportedId, onActiveSliceChange])
+
+  // The ring is as large as its longest name needs, between the size the page gives it and a set
+  // limit. A name too long even then is shortened with an ellipsis on purpose, and said so.
+  const longest = useMemo(
+    () => rows.reduce((a, r) => (r.label.length > a.length ? r.label : a), ''),
+    [rows],
+  )
+  useLayoutEffect(() => {
+    const stage = stageRef.current
+    if (!stage || typeof document === 'undefined') return
+    const fit = () => {
+      stage.style.removeProperty('width')
+      stage.style.removeProperty('height')
+      stage.style.removeProperty('flex-basis')
+      const base = stage.getBoundingClientRect().width
+      const label = stage.querySelector<HTMLElement>('.sx-donut-center-label')
+      const context = document.createElement('canvas').getContext('2d')
+      if (!base || !label || !context || !longest) return
+      context.font = getComputedStyle(label).font
+      const needed = Math.ceil(widestLine(longest, text => context.measureText(text).width) / WORDS_SHARE)
+      if (needed <= base) return
+      const size = Math.min(needed, Math.floor(base * MOST_GROWTH))
+      if (needed > size && import.meta.env.DEV) {
+        console.warn(`[ProgressDonut] "${longest}" needs a ${needed}px ring; the limit here is ${size}px, so it is shortened.`)
+      }
+      stage.style.width = `${size}px`
+      stage.style.height = `${size}px`
+      stage.style.flexBasis = `${size}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [longest, resolvedState])
 
   const togglePin = useCallback((id: string) => {
     setPinnedId(prev => (prev === id ? null : id))
@@ -188,7 +255,7 @@ export function ProgressDonut({
         <span className="sx-sr-only" role="status" aria-live="polite">
           Loading your progress
         </span>
-        <div className="sx-donut-stage sx-donut-skeleton-ring" aria-hidden="true" />
+        <div ref={stageRef} className="sx-donut-stage sx-donut-skeleton-ring" aria-hidden="true" />
         <div className="sx-donut-legend" aria-hidden="true">
           {[0, 1, 2, 3].map(idx => (
             <div key={idx} className="sx-donut-skeleton-row">
@@ -298,7 +365,7 @@ export function ProgressDonut({
       data-donut-mode={donut.mode}
       data-active-slice={activeSlice?.id ?? ''}
     >
-      <div className="sx-donut-stage">
+      <div ref={stageRef} className="sx-donut-stage">
         <svg
           className="sx-donut-svg"
           viewBox={`0 0 ${DONUT_VIEWBOX_SIZE} ${DONUT_VIEWBOX_SIZE}`}
@@ -344,12 +411,13 @@ export function ProgressDonut({
               if (!slice) return null
               const isActive = activeId === id
               const isDimmed = activeId !== null && !isActive
+              const isHint = hintId === id && !isActive
               return (
                 <path
                   key={seg.id}
                   d={seg.pathD}
                   fillRule="evenodd"
-                  className={`sx-donut-segment${id !== seg.id ? ' is-left' : ''}${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                  className={`sx-donut-segment${id !== seg.id ? ' is-left' : ''}${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}${isHint ? ' is-hint' : ''}`}
                   style={sliceColorVars(slice.color)}
                   data-testid={`donut-segment-${seg.id}`}
                   data-slice-id={id}
@@ -366,7 +434,7 @@ export function ProgressDonut({
           {activeSlice ? (
             <>
               <span className="sx-donut-center-count" data-testid="donut-center-count">
-                {activeSlice.count}
+                {all ? activeSlice.count : `${activeSlice.percentage}%`}
               </span>
               <span
                 className="sx-donut-center-label"
@@ -375,8 +443,19 @@ export function ProgressDonut({
               >
                 {activeSlice.label}
               </span>
-              <span className="sx-donut-center-sub" data-testid="donut-center-sub">
-                {all ? `of ${activeSlice.total}` : activeSlice.count === 1 ? 'lesson' : 'lessons'}
+              {all && (
+                <span className="sx-donut-center-sub" data-testid="donut-center-sub">
+                  of {activeSlice.total}
+                </span>
+              )}
+            </>
+          ) : lessonsInAll > 0 && !all ? (
+            <>
+              <span className="sx-donut-center-count" data-testid="donut-center-count">
+                {finishedShare(donut.total, lessonsInAll)}%
+              </span>
+              <span className="sx-donut-center-label" data-testid="donut-center-label">
+                Finished
               </span>
             </>
           ) : (
@@ -398,16 +477,17 @@ export function ProgressDonut({
           const isActive = activeId === slice.id
           const isDimmed = activeId !== null && !isActive
           const isPinned = pinnedId === slice.id
+          const isHint = hintId === slice.id && !isActive
           return (
             <li key={slice.id} className="sx-donut-legend-item">
               <button
                 type="button"
-                className={`sx-donut-legend-row${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                className={`sx-donut-legend-row${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}${isHint ? ' is-hint' : ''}`}
                 style={sliceColorVars(slice.color)}
                 aria-pressed={isPinned}
-                aria-label={`${slice.label}: ${slice.count} ${
-                  slice.count === 1 ? 'lesson' : 'lessons'
-                } finished`}
+                aria-label={`${slice.label}: ${slice.count} ${slice.count === 1 ? 'lesson' : 'lessons'} finished${
+                  all ? ` of ${slice.total}` : `, ${slice.percentage}% of all you finished`
+                }`}
                 data-testid={`donut-legend-row-${slice.id}`}
                 data-slice-id={slice.id}
                 onPointerEnter={event => {
@@ -418,7 +498,11 @@ export function ProgressDonut({
                     setHoveredId(prev => (prev === slice.id ? null : prev))
                   }
                 }}
-                onFocus={() => setFocusedId(slice.id)}
+                onFocus={event => {
+                  // Only the keyboard's focus hints. A press focuses the row too, and must not
+                  // keep its subject lit after a second press has cleared it.
+                  if (event.currentTarget.matches(':focus-visible')) setFocusedId(slice.id)
+                }}
                 onBlur={() => setFocusedId(prev => (prev === slice.id ? null : prev))}
                 onClick={() => togglePin(slice.id)}
               >
@@ -426,9 +510,9 @@ export function ProgressDonut({
                 <span className="sx-donut-label" title={slice.label}>
                   {slice.label}
                 </span>
-                <span className="sx-donut-pct" data-testid={`donut-legend-pct-${slice.id}`}>
+                <span className="sx-donut-lessons" data-testid={`donut-legend-lessons-${slice.id}`}>
                   {slice.count}
-                  {all && <small>/{slice.total}</small>}
+                  <small>{all ? `/${slice.total}` : slice.count === 1 ? ' lesson' : ' lessons'}</small>
                 </span>
               </button>
             </li>

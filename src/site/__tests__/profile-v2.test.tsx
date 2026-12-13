@@ -167,40 +167,42 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const mathPlanet = screen.getByTestId('profile-planet-math')
     const physicsPlanet = screen.getByTestId('profile-planet-physics')
     const donut = screen.getByTestId('progress-donut')
+    // A planet only hints at its subject in the ring; a press in the ring selects (owner, 2026-12-13).
+    const hinted = () => donut.querySelector<HTMLElement>('.sx-donut-segment.is-hint')?.dataset.sliceId ?? ''
 
-    // 1. Hovering Math planet highlights Math slice in donut and shows tooltip
+    // 1. Hovering Math planet hints at the Math slice in the ring and shows tooltip
     fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('true')
     expect(physicsPlanet.classList.contains('is-dimmed')).toBe(true)
     expect(screen.getByTestId('profile-planet-tooltip-math').textContent).toBe('Math: 2 lessons')
-    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
+    expect(hinted()).toBe('subject:math')
 
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
-    expect(donut.getAttribute('data-active-slice')).toBe('')
+    expect(hinted()).toBe('')
 
     // 2. Hovering Physics donut legend row highlights Physics planet
-    const physicsLegendRow = screen.getByTestId('donut-legend-row-bio-physics')
+    const physicsLegendRow = screen.getByTestId('donut-legend-row-subject:physics')
     fireEvent.pointerEnter(physicsLegendRow, { pointerType: 'mouse' })
     expect(physicsPlanet.getAttribute('data-highlighted')).toBe('true')
     expect(mathPlanet.classList.contains('is-dimmed')).toBe(true)
 
     fireEvent.pointerLeave(physicsLegendRow, { pointerType: 'mouse' })
     fireEvent.focus(mathPlanet)
-    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
+    expect(hinted()).toBe('subject:math')
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(mathPlanet)
     fireEvent.blur(mathPlanet)
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
-    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
+    expect(hinted()).toBe('subject:math')
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('false')
-    expect(donut.getAttribute('data-active-slice')).toBe('')
+    expect(hinted()).toBe('')
 
     fireEvent.pointerEnter(physicsPlanet, { pointerType: 'touch' })
     expect(physicsPlanet.getAttribute('data-highlighted')).toBe('false')
     fireEvent.click(physicsPlanet)
     expect(physicsPlanet.getAttribute('aria-pressed')).toBe('true')
-    expect(donut.getAttribute('data-active-slice')).toBe('bio-physics')
+    expect(hinted()).toBe('subject:physics')
     // A pinned planet slows the orbit down; it never stops it (owner,
     // 2026-12-08; DECISIONS N45). The orbit keeps its clock and is marked slowed.
     const stage = screen.getByTestId('profile-orbit-stage')
@@ -212,7 +214,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     // A press anywhere else clears a pinned planet.
     fireEvent.pointerDown(document.body)
     expect(physicsPlanet.getAttribute('aria-pressed')).toBe('false')
-    expect(donut.getAttribute('data-active-slice')).toBe('')
+    expect(hinted()).toBe('')
 
     // A mouse click pins the planet. Leaving it does not clear the pin.
     fireEvent.pointerEnter(mathPlanet, { pointerType: 'mouse' })
@@ -222,7 +224,7 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(mathPlanet.getAttribute('aria-pressed')).toBe('true')
     fireEvent.pointerLeave(mathPlanet, { pointerType: 'mouse' })
     expect(mathPlanet.getAttribute('data-highlighted')).toBe('true')
-    expect(donut.getAttribute('data-active-slice')).toBe('bio-math')
+    expect(hinted()).toBe('subject:math')
   }, 20000)
 
   it('renders every studied category and updates Planet labels when a mod registers', () => {
@@ -263,9 +265,9 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(geology.querySelector('[data-planet-id="geology"]')?.getAttribute('data-planet-hue')).toBe('teal')
 
     fireEvent.focus(geology)
-    expect(screen.getByTestId('progress-donut').getAttribute('data-active-slice')).toBe('subject:other')
+    expect(screen.getByTestId('donut-segment-subject:other').getAttribute('class')).toContain('is-hint')
     fireEvent.blur(geology)
-    fireEvent.focus(screen.getByTestId('donut-legend-row-subject:other'))
+    fireEvent.click(screen.getByTestId('donut-legend-row-subject:other'))
     expect(geology.getAttribute('data-highlighted')).toBe('true')
     expect(screen.getByTestId('profile-planet-systems').getAttribute('data-highlighted')).toBe('true')
     expect(screen.getByTestId('profile-planet-astronomy').getAttribute('data-highlighted')).toBe('false')

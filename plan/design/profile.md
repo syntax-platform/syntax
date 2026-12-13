@@ -63,11 +63,12 @@ One record per finished lesson: the course, the lesson and the local day. From i
 
 ## 6. The ring
 
-Your Progress on Profile and on Home is one shared part, `ProgressDonut`, so a fix lands in both. The owner's rules, 2026-12-13:
+Your Progress on Profile and on Home is one shared part, `ProgressDonut`, so a fix lands in both. The owner's rules, 2026-12-13, in two rounds:
 
-- **By subject, in percent.** One slice per subject (Math, Science, Computing), never per course name. The list beside it gives each subject's share ("Math 62%").
-- **Resting on a slice only hints.** The slice turns a touch lighter and a hair larger. Nothing else changes: no slice, row or planet greys out.
-- **Pressing selects.** A click, a tap, or Enter on a row selects a subject: the middle shows its share, its name and its lessons ("62%, Math, 8 lessons"), and the other slices step back to 62% opacity, still clearly there. Pressing it again, pressing elsewhere, or Escape clears it.
+- **By subject.** One slice per subject (Math, Science, Computing), never per course name.
+- **The percent lives in the middle, the lessons in the list.** The list beside the ring says each subject's lessons ("Math, 8 lessons") and never a percent. Where the list is narrow, the lessons sit under the name, so no name is cut short. At rest the middle shows the share of every lesson you have finished, out of all the lessons in the courses you added ("46%, Finished"); a page that does not give that number (Home today) shows the count of lessons finished instead. With a subject selected, the middle shows its share of what you finished and its name ("62%, Math"), nothing more.
+- **Resting on a slice only hints.** The slice turns a touch lighter and a hair larger. Nothing else changes: no slice or row greys out. Only the keyboard's focus hints; a press does not leave a hint behind.
+- **Pressing selects, and the selection holds.** A click, a tap, or Enter on a row selects a subject, and the other slices step back to 62% opacity, still clearly there. It holds wherever the pointer goes: while one is selected nothing else hints, and the page around the ring (the planets) is told only about the selection. Pressing it again, pressing elsewhere, or Escape clears it. Before this, passing the pointer over the ring's edge or the list turned the planets to another subject while the middle still named the first.
 - **The words in the middle always fit.** A name may take two lines, broken between words. The ring grows to fit its longest name, up to 1.3 times the size the page gives it. A name longer than that is shortened with an ellipsis on purpose, and the browser's console says so in development, so nobody finds out by looking.
 
 No charting library is needed for one ring: the shared part already draws it in a few lines of SVG and has its tests, and a library would add a second way to draw charts.
@@ -84,7 +85,7 @@ Each is one small pull request into `next`, in this order, each with pictures at
 |---|---|---|
 | PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark |
 | PF2 | Tabs with their own addresses, stuck under the bar, and Overview | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3" |
-| PF2a | The ring, section 6, in the shared part for Home and Profile | Subjects in percent; hover only hints; a press selects; the longest name fits at 1440 and 390, light and dark |
+| PF2a | The ring, section 6, in the shared part for Home and Profile | The percent in the middle and lessons in the list; hover only hints; a selection holds until cleared; the longest name fits at 1440 and 390, light and dark |
 | PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else |
 | PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key |
 | PF5 | Classes tab | After classes stage 1 (classes.md section 11), with real classes and the same change page |

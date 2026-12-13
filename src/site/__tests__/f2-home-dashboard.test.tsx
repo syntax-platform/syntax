@@ -166,8 +166,8 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     render(<ProgressDonut donut={stats.donut} />)
 
     const legend = screen.getByTestId('donut-legend')
-    // Map section 8: progress is said in counts, never a percentage.
-    const countNodes = Array.from(legend.querySelectorAll('.sx-donut-pct'))
+    // The list says lessons; the percent lives only in the middle (owner, 2026-12-13).
+    const countNodes = Array.from(legend.querySelectorAll('.sx-donut-lessons'))
     expect(countNodes.every(el => !(el.textContent ?? '').includes('%'))).toBe(true)
     const countSum = countNodes.reduce((sum, el) => sum + Number.parseInt(el.textContent || '0', 10), 0)
     expect(countSum).toBe(stats.donut.total)
@@ -176,9 +176,12 @@ describe('F2 legend percentages sum to 100 and grouping follows course/subject r
     expect(screen.getByTestId('donut-center-label').textContent).toBe('lessons')
 
     const firstRow = screen.getByTestId('donut-legend-row-sample-boolean-circuits')
+    expect(firstRow.textContent).toContain('2 lessons')
     fireEvent.click(firstRow)
-    expect(screen.getByTestId('donut-center-count').textContent).toBe('2')
+    const picked = stats.donut.slices.find(s => s.id === 'sample-boolean-circuits')!
+    expect(screen.getByTestId('donut-center-count').textContent).toBe(`${picked.percentage}%`)
     expect(screen.getByTestId('donut-center-label').textContent).toBe('Circuits That Decide')
+    expect(screen.queryByTestId('donut-center-sub')).toBeNull()
     expect(screen.getByTestId('donut-segment-sample-boolean-circuits').getAttribute('class')).toContain(
       'is-active',
     )
@@ -332,7 +335,7 @@ describe('F2 single data source: Home and Profile totals agree', () => {
     }
     const slices = Array.from(container.querySelectorAll('.sx-donut-legend-row')).map(row => ({
       label: row.querySelector('.sx-donut-label')?.textContent?.trim() ?? '',
-      pct: row.querySelector('.sx-donut-pct')?.textContent?.trim() ?? '',
+      lessons: row.querySelector('.sx-donut-lessons')?.textContent?.trim() ?? '',
     }))
     const ring = container.querySelector('[data-testid="donut-center-count"]')?.textContent?.trim() ?? ''
     return { values, slices, ring }
@@ -354,7 +357,7 @@ describe('F2 single data source: Home and Profile totals agree', () => {
 
     // Home shows the ring alone, by subject; its total is the number Profile counts.
     expect(homeStats.ring).toBe(profileStats.values.lessonsFinished)
-    expect(homeStats.slices.reduce((sum, slice) => sum + Number(slice.pct), 0)).toBe(Number(homeStats.ring))
+    expect(homeStats.slices.reduce((sum, slice) => sum + Number.parseInt(slice.lessons, 10), 0)).toBe(Number(homeStats.ring))
     expect(homeStats.values.totalLessons).toBe('')
     expect(Number(homeStats.ring)).toBeGreaterThan(0)
     expect(homeStats.slices.length).toBeGreaterThan(0)
@@ -416,8 +419,8 @@ describe('F2 single data source: Home and Profile totals agree', () => {
 
     expect(homeStats.ring).toBe('5')
     expect(homeStats.slices).toEqual([
-      { label: 'Math', pct: '3' },
-      { label: 'Physics', pct: '2' },
+      { label: 'Math', lessons: '3 lessons' },
+      { label: 'Physics', lessons: '2 lessons' },
     ])
     expect(profileStats.values).toMatchObject({
       lessonsFinished: '5',
@@ -426,8 +429,8 @@ describe('F2 single data source: Home and Profile totals agree', () => {
       coursesInProgress: '1',
     })
     expect(profileStats.slices).toEqual([
-      { label: 'Analytic Geometry', pct: '3' },
-      { label: 'Wave Motion', pct: '2' },
+      { label: 'Math', lessons: '3 lessons' },
+      { label: 'Physics', lessons: '2 lessons' },
     ])
   })
 })
