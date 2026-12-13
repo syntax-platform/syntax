@@ -1323,3 +1323,18 @@ Rejected: leaving the early merges in and fixing on top of them.
 5. **One part at a time.** Home first, then the Library from the same covers, then course cards.
 
 Rejected: turning the whole orbit with a drag; choosing one Home and dropping the other.
+
+## N78. Home is the Board, then the details, then a bug audit, then parts (owner, 2026-12-13)
+
+The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The owner called the lesson screen and the core UI "basically perfect", with text a little small.
+
+1. **Home is the Board.** It replaces N77 item 1: the Stage is parked, "so buggy and doesn't fit the styling". The Board is built in the site, with Your Progress fixed (no gaps between segments, lessons finished by default, an interaction that shows all), a new row under the main card, a smaller and quicker Welcome Back, and a resume card with no Continue button that puts the progress first and glows on hover.
+2. **Now only:** Home, the Library and the small details (the Create button, icon buttons, notices, the profile button, the Map's lesson buttons). Then the owner approves. Then an extensive bug audit.
+3. **The course page shows only Map.** The other layouts are switched off in code and kept.
+4. **Icon buttons across the site** stop bouncing, their circle is centred, and they take the round see-through glass of the top right menu button, whose animation is kept.
+5. **Notices** get better motion, the close X on the left, and never cover a lesson's buttons.
+6. **The Create button** plays quickly: a gradient sweeps across, the icon slides out behind it, the AI marks come back with a glimmer. Once started it finishes.
+7. **The interactive pieces are called parts** (AGENTS.md, Terminology). After the audit: parts with more interaction and play, a trigonometry part first for the owner's test, then the connect pages (an AI's own space in Syntax once one is connected, with what Syntax supports), then the MCP.
+8. Two helpers at most, both Opus High: one on Home and the Library, one on the details.
+
+Rejected: building the Stage now; a setting to show unfinished lessons in Your Progress; "course pieces" and "SDK" as names.
