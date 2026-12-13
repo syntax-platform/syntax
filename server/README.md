@@ -63,10 +63,13 @@ The website's approval screen is not part of this PR (the website is being reorg
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
 | `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
 | `POST /api/courses/:id/ops` summary | | An optional `summary` (one line) is kept on the change. |
-| `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest change. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
-| `POST /api/courses/:id/redo` | editor | Redoes my latest undo, if I made no edit since. |
+| `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest edit from this sign-in or this exact connection. A connection can only select its own changes. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
+| `POST /api/courses/:id/redo` | editor | Redoes my latest undo from this sign-in or connection, if I made no edit since. |
 | `POST /api/courses/:id/publish` | owner, signed in on Syntax, never a connection | Publishes the current version. |
 | `GET /api/courses/:id/members`, `PUT /api/courses/:id/members` | viewer, owner | `{ userId, role }`: editor, commenter, viewer, or null to remove. |
+| `POST /api/runs/:id/undo` | starter or their signed-in user | Returns `{ undone, kept }` with ids, names and a reason for each course kept. One new version per course, newest edits reversed first. New courses go to Removed. Published copies stay available. |
+| `GET /api/courses?removed=1` | owner | Drafts available to put back for 30 days. |
+| `POST /api/courses/:id/restore` | signed-in owner | Put a removed course back with its history. |
 | `GET /api/courses/:id/runs` | viewer | The AI runs, newest first, for the AI Steps panel; their steps are the changes with the same run id. |
 | `PUT /api/courses/:id/runs/:runId` | editor | `{ status: running or ended, summary }`, by whoever started the run. A run also opens on its first change. |
 | `PUT /api/courses/:id/link` | owner | `{ access }`: none, viewer, commenter or editor. |
