@@ -92,14 +92,15 @@ export interface RingBasis {
 /**
  * The ring's two in-plane unit vectors at time t (seconds): a flat ring
  * (u across the screen, v toward the viewer), rocked round its precession
- * cone, tipped toward the viewer, then leaned on screen.
+ * cone, tipped toward the viewer, then leaned on screen. `lean` (degrees)
+ * tips it further, or less when negative.
  */
-export function ringBasis(ringIndex: 0 | 1 | 2, t: number): RingBasis {
+export function ringBasis(ringIndex: 0 | 1 | 2, t: number, lean = 0): RingBasis {
   const plane = RING_PLANES[ringIndex]
   const psi = plane.phaseDeg * DEG + (t / plane.precessSec) * TAU
   const h: Vec3 = [Math.cos(psi), 0, Math.sin(psi)]
   const cone = plane.coneDeg * DEG
-  const tilt = -plane.tiltDeg * DEG
+  const tilt = -(plane.tiltDeg + lean) * DEG
   const roll = plane.rollDeg * DEG
   let u: Vec3 = rotate(X_AXIS, h, cone)
   let v: Vec3 = rotate(Z_AXIS, h, cone)
