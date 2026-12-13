@@ -64,8 +64,19 @@
   transform: scale(1.04);
 }
 
+/* Resting on a slice only hints: a touch lighter and a hair larger. Nothing else changes. */
+.sx-donut-segment.is-hint {
+  fill: color-mix(in oklab, var(--slice-light) 84%, white);
+  transform: scale(1.02);
+}
+
+:root[data-theme='dark'] .sx-donut-segment.is-hint {
+  fill: color-mix(in oklab, var(--slice-dark) 84%, white);
+}
+
+/* A selected slice: the others step back a little and stay clearly there. */
 .sx-donut-segment.is-dimmed {
-  opacity: 0.35;
+  opacity: 0.62;
 }
 
 .sx-donut-empty-ring {
@@ -104,9 +115,12 @@
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
+  /* At most two lines, broken between words. The ring grows so a name fits (ProgressDonut). */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .sx-donut-center-sub {
@@ -208,7 +222,11 @@
 }
 
 .sx-donut-legend-row.is-dimmed {
-  opacity: 0.48;
+  opacity: 0.62;
+}
+
+.sx-donut-legend-row.is-hint {
+  background-color: var(--sx-tint-1);
 }
 
 .sx-donut-dot {

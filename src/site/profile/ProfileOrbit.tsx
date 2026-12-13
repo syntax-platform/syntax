@@ -712,7 +712,8 @@ export function ProfileOrbitStage({
       const theta = planet.angleRad + spins[planet.ringIndex]!
       const { pt, pos } = pointOn(bases, planet.ringIndex, theta)
       const isHighlighted = activeSet?.has(planet.categoryId) ?? false
-      const isDimmed = activeSet !== null && !isHighlighted
+      // TRIAL (owner, 2026-12-13): pointing at one thing never greys out the others.
+      const isDimmed = false
       const artPx = planet.size <= 28 ? 1 : 2
       const drawn = planet.size * pt.depthScale * (isHighlighted ? 1.14 : 1)
       const sphereGrid = Math.max(6, evenCeil(drawn / artPx - 1))
@@ -1015,7 +1016,7 @@ export function ProfileOrbitStage({
         >
           {placed.map(planet => {
             const isHighlighted = highlightedCategoryIds?.has(planet.categoryId) ?? false
-            const isDimmed = highlightedCategoryIds !== null && !isHighlighted
+            const isDimmed = false
             const showTooltip = !grey && activeTooltipCategoryId === planet.categoryId
             const lessonWord = planet.lessons === 1 ? 'lesson' : 'lessons'
             const tooltipText = `${planet.name}: ${planet.lessons} ${lessonWord}`

@@ -16,6 +16,20 @@ const read = (tabs: readonly ProfileTab[]): ProfileTab => {
 export function ProfileTabs({ tabs, children }: { tabs: readonly ProfileTab[]; children: (tab: ProfileTab) => ReactNode }) {
   const [tab, setTab] = useState(() => read(tabs))
   const from = useRef(0)
+  // The tabs stay under the site bar while the page scrolls; once they are held there, a line under
+  // them says so. A marker just above them tells when, so nothing is measured while scrolling.
+  const edge = useRef<HTMLSpanElement>(null)
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const marker = edge.current
+    if (!marker || typeof IntersectionObserver === 'undefined') return
+    const bar = parseFloat(getComputedStyle(marker).getPropertyValue('--pt-top')) || 0
+    const watch = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < bar + 1), {
+      rootMargin: `-${bar + 1}px 0px 0px 0px`,
+    })
+    watch.observe(marker)
+    return () => watch.disconnect()
+  }, [])
   const at = tabs.indexOf(tab)
 
   useEffect(() => {
@@ -42,7 +56,8 @@ export function ProfileTabs({ tabs, children }: { tabs: readonly ProfileTab[]; c
 
   return (
     <>
-      <div className="sx-pt-bar">
+      <span ref={edge} className="sx-pt-edge" aria-hidden="true" />
+      <div className="sx-pt-bar" data-stuck={stuck || undefined}>
         <CapsuleControl
           choices={tabs.map(value => ({ value, label: LABEL[value] }))}
           value={tab}

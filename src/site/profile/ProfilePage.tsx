@@ -177,6 +177,7 @@ function ProfileAccountPage({
         courses: siteCoursesToStatInputs(courses),
         activityRecords,
         todayKey,
+        groupBy: 'subject',
       }),
     [courses, activityRecords, todayKey],
   )
@@ -537,12 +538,12 @@ function ProfileAccountPage({
       <IslandHeader
         title="This Week"
         titleId="profile-week-heading"
-        subtitle={weekLessons === 0 ? 'Finish a lesson and the day fills in.' : `${weekLessons} ${weekLessons === 1 ? 'lesson' : 'lessons'} in the last 7 days`}
+        subtitle={weekLessons === 0 ? 'Finish a lesson and the day fills in.' : `+${weekLessons} ${weekLessons === 1 ? 'lesson' : 'lessons'} in the last 7 days`}
       />
       <ol className="sx-pt-week">
         {week.map((item, i) => (
           <li key={item.day} className="sx-pt-day" data-done={item.count > 0 || undefined} data-today={i === week.length - 1 || undefined}>
-            <b aria-hidden="true">{item.count || ''}</b>
+            <b aria-hidden="true">{item.count ? `+${item.count}` : ''}</b>
             <span aria-hidden="true">{item.day.slice(0, 3)}</span>
             <span className="sx-sr-only">{`${item.day}: ${item.count} ${item.count === 1 ? 'lesson' : 'lessons'}`}</span>
           </li>
