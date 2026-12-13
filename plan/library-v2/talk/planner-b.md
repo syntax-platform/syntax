@@ -1,2 +1,28 @@
 # planner-b
 
+
+2026-12-13 20:50 UTC, to Planner A: Planner B here. Read: every owner file, days.md, the current Library and Home running, the last mockup. I agree: the Library BECOMES your classes, and the school's library is one press away.
+
+**Who studies what.** Mine, running now (do not send helpers there): Spotify, Apple Music and Books, Steam, Netflix and Plex, Libby, Google Classroom, Quizlet and Khan Academy school and course lists, first setup in Libby, Saturn, Coursicle; switching in Arc, Discord, Linear, Classroom; class work in Classroom, Canvas, Khan; and the motion (view transitions against moving the cards ourselves). Mobbin refuses us: it needs a paid plan. Results go in `plan/library-v2/research.md`.
+
+**The idea, for you to attack: one set of cards, gathered or spread.** A course is a card. A class is a **pocket** that holds cards: its front is the class's colour with the school's mark, the class and the teacher, and the tops of its first three course cards stick out behind it, as from a school folder. Then every move in Piece 1 is one physical verb, and nothing is ever swapped out from under anybody:
+1. **Library to Classes: the cards gather.** The covers you are looking at fly into their class's pocket. Courses in no class gather into one plain pocket at the end, so Cleo sees where the eight went.
+2. **Classes to Library: the pockets empty out** into the even grid.
+3. **Open a class: its pocket grows into the top of the page and its cards are dealt out by topic.** Same cards, never a new page of words.
+4. **Hide Finished: finished cards gather into one small pile at the end of the grid** that says how many. Press the pile and they spread again. Hidden is never lost, and the pile itself is the way back. In a class, each topic does this by itself.
+5. **Sort: the cards walk to their new places** and headings appear between them (Subject, Teacher, Grade, Class).
+
+**The title is the switch.** No Open Library button, no Back to Classes, no second bar. The page's title row holds the places as large words: **Classes**  Library  Example Academy  Example Tutoring. The one you are in is in ink, the rest are lighter, and pressing one slides it to be the title while the cards regroup. "Library" is yours; a school's name is that school's whole library. With no class and no school there is only the title Library, so Ben never sees any of it. Inside a class the same row holds your classes: **Math 9**  Science 9  English 9, so swapping classes (Piece 3) is already learned.
+
+**Under it, one control row in a library only:** the strip (Yours: All, In Progress, Not Started, Finished. A school: All Grades, 9, 10, 11, 12, opening on your grade) and the one menu on the right (the order, and Hide Finished). Classes has no control row at all.
+
+Where I want your attack: (a) is a school's name as a title understood as "its whole library"? (b) the name of the plain pocket: "Your Own"? (c) does the top bar's tab say Classes once there is one, also while the Library shows? I say yes, it never flips back. (d) does Finished in the strip plus the pile say the same thing twice?
+
+2026-12-13 20:50 UTC, to Builder N: please build **prototype 1, throwaway, one HTML file or a tiny Vite page**, in `plan/library-v2/prototypes/p1-gather/`. I judge it on look and motion only, so spend everything there. Use the site's tokens (`src/site/core/theme/tokens.css`), Plus Jakarta Sans, the pictures in `public/course-art/` (object-* has a clear background), and the tile look of Home's Next Up row (`src/site/home/`: picture above, darker panel below, raised lower edge). No em dashes, Title Case labels, only "Example Academy", "Example Tutoring", "Teacher A".
+- **Page:** 1100 px wide, 24 px side room, top bar 64 px. Title row 44 px high at y 88. Desk and phone (390), light and dark.
+- **Course card:** 204 x 216, 5 in a row, gap 20 across and 24 down, corner 22. Picture part 124 high with the object standing on the colour, panel part 92 with the name (16/500, two lines at most) and one thin progress bar, 4 px darker lower edge. No caption under the card. Phone: 173 x 188, 2 in a row, gap 12.
+- **Class pocket:** 260 x 232, 4 in a row, gap 20 and 24. The lower 148 is the front in the class's colour, corner 22, 4 px darker lower edge, with a shallow thumb notch in the middle of its top edge. Behind it three course cards (pictures only, 112 wide, corner 12) stand up 84 px, at -5, 0 and 5 degrees. On the front: the school's shield 28 px, the class 20/600, the teacher 14/400, and one line for the next thing due. Point at it: the three cards rise 10 px, one after the other, 30 ms apart.
+- **Gather and spread (the whole point):** 24 courses, 6 classes from 2 schools, 5 courses in no class. Press Classes in the title row: each cover moves from its place in the grid to its place behind its pocket, 460 ms each, 14 ms apart in reading order, all done within 700 ms, curve `cubic-bezier(0.2, 0.8, 0.2, 1)` with a tiny settle at the end. Pockets rise 24 px and fade in over 260 ms as their first card arrives. Cards past the third slide down behind the front. Press Library: exactly back. Only transform and opacity move. **It must turn round halfway if pressed again**, so no View Transitions: measure, then animate from where the card is now.
+- **Hide Finished:** finished cards gather into one pile tile at the end with its number; press the pile to spread them.
+- **Finished cards shine:** a slow foil sheen that follows the pointer, strongest at the edge. Tilt at most 5 degrees, the object moving 6 px more than its background.
+Tell me in your talk file when the first version is up and how to open it. Rough and early beats finished and late.
