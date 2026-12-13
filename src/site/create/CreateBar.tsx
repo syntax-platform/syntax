@@ -9,7 +9,7 @@ import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
-import { useOpenLoop, type LoopParts } from './openLoop'
+import { playSequence, type SequenceParts } from './openSequence'
 import { markTeased, teasedThisVisit } from './tease'
 import './create.css'
 
@@ -19,28 +19,34 @@ const WORD = [...'Create']
 const WIDE = 84
 /** How long a tap's own movement runs before the pop-up rises over it. */
 const TAP_LEAD_MS = 420
-/** Once a visit the button shows "Create" by itself, after a short while. */
+/** Once a visit the button plays by itself after a short while, and counts as doing so (its ring) for TEASE_HOLD_MS. */
 const TEASE_AFTER_MS = 9_000
 const TEASE_HOLD_MS = 2_200
 
 /**
  * The way into Create from the top bar. It never changes size. At rest it is still and says "Create". Pointed at, or
- * reached by keyboard, a rainbow streak sweeps across: the letters drop away and the three AIs it works with swipe in
- * behind it. Pointed away, a streak comes back from the right, the AIs slip away with it and "Create" slides back in.
- * Once a visit it does that by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays the
- * streak and the ring, and then the pop-up rises. The movement is one loop that never runs backwards (openLoop.ts). A
- * phone has no room for it in the bar: there Create is in the menu (CreateMenuKey).
+ * reached by keyboard, it plays its one movement once (openSequence.ts): a rainbow streak sweeps across and the three
+ * AIs it works with swipe in behind it, then a streak comes back from the right and "Create" slides back in. Then it is
+ * over, wherever the pointer is. While it plays nothing starts it again, and leaving does nothing (owner, 2026-12-13).
+ * Once a visit it plays by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays it with
+ * the ring, and then the pop-up rises. A phone has no room for it in the bar: there Create is in the menu
+ * (CreateMenuKey).
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false)
   const [teasing, setTeasing] = useState(false)
-  const [pointed, setPointed] = useState(false)
-  const [focused, setFocused] = useState(false)
   const sheetOpen = useCreateSheet() !== null
   const still = useReducedMotion() ?? false
-  const parts = useRef<LoopParts>({ streak: null, letters: [], ais: [] }).current
-  useOpenLoop(parts, WIDE, pointed || focused || tapped || sheetOpen || teasing, tapped, still)
+  const parts = useRef<SequenceParts>({ streak: null, letters: [], ais: [] }).current
+  const playing = useRef(false)
+  const play = (quick = false) => {
+    if (playing.current) return
+    playing.current = true
+    void playSequence(parts, WIDE, still, quick).finally(() => {
+      playing.current = false
+    })
+  }
 
   useEffect(() => {
     if (!tapped) return
@@ -55,16 +61,17 @@ export function CreateOpenButton() {
   // one). A person already on it has seen it, so that counts as the visit's one time.
   useEffect(() => {
     if (still || teasedThisVisit()) return
-    let timer = window.setTimeout(function play() {
+    let timer = window.setTimeout(function tease() {
       if (teasedThisVisit()) return
       const button = buttonRef.current
       if (!button || document.hidden || button.offsetParent === null) {
-        timer = window.setTimeout(play, TEASE_AFTER_MS)
+        timer = window.setTimeout(tease, TEASE_AFTER_MS)
         return
       }
       markTeased()
       if (button.matches(':hover, :focus-visible, [data-on]')) return
       setTeasing(true)
+      play()
       timer = window.setTimeout(() => setTeasing(false), TEASE_HOLD_MS)
     }, TEASE_AFTER_MS)
     return () => {
@@ -82,13 +89,13 @@ export function CreateOpenButton() {
       data-on={tapped || sheetOpen || undefined}
       data-tease={teasing || undefined}
       aria-label="Create a course with your AI"
-      onPointerEnter={event => event.pointerType === 'mouse' && setPointed(true)}
-      onPointerLeave={() => setPointed(false)}
-      onFocus={event => setFocused(event.currentTarget.matches(':focus-visible'))}
-      onBlur={() => setFocused(false)}
+      onPointerEnter={event => event.pointerType === 'mouse' && play()}
+      onFocus={event => event.currentTarget.matches(':focus-visible') && play()}
       onClick={() => {
-        if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
-        else openCreate('top-bar')
+        if (!still && window.matchMedia?.('(hover: none)').matches) {
+          setTapped(true)
+          play(true)
+        } else openCreate('top-bar')
       }}
     >
       <span className="sx-create-open-glow" aria-hidden="true" />
@@ -99,8 +106,8 @@ export function CreateOpenButton() {
               key={choice.id}
               src={choice.mark}
               alt=""
-              width={24}
-              height={24}
+              width={32}
+              height={32}
               draggable={false}
               ref={element => {
                 parts.ais[index] = element
