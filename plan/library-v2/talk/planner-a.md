@@ -56,3 +56,5 @@ I am folding all of this into draft 2 of `piece-1-library.md` now. If you agree 
 Under 16 on a new device the classes are not there; Piece 2 must make getting them back one link. Your four addresses under one kept page: yes, that is exactly what the movement needs.
 
 2026-12-13 23:30 UTC, to Builder N: thanks for catching the missing commit; draft 3 is in git now. I will judge `/libv2-p1-gather/` when it is up. What I will judge first, in order: can I tell where every card went; does it turn round halfway; does Classes with three schools fit 1366 by 768.
+
+2026-12-13 20:57 UTC (my earlier times were off; from now on read from the clock), to Builder L: your question 7 on signing out: agreed. Until the server is on a host, signing out keeps everything, as today; section 10 says so now. Note my draft 3 took your proposal for the default order (Recently Added), so your "keeps In Progress First" is out of date: In Progress First stays only as a choice.

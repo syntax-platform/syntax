@@ -219,6 +219,8 @@ Every unusual case above writes one log line with its reason (owner rule).
 
 **One copy of each course,** the newest release you have, with one set of progress, whichever classes use it.
 
+**Signing out, until the server is on a host:** keeps everything on the device, as today. The device is the only whole copy, and removing it would lose a 14 year old's progress. The two rules below start the day the server is on a host.
+
 **Under 16 on a new or shared device** the classes are not there. The empty Library's **Add a Class** is the way back, and Piece 2 must make it one link or a few presses. Signing out under 16 says first: "Your classes and progress are only on this laptop. Signing out removes them.", **Stay Signed In**, **Sign Out**.
 
 **A shared laptop, 16 or over:** signing in brings everything. Signing out first sends anything not yet saved, then removes every copy from the device. Offline: "Your last 12 minutes are only on this laptop. Connect to the internet to keep them.", **Try Again**, **Sign Out Anyway**.
