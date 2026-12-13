@@ -72,6 +72,10 @@ One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a rai
 
 ## 4. Pull requests
 
-1. `PressFace` with its test and its place in the parts gallery.
-2. Home's tiles and lead on `PressFace`; `tiltHandlers` removed.
-3. The fit, with the ten-size check kept as a script.
+In this order, each on the one before:
+
+1. This plan and the blueprint of `PressFace` ([press-face.md](../../blueprints/press-face.md)).
+2. `PressFace` and `PressName`, with their test and their place in the parts gallery.
+3. Home's lead, course tiles and Add a Course on `PressFace` ([home-board.md](../../blueprints/home-board.md)).
+4. The fit, with the ten-size check kept as a script.
+5. The Library's tiles on `PressFace`, with their own plan.

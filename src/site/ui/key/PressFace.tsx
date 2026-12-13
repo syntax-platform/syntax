@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { createContext, useContext, useEffect, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { m, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
 import './pressFace.css'
 
@@ -60,6 +60,7 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
   // How far in the face goes, 1 when the pointer is still or slow, LIGHTEST when it sweeps.
   const depth = useSpring(1, EASE)
   const speed = useRef({ x: 0, y: 0, at: 0, smooth: 0, settle: 0 })
+  useEffect(() => () => window.clearTimeout(speed.current.settle), [])
 
   const transform = useTransform(() => {
     const down = pressed.get()
