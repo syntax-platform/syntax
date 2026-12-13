@@ -152,6 +152,56 @@
           }
         },
         {
+          "id": "swaps-grow",
+          "kind": "plot",
+          "input": {
+            "prompt": "4 cards in reverse order take 6 neighbour swaps. Find how many cards in reverse order take 45 swaps.",
+            "x": {
+              "min": 0,
+              "max": 14,
+              "label": "Cards in the line"
+            },
+            "y": {
+              "min": 0,
+              "max": 90,
+              "label": "Neighbour swaps"
+            },
+            "curves": [
+              {
+                "name": "swaps",
+                "formula": "x * (x - 1) / 2",
+                "label": "Swaps for a reversed line"
+              },
+              {
+                "name": "now",
+                "formula": "swaps(n)",
+                "label": "Swaps for your line"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "n",
+                "label": "Cards in the line",
+                "min": 2,
+                "max": 14,
+                "step": 1,
+                "start": 4
+              }
+            ],
+            "goal": {
+              "say": "10 cards in reverse order take 45 swaps.",
+              "all": [
+                {
+                  "value": "swaps(n)",
+                  "equals": 45
+                }
+              ]
+            },
+            "why": "Every pair of cards is out of order once, and 10 cards make 10 × 9 ÷ 2 = 45 pairs. The cards went up 2 and a half times, but the swaps went up more than 7 times.",
+            "hint": "Each extra card must pass every card already there, so the swaps climb faster and faster."
+          }
+        },
+        {
           "id": "almost-sorted",
           "kind": "choose-one",
           "input": {
@@ -598,6 +648,56 @@
               }
             ],
             "why": "Each split cuts the pile in half, and you stop at 1 card. A pile of 16 goes 8, 4, 2, 1, which is 4 splits."
+          }
+        },
+        {
+          "id": "halvings-reach",
+          "kind": "plot",
+          "input": {
+            "prompt": "8 cards take 3 halvings to reach piles of one card. Find how many cards take 6 halvings.",
+            "x": {
+              "min": 0,
+              "max": 70,
+              "label": "Cards in the pile"
+            },
+            "y": {
+              "min": 0,
+              "max": 8,
+              "label": "Halvings to reach one card"
+            },
+            "curves": [
+              {
+                "name": "halvings",
+                "formula": "ln(x) / ln(2)",
+                "label": "Halvings for each pile"
+              },
+              {
+                "name": "now",
+                "formula": "halvings(n)",
+                "label": "Halvings for your pile"
+              }
+            ],
+            "sliders": [
+              {
+                "name": "n",
+                "label": "Cards in the pile",
+                "min": 2,
+                "max": 70,
+                "step": 2,
+                "start": 8
+              }
+            ],
+            "goal": {
+              "say": "64 cards take 6 halvings.",
+              "all": [
+                {
+                  "value": "halvings(n)",
+                  "equals": 6
+                }
+              ]
+            },
+            "why": "Each halving doubles the pile it can handle: 8, 16, 32, 64. Eight times as many cards needed only 3 more halvings.",
+            "hint": "Double the pile and count one more halving each time."
           }
         },
         {
