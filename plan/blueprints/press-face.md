@@ -97,6 +97,7 @@ The user also gives the link its size and `border-radius`. The face and the side
 | `pointercancel` | The same. |
 | Held and moved | The link has `draggable={false}`, so the browser does not drag it away. |
 | Enter or Space held | `event.repeat` is ignored, so it presses once. |
+| A finger with reduced motion | Its landing spot is ignored, so the face goes in level, as from the keyboard. |
 | The tile unmounts while the settle timer is waiting | The timer is cleared. |
 | A name longer than two rows | The user clamps the words and the copy together (`:is(…, .sx-press-name-copy)`). |
 | A centred name | The user sets `--press-text-left: calc(50cqw - 50%)`. |
@@ -112,6 +113,7 @@ It depends on React, framer-motion (`m`, `useSpring`, `useTransform`, `useReduce
 1. A press moves only the face, never the link, and the face lies flat (`none`) once released.
 2. `PressName` says its name once: the link's text is the name, and the copy lives only in `data-words`.
 3. With `aria-disabled` it does not move, and its `onPointerDown` still runs.
+4. With reduced motion, a finger held near a corner sinks the face level: it does not turn.
 
 Measured by scripts in the planning folder, and recorded in each pull request, because a test runner cannot see:
 
