@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { logWarn } from '../core/log'
 import { StateBlock } from '../ui/state'
+import '../components/errorScreen.css'
 
 interface NavigateProps {
   onNavigate: (path: string) => void
@@ -17,9 +18,9 @@ export function NotHerePage({
   return (
     <section className="sx-not-here-page">
       <StateBlock
-        art="not-found"
+        className="sx-error-screen"
         title="There's nothing at this address."
-        description="It may have moved, or the link may be wrong."
+        description="Check the link or open your Library to find your course."
         primaryAction={{
           label: 'Go Home',
           onClick: () => onNavigate('/'),

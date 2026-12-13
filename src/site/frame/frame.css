@@ -1178,12 +1178,14 @@
   padding: var(--sx-space-8) 0;
 }
 
+.sx-error-screen .sx-state-title,
 .sx-state-heading {
   font-size: var(--sx-text-title);
   font-weight: 600;
   color: var(--sx-ink);
 }
 
+.sx-error-screen .sx-state-description,
 .sx-state-copy {
   font-size: var(--sx-text-body);
   color: var(--sx-ink-muted);
