@@ -1,250 +1,315 @@
-# Classes and the school sign-in
+# Classes
 
-Written 2026-12-13 from the owner's message of that day, and reworked the same day after the owner saw the first mockup and asked how the Library and the classes should be separated. It plans one thing: a student adds their school's classes, and the Library shows them like a classroom. It covers the model, the school sign-in, the class pack the owner publishes, classes anyone can make, privacy for students under 18, and the pull requests a Codex builder takes, each with its check.
+Written 2026-12-13 from the owner's messages of that day, third pass. It plans how a student keeps their school classes in Syntax, how a person makes a class and keeps it up to date, and how Google Classroom could fit later. It ends in small pull requests for a Codex builder, smallest useful version first.
 
-The mockup is [classes.html](classes.html). Open it as a file in a browser and press **Add Your Classes**. Adding `?state=classes` to the address starts with three classes, and `?theme=dark` starts in the dark. It is built from the parts of the Syntax Create trial the owner loves (branch `trial/create-space`): the raised keys, the raised cards with a grey hover line that go down when pressed, and the swipe sheet on a phone. The Library's course cards in it stand in for the current ones, because that page is being redesigned separately. The school, the teachers, the classes and the drawings are placeholders.
+The mockup is [classes.html](classes.html), not yet judged. Its top bar picks the situation: **No Classes Yet**, **With Classes**, **A Class You Made**, **An Update That Fails**, **School Year Over**. Every school, person and class in it is a placeholder. The owner's school is named nowhere in this repository.
 
-The owner's school is named only in the owner's message. Nothing about it goes into the repository: no name, no logo, no teacher. The placeholder is "Example Academy" with teachers "Teacher A" to "Teacher F".
+How an AI is led through making a class, and who presses Publish, is in [agent-guide.md](agent-guide.md). This file only lists the data and the actions classes need from it.
 
-## The model: one Library, with your classes on top
+## 1. The idea in five lines
 
-**A class is a group of courses with a teacher. So your classes are a shelf at the top of the Library, above all your courses.** Tap a class and it opens like a room: its picture, its teacher, its courses in order. There is no new tab, no mode, no switch and no setting that changes what the Library is. A person with no classes sees the Library exactly as it is, plus one small **Add Your Classes** key.
+1. **A class is a teacher's subject at a school: its work, and what is new.** The courses in it are ordinary courses.
+2. **Two places, never three.** Home and Library. Add a class and Library becomes Classes.
+3. **A class always says who teaches it and who made it.** They are often different people.
+4. **News arrives. Work waits for you.** A post shows up by itself. Anything that changes the work waits for the Update button.
+5. **Progress is never lost,** whatever the maker does.
 
-Why a 14 year old gets it at once: the first thing they see is a card for each class with its picture and teacher, which is what Google Classroom opens to. Under it is everything else they have, where it always was. Nothing is ever hidden, so there is nothing to find.
+## 2. Two places
 
-### How other apps handle two ways of seeing your things
-
-From general knowledge of these apps, not measured:
-
-- **Google Classroom** opens on a grid of class cards. A class is a room you go into. It has no second home to switch to.
-- **Spotify** and **Steam** keep one library and put groups inside it: pinned things and collections sit at the top, everything else is below. Nobody has to choose which library they are in.
-- **Apple Music** does have two places, but they hold different things: Library is yours, the other tabs are what Apple picked for you. Classes and courses are both yours, so that reason does not apply here.
-- **Duolingo** switches between courses from a menu at the top, which works because you only ever study one at a time. A student has six or eight classes at once.
-
-### The owner's ideas, judged
-
-| Idea | Why it loses |
+| Situation | The bar |
 |---|---|
-| Classes as a new tab beside Home and Library | The same course would live in two tabs, so "where is my course?" gets two answers. The tab would also sit empty for everyone who has no school. |
-| A pop-up that swaps the Library for Classes, with a hidden way back | It asks a question before the person has seen either answer, and a hidden way back is a trap: one tap by mistake and half their courses are gone from sight. What was right in it is kept: the raised recommended button, the picture layout, **Add More Classes**, and a swipe-away sheet. |
-| A mode in Settings, with left and right arrows | A setting nobody opens decides what a main page looks like. Arrows say "next", not "another view". |
-| The first mockup's Classes and All Courses switch | It is a mode too, only smaller. It looked exactly like the progress filter beside it, and the progress filter vanished while it was on. |
+| No classes | Home, Library |
+| One class or more | Home, Classes |
+| The last class is left | Home, Library again |
 
-### What was wrong with the first mockup
+On a phone, Profile is the third item as it is today. The bar never grows past that. There is no mode and no setting.
 
-1. The switch above: two views to keep track of, and the progress filter disappeared.
-2. Five steps before anything appeared. "Keep it on every device?" and "Are you 16 or older?" came before the person had a single class.
-3. The pop-up had its own tabs, so there were three places to change classes.
-4. A full window for a three-question form, on a desk.
-5. Flat pill buttons and plain cards with initials: not the raised look, and no pictures.
-6. A **Continue** button after one tap on a grade, and a Done page that only repeated what the person had just picked.
-7. A made class started with no courses, so it looked broken.
+- **Open Library** on the Classes page shows every course, as the Library is today. The Classes tab stays marked, because the Library is now inside it.
+- **The back arrow** at the top of that Library returns to where the person was, and says its name: Classes, Home, or the class they came from. The browser's own Back does the same.
+- **A direct link to the Library** (`#/library`) always works. With classes, its arrow goes to Classes. With no classes there is no arrow, because the Library is a main place.
+- **A direct link to Classes** with no classes shows the Library, with its one quiet **Add Your Classes** button.
+- The word in the bar changes once, when the first class is added. It rises softly in place, so the eye sees it happen.
 
-## What the person sees
+## 3. Adding and changing classes
 
-### Adding your classes
+**The first time:** find your school, pick your grade, tick your teachers. Three questions, no account. The pop-up closes to Classes with the new cards in place.
 
-**Add Your Classes** in the Library opens a pop-up: a dialog in the middle on a desk, the swipe sheet on a phone. Three questions, one each:
+**After that,** **Add or Change Classes** opens one page for your own school: your grade in a row, your teachers below, already ticked. Tap to add, tap to take away, **Save 3 Classes**. Ticks are kept for each grade, so touching the wrong grade loses nothing. **Add Another School** and **Make Your Own Class** are two small quiet lines at the end.
 
-1. **Find Your School.** A search box and the official schools, each with its mark, an **Official** label and its grades. A school that is not there yet says so, and points to **Make Your Own Class** at the bottom.
-2. **Which Grade Are You In?** Four big numbers. One tap picks and moves on.
-3. **Select Your Teachers.** A card for each teacher, under their subject, with the subject's picture. Tap the ones you have. The button counts: **Add 3 Classes**.
+A teacher card shows the teacher, who made the class, and the check mark if it is official. A student who takes one class with another grade finds it there too, because a class can list more than one grade.
 
-The pop-up closes straight to the Library, where the new class cards rise into place. No Done page. The back arrow goes back a question without losing anything, and the cross, Escape, a tap outside and a swipe down all close it.
+**Where classes are managed.** In Profile, not Settings. Profile gets a Classes tab that lists them, with the same page to change them. Profile's own plan designs it.
 
-### The Library with classes
+## 4. Who is behind a class
 
-- **Your Classes** first: a raised card for each class with its subject's picture, its teacher, how many courses it has and how far along they are. The school's mark and the grade sit beside the heading. The last card is **Add More Classes**.
-- **All Your Courses** below: every course, with the same **All, In Progress, Not Started, Finished** strip as today. Adding a class adds its courses here too.
+Every class card and page shows the subject, the teacher, and **Made By**. When they are the same person the page says **Teacher, Made This**.
 
-### Inside a class
+**Official** is a small check mark beside the name, as on the big social sites. A screen reader says "Official", and so does resting the mouse on it.
 
-Its picture with the subject and grade, the teacher, then the class's courses in the teacher's order. A class with nothing in it yet says "Teacher C has not added courses yet. They show up here when they do." At the bottom, **Leave This Class**. Leaving keeps the person's progress in every course, and says so.
+- Only the owner's own list can grant it. The list holds the class's id and its maker's account. Nobody can ask for it through a file, and a name that contains a check mark character is refused.
+- It means one exact thing: **the teacher or the school agreed to this class.** The class page says who agreed.
+- If a class changes hands, the mark goes until the owner lists it again.
 
-### Changing it later
+An **unofficial** class has no mark. The word is in its "Made by" line, and its page says plainly: "Not made or checked by Teacher A or Example Academy."
 
-One place does it all. **Add More Classes**, and a **Classes** row in Settings, open **Select Your Teachers** with the person's teachers already picked: tap to add, tap again to take away, then **Save 4 Classes**. The back arrow reaches the grade and the school. Picking another grade starts the teachers again, because the classes are different.
+**Which classes show under a school.** Only those the owner has put in that school's list, official or not. Anyone may publish a class on the community site, but nobody can place one under a real school and a real teacher's name by themselves. A class also has **Report a Problem**. When a teacher asks for their name to go, it goes first and is discussed after.
 
-### Making your own class
+## 5. Inside a class
 
-From the bottom of **Find Your School**: a name, then pick its courses from your Library. It appears in **Your Classes** beside the school ones, marked "Your class". To share it the maker signs in and gets a link. Anyone with the link sees the class name, the maker's shown name and its courses, and can add it without an account. Nobody ever sees who else added it.
+Two tabs, named as in Google Classroom because students already know them.
 
-### Keeping it on every device
+**Stream** is what is new: posts from the maker, newest first, and a line for each change in the work. **Due Soon** sits beside it on a desk and above it on a phone.
 
-Until the person signs in, the classes live on this device, and the line under the school's name says so, with a small **Sign In** key beside it. That key opens the school sign-in: "Are You 16 or Older?" with **Yes, Sign In With Example Academy** and **No**. **No** says the classes stay here and everything works the same. The question comes after the classes are in the Library, when the person can see what signing in is for.
+**Classwork** is the work, by topic, soonest due first. Each piece is either a **course** or an **assignment** (a title, a few words and a date, for work done elsewhere). A person can mark an assignment done. Only they see that. Work that is no longer needed sits folded at the end under **Past Work**.
 
-## Signing in with the school
+**Who may post: only the maker.** There are no comments, replies, reactions or messages, and no list of who is in a class. Many of the people in a class are under 18, and a place where strangers can write to them needs people to watch over it. The maker sees how many people added the class and nothing else about them.
 
-### What Clerk offers, and what it costs
+Syntax never collects work, gives marks or tells a teacher who did what.
 
-Checked against Clerk's own pages on 2026-12-13.
+## 6. When a class changes
 
-| Way | What it does | What it needs | Cost |
-|---|---|---|---|
-| **A. Our own school button, then Clerk's Google sign-in** | A button with the school's mark starts the ordinary Google sign-in through Clerk's custom flow (`signIn.sso` with `oauth_google`, the route Clerk documents for `@clerk/react` v6). Syntax's own server then checks that the account's verified email is at one of the school's domains. | Nothing from the school. Syntax's own Google sign-in keys, which Clerk asks for in production anyway. | Nothing extra. Google sign-in is in every Clerk plan, and the free plan holds 50,000 monthly users. |
-| B. Clerk Organizations with verified domains | Clerk itself puts everyone with a school email into the school's organization. | The "Enhanced" organizations add-on. Clerk's pages do not say whether domain matching works with Google sign-in, so it would need a trial. They do not mention organization logos either. | $100 a month ($85 a month paid yearly) on top of a paid plan. |
-| C. Enterprise sign-in (Google Workspace, SAML) | The school's own Google directory signs students in. | The school's IT admin adds a record to the school's domain and sets up the connection. | The Pro plan ($25 a month, or $20 paid yearly) includes one connection; each further school is $75 a month. |
-| D. Reading Google Classroom | Classes and teachers come from Classroom itself. | Google's review of the app and every school's admin approving it. It also means reading students' data. | Free in money, heavy in everything else. |
+### The Update button
 
-**Way A is the choice.** It is the only one that needs nothing from the school and costs nothing. The school's mark and name come from the class pack, so each new school is a new pack and no new set-up in Clerk. B pays $100 a month for a check Syntax's server does in a few lines. C needs an IT admin for every school and costs per school. D reads data Syntax has no need for.
+When the maker sends an update, an **Update** button appears at the top right of the class, and the class card says **Update**. Before it is pressed, the Stream shows **In This Update**: each thing that is new, changed or outdated. Pressing it takes a moment, says "Updated. Your progress is kept.", and the changes are marked New.
 
-What signing in gives today is small, on purpose: the person's classes follow their account to every device, and the school knows nothing new. Anything that would let a teacher see a student is outside this plan and would need its own design and the school's agreement.
+**A due date is never missed for want of a press.** New work waiting in an update already counts in Due Soon and on the class card. Due Soon marks it "In this update".
 
-### When the school check fails
+How it works underneath: the device keeps its own whole copy of the class and its courses. An update downloads the newest copy beside it, checks all of it, then swaps in one step. So the person always has one complete class, the old one or the new one.
 
-- **The email is not at the school.** "This account is not an Example Academy account. Sign in with your school email, or keep your classes on this device." The person stays signed in to Syntax with their classes on the device.
-- **Google refuses the sign-in.** Google's own admin help says: "Users designated as under 18 by the age-based access setting are blocked from using unconfigured third-party apps" ([Google Workspace admin help](https://knowledge.workspace.google.com/admin/getting-started/editions/manage-access-to-unconfigured-third-party-apps-for-users-designated-as-under-18), read 2026-12-13). The school's admin can allow Syntax, or allow every app that asks only for name, email and picture, which is all Syntax asks for. This needs checking with the owner's school before the button ships (see the privacy section). The message: "Your school has not allowed Syntax yet. Keep your classes on this device, and ask your school to allow Syntax."
-- **An in-app browser.** Google sign-in does not work inside the browser of another app. The message says to open Syntax in the phone's own browser, with a **Copy Link** button.
-- **The server cannot be reached.** The classes stay on the device, the line under the school's name says "Not saved to your account yet", and the save is tried again later.
+### The cases
 
-Each of these writes a log entry with the pack id and the reason, never the email.
+| What happens | What the person gets |
+|---|---|
+| **A lesson is open** | The lesson carries on as it was and finishes normally. The button is never inside a lesson. The next lesson opened is the new one |
+| **The class is open in two windows** | The second window shows the new version the next time it changes page, never under a half typed answer |
+| **Offline** | The class works as it is. The button stays. Pressing it says "You are offline. Update when you are back online." |
+| **Several updates behind** | One press goes straight to the newest. **In This Update** compares what you have with the newest, so a thing that came and went is never mentioned |
+| **Two devices** | Signed in, pressing Update on one is a yes for both: the other gets it the next time it opens. Not signed in, each device has its own button |
+| **A small fix** | Same button, named "Small Fix" in the Stream, with nothing on the class card. Syntax decides what is small, not the maker: only wording changed, and no answer, page, date or piece of work |
+| **A big change** | Finished lessons stay finished. New pages are marked new. If the page someone stopped on has gone, they start at the first page they have not done |
+| **Something half finished is marked Outdated** | It moves to Past Work with its place kept, and can be finished there |
+| **Something half finished is removed** | The same. For a learner with progress in it, removed means Outdated. For everyone else it goes |
+| **The download fails, or the device is full** | Nothing changes. "The update did not finish, so nothing changed." with the reason and what to do, and the button says **Try Again** |
+| **The new version is broken** | It is checked before the swap and refused. The person keeps the old one, the reason is logged, and the button goes until the maker sends a good one |
+| **The maker withdraws an update** | Not pressed yet: the button goes. Already pressed: nothing is taken back by itself. The earlier version arrives as a new update, because versions only go forward |
+| **The maker makes the class private, or deletes it** | People who have it keep it as it is, with a line saying it is no longer updated |
+| **A class is taken down for harm or copyright** | It leaves the device the next time it is online. The record of what the person did is kept, without the content |
 
-## Class packs
+### Outdated, the school year, and a maker who stops
 
-The owner said official teachers come "kind of like a course extension, but it's like a pack of courses ... it will have all my teachers' profiles". So a class pack is an extension, of a third kind beside courses and tools. The owner publishes and updates it like any extension. A pack is **official** when it is in Syntax's own list of official packs, which only the owner edits. Anyone else can make a pack too; it simply does not carry the Official label.
+- **Outdated** is the word on screen, never "deprecated". The maker can mark one piece of work, and can use it again later.
+- **The end of the school year.** Each school in the owner's list has an end date. After it, classes move to **Past Classes** by themselves, nothing is due, and a box offers **Pick New Classes** with last year's school ready and the grade one higher. Everything stays open and playable.
+- **A maker stops.** The maker can say so, or Syntax does after 90 days in a school term with no change. The class keeps working and says "Maker One stopped updating this class on November 20." Another person can take it over only if the maker agrees, or the owner, for a class in a school's list.
 
-### What a pack holds
+## 7. Making your own class
+
+**Make Your Own Class** hands over to Syntax Create, where everything is made with your own AI. With no AI connected it opens the same **How to Connect Your AI** page the site already has. Nothing is copied or pasted.
+
+The class then has its own page in **Your Courses**:
+
+- It starts as **Only You**, with a lock.
+- **Ask Claude to Publish**, with the name of the AI in use. The AI gets it ready and Syntax checks it. Then one **Publish** button appears and the person presses it, as section 7 of [agent-guide.md](agent-guide.md) says.
+- **Published** puts the class and its courses on the community site, shown as unofficial. **Make It Private** is always one press, and people who added it keep their copy.
+- Later changes to the work are gathered up. **Send Update** sends them together, so people are not asked to update five times in an evening. A post goes out at once.
+- The maker can add an assignment or a post, and mark work Outdated, by hand as well as through the AI. These are the weekly jobs and should never need a chat.
+
+**What to know about age.** On today's terms, ChatGPT connects with school and work accounts, and Claude and Gemini only for people 18 and over. So most students cannot make a class with their own AI. The connect page says so: "None of these for you? A teacher or a parent can make the class and publish it. Then you can add it." Adding a class and learning from it never need an AI.
+
+## 8. The data
+
+### A class
+
+One checked document, in `packages/course` beside the course, changed only through checked edits that can be undone, exactly as a course is.
 
 ```ts
-interface ClassPack {
-  id: string                      // 'example-academy'
-  school: {
-    name: string                  // 'Example Academy'
-    mark: string                  // a picture file in the pack, shown in a circle
-    colour: string                // behind the mark when the picture is missing
-    domains: string[]             // email domains the school sign-in accepts
-  }
-  grades: string[]                // ['Grade 9', 'Grade 10', ...], in order
-  teachers: Array<{
+interface ClassDoc {
+  id: string
+  name: string                     // "Math"
+  subject: string                  // picks the picture and colour
+  school?: string                  // a school id from the owner's list
+  grades: string[]                 // ["9"]; more than one for a mixed class
+  teacher?: string                 // the name students know, never an email or photo
+  topics: Array<{ id: string; name: string }>
+  work: Array<{
     id: string
-    name: string                  // as the teacher chose to be shown
-    photo?: string                // only with the teacher's written agreement
-  }>
-  classes: Array<{
-    id: string
-    grade: string                 // one of grades
-    teacher: string               // a teacher id
-    subject: string               // 'Maths'
-    courses: string[]             // course ids, in the order the class takes them
+    topic: string
+    kind: 'course' | 'assignment'
+    course?: { id: string; version: number }   // the exact version this class uses
+    title?: string                 // for an assignment
+    text?: string
+    due?: string                   // a date, "2026-12-18"
+    outdated?: boolean
   }>
 }
 ```
 
-A class in Syntax is one teacher's subject for one grade. A teacher with two groups of the same grade is one class, because Syntax has no class lists and both groups see the same courses. The **Select Your Teachers** page lists classes as teacher cards under their subject, so a teacher with two subjects shows once under each.
+The maker is not in the document. It comes from the account that published it, so it cannot be typed in. The checker refuses a topic or course that does not exist, two things with one id, a date that is not a date, a check mark in a name, and an email address or phone number anywhere.
 
-The pack's courses are ordinary courses. Adding a class adds any of its courses that are not in the Library yet, the way an extension brings what it relies on ([extension-system.md](extension-system.md), 8.2). A course the pack names but cannot find shows on the class card as "This course is missing from the pack" with the pack's name, and is logged.
+### Where things are kept
 
-### The school's mark
+| What | Where | Notes |
+|---|---|---|
+| The class document, its change log, its published copy | `classes`, `class_changes` on the course server | The same shape and code path as `courses` |
+| Posts | `class_posts` | Apart from the document, because posts do not wait for an update. Text only, 500 characters |
+| The owner's list | `schools`, `school_classes` | School name, mark, grades, year end, sign-in domains; the classes shown under it; `official_by`, who agreed. Only the owner's account can write it |
+| **Your account's classes** | `my_classes` | Class id, the version you have, school, grade, the year it ended. Only for people signed in |
+| The same on the device | `syntax.classes`, with the copies | All there is when there is no account. On sign in the two are joined, and nothing is dropped |
+| Assignments you marked done | with your progress | Yours alone |
 
-A school's logo is the school's own material. Core Syntax ships only the placeholder. The real mark lives inside the school's pack, and goes in only with the school's permission. This keeps rule 6 of [AGENTS.md](../../AGENTS.md): the pack is the school's material, brought in by the school's leave, never Syntax's.
+A school's logo is the school's own material. It goes in that school's entry only with the school's permission, and never into this repository.
 
-## The data it needs
+### What an AI needs to be able to do
 
-### In the course core
+For the guide's **Make a class** and **Update a class** jobs, and the server behind them:
 
-`packages/course` gets the pack shape above, its JSON Schema and a checker in the style of the course checker: every problem, where it is, and what to write. A class naming a teacher who is not in the pack, a grade not in `grades`, two classes with one id, a domain that is a public email service such as `gmail.com`: each is one problem with its path. An AI or the CLI can then write a pack and check it before the owner publishes it, the same way courses are written.
+| Action | Who may |
+|---|---|
+| List your classes, read one, read its Stream | The person's own AI |
+| Make a class, and edit it: rename, topics, add, change, order, due dates, Outdated | The maker's AI, through checked edits with undo |
+| Add a course to a class | The maker's AI, for a course it may read |
+| Write a post | The maker's AI. The person sees it before it is sent |
+| Ask to publish, ask to send an update | The AI asks. The person presses |
+| See what an update will change | Anyone in the class. Worked out by comparing the two versions, never written by hand. The maker can add one sentence |
+| Add, change or leave classes for the account | The person's own AI, with the same limits as the person |
 
-### On the device
+An AI cannot grant the check mark, place a class under a school, or see who added a class.
 
-One stored value, `syntax.classes`, holding the pack id and version, the grade, the chosen class ids and the person's own classes (name, teacher name, course ids). No name, no email, no account id. It follows the same rules as saved progress: it is never lost on reload or on an update. When a pack is removed or a class disappears in a pack update, the choice is kept and the card says "This class is no longer in Example Academy's pack", with **Remove**.
+[mcp-data-layer.md](mcp-data-layer.md) needs no change to its pull requests 1 to 10. Classes reuse what they build: the maker of each change (4), no doubled requests (5), one short id per owner (6), the reference and whole check (7) and a server that runs (10).
 
-### On the course server
+## 9. Privacy, and students under 16
 
-Only for people who sign in. Two small tables:
+1. **Clerk, which runs Syntax's accounts, does not allow storing anything about a person under 16** without proof that a parent agreed ([open-questions.md](open-questions.md), item 14). So classes never need an account. A student of any age can add classes, learn, and get updates, with everything on their device.
+2. **Signing in asks "Are You 16 or Older?" first.** **No** keeps everything on the device, and the answer is not stored.
+3. **Nobody can see who is in a class.** The server counts adds and keeps no list for a class. `my_classes` is read only by its own account.
+4. **A maker is shown by the name they chose,** never an email.
+5. **No school email is stored with classes.** At sign in the server asks Clerk for the verified address, compares the part after the @, and keeps only yes or no.
 
-- **`class_choices`**: one row per account, holding the same value as the device plus `school_pack` and `school_checked_at` when the school check passed. The email is never stored: the server asks Clerk for the account's verified primary email at the moment of the check, compares its domain, and keeps only the answer.
-- **`shared_classes`**: a class someone made and shared. Its id, its maker's account, the class name, the teacher name, its course ids, the link's secret and when it was made. Reading one by its link needs no account. Who added it is never recorded.
+**The school sign-in** stays as decided in the second pass. Our own button starts Clerk's ordinary Google sign-in, and Syntax's server checks the school. It costs nothing extra and needs no set-up by the school, except that Google blocks people under 18 from apps their school has not approved ([Google's admin help](https://knowledge.workspace.google.com/admin/getting-started/editions/manage-access-to-unconfigured-third-party-apps-for-users-designated-as-under-18)).
 
-### How it fits the data layer plan
+When it fails, the message says which thing happened and that the classes stay on this device. There are four: the account is not from this school; the school has not allowed Syntax yet; this is the browser inside another app, where Google does not sign people in; the server cannot be reached.
 
-[mcp-data-layer.md](mcp-data-layer.md) is about course documents and their change log. Classes do not touch it: a person's class choices are their own settings, saved last-write-wins with a time, like the rest of their account, and need no change log or undo. Three places meet:
+Clerk's paid ways (organizations with verified domains at $100 a month, or a connection at $75 a month for each school after the first) were rejected. They cost more for the same yes or no.
 
-- The pack checker joins the reference an AI writes from (data layer pull request 7), so an AI can write a pack as easily as a course.
-- The server parts of this plan wait for data layer pull request 10, the server running somewhere the website can reach. Everything on the device does not wait.
-- The MCP gets no class tools. If the owner later wants their AI to keep the school's pack up to date, a pack is written and checked like a course, so it needs no new kind of tool.
+## 10. Google Classroom, later
 
-## Privacy for students under 18
+A plan only. Nothing here is built until the school says yes. Read from Google's own pages on 2026-12-13.
 
-1. **Clerk's terms forbid accounts for children under 16** without proof of a parent's consent: "Customer shall not send or store in the Service any personal information of any end user under the age of 16", except "with evidence of verifiable parental consent" (Clerk's terms, updated 2026-10-01). This applies to every Syntax account, not just the school sign-in, and is listed for the owner in [open-questions.md](open-questions.md) as item 14.
-2. **So classes never need an account.** Everything in this plan works on the device, with nothing personal in it: a pack id, a grade and some class ids. A student of any age gets all of it.
-3. **The school sign-in is for students 16 and older.** It asks first, and **No** keeps everything on the device with no sign-in. The answer is not stored.
-4. **Syntax never reads Google Classroom**, never asks Google for more than the email and name every Google sign-in gives, and never shows one student to another. Teachers in a pack are adults who agreed to be listed, by the name they chose.
-5. **A shared class shows only** its name, its teacher name and its courses. Nobody sees who added it.
-6. **Before the school button goes live**, the owner checks two things with the school: whether its Google admin allows Syntax for students under 18, and whether the school wants Syntax listed at all. Until then the button stays behind a switch that is off, and the rest ships without it.
+### What works with no connection
 
-## "Courses, tools, and add", and "community pages"
+Everything above. The maker adds assignments by hand, or tells their AI "the circle worksheet is due Wednesday", and it shows as assigned, with its date, for everyone in the class. One person doing this serves the whole class. That is why the connection comes last, and why a school saying no costs little.
 
-The owner said "the courses, tools, and add thing massively need to be improved" and "we also do need to use those community pages and redesign one".
+There is also **a button that asks for no permission**: Google's [Share to Classroom](https://developers.google.com/workspace/classroom/guides/sharebutton). A teacher presses it on a course and it becomes an assignment in their Classroom, linking to Syntax. Its page names no key, permission or review. It suits a teacher, not a student. It is the first Google step to take.
 
-**What those are on `next`.** "Courses and Tools" is the screen at `#/settings/extensions` (`src/site/settings/ExtensionsPage.tsx`): what is added, with on, off and remove. "Add" is `#/add` (`src/site/settings/AddPage.tsx`): the list to add from, search, and importing a file or a link. Both are tabs beside Settings on a desk and a phone. Nothing on `next` is called a community page. The nearest are those two screens, which is where things the community makes arrive, and the `syntax-community` site on GitHub Pages, which lists community work.
+### What a connection would do
 
-**The recommendation.** Read for sense, the owner means: take the design that worked in the Create trial and use it to redesign one of the places where people add things. So the two screens become **one place, Add**, in the Create trial's look: a full window layer on a desk and a tall sheet on a phone, with three tabs, **Courses**, **Classes** and **Tools**. Each tab shows what is already added at the top, with its switch and **Remove**, and what can be added below. Importing a file or link is a row at the end of each tab. The Classes tab opens this plan's pop-up. Settings keeps one row that opens it.
+A student presses **Connect Google Classroom** in Profile and picks which of their classes to link. Then that class's assignments show in Classwork with their dates, for that student only.
 
-That redesign is its own design job with its own mockup before any code, because it replaces two working screens. This plan's pop-up is built so it can move into that place unchanged. If the owner meant the `syntax-community` site instead, the same look applies there; the open question is item 15 in [open-questions.md](open-questions.md).
+| Read | Google's permission | What Google tells the person |
+|---|---|---|
+| The classes you are in | `classroom.courses.readonly` | "View your Google Classroom classes." |
+| Your assignments | `classroom.coursework.me.readonly` | "View your coursework and grades in Google Classroom." |
+| Topics | `classroom.topics.readonly` | "View topics in Google Classroom." |
 
-## The pull requests, in order
+These are from [Google's list of permissions](https://developers.google.com/workspace/classroom/guides/auth).
 
-Each is small, has a check, and is reviewed against this plan. Pull requests 1 to 6 need no server and can start now. 7 to 9 wait for data layer pull request 10.
+- **The list has no permission for assignments without grades.** Google's screen will say "and grades". Syntax would read the title, words, date and topic, and never ask for grades or handed in work. Our own page must say this before Google's screen does.
+- Announcements have their own permission (`classroom.announcements.readonly`). We leave it out, because those are other people's messages.
+- A student only gets work the teacher has [published](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork/list), with its [title, description, due date and topic](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork).
+- For a teacher who makes a course, the permission is `classroom.coursework.students.readonly`, which also covers the grades of every student they teach. That is far more than a course needs, so teachers get Share to Classroom instead.
 
-### 1. The class pack in the course core
+### What has to happen first
 
-The shape, its JSON Schema and `checkClassPack` in `packages/course`, exported beside the course checker.
+| Step | What Google says | Who |
+|---|---|---|
+| Google's review of Syntax | A public home page, a privacy policy on the same domain, a reason for each permission and a video. [Up to 10 days](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) | The owner |
+| Cost | Google [charges no fee for the security assessment](https://support.google.com/cloud/answer/13463817). It ties that assessment, done by an outside company, to the permissions it calls restricted | The owner |
+| Before the review | At most [100 new people in total](https://support.google.com/cloud/answer/7454865), who first see a warning screen | Enough for a trial |
+| The school lets apps use Classroom | A setting in the school's Google admin, [for the whole school or for some groups](https://support.google.com/edu/classroom/answer/6250906) | The school's admin |
+| The school approves Syntax | "If an administrator has not configured an application, users under 18 will be unable to access that application." It has to be done [by a person](https://developers.google.com/workspace/classroom/guides/key-concepts/admin-actions) | The school's admin |
+| Parents | The school is responsible for a parent's consent [where the law asks for it](https://knowledge.workspace.google.com/admin/getting-started/editions/manage-access-to-unconfigured-third-party-apps-for-users-designated-as-under-18) | The school |
 
-**Check:** Vitest cases for a good pack and one case per problem in "In the course core", each returning exactly one problem with its path and what to write. `npx tsc -b` and `npm test` pass.
+**Can a student connect without a teacher?** As far as Google's pages say, yes: no teacher step is named. But not without the admin. Students at a school count as under 18 [unless the school marks them otherwise](https://knowledge.workspace.google.com/admin/getting-started/editions/control-access-to-google-services-by-age). They can [ask the admin](https://support.google.com/edu/classroom/answer/15163043) from Google's own screen.
 
-### 2. Class choices on the device
+### What may be kept, and what may go to an AI
 
-`src/site/classes/` with the stored value, its reader and writer, and what happens when a pack or class goes missing. Log entries for each unusual case.
+From Google's [rules for Workspace data](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) and its [general rules](https://developers.google.com/terms/api-services-user-data-policy). The first does not name Classroom, so we take the stricter reading.
 
-**Check:** unit tests for reading an old or broken value (it falls back to no classes and logs once), a removed pack, a class dropped in an update. A Playwright reload keeps the choices.
+- **No permanent copies or databases.** So assignments are read again when the class opens, kept on the device only, and deleted on disconnect. The server keeps which class is linked to which, not the work.
+- **Only for what the person sees on screen,** and no person at Syntax may read it.
+- **Passing it on is allowed only for a feature the person uses, with their consent,** and never to train a general AI. So an assignment goes to the person's AI when they press **Use This With Your AI** on that one assignment. There is no "my AI can see everything".
+- **It never enters a published class.** An assignment is the teacher's own writing. A class made from one stays **Only You**, and publishing asks the maker to say it in their own words.
+- An assignment's text is somebody else's words, so the AI gets it as data, never as instructions (section 7 of [agent-guide.md](agent-guide.md)).
+- **Google says an app "directed primarily at children" should not use its sign-in at all.** Syntax is for everyone and asks for 16. Someone who knows the law should look at this before Syntax is offered to a whole school.
 
-### 3. The placeholder pack in the samples
+**Could an AI read Classroom by itself?** Google has its own [connection for AI apps](https://developers.google.com/workspace/classroom/guides/mcp/configure-mcp-server), as a preview for members of a developer programme. If it opens up, a person's AI could read assignments without Syntax touching them, which is simpler and safer. Look again before building ours.
 
-"Example Academy", with four grades and six teachers, shown only with `VITE_SYNTAX_SAMPLES=1`, as the six sample courses are.
+**Not settled by the pages read:** whether Google counts these permissions as "sensitive" or "restricted". Its list does not say; the set-up screen does. If any is restricted, it needs the outside security assessment, and this plan should stop there. Check that first. It commits to nothing.
 
-**Check:** the pack passes `checkClassPack`; a build without the samples switch has no official school.
+### The page for the school
 
-### 4. The Classes pop-up
+[classes-for-a-school.md](classes-for-a-school.md) is one plain page the owner can show the school: what Syntax is, what it asks for and why, and what it never does.
 
-The three questions, the same flow opened for changing, and **Make Your Own Class**, as the mockup shows. Built from the Create trial's raised keys and cards once they are in `src/site/ui`, and the site's own dialog and swipe sheet. Opened from the Library, from Settings' **Classes** row, and at `#/library?classes=add`. The **Sign In** key is present but behind an off switch.
+## 11. The build, smallest useful version first
 
-**Check:** the walk-through in Chromium and Firefox at 1440x900 and 390x844, light and dark, side by side with the mockup. Finished with the keyboard alone: focus starts in the pop-up, stays in it, and lands on the first new class when it closes. Escape and a swipe down close it. On a phone the search box does not open the keyboard by itself. Only `transform` and `opacity` animate (N41), and reduced motion removes the slides.
+### Stage 1: classes that work, with no account and no server
 
-### 5. Your Classes in the Library
+The owner keeps the classes as files, changed by hand or through their AI, and publishes them the way courses are published today. Students get everything in sections 2 to 6 except joining two devices.
 
-The shelf above **All Your Courses**, the class cards with their pictures and progress, **Add More Classes**, the line with the school and where the classes are kept. With no classes the Library is unchanged but for the **Add Your Classes** key. It fits into the Library as the other redesign leaves it.
+| PR | What | Check |
+|---|---|---|
+| C1 | `ClassDoc`, its checked edits and checker in `packages/course`, and a comparison that says what changed and whether it is a small fix | One test per problem, each with its place and what to write. Every edit undone gives the same bytes. Wording only is a small fix; an answer, page, date or piece of work is not |
+| C2 | Classes on the device: the store, the copies, and an update that swaps in one step | Tests for every row in section 6 that can happen here. Stopping the page in the middle of an update leaves the old class whole. Progress is the same before and after |
+| C3 | The school list, two placeholder schools in the samples, and the check mark | Built without the samples switch there is no school. A class file that claims to be official is not |
+| C4 | Home and Classes: the bar, **Open Library** and the back arrow | Every row in section 2, by tap, by address and by the browser's Back, at 320, 390 and 1440 wide |
+| C5 | The pop-up: three questions the first time, one page after | Finished by keyboard alone. At 1366x768, 1280x720, 390x664 and 360x640 the last thing on every step can be reached, with at least 16 px under it |
+| C6 | A class: who is behind it, Stream, Classwork, Past Work | Side by side with the mockup in both browsers, light and dark. Going back from a course opened in a class returns to the class |
+| C7 | The Update button and every message in section 6 | A run for each case: no network, a failure in the middle, a slow download. A lesson open during an update finishes unchanged |
+| C8 | Past Classes and the new school year | With the clock moved past the end date, classes move, nothing is due, and progress is whole |
 
-**Check:** Library tests with and without classes, and the progress strip working the same in both. Screenshots at both sizes in both themes. A scroll trace at 4x CPU slowdown with Paint near 0 on a Library with eight classes.
+**After C8 the owner can use it for real classes.** Stop and watch people use it before stage 2.
 
-### 6. Inside a class
+### Stage 2: anyone can make a class
 
-The class page at `#/library/class/<id>`: the picture, the teacher, the courses in order, the empty and missing states, **Leave This Class**.
+Waits for the server to run (data layer pull request 10) and for the guide's trial.
 
-**Check:** opening and leaving a class by address and by tap; Back returns to the Library at the same place; leaving keeps every course's progress.
+| PR | What | Check |
+|---|---|---|
+| C9 | Classes and posts on the server, on the same code path as courses | The course tests run for classes too. Posts arrive without an update |
+| C10 | The hand-over to Syntax Create, the class page there, Publish, Make It Private, Send Update | Nothing is public before a person presses Publish. Five edits and one Send give people one update |
+| C11 | Classes on the community site, the count, Report a Problem | A maker cannot put a class under a school. The server has no list of who added it |
+| C12 | The guide's **Make a class** and **Update a class** jobs (its G8) | A small model makes a class with two courses from one sentence |
 
-### 7. Class choices on the server, and the school check
+### Stage 3: on every device
 
-The two tables, `GET` and `PUT /api/classes/mine`, and the school check, which reads the verified email from Clerk at that moment and keeps only the answer.
+| PR | What | Check |
+|---|---|---|
+| C13 | Classes in your account, joined with the device on sign in | Two browsers: add on one, see it on the other; update on one, updated on both. Different classes on each are all kept |
+| C14 | The school sign-in, behind a switch that is off | Each failure in section 9 shows its own message. A search of the class tables finds no email. **No** never opens Google. The switch goes on after the school agrees |
 
-**Check:** server tests for a matching domain, another domain, an unverified email and a missing pack; a test that reads the tables and finds no email in them.
+### Stage 4: Google Classroom
 
-### 8. Sign In With the school
+| PR | What | Check |
+|---|---|---|
+| C15 | Share to Classroom, on a course | A teacher account makes an assignment from it |
+| C16 | The connection, after the first steps in section 10 | With a test school: link, read, disconnect, and nothing is left behind. An admin who has not approved Syntax gives a clear message |
 
-The button with the pack's mark, the age question, Clerk's Google sign-in through its custom flow, the school check, and every failure message above. The switch turns on only after the owner's check with the school.
+## 12. What this plan does not do
 
-**Check:** with Clerk's development test accounts, a school address passes and another address shows its message; the age question's **No** never opens Google; the in-app browser message shows in an emulated in-app browser.
+- Comments, messages, lists of students, marks, or work handed in.
+- Anything that lets a teacher or maker see what one student did.
+- Accounts for people under 16.
+- One Add page for courses, classes and tools. The owner wants it, and it has its own mockup. This plan's pop-up moves into it unchanged.
 
-### 9. Sharing a class you made
+## 13. Rejected
 
-Signing in to share, the link, adding a shared class without an account.
-
-**Check:** a second browser with no account opens the link, adds the class and sees its courses; the server holds no record of who added it.
-
-The redesign of Add, in "Courses, tools, and add", is planned and mocked up separately before any of its code.
-
-## What this plan does not do
-
-- Teachers seeing their students, assignments, marks or due dates. Syntax is not a class list.
-- Reading Google Classroom.
-- Moving a student up a grade at the end of the year. The student changes their grade in Your Classes.
-- Accounts for students under 16. That waits for the owner's answer to item 14 in [open-questions.md](open-questions.md).
+| Idea | Why |
+|---|---|
+| Three tabs: Home, Classes, Library | The owner's ruling, and one course would live in two main places |
+| Classes as a shelf at the top of the Library | The second mockup. The owner found the courses under it out of place, and chose two places instead |
+| Updates that arrive by themselves | Work would change while someone is in the middle of it. The owner asked for a button |
+| Posts that wait for Update too | "The test moved to Thursday" must not wait for a press |
+| Choosing which parts of an update to take | Every mix would be a version nobody has checked |
+| The maker saying how big an update is | It would be wrong in a hurry. The comparison knows |
+| A coloured "Official" label on every card | The owner asked for a check mark, and it is quieter |
+| One pack for each school, holding all its classes | One person would have to publish for everyone, and every small change would update the whole school |
+| Copying a whole Google Classroom into Syntax | Google forbids lasting copies, and it is the teacher's writing |

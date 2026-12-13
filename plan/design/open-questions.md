@@ -38,6 +38,8 @@ If you edit a lesson someone has already finished:
 
 **Recommendation: it stays finished.** New pages are marked as new on the course page, and the learner can open them without redoing the lesson. Progress is never lost because a course changed.
 
+The owner has since asked for an Update button, so changes never arrive by themselves (2026-12-13). [classes.md](classes.md), section 6, covers every case.
+
 ### 6. Who sees a course you make
 
 **Recommendation: only you, until you share it.** Sharing gives a link. Anyone with the link can take the course, and nobody can change it unless you let them.
@@ -90,9 +92,21 @@ Clerk, the service Syntax's accounts run on, does not allow storing anything abo
 
 You said "use those community pages and redesign one". Nothing on the site is called that. The closest are Courses and Tools and Add, where courses and tools made by others arrive.
 
-**Recommendation:** merge those two into one place called Add, in the Create trial's look, with Courses, Classes and Tools tabs ([classes.md](classes.md)). If you meant the community website on GitHub instead, say so and that is redesigned in the same look.
+**Recommendation:** merge those two into one place called Add, in the Create trial's look, with Courses, Classes and Tools tabs. If you meant the community website on GitHub instead, say so and that is redesigned in the same look.
 
 **Answered 2026-12-13:** the owner wants a mockup that combines the two. The designer makes it after the Library.
+
+### 16. What to ask your school
+
+Students can use classes with nothing from the school. Two things need it: signing in with a school account, and one day reading Google Classroom.
+
+**Recommendation:** show them [classes-for-a-school.md](classes-for-a-school.md), one plain page, after you fill in who is responsible for Syntax and agree to its list of promises. Ask for the sign-in now. Ask for Google Classroom only once they have seen classes working.
+
+### 17. Naming teachers who have not agreed
+
+An unofficial class needs the teacher's name, or students cannot find it. The teacher may not know the class exists.
+
+**Recommendation:** show the name the way students say it, with no photo or email, and say plainly that the teacher did not make or check it. Take a name off as soon as the teacher asks.
 
 ## Already decided here, unless the orchestrator objects
 
@@ -102,5 +116,5 @@ These are engineering choices. Each is in [mcp-data-layer.md](mcp-data-layer.md)
 2. **An AI's undo and a person's undo stay apart,** and a whole AI session can be undone in one change (pull request 4).
 3. **Two of your courses cannot share a short id.** The second is refused with a free one to use (pull request 6).
 4. **When two edits clash, nothing is lost:** the website keeps your version as "Your Copy" beside the newer one and tells you so (pull request 9).
-5. **The MCP is a thin layer on the server,** over the standard web transport, signing in the way the server already allows. It has no tool for publishing (pull request 11, open question 3).
+5. **The MCP is a thin layer on the server,** over the standard web transport, signing in the way the server already allows. An AI can ask to publish, and a person presses the button (pull request 11, open question 3).
 6. **The server's document and change log stay the one truth.** The device copy is a copy, so the Library works offline and with no account.
