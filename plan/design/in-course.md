@@ -212,6 +212,8 @@ A small pale wrong mark: here a solid 26 px badge (5.0 : 1), and the tile, frame
 
 ## 3. The course page
 
+**Since 2026-12-13:** [course-page.md](course-page.md) redraws this page and wins where the two disagree: the next lesson and its button, the stops, the greeting and the opening from the card. Its mockup waits for the owner.
+
 One job: carry on. The first look is the course's picture and the button to the next lesson; the lessons are beside it or under it, in the layout the learner chose (3.2).
 
 **One hue.** `--course` is the course's line colour from `courseColors.ts`, one per theme. Every other course colour is mixed from it with `color-mix`, so all 13 hues work alike with no table: `--course-side` (32% black in light, 40% in dark), `--course-tint` (9% of the hue into the page colour, 16% in dark; the cover's ground and the tiles' warm ground), `--course-mid` (28%, 34% in dark) and `--course-ink` (white on light, `#111318` on dark). Every one of the 13 hues must give its label 4.5 : 1. Orange is 4.48 today, so the page uses `#b85707` (4.8). The button, the journey and the progress all use this hue. No blue, purple or green of any other thing appears.

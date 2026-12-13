@@ -477,7 +477,10 @@ dev.addEventListener('click', e => {
   if (act === 'again') return void toast('Starts Lesson 1 again. Your card stays yours')
   if (act === 'go') {
     const cur = r.lessons.find(l => l.standing === 'current')
-    return void toast(cur ? `Opens Lesson ${cur.number}${cur.page ? `, at page ${cur.page}` : ''}` : 'Turns your card over')
+    if (cur) return void toast(`Opens Lesson ${cur.number}${cur.page ? `, at page ${cur.page}` : ''}`)
+    const card = $('.cardstop')
+    card.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' })
+    return void card.classList.toggle('is-flipped')
   }
   const stop = e.target.closest('.stop')
   if (stop) {
