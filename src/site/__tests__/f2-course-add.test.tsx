@@ -194,9 +194,10 @@ describe('F2: Course page and Add (J2 findings)', () => {
     const sounds = screen.getByTestId('lesson-menu-sounds')
     expect(sounds.textContent).toContain('Sounds')
     expect(sounds.textContent).toContain('On')
-    fireEvent.click(sounds)
-    expect(onSoundChange).toHaveBeenCalledWith(false)
     expect(screen.getByTestId('lesson-menu-restart').hasAttribute('disabled')).toBe(true)
+    fireEvent.click(sounds)
+    expect(screen.getByTestId('lesson-menu').getAttribute('aria-expanded')).toBe('false')
+    expect(onSoundChange).toHaveBeenCalledWith(false)
     expect(screen.queryByTestId('page-course')).toBeNull()
   })
 

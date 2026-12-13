@@ -13,6 +13,7 @@ import { LessonEnd } from './LessonEnd'
 import { LessonMenu } from './LessonMenu'
 import { Note, noteFor, type NoteWords } from './Note'
 import { pageLeaves, pageArrives, showAnswers, useHeldPlace } from './moves'
+import { SiteToaster } from '../../notice/SiteToaster'
 import { playLessonSound } from './sound'
 import './lesson.css'
 
@@ -226,6 +227,7 @@ export function LessonScreen({
         hint={canHint ? { open: hintOpen, onToggle: () => setHintOpen(open => !open) } : null}
         menu={<LessonMenu soundOn={soundOn} onSoundChange={onSoundChange} fresh={fresh} onStartOver={startOver} />}
       />
+      <SiteToaster lesson />
       <div className="sx-lesson-frame">
         <div className="sx-lesson-stage" ref={stage}>
           <div className="sx-lesson-column" ref={column}>
