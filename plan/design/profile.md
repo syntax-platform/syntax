@@ -23,7 +23,7 @@ Measured on `next` with the demo account:
 
 The tabs are the site's own capsule control, centred on a desk and four equal parts across a phone. Each tab has its own address, so a link opens it, a reload keeps it and the browser's Back steps through them. Changing tab moves the page to the top and slides the new tab in by 18 px (only `transform` and `opacity`; nothing moves with reduced motion). The tabs stick under the site bar while the page scrolls, on a phone too, with a hairline under them once they are held there. A marker just above them, watched without reading the layout while scrolling, says when.
 
-The trial wrote the tab as `#/profile?tab=classes`. The site's router moves `?tab=` in front of the `#` when such a link is opened, so the kept code uses real addresses instead: `#/profile`, `#/profile/classes`, `#/profile/statistics`, `#/profile/account`.
+The trial wrote the tab as `#/profile?tab=classes`. The site's router moves `?tab=` in front of the `#` when such a link is opened, so the kept code uses real addresses instead: `#/profile`, `#/profile/statistics`, `#/profile/account`, and `#/profile/classes` once the Classes tab comes (PF5). Each tab has one address: `#/profile/overview` is not one. Until PF5 there are three tabs, because the trial's classes are placeholders that would show made-up teachers as if they were real.
 
 ### Overview
 
@@ -55,7 +55,7 @@ One row of four large numbers: Lessons Finished, Courses Finished, Days You Lear
 
 ## 4. Signed out
 
-The signed-out page stays as it is (grey planets, a smaller orbit, Sign Up and Sign In), with only two tabs: Overview and Classes. No statistics and no account tab, as the owner ruled: nothing about learning activity, progress or days in a row is shown signed out.
+The signed-out page stays as it is (grey planets, a smaller orbit, Sign Up and Sign In), with only two tabs: Overview and Classes. Until the Classes tab comes (PF5) it has no tabs at all. No statistics and no account tab, as the owner ruled: nothing about learning activity, progress or days in a row is shown signed out.
 
 ## 5. What the site records, so what may be shown
 
@@ -83,14 +83,14 @@ Each is one small pull request into `next`, in this order, each with pictures at
 
 | | What | Done when |
 |---|---|---|
-| PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark |
+| PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark. Merged (#406) |
 | PF2 | Tabs with their own addresses, stuck under the bar, and Overview | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3" |
-| PF2a | The ring, section 6, in the shared part for Home and Profile | The percent in the middle and lessons in the list; hover only hints; a selection holds until cleared; the longest name fits at 1440 and 390, light and dark |
+| PF2a | The ring, section 6, in the shared part for Home and Profile | The percent in the middle and lessons in the list; hover only hints; a selection holds until cleared; the longest name fits at 1440 and 390, light and dark. Merged (#401) |
 | PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else |
 | PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key |
 | PF5 | Classes tab | After classes stage 1 (classes.md section 11), with real classes and the same change page |
 
-Signed out with two tabs goes with PF2. The trial's code is a guide only: its classes are placeholders, and in the demo it shows made-up saved progress so the list can be seen.
+PF2 moves the rest of today's page into the other two tabs unchanged, so nothing is lost between steps: Statistics holds the number grid, Study Rhythm, the activity, its two charts and Lessons by Course until PF3 replaces them, and Account holds the account's buttons, which leave the hero, with the courses and tools and Account and This Device until PF4. Signed out with two tabs goes with PF5. The trial's code is a guide only: its classes are placeholders, and in the demo it shows made-up saved progress so the list can be seen.
 
 ## 9. Checked in the trial, and not
 

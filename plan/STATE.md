@@ -17,9 +17,8 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 | The AI tab ("Syntax Create") | Opus High designer | The owner rejected three new-look mockups. Their ruling: before an AI is connected Create stays the original pop-up exactly; once connected it opens Syntax Create with tabs (a swipe-down sheet on a phone); the button says Create at rest with the AI icons only on hover. A trial built from the site's own parts is on `trial/create-space`, never to merge, waiting for the owner |
 | Trials waiting for the owner, never to merge | Opus High designer | `trial/create-space` (the owner loved it, then asked for fixes, which are in), `trial/library`, `trial/home-hover` (tiles press in under the pointer, softened after the owner found it too strong; Home fits the desktop screen within limits, otherwise scrolls). Next: Create in the phone menu, then one Add place |
 | Classes | Opus High planner | The owner looked at the third pass (#394): the look is good, the layout must be far simpler. Fourth pass, after the Profile trial: a class opens as a small library of its own. Google Classroom is not being worked on |
-| Profile rework | Opus High planner, then a Codex builder | The plan is [design/profile.md](design/profile.md): four tabs (Overview, Classes, Statistics, Account). Its trial, on `trial/profile`, is published privately and not yet judged |
+| Profile rework | Opus High planner (Profile is off the Codex list) | The plan is [design/profile.md](design/profile.md). The owner judged the trial mergeable, so it goes to `next` in the plan's small steps: the ring (#401), the planets (#404) and the keys (#406) are merged; the tabs and Overview (PF2) are in a pull request; Statistics (PF3) and Account (PF4) follow. Classes (PF5) waits for classes stage 1 |
 | The chat mockup | Orchestrator | What making a course by chat could feel like, played through in both browsers. On the private preview, waiting for the owner |
-| Profile planets | Opus High planner (Profile is off the Codex list) | Only spin, nothing greys out, a planet behind Sema shows through it (N80): in a pull request |
 | The Create system (making a class and its courses with your AI, checked, shown and published) | Opus High planner | Planned in [design/create-system.md](design/create-system.md), with one build order of 44 steps in [design/create-build-order.md](design/create-build-order.md). Steps 1, 2, 4, 5 and 17 can start today |
 | The unit circle component | Opus High planner | Design and mockup merged (#389); seven build steps for Codex wait until after the audit |
 
@@ -35,7 +34,7 @@ The lesson screen, the course page, the one-ring drag and the Create button are 
 |---|---|
 | Lesson screen (#371) | On `next`. Plays start to finish in Chromium and Firefox, 91 checks pass. Every kind of page opens. |
 | Course page (#370) | On `next`. Only the Map is shown (N78); the other three layouts are kept behind one switch. The three dots menu, later lessons locked. |
-| Profile rings (#372) | On `next`. The drag is being removed (N80). |
+| Profile rings (#372) | On `next`. The drag is removed (#404, N80): the planets only turn, nothing greys out, and a planet behind Sema shows through it. |
 | Create button (#369) | On `next`. Clean edges, still at rest. |
 | Two courses sharing an id (#368) | On `next`. |
 | Home: the Stage and the Board | Mockups only, on `plan/home-library` (`plan/design/home-library/view.html`, what is left in `LEFT.md`). On the private preview as `home-next`. Waits for the owner's look, then it is built. |

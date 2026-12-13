@@ -150,22 +150,29 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('page-profile')).toBeTruthy()
     expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
-    // The rhythm numbers have their own card, Study Rhythm, after the hero
-    // (owner, 2026-12-09: the data in its own place, clean and simple).
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
+    // Overview: the person, Your Progress and This Week. The numbers are on Statistics.
+    expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
+    expect(screen.getByTestId('progress-donut')).toBeTruthy()
+    expect(screen.getByTestId('profile-week').textContent).toContain('+1 lesson in the last 7 days')
+    expect(screen.queryByTestId('profile-summary-stats')).toBeNull()
+    const tabs = within(screen.getByTestId('profile-tabs'))
+
+    // Statistics: the numbers, Study Rhythm and the activity.
+    fireEvent.click(tabs.getByRole('button', { name: 'Statistics' }))
+    expect(screen.queryByTestId('profile-hero')).toBeNull()
     const rhythm = screen.getByTestId('profile-hero-rhythm')
-    expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(false)
     expect(screen.getByTestId('profile-rhythm-island').contains(rhythm)).toBe(true)
     expect(rhythm.textContent).toContain('Days Active')
     expect(rhythm.textContent).toContain('Longest Run')
     expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
-    const syncLine = screen.getByTestId('profile-sync-line')
-    expect(syncLine.compareDocumentPosition(rhythm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
-    expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
-    expect(screen.getByTestId('progress-donut')).toBeTruthy()
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
+
+    // Account: where it is kept, the courses and tools, and what is saved.
+    fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
+    expect(screen.getByTestId('profile-sync-line')).toBeTruthy()
     expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
 
@@ -186,7 +193,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
   it('lists a course that left the Library under Saved on this device and opens it', () => {
     setSamplesEnabledForTest(true)
     markLeftLibrary('sample-boolean-circuits')
-    const loc = memoryLocation({ path: '/profile', record: true })
+    const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
 
     const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')
@@ -203,7 +210,7 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     localStorage.setItem('syntax.site.progress.v1', '{"before":{}}')
     localStorage.setItem('keep-me', 'yes')
     syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
-    const loc = memoryLocation({ path: '/profile', record: true })
+    const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
 
     const input = document.querySelector('[data-testid="profile-restore-file"]') as HTMLInputElement

@@ -1,8 +1,6 @@
 /* ==========================================================================
-   Profile Page (owner, 2026-12-09): one clean, huge orbit at the top, no
-   cutout tabs. On a wide desk the right column is Your Progress and the
-   account, as in #132 to #170. The activity and its charts stay on the
-   left. Smaller screens are one normal column.
+   Profile Page: three tabs (profileTabs.css). Overview is one huge orbit
+   with Your Progress and This Week beside it on a wide desk.
    Text sizes: display (name), title (numbers), item, body, meta.
    ========================================================================== */
 
@@ -15,24 +13,6 @@
   overflow-x: clip;
 }
 
-/* Wide desk: the person, the activity and the charts on the left. Your
-   Progress and the account on the right, level with the top of the orbit. */
-.sx-profile-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  column-gap: 24px;
-  align-items: start;
-  width: 100%;
-}
-
-/* The widths of #132 (04f696d): 360px, 320px below 1180px. */
-@media (max-width: 1180px) {
-  .sx-profile-columns {
-    grid-template-columns: minmax(0, 1fr) 320px;
-  }
-}
-
-.sx-profile-main-col,
 .sx-profile-side-col {
   display: flex;
   flex-direction: column;
@@ -116,40 +96,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   The piece under the orbit (ProfileIdentity.tsx): status capsule with the
-   main action, the name, one line, three numbers, quiet actions. Text sizes:
-   display (name), body (line, button), meta (status, stats).
+   The name under the orbit and where the account is kept, which Account
+   shows again with the account's buttons. Text sizes: display (name), body
+   (line, button), meta (status).
    -------------------------------------------------------------------------- */
-.sx-profile-id {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.sx-profile-id-capsule {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
-  padding: 5px 5px 5px 16px;
-  border: 2px solid var(--sx-tab-line);
-  border-radius: var(--sx-radius-pill);
-  background-color: var(--sx-bg);
-}
-
-@media (max-width: 359px) {
-  .sx-profile-id-capsule {
-    gap: 8px;
-    padding: 10px 5px 5px;
-    border-radius: 24px;
-    flex-direction: column;
-  }
-}
-
 .sx-profile-id-status {
   display: inline-flex;
   align-items: center;
@@ -237,47 +187,6 @@
   color: var(--sx-ink-muted);
   max-width: 420px;
   overflow-wrap: anywhere;
-}
-
-.sx-profile-id-stats {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 0;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sx-profile-id-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 0 12px;
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  white-space: nowrap;
-}
-
-.sx-profile-id-stat + .sx-profile-id-stat {
-  border-left: 1.5px solid var(--sx-tab-line);
-}
-
-.sx-profile-id-stat-value {
-  color: var(--sx-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.sx-profile-id-stat-label {
-  color: var(--sx-ink-muted);
-}
-
-.sx-profile-id-quiet {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 10px;
 }
 
 /* --------------------------------------------------------------------------
@@ -486,13 +395,7 @@
   min-width: 0;
 }
 
-/* Below 1120 px the page is one column (data-layout=stack). Your Progress
-   stays full width under the name. A half-width column here put Study Rhythm
-   on the right and cropped the donut (owner: the stats belong on the right
-   only on a wide desk, and the wrong cards had been put on that side). */
-
-/* The two smaller charts share a row when the page is one wide column; in
-   the main column beside the data they stack, each at full width. */
+/* The two smaller charts share a row from 768 px, and stack below it. */
 .sx-profile-chart-pair {
   display: flex;
   flex-direction: column;
@@ -505,7 +408,7 @@
 }
 
 @media (min-width: 768px) {
-  .sx-profile-page[data-layout='stack'] .sx-profile-chart-pair {
+  .sx-profile-chart-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
