@@ -4,7 +4,7 @@ The rebuild is finished only when every milestone below is done. A milestone is 
 
 ## For the owner
 
-**One blocker, 2026-12-13.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time, and by the owner's rule Codex builds while Claude plans and reviews. Building waits until the owner chooses: wait for the reset, add Codex credits, or let a Claude helper build. Create steps 1 to 6, 8 and 12 are merged; the next is step 7 or 9 by the build order. Details are in [STATE.md](STATE.md).
+**One blocker, 2026-12-13.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time, and by the owner's rule Codex builds while Claude plans and reviews. Building waits until the owner chooses: wait for the reset, add Codex credits, or let a Claude helper build. Create steps 1 to 6 and 8 to 12 are merged. The rest wait on the owner: the classes design (draft #424) for steps 13, 14, 16 and 18, and a look at the screens of steps 7 and 17. Details are in [STATE.md](STATE.md).
 
 Two other matters are yours to decide and are separate from the rebuild:
 
