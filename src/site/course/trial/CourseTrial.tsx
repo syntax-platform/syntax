@@ -8,10 +8,8 @@ import { NextSheet } from './NextSheet'
 import { OneAtATime } from './OneAtATime'
 import { PosterAndList } from './PosterAndList'
 import { Tiles } from './Tiles'
-import { SETTINGS, playOpening, watchCourseCards } from './opening'
+import { SETTINGS, playOpening } from './opening'
 import './trial.css'
-
-watchCourseCards()
 
 const STRUCTURE = SETTINGS.get('structure') ?? 'one'
 

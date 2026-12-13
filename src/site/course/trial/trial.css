@@ -39,6 +39,7 @@
 .cj-badge.is-lock { background: var(--sx-bg); color: var(--sx-ink-subtle); }
 
 /* ---- A. One at a time ---- */
+.cj-flight { position: fixed; left: 0; right: 0; z-index: 150; pointer-events: none; }
 .cj-one { position: relative; height: calc(100dvh - 64px); min-height: 440px; overflow: hidden; isolation: isolate; }
 /* The colour is larger than the screen, so its round corners start like the card's and end out of sight. */
 .cj-one .cj-wall { inset: -36px; border-radius: 120px; }
