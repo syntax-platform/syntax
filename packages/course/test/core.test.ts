@@ -138,8 +138,10 @@ describe('applyOp', () => {
 
   it('lists every op with JSON Schema arguments, for the MCP', () => {
     const ops = listOps()
-    expect(ops.map(op => op.op)).toContain('lesson.add')
-    expect(ops.map(op => op.op)).toContain('page.move')
+    const names = ops.map(op => op.op)
+    expect(new Set(names).size).toBe(names.length)
+    expect(names).toContain('lesson.add')
+    expect(names).toContain('page.move')
     expect((ops.find(op => op.op === 'lesson.rename')!.args as any).required).toEqual(['lessonId', 'name'])
   })
 
