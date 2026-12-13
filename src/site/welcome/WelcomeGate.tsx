@@ -332,6 +332,7 @@ export function WelcomeGate({ signIn, demoAvailable, channelLabel }: WelcomeGate
       pageKey={moment === 'account' ? `account-${tab}` : moment}
       channelLabel={channelLabel}
       showSema={showSema}
+      showTry={moment === 'account'}
       onArrived={() => setMove(m => (m === 'wake' ? 'idle' : m))}
     >
       {moment === 'account' && (

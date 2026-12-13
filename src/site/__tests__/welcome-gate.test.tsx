@@ -293,6 +293,16 @@ describe('The welcome, where accounts are set up', () => {
     window.dispatchEvent(new Event('online'))
   })
 
+  it('the small question on the welcome hints first, then says why, and Sema says it', () => {
+    renderSite()
+    fireEvent.click(screen.getByTestId('welcome-try-3'))
+    expect(screen.getByTestId('welcome-bubble').textContent).toBe("Not quite. The two switches don't have to match.")
+    fireEvent.click(screen.getByTestId('welcome-try-4'))
+    expect(screen.getByTestId('welcome-bubble').textContent).toContain('Yes, four!')
+    expect(screen.getByTestId('welcome-try-2')).toHaveProperty('disabled', true)
+    expect(events()).toContain('welcome.try_answered')
+  })
+
   it('Show Sema off holds on the welcome: the words stay, Sema does not', () => {
     localStorage.setItem('syntax.site.prefs.v1', JSON.stringify({ showSema: false }))
     renderSite()

@@ -12,11 +12,13 @@
   inset: 0;
   z-index: var(--sx-z-dialog);
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(460px, 0.95fr);
+  /* The form's page is as wide as the form needs; Sema's page has the rest. */
+  grid-template-columns: minmax(0, 1fr) clamp(460px, 38vw, 560px);
   overflow: hidden;
   background: var(--sx-bg);
   color: var(--sx-ink);
   font-family: var(--sx-font-sans);
+  --wel-title: 120px;
 }
 
 /* --- Sema's page ---------------------------------------------------------- */
@@ -26,9 +28,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
   min-width: 0;
-  padding: 96px clamp(40px, 7vw, 112px) 72px;
+  padding: 104px clamp(48px, 8vw, 136px) 64px;
   background: color-mix(in srgb, var(--sx-accent) 7%, var(--sx-bg));
 }
 
@@ -47,7 +49,7 @@
 .sx-wel-wordmark {
   position: absolute;
   top: 28px;
-  left: clamp(40px, 7vw, 112px);
+  left: clamp(48px, 8vw, 136px);
   margin: 0;
   font-size: 26px;
   font-weight: 700;
@@ -58,20 +60,61 @@
   color: var(--sx-accent);
 }
 
-.sx-wel-sema-row {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 250px;
+.sx-wel-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
+.sx-wel-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform-origin: 50% 0%;
+}
+
+/* The headline, a line a word on a desk. Sema stands at its end as the semicolon. */
+.sx-wel-title {
+  margin: 0;
+  font-size: var(--wel-title);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.sx-wel-word {
+  display: block;
+  white-space: pre;
+}
+
+.sx-wel-word.is-last {
+  display: flex;
+  align-items: flex-end;
+}
+
+.sx-wel-word-text {
+  display: inline-block;
+}
+
+/* Sema as the semicolon: its head sits at the letters' middle, its tail drops below the line. */
 .sx-wel-sema-anchor {
   position: relative;
+  display: inline-block;
   flex: none;
+  margin: 0 0 -0.34em -0.06em;
+  letter-spacing: 0;
+}
+
+.sx-wel-sema-glide,
+.sx-wel-sema-live {
+  position: relative;
+  display: block;
 }
 
 .sx-wel-sema-glide {
-  position: relative;
   transform-origin: 50% 40%;
 }
 
@@ -110,48 +153,133 @@
   overflow: visible;
 }
 
+/* The bubble comes out of Sema's side, up where the short middle word leaves room. */
 .sx-wel-bubble {
-  position: relative;
-  max-width: 280px;
-  margin: 0 0 64px;
+  position: absolute;
+  bottom: 74%;
+  left: 78%;
+  width: max-content;
+  max-width: 300px;
   padding: 12px 18px;
   border: 2px solid var(--sx-tab-line);
   border-radius: 18px 18px 18px 6px;
   background: var(--sx-bg);
-  font-size: 19px;
+  color: var(--sx-ink);
+  font-size: 20px;
   font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.3;
+  white-space: normal;
   transform-origin: 0% 100%;
 }
 
 /* Show Sema off: Sema's lines are said plainly, with no bubble around them. */
 .sx-wel-bubble[data-plain] {
-  max-width: none;
+  position: static;
+  max-width: 36ch;
+  margin: 0 0 24px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--sx-ink-muted);
 }
 
-.sx-wel-title {
-  margin: 28px 0 0;
-  font-size: clamp(44px, 5.2vw, 76px);
-  font-weight: 650;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-}
-
-.sx-wel-word {
-  display: inline-block;
-  white-space: pre;
-}
-
 .sx-wel-line {
-  margin: 14px 0 0;
+  margin: calc(var(--wel-title) * 0.42) 0 0;
   max-width: 30ch;
   color: var(--sx-ink-muted);
-  font-size: 20px;
-  line-height: 1.4;
+  font-size: clamp(20px, 1.7vw, 26px);
+  line-height: 1.35;
+}
+
+/* --- Try One: a small question, done on the welcome ------------------------ */
+
+.sx-wel-try-slot {
+  margin-top: 40px;
+}
+
+.sx-wel-try {
+  width: min(440px, 100%);
+  padding: 20px 22px 14px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-tab);
+  background: var(--sx-bg);
+}
+
+.sx-wel-try-label {
+  margin: 0 0 6px;
+  color: var(--sx-accent);
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+}
+
+.sx-wel-try-question {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.sx-wel-try-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.sx-wel-try-choice {
+  min-height: 46px;
+  border: 2px solid var(--sx-tab-line);
+  border-radius: var(--sx-radius-md);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+  font: inherit;
+  font-size: var(--sx-text-body);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 90ms var(--sx-ease-out);
+}
+
+.sx-wel-try-choice:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .sx-wel-try-choice:hover:not(:disabled) {
+    background: var(--sx-tint-1);
+  }
+}
+
+.sx-wel-try-choice:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+.sx-wel-try-choice[data-state='right'] {
+  border-color: var(--sx-right-line);
+  background: var(--sx-right-tint);
+}
+
+.sx-wel-try-choice[data-state='wrong'] {
+  border-color: var(--sx-again-line);
+  background: var(--sx-again-tint);
+}
+
+.sx-wel-try-choice:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sx-wel-try-after {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+@media (max-height: 779px) {
+  .sx-wel-try-slot {
+    display: none;
+  }
 }
 
 /* The burst around Sema: dots and commas, thrown out and gone. */
@@ -188,15 +316,17 @@
   z-index: 1;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
   min-width: 0;
   overflow-y: auto;
-  padding: 56px 40px;
+  padding: 48px 40px;
   background: var(--sx-bg);
 }
 
 .sx-wel-form-column {
   width: min(400px, 100%);
+  /* Centred when there is room; from the top when the form is taller than the window. */
+  margin-block: auto;
 }
 
 .sx-wel-moment {
@@ -453,14 +583,33 @@
 
 @media (max-width: 899px), (max-height: 559px) {
   .sx-wel {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    display: block;
+    overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Scrolled down, the top folds into this bar: the headline alone. */
+  .sx-wel-bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+    margin-bottom: -52px;
+    border-bottom: 2px solid var(--sx-tab-line);
+    background: var(--sx-bg);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    pointer-events: none;
   }
 
   .sx-wel-sema-page {
     align-items: center;
-    padding: 64px 20px 44px;
+    padding: 18px 20px 40px;
     text-align: center;
   }
 
@@ -469,44 +618,86 @@
   }
 
   .sx-wel-wordmark {
-    top: 18px;
-    left: 20px;
-    font-size: 22px;
+    position: static;
+    align-self: flex-start;
+    font-size: 19px;
   }
 
-  .sx-wel-sema-row {
-    gap: 10px;
-    min-height: 150px;
-  }
-
-  .sx-wel-bubble {
-    max-width: 190px;
-    margin-bottom: 40px;
-    padding: 9px 14px;
-    font-size: 16px;
-    text-align: left;
+  .sx-wel-hero {
+    align-items: center;
+    width: 100%;
+    padding-top: 30px;
   }
 
   .sx-wel-title {
-    margin-top: 16px;
-    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  .sx-wel-word,
+  .sx-wel-word.is-last {
+    display: inline-flex;
+    align-items: flex-end;
+  }
+
+  /* Over Sema, reaching back over the headline. */
+  .sx-wel-bubble {
+    bottom: 88%;
+    left: auto;
+    right: 30%;
+    max-width: 230px;
+    padding: 8px 13px;
+    border-radius: 16px 16px 6px 16px;
+    font-size: 16px;
+    text-align: left;
+    transform-origin: 100% 100%;
+  }
+
+  .sx-wel-bubble[data-plain] {
+    margin: 12px 0 0;
+    text-align: center;
   }
 
   .sx-wel-line {
-    margin-top: 8px;
+    max-width: none;
+    margin-top: calc(var(--wel-title) * 0.42);
     font-size: 17px;
   }
 
   .sx-wel-form-page {
-    align-items: flex-start;
+    display: block;
     margin-top: -20px;
-    padding: 28px 20px calc(32px + env(safe-area-inset-bottom));
+    padding: 20px 20px calc(28px + env(safe-area-inset-bottom));
     overflow: visible;
     border-top: 2px solid var(--sx-tab-line);
     border-radius: 28px 28px 0 0;
   }
 
+  .sx-wel-form-column {
+    margin: 0 auto;
+  }
+
   .sx-wel-tabs {
-    margin-bottom: 20px;
+    margin-bottom: 12px;
+  }
+
+  /* Clerk's form, tighter, so the fields are on the first screen. */
+  .sx-wel .sx-ck-subtitle {
+    display: none;
+  }
+
+  .sx-wel .sx-ck-social {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .sx-wel .sx-ck-capsule,
+  .sx-wel .sx-ck-input {
+    min-height: 46px;
+  }
+
+  .sx-wel-demo {
+    margin-top: 18px;
   }
 }

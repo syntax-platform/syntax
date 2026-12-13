@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, m, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import type { SemaLookPoint } from '../sema/Sema'
 import { WelcomeSema, type WelcomeSemaMove } from './WelcomeSema'
+import { WelcomeTry, type TryAnswer } from './WelcomeTry'
 import './welcome.css'
 
 /**
@@ -68,6 +69,29 @@ function usePhone(): boolean {
   return phone
 }
 
+/**
+ * The headline's size in pixels. Sema stands at the end of it as its semicolon, so Sema is sized
+ * from the same number. Read on resize only.
+ */
+function useTitleSize(phone: boolean): number {
+  const read = () => {
+    if (typeof window === 'undefined') return 120
+    const { innerWidth: w, innerHeight: h } = window
+    if (phone) return Math.round(Math.min(46, Math.max(34, w * 0.105)))
+    return Math.round(Math.min(150, Math.max(80, Math.min(w * 0.09, h * 0.15))))
+  }
+  const [size, setSize] = useState(read)
+  useEffect(() => {
+    const onResize = () => setSize(read())
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+    // read depends only on phone.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone])
+  return size
+}
+
 export interface WelcomeStageProps {
   /** Sema's speech bubble. A new text springs a new bubble. */
   bubble: string
@@ -85,6 +109,8 @@ export interface WelcomeStageProps {
   onArrived?: () => void
   /** Settings' Show Sema. Off, the welcome keeps its words and says Sema's lines plainly. */
   showSema?: boolean
+  /** Offer the small question on Sema's page (on a desk, before the account). */
+  showTry?: boolean
   testId?: string
 }
 
@@ -99,6 +125,7 @@ export function WelcomeStage({
   channelLabel,
   onArrived,
   showSema = true,
+  showTry = false,
   testId = 'welcome',
 }: WelcomeStageProps) {
   const reduced = Boolean(useReducedMotion())
@@ -108,10 +135,28 @@ export function WelcomeStage({
   const [arrived, setArrived] = useState(false)
   const instant = reduced || skipped
   const full = kind === 'full' && !instant
-  const anchorRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const anchorRef = useRef<HTMLSpanElement>(null)
   // Where the middle of the screen is, from Sema's own place: the arrival starts there.
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null)
-  const semaSize = phone ? 112 : 216
+  const titleSize = useTitleSize(phone)
+  // Sema is the headline's semicolon: a little larger than a letter, so its face reads.
+  const semaSize = Math.round(titleSize * (phone ? 1.45 : 0.98))
+
+  // What Sema says about the small question, until the welcome says something new.
+  const [said, setSaid] = useState<{ text: string; move: WelcomeSemaMove; key: number } | null>(null)
+  useEffect(() => setSaid(null), [bubble, pageKey])
+  const onTry = (answer: TryAnswer) =>
+    setSaid(prev => ({ text: answer.say, move: answer.right ? 'cheer' : 'curious', key: (prev?.key ?? 0) + 1 }))
+  const shownBubble = said?.text ?? bubble
+  const shownMove = said?.move ?? move
+  const shownMoveKey = said ? -said.key : moveKey
+
+  // On a phone, scrolling folds the top into a slim bar with the headline alone.
+  const { scrollY } = useScroll({ container: rootRef })
+  const heroOpacity = useTransform(scrollY, [0, 110], [1, 0])
+  const heroScale = useTransform(scrollY, [0, 110], [1, 0.94])
+  const barOpacity = useTransform(scrollY, [70, 120], [0, 1])
 
   useLayoutEffect(() => {
     const el = anchorRef.current
@@ -149,18 +194,74 @@ export function WelcomeStage({
   }, [arrived])
 
   const at = (seconds: number) => (instant ? 0 : full ? seconds : Math.min(seconds, 0.2))
-  const words = ['Learn', 'by', 'doing.']
   // The first line waits for Sema to arrive; every later one comes at once.
   const bubbleDelay = arrived ? 0 : at(ARRIVAL.bubble)
+  const rise = (i: number) => ({
+    initial: instant ? false : ({ opacity: 0, y: 14 } as const),
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.42, ease: EASE_RISE, delay: at(ARRIVAL.words + i * 0.06) },
+  })
+
+  const sema = showSema && (
+    <span ref={anchorRef} className="sx-wel-sema-anchor" style={{ width: semaSize }}>
+      {offset && (
+        <m.span
+          className="sx-wel-sema-glide"
+          initial={full ? { x: offset.x, y: offset.y, scale: phone ? 2.2 : 1.6 } : instant ? false : { opacity: 0 }}
+          animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+          transition={full ? { duration: 0.7, delay: ARRIVAL.glide, ease: EASE_GLIDE } : { duration: instant ? 0 : 0.4 }}
+        >
+          {full && <InkSemicolon size={semaSize} />}
+          <m.span
+            className="sx-wel-sema-live"
+            initial={full ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.25, delay: full ? ARRIVAL.wake : 0 }}
+          >
+            <WelcomeSema
+              size={semaSize}
+              move={!arrived && full ? 'idle' : shownMove}
+              moveKey={shownMoveKey}
+              lookAt={lookAt}
+              reducedMotion={reduced}
+            />
+          </m.span>
+          <Burst playKey={burstKey} reduced={reduced} />
+        </m.span>
+      )}
+      <AnimatePresence mode="wait" initial={!instant}>
+        <m.span
+          key={shownBubble}
+          className="sx-wel-bubble"
+          aria-hidden="true"
+          data-testid="welcome-bubble"
+          initial={{ opacity: 0, scale: 0.4 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
+          transition={{ ...BUBBLE_SPRING, delay: bubbleDelay, opacity: { duration: 0.12, delay: bubbleDelay } }}
+        >
+          {shownBubble}
+        </m.span>
+      </AnimatePresence>
+    </span>
+  )
 
   return (
     <div
+      ref={rootRef}
       className="sx-wel"
       data-testid={testId}
       data-arrival={instant ? 'done' : kind}
       data-arrived={arrived ? 'true' : 'false'}
       data-layout={phone ? 'phone' : 'desk'}
+      style={{ ['--wel-title' as string]: `${titleSize}px` }}
     >
+      {phone && (
+        <m.div className="sx-wel-bar" aria-hidden="true" style={{ opacity: barOpacity }}>
+          Learn by doing
+        </m.div>
+      )}
+
       <section className="sx-wel-sema-page" aria-label="Welcome to Syntax">
         <m.p
           className="sx-wel-wordmark"
@@ -171,80 +272,51 @@ export function WelcomeStage({
           Syntax{channelLabel ? <span className="sx-wel-channel"> {channelLabel}</span> : null}
         </m.p>
 
-        <div className="sx-wel-sema-row">
-          {showSema && (
-            <div ref={anchorRef} className="sx-wel-sema-anchor" style={{ width: semaSize }}>
-              {offset && (
-                <m.div
-                  className="sx-wel-sema-glide"
-                  initial={full ? { x: offset.x, y: offset.y, scale: phone ? 1.5 : 1.25 } : instant ? false : { opacity: 0 }}
-                  animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-                  transition={
-                    full
-                      ? { duration: 0.7, delay: ARRIVAL.glide, ease: EASE_GLIDE }
-                      : { duration: instant ? 0 : 0.4 }
-                  }
-                >
-                  {full && <InkSemicolon size={semaSize} />}
-                  <m.div
-                    className="sx-wel-sema-live"
-                    initial={full ? { opacity: 0 } : false}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.25, delay: full ? ARRIVAL.wake : 0 }}
-                  >
-                    <WelcomeSema
-                      size={semaSize}
-                      move={!arrived && full ? 'idle' : move}
-                      moveKey={moveKey}
-                      lookAt={lookAt}
-                      reducedMotion={reduced}
-                    />
-                  </m.div>
-                  <Burst playKey={burstKey} reduced={reduced} />
-                </m.div>
-              )}
-            </div>
-          )}
-
-          <AnimatePresence mode="wait" initial={!instant}>
+        {/* What Sema says, for screen readers: the bubble itself is only for the eye. */}
+        <p className="sx-wel-said" role="status">
+          {shownBubble}
+        </p>
+        {!showSema && (
+          <AnimatePresence mode="wait" initial={false}>
             <m.p
-              key={bubble}
+              key={shownBubble}
               className="sx-wel-bubble"
-              data-plain={showSema ? undefined : 'true'}
-              role="status"
+              data-plain="true"
+              aria-hidden="true"
               data-testid="welcome-bubble"
-              initial={{ opacity: 0, scale: 0.4 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
-              transition={{ ...BUBBLE_SPRING, delay: bubbleDelay, opacity: { duration: 0.12, delay: bubbleDelay } }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
             >
-              {bubble}
+              {shownBubble}
             </m.p>
           </AnimatePresence>
-        </div>
+        )}
 
-        <h1 className="sx-wel-title">
-          {words.map((word, i) => (
-            <m.span
-              key={word}
-              className="sx-wel-word"
-              initial={instant ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.42, ease: EASE_RISE, delay: at(ARRIVAL.words + i * 0.06) }}
-            >
-              {word}
-              {i < words.length - 1 ? ' ' : ''}
+        <m.div className="sx-wel-hero" style={phone ? { opacity: heroOpacity, scale: heroScale } : undefined}>
+          <h1 className="sx-wel-title" aria-label="Learn by doing.">
+            <m.span className="sx-wel-word" {...rise(0)}>
+              Learn{' '}
             </m.span>
-          ))}
-        </h1>
-        <m.p
-          className="sx-wel-line"
-          initial={instant ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.42, ease: EASE_RISE, delay: at(ARRIVAL.words + 0.22) }}
-        >
-          Short lessons you work out yourself.
-        </m.p>
+            <m.span className="sx-wel-word" {...rise(1)}>
+              by{' '}
+            </m.span>
+            <span className="sx-wel-word is-last">
+              <m.span className="sx-wel-word-text" {...rise(2)}>
+                doing
+              </m.span>
+              {sema || <span aria-hidden="true">.</span>}
+            </span>
+          </h1>
+          <m.p className="sx-wel-line" {...rise(4)}>
+            Short lessons you work out yourself.
+          </m.p>
+          {showTry && !phone && (
+            <m.div className="sx-wel-try-slot" {...rise(6)}>
+              <WelcomeTry onAnswer={onTry} />
+            </m.div>
+          )}
+        </m.div>
       </section>
 
       <m.section
@@ -282,7 +354,7 @@ export function WelcomeStage({
 function InkSemicolon({ size }: { size: number }) {
   const fall = typeof window === 'undefined' ? 400 : window.innerHeight * 0.55
   return (
-    <m.div
+    <m.span
       className="sx-wel-ink"
       aria-hidden="true"
       initial={{ opacity: 1 }}
@@ -305,7 +377,7 @@ function InkSemicolon({ size }: { size: number }) {
       >
         <path d="M20 2c10 0 17 7.5 17 18 0 17-11 32-28 38l-3-6c9-4.5 14.5-11 15.5-18C12 33 4 26.5 4 18 4 9 11 2 20 2z" />
       </m.svg>
-    </m.div>
+    </m.span>
   )
 }
 

@@ -14,7 +14,9 @@ Written 2026-12-13 for the owner's order of that evening (DECISIONS N87). This f
 
 ## The shape
 
-One screen with two halves on a desk, like the two pages of an open book. The left page is Sema's: Sema, one speech bubble, and one line about Syntax. The right page is the form. On a phone the two pages stack: Sema's page on top, the form on a sheet that rises from the bottom.
+One screen with two halves on a desk, like the two pages of an open book. The left page is Sema's. Its headline is "Learn / by / doing", a word a line, as large as the window allows (80 to 150 px), and Sema stands at its end as its semicolon, with its speech bubble beside it. Under it, one line about Syntax, and Try One, a small question you can answer there and then. The right page is only as wide as the form needs (460 to 560 px), so no wide empty margins sit around it. On a phone the two pages stack: the headline on one line with Sema at its end, and the form on a sheet under it, short enough that every field and Continue are on the first screen at 390 by 844. Scrolling folds the top into a slim bar that says "Learn by doing" and nothing else.
+
+The owner, 2026-12-13, on the first version: the headline and the small lines were too small, there was too much empty space (on a phone the fields were below the fold), and the desk page could do much more with its room.
 
 There are five moments. Only the second and the fourth need the person to do anything.
 
@@ -35,8 +37,8 @@ What the person sees, on the page's own background, nothing else on screen:
 1. 0 to 520 ms. A round ink dot falls into the middle of the screen and lands with a small squash (13 percent wider for 90 ms), then settles.
 2. 520 to 900 ms. A comma swings in under the dot. Together they are a large semicolon.
 3. 900 to 1,150 ms. The semicolon wakes up: Sema's lit pixel body fades in over the ink shape, opens its eyes and gives one small hop.
-4. 1,150 to 1,850 ms. Sema glides to its place on the left page and gets smaller. Its speech bubble springs out of its side: "Hi, I'm Sema."
-5. 1,300 to 1,800 ms. The line under Sema rises in, word by word: "Learn by doing." and under it, smaller, "Short lessons you work out yourself."
+4. 1,150 to 1,850 ms. Sema glides to its place at the end of the headline and gets smaller: the semicolon of "Learn by doing". Its speech bubble springs out of its side: "Hi, I'm Sema."
+5. 1,300 to 1,800 ms. The headline rises in, word by word, and under it, smaller, "Short lessons you work out yourself.", then Try One.
 6. 1,600 to 1,900 ms. The right page slides in with the form (on a phone, the sheet rises).
 
 Rules:
@@ -66,6 +68,8 @@ Sema's bubble follows the step:
 | An error under a field | Sema looks curious; the bubble does not change. The error itself says what to do. |
 
 Sema looks toward the field the person is typing in, and back to them when they stop.
+
+**Try One** (desk only, and only while the window is at least 780 px tall): "Two light switches, each on or off. How many ways can they be set?" with Two, Three and Four. Sema answers in its bubble. A first wrong try gets a hint ("Not quite. The two switches don't have to match."), never the answer (N49); a second wrong try, or the right one, says why ("Off off, off on, on off, on on."). Then: "Every lesson goes like that: you try, and it tells you why." Log `welcome.try_answered`. It goes once the account exists.
 
 On the Dev site and on pull request previews only, a small quiet button sits at the foot of the right page: **Try the Demo Account**. It opens the site with the made-up learner and the sample courses, as before. It never appears on the released site.
 
@@ -172,7 +176,8 @@ The previews of pull requests are built with the same Clerk key as the Dev site 
 |---|---|
 | `src/site/SiteApp.tsx` | Shows `WelcomeGate` instead of the site while nobody is signed in and accounts are set up |
 | `src/site/welcome/WelcomeGate.tsx` | The moments, Clerk's form, the problems, the demo button |
-| `src/site/welcome/WelcomeStage.tsx` | The two pages, the arrival, the bubble, the burst |
+| `src/site/welcome/WelcomeStage.tsx` | The two pages, the headline with Sema as its semicolon, the arrival, the bubble, the burst, the phone's folding bar |
+| `src/site/welcome/WelcomeTry.tsx` | Try One |
 | `src/site/welcome/WelcomeSema.tsx` | The one Sema the welcome uses, with its moves (the Sema 3D work replaces what is inside it) |
 | `src/site/welcome/WelcomeReplay.tsx` | The welcome again from Settings, for someone signed in |
 | `src/site/welcome/returnPath.ts` | The link kept through sign-up |
