@@ -1,14 +1,15 @@
 /* A lesson's pages: the words and the answers. The answers' material is ui/key. */
 
-/* Setting, question and reading text are one size. No headline on a question. */
+/* Setting, question and reading text are one size, well above the answers', so the words
+   lead the page and the answers stay on one line. No headline on a question. */
 .sx-page-text,
 .sx-page-prompt,
 .sx-page-part .sx-prompt {
   margin: 0;
-  font-size: 16px;
-  line-height: 26px;
+  font-size: 20px;
+  line-height: 30px;
   font-weight: 400;
-  letter-spacing: normal;
+  letter-spacing: -0.005em;
   text-wrap: pretty;
 }
 .sx-page-text,
@@ -16,10 +17,13 @@
 .sx-page-text p,
 .sx-page-prompt p { margin: 0; }
 p.sx-page-prompt { display: block; }
+/* A question is what the learner acts on, so it stands a little firmer than reading text. */
+.sx-page-prompt,
+.sx-page-part .sx-prompt { font-weight: 500; }
 .sx-page-text strong,
 .sx-page-prompt strong,
 .sx-page-part .sx-prompt strong { font-weight: 650; }
-.sx-page-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.sx-page-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
 
 .sx-page-choose { display: flex; flex-direction: column; gap: 24px; }
 .sx-page-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -36,7 +40,7 @@ p.sx-page-prompt { display: block; }
 .sx-page-part .sx-problem { container-type: inline-size; max-width: 540px; margin: 0 auto; }
 .sx-page-part .sx-prompt { margin-bottom: 16px; }
 
-.sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 15px; line-height: 22px; }
+.sx-page-note { margin: 0; padding: 12px 16px; border-radius: 14px; background: var(--sx-tint-1); color: var(--sx-ink); font-size: 17px; line-height: 24px; }
 
 @media (max-width: 639px) {
   .sx-page-choose { gap: 16px; }
