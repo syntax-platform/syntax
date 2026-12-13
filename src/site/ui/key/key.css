@@ -2,7 +2,8 @@
    Keys (src/site/ui/key/): everything a learner presses is one material, a
    face standing on a darker side. Pressed, the face goes down and covers the
    side. No other file draws a raised edge.
-     .sx-key        the main button, 340 x 52, the same box in every state
+     .sx-key        the main button, 340 x 52, the same box in every state; tones ink,
+                    quiet (the second button), danger, course, right; size small is 44
      .sx-key-tile   an answer
      .sx-key-tool   a small button in the lesson's bar
      .sx-key-piece  one page in the lesson's bar, drawn and never pressed
@@ -58,10 +59,38 @@
   --key-ink: var(--sx-disabled-ink);
   --key-shine: transparent;
 }
+.sx-key[data-tone='quiet'],
+.sx-key[data-tone='danger'] {
+  /* The second button: a white face with a grey line, on a grey side. */
+  --key-face: var(--sx-tile-face);
+  --key-hover: var(--sx-tile-face);
+  --key-side: var(--sx-tile-side);
+  --key-line: var(--sx-tile-line);
+  --key-ink: var(--sx-ink);
+  --key-shine: transparent;
+}
+.sx-key[data-tone='danger'] { --key-ink: var(--sx-danger-ink); }
+:root[data-theme='dark'] .sx-key[data-tone='danger'] { --key-ink: #ff8a8a; }
+@media (hover: hover) {
+  .sx-key:is([data-tone='quiet'], [data-tone='danger']):hover { --key-line: var(--sx-control-border); }
+}
+
+/* The small one: 40 of face and 4 of side, for rows of actions. */
+.sx-key[data-size='small'] { height: 44px; border-radius: 14px; }
+.sx-key[data-size='small'] .sx-key-face {
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
 .sx-key-face {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   height: 48px;
   padding: 0 24px;
   border-radius: 24px;
@@ -70,16 +99,36 @@
   font-size: 16px;
   line-height: 20px;
   font-weight: 600;
-  box-shadow: 0 4px 0 var(--key-side), inset 0 1.5px 0 var(--key-shine);
-  transition: transform 100ms ease-out, box-shadow 100ms ease-out, background-color 200ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 4px 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent), inset 0 1.5px 0 var(--key-shine);
+  /* Let go: the face springs back up past its place and settles (the study's spring curve). */
+  transition:
+    transform 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.2, 1.4, 0.36, 1),
+    background-color 200ms ease;
 }
+.sx-key-face > svg { flex: none; width: 18px; height: 18px; }
+.sx-key[data-width='words'] .sx-key-face { white-space: nowrap; }
+/* Turned off (the disabled attribute): it does not lift, press or answer the pointer. */
+.sx-key:disabled { cursor: default; }
+.sx-key:disabled .sx-key-face { opacity: 0.45; }
 @media (hover: hover) {
   .sx-key:hover .sx-key-face { background: var(--key-hover); }
+  /* Under the pointer it stands one pixel taller, so it asks to be pressed. */
+  .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent), inset 0 1.5px 0 var(--key-shine);
+  }
 }
-.sx-key:active .sx-key-face,
-.sx-key[data-down] .sx-key-face {
+/* Pressed: the face goes all the way down in 70ms and covers its side. */
+.sx-key:not(:disabled):active .sx-key-face,
+.sx-key[data-down] .sx-key-face,
+.sx-key:not([aria-disabled='true'], :disabled):hover:active .sx-key-face {
   transform: translateY(4px);
-  box-shadow: 0 0 0 var(--key-side), inset 0 1.5px 0 var(--key-shine);
+  box-shadow: 0 0 0 var(--key-side), inset 0 0 0 2px var(--key-line, transparent), inset 0 1.5px 0 var(--key-shine);
+  transition-duration: 70ms, 70ms, 200ms;
+  transition-timing-function: ease-out, ease-out, ease;
 }
 .sx-key.sx-key:focus-visible,
 .sx-key-tile.sx-key-tile:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 3px; }
@@ -263,4 +312,6 @@
   .sx-key-tile[data-look='again'],
   [data-look='right'] > .sx-key-mark path { animation: none; }
   .sx-key-groove > i { transition: none; }
+  .sx-key-face { transition: background-color 200ms ease; }
+  .sx-key:not([aria-disabled='true'], :disabled):hover .sx-key-face { transform: none; }
 }

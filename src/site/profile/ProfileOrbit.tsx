@@ -45,6 +45,9 @@ import {
   TEX_W,
 } from './orbitPlanetArt'
 
+/** TRIAL: the owner, 2026-12-13, "remove any grabbing mechanic for now". The kept change deletes the code. */
+const PLANETS_ONLY_TURN: boolean = true
+
 export interface StudiedCategoryPlanet {
   /** Canonical normalized category id (e.g. 'math', 'computing'). */
   categoryId: string
@@ -876,6 +879,7 @@ export function ProfileOrbitStage({
    * hand and does not coast.
    */
   const beginSpin = (event: React.PointerEvent<HTMLElement>, planetId: string | null, planetRing?: 0 | 1 | 2) => {
+    if (PLANETS_ONLY_TURN) return
     const p = stagePoint(event)
     if (!p || dragRef.current) return
     let ring = planetRing
@@ -1120,7 +1124,7 @@ export function ProfileOrbitStage({
         </div>
       )}
 
-      <div className="sx-orbit-ring-handles">
+      <div className="sx-orbit-ring-handles" hidden={PLANETS_ONLY_TURN}>
         {ringNames.map((name, index) => (
           <button
             key={name}

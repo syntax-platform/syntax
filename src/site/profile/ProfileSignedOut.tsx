@@ -19,6 +19,8 @@ import { Island } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
+import { ProfileClasses } from './ProfileClasses'
+import { ProfileTabs, type ProfileTab } from './ProfileTabs'
 import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { type StudiedCategoryPlanet } from './ProfileOrbit'
 import './profileSignedOut.css'
@@ -42,6 +44,8 @@ const PLACEHOLDER_PLANETS: StudiedCategoryPlanet[] = [
   { categoryId: 'computing', name: 'Computing', lessons: 2 },
   { categoryId: 'science', name: 'Science', lessons: 1 },
 ]
+
+const SIGNED_OUT_TABS: readonly ProfileTab[] = ['overview', 'classes']
 
 const PHONE_QUERY = '(max-width: 767px)'
 
@@ -185,6 +189,9 @@ export function ProfileSignedOut({
       data-testid="page-profile"
       data-account="signed-out"
     >
+      <ProfileTabs tabs={SIGNED_OUT_TABS}>
+        {tab => tab === 'classes' ? <ProfileClasses onNotice={onNotice} startEmpty /> : (
+      <div className="sx-pt-stack">
       <ProfileHero
         avatar={avatar}
         avatarSize={avatarSize}
@@ -272,6 +279,9 @@ export function ProfileSignedOut({
           </Button>
         </div>
       </Island>
+      </div>
+        )}
+      </ProfileTabs>
     </section>
   )
 }

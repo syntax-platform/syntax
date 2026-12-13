@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+// TRIAL, never merged: Profile in four tabs (plan/design/profile.md).
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Download,
-  HardDrive,
   LogOut,
   RefreshCw,
   Trash2,
   UserCog,
-  Wrench,
 } from 'lucide-react'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { useCloudSync } from '../core/sync/clerkSync'
@@ -32,22 +31,19 @@ import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
 import { useGlance, usePointerIdle } from '../sema/useGlance'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
-import { Button } from '../ui/action'
+import { Key } from '../ui/key'
 import {
-  ActivityByCoursePart,
   ActivityDailyPart,
   ActivityLessonsOverTimePart,
   ActivityProvider,
-  ActivityRhythmPart,
   ActivitySessionsPart,
 } from '../ui/activity/ActivityTimeline'
 import { CourseCard } from '../ui/card'
-import { CountMark } from '../ui/countMark'
+import { resolveCourseChartColor } from '../components/courseColors'
 import { ConfirmDialog } from '../ui/dialog'
 import { Island, IslandHeader } from '../ui/island'
 import { Lane } from '../ui/lane'
 import { normalizeCategoryKey, resolveCategory } from '../ui/planet'
-import { StateBlock } from '../ui/state'
 import {
   formatBytes,
   measureLocalStorageBytes,
@@ -55,20 +51,15 @@ import {
 } from './ProfileOrbit'
 import { AVATAR_PX, ProfileHero } from './ProfileHero'
 import { leaveDemo, useAccountMode, useAccountState } from '../account/accountState'
-import { ProfileIdentity } from './ProfileIdentity'
+import { ProfileClasses } from './ProfileClasses'
+import { ProfileTabs, type ProfileTab } from './ProfileTabs'
 import { ProfileSignedOut } from './ProfileSignedOut'
 import './profile.css'
 
 /** Browsers give a site about 5 MB of localStorage. */
 const STORAGE_BUDGET_BYTES = 5 * 1024 * 1024
+const TABS: readonly ProfileTab[] = ['overview', 'classes', 'statistics', 'account']
 const PHONE_MEDIA_QUERY = '(max-width: 767px)'
-/**
- * The data moves into a right-hand column from 1120 px (owner, 2026-12-09,
- * the layout of #132 to #170). Below that the main column would be too narrow
- * for a full year of Learning activity, so the page is one column.
- */
-const DESKTOP_TWO_COL_QUERY = '(min-width: 1120px)'
-
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
@@ -142,10 +133,9 @@ function ProfileAccountPage({
   samplesOverride,
 }: ProfilePageProps) {
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
-  const isDesktopTwoCol = useMediaQuery(DESKTOP_TWO_COL_QUERY)
   const viewportHeight = useViewportHeight()
   const [heroVisible, setHeroVisible] = useState(true)
-  const { courses, allKnown, extensions, samplesEnabled } = useSiteCourses({
+  const { courses, allKnown, samplesEnabled } = useSiteCourses({
     samples: samplesOverride,
   })
   // The Clerk account, or the demo's made-up learner (account/accountState.ts).
@@ -196,12 +186,16 @@ function ProfileAccountPage({
     [activityRecords, todayKey],
   )
 
-  // Lessons finished in the last seven days, today included (the same seven
-  // days as Home's days in a row tile).
-  const lessonsThisWeek = useMemo(
-    () => lastSevenDayCounts(activityRecords, todayKey).reduce((sum, n) => sum + n, 0),
-    [activityRecords, todayKey],
-  )
+  // The last seven days, today last, with the first letter of each day.
+  const week = useMemo(() => {
+    const counts = lastSevenDayCounts(activityRecords, todayKey)
+    return counts.map((count, i) => {
+      const date = new Date(`${todayKey}T12:00`)
+      date.setDate(date.getDate() - (counts.length - 1 - i))
+      return { count, day: date.toLocaleDateString('en-US', { weekday: 'long' }) }
+    })
+  }, [activityRecords, todayKey])
+  const weekLessons = week.reduce((sum, item) => sum + item.count, 0)
 
   const timelineCourses = useMemo(
     () =>
@@ -309,66 +303,10 @@ function ProfileAccountPage({
     }
   }, [pinnedPlanetCategory])
 
-  const toolRecords = useMemo(
-    () => extensions.filter(ext => ext.kind === 'tool'),
-    [extensions],
+  const finishedCourses = useMemo(
+    () => courses.filter(course => course.enabled !== false && course.lessons.length > 0 && finishedLessonCount(course) >= course.lessons.length),
+    [courses],
   )
-
-  const disabledCourseRecords = useMemo(
-    () => extensions.filter(ext => ext.kind === 'course' && !ext.enabled),
-    [extensions],
-  )
-
-  const installedItems = useMemo(() => {
-    const courseIdsInList = new Set<string>()
-    const orderedCourses = [...courses].sort(
-      (a, b) => Number(b.enabled !== false) - Number(a.enabled !== false),
-    )
-    const courseItems = orderedCourses.slice(0, 6).map(course => {
-      courseIdsInList.add(course.id)
-      const isEnabled = course.enabled !== false
-      return {
-        kind: 'course' as const,
-        id: course.id,
-        name: course.name,
-        meta: isEnabled
-          ? `${finishedLessonCount(course)} of ${course.lessons.length} ${
-              course.lessons.length === 1 ? 'lesson' : 'lessons'
-            }`
-          : 'Off',
-        cover: siteCourseToLibraryCourse(course),
-        path: isEnabled ? `/course/${encodeURIComponent(course.id)}` : '/settings/extensions',
-        enabled: isEnabled,
-      }
-    })
-    const remainingAfterCourses = Math.max(0, 6 - courseItems.length)
-    const extraOffCourses = disabledCourseRecords
-      .filter(ext => !courseIdsInList.has(ext.id))
-      .slice(0, remainingAfterCourses)
-      .map(ext => {
-        const known = allKnown.find(c => c.id === ext.id)
-        return {
-          kind: 'course' as const,
-          id: ext.id,
-          name: ext.name,
-          meta: 'Off',
-          cover: known ? siteCourseToLibraryCourse(known) : null,
-          path: '/settings/extensions',
-          enabled: false,
-        }
-      })
-    const remainingAfterOff = Math.max(0, 6 - courseItems.length - extraOffCourses.length)
-    const toolItems = toolRecords.slice(0, remainingAfterOff).map(tool => ({
-      kind: 'tool' as const,
-      id: tool.id,
-      name: tool.name,
-      meta: tool.enabled ? 'Tool' : 'Off',
-      cover: null,
-      path: '/settings/extensions',
-      enabled: tool.enabled,
-    }))
-    return [...courseItems, ...extraOffCourses, ...toolItems]
-  }, [allKnown, courses, disabledCourseRecords, toolRecords])
 
   const savedProgressRows = useMemo(() => {
     void progressRev
@@ -420,12 +358,6 @@ function ProfileAccountPage({
     return rows
   }, [allKnown, courses, progressRev])
 
-  const totalInstalledCount = useMemo(() => {
-    const ids = new Set(courses.map(c => c.id))
-    for (const ext of disabledCourseRecords) ids.add(ext.id)
-    return ids.size + toolRecords.length
-  }, [courses, disabledCourseRecords, toolRecords])
-
   const storageBytes = useMemo(() => {
     void progressRev
     return measureLocalStorageBytes()
@@ -464,16 +396,6 @@ function ProfileAccountPage({
     return account.email ?? 'Your progress follows you to every device.'
   }, [account, isDemo, cloudSync.status])
 
-  const identityStats = [
-    { key: 'lessons', value: stats.lessonsFinished, label: stats.lessonsFinished === 1 ? 'Lesson' : 'Lessons' },
-    { key: 'courses', value: stats.coursesInProgress, label: 'In Progress' },
-    {
-      key: 'streak',
-      value: streaks.currentStreak,
-      label: streaks.currentStreak === 1 ? 'Day in a Row' : 'Days in a Row',
-    },
-  ]
-
   const handleConfirmDeleteAccountData = async () => {
     setDeletingAccountData(true)
     try {
@@ -495,12 +417,6 @@ function ProfileAccountPage({
         : 'Lessons finished by course'
       : 'Lessons Finished'
 
-  const courseMetrics = [
-    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons Finished' },
-    { key: 'totalLessons', value: stats.totalLessons, label: 'Total Lessons' },
-    { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
-    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
-  ] as const
   // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
   const avatarSize = isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
 
@@ -551,9 +467,16 @@ function ProfileAccountPage({
     </div>
   )
 
-  // The hero: one huge orbit, the name and the account's actions under it.
-  // The first screen keeps room for the bar (about 96px), the name block
-  // (about 120px) and a little of what follows.
+  const leaveDemoNow = () => {
+    leaveDemo('menu')
+    onNotice?.('Left the demo. Your own progress is back.')
+  }
+  const signOut = () => {
+    void auth.signOut()
+    onNotice?.('Signed out. Your progress stays on this device.')
+  }
+
+  // The person: one orbit, the name, and where this is kept. The account's buttons are in Account.
   const heroSection = (
     <ProfileHero
       avatar={avatarNode}
@@ -561,7 +484,8 @@ function ProfileAccountPage({
       categories={studiedCategories}
       isPhone={isPhone}
       viewportHeight={viewportHeight}
-      heightReserve={isPhone ? 300 : 290}
+      heightReserve={isPhone ? 330 : 300}
+      maxRings={{ desk: 600, phone: 480 }}
       highlightedCategoryIds={highlightedCategoryIds}
       pinnedCategoryId={pinnedPlanetCategory}
       activeTooltipCategoryId={hoveredPlanetCategory ?? focusedPlanetCategory ?? pinnedPlanetCategory}
@@ -571,81 +495,12 @@ function ProfileAccountPage({
       onPlanetToggle={handlePlanetToggle}
       onVisibleChange={setHeroVisible}
     >
-      <div className="sx-profile-hero-identity">
-        <ProfileIdentity
-          status={identityStatus.label}
-          tone={identityStatus.tone}
-          name={displayName}
-          line={identityLine}
-          stats={identityStats}
-          action={
-            isDemo ? (
-              <button
-                type="button"
-                className="sx-profile-id-cta"
-                data-testid="profile-leave-demo"
-                onClick={() => {
-                  leaveDemo('menu')
-                  onNotice?.('Left the demo. Your own progress is back.')
-                }}
-              >
-                <LogOut size={16} strokeWidth={2.2} aria-hidden="true" />
-                <span>Leave the Demo</span>
-              </button>
-            ) : auth.isClerkActive ? (
-              <button
-                type="button"
-                className="sx-profile-id-cta"
-                data-testid="profile-manage-account"
-                onClick={() => auth.openAccount()}
-              >
-                <UserCog size={16} strokeWidth={2.2} aria-hidden="true" />
-                <span>Manage Account</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="sx-profile-id-cta"
-                data-testid="profile-sign-out"
-                onClick={() => {
-                  void auth.signOut()
-                  onNotice?.('Signed out. Your progress stays on this device.')
-                }}
-              >
-                <LogOut size={16} strokeWidth={2.2} aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
-            )
-          }
-          quietActions={
-            account && !isDemo && auth.isClerkActive ? (
-              <>
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  data-testid="profile-sync-now"
-                  disabled={cloudSync.status === 'syncing'}
-                  onClick={() => void auth.syncNow()}
-                >
-                  <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>{cloudSync.status === 'syncing' ? 'Saving' : 'Save to Your Account'}</span>
-                </Button>
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  data-testid="profile-sign-out"
-                  onClick={() => {
-                    void auth.signOut()
-                    onNotice?.('Signed out. Your progress stays on this device.')
-                  }}
-                >
-                  <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Sign Out</span>
-                </Button>
-              </>
-            ) : undefined
-          }
-        />
+      <div className="sx-profile-hero-identity" data-testid="profile-identity">
+        <h1 className="sx-profile-id-name" data-testid="profile-display-name">{displayName}</h1>
+        <p className="sx-profile-id-status sx-pt-who" data-tone={identityStatus.tone} data-testid="profile-status">
+          <span className="sx-profile-id-dot" aria-hidden="true" />
+          <span>{identityStatus.label}</span>
+        </p>
       </div>
     </ProfileHero>
   )
@@ -673,44 +528,103 @@ function ProfileAccountPage({
             onActiveSliceChange={setActiveDonutSliceId}
           />
         </div>
-        <dl
-          className="sx-profile-metrics-grid"
-          aria-label="Learning Statistics"
-          data-testid="profile-summary-stats"
-          data-count={courseMetrics.length}
-        >
-          {courseMetrics.map(item => (
-            <div key={item.key} className="sx-profile-metric-cell">
-              <dd className="sx-profile-metric-value" data-testid={`stat-value-${item.key}`}>
-                {item.value}
-              </dd>
-              <dt className="sx-profile-metric-label">{item.label}</dt>
-            </div>
-          ))}
-        </dl>
       </div>
     </Island>
   )
 
-  const rhythmIsland = (
-    <Island
-      as="section"
-      className="sx-profile-rhythm-island"
-      aria-labelledby="sx-activity-rhythm-title"
-      data-testid="profile-rhythm-island"
-    >
-      <ActivityRhythmPart currentStreak={streaks.currentStreak} lessonsThisWeek={lessonsThisWeek} />
+  const weekIsland = (
+    <Island as="section" aria-labelledby="profile-week-heading" data-testid="profile-week">
+      <IslandHeader
+        title="This Week"
+        titleId="profile-week-heading"
+        subtitle={weekLessons === 0 ? 'Finish a lesson and the day fills in.' : `${weekLessons} ${weekLessons === 1 ? 'lesson' : 'lessons'} in the last 7 days`}
+      />
+      <ol className="sx-pt-week">
+        {week.map((item, i) => (
+          <li key={item.day} className="sx-pt-day" data-done={item.count > 0 || undefined} data-today={i === week.length - 1 || undefined}>
+            <b aria-hidden="true">{item.count || ''}</b>
+            <span aria-hidden="true">{item.day.slice(0, 3)}</span>
+            <span className="sx-sr-only">{`${item.day}: ${item.count} ${item.count === 1 ? 'lesson' : 'lessons'}`}</span>
+          </li>
+        ))}
+      </ol>
     </Island>
   )
 
+  const finishedIsland = (
+    <Island as="section" className="sx-profile-section" aria-labelledby="profile-finished-heading" data-testid="profile-finished">
+      <IslandHeader title="Courses You Finished" titleId="profile-finished-heading" />
+      {finishedCourses.length > 0 ? (
+        <Lane ariaLabel="Courses You Finished" size="compact" testId="profile-finished-lane">
+          {finishedCourses.map(course => (
+            <div key={course.id} className="sx-profile-lane-item">
+              <CourseCard
+                course={siteCourseToLibraryCourse(course)}
+                href={`#/course/${encodeURIComponent(course.id)}`}
+                meta={`${course.lessons.length} ${course.lessons.length === 1 ? 'lesson' : 'lessons'}`}
+                showBadgeSlot={false}
+                showProgressLine={false}
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  logInfo('course', 'course.opened', `Opened course "${course.name}" from Profile.`, { courseId: course.id, source: 'profile' })
+                  onNavigate(`/course/${encodeURIComponent(course.id)}`)
+                }}
+              />
+            </div>
+          ))}
+        </Lane>
+      ) : (
+        <p className="sx-pt-none">Finish every lesson in a course and it stands here.</p>
+      )}
+    </Island>
+  )
+
+  const figures = [
+    { label: stats.lessonsFinished === 1 ? 'Lesson Finished' : 'Lessons Finished', value: stats.lessonsFinished },
+    { label: stats.coursesFinished === 1 ? 'Course Finished' : 'Courses Finished', value: stats.coursesFinished },
+    { label: stats.daysActive === 1 ? 'Day You Learned' : 'Days You Learned', value: stats.daysActive },
+    { label: 'Most Days in a Row', value: streaks.bestStreak },
+  ]
+  const figuresIsland = (
+    <Island as="section" aria-label="In Numbers" data-testid="profile-figures">
+      <dl className="sx-pt-figures">
+        {figures.map(item => (
+          <div key={item.label} className="sx-pt-figure">
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Island>
+  )
+
+  // How far into each course, furthest first. Overview's chart already compares the courses with each other.
+  const courseRows = courses
+    .filter(course => course.enabled !== false && finishedLessonCount(course) > 0)
+    .map(course => ({ course, done: Math.min(finishedLessonCount(course), course.lessons.length) }))
+    .sort((a, b) => b.done / b.course.lessons.length - a.done / a.course.lessons.length)
   const byCourseIsland = (
-    <Island
-      as="section"
-      className="sx-profile-by-course-island"
-      aria-labelledby="sx-activity-by-course-title"
-      data-testid="profile-summary-island"
-    >
-      <ActivityByCoursePart />
+    <Island as="section" aria-labelledby="profile-by-course-heading" data-testid="profile-summary-island">
+      <h2 id="profile-by-course-heading" className="sx-pt-title">Progress by Course</h2>
+      {courseRows.length > 0 ? (
+        <ol className="sx-activity-course-rows sx-pt-courses">
+          {courseRows.map(({ course, done }) => {
+            const color = resolveCourseChartColor({ courseId: course.id, hue: course.cover.hue })
+            return (
+              <li key={course.id} className="sx-activity-course-row" style={{ '--course-color-light': color.light, '--course-color-dark': color.dark } as CSSProperties}>
+                <span className="sx-activity-course-name">{course.name}</span>
+                <span className="sx-activity-course-count sx-activity-number">{`${done} of ${course.lessons.length}`}<span className="sx-sr-only"> lessons finished</span></span>
+                <span className="sx-activity-course-bar" aria-hidden="true">
+                  <span style={{ transform: `scaleX(${done / course.lessons.length})` }} />
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <p className="sx-pt-none">Finish a lesson to see it here.</p>
+      )}
     </Island>
   )
 
@@ -747,146 +661,56 @@ function ProfileAccountPage({
     </Island>
   )
 
-  const installedIsland = (
-    <Island
-      className="sx-profile-section"
-      aria-labelledby="profile-installed-heading"
-      data-testid="profile-installed-section"
-    >
-      <IslandHeader
-        title="Your Courses and Tools"
-        titleId="profile-installed-heading"
-        count={
-          <CountMark
-            value={totalInstalledCount}
-            label={`${totalInstalledCount} ${totalInstalledCount === 1 ? 'item' : 'items'}`}
-          />
-        }
-        action={
-          <a
-            href="#/settings/extensions"
-            className="sx-profile-head-link sx-pressable"
-            onClick={event => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              onNavigate('/settings/extensions')
-            }}
-          >
-            Manage or Remove
-          </a>
-        }
-      />
+  // TRIAL: the demo keeps nothing, so its made-up progress stands in, to show the list.
+  const savedRows = isDemo && savedProgressRows.length === 0
+    ? courseRows.map(({ course, done }) => ({ courseId: course.id, name: course.name, progressText: `${done} of ${course.lessons.length} lessons finished`, hasSaved: true }))
+    : savedProgressRows
 
-      {installedItems.length > 0 ? (
-        <Lane
-          ariaLabel="Your Courses and Tools"
-          size="compact"
-          testId="profile-installed-lane"
-        >
-          {installedItems.map(item => {
-            const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              if (item.kind === 'course' && item.enabled) {
-                logInfo('course', 'course.opened', `Opened course "${item.name}" from Profile.`, {
-                  courseId: item.id,
-                  courseName: item.name,
-                  source: 'profile',
-                })
-              }
-              onNavigate(item.path)
-            }
-
-            return (
-              <div
-                key={`${item.kind}:${item.id}`}
-                className={`sx-profile-lane-item${item.enabled ? '' : ' is-off'}`}
-                data-enabled={item.enabled ? 'true' : 'false'}
-              >
-                {item.kind === 'course' && item.cover ? (
-                  <CourseCard
-                    course={item.cover}
-                    href={`#${item.path}`}
-                    meta={item.meta}
-                    showBadgeSlot={false}
-                    showProgressLine={false}
-                    onClick={handleOpen}
-                  />
-                ) : (
-                  <a
-                    href={`#${item.path}`}
-                    className="sx-card sx-profile-tool-card"
-                    onClick={handleOpen}
-                  >
-                    <div className="sx-profile-tool-cover" aria-hidden="true">
-                      <Wrench size={20} strokeWidth={1.8} />
-                    </div>
-                    <div className="sx-card-caption">
-                      <span className="sx-card-title">{item.name}</span>
-                      <span className="sx-card-meta">{item.meta}</span>
-                    </div>
-                  </a>
+  const accountTab = (
+    <div className="sx-pt-stack">
+      <div className="sx-pt-account">
+        <Island as="section" aria-labelledby="profile-account-heading" data-testid="profile-account">
+          <h2 id="profile-account-heading" className="sx-pt-title">Your Account</h2>
+          <p className="sx-pt-who" data-tone={identityStatus.tone}>
+            <span className="sx-profile-id-dot" aria-hidden="true" />
+            <span>{identityStatus.label}</span>
+          </p>
+          <p className="sx-pt-lead">{identityLine}</p>
+          <div className="sx-pt-keys sx-pt-after">
+            {isDemo ? (
+              <Key size="small" width="words" data-testid="profile-leave-demo" onClick={leaveDemoNow}><LogOut strokeWidth={2} aria-hidden="true" />Leave the Demo</Key>
+            ) : (
+              <>
+                {account && auth.isClerkActive && (
+                  <>
+                    <Key size="small" width="words" data-testid="profile-manage-account" onClick={() => auth.openAccount()}><UserCog strokeWidth={2} aria-hidden="true" />Manage Account</Key>
+                    <Key size="small" width="words" tone="quiet" data-testid="profile-sync-now" disabled={cloudSync.status === 'syncing'} onClick={() => void auth.syncNow()}>
+                      <RefreshCw strokeWidth={2} aria-hidden="true" />{cloudSync.status === 'syncing' ? 'Saving' : 'Save Now'}
+                    </Key>
+                  </>
                 )}
-              </div>
-            )
-          })}
-        </Lane>
-      ) : (
-        <StateBlock
-          compact={true}
-          art="empty"
-          title="No Courses or Tools Yet"
-          primaryAction={{
-            label: 'Add a Course',
-            variant: 'outline',
-            onClick: () => onNavigate('/add'),
-          }}
-          testId="profile-installed-empty"
-        />
-      )}
-    </Island>
-  )
-
-  const accountIsland = (
-    <Island
-      className="sx-profile-section"
-      aria-labelledby="profile-storage-heading"
-      data-testid="profile-storage-section"
-    >
-      <IslandHeader title="Account and This Device" titleId="profile-storage-heading" />
-
-      {/* Section A: Storage and Backup */}
-      <div className="sx-profile-rows">
-        <div className="sx-profile-row">
-          <div className="sx-profile-row-copy">
-            <p className="sx-profile-row-title">
-              <HardDrive size={15} strokeWidth={1.9} aria-hidden="true" />
-              <span>Saved on This Device</span>
-            </p>
-            <span className="sx-profile-row-meta">
-              Progress, preferences, and added courses stay in this browser.
-            </span>
-            {storageBytes !== null && storageBytes > 0 && (
-              <div className="sx-profile-meter" data-testid="profile-storage-meter">
-                <span className="sx-profile-meter-track" aria-hidden="true">
-                  <span
-                    className="sx-profile-meter-fill"
-                    style={{
-                      transform: `scaleX(${Math.min(1, Math.max(0.01, storageBytes / STORAGE_BUDGET_BYTES))})`,
-                    }}
-                  />
-                </span>
-                <span className="sx-profile-meter-label">
-                  {formatBytes(storageBytes)} of about {formatBytes(STORAGE_BUDGET_BYTES)}
-                </span>
-              </div>
+                <Key size="small" width="words" tone="quiet" data-testid="profile-sign-out" onClick={signOut}><LogOut strokeWidth={2} aria-hidden="true" />Sign Out</Key>
+              </>
             )}
           </div>
-          <div className="sx-profile-row-actions">
-            <RestoreBackupButton onNotice={onNotice} />
-            <Button
-              variant="outline"
-              size="compact"
+        </Island>
+
+        <Island as="section" aria-labelledby="profile-storage-heading" data-testid="profile-storage-section">
+          <h2 id="profile-storage-heading" className="sx-pt-title">This Device</h2>
+          <p className="sx-pt-lead">Progress, settings and added courses are kept in this browser.</p>
+          {storageBytes !== null && storageBytes > 0 && (
+            <div className="sx-profile-meter" data-testid="profile-storage-meter">
+              <span className="sx-profile-meter-track" aria-hidden="true">
+                <span className="sx-profile-meter-fill" style={{ transform: `scaleX(${Math.min(1, Math.max(0.01, storageBytes / STORAGE_BUDGET_BYTES))})` }} />
+              </span>
+              <span className="sx-profile-meter-label">{formatBytes(storageBytes)} of about {formatBytes(STORAGE_BUDGET_BYTES)}</span>
+            </div>
+          )}
+          <div className="sx-pt-keys sx-pt-after">
+            <Key
+              size="small"
+              width="words"
+              tone="quiet"
               data-testid="profile-download-backup"
               onClick={() => {
                 if (downloadSyntaxBackup()) {
@@ -898,102 +722,57 @@ function ProfileAccountPage({
                 }
               }}
             >
-              <Download size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Download a Backup</span>
-            </Button>
+              <Download strokeWidth={2} aria-hidden="true" />Download a Backup
+            </Key>
+            <RestoreBackupButton onNotice={onNotice} />
+          </div>
+        </Island>
+      </div>
+
+      <Island as="section" aria-labelledby="profile-saved-heading" data-testid="profile-saved">
+        <div className="sx-pt-head">
+          <div>
+            <h2 id="profile-saved-heading" className="sx-pt-title">Saved Progress</h2>
+            <p className="sx-pt-lead">Removing a course from your Library keeps its progress. Delete it here.</p>
+          </div>
+          <div className="sx-pt-keys">
+            <Key size="small" width="words" tone="quiet" data-testid="profile-open-extensions" onClick={() => onNavigate('/settings/extensions')}>Courses and Tools</Key>
           </div>
         </div>
-
-        {savedProgressRows.map(row => (
-            <div
-              key={row.courseId}
-              className="sx-profile-row"
-              data-testid={`profile-saved-course-${row.courseId}`}
-            >
-              {row.path ? (
-                <a
-                  href={`#${row.path}`}
-                  className="sx-profile-row-copy"
-                  data-testid={`profile-saved-open-${row.courseId}`}
-                  onClick={event => {
-                    event.preventDefault()
-                    onNavigate(row.path!)
-                  }}
-                >
-                  <span className="sx-profile-row-title">{row.name}</span>
-                  <span className="sx-profile-row-meta">{row.progressText}</span>
-                </a>
-              ) : (
+        {savedRows.length > 0 ? (
+          <div className="sx-profile-rows">
+            {savedRows.map(row => (
+              <div key={row.courseId} className="sx-profile-row" data-testid={`profile-saved-course-${row.courseId}`}>
                 <div className="sx-profile-row-copy">
                   <p className="sx-profile-row-title">{row.name}</p>
                   <span className="sx-profile-row-meta">{row.progressText}</span>
                 </div>
-              )}
-
-              {row.hasSaved && (
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  aria-label={`Delete saved progress for ${row.name}`}
-                  data-testid={`profile-delete-${row.courseId}`}
-                  onClick={() => setDeleteProgressCourseId(row.courseId)}
-                >
-                  <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-                  <span>Delete</span>
-                </Button>
-              )}
-            </div>
-          ))}
-      </div>
-
-      <hr className="sx-profile-divider" />
-
-      <div className="sx-profile-account-actions">
-        <div className="sx-profile-action-row">
-          <div className="sx-profile-row-copy">
-            <p className="sx-profile-row-title">Remove Courses or Tools</p>
-            <span className="sx-profile-row-meta">
-              Remove a course or tool without losing your progress.
-            </span>
+                {row.hasSaved && (
+                  <Key size="small" width="words" tone="quiet" aria-label={`Delete saved progress for ${row.name}`} data-testid={`profile-delete-${row.courseId}`} onClick={() => (isDemo ? onNotice?.('Nothing is deleted in the demo') : setDeleteProgressCourseId(row.courseId))}>
+                    Delete
+                  </Key>
+                )}
+              </div>
+            ))}
           </div>
-          <Button
-            variant="outline"
-            size="compact"
-            data-testid="profile-open-extensions"
-            onClick={() => onNavigate('/settings/extensions')}
-          >
-            <span>Open Courses and Tools</span>
-          </Button>
-        </div>
+        ) : (
+          <p className="sx-pt-none">Nothing saved yet. Open a lesson and it shows up here.</p>
+        )}
+      </Island>
 
-        <div className="sx-profile-action-row sx-profile-danger-row" data-testid="profile-danger-zone">
-          <div className="sx-profile-row-copy">
-            <p className="sx-profile-row-title is-danger">Delete Account Data</p>
-            <span className="sx-profile-row-meta">
-              {account
-                ? 'Permanently clears saved courses, progress, activity, and settings from your account and this device.'
-                : 'Permanently clears saved courses, progress, activity, and settings.'}
-            </span>
-          </div>
-          <Button
-            variant="danger-outline"
-            size="compact"
-            data-testid="profile-delete-account-data"
-            disabled={deletingAccountData}
-            onClick={() => setConfirmDeleteAccountOpen(true)}
-          >
-            <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Delete Account Data</span>
-          </Button>
+      <Island as="section" className="sx-pt-danger" aria-labelledby="profile-danger-heading" data-testid="profile-danger-zone">
+        <div>
+          <h2 id="profile-danger-heading" className="sx-pt-title">Delete Everything</h2>
+          <p className="sx-pt-lead">
+            {account
+              ? 'Clears your courses, progress, activity and settings from your account and this device. It cannot be undone.'
+              : 'Clears your courses, progress, activity and settings. It cannot be undone.'}
+          </p>
         </div>
-      </div>
-    </Island>
-  )
-
-  const chartPair = (
-    <div className="sx-profile-chart-pair" data-testid="profile-chart-pair">
-      {lessonsOverTimeIsland}
-      {sessionsIsland}
+        <Key size="small" width="words" tone="danger" data-testid="profile-delete-account-data" disabled={deletingAccountData} onClick={() => setConfirmDeleteAccountOpen(true)}>
+          <Trash2 strokeWidth={2} aria-hidden="true" />Delete Account Data
+        </Key>
+      </Island>
     </div>
   )
 
@@ -1002,45 +781,42 @@ function ProfileAccountPage({
       className="sx-profile-page"
       aria-label="Profile"
       data-testid="page-profile"
-      data-layout={isDesktopTwoCol ? 'columns' : 'stack'}
     >
       <ActivityProvider
         courses={timelineCourses}
         todayKey={todayKey}
         fixtureRecords={activityRecords}
       >
-        {/* #132 to #170, which the owner liked: the person, their activity
-            and the charts on the left. The right column is Your Progress
-            and the account. Rhythm and finishes had been put on the right
-            in place of the account (owner, 2026-12-09: the wrong things
-            were on the side). */}
-        {isDesktopTwoCol ? (
-          <div className="sx-profile-columns" data-testid="profile-columns">
-            <div className="sx-profile-main-col">
-              {heroSection}
-              {activityIsland}
-              {chartPair}
-              {rhythmIsland}
-              {byCourseIsland}
-              {installedIsland}
-            </div>
-            <aside className="sx-profile-side-col" aria-label="Progress and account" data-testid="profile-side-col">
-              {progressIsland}
-              {accountIsland}
-            </aside>
-          </div>
-        ) : (
-          <>
-            {heroSection}
-            {progressIsland}
-            {rhythmIsland}
-            {activityIsland}
-            {chartPair}
-            {byCourseIsland}
-            {installedIsland}
-            {accountIsland}
-          </>
-        )}
+        <ProfileTabs tabs={TABS}>
+          {tab =>
+            tab === 'overview' ? (
+              <div className="sx-pt-stack">
+                <div className="sx-pt-overview">
+                  {heroSection}
+                  <aside className="sx-profile-side-col" aria-label="Progress">
+                    {progressIsland}
+                    {weekIsland}
+                  </aside>
+                </div>
+                {finishedIsland}
+              </div>
+            ) : tab === 'classes' ? (
+              <ProfileClasses onNotice={onNotice} />
+            ) : tab === 'statistics' ? (
+              <div className="sx-pt-stack">
+                {figuresIsland}
+                {activityIsland}
+                <div className="sx-pt-pair">
+                  {lessonsOverTimeIsland}
+                  {sessionsIsland}
+                </div>
+                {byCourseIsland}
+              </div>
+            ) : (
+              accountTab
+            )
+          }
+        </ProfileTabs>
       </ActivityProvider>
 
       <ConfirmDialog

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { applySyntaxBackup, finishBackupRestore, parseSyntaxBackup } from '../core/storage/deviceBackup'
-import { Button } from '../ui/action'
+import { Key } from '../ui/key'
 import { ConfirmDialog } from '../ui/dialog'
 
 const BAD_FILE = "This file isn't a Syntax backup. Choose another file."
@@ -49,15 +49,9 @@ export function RestoreBackupButton({ onNotice }: { onNotice?: (message: string)
           )
         }}
       />
-      <Button
-        variant="outline"
-        size="compact"
-        data-testid="profile-restore-backup"
-        onClick={() => inputRef.current?.click()}
-      >
-        <Upload size={15} strokeWidth={2} aria-hidden="true" />
-        <span>Restore a Backup</span>
-      </Button>
+      <Key size="small" width="words" tone="quiet" data-testid="profile-restore-backup" onClick={() => inputRef.current?.click()}>
+        <Upload strokeWidth={2} aria-hidden="true" />Restore a Backup
+      </Key>
       <ConfirmDialog
         open={pending !== null}
         title="Restore a Backup?"
