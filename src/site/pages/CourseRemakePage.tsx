@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { SiteCourse } from '../courses'
 import '../course/coursePage.css'
 import { CoursePage } from '../course/CoursePage'
+import { CourseTrial } from '../course/trial/CourseTrial'
 import { lessonToFinishFirst } from '../course/courseReading'
 import { LessonScreen } from '../lesson/screen/LessonScreen'
 import { DEFAULT_COURSE_ORIGIN, type CourseOrigin } from '../frame/routeState'
@@ -163,6 +164,8 @@ export function CourseRemakePage({
       />
     )
   }
+
+  if (!new URLSearchParams(location.search).has('today')) return <CourseTrial key={course.id} course={course} onNavigate={onNavigate} />
 
   return (
     <CoursePage

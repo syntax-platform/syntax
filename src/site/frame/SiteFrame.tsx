@@ -1,3 +1,4 @@
+import '../course/trial/opening'
 import {
   Component,
   useCallback,
