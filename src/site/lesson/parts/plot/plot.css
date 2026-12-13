@@ -4,7 +4,7 @@
 
 .sx-plot-canvas {
   /* One screen: the drawing shrinks with the window so the sliders under it are never below the fold. */
-  width: min(100%, calc(clamp(200px, calc(100dvh - 500px), 420px) * 4 / 3));
+  width: min(100%, calc(clamp(200px, calc(100dvh - 540px), 420px) * 4 / 3));
   max-width: 560px;
   height: auto;
   align-self: center;
