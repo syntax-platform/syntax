@@ -49,7 +49,7 @@ Nothing is added to a Library before the person says yes.
 2. **Pinned,** only if something is pinned: a small heading with a pin, then those class cards.
 3. **One group per school,** in the order you added the schools. Its heading is the school's mark, its name and a small arrow: pressing it opens that school's Library. Then that school's class cards, in the order you added them.
 4. **Made by You,** only if you made a class that is in no school: the same kind of group.
-5. **Other Courses,** one card the same size as a class card, only if you have courses in no class. It holds every one of them, so nothing you own is missing from this page. Its line is the count: "8 Courses". Pressing it opens the Library showing only those.
+5. **Other Courses,** one card the same size as a class card, only if you have courses in no class. It holds every one of them, so nothing you own is missing from this page. Its line is the count: "8 Courses". Pressing it opens a page of its own, exactly like a class without topics: its title, the count, **Add a Course**, and its covers. Every card on this page opens its own page, with no exception.
 6. **Past Classes,** only if you have any: one closed line, "Past Classes, 2025 to 2026", with an arrow. Pressing it opens the cards below it, drawn quieter. Never open on its own.
 
 **Why all schools on one page:** Google Classroom, Canvas, Schoology and Microsoft Teams all make a student with two schools switch accounts or organisations. None shows them together. This page is better than all of them on the day a second school is added.
@@ -65,6 +65,8 @@ One press area, the size of a small album, in the class's own colour:
 - **The school's mark,** and beside it the **community symbol** (or the check mark, for a class the school or teacher agreed to). Resting on it says who made it.
 - **One live line:** the next thing that matters. Section 3.3.
 - **Top right:** the three dots (on a desk they appear when you point at the card, on a phone they are always there). **Update** sits just left of them, only when the class has one.
+
+For a class you made, the card is the same and the three dots also have **Edit Class**. There is no teacher page and no teacher mode.
 
 The three dots: **Pin to Top** (or **Unpin**), **Who Made This**, **Class Settings** (Piece 3), **Move to Past Classes**, **Leave This Class**. Moving a class to Past is the student's own tidying: it never waits for a teacher (in Google Classroom only the teacher can archive, and old classes piling up is a top complaint). It asks nothing, and a small note offers **Undo**.
 
@@ -90,7 +92,15 @@ One class: one card, not a centred giant. Six to eight classes across two or thr
 
 ## 4. The Library (your own)
 
-Everything you have, as one even wall: courses from your classes, courses you added yourself, courses you made. The same size, the same shape, no headings inside the wall (owner, 12-06).
+Everything you have, as one even wall, the same size and shape, with no headings inside the wall (owner, 12-06). Exactly what is on it:
+
+| On the wall | Not on the wall |
+|---|---|
+| Every course in the classes you are in now | Courses in Past Classes you never opened (they are still inside the past class) |
+| Anything you have ever started or finished, from anywhere | A course made for one assignment. It lives only in its class, beside its assignment, and goes when the assignment is done (Piece 4). So a term of small helpers never buries your real courses |
+| Anything you added yourself or made | |
+
+**Leaving a class** takes away its courses you never opened. Anything you started stays, and moves to Other Courses. The note says so: "Left Science 9. The 2 courses you started are in Other Courses.", with **Undo**.
 
 - **The title line:** a round back arrow (only if you have classes; it goes to Classes), then **Library**, then the count, "42 Courses". If you have a school, a small arrow after the word opens the list of libraries (section 5.1). Right: **Add a Course**. With no class: also **Add a Class**.
 - **The strip and the view menu** as already approved: All, In Progress, Not Started, Finished; the menu holds Order and Subject.
@@ -121,6 +131,7 @@ Every course used by any class at that school, whether or not you are in it. Thi
 - **The strip:** the school's grades: All, Grade 9, Grade 10, and so on. If the school has one grade, its subjects instead.
 - **The menu:** Order is **By Class** (the way it comes: your grade first, then subject, class, and the class's own order), **Newest**, **Name**. Then Subject. Then **Hide Finished**.
 - **A cover** is the same as everywhere. Its line says which class uses it: "Math 9, Teacher A". If you have started or finished it, the cover says so the same way it does everywhere.
+- **Search** here says "Search Example Academy" and looks through that school's courses. In your own Library it says "Search Your Library". Either way it narrows the wall in place and never leaves the page (owner, 12-06).
 - Pressing a cover opens the course. If you do not have it yet, that page offers **Add to Library** (the button the owner liked). Nothing is added by looking.
 
 ## 6. Inside a class (the first version)
@@ -159,7 +170,7 @@ The covers both libraries share stay and glide to their new places. The others f
 This happens once, the moment a person's first class arrives, wherever they added it (adding is Piece 2):
 
 1. They land on the Library as it was, with everything they had.
-2. The new class's card rises in its place. The covers that belong to it fly onto it, and the others gather into **Other Courses**.
+2. The new class's card rises in its place. The covers that belong to it fly onto it, and the others gather into **Other Courses**. If the Library was empty, the card rises and its own three covers fan out onto it, so there is still something to see.
 3. In the bar, the word Library rolls up and **Classes** rolls in. The pill does not move.
 4. A line under the title, once: "Your courses are sorted by class now. The Library is always up here." with an arrow pointing at the **Library** button. It goes when they press anything.
 
@@ -195,9 +206,13 @@ About one second in all. Any press finishes it at once. Leaving your last class 
 | Schools: name, mark, grades, classes and the courses they use | The last copy, for offline and instant opening | Yes: the owner's list. Real schools are never in this repository |
 | "Your courses are sorted by class now" was shown | Yes | Yes, so it is never shown twice |
 
-**On a shared laptop:** signing in brings the whole Library; signing out takes every copy of it off the device.
+**On a shared laptop:** signing in brings the whole Library. Signing out first sends anything not yet saved, then takes every copy off the device. If it cannot be sent (offline), signing out says: "Your last 12 minutes are only on this laptop. Connect to the internet to keep them.", with **Try Again** and **Sign Out Anyway**.
 
 **What the server needs for this piece** (shapes are Builder L's): a list of schools; for one school, its classes (id, name, subject, grade, teacher, maker, official) and for each class its topics and course references; for each course reference, its card (name, picture, colour, lesson count, added date). Small enough to send for a school of 500 courses in one answer, and cached.
+
+## 9a. Keyboard and screen readers
+
+Every card and cover is one button; its name says everything the eye sees: "Math 9, Teacher A, Example Academy. Next: Circle Worksheet, tomorrow." The three dots and Update are their own buttons after it. Changing arrangement moves the focus to the new title and says it: "Library, 42 courses." Back, the tab and Escape (from the list of libraries) all work from the keyboard. Colour is never the only sign of anything: a class always has its name and its school's mark.
 
 ## 10. Words
 
