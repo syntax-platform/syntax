@@ -177,11 +177,6 @@
   outline-offset: 2px;
 }
 
-/* The profile button in the demo: the same dashed edge as the demo capsule. */
-.sx-profile-btn[data-demo] {
-  border: 1.5px dashed var(--sx-ink-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sx-sign-in-btn,
   .sx-demo-capsule-leave {

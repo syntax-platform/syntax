@@ -407,6 +407,7 @@ export const DesktopBar = memo(function DesktopBar({
   const reducedMotion = Boolean(useReducedMotion())
   const innerRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
+  const farewell = useRef<SVGCircleElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
   const localIntent = useTabIntent(route.cleanPath, onNavigate)
   const pendingPath = onTabGo ? (controlledPendingPath ?? null) : localIntent.pendingPath
@@ -540,37 +541,54 @@ export const DesktopBar = memo(function DesktopBar({
             <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} />
           )}
 
-          {(account || isDemo) && profileMenu ? (
-            <ProfileMenu
-              {...profileMenu}
-              account={account}
-              isDemo={isDemo}
-              path={route.cleanPath}
-              onNavigate={onNavigate}
-              reducedMotion={reducedMotion}
-              ariaLabel={profileLabel}
-              renderButtonContent={(cue, blinkKey) =>
-                renderProfileContent({ cue, blinkKey, shape: profileMenu.semaShape, expression: profileMenu.semaExpression })
-              }
-            />
-          ) : (
-            <a
-              href="#/profile"
-              className="sx-profile-btn sx-pressable"
-              aria-label={profileLabel}
-              data-demo={isDemo || undefined}
-              aria-current={isProfile ? 'page' : undefined}
-              data-active={isProfile || undefined}
-              data-testid="profile-button"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                handleTabClick('/profile')
-              }}
-            >
-              {renderProfileContent({})}
-            </a>
-          )}
+          <div className="sx-profile-control">
+            {(account || isDemo) && profileMenu ? (
+              <ProfileMenu
+                {...profileMenu}
+                onSignOut={profileMenu.onSignOut && (() => {
+                  // Keep the stroke mounted across the change to the signed-out link.
+                  if (!reducedMotion) {
+                    farewell.current?.animate?.([
+                      { strokeDashoffset: 1, opacity: 1 },
+                      { strokeDashoffset: 0, opacity: 1, offset: 0.7 },
+                      { strokeDashoffset: 0, opacity: 0 },
+                    ], { duration: 440, easing: 'ease-out' })
+                  }
+                  profileMenu.onSignOut?.()
+                })}
+                account={account}
+                isDemo={isDemo}
+                path={route.cleanPath}
+                onNavigate={onNavigate}
+                reducedMotion={reducedMotion}
+                ariaLabel={profileLabel}
+                renderButtonContent={(cue, blinkKey) =>
+                  renderProfileContent({ cue, blinkKey, shape: profileMenu.semaShape, expression: profileMenu.semaExpression })
+                }
+              />
+            ) : (
+              <a
+                href="#/profile"
+                className="sx-profile-btn"
+                aria-label={profileLabel}
+                data-demo={isDemo || undefined}
+                aria-current={isProfile ? 'page' : undefined}
+                data-active={isProfile || undefined}
+                data-testid="profile-button"
+                onClick={event => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  event.preventDefault()
+                  handleTabClick('/profile')
+                }}
+              >
+                {renderProfileContent({})}
+              </a>
+            )}
+            <svg className="sx-profile-farewell" viewBox="0 0 44 44" aria-hidden="true">
+              <circle ref={farewell} cx="22" cy="22" r="21" pathLength="1" strokeDasharray="1"
+                stroke="currentColor" strokeWidth="2" fill="none" opacity="0" />
+            </svg>
+          </div>
         </div>
       </div>
     </header>
