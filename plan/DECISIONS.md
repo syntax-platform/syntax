@@ -1247,8 +1247,6 @@ Rejected: keeping the pretend courses behind the demo (they made the Library loo
 
 ## N71. A course's lessons have four layouts, chosen in Settings; the Map is the default (2026-12-12)
 
-*(The choice is closed for now by N78: only the Map is shown.)*
-
 The owner rejected the course page's swaying column of lesson tiles with the names beside it. A road, a zigzag and a wave were the same structure restyled, and restyling a structure the owner dislikes is not a change. Shown four different structures side by side, the owner kept all four:
 
 1. **Four layouts:** the Map (round stops on one winding line, the names under them, the next lesson docked at the bottom, the original's structure), the Board (every lesson as a tile, like a level select), the Shelf (large cards in a row you slide through) and the Next Lesson (one large card with every lesson in a strip under it). `plan/design/in-course.md` section 3.2 says exactly how each looks.
@@ -1326,11 +1324,17 @@ Rejected: leaving the early merges in and fixing on top of them.
 
 Rejected: turning the whole orbit with a drag; choosing one Home and dropping the other.
 
-## N78. Only the Map, for now (owner, 2026-12-13)
+## N78. Home is the Board, then the details, then a bug audit, then parts (owner, 2026-12-13)
 
-The owner: "we should gate the other lesson board interfaces in the UI, like using board shelf or big next lesson, and only enable maps for now. Do it easily in the code."
+The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The owner called the lesson screen and the core UI "basically perfect", with text a little small.
 
-1. **Every course page shows the Map**, whatever was saved. Settings does not offer "Course Page Layout".
-2. **One switch opens it again:** `COURSE_LAYOUT_CHOICE_OPEN` in `src/site/course/courseLayout.ts`. The Board, the Shelf and the Next Lesson keep their code and their tests, and a learner's saved choice is kept, so nothing is lost when it opens.
+1. **Home is the Board.** It replaces N77 item 1: the Stage is parked, "so buggy and doesn't fit the styling". The Board is built in the site, with Your Progress fixed (no gaps between segments, lessons finished by default, an interaction that shows all), a new row under the main card, a smaller and quicker Welcome Back, and a resume card with no Continue button that puts the progress first and glows on hover.
+2. **Now only:** Home, the Library and the small details (the Create button, icon buttons, notices, the profile button, the Map's lesson buttons). Then the owner approves. Then an extensive bug audit.
+3. **The course page shows only Map.** The other layouts are switched off in code and kept, with a learner's saved choice. One switch opens them again: `COURSE_LAYOUT_CHOICE_OPEN` in `src/site/course/courseLayout.ts`.
+4. **Icon buttons across the site** stop bouncing, their circle is centred, and they take the round see-through glass of the top right menu button, whose animation is kept.
+5. **Notices** get better motion, the close X on the left, and never cover a lesson's buttons.
+6. **The Create button** plays quickly: a gradient sweeps across, the icon slides out behind it, the AI marks come back with a glimmer. Once started it finishes.
+7. **The interactive pieces are called components, or course components; the pieces inside one are its parts** (AGENTS.md, Terminology; the owner's word, replacing "parts" for the whole). After the audit: components with more interaction and play, a trigonometry component first for the owner's test, then the connect pages (an AI's own space in Syntax once one is connected, with what Syntax supports), then the MCP.
+8. Two helpers at most, both Opus High: one on Home and the Library, one on the details.
 
-Rejected: deleting the other three layouts (the owner wants them back later); a hidden setting a learner could still reach.
+Rejected: building the Stage now; a setting to show unfinished lessons in Your Progress; "course pieces", "SDK" and "parts" as names for the whole.

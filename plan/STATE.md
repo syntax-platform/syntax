@@ -2,6 +2,18 @@
 
 Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
+## Now (2026-12-13, N78)
+
+The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owner approves, then an extensive bug audit:
+
+| Work | Who | Where it stands |
+|---|---|---|
+| Home is the Board, built in the site | Opus High helper (the designer of the Board) | Started |
+| The Library to the same quality | Same helper, after Home | Waiting |
+| The details: Map only, icon buttons, text size, profile button, notices, Create button, the Map's lesson buttons | Opus High helper (the builder of the lesson screen) | Started |
+
+After the audit: components (AGENTS.md), a trigonometry component first, then the connect pages, then the MCP. The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
+
 ## Now (2026-12-12, end of the night, N77)
 
 The lesson screen, the course page, the one-ring drag and the Create button are on `next` (cc097572) and on the private preview `web-next`. The owner has almost no usage left: no helper is running, and nothing new starts until the owner asks.
