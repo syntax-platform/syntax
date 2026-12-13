@@ -25,6 +25,11 @@ const TAP_LEAD_MS = 420
 const TEASE_AFTER_MS = 9_000
 const TEASE_HOLD_MS = 2_200
 const TEASED_KEY = 'syntax.create.teased.v1'
+/**
+ * How long the AIs wiggle and shine once they are home: the last one waits 228ms, then wiggles for 520ms (create.css).
+ * Any way out and home again takes longer, so a new return never finds it still set.
+ */
+const WIGGLE_MS = 800
 
 function teasedThisVisit(): boolean {
   try {
@@ -46,6 +51,8 @@ export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false)
   const [teasing, setTeasing] = useState(false)
+  const aisRef = useRef<HTMLSpanElement>(null)
+  const [wiggling, setWiggling] = useState(false)
   const sheetOpen = useCreateSheet() !== null
   const still = useReducedMotion()
 
@@ -80,6 +87,41 @@ export function CreateOpenButton() {
     }
   }, [still])
 
+  // When the AIs are home again they wiggle once, left to right, and a glint passes over them. The left one is the first
+  // to go and the last home, so its own movement is the cue: they have gone once its going really starts (a pass too
+  // quick for that moves nothing), and they are all home when its return ends. Nothing has gone on first paint, so
+  // nothing wiggles then. Pointed at again mid-wiggle, the wiggle just finishes as they fade (create.css).
+  useEffect(() => {
+    const ais = aisRef.current
+    if (still || !ais) return
+    let gone = false
+    let timer = 0
+    const shown = () => {
+      const button = buttonRef.current
+      return button !== null && getComputedStyle(button).getPropertyValue('--shown').trim() === '1'
+    }
+    const isLeftMoving = (event: TransitionEvent) =>
+      event.propertyName === 'transform' && event.target === ais.firstElementChild
+    const onStart = (event: TransitionEvent) => {
+      if (isLeftMoving(event) && shown()) gone = true
+    }
+    const onEnd = (event: TransitionEvent) => {
+      if (!isLeftMoving(event) || !gone || shown()) return
+      gone = false
+      window.clearTimeout(timer)
+      setWiggling(true)
+      timer = window.setTimeout(() => setWiggling(false), WIGGLE_MS)
+    }
+    ais.addEventListener('transitionstart', onStart)
+    ais.addEventListener('transitionend', onEnd)
+    return () => {
+      ais.removeEventListener('transitionstart', onStart)
+      ais.removeEventListener('transitionend', onEnd)
+      window.clearTimeout(timer)
+      setWiggling(false)
+    }
+  }, [still])
+
   return (
     <button
       ref={buttonRef}
@@ -88,6 +130,7 @@ export function CreateOpenButton() {
       data-testid="create-open"
       data-on={tapped || sheetOpen || undefined}
       data-tease={teasing || undefined}
+      data-wiggle={wiggling || undefined}
       aria-label="Create a course with your AI"
       onClick={() => {
         if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
@@ -96,7 +139,7 @@ export function CreateOpenButton() {
     >
       <span className="sx-create-open-glow" aria-hidden="true" />
       <span className="sx-create-open-inside" aria-hidden="true">
-        <span className="sx-create-open-ais">
+        <span className="sx-create-open-ais" ref={aisRef}>
           {AI_CHOICES.map((choice, index) => (
             <img
               key={choice.id}
@@ -108,6 +151,7 @@ export function CreateOpenButton() {
               style={{ '--at': AI_AT[index] } as CSSProperties}
             />
           ))}
+          <span className="sx-create-open-glint" />
         </span>
         <span className="sx-create-open-word">
           {WORD.map((letter, index) => (
