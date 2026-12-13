@@ -21,7 +21,7 @@
 .sx-many-row:focus-visible { outline: 2px solid var(--sx-accent); outline-offset: 2px; }
 .sx-many-row:disabled { cursor: default; }
 .sx-many-row[data-mark='chosen'] { border-color: var(--sx-accent); background: color-mix(in srgb, var(--sx-accent) 10%, var(--sx-bg)); }
-.sx-many-row[data-mark='right'] { border-color: #29cc57; background: #ebfaef; }
+.sx-many-row[data-mark='right'] { border-color: var(--sx-right-line); background: var(--sx-right-tint); }
 .sx-many-row[data-mark='wrong'] { border-color: var(--sx-danger-line); background: var(--sx-danger-tint); }
 .sx-many-row[data-mark='missed'] { border-style: dashed; border-color: var(--sx-reward-accent); background: var(--sx-reward-tint); }
 
@@ -54,7 +54,6 @@
   100% { transform: scale(1); opacity: 1; }
 }
 
-:root[data-theme='dark'] .sx-many-row[data-mark='right'] { border-color: #29cc57; background: #00370f; }
 :root[data-theme='dark'] .sx-many-row[data-mark='wrong'] { background: color-mix(in srgb, var(--sx-danger-line) 16%, var(--sx-bg)); }
 :root[data-theme='dark'] .sx-many-row[data-mark='missed'] { background: color-mix(in srgb, var(--sx-reward-accent) 16%, var(--sx-bg)); }
 
