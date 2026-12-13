@@ -130,6 +130,8 @@
 
 .sx-profile-id-capsule {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 12px;
   max-width: 100%;
@@ -137,6 +139,15 @@
   border: 2px solid var(--sx-tab-line);
   border-radius: var(--sx-radius-pill);
   background-color: var(--sx-bg);
+}
+
+@media (max-width: 359px) {
+  .sx-profile-id-capsule {
+    gap: 8px;
+    padding: 10px 5px 5px;
+    border-radius: 24px;
+    flex-direction: column;
+  }
 }
 
 .sx-profile-id-status {
