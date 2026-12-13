@@ -224,6 +224,10 @@
   color: #fff;
 }
 
+.sx-uikit-press.is-big {
+  grid-column: span 2;
+}
+
 .sx-uikit-press.is-quiet {
   --press-face: var(--sx-tint-1);
   --press-side: var(--sx-tab-line);

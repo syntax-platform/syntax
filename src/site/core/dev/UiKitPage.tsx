@@ -407,7 +407,7 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
       <Island data-testid="uikit-press-section">
         <IslandHeader
           title="Course tiles"
-          subtitle="Rest a mouse on a tile: its face goes in under the pointer and its side stays still. Press it to send it down."
+          subtitle="A tile lifts a little under the mouse, and tips toward your finger while held. A big card leans toward the mouse too. The side never moves."
         />
         <div className="sx-uikit-press-row">
           {DEMO_COURSES.slice(0, 3).map(course => (
@@ -423,6 +423,17 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
               </span>
             </PressFace>
           ))}
+          <PressFace
+            feel="lean"
+            href="#/dev/ui"
+            className="sx-uikit-press is-big"
+            style={{ '--course-l': COURSE_HUE_LINE_COLORS.emerald.light } as CSSProperties}
+            onClick={event => event.preventDefault()}
+          >
+            <span className="sx-uikit-press-words">
+              <PressName>A Big Card Leans</PressName>
+            </span>
+          </PressFace>
           <PressFace href="#/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
             <span className="sx-uikit-press-words">
               <PressName>A Quiet Tile</PressName>

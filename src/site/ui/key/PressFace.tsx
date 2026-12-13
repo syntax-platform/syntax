@@ -1,21 +1,28 @@
 import { createContext, useContext, useEffect, useRef, type AnchorHTMLAttributes, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { m, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion'
-import { pressFeel } from './pressFeel'
 import './pressFace.css'
 
 /**
- * In pixels, over a side 6 deep. Under a resting finger the middle goes in by REST; the edge nearest the finger goes in
- * LEAN further and the edge across from it LEAN less, so nothing ever rises. A full press takes the whole face to FULL.
- * Resting is a hint, not a press: the owner found 2.6 too strong and 0.9 too weak (2026-12-13).
+ * How a face answers the pointer (owner, 2026-12-13, after trying three versions with their own mouse):
+ * - "lean", for a big card: a resting pointer is a finger on the face. The middle goes in by REST, the edge nearest the
+ *   finger LEAN further and the edge across from it LEAN less, so nothing ever rises. The owner found 2.6 too strong and
+ *   0.9 too weak.
+ * - "ready", for a tile: a resting pointer only lifts the face LIFT, a sign it can be pressed.
+ * Held down, both sink PRESS_SINK and tip toward the finger, the edge under it PRESS_TIP further and the edge across from
+ * it as much less, so it still never rises or goes past the 6px side. On a big card the lean turns into the held tip as
+ * one movement, and back again on release.
  */
+export type PressFeel = 'lean' | 'ready'
 const REST = 1.5
 const LEAN = 1.5
-const FULL = 4.5
+const LIFT = 0.8
+const PRESS_SINK = 3
+const PRESS_TIP = 1.6
 /** A face wider than this moves less, so a big card is calmer than a small tile and not only larger. */
 const CALM_FROM = 260
 
 /**
- * A pointer sweeping across the key rests on it more lightly: at SWEEP pixels a millisecond and faster the face goes in
+ * A pointer sweeping across a leaning face rests on it more lightly: at SWEEP pixels a millisecond and faster the face goes in
  * half as far, and below DRIFT not less at all. Speed is smoothed over about SMOOTH milliseconds, and once the pointer has
  * been still for SETTLE milliseconds the face sinks back to its full depth. The owner asked for this (2026-12-13).
  */
@@ -25,14 +32,6 @@ const SMOOTH = 80
 const SETTLE = 120
 const LIGHTEST = 0.5
 
-/**
- * Held down (feels "held" and "lift"): the whole face sinks PRESS_SINK and the edge under the finger PRESS_TIP further,
- * the edge across from it as much less, so it still never rises. Ready to press ("lift") raises the face LIFT under a
- * resting pointer.
- */
-const PRESS_SINK = 3
-const PRESS_TIP = 1.6
-const LIFT = 0.8
 /** Where the finger is, with some weight: it lags a little behind the pointer and settles without a wobble. */
 const WEIGHT = { stiffness: 210, damping: 30, mass: 1.15 }
 
@@ -51,6 +50,8 @@ const LightContext = createContext<Light | null>(null)
 
 export interface PressFaceProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   ref?: Ref<HTMLAnchorElement>
+  /** "ready" (the default) for a tile, "lean" for a big card. */
+  feel?: PressFeel
 }
 
 /**
@@ -60,7 +61,7 @@ export interface PressFaceProps extends AnchorHTMLAttributes<HTMLAnchorElement> 
  * glint slides over the face as it tips. A press sends the whole face down. What the key looks like (its size, colour
  * and side) belongs to whoever uses it; pressFace.css says how.
  */
-export function PressFace({ children, className, onPointerEnter, onPointerMove, onPointerLeave, onPointerDown, onPointerUp, onPointerCancel, onKeyDown, ...rest }: PressFaceProps) {
+export function PressFace({ feel = 'ready', children, className, onPointerEnter, onPointerMove, onPointerLeave, onPointerDown, onPointerUp, onPointerCancel, onKeyDown, ...rest }: PressFaceProps) {
   const still = useReducedMotion() ?? false
   const off = rest['aria-disabled'] === true || rest['aria-disabled'] === 'true'
   // Measured once, in page coordinates, as the pointer comes in. The side does not move, so it stays right.
@@ -81,12 +82,13 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
     const down = pressed.get()
     const over = resting.get() * (1 - down)
     const calm = Math.min(1, CALM_FROM / box.current.width)
-    const feel = pressFeel()
-    if (feel === 'lean') {
-      const lean = over * depth.get()
-      return { sink: REST * calm * lean + FULL * down, tip: LEAN * calm * lean, at: [x.get(), y.get()] }
-    }
-    return { sink: (feel === 'lift' ? -LIFT * over : 0) + PRESS_SINK * down, tip: PRESS_TIP * calm * down, at: [heavyX.get(), heavyY.get()] }
+    const sink = PRESS_SINK * down
+    const tip = PRESS_TIP * calm * down
+    if (feel === 'ready') return { sink: sink - LIFT * over, tip, at: [heavyX.get(), heavyY.get()] }
+    // The lean follows the pointer closely, the held tip with weight; between the two, the finger is part of each.
+    const lean = over * depth.get()
+    const mix = (light: number, heavy: number) => light + (heavy - light) * down
+    return { sink: sink + REST * calm * lean, tip: tip + LEAN * calm * lean, at: [mix(x.get(), heavyX.get()), mix(y.get(), heavyY.get())] }
   }
 
   const transform = useTransform(() => {
@@ -112,13 +114,14 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
   // slope from dark to light across the face, never a spot that sits on the pointer (pressFace.css).
   const shadeX = useTransform(() => `${((pose().at[0] * 150) / SHADE_SIZE).toFixed(3)}%`)
   const shadeY = useTransform(() => `${((pose().at[1] * 150) / SHADE_SIZE).toFixed(3)}%`)
-  // Pressed in the middle the face goes in level, with no slope to show: only a little of the shade stays.
-  // The light shows only what the face did: its tip, and a little of how far it sank.
+  // The light shows only what the face did: the slope it tips into, and a little of how far it sank. In the middle it
+  // goes in level, with no slope to show, so only a little of the shade stays.
   const shade = useTransform(() => {
-    const { sink, tip, at } = pose()
+    const down = pressed.get()
+    const { at } = pose()
     const slope = Math.min(1, Math.hypot(at[0], at[1]) * 2.4)
-    if (pressFeel() === 'lean') return resting.get() * depth.get() * (1 - pressed.get() * 0.6) * (0.3 + 0.7 * slope)
-    return Math.min(1, (tip / PRESS_TIP) * slope + Math.max(0, sink) / (PRESS_SINK * 4))
+    const leaning = feel === 'lean' ? resting.get() * depth.get() * (0.3 + 0.7 * slope) : 0
+    return leaning * (1 - down) + Math.min(1, down * (0.25 + slope))
   })
   // The face tips toward the pointer, so the glint slides the other way.
   const across = useTransform(() => 50 - pose().at[0] * 90)

@@ -42,7 +42,6 @@ import {
   type HomeCourseItem,
 } from './homeData'
 import { HomeSema } from './HomeSema'
-import { PressFeelSwitch } from './PressFeelSwitch'
 import { CourseGround, LessonSteps, courseColorVars } from './HomeDecor'
 import { PressFace, PressName } from '../ui/key'
 import { HomeProgress } from './HomeProgress'
@@ -679,6 +678,7 @@ export function HomePage({
                 style={courseColorVars(course.hue)}
               >
                 <PressFace
+                  feel="lean"
                   href={unavailableOffline || loadError ? undefined : `#${lessonPath}`}
                   className="sx-home-lead"
                   aria-label={leadAriaLabel}
@@ -974,7 +974,6 @@ export function HomePage({
 
       {/* Extension slot 2: end of Home */}
       <Slot id="home.end@1" model={{}} className="sx-home-slot" />
-      <PressFeelSwitch />
 
     </div>
   )
