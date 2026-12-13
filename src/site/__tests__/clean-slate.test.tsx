@@ -10,7 +10,7 @@ import {
 } from '../courses'
 import { SiteApp } from './site-app-warm'
 import { resetPartsRegistry } from '../slots/registry'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 const SITE_SOURCE_FILES = import.meta.glob('../**/*.{ts,tsx,js,jsx,css}', {
   query: '?raw',

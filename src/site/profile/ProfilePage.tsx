@@ -94,7 +94,6 @@ export interface ProfilePageProps {
   onNavigate: (path: string) => void
   onNotice?: (message: string) => void
   /** Opens Sign in (the dialog on Dev, the account service elsewhere). */
-  onRequestSignIn?: () => void
   samplesOverride?: boolean
 }
 
@@ -111,7 +110,6 @@ export function ProfilePage(props: ProfilePageProps) {
         prefs={props.prefs}
         onNavigate={props.onNavigate}
         onNotice={props.onNotice}
-        onRequestSignIn={props.onRequestSignIn}
       />
     )
   }

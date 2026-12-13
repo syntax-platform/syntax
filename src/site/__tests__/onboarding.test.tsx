@@ -8,7 +8,7 @@ import { DEFAULT_SITE_PREFS, loadSitePrefs, saveSitePrefs } from '../settings/se
 import { resetPartsRegistry } from '../slots/registry'
 import { BUILTIN_CATEGORIES } from '../ui/planet/categories'
 import { WelcomePage } from '../welcome/WelcomePage'
-import { decideRootScreen, resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { decideRootScreen, resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {

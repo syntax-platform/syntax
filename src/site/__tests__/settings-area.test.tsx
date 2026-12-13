@@ -9,7 +9,7 @@ import {
 import { SOUND_STORAGE_KEY } from '../settings/settingsModel'
 import { SiteApp } from './site-app-warm'
 import { add, defineMod, registerMod, resetPartsRegistry } from '../slots/registry'
-import { resetHasEverHadCourseForTest } from '../welcome/welcomeRule'
+import { resetHasEverHadCourseForTest } from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {

@@ -14,8 +14,6 @@ import {
   useAccountState,
   type AccountMode,
 } from './account/accountState'
-import { SignInWindow } from './account/SignInWindow'
-import { openSignInWindow, recoverSignInHistory, useFrozenSiteRoute } from './account/signInWindowStore'
 import { CLOUD_SYNC_APPLIED_EVENT, markCloudSyncDirty } from './core/sync/clerkSync'
 import { getChannel, getChannelLabel, logChannelStartup, type SyntaxChannel } from './core/channel'
 import { AgentationHost } from './core/dev/AgentationHost'
@@ -55,7 +53,6 @@ import {
 } from './search/searchData'
 import type { SearchCatalogStatus, SearchSettingAction } from './search/searchModel'
 import { notify } from './notice/notify'
-import { isOnboardingDone, type OnboardingState } from './onboarding/onboardingModel'
 import {
   DEFAULT_COLOR_MODE,
   DEFAULT_SITE_PREFS,
@@ -67,12 +64,10 @@ import {
   type SitePrefs,
 } from './settings/settingsModel'
 import { readColorModePreference, useColorMode } from './core/theme/colorMode'
-import { WelcomePage } from './welcome/WelcomePage'
-import {
-  decideRootScreen,
-  markHasHadCourse,
-  readHasEverHadCourse,
-} from './welcome/welcomeRule'
+import { WelcomeGate } from './welcome/WelcomeGate'
+import { WelcomeReplay } from './welcome/WelcomeReplay'
+import { useWelcomeHold } from './welcome/welcomeStore'
+import { markHasHadCourse, readHasEverHadCourse } from './welcome/hadCourse'
 import { rememberCreateReturn } from './create/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
@@ -136,8 +131,7 @@ function RouteLoadingFallback() {
 
 const useSiteHashLocation: BaseLocationHook = () => {
   const [hashLocation, setLocation] = useHashLocation()
-  const frozen = useFrozenSiteRoute()
-  const rawLocation = frozen ?? hashLocation
+  const rawLocation = hashLocation
   const qIdx = rawLocation.indexOf('?')
   const cleanLocation = qIdx >= 0 ? rawLocation.slice(0, qIdx) || '/' : rawLocation
   return [cleanLocation, setLocation]
@@ -146,8 +140,7 @@ const useSiteHashLocation: BaseLocationHook = () => {
 const useSiteHashSearch: BaseSearchHook = () => {
   const browserSearch = useBrowserSearch()
   const [hashLocation] = useHashLocation()
-  const frozen = useFrozenSiteRoute()
-  const rawHash = frozen ?? hashLocation
+  const rawHash = hashLocation
   if (browserSearch) return browserSearch
   const qIdx = rawHash.indexOf('?')
   return qIdx >= 0 ? rawHash.slice(qIdx + 1) : ''
@@ -628,15 +621,6 @@ function SiteAppInner({
     return saved
   }, [])
 
-  useState(() => {
-    recoverSignInHistory()
-    return null
-  })
-
-  const handleOpenSignIn = useCallback(() => {
-    openSignInWindow('sign-in', 'profile')
-  }, [])
-
   const handleLeaveDemo = useCallback(() => {
     leaveDemo('menu')
     pushNotice('Left the demo. Your own progress is back.')
@@ -717,10 +701,6 @@ function SiteAppInner({
         navigate('/add')
         return
       }
-      if (action === 'sign-in') {
-        handleOpenSignIn()
-        return
-      }
       if (action === 'sign-out') {
         handleSignOut()
         return
@@ -731,7 +711,7 @@ function SiteAppInner({
         }
       }
     },
-    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleOpenSignIn, handleSignOut],
+    [soundOn, colorMode, updateSound, setColorMode, pushNotice, navigate, handleSignOut],
   )
 
   const searchContext = useMemo<SiteSearchContext>(
@@ -762,8 +742,6 @@ function SiteAppInner({
     return saved
   }, [])
 
-  const updateOnboarding = useCallback((onboarding: OnboardingState) => patchPrefs({ onboarding }), [patchPrefs])
-
   const siteMenu = useMemo(
     () => ({
       colorMode,
@@ -793,7 +771,7 @@ function SiteAppInner({
   const resetAllSettings = useCallback(() => {
     const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
     const soundSaved = updateSound(DEFAULT_SOUND_ON)
-    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS, onboarding: prefsRef.current.onboarding })
+    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS })
     return colorSaved && soundSaved && prefsSaved
   }, [setColorMode, updateSound, patchPrefs])
 
@@ -801,19 +779,6 @@ function SiteAppInner({
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
     : null
   const logoTargetPath = prefs.logoClickTarget === 'library' ? '/library' : '/'
-  const rootScreen = decideRootScreen({
-    courseCount: installedCourses.length,
-    hasEverHadCourse,
-    onboardingDone: isOnboardingDone(prefs.onboarding),
-  })
-  const showWelcomeAtRoot = !resolvedHomeFixture && rootScreen === 'welcome'
-  const isWelcomeScreen =
-    route.cleanPath === '/welcome' || (route.cleanPath === '/' && showWelcomeAtRoot)
-  const firstPageKeyRef = useRef(route.pageKey)
-  const seenAgainFromSettings = useMemo(() => {
-    const clean = searchString.startsWith('?') ? searchString.slice(1) : searchString
-    return new URLSearchParams(clean).get('from') === 'settings'
-  }, [searchString])
 
   const [showErrorPreview, setShowErrorPreview] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -825,7 +790,7 @@ function SiteAppInner({
   }, [])
 
   const activeKeepAliveTab: PhoneTab | null =
-    route.cleanPath === '/' && !showWelcomeAtRoot
+    route.cleanPath === '/'
       ? 'home'
       : route.cleanPath === '/library'
         ? 'library'
@@ -946,6 +911,15 @@ function SiteAppInner({
     [pushNotice],
   )
 
+  // The welcome again, from Settings: full screen, as a newcomer sees it.
+  if (route.cleanPath === '/welcome') {
+    return (
+      <SemaLookProvider tail={prefs.semaTail}>
+        <WelcomeReplay channelLabel={getChannelLabel(channel)} onBack={() => navigate('/settings')} />
+      </SemaLookProvider>
+    )
+  }
+
   return (
     <SemaLookProvider tail={prefs.semaTail}>
     <SiteFrame
@@ -971,7 +945,7 @@ function SiteAppInner({
       onRetryError={handleRetryError}
     >
       {showErrorPreview && <ErrorPreviewThrower />}
-      {mountedTabs.home && !showWelcomeAtRoot && (
+      {mountedTabs.home && (
         <KeepAlivePane
           tab="home"
           active={activeKeepAliveTab === 'home'}
@@ -1015,7 +989,6 @@ function SiteAppInner({
           <Suspense fallback={<RouteLoadingFallback />}>
             <MemoProfilePage
               prefs={prefs}
-              onRequestSignIn={handleOpenSignIn}
               onNavigate={navigate}
               onNotice={handleProfileNotice}
               samplesOverride={samplesOverride}
@@ -1028,10 +1001,7 @@ function SiteAppInner({
         <div
           key={route.pageKey}
           className={[
-            // The Welcome opened first replaces its boot skeleton, drawn in
-            // the same place, so it skips the page fade (a blank frame between
-            // the two); its card's content fades in instead.
-            firstPageKeyRef.current === route.pageKey && isWelcomeScreen ? '' : 'sx-page-enter',
+            'sx-page-enter',
             route.courseId ? 'sx-course-load-host' : '',
           ]
             .filter(Boolean)
@@ -1039,33 +1009,6 @@ function SiteAppInner({
         >
           <Suspense fallback={<RouteLoadingFallback />}>
             <Switch>
-              <Route path="/">
-                <WelcomePage
-                  onNavigate={navigate}
-                  onOpenSignIn={handleOpenSignIn}
-                  isSignedIn={Boolean(account)}
-                  onboarding={prefs.onboarding}
-                  onUpdateOnboarding={updateOnboarding}
-                  isOfflineOverride={isOfflineOverride}
-                  samplesOverride={samplesOverride}
-                  showSema={prefs.showSema}
-                />
-              </Route>
-
-              <Route path="/welcome">
-                <WelcomePage
-                  onNavigate={navigate}
-                  onOpenSignIn={handleOpenSignIn}
-                  isSignedIn={Boolean(account)}
-                  onboarding={prefs.onboarding}
-                  onUpdateOnboarding={updateOnboarding}
-                  isOfflineOverride={isOfflineOverride}
-                  seenAgainFromSettings={seenAgainFromSettings}
-                  samplesOverride={samplesOverride}
-                  showSema={prefs.showSema}
-                />
-              </Route>
-
               <Route path="/settings">
                 <SettingsPage
                   colorMode={colorMode}
@@ -1184,12 +1127,6 @@ function SiteAppInner({
       )}
       <CreateSheetHost />
       <AgentationHost channel={channel} />
-      <SignInWindow
-        signIn={accountState.signIn}
-        demoAvailable={accountState.demoAvailable && accountState.mode === 'signed-out'}
-        semaShape={prefs.semaShape}
-        onDemoStarted={() => pushNotice("You're in the demo account. Nothing you do here is kept.")}
-      />
     </SiteFrame>
     </SemaLookProvider>
   )
@@ -1207,6 +1144,20 @@ export function SiteApp({
 }: SiteAppProps) {
   const effectiveHook = routerHook ?? useSiteHashLocation
   const effectiveSearchHook = routerHook ? undefined : useSiteHashSearch
+  const accountState = useAccountState()
+  const auth = useAuthActions()
+  const welcomeHeld = useWelcomeHold()
+  // An account comes first (DECISIONS N86): wherever accounts are set up, nobody signed in sees the
+  // welcome instead of the site, and it stays until it has finished with the new account.
+  if (auth.isClerkActive && (welcomeHeld || accountState.mode === 'signed-out')) {
+    return (
+      <WelcomeGate
+        signIn={accountState.signIn}
+        demoAvailable={accountState.demoAvailable}
+        channelLabel={getChannelLabel(channelOverride ?? getChannel())}
+      />
+    )
+  }
   return (
     <Router hook={effectiveHook} searchHook={effectiveSearchHook}>
       <SiteAppInner

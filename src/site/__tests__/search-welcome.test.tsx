@@ -19,7 +19,7 @@ import {
   decideRootScreen,
   markHasHadCourse,
   resetHasEverHadCourseForTest,
-} from '../welcome/welcomeRule'
+} from '../welcome/hadCourse'
 
 function mockMatchMedia(overrides?: { dark?: boolean; phone?: boolean; reducedMotion?: boolean }) {
   Object.defineProperty(window, 'matchMedia', {

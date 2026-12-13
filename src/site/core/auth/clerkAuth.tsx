@@ -38,7 +38,6 @@ import {
   readLocalLessonActivityRecords,
 } from '../../courses'
 import { isDemoActive, leaveDemo } from '../../account/accountState'
-import { openSignInWindow } from '../../account/signInWindowStore'
 import { clerkAppearance, clerkLocalization } from './clerkTheme'
 import { lazyClerkUi } from './clerkLazyUi'
 import { logInfo, logWarn } from '../log'
@@ -48,8 +47,7 @@ export interface AuthActions {
   isClerkActive: boolean
   isLoaded: boolean
   isSignedIn: boolean
-  openSignIn: () => void
-  openSignUp: () => void
+  /** Clerk's own account window, for someone signed in. */
   openAccount: () => void
   signOut: () => Promise<void>
   syncNow: () => Promise<void>
@@ -60,10 +58,8 @@ const DEFAULT_AUTH_ACTIONS: AuthActions = {
   isClerkActive: false,
   isLoaded: true,
   isSignedIn: false,
-  // No account service here: the window says so, with the demo on Dev.
-  openSignIn: () => openSignInWindow('sign-in', 'auth'),
-  openSignUp: () => openSignInWindow('sign-up', 'auth'),
-  openAccount: () => openSignInWindow('sign-in', 'account'),
+  // No account service in this copy of Syntax: there is no account to open.
+  openAccount: () => logWarn('auth', 'auth.account_unavailable', 'There is no account service in this copy of Syntax.'),
   signOut: async () => {},
   syncNow: async () => {},
   deleteAccountData: async () => {
@@ -88,6 +84,25 @@ const BASE_ALLOWED_REDIRECT_ORIGINS = [
 ]
 
 let warnedMissingClerkKey = false
+
+/** The account whose saved progress is on this device; set at each sign-in, kept after signing out. */
+export const DEVICE_OWNER_KEY = 'syntax.device.owner.v1'
+
+function readDeviceOwner(): string | null {
+  try {
+    return localStorage.getItem(DEVICE_OWNER_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeDeviceOwner(uid: string): void {
+  try {
+    localStorage.setItem(DEVICE_OWNER_KEY, uid)
+  } catch {
+    // Without storage nothing outlives the visit anyway.
+  }
+}
 
 /** How long Clerk may take to load before Sign in says it isn't loading. */
 export const CLERK_LOAD_TIMEOUT_MS = 10_000
@@ -324,6 +339,16 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
     if (hydratedUserIdRef.current === user.id) return
     hydratedUserIdRef.current = user.id
 
+    // Saved progress on this device that belongs to a different account (someone signed out
+    // here, and someone else signed in) is not given to the new person: it is already in its own
+    // account. Progress with no owner, made before any account, joins this one.
+    const owner = readDeviceOwner()
+    if (owner && owner !== user.id) {
+      clearAllLocalAccountData()
+      logInfo('sync', 'sync.other_account_cleared', "Cleared another account's progress from this device before signing in.", {})
+    }
+    writeDeviceOwner(user.id)
+
     if (startupUidRef.current !== user.id) {
       const local = countLocalProgress()
       if (local.courses > 0 || local.lessons > 0) {
@@ -389,23 +414,13 @@ function ClerkAccountBridge({ children }: { children: ReactNode }) {
       isClerkActive: true,
       isLoaded,
       isSignedIn: Boolean(isSignedIn || user),
-      // Sign In and Sign Up open the Sign In window, which holds Clerk's own
-      // form (and says why when it cannot load).
-      openSignIn: () => {
-        if (isDemoActive()) leaveDemo('sign-in')
-        openSignInWindow('sign-in', 'auth')
-      },
-      openSignUp: () => {
-        if (isDemoActive()) leaveDemo('sign-in')
-        openSignInWindow('sign-up', 'auth')
-      },
+      // Signing in and up happen on the welcome (src/site/welcome), the only place for them.
       openAccount: () => {
-        if (user || clerk.user) {
-          if (!clerk.loaded) return
-          clerk.openUserProfile()
+        if (!(user || clerk.user) || !clerk.loaded) {
+          logWarn('auth', 'auth.account_unavailable', 'The account window is not ready yet.', { loaded: clerk.loaded })
           return
         }
-        openSignInWindow('sign-in', 'account')
+        clerk.openUserProfile()
       },
       signOut: async () => {
         setSessionTokenGetter(null)
