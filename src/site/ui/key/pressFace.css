@@ -42,5 +42,5 @@
   z-index: 1;
   inset: -30%;
   pointer-events: none;
-  background: radial-gradient(closest-side, var(--press-dent, rgb(0 0 0 / 0.24)), transparent);
+  background: radial-gradient(closest-side, var(--press-dent, rgb(0 0 0 / 0.08)), transparent);
 }
