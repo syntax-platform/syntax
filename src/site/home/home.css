@@ -121,36 +121,19 @@
 /* The ring stays hidden until it pulses (no fill outside its run). */
 
 /* --------------------------------------------------------------------------
-   A course's ground (Home's lead and its course list): the course colour as a
-   wall lit behind the object, its pattern faint there, and a floor below.
+   The lead's ground colours. Its ground and its steps are the course tile's
+   (src/site/ui/card/courseTile.css).
    -------------------------------------------------------------------------- */
-.sx-home-island-lead,
-.sx-home-up-art {
+.sx-home-island-lead {
   --ground: color-mix(in oklab, var(--course-l) 92%, #000);
   --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
   --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
 }
 
-:root[data-theme='dark'] :is(.sx-home-island-lead, .sx-home-up-art) {
+:root[data-theme='dark'] .sx-home-island-lead {
   --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
   --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
   --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
-}
-
-.sx-course-ground {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, var(--ground-floor) 0 var(--floor, 30%), transparent calc(var(--floor, 30%) + 0.3%)),
-    radial-gradient(var(--glow, 90% 90% at 50% 20%), var(--ground-lit), var(--ground));
-}
-
-.sx-course-ground::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 var(--floor, 30%);
-  background: var(--pattern, none) center / cover;
-  opacity: 0.13;
 }
 
 /* --------------------------------------------------------------------------
@@ -359,56 +342,6 @@
   white-space: nowrap;
 }
 
-/* A course's lessons as a row of steps. */
-.sx-lesson-steps {
-  display: flex;
-  gap: 4px;
-  width: min(100%, 320px);
-  height: 8px;
-}
-
-.sx-lesson-step {
-  flex: 1 1 0;
-  border-radius: 99px;
-  background-color: var(--step-rest, color-mix(in srgb, var(--step-ink) 18%, transparent));
-  transform-origin: left center;
-}
-
-.sx-lesson-step.is-done {
-  background-color: var(--step-ink);
-}
-
-.sx-lesson-step.is-done.is-animating {
-  animation: sx-step-in var(--sx-dur-slow) var(--sx-ease-out) calc(var(--i, 0) * var(--sx-stagger)) backwards;
-}
-
-.sx-lesson-step.is-next {
-  background-image: linear-gradient(90deg, var(--step-ink) 0 50%, transparent 50% 100%);
-}
-
-.sx-lesson-steps.is-bar {
-  display: block;
-  overflow: hidden;
-  border-radius: 99px;
-  background-color: var(--step-rest, color-mix(in srgb, var(--step-ink) 18%, transparent));
-}
-
-.sx-lesson-step-fill {
-  display: block;
-  height: 100%;
-  background-color: var(--step-ink);
-  transform-origin: left center;
-}
-
-@keyframes sx-step-in {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /* --------------------------------------------------------------------------
    State Block (Empty / All finished / Load error)
    -------------------------------------------------------------------------- */
@@ -548,156 +481,24 @@
   gap: 16px;
 }
 
-/* One course: a tile in its own colour, its object on the wall and its name and
-   progress in white on the floor (the Board mockup's tiles, owner 2026-12-13). */
-.sx-home-up {
-  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
+/* Every tile in the list is 208 high, shrinking with the Board, and so is a tile still loading. The tile itself is
+   src/site/ui/card/CourseTile.tsx. */
+.sx-home-up-list :is(.sx-course-tile, .sx-plus-tile),
+.sx-home-up-waiting {
   height: calc(var(--u) * 208);
-  border-radius: 22px;
-  color: #fff;
 }
 
-:root[data-theme='dark'] .sx-home-up {
-  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
-}
-
-.sx-home-up[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.sx-home-up-art {
-  /* Room for a name of two lines, however low the tile is; the picture takes what is left. */
-  --floor: max(49%, 5.1rem);
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  background: var(--ground);
-}
-
-.sx-home-up-art .sx-lib-cover {
-  width: 100%;
-  height: 100%;
-}
-
-.sx-home-up-object {
-  position: absolute;
-  inset: 6% 8% auto;
-  width: 84%;
-  height: calc(92% - var(--floor));
-  object-fit: contain;
-  object-position: 50% 100%;
-  user-select: none;
-}
-
-.sx-home-up-words {
-  --press-text-left: calc(var(--u) * 16);
-  position: absolute;
-  z-index: 2;
-  inset: auto calc(var(--u) * 16) calc(var(--u) * 15);
-  display: grid;
-  gap: calc(var(--u) * 4);
-  min-width: 0;
-}
-
-.sx-course-card-name {
-  margin: 0;
-  font-size: var(--sx-text-item);
-  line-height: var(--sx-leading-snug);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sx-course-card-meta {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* On a tile a long name takes a second line instead of being cut off, and so does its glinting copy. */
-.sx-home-up .sx-course-card-name {
-  line-height: 1.45;
-}
-
-.sx-home-up :is(.sx-course-card-name, .sx-press-name-copy) {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.sx-home-up .sx-course-card-meta {
-  color: rgb(255 255 255 / 0.9);
-}
-
-.sx-home-up .sx-lesson-steps {
-  --step-ink: #fff;
-  --step-rest: rgb(255 255 255 / 0.3);
-  width: 100%;
-  height: max(5px, calc(var(--u) * 6));
-  margin-top: calc(var(--u) * 4);
-}
-
-/* Add a Course: a quiet tile in the page's own colours, its side the page's line. */
-.sx-home-up-add,
-:root[data-theme='dark'] .sx-home-up-add {
-  --press-face: var(--sx-tint-1);
-  --press-side: var(--sx-tab-line);
-  --press-shade: 0.4;
-  --press-lit: 0.5;
-  --press-name-rest: var(--sx-ink);
-  --press-name-glint: color-mix(in oklab, var(--sx-ink) 62%, var(--sx-bg));
-  color: var(--sx-ink);
-}
-
-.sx-home-up-add > .sx-press-face {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: calc(var(--u) * 12);
-  border: 2px solid var(--sx-tab-line);
-}
-
-.sx-home-up-add .sx-home-up-art {
-  position: relative;
-  inset: auto;
-  display: grid;
-  place-items: center;
-  width: max(36px, calc(var(--u) * 48));
-  height: max(36px, calc(var(--u) * 48));
-  border-radius: 16px;
-  background: var(--sx-bg);
-  border: 2px solid var(--sx-tab-line);
-  color: var(--sx-ink-muted);
-}
-
-.sx-home-up-add .sx-home-up-words {
-  /* The name is centred, so it starts half the face less half itself from the left (PressName). */
-  --press-text-left: calc(50cqw - 50%);
-  position: relative;
-  inset: auto;
-  justify-items: center;
-  text-align: center;
-  padding: 0 12px;
-}
-
-.sx-home-up-add .sx-course-card-meta {
-  color: var(--sx-ink-muted);
-  white-space: normal;
-}
-
-/* A tile still loading: its place and its side, nothing to press. */
+/* A tile still loading: its place, nothing to press. */
 .sx-home-up-waiting {
   position: relative;
   overflow: hidden;
+  border-radius: 22px;
   background: var(--sx-tint-1);
+}
+
+.sx-home-up-waiting-words {
+  position: absolute;
+  inset: auto calc(var(--u) * 16) calc(var(--u) * 15);
 }
 
 /* --------------------------------------------------------------------------
@@ -1002,10 +803,6 @@
     gap: calc(var(--u) * 20);
   }
 
-  .sx-home-skeleton-lane-primary .sx-home-up {
-    flex-direction: column;
-  }
-
   .sx-home-skeleton-lane-primary .sx-home-skeleton-card-cover {
     width: 100%;
     height: auto;
@@ -1192,8 +989,7 @@
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sx-lead-lesson-title.is-rolling-in,
-  .sx-lead-lesson-title-prev,
-  .sx-lesson-step.is-done.is-animating {
+  .sx-lead-lesson-title-prev {
     animation: none;
   }
 

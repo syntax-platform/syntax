@@ -241,6 +241,20 @@
   color: var(--sx-ink);
 }
 
+/* CourseTile: tiles 4 wide to 5 high, as in the Library. */
+.sx-uikit-tile-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 22px 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sx-uikit-tile-row :is(.sx-course-tile, .sx-plus-tile) {
+  aspect-ratio: 4 / 5;
+}
+
 .sx-uikit-press-words {
   --press-text-left: 16px;
   position: absolute;

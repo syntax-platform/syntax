@@ -175,12 +175,8 @@ export function LibraryLoadingSkeleton({
       )}
       <div className="sx-lib-grid" aria-hidden="true">
         {Array.from({ length: cardCount }, (_, idx) => (
-          <div key={idx} className="sx-lib-skel-card" data-testid="library-skeleton-card">
-            <LoadingBlock height="auto" className="sx-lib-skel-cover" label="Loading course cover" />
-            <div className="sx-lib-skel-cap">
-              <LoadingBlock height={20} className="sx-lib-skel-title" label="Loading course title" />
-              <LoadingBlock height={17} className="sx-lib-skel-meta" label="Loading course progress" />
-            </div>
+          <div key={idx} className="sx-lib-grid-item" data-testid="library-skeleton-card">
+            <LoadingBlock height="auto" className="sx-lib-skel-tile" label="Loading course" />
           </div>
         ))}
       </div>
