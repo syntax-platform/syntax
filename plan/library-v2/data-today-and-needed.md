@@ -43,7 +43,7 @@ Subjects are free text in the file; the site has four in use (Math, Computing, D
 
 - `getSiteCourses()` reads every key above and returns `courses` (in the Library), `available` (Syntax's own not added), `allKnown`. It reads and parses everything again on every change event (`SITE_COURSES_EVENT`, activity, recency, demo, `storage`). With class copies on the device that is more documents parsed per event; to be measured, and cached by the stored text if it shows.
 - The Library (`libraryModel.ts`) turns each into a `LibraryCourse` and derives one of three states: `finished` (every lesson done), `in-progress` (one done or one opened), `not-started`. The strip (All, In Progress, Not Started, Finished) appears from five courses up, and only with states that split the list. The order menu holds Subject and Order. The strip and the subject live in the address (`/library?show=finished&subject=Math`), the order on the device. There is no Hide Finished: Finished on the strip shows only finished; nothing shows "everything but finished".
-- **The default order moves cards on their own.** `active` sorts in-progress courses by last opened, so opening a course moves it. Planner A section 3.4 says cards never move on their own. Pins, and a fixed order, replace it (3.6 below).
+- **The default order moves cards on their own.** `active` sorts in-progress courses by last opened, so opening a course moves it. Draft 2 keeps it for your Library; only the pockets on Classes never move (3.6 below).
 - Home (`homeData.ts`) leads with the most recently opened unfinished course, else the newest not started, then one Next Up row of five. It knows nothing of dates.
 
 ### 1.4 The addresses and the tab
@@ -141,13 +141,13 @@ interface Shelf {
     addedAt: number
     past?: { at: number; why: 'year' | 'you' }          // Past Classes, and why
     gone?: number                                        // left; kept as a marker so another device does not bring it back
-    state?: 'kept' | 'no-longer-updated'                 // the maker made it private or deleted it
+    state?: 'kept' | 'no-longer-updated' | 'removed'     // the maker stopped, made it private, or removed it (draft 2, section 9)
   }[]
   courses: { id: string; addedAt: number; gone?: number }[]   // courses you added yourself (today's Library list moves here, see 3.4)
   pins: { kind: 'class' | 'course'; id: string; at: number }[]
   marks: Record<string, { done: boolean; at: number }>  // "math-9/circles-circle-worksheet": your own done mark on an assignment
   own: { id: string; class: string; title: string; due?: string; text?: string; at: number }[]   // assignments only you see (create-system 4.5)
-  views: Record<string, { order: string; hideFinished: boolean }>   // per library: "mine", "school:example-academy", "class:math-9"
+  views: Record<string, { order: string; hideFinished: boolean; grade?: string; at: number }>   // per library: "mine", "school:example-academy"; a school keeps its last grade (draft 2, 6.2)
   seen: { classesArrived?: number }                     // the first-class change was shown (Planner A 7.4), so never twice
 }
 ```
@@ -217,14 +217,15 @@ One tab, four faces, each with its own address, so Back, links, the lit tab and 
 
 | Library | Orders | Default | Hide Finished |
 |---|---|---|---|
-| Your Library | Added (newest first), Name, Subject, By Class (once you have a class) | Added | Off; remembered |
-| A school's library | By Class (your grade first, then subject, class and the class's own order), Newest, Name | By Class | Off; remembered per school |
-| A class | The maker's order, by topic | (fixed) | By itself, topic by topic |
-| Classes | Pinned, then each school in the order you added it, each class in the order you added it | (fixed) | Past Classes closed |
+| Your Library | In Progress First, Recently Opened, Name, as approved (draft 2, 6.1) | In Progress First | Off; remembered |
+| A school's library | By Class (your grade first, then subject, class and the class's own order), Newest, Name | By Class | Off; remembered per school, with its last grade |
+| A class | The maker's order, by topic, with the next thing to do first (draft 2, 7) | (fixed) | By itself, topic by topic |
+| Classes | Pinned, then each school in the order you added it, each class in the order you added it, then Made by You, then Other Courses | (fixed) | Past Classes closed |
 
-- **Pins come first in every list that has them, in the order they were pinned,** and never repeat further down.
-- **Nothing moves on its own.** Today's `active` order moves a course to the front when you open it. It is kept as "Recently Opened" only if the planners want it; a saved `active` becomes Added.
-- The strip is not remembered (Planner A section 9): every visit starts on All.
+- **Pins come first in the lists that have them, in the order they were pinned,** and never repeat further down.
+- **Pockets never move on their own** (draft 2, 5.5). Your Library's In Progress First still moves a course to the front when it is opened, as today; draft 2 keeps it.
+- The strip in your Library is not remembered (draft 2, 10): every visit starts on All. A school's grade is.
+- Pressing the pile spreads the finished cards and turns Hide Finished off for that library (draft 2, 6.3).
 - With Hide Finished on, the hidden count is worked out with the wall, so the pile (Planner B) always shows the right number, and is never shown when it would be zero.
 
 ### 3.7 The account, and two devices
@@ -276,10 +277,13 @@ The server routes in 3.7 are a separate pull request (server tests on PGlite), a
 
 ## 5. Questions for the planners (each one changes the data)
 
-1. **The tab's word with only past classes.** Planner A section 2 says Classes. Then a person whose only classes are past sees "Classes" and a page that is one closed line. Keep it, or go back to Library when nothing is current?
-2. **Pins:** classes and courses both, or classes only? Planner A section 3.1 has a Pinned group on Classes; nothing says whether a course can be pinned on the wall.
-3. **Your Library's default order.** I propose Added, newest first, because it never moves on its own. Or the old In Progress First, which moves a course every time it is opened?
-4. **Hide Finished in a school's library:** does it hide what *you* finished there, the same as in your own? I assume yes.
-5. **A school's library and past years.** This year's classes only (my assumption), or every year the school has?
-6. **One copy per course or per release** (3.2). I propose one per course, the newest release you have, with one set of progress. Agree?
-7. **Grade:** Planner B's school strip opens on "your grade". Where does that come from if nobody is asked? I propose: the grade of the classes you added from that school, or none (All Grades).
+Checked against draft 2 of `piece-1-library.md`. Answered by draft 2 and taken: your Library's order, a school's last grade, a removed class.
+
+1. **The tab's word with only past classes.** Draft 2 section 3 says Classes. Then a person whose only classes are past sees "Classes" and a page that is one closed line. Keep it, or go back to Library when nothing is current?
+2. **Pins:** draft 2 pins pockets. Can a course be pinned on your wall too? I assume not; the shelf allows it later without a change.
+3. **Hide Finished in a school's library** hides what *you* finished there, the same as in your own? I assume yes.
+4. **A school's library and past years:** this year's classes only (my assumption), or every year the school has?
+5. **One copy per course or per release** (3.2). I propose one per course, the newest release you have, with one set of progress. Agree?
+6. **"Your grade" in a school's library,** when nobody is asked: I propose the grade of the classes you added from that school, else All Grades. The remembered grade (draft 2, 6.2) wins once there is one.
+7. **Signing out removes every copy from the device** (draft 2, 10). Today signing out keeps everything, and until the course server is on a host the device is the only full copy (Clerk stops at about 30 courses, section 0 item 3). Removing it then would lose a student's progress. I propose: remove copies at sign out only once the server holds the account's library and progress; until then sign out keeps them, as today.
+8. **A course you finished in a class you then left:** Other Courses (my assumption), like a started one?
