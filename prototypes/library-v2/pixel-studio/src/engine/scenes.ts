@@ -283,6 +283,9 @@ export function renderPixelScene(
   opts?: { finished?: boolean; pointerX?: number | null },
 ): void {
   stage.clear()
+  // In full-bleed 96x134 portrait mode, place the hero 3D diorama cleanly in the upper-middle
+  // focal zone (so both full cards AND French-fries pocket tops frame the subject perfectly!).
+  stage.oy = stage.h > 90 ? 14 : 0
 
   switch (scene) {
     case 'lines-and-slope':
@@ -324,10 +327,173 @@ export function renderPixelScene(
   }
 
   stage.applySelOut(pal)
+  stage.oy = 0
 
   if (opts?.finished) {
     stage.applyFoilEffect(t, opts.pointerX ?? null)
   }
+}
+
+/* ==========================================================================
+   ICONIC 3D-SHADED PIXEL-ART COLLECTOR CARD BACK (96x134 Full-Bleed!)
+   Deep royal obsidian-sapphire (or velvet gold) enamel, sculpted 3D beveled
+   metallic frame with golden corner clasps, rotating celestial astrolabe,
+   crossed Z-buffered 3D golden rings, and a levitating faceted Syntax Crystal!
+   ========================================================================== */
+export function renderCardBackScene(
+  s: PixelStage,
+  pal: PixelPalette,
+  t: number,
+  edition: CardEdition = 'holo',
+  pointerX: number | null = null,
+): void {
+  s.clear()
+  s.oy = 0
+
+  const cx = 48
+  const cy = 67
+  const isGold = edition === 'gold'
+
+  // 1. Deep nocturnal celestial backdrop tracking live pointer light
+  const bgLit: RGB = isGold ? [56, 42, 16] : [26, 38, 84]
+  const bgMid: RGB = isGold ? [34, 25, 10] : [16, 23, 54]
+  const bgDeep: RGB = isGold ? [18, 13, 6] : [9, 12, 30]
+  const lx = cx + s.keyLight[0] * 22
+  const ly = cy + s.keyLight[1] * 24
+
+  for (let y = 0; y < s.h; y++) {
+    for (let x = 0; x < s.w; x++) {
+      const dist = clamp(Math.hypot((x - lx) / 56, (y - ly) / 72))
+      const b = bayer(x, y)
+      let c: RGB
+      if (dist < 0.35) c = bgLit
+      else if (dist < 0.56) c = (dist - 0.35) / 0.21 > b ? bgMid : bgLit
+      else if (dist < 0.8) c = bgMid
+      else c = (dist - 0.8) / 0.2 > b ? bgDeep : bgMid
+      s.setBgPixel(x, y, c)
+    }
+  }
+
+  // 2. Subtle rotating radial energy rays + starry celestial field
+  for (let y = 8; y < s.h - 8; y++) {
+    for (let x = 8; x < s.w - 8; x++) {
+      const dx = x - cx
+      const dy = y - cy
+      const r = Math.hypot(dx, dy)
+      if (r < 12 || r > 52) continue
+      const ang = Math.atan2(dy, dx) + t * 0.14
+      const ray = Math.sin(ang * 12)
+      if (ray > 0.72 && bayer(x, y) < 0.45) {
+        const fade = clamp(1 - Math.abs(r - 30) / 24)
+        s.blendBgPixel(x, y, isGold ? pal.gold[3] : [126, 198, 255], fade * 0.22, true)
+      }
+    }
+  }
+
+  // Concentric etched astrolabe rings (34px & 42px)
+  for (let k = 0; k < 64; k++) {
+    const a = (k / 64) * Math.PI * 2 + t * 0.18
+    const r1 = 31
+    s.blendBgPixel(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, pal.gold[3], k % 2 === 0 ? 0.52 : 0.18, true)
+    if (k % 4 === 0) {
+      const r2 = 38
+      s.blendBgPixel(cx + Math.cos(-a) * r2, cy + Math.sin(-a) * r2, isGold ? pal.gold[4] : [164, 228, 255], 0.45, true)
+    }
+  }
+
+  // 3. Sculpted 3D Beveled Metallic Collector Frame (outer + inner hairline)
+  const frameRamp = pal.gold
+  const drawFrameEdge = (x0: number, y0: number, x1: number, y1: number, rad: number, z: number) => {
+    s.drawTubeLine(x0, y0, x1, y1, rad, frameRamp, z, { glossy: true, specColor: [255, 255, 255] })
+  }
+  drawFrameEdge(7, 7, 88, 7, 1.45, 10)
+  drawFrameEdge(88, 7, 88, 126, 1.45, 10)
+  drawFrameEdge(88, 126, 7, 126, 1.45, 10)
+  drawFrameEdge(7, 126, 7, 7, 1.45, 10)
+
+  // Inner chamfered filigree lines
+  for (let x = 13; x <= 82; x++) {
+    s.blendBgPixel(x, 12, pal.gold[3], 0.42, true)
+    s.blendBgPixel(x, 121, pal.gold[3], 0.42, true)
+  }
+  for (let y = 13; y <= 120; y++) {
+    s.blendBgPixel(12, y, pal.gold[3], 0.42, true)
+    s.blendBgPixel(83, y, pal.gold[3], 0.42, true)
+  }
+
+  // 4 Ornate 3D Golden Corner Clasps
+  const corners: [number, number][] = [
+    [10, 10],
+    [85, 10],
+    [10, 123],
+    [85, 123],
+  ]
+  for (const [kx, ky] of corners) {
+    s.drawSphere3D(kx, ky, 14, 3.4, pal.gold, { glossy: true, specColor: [255, 255, 255] })
+  }
+
+  // Twin vertical axis crest jewels (top & bottom symmetry)
+  s.drawGlow(cx, 23, 8, pal.gold[3], 0.45)
+  s.drawGlow(cx, 111, 8, pal.gold[3], 0.45)
+  s.drawSphere3D(cx, 23, 15, 3.2, isGold ? pal.ivory : pal.gold, { glossy: true })
+  s.drawSphere3D(cx, 111, 15, 3.2, isGold ? pal.ivory : pal.gold, { glossy: true })
+  s.drawTubeLine(cx, 27, cx, 35, 1.0, pal.gold, 12)
+  s.drawTubeLine(cx, 99, cx, 107, 1.0, pal.gold, 12)
+
+  // 4. Crossed 3D Z-Buffered Golden Orbital Rings wrapping the Syntax Crystal Core!
+  const cz = 22
+  s.drawGlow(cx, cy, 26, isGold ? pal.gold[3] : [92, 198, 255], 0.46)
+  s.drawRing3D(cx, cy, cz, 19, 25.5, 0.36, -0.45 + Math.sin(t * 0.5) * 0.08, pal.gold, 2)
+  s.drawRing3D(cx, cy, cz, 19, 25.5, 0.36, 0.45 - Math.sin(t * 0.5) * 0.08, isGold ? pal.ivory : pal.gold, 3)
+
+  // 5. Central 3D Faceted Syntax Octahedron Crystal Core (breathing gently!)
+  const bob = Math.sin(t * 1.6) * 1.4
+  const cyCore = cy + bob
+  const rx = 12.5
+  const ry = 17.5
+  const coreRamp: readonly RGB[] = isGold
+    ? pal.gold
+    : [
+        [24, 58, 138],
+        [44, 110, 214],
+        [86, 174, 250],
+        [164, 224, 255],
+        [236, 250, 255],
+      ]
+
+  for (let y = Math.floor(cyCore - ry); y <= Math.ceil(cyCore + ry); y++) {
+    const dy = (y - cyCore) / ry
+    const span = (1 - Math.abs(dy)) * rx
+    if (span <= 0) continue
+    for (let x = Math.floor(cx - span); x <= Math.ceil(cx + span); x++) {
+      const dx = (x - cx) / rx
+      // 4 crisp beveled crystal facets meeting at the central ridge
+      const nx = dx < 0 ? -0.58 : 0.58
+      const ny = dy < 0 ? -0.46 : 0.46
+      const nz = 0.68
+      const depthH = (1 - Math.abs(dx) - Math.abs(dy)) * 12
+      const isRidge = Math.abs(x - cx) < 0.7 || Math.abs(y - cyCore) < 0.7
+      const { color, level } = s.shadeRamp(x, y, [nx, ny, nz], coreRamp, {
+        ao: dy > 0 ? 0.14 : 0,
+        glossy: true,
+        specColor: [255, 255, 255],
+        dither: 0.14,
+      })
+      const c = isRidge ? mixRgb(color, [255, 255, 255], 0.45) : color
+      s.plot3D(x, y, cz + 4 + depthH, c, isRidge ? 7 : level, 1)
+    }
+  }
+
+  // Sparkling starlight accents around the core
+  if (Math.sin(t * 2.4) > 0.1) {
+    s.drawSparkle(cx - 10, cyCore - 14, 2, [255, 255, 255], pal.gold[3])
+  }
+  if (Math.sin(t * 2.4 + 2.1) > 0.1) {
+    s.drawSparkle(cx + 12, cyCore + 12, 2, [255, 255, 255], [164, 234, 255])
+  }
+
+  s.applySelOut(pal)
+  s.applyFoilEffect(t, pointerX)
 }
 
 /* ==========================================================================

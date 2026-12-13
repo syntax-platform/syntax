@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { buildPixelPalette, type SyntaxHue } from './palette'
-import { renderPixelScene, type SceneId } from './scenes'
-import { PixelStage, STAGE_H, STAGE_W } from './stage'
+import { renderCardBackScene, renderPixelScene, type CardEdition, type SceneId } from './scenes'
+import { PixelStage, PORTRAIT_H, PORTRAIT_W, STAGE_H, STAGE_W } from './stage'
 
 type TickFn = (sec: number) => void
 const subscribers = new Set<TickFn>()
@@ -41,9 +41,11 @@ function prefersReduced(): boolean {
 }
 
 export interface PixelSceneCanvasProps {
-  scene: SceneId
+  scene: SceneId | 'card-back'
   hue: SyntaxHue
   dark: boolean
+  portrait?: boolean
+  edition?: CardEdition
   finished?: boolean
   paused?: boolean
   slow?: boolean
@@ -54,12 +56,14 @@ export interface PixelSceneCanvasProps {
 
 /**
  * Reusable zero-GC 3D-shaded animated pixel art cover canvas.
- * Pauses automatically when scrolled offscreen or under prefers-reduced-motion.
+ * Supports 96x72 landscape and 96x134 full-bleed 5:7 portrait collector cards + card backs.
  */
 export function PixelSceneCanvas({
   scene,
   hue,
   dark,
+  portrait = false,
+  edition = 'holo',
   finished = false,
   paused = false,
   slow = false,
@@ -74,18 +78,24 @@ export function PixelSceneCanvas({
   const lastSecRef = useRef<number>(0)
 
   lightRef.current = lightOffset ?? { x: 0, y: 0, active: false }
+  const w = portrait ? PORTRAIT_W : STAGE_W
+  const h = portrait ? PORTRAIT_H : STAGE_H
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    canvas.width = STAGE_W
-    canvas.height = STAGE_H
+    canvas.width = w
+    canvas.height = h
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.imageSmoothingEnabled = false
 
-    if (!stageRef.current) stageRef.current = new PixelStage()
-    if (!imageDataRef.current) imageDataRef.current = ctx.createImageData(STAGE_W, STAGE_H)
+    if (!stageRef.current || stageRef.current.w !== w || stageRef.current.h !== h) {
+      stageRef.current = new PixelStage(w, h)
+    }
+    if (!imageDataRef.current || imageDataRef.current.width !== w || imageDataRef.current.height !== h) {
+      imageDataRef.current = ctx.createImageData(w, h)
+    }
 
     const pal = buildPixelPalette(hue, dark)
     const stage = stageRef.current
@@ -96,14 +106,16 @@ export function PixelSceneCanvas({
       lastSecRef.current = sec
       const lo = lightRef.current
       stage.setLightOffset(lo.x, lo.y)
-      renderPixelScene(stage, scene, pal, slow ? sec * 0.25 : sec, {
-        finished,
-        pointerX: lo.active ? (lo.x + 1) * 0.5 : null,
-      })
+      const px = lo.active ? (lo.x + 1) * 0.5 : null
+      const time = slow ? sec * 0.25 : sec
+      if (scene === 'card-back') {
+        renderCardBackScene(stage, pal, time, edition, px)
+      } else {
+        renderPixelScene(stage, scene, pal, time, { finished, pointerX: px })
+      }
       stage.blit(ctx, imgData)
     }
 
-    // Observe visibility so offscreen canvases use zero CPU
     let io: IntersectionObserver | null = null
     if (typeof IntersectionObserver !== 'undefined') {
       io = new IntersectionObserver(
@@ -127,9 +139,8 @@ export function PixelSceneCanvas({
       unsub()
       io?.disconnect()
     }
-  }, [scene, hue, dark, finished, paused, slow])
+  }, [scene, hue, dark, portrait, edition, finished, paused, slow, w, h])
 
-  // Immediate repaint on live pointer light move when paused (e.g. Studio Inspector!)
   useEffect(() => {
     if (!paused && !prefersReduced()) return
     const canvas = canvasRef.current
@@ -141,12 +152,14 @@ export function PixelSceneCanvas({
     const pal = buildPixelPalette(hue, dark)
     const lo = lightRef.current
     stage.setLightOffset(lo.x, lo.y)
-    renderPixelScene(stage, scene, pal, lastSecRef.current, {
-      finished,
-      pointerX: lo.active ? (lo.x + 1) * 0.5 : null,
-    })
+    const px = lo.active ? (lo.x + 1) * 0.5 : null
+    if (scene === 'card-back') {
+      renderCardBackScene(stage, pal, lastSecRef.current, edition, px)
+    } else {
+      renderPixelScene(stage, scene, pal, lastSecRef.current, { finished, pointerX: px })
+    }
     stage.blit(ctx, imgData)
-  }, [lightOffset?.x, lightOffset?.y, lightOffset?.active, paused, scene, hue, dark, finished])
+  }, [lightOffset?.x, lightOffset?.y, lightOffset?.active, paused, scene, hue, dark, edition, finished])
 
   return (
     <canvas

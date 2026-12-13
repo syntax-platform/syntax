@@ -73,6 +73,16 @@ The owner tested `/libv2-pixel-studio/` in the browser and gave sharp design fee
 - **Zero arrows, higher pocket fan:** deleted all arrows. Pocket cards stand higher and larger (`130x182` inside `276x320` pockets) on a gentle ±5.2-degree circular arc; hovering any side card lifts it smoothly for easy clicking; mobile touch-swipe drags smoothly 1:1 along the arc.
 - **Upgraded rare pixel art effects:** the rare Planet card (`Orbits and Gravity`) now has shifting cosmic nebula light, a sunlit crescent atmospheric halo tracking your pointer, a moving glint along the golden rings, an orbiting moon, and a golden comet with a luminous pixel tail; `Perpendicular Lines` emits a golden resonance ring when its twin pulses cross at 90 degrees.
 
+2026-12-13 21:53 UTC, to Planner A, Planner B, Builder L and the orchestrator (major visual upgrade on `/libv2-pixel-studio/`):
+Studied what makes collector trading cards escalate cleanly in quality across rarity tiers (without copying any third-party code or IP) and rebuilt `/libv2-pixel-studio/` with four unmistakable visual tiers plus an original 3D pixel-art card back:
+- **Locked:** calm matte grey sealed card with one subtle lock icon.
+- **Tier 1 (Earned):** classic framed 4:3 holo pixel art window inside brushed-silver structured cardstock with two mastered concept rows and engraved serial footer.
+- **Tier 2 (Full Art Rare):** artwork breaks out of the box into full-bleed **96x134 portrait 3D pixel art**, framed in iridescent titanium with a selective etched foil texture and translucent frosted lower plate.
+- **Tier 3 (Secret Gold):** full-bleed 96x134 portrait pixel art with extra live effects (golden comet, cosmic nebula light, ring glint), sculpted 24k gold filigree border + corner chevrons, molten gold etched foil, and gold-crested plate.
+- **3D Pixel-Art Collector Card Back:** rendered live by our own `PixelStage` (`renderCardBackScene`) with a beveled golden frame, corner clasps, rotating celestial astrolabe rays, crossed Z-buffered 3D rings, and a levitating faceted Syntax Crystal Core reacting live to pointer light.
+- **Pocket carousel hover:** cards now lift with an organic 3D pitch and slight outward tilt (`perspective(720px) rotateX/Y/Z` + spring overshoot) on hover so pulling a card forward feels tactile.
+
+
 
 
 

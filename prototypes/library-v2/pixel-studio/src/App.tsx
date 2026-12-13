@@ -218,14 +218,17 @@ function ClassPocketCarousel({
             const isBack = absRaw >= 2
             const isThisHovered = hoveredCardIdx === idx
 
-            // Calm, deliberate circular-arc fan geometry:
-            // Front card stands proud & high; immediate sides angle gently at ±5 deg and lift when hovered!
-            const x = isBack ? effOff * 16 : effOff * 56
+            // Organic hand-fan arc with 3D pitch & outward lift on hover ("raising with a little tilt"!)
+            const xBase = isBack ? effOff * 14 : effOff * 58
+            const xHover = isThisHovered && isSide ? Math.sign(rawOff) * 6 : 0
+            const x = xBase + xHover
             const baseY = isFront ? -18 : isSide ? -2 : 20
-            const hoverLift = isThisHovered ? (isFront ? -14 : -16) : 0
+            const hoverLift = isThisHovered ? (isFront ? -20 : -22) : 0
             const y = baseY + hoverLift + Math.abs(dragShift) * (isFront ? 6 : -4)
-            const rot = isBack ? 0 : effOff * 5.2
-            const scale = isFront ? 1 : isSide ? (isThisHovered ? 0.96 : 0.93) : 0.85
+            const rotZ = isBack ? 0 : effOff * 5.2 + (isThisHovered && isSide ? -Math.sign(rawOff) * 2.2 : 0)
+            const rotX = isThisHovered ? -7 : 0
+            const rotY = isThisHovered ? (isSide ? -Math.sign(rawOff) * 8 : 0) : 0
+            const scale = isFront ? (isThisHovered ? 1.03 : 1) : isSide ? (isThisHovered ? 0.98 : 0.93) : 0.85
             const opacity = isBack ? 0.55 : 1
             const zIndex = isFront ? 9 : isSide ? (isThisHovered ? 8 : 5 + (rawOff > 0 ? 1 : 0)) : 2
 
@@ -234,7 +237,7 @@ function ClassPocketCarousel({
                 key={`${pocket.id}-${scId}-${idx}`}
                 className={`ps-fan-card${isFront ? ' is-front' : isSide ? ' is-side' : ' is-back'}`}
                 style={{
-                  transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale})`,
+                  transform: `perspective(720px) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotateX(${rotX}deg) rotateY(${rotY}deg) rotateZ(${rotZ.toFixed(2)}deg) scale(${scale})`,
                   opacity,
                   zIndex,
                   transition: dragDx !== 0 ? 'none' : undefined,

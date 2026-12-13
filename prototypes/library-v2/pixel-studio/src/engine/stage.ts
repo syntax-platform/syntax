@@ -2,6 +2,8 @@ import { mixRgb, type PixelPalette, type RGB } from './palette'
 
 export const STAGE_W = 96
 export const STAGE_H = 72
+export const PORTRAIT_W = 96
+export const PORTRAIT_H = 134
 
 const BAYER4 = [
   0, 8, 2, 10,
@@ -30,12 +32,23 @@ function dot3(a: V3, b: V3): number {
 }
 
 export class PixelStage {
-  readonly w = STAGE_W
-  readonly h = STAGE_H
-  readonly pixels = new Uint8ClampedArray(STAGE_W * STAGE_H * 4)
-  readonly depth = new Float32Array(STAGE_W * STAGE_H)
-  readonly mask = new Uint8Array(STAGE_W * STAGE_H)
-  readonly shade = new Uint8Array(STAGE_W * STAGE_H)
+  readonly w: number
+  readonly h: number
+  readonly pixels: Uint8ClampedArray
+  readonly depth: Float32Array
+  readonly mask: Uint8Array
+  readonly shade: Uint8Array
+  /** Vertical scene offset when rendering a 96x72 composition onto a tall 96x134 portrait canvas. */
+  oy = 0
+
+  constructor(w = STAGE_W, h = STAGE_H) {
+    this.w = w
+    this.h = h
+    this.pixels = new Uint8ClampedArray(w * h * 4)
+    this.depth = new Float32Array(w * h)
+    this.mask = new Uint8Array(w * h)
+    this.shade = new Uint8Array(w * h)
+  }
 
   /** Normalized 3-point lighting vectors (dynamically updated by pointer tilt!). */
   keyLight: V3 = norm3(-0.52, -0.66, 0.72)
@@ -73,7 +86,7 @@ export class PixelStage {
   /** Blend a pixel over existing background (for cast shadows, light beams, additive glow). */
   blendBgPixel(x: number, y: number, c: RGB, alpha: number, additive = false): void {
     const ix = x | 0
-    const iy = y | 0
+    const iy = (y + this.oy) | 0
     if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return
     const o = (iy * this.w + ix) * 4
     if (additive) {
@@ -91,7 +104,7 @@ export class PixelStage {
   /** Plot a Z-buffered foreground 3D pixel with shade level for selective outlines. */
   plot3D(x: number, y: number, z: number, c: RGB, shadeLvl: number, matId = 1): void {
     const ix = x | 0
-    const iy = y | 0
+    const iy = (y + this.oy) | 0
     if (ix < 0 || iy < 0 || ix >= this.w || iy >= this.h) return
     const idx = iy * this.w + ix
     if (z < this.depth[idx]!) return
@@ -150,17 +163,17 @@ export class PixelStage {
    * crisp horizon step onto a lit studio floor plane!
    */
   drawStudioBackdrop(pal: PixelPalette, floorY = 54, opts?: { grid?: boolean; space?: boolean }): void {
+    const effFloorY = opts?.space || floorY >= 72 ? this.h : floorY + this.oy
     const lx = this.w * 0.5 + this.keyLight[0] * 18
-    const ly = this.h * 0.28 + this.keyLight[1] * 10
+    const ly = (this.h > 90 ? 44 : this.h * 0.28) + this.keyLight[1] * 10
 
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < this.w; x++) {
         const b = bayer(x, y)
-        if (y < floorY || opts?.space) {
+        if (y < effFloorY || opts?.space) {
           const dx = (x - lx) / (this.w * 0.68)
-          const dy = (y - ly) / (this.h * 0.72)
+          const dy = (y - ly) / (this.h * 0.66)
           const dist = clamp(Math.hypot(dx, dy))
-          // Refined 3-band ordered dithered spotlight with narrow transition zones (clean, calm background!)
           let c: RGB
           if (dist < 0.34) {
             c = pal.wallLit
@@ -177,28 +190,31 @@ export class PixelStage {
           }
           this.setBgPixel(x, y, c)
         } else {
-          // Floor plane with soft spotlight reflection under the center
-          const dy = (y - floorY) / Math.max(1, this.h - floorY)
+          const dy = (y - effFloorY) / Math.max(1, this.h - effFloorY)
           const dx = Math.abs(x - this.w * 0.5) / (this.w * 0.58)
-          const fall = clamp(dy * 0.62 + dx * 0.48)
+          const fall = clamp(dy * 0.62 + dx * 0.44)
           let c: RGB
-          if (fall < 0.38) c = pal.floorLit
-          else if (fall < 0.62) c = (fall - 0.38) / 0.24 > b ? pal.floorMid : pal.floorLit
+          if (fall < 0.36) c = pal.floorLit
+          else if (fall < 0.62) c = (fall - 0.36) / 0.26 > b ? pal.floorMid : pal.floorLit
           else c = pal.floorMid
           this.setBgPixel(x, y, c)
         }
       }
     }
 
+    const savedOy = this.oy
+    this.oy = 0
+
     // Crisp 1px horizon lip where wall meets floor
-    if (!opts?.space && floorY < this.h) {
+    if (!opts?.space && effFloorY < this.h) {
       for (let x = 0; x < this.w; x++) {
-        this.blendBgPixel(x, floorY, pal.wallLit, 0.22)
+        this.blendBgPixel(x, effFloorY, pal.wallLit, 0.24)
       }
     }
 
-    // Optional clean orthographic drafting grid (perfectly crisp pixel intervals!)
+    // Optional clean orthographic drafting grid across the entire canvas!
     if (opts?.grid) {
+      const majorY = 40 + savedOy
       for (let x = 8; x < this.w; x += 8) {
         const isMajor = x === 48
         for (let y = 4; y < this.h - 4; y++) {
@@ -208,7 +224,7 @@ export class PixelStage {
         }
       }
       for (let y = 8; y < this.h; y += 8) {
-        const isMajor = y === 40
+        const isMajor = Math.abs(y - majorY) < 4
         for (let x = 4; x < this.w - 4; x++) {
           if (x % 2 === 0 || isMajor) {
             this.blendBgPixel(x, y, isMajor ? pal.gridMajor : pal.gridLine, isMajor ? 0.42 : 0.24)
@@ -216,6 +232,8 @@ export class PixelStage {
         }
       }
     }
+
+    this.oy = savedOy
   }
 
   /** Soft Bayer-dithered directional ground shadow underneath a floating 3D object. */
@@ -513,12 +531,13 @@ export class PixelStage {
         this.blendBgPixel(ix, iy + d, glow, 0.75, true)
       }
     }
-    this.setBgPixel(ix, iy, core)
+    const ay = iy + this.oy
+    this.setBgPixel(ix, ay, core)
     if (r >= 2) {
-      this.setBgPixel(ix - 1, iy, core)
-      this.setBgPixel(ix + 1, iy, core)
-      this.setBgPixel(ix, iy - 1, core)
-      this.setBgPixel(ix, iy + 1, core)
+      this.setBgPixel(ix - 1, ay, core)
+      this.setBgPixel(ix + 1, ay, core)
+      this.setBgPixel(ix, ay - 1, core)
+      this.setBgPixel(ix, ay + 1, core)
     }
   }
 
@@ -556,6 +575,8 @@ export class PixelStage {
    * and drifts gentle ambient light & twinkling pixel starlight across rare scenes.
    */
   applyFoilEffect(t: number, pointerX: number | null): void {
+    const savedOy = this.oy
+    this.oy = 0
     const sweep =
       pointerX !== null
         ? 0.14 + pointerX * 0.72
@@ -590,13 +611,23 @@ export class PixelStage {
       }
     }
 
-    // Gentle drifting luminous dust motes & crisp 4-point starlight glints
-    const glints: [number, number, number][] = [
-      [14, 13, 0.0],
-      [80, 15, 1.8],
-      [82, 52, 3.4],
-      [16, 54, 4.9],
-    ]
+    // Gentle drifting luminous dust motes & crisp 4-point starlight glints across full canvas
+    const glints: [number, number, number][] =
+      this.h > 90
+        ? [
+            [14, 14, 0.0],
+            [82, 16, 1.8],
+            [80, 68, 3.1],
+            [16, 74, 4.6],
+            [78, 112, 2.2],
+            [18, 108, 5.4],
+          ]
+        : [
+            [14, 13, 0.0],
+            [80, 15, 1.8],
+            [82, 52, 3.4],
+            [16, 54, 4.9],
+          ]
     for (const [gx, gy, ph] of glints) {
       const driftY = Math.sin(t * 0.9 + ph) * 2.2
       const pulse = Math.sin(t * 2.1 + ph)
@@ -604,6 +635,7 @@ export class PixelStage {
         this.drawSparkle(gx, gy + driftY, pulse > 0.85 ? 2 : 1, [255, 255, 255], [255, 242, 198])
       }
     }
+    this.oy = savedOy
   }
 
   /** Fast zero-GC blit to a 96x72 HTMLCanvasElement. */
