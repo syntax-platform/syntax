@@ -9,7 +9,7 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
-import type { RouteState, SettingsOrigin } from './routeState'
+import { profileTabOf, type RouteState, type SettingsOrigin } from './routeState'
 import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
@@ -365,7 +365,7 @@ export const DesktopBar = memo(function DesktopBar({
 
   if (isPhone) return null
 
-  const isProfile = pendingPath ? pendingPath === '/profile' : route.cleanPath === '/profile'
+  const isProfile = pendingPath ? pendingPath === '/profile' : profileTabOf(route.cleanPath) !== null
   const searchMode =
     route.cleanPath === '/library'
       ? 'library'

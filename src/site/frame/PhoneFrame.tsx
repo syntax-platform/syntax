@@ -6,7 +6,7 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
-import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin } from './routeState'
+import { profileTabOf, type CourseOrigin, type PhoneTab, type RouteState, type SettingsOrigin } from './routeState'
 import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateOpenButton, CreatePhoneBar } from '../create/CreateBar'
@@ -76,7 +76,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      route.cleanPath === '/profile')
+      profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
   const isCreateArea = route.area === 'create'

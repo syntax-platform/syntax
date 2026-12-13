@@ -32,6 +32,7 @@ import {
   nextSettingsOrigin,
   settingsOriginWithoutTab,
   parseSiteRoute,
+  profileTabOf,
   type CourseOrigin,
   type PhoneTab,
   type SettingsOrigin,
@@ -829,7 +830,7 @@ function SiteAppInner({
       ? 'home'
       : route.cleanPath === '/library'
         ? 'library'
-        : route.cleanPath === '/profile'
+        : profileTabOf(route.cleanPath)
           ? 'profile'
           : null
 
