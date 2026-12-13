@@ -1,16 +1,70 @@
 # State
 
-Last updated 2026-12-12. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
+Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
-## Now (2026-12-12, N69)
+## Now (2026-12-13, N78)
 
-Milestone A, built and on the preview (`web-next`, commit ec3294e8), waiting for the owner's try: one real course played in the new lesson, and a second course made by paste and played.
+The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owner approves, then an extensive bug audit:
 
-Landed: #331 (a test that made `next` red), #326, #329, #330, #318, then the lesson loop with three new kinds (#332), five real courses read through the course core (#333), and Syntax Create, making a course by paste (#334).
+| Work | Who | Where it stands |
+|---|---|---|
+| Home is the Board, built in the site | Opus High helper (the designer of the Board) | Started |
+| The Library to the same quality | Same helper, after Home | Waiting |
+| The details: Map only, icon buttons, text size, profile button, notices, Create button, the Map's lesson buttons | Opus High first, then a Codex builder | Map only (#377), round glass icon buttons (#381), profile button (#384), notifications inside lessons (#385), bigger lesson text (#386) merged. The Create button, a follow-up to #385, the Map's round lesson keys and the "nothing at this address" page are with the Codex builder |
+| Home's coloured Next Up tiles, swipe row on a phone, no blur behind the lead title | Orchestrator | Merged (#382, #383) |
+| Bugs across the site (the list lives in the private planning folder) | Codex builder | Profile fixes merged (#387); Settings tabs and save messages next |
+| Plot pages in Charts and Sorting | Orchestrator | Merged (#378, #380); CI now runs on course-only changes (#379) |
+| The AI tab ("Syntax Create") | Opus High designer | The owner rejected three new-look mockups. Their ruling: before an AI is connected Create stays the original pop-up exactly; once connected it opens Syntax Create with tabs (a swipe-down sheet on a phone); the button says Create at rest with the AI icons only on hover. A trial built from the site's own parts is on `trial/create-space`, never to merge, waiting for the owner |
+| Trials waiting for the owner, never to merge | Opus High designer | `trial/create-space` (the owner loved it, then asked for fixes, which are in), `trial/library`, `trial/home-hover` (tiles press in under the pointer, softened after the owner found it too strong; Home fits the desktop screen within limits, otherwise scrolls). Next: Create in the phone menu, then one Add place |
+| Classes | Opus High planner | The owner looked at the third pass (#394): the look is good, the layout must be far simpler. Fourth pass, after the Profile trial: a class opens as a small library of its own. Google Classroom is not being worked on |
+| Profile rework | Opus High planner (Profile is off the Codex list) | The plan is [design/profile.md](design/profile.md). The owner judged the trial mergeable, so it goes to `next` in the plan's small steps: the ring (#401), the planets (#404), the keys (#406) and the tabs with Overview (#415) are merged; Statistics (PF3) is in a pull request; Account (PF4) follows. Classes (PF5) waits for classes stage 1 |
+| The chat mockup | Orchestrator | What making a course by chat could feel like, played through in both browsers. On the private preview, waiting for the owner |
+| The Create system (making a class and its courses with your AI, checked, shown and published) | Opus High planner | Planned in [design/create-system.md](design/create-system.md), with one build order of 44 steps in [design/create-build-order.md](design/create-build-order.md). Steps 1, 2, 4, 5 and 17 can start today |
+| The unit circle component | Opus High planner | Design and mockup merged (#389); seven build steps for Codex wait until after the audit |
 
-Kept for later on `wip/*-2026-12-12` branches: the landing page (#324, `wip/LAND`), Library pixel scenes and cards (`wip/OUT`, `wip/CARD`), exact undo in the course core (`wip/A04`), Sema's face (#262).
+Since 2026-12-13 the Opus High helpers plan and design only, and Codex (GPT-6.3 Astra, medium) builds. Both Codex builders stopped on their usage limit and restart at 02:50 on 2026-12-13.
 
-Next after Milestone A: the interactive plot kind (sliders and points declared as data), then server hosting of course files, then the Library and course page work kept above.
+After the audit: components (AGENTS.md), a trigonometry component first (designed in [design/components/unit-circle.md](design/components/unit-circle.md)), then the connect pages, then the MCP. What the server and the course core still need before the MCP is planned in [design/mcp-data-layer.md](design/mcp-data-layer.md), and the questions only the owner can settle are in [design/open-questions.md](design/open-questions.md). How the command line tool and the MCP lead an AI through making a course, one checked step at a time, is planned in [design/agent-guide.md](design/agent-guide.md), waiting for the owner. Classes and the school sign-in, from the owner's message of 2026-12-13, are planned in [design/classes.md](design/classes.md), with a mockup. The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
+
+## Now (2026-12-12, end of the night, N77)
+
+The lesson screen, the course page, the one-ring drag and the Create button are on `next` (cc097572) and on the private preview `web-next`. The owner has almost no usage left: no helper is running, and nothing new starts until the owner asks.
+
+| Work | Where it stands |
+|---|---|
+| Lesson screen (#371) | On `next`. Plays start to finish in Chromium and Firefox, 91 checks pass. Every kind of page opens. |
+| Course page (#370) | On `next`. Only the Map is shown (N78); the other three layouts are kept behind one switch. The three dots menu, later lessons locked. |
+| Profile rings (#372) | On `next`. The drag is removed (#404, N80): the planets only turn, nothing greys out, and a planet behind Sema shows through it. |
+| Create button (#369) | On `next`. Clean edges, still at rest. |
+| Two courses sharing an id (#368) | On `next`. |
+| Home: the Stage and the Board | Mockups only, on `plan/home-library` (`plan/design/home-library/view.html`, what is left in `LEFT.md`). On the private preview as `home-next`. Waits for the owner's look, then it is built. |
+
+The Map uses the shared raised button above the phone tabs, including at 320 px. Returning from a finished lesson draws attention to the next stop. A locked address uses the Map's check and offers Back to Course.
+
+Owed on these, smallest first:
+1. The rest of the in-course plan, PR 2: hint, look back, "See Your Card" at the end.
+2. Not tried for lessons: a reload halfway, keyboard only, reduced motion. Not tried for the rings: a real touch screen.
+3. `clerk-auth.test.tsx` can fail a run by a notice timer firing after the test ends. Running it again passes.
+
+Then, in the owner's order: build Home, the Library to the same quality, Settings so things are easy to find, Profile, course cards with our own shimmer, the bug audit, the trig course, the rest of the finish plan. Create (#344) still cannot connect anyone's AI: the server side is not built.
+
+## Now (2026-12-12 evening, N73)
+
+Working through the owner's goal of 2026-12-12, in the order of the finish plan (planning folder). The owner said the lesson and the course page are the most important screens, so they come before the rest of step 4.
+
+| Step | Where it stands |
+|---|---|
+| Milestone A | Done: the lesson loop (#332), real courses (#333), Create by paste (#334) |
+| 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Being finished: 18 glue fixes between Create, the Library, accounts and the server (#352) and Dev logging (#353), both moved onto `next` by a helper, then reviewed and merged here. Owed: a proof of a course arriving on a second device. |
+| 2. The language | Done: the plot kind (#342), plot lines in the message and asking again for left-out pages (#343) |
+| 3. Courses | Eight real courses for everyone, the pretend ones removed. Owed: plot pages in the five older courses, removing the old `graph` kind. |
+| 4. Website | The new lesson engine is merged (#348, #351). The course page is rebuilt on `feat/course-road` (panel, six standings, phone title fix, rings, dock and levels removed), with a plain list where the journey goes. The journey waits for the owner's pick of four layouts (N73). Profile fixes are on `fix/profile-and-library` (the #326 activity undone, planet ring streaks, a new drag). Create's connect door (#344) waits for the connect link on the server. Not started: Library for eight courses, signed-out site, landing (#324, #336), style clean-up. |
+| 5. Proof | Not started: Firefox with a real clipboard, a full ChatGPT round trip, every screen in both browsers |
+| 6. The link, then the MCP | Waits for the owner's word that the site is right |
+
+Repositories (N73): `next` is on `main` (#354). Every README is rewritten with the 12-05 banners and black badges. `syntax-canvas`, `syntax-course` and `syntax-infra` moved out of the organisation, not deleted. No repository was renamed.
+
+Kept for later on `wip/*-2026-12-12` branches: Sema's face (#262).
 
 ## Milestones
 

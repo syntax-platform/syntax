@@ -1,3 +1,4 @@
+import { withDoc } from './courses/fromDoc'
 import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Route, Router, Switch, useLocation, useSearch, type BaseLocationHook, type BaseSearchHook } from 'wouter'
 import { useHashLocation } from 'wouter/use-hash-location'
@@ -21,6 +22,7 @@ import { AgentationHost } from './core/dev/AgentationHost'
 import { shouldShowLogViewer } from './core/dev/LogViewer'
 import { logError, logInfo, setLogChannel, setLogRoute } from './core/log'
 import type { SiteSearchContext } from './components/SearchField'
+import { lessonToFinishFirst } from './course/courseReading'
 import { finishedLessonCount, recordCourseProgressOpened, useSiteCourses, type SiteCourse } from './courses'
 import {
   DEFAULT_COURSE_ORIGIN,
@@ -30,6 +32,7 @@ import {
   nextSettingsOrigin,
   settingsOriginWithoutTab,
   parseSiteRoute,
+  profileTabOf,
   type CourseOrigin,
   type PhoneTab,
   type SettingsOrigin,
@@ -37,7 +40,7 @@ import {
 import { KeepAlivePane } from './frame/KeepAlivePane'
 import { whenCalm } from './core/whenCalm'
 import { SiteFrame } from './frame/SiteFrame'
-import { profileSummary, type ProfileMenuModel } from './frame/ProfileMenu'
+import type { ProfileMenuModel } from './frame/ProfileMenu'
 import { getDevHomePreviewFixture } from './home/homeFixtures'
 import { HomePage, type HomeStateFixture } from './home/HomePage'
 import { siteCourseToLibraryCourse } from './library/libraryData'
@@ -73,6 +76,7 @@ import {
 import { rememberCreateReturn } from './create/returnPath'
 
 import { lazyPage, preloadWhenIdle } from './lazyPage'
+import { CreateSheetHost } from './create/CreateSheetHost'
 import { registerOfflineShell } from './core/offline/registerSw'
 import { LoadingBlock } from './ui/state'
 
@@ -201,8 +205,9 @@ function SiteAppInner({
     useColorMode()
   const setColorMode = useCallback(
     (next: Parameters<typeof setColorModeRaw>[0]) => {
-      setColorModeRaw(next)
+      const saved = setColorModeRaw(next)
       markCloudSyncDirty()
+      return saved
     },
     [setColorModeRaw],
   )
@@ -260,7 +265,7 @@ function SiteAppInner({
     ]
     for (const item of fixtureItems) {
       if (byId.has(item.id)) continue
-      byId.set(item.id, {
+      byId.set(item.id, withDoc({
         id: item.id,
         name: item.name,
         subject: item.subject ?? null,
@@ -287,7 +292,7 @@ function SiteAppInner({
         enabled: !item.disabled,
         isSample: true,
         needsConnection: Boolean(item.needsConnection),
-      })
+      }))
     }
     return Array.from(byId.values())
   }, [allKnownCourses, resolvedHomeFixture])
@@ -373,10 +378,6 @@ function SiteAppInner({
     window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
     return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
   }, [setColorModeRaw])
-
-  useEffect(() => {
-    saveSitePrefs(prefs)
-  }, [prefs])
 
   useEffect(() => {
     if (installedCourses.length > 0 && !hasEverHadCourse) {
@@ -516,7 +517,9 @@ function SiteAppInner({
           const matchedLesson = lessonsRef.current.find(
             l => l.courseId === route.courseId && l.id === route.lessonId,
           )
-          if (matchedLesson) {
+          // A locked lesson's address only says it is locked: opening it must not count as being in it.
+          const locked = matchedRouteCourse && lessonToFinishFirst(matchedRouteCourse, route.lessonId)
+          if (matchedLesson && !locked) {
             recordCourseProgressOpened(route.courseId, route.lessonId)
             recordRecentSearch({
               id: `lesson:${matchedLesson.courseId}:${matchedLesson.id}`,
@@ -619,9 +622,10 @@ function SiteAppInner({
   )
 
   const updateSound = useCallback((next: boolean) => {
-    writeSoundPreference(next)
+    const saved = writeSoundPreference(next)
     setSoundOn(next)
     markCloudSyncDirty()
+    return saved
   }, [])
 
   useState(() => {
@@ -750,18 +754,15 @@ function SiteAppInner({
   }, [])
 
   const patchPrefs = useCallback((patch: Partial<SitePrefs>) => {
-    setPrefs(prev => ({ ...prev, ...patch }))
-    markCloudSyncDirty()
-  }, [])
-
-  const updateOnboarding = useCallback((next: OnboardingState): boolean => {
-    const merged: SitePrefs = { ...prefsRef.current, onboarding: next }
+    const merged = { ...prefsRef.current, ...patch }
     prefsRef.current = merged
     setPrefs(merged)
     const saved = saveSitePrefs(merged)
     markCloudSyncDirty()
     return saved
   }, [])
+
+  const updateOnboarding = useCallback((onboarding: OnboardingState) => patchPrefs({ onboarding }), [patchPrefs])
 
   const siteMenu = useMemo(
     () => ({
@@ -776,12 +777,11 @@ function SiteAppInner({
     [colorMode, setColorMode, soundOn, updateSound, prefs.showSema, patchPrefs, channel],
   )
 
-  // The profile dropdown (D1): its summary counts what Profile counts, finished lessons of the courses that are on.
+  // The profile menu: its two numbers count what Profile counts, finished lessons of the courses that are on.
   const profileMenu = useMemo<ProfileMenuModel>(() => {
     const onCourses = siteCourses.filter(course => course.enabled !== false)
     const lessons = onCourses.reduce((sum, course) => sum + finishedLessonCount(course), 0)
     return {
-      summary: profileSummary(lessons, onCourses.length),
       stats: { lessons, courses: onCourses.length },
       semaShape: prefs.semaShape,
       semaTail: prefs.semaTail,
@@ -791,11 +791,11 @@ function SiteAppInner({
   }, [siteCourses, prefs.semaShape, prefs.semaTail, prefs.semaExpression, handleSignOut])
 
   const resetAllSettings = useCallback(() => {
-    setColorMode(DEFAULT_COLOR_MODE)
-    updateSound(DEFAULT_SOUND_ON)
-    setPrefs(prev => ({ ...DEFAULT_SITE_PREFS, onboarding: prev.onboarding }))
-    markCloudSyncDirty()
-  }, [setColorMode, updateSound])
+    const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
+    const soundSaved = updateSound(DEFAULT_SOUND_ON)
+    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS, onboarding: prefsRef.current.onboarding })
+    return colorSaved && soundSaved && prefsSaved
+  }, [setColorMode, updateSound, patchPrefs])
 
   const firstName = account
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
@@ -829,7 +829,7 @@ function SiteAppInner({
       ? 'home'
       : route.cleanPath === '/library'
         ? 'library'
-        : route.cleanPath === '/profile'
+        : profileTabOf(route.cleanPath)
           ? 'profile'
           : null
 
@@ -1075,6 +1075,7 @@ function SiteAppInner({
                   prefs={prefs}
                   onPatchPrefs={patchPrefs}
                   onResetAllSettings={resetAllSettings}
+                  onNotice={pushNotice}
                   onNavigate={navigate}
                 />
               </Route>
@@ -1118,6 +1119,7 @@ function SiteAppInner({
                       onNotice={pushActionNotice}
                       isAvailableToAdd={availableRouteCourseIds.has(route.courseId)}
                       showSema={prefs.showSema}
+                      courseLayout={prefs.courseLayout}
                       soundOn={soundOn}
                       onSoundChange={next => {
                         const prev = soundOn
@@ -1180,6 +1182,7 @@ function SiteAppInner({
           </Suspense>
         </div>
       )}
+      <CreateSheetHost />
       <AgentationHost channel={channel} />
       <SignInWindow
         signIn={accountState.signIn}

@@ -79,7 +79,7 @@ describe('F4 item 1: Desktop tab nav sliding pill stays inside the active tab af
 
     // Open a course from Library -> transient course tab mounts
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     expect(nav.querySelector('[data-nav-tab="course"]')).toBeTruthy()
 
     // Return to Library via nav tab -> course tab unmounts and capsule temporarily resets data-ready so pill snaps instead of gliding from outside
@@ -116,7 +116,7 @@ describe('F4 item 3: Course Back flow returns to where the learner was', () => {
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
     fireEvent.click(screen.getAllByTestId('library-course-card')[0]!)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
     // F2: the page no longer repeats "Back to Library"; the frame keeps the Library origin
     expect(screen.queryByTestId('remake-back-library')).toBeNull()
     expect(within(screen.getByTestId('desktop-bar')).getByRole('link', { name: 'Library' })).toBeTruthy()
@@ -150,22 +150,29 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('page-profile')).toBeTruthy()
     expect(screen.getByTestId('profile-hero').textContent).not.toContain('Guest learner')
     expect(screen.getByTestId('profile-display-name').textContent).toBe('Ada Lovelace')
-    // The rhythm numbers have their own card, Study Rhythm, after the hero
-    // (owner, 2026-12-09: the data in its own place, clean and simple).
     expect(screen.queryByTestId('profile-sign-in')).toBeNull()
-    const rhythm = screen.getByTestId('profile-hero-rhythm')
-    expect(screen.getByTestId('profile-hero').contains(rhythm)).toBe(false)
-    expect(screen.getByTestId('profile-rhythm-island').contains(rhythm)).toBe(true)
-    expect(rhythm.textContent).toContain('Days Active')
-    expect(rhythm.textContent).toContain('Longest Run')
-    expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
-    const syncLine = screen.getByTestId('profile-sync-line')
-    expect(syncLine.compareDocumentPosition(rhythm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
+    // Overview: the person, Your Progress and This Week. The numbers are on Statistics.
     expect(screen.getByTestId('profile-stats-island')).toBeTruthy()
     expect(screen.getByTestId('progress-donut')).toBeTruthy()
+    expect(screen.getByTestId('profile-week').textContent).toContain('+1 lesson in the last 7 days')
+    expect(screen.queryByTestId('profile-summary-stats')).toBeNull()
+    const tabs = within(screen.getByTestId('profile-tabs'))
+
+    // Statistics: four numbers, the activity, and how far into each course.
+    fireEvent.click(tabs.getByRole('button', { name: 'Statistics' }))
+    expect(screen.queryByTestId('profile-hero')).toBeNull()
+    const figures = screen.getByTestId('profile-summary-stats')
+    expect(screen.getByTestId('stat-value-lessonsFinished').textContent).toBe('1')
+    expect(figures.textContent).toContain('Lesson Finished')
+    expect(figures.textContent).toContain('Day You Learned')
+    expect(figures.textContent).toContain('Most Days in a Row')
+    expect(screen.getByTestId('profile-by-course').textContent).toContain('Linear Algebra1 of 2 lessons finished')
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
+
+    // Account: where it is kept, the courses and tools, and what is saved.
+    fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
+    expect(screen.getByTestId('profile-sync-line')).toBeTruthy()
     expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
 
@@ -185,31 +192,31 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
 
   it('lists a course that left the Library under Saved on this device and opens it', () => {
     setSamplesEnabledForTest(true)
-    markLeftLibrary('sample-curves-and-motion')
-    const loc = memoryLocation({ path: '/profile', record: true })
+    markLeftLibrary('sample-boolean-circuits')
+    const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={true} />)
 
-    const row = screen.getByTestId('profile-saved-course-sample-curves-and-motion')
-    expect(row.textContent).toContain('Curves in Motion')
+    const row = screen.getByTestId('profile-saved-course-sample-boolean-circuits')
+    expect(row.textContent).toContain('Circuits That Decide')
     expect(row.textContent).toContain('Not in your Library yet.')
     expect(row.textContent).toContain('lessons finished')
-    fireEvent.click(screen.getByTestId('profile-saved-open-sample-curves-and-motion'))
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
+    fireEvent.click(screen.getByTestId('profile-saved-open-sample-boolean-circuits'))
+    expect(screen.getByTestId('page-course')).toBeTruthy()
+    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
     setSamplesEnabledForTest(null)
   })
 
   it('asks once before a backup replaces what is saved on this device', async () => {
-    localStorage.setItem('syntax.site.progress.v1', 'before')
+    localStorage.setItem('syntax.site.progress.v1', '{"before":{}}')
     localStorage.setItem('keep-me', 'yes')
     syncClerkUser({ uid: 'u-f4', displayName: 'Ada Lovelace', provider: 'clerk' })
-    const loc = memoryLocation({ path: '/profile', record: true })
+    const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
 
     const input = document.querySelector('[data-testid="profile-restore-file"]') as HTMLInputElement
     expect(input).toBeTruthy()
     const backup = new File(
-      [JSON.stringify({ version: 1, data: { 'syntax.site.progress.v1': 'after' } })],
+      [JSON.stringify({ version: 1, data: { 'syntax.site.progress.v1': '{"after":{}}' } })],
       'syntax-backup.json',
       { type: 'application/json' },
     )
@@ -217,22 +224,22 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
 
     expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
     expect(screen.getByText('This replaces what is saved on this device.')).toBeTruthy()
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"before":{}}')
 
     fireEvent.click(screen.getByTestId('profile-restore-dialog-cancel'))
     await waitFor(() => expect(screen.queryByTestId('profile-restore-dialog')).toBeNull())
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('before')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"before":{}}')
 
     fireEvent.change(input, { target: { files: [backup] } })
     expect(await screen.findByTestId('profile-restore-dialog')).toBeTruthy()
     fireEvent.click(screen.getByTestId('profile-restore-dialog-confirm'))
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"after":{}}')
     expect(localStorage.getItem('keep-me')).toBe('yes')
 
     const bad = new File(['{"version":2,"data":{}}'], 'notes.json', { type: 'application/json' })
     fireEvent.change(input, { target: { files: [bad] } })
     expect(await screen.findByText("This file isn't a Syntax backup. Choose another file.")).toBeTruthy()
-    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('after')
+    expect(localStorage.getItem('syntax.site.progress.v1')).toBe('{"after":{}}')
     resetAccountStoreForTest()
   })
 })

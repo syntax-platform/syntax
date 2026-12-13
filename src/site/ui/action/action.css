@@ -1,7 +1,7 @@
 /* ==========================================================================
    Shared Actions, Icon Button, Boolean Switch, and Text Input (ui/action)
    C28 (3:1 off switch track), C29 (3:1 resting input edge + 2px accent focus),
-   C34 (14px button radius), C41/C70 (44px IconButton).
+   C34 (14px button radius), C41/C70 (44px IconButton, drawn as round glass).
    ========================================================================== */
 
 .sx-action-btn {
@@ -113,34 +113,66 @@
   transform: none;
 }
 
-/* 44x44 Icon button (desk and phone, C39 / C41 / C70) */
+/* A broad reflection across the whole circle, with a single hairline at the rim.
+   The bar already softens the content behind it. Keep the tint translucent on press. */
+.sx-icon-btn,
+.sx-search-field-shell.is-desk::before,
+.sx-profile-btn {
+  background-color: var(--sx-acrylic);
+  background-image: radial-gradient(ellipse 130% 110% at 25% -10%, var(--sx-room-light), transparent 90%);
+  box-shadow: inset 0 0 0 1px var(--sx-glass-line);
+}
+
+/* 40 drawn in a 44 box to press. */
 .sx-icon-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin: 2px;
   padding: 0;
   border: 0;
-  border-radius: var(--sx-radius-md);
-  background: transparent;
-  color: var(--sx-ink-muted);
+  border-radius: 50%;
+  color: var(--sx-ink);
   cursor: pointer;
-  flex-shrink: 0;
+  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The 44 box to press. */
+.sx-icon-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+}
+
+.sx-icon-btn > svg {
+  flex: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sx-icon-btn:not(:disabled):hover {
-    background-color: var(--sx-tint-1);
-    color: var(--sx-ink);
+    background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 5%);
   }
+}
+
+.sx-icon-btn:not(:disabled):active,
+.sx-icon-btn[aria-expanded='true'] {
+  background-color: color-mix(in srgb, var(--sx-acrylic), var(--sx-ink) 9%);
+}
+
+.sx-icon-btn:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
 }
 
 .sx-icon-btn:disabled {
   cursor: not-allowed;
   color: var(--sx-disabled-ink);
-  transform: none;
 }
 
 /* Shared boolean Switch with >= 3:1 off-track outline and defined thumb edge (C28) */
@@ -255,6 +287,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sx-icon-btn,
   .sx-switch,
   .sx-switch-thumb,
   .sx-input {

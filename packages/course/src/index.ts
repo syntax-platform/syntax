@@ -1,4 +1,5 @@
 export * from './doc.js'
+export * from './lesson.js'
 export * from './kinds.js'
 export * from './check.js'
 export * from './ops.js'

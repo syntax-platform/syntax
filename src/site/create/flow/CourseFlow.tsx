@@ -14,9 +14,11 @@ import {
   type ReactNode,
 } from 'react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import type { CourseDoc, OpCall, PageDoc } from '@syntax-platform/course'
+import { LessonEngine, type LessonAction, type CourseDoc, type OpCall, type PageDoc } from '@syntax-platform/course'
+import { readInstalledExtensions, SITE_COURSES_EVENT } from '../../courses/deviceStore'
 import { logInfo, logWarn } from '../../core/log'
-import { EMPTY_ANSWER, canDrawPage, judgeFor, renderPage, type PageAnswer, type PageDriver } from '../../course/pages'
+import { EMPTY_ANSWER, canDrawPage, pageContext, renderPage } from '../../course/pages'
+import { siteCourseKinds } from '../../course/kinds'
 import type { PageContext } from '../../course/pageTypes'
 import { Button } from '../../ui/action'
 import type { Draft, Mark, MarkKind } from '../contract'
@@ -47,6 +49,8 @@ export interface CourseFlowProps {
   onChange: (draft: Draft) => void
   onAddToLibrary: () => void
   onAskForChanges: () => void
+  /** Copies the message that asks for the pages that could not be used. */
+  onAskForLeft?: () => void
 }
 
 type UndoStep =
@@ -67,28 +71,6 @@ type Hint = { kind: 'page'; lessonId: string; hover: number | 'end' } | { kind: 
 const PREVIEW: PageContext = {
   answer: EMPTY_ANSWER,
   setAnswer() {},
-  driver: { current: null },
-}
-
-function libraryKey(id: string): string {
-  return `syntax-flow-added:${id}`
-}
-
-function readLibraryCopy(id: string): string | null {
-  try {
-    return localStorage.getItem(libraryKey(id))
-  } catch {
-    return null
-  }
-}
-
-function writeLibraryCopy(id: string, json: string): boolean {
-  try {
-    localStorage.setItem(libraryKey(id), json)
-    return true
-  } catch {
-    return false
-  }
 }
 
 function cardWords(page: PageDoc): string {
@@ -174,7 +156,7 @@ function hintAt(session: DragSession, x: number, y: number): Hint | null {
   return null
 }
 
-export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }: CourseFlowProps) {
+export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges, onAskForLeft }: CourseFlowProps) {
   const course = draft.course
   const reduce = useReducedMotion()
   const titleId = useId()
@@ -198,7 +180,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
   const [near, setNear] = useState<Set<string>>(() => firstPageIds(course, 8))
   const [fresh, setFresh] = useState<Set<string>>(() => new Set())
   const [restoreCourse, setRestoreCourse] = useState<CourseDoc | null>(null)
-  const [libraryCopy, setLibraryCopy] = useState<string | null>(() => readLibraryCopy(draft.id))
+  const [libraryCopy, setLibraryCopy] = useState<string | null>(null)
   const [drag, setDrag] = useState<DragSession | null>(null)
   const [dropOn, setDropOn] = useState<string | null>(null)
   const dragRef = useRef<DragSession | null>(null)
@@ -401,7 +383,6 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
     setFresh(new Set())
     setRestoreCourse(null)
     setNear(firstPageIds(draft.course, 8))
-    setLibraryCopy(readLibraryCopy(draft.id))
     seen.current = draft.course
     own.current = false
   }, [draft.id])
@@ -427,19 +408,19 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
     })
   }, [course, draft.id])
 
-  useEffect(() => {
-    if (!draft.libraryId || !course) return
-    if (readLibraryCopy(draft.id) === null) {
-      const json = JSON.stringify(course)
-      if (!writeLibraryCopy(draft.id, json)) {
-        logWarn('create', 'flow.library_copy', 'Could not remember which version is in the library. Update will stay available after the next change.', {
-          draftId: draft.id,
-          next: 'Free some space on this device, then press Update.',
-        })
-      }
-      setLibraryCopy(json)
+  useLayoutEffect(() => {
+    const refresh = () => {
+      const saved = draft.libraryId && readInstalledExtensions().find(item => item.id === draft.libraryId)
+      setLibraryCopy(saved && saved.doc ? JSON.stringify(saved.doc) : null)
     }
-  }, [draft.libraryId, draft.id, course])
+    refresh()
+    window.addEventListener(SITE_COURSES_EVENT, refresh)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener(SITE_COURSES_EVENT, refresh)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [draft.libraryId])
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -563,8 +544,8 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
   }
 
   const courseJson = JSON.stringify(course)
-  const inLibrary = Boolean(draft.libraryId)
-  const dirty = inLibrary && libraryCopy !== null && libraryCopy !== courseJson
+  const inLibrary = libraryCopy !== null
+  const dirty = inLibrary && libraryCopy !== courseJson
   const markCount = Object.keys(draft.marks).length
   const openSpot = openId ? spots.find(spot => spot.page.id === openId) ?? null : null
   const openIndex = openSpot ? spots.findIndex(spot => spot.page.id === openSpot.page.id) : -1
@@ -619,24 +600,7 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
   }
 
   function onLibrary() {
-    const current = draftRef.current
-    if (current.libraryId && current.course) {
-      const json = JSON.stringify(current.course)
-      if (!writeLibraryCopy(current.id, json)) {
-        logWarn('create', 'flow.library_copy', 'Could not remember the updated version. The library button may ask to update again.', {
-          draftId: current.id,
-          next: 'Free some space on this device, then press Update.',
-        })
-        setNotice({
-          say: 'There is not enough room on this device to remember the update. Free some space, then press Update.',
-          canUndo: false,
-        })
-      }
-      setLibraryCopy(json)
-      logInfo('create', 'flow.library', 'Asked to update the course in the library.', { draftId: current.id })
-    } else {
-      logInfo('create', 'flow.library', 'Asked to add the course to the library.', { draftId: current.id })
-    }
+    logInfo('create', 'flow.library', 'Asked to save this course in the Library.', { draftId: draft.id })
     onAddRef.current()
   }
 
@@ -705,6 +669,33 @@ export function CourseFlow({ draft, onChange, onAddToLibrary, onAskForChanges }:
             </Button>
             <Button variant="quiet" data-testid="flow-clear" onClick={clearMarks}>
               Clear
+            </Button>
+          </div>
+        ) : null}
+
+        {draft.left?.length && draft.fixMessage && onAskForLeft ? (
+          <div className="sx-flow-left" data-testid="flow-left" role="status">
+            <div className="sx-flow-left-words">
+              <p>
+                {draft.left.length === 1
+                  ? 'One page could not be used, so it was left out.'
+                  : `${draft.left.length} pages could not be used, so they were left out.`}
+              </p>
+              <ul>
+                {draft.left.map((item, index) => (
+                  <li key={index}>{item.what}</li>
+                ))}
+              </ul>
+            </div>
+            <Button
+              variant="outline"
+              data-testid="flow-ask-left"
+              onClick={() => {
+                logInfo('create', 'flow.ask_left', 'Asked again for the pages that could not be used.', { draftId: draft.id, pages: draft.left?.length ?? 0 })
+                onAskForLeft()
+              }}
+            >
+              {draft.left.length === 1 ? 'Ask for It Again' : 'Ask for Them Again'}
             </Button>
           </div>
         ) : null}
@@ -1144,33 +1135,33 @@ function Stage({
   onWords: (key: WordsKey, value: string) => void
 }) {
   const page = spot.page
-  const [answer, setAnswer] = useState<PageAnswer>(EMPTY_ANSWER)
+  const engine = useMemo(() => new LessonEngine([page], siteCourseKinds), [page])
+  const [, redraw] = useState(0)
+  const state = engine.read()
+  const send = (action: LessonAction) => {
+    engine.send(action)
+    redraw(n => n + 1)
+  }
   const [marking, setMarking] = useState(false)
   const [words, setWords] = useState<{ key: WordsKey; value: string } | null>(null)
-  const driver = useRef<PageDriver | null>(null)
   const backRef = useRef<HTMLButtonElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
-  const judge = judgeFor(page)
-  const label =
-    judge && answer.evaluation === 'incorrect-retry' ? 'Try Again' : judge && answer.evaluation === 'unsubmitted' ? 'Check' : null
+  const label = state.button === 'Check' || state.button === 'Try Again' ? state.button : null
 
   useEffect(() => {
     backRef.current?.focus()
   }, [])
 
   useEffect(() => {
-    setAnswer(EMPTY_ANSWER)
     setWords(null)
     setMarking(false)
   }, [page.id])
 
   // The lesson says this in its bottom bar; the opened card says it under the page.
-  const result =
-    judge && answer.evaluation === 'correct'
-      ? { tone: 'right', title: 'Right', body: judge.why(page, answer) }
-      : judge && answer.evaluation === 'incorrect-retry'
-        ? { tone: 'hint', title: 'Not quite', body: judge.hint(page, answer) || 'Have another look, then try again.' }
-        : null
+  const result = state.phase === 'right' ? { tone: 'right', title: 'Right', body: state.why }
+    : state.phase === 'reveal' ? { tone: 'hint', title: state.rightWords, body: state.why }
+    : state.phase === 'hint' ? { tone: 'hint', title: 'Not quite', body: state.note || 'Have another look, then try again.' }
+    : state.note ? { tone: 'hint', title: 'Not counted', body: state.note } : null
 
   function onPageClick(event: ReactMouseEvent) {
     const target = event.target as HTMLElement
@@ -1185,22 +1176,9 @@ function Stage({
   }
 
   function pressCheck() {
-    if (!judge || !label) return
-    if (label === 'Try Again') {
-      // Same as the lesson: the part resets itself, and the judge decides what stays.
-      driver.current?.retry()
-      const kept = judge.retry?.(page, answer) ?? answer
-      setAnswer({ ...kept, evaluation: 'unsubmitted' })
-      return
-    }
-    if (!judge.isRight) {
-      driver.current?.check()
-      logInfo('create', 'flow.checked', 'Checked a page.', { pageId: page.id })
-      return
-    }
-    const right = judge.isRight(page, answer)
-    setAnswer({ ...answer, evaluation: right ? 'correct' : 'incorrect-retry' })
-    logInfo('create', 'flow.checked', right ? 'The answer was right.' : 'The answer was not right yet.', { pageId: page.id })
+    if (!label) return
+    send({ type: label === 'Check' ? 'check' : 'try-again' })
+    if (label === 'Check') logInfo('create', 'flow.checked', 'Checked a page.', { pageId: page.id })
   }
 
   return (
@@ -1276,7 +1254,7 @@ function Stage({
           </form>
         ) : (
           <div className="sx-flow-stage-page" data-testid="flow-stage-page" onClick={onPageClick}>
-            {renderPage(page, { answer, setAnswer, driver })}
+            {renderPage(state.page ?? page, pageContext(state, send))}
           </div>
         )}
         {result ? (
@@ -1295,7 +1273,7 @@ function Stage({
             <Button
               variant="primary"
               data-testid="flow-check"
-              disabled={label === 'Check' && !!judge && !judge.canCheck(page, answer)}
+              disabled={label === 'Check' && !state.canCheck}
               onClick={pressCheck}
             >
               {label}

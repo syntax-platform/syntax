@@ -66,7 +66,7 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('forty-samples')}
+        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
@@ -74,27 +74,25 @@ describe('UA3 Home board, Lead, and Lane audit fixes', () => {
     expect(container.querySelector('.sx-lesson-step.is-animating')).toBeNull()
 
     const { container: animated } = render(
-      <LessonSteps total={8} done={3} hue="blue" animate={true} />,
+      <LessonSteps total={8} done={3} animate={true} />,
     )
     expect(animated.querySelectorAll('.sx-lesson-step.is-done.is-animating').length).toBe(3)
     expect(animated.querySelectorAll('.sx-lesson-step.is-next').length).toBe(1)
   })
 
-  it('C17/C72: Also in progress and Not started both render as sideways Lanes with up to 5 cards', () => {
+  it('C17/C72: Next Up is one list of up to 5 courses that ends with Add a Course', () => {
     render(
       <HomePage
         firstName="Ada"
         signedIn={true}
         onNavigate={vi.fn()}
-        fixture={getDevHomePreviewFixture('forty-samples')}
+        fixture={getDevHomePreviewFixture('demo-library')}
       />,
     )
 
-    const alsoLane = screen.getByTestId('home-also-in-progress').querySelector('[data-lane="true"]')
-
-    expect(alsoLane).toBeTruthy()
-    expect(alsoLane?.querySelectorAll('.sx-course-card').length).toBe(4)
-    expect(screen.queryByTestId('home-not-started')).toBeNull()
+    const lane = screen.getByTestId('home-next-up').querySelector('.sx-home-up-list')
+    expect(lane?.querySelectorAll('[data-testid^="course-card-"]').length).toBe(4)
+    expect(lane?.lastElementChild?.querySelector('[data-testid="home-add-course"]')).toBeTruthy()
   })
 
   it('CourseCover animates progress fill via compositor transform scaleX', () => {

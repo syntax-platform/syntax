@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { withDoc } from '../courses/fromDoc'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getSiteCourses,
@@ -9,11 +10,12 @@ import {
   setSamplesEnabledForTest,
   type SiteCourse,
 } from '../courses'
-import { CourseRemakePage, getLessonMarks } from '../pages/CourseRemakePage'
+import { readCourse } from '../course/courseReading'
+import { CourseRemakePage } from '../pages/CourseRemakePage'
 import { buildAddCatalogEntries, formatAddCount, getSampleAvailableTools } from '../settings/addData'
 
 function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse {
-  return {
+  return withDoc({
     id: 'f2-course',
     name: 'Curves in Motion',
     subject: 'Math',
@@ -37,7 +39,7 @@ function makeCourse(progress: Partial<SiteCourse['progress']> = {}): SiteCourse 
     addedAt: 1,
     enabled: true,
     isSample: true,
-  }
+  })
 }
 
 describe('F2: Course page and Add (J2 findings)', () => {
@@ -53,61 +55,58 @@ describe('F2: Course page and Add (J2 findings)', () => {
     vi.restoreAllMocks()
   })
 
-  it('gives each lesson one of the four marks (map 8 "On a lesson in a list")', () => {
+  it('gives each lesson one standing, and the course one of six (plan 3.1 and 6)', () => {
+    const standings = (course: SiteCourse, owned = true) => readCourse(course, { owned }).lessons.map(l => l.standing)
+    // The lesson you were in is current, even when an earlier one is unfinished.
     const started = makeCourse({ completedLessonIds: ['l1', 'l2'], lastOpenedLessonId: 'l4' })
-    const marks = getLessonMarks(started, { owned: true })
-    expect([...marks.values()]).toEqual(['finished', 'finished', 'next', 'in-progress', 'not-started'])
+    expect(standings(started)).toEqual(['finished', 'finished', 'new', 'current', 'new'])
+    expect(readCourse(started, { owned: true }).standing).toBe('part-way')
+    expect(readCourse(started, { owned: true }).next).toEqual({ lessonId: 'l4', word: 'Continue' })
 
-    // The lesson stopped in is also the next one: it shows as in progress, with no separate ring
-    const resumed = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
-    expect([...getLessonMarks(resumed, { owned: true }).values()]).toEqual([
-      'finished',
-      'in-progress',
-      'not-started',
-      'not-started',
-      'not-started',
-    ])
+    // Nothing opened: the first unfinished lesson is current, and the course is not started.
+    expect(standings(makeCourse())).toEqual(['current', 'new', 'new', 'new', 'new'])
+    expect(readCourse(makeCourse(), { owned: true }).next).toEqual({ lessonId: 'l1', word: 'Start' })
 
-    // A course the person does not have yet has no next lesson
-    expect([...getLessonMarks(makeCourse(), { owned: false }).values()].every(m => m === 'not-started')).toBe(true)
+    // Not in the Library yet: Add and Start opens the first lesson.
+    expect(readCourse(makeCourse(), { owned: false }).standing).toBe('not-added')
+    expect(readCourse(makeCourse(), { owned: false }).next).toEqual({ lessonId: 'l1', word: 'Add and Start' })
+
+    const done = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3', 'l4', 'l5'] })
+    expect(readCourse(done, { owned: true }).standing).toBe('finished')
+    expect(readCourse(done, { owned: true }).next).toBeNull()
+    expect(readCourse({ ...started, enabled: false }, { owned: true }).standing).toBe('turned-off')
   })
 
-  it('an in-progress lesson says its state to a screen reader', () => {
+  it('says each lesson, its number and its standing to a screen reader', () => {
     const course = makeCourse({ completedLessonIds: ['l1'], lastOpenedLessonId: 'l2' })
     render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByTestId('course-lesson-l1').getAttribute('aria-label')).toBe('Lesson 1, Distance over time, finished')
     const node = screen.getByTestId('course-lesson-l2')
-    expect(node.getAttribute('data-mark')).toBe('in-progress')
-    expect(node.getAttribute('aria-label')).toBe('Lesson 2, Average speed, in progress')
+    expect(node.getAttribute('data-standing')).toBe('current')
+    expect(node.getAttribute('aria-current')).toBe('step')
+    expect(node.getAttribute('aria-label')).toBe('Lesson 2, Average speed, start here')
   })
 
-  it('renders the lessons as a path in levels with marks and spoken states, and no Sema', () => {
+  it('shows the panel with one button and the lessons in the journey slot, with no levels and no Sema', () => {
     const course = makeCourse({ completedLessonIds: ['l1', 'l2', 'l3'], lastOpenedLessonId: 'l3' })
-    render(
-      <CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />,
-    )
-    const path = screen.getByTestId('course-lesson-list')
-    expect(within(path).getByTestId('course-level-1')).toBeTruthy()
-    expect(within(path).getByTestId('course-level-2')).toBeTruthy()
-    expect(screen.getByTestId('course-lesson-l1').getAttribute('data-mark')).toBe('finished')
-    expect(screen.getByTestId('course-lesson-l4').getAttribute('data-mark')).toBe('next')
-    expect(screen.getByTestId('course-lesson-l1').getAttribute('aria-label')).toBe('Lesson 1, Distance over time, finished')
+    render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
+    expect(screen.getByRole('region', { name: 'Lessons' }).querySelectorAll('[data-stop]')).toHaveLength(6)
+    expect(screen.getByTestId('course-lesson-l4').getAttribute('data-standing')).toBe('current')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
     expect(screen.getByTestId('course-progress-line').textContent).toBe('3 of 5 lessons finished')
-    const dock = screen.getByTestId('course-dock')
-    expect(dock.textContent).toContain('Level 1 · Lesson 4')
-    expect(dock.textContent).toContain('Turning points')
+    expect(screen.getByTestId('course-next-name').textContent).toBe('Turning points')
+    expect(screen.queryByText(/Level \d/)).toBeNull()
     expect(screen.queryByTestId('remake-sema')).toBeNull()
-    expect(screen.queryByText('Back to Library')).toBeNull()
     expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Continue')
     const made = screen.getByTestId('course-subject-author')
-    expect(made.textContent).toBe('Math, by Syntax')
+    expect(made.textContent).toBe('Math · 5 lessons')
     expect(screen.getByTestId('course-primary-action').contains(made)).toBe(false)
   })
 
-  it('names who made a course when it has no subject', () => {
+  it('names who made a course when someone other than Syntax did', () => {
     const course = { ...makeCourse(), subject: null, author: 'Ada' }
     render(<CourseRemakePage courseId={course.id} lessonId={null} course={course} onNavigate={vi.fn()} />)
-    expect(screen.getByTestId('course-subject-author').textContent).toBe('by Ada')
+    expect(screen.getByTestId('course-subject-author').textContent).toBe('5 lessons · by Ada')
   })
 
   it('a lesson is the graph, centered, with no course cover', () => {
@@ -195,17 +194,18 @@ describe('F2: Course page and Add (J2 findings)', () => {
     const sounds = screen.getByTestId('lesson-menu-sounds')
     expect(sounds.textContent).toContain('Sounds')
     expect(sounds.textContent).toContain('On')
-    fireEvent.click(sounds)
-    expect(onSoundChange).toHaveBeenCalledWith(false)
     expect(screen.getByTestId('lesson-menu-restart').hasAttribute('disabled')).toBe(true)
-    expect(screen.queryByTestId('page-course-remake')).toBeNull()
+    fireEvent.click(sounds)
+    expect(screen.getByTestId('lesson-menu').getAttribute('aria-expanded')).toBe('false')
+    expect(onSoundChange).toHaveBeenCalledWith(false)
+    expect(screen.queryByTestId('page-course')).toBeNull()
   })
 
   it('removes a course from the Library and keeps its progress', () => {
     setSamplesEnabledForTest(true)
-    markCourseLessonFinished('sample-curves-and-motion', 'cm-8', 8)
+    markCourseLessonFinished('sample-boolean-circuits', 'flip-the-wire', 8)
     const before = getSiteCourses({ samples: true })
-    const course = before.courses.find(item => item.id === 'sample-curves-and-motion')
+    const course = before.courses.find(item => item.id === 'sample-boolean-circuits')
     expect(course).toBeTruthy()
     const onNotice = vi.fn()
     const onNavigate = vi.fn()
@@ -224,14 +224,14 @@ describe('F2: Course page and Add (J2 findings)', () => {
       'Removing keeps your progress. You can add it again later.',
     )
     fireEvent.click(screen.getByTestId('course-remove-dialog-confirm'))
-    expect(onNotice).toHaveBeenCalledWith('Curves in Motion removed')
+    expect(onNotice).toHaveBeenCalledWith('Circuits That Decide removed')
     expect(onNavigate).not.toHaveBeenCalled()
-    expect(readLeftLibrary().has('sample-curves-and-motion')).toBe(true)
+    expect(readLeftLibrary().has('sample-boolean-circuits')).toBe(true)
     const after = getSiteCourses({ samples: true })
-    expect(after.courses.some(item => item.id === 'sample-curves-and-motion')).toBe(false)
-    const again = after.available.find(item => item.id === 'sample-curves-and-motion')
-    expect(again?.progress.completedLessonIds).toContain('cm-8')
-    expect(readCourseProgress('sample-curves-and-motion').completedLessonIds).toContain('cm-8')
+    expect(after.courses.some(item => item.id === 'sample-boolean-circuits')).toBe(false)
+    const again = after.available.find(item => item.id === 'sample-boolean-circuits')
+    expect(again?.progress.completedLessonIds).toContain('flip-the-wire')
+    expect(readCourseProgress('sample-boolean-circuits').completedLessonIds).toContain('flip-the-wire')
   })
 
   it('leads a course not yet added with "Add and start" and offers Add to Library in More', () => {
@@ -245,10 +245,10 @@ describe('F2: Course page and Add (J2 findings)', () => {
         onNavigate={vi.fn()}
       />,
     )
-    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and start')
+    expect(screen.getByTestId('course-primary-action').getAttribute('data-lead-word')).toBe('Add and Start')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Curves in Motion')
     expect(screen.getByTestId('course-progress-line').textContent).toBe('5 lessons')
-    expect(screen.getByTestId('course-dock').textContent).toContain('Distance over time')
+    expect(screen.getByTestId('course-next-name').textContent).toBe('Distance over time')
     expect(screen.getByTestId('course-more').getAttribute('aria-label')).toBe('More')
   })
 

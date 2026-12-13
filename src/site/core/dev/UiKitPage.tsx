@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { playSound } from '../sound'
-import { ChevronDown, Settings, SlidersHorizontal, X } from 'lucide-react'
+import { ChevronDown, Download, Settings, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
 import type { CourseCoverCourse } from '../../components/CourseCover'
+import { COURSE_HUE_LINE_COLORS } from '../../components/courseColors'
 import type { ColorModePreference } from '../theme/colorMode'
 import { Button, IconButton, Switch, TextInput } from '../../ui/action'
 import { CourseCard } from '../../ui/card'
 import { CountMark } from '../../ui/countMark'
+import { PressFace, PressName } from '../../ui/key'
 import { ConfirmDialog } from '../../ui/dialog'
 import { Island, IslandHeader, NotchedIsland } from '../../ui/island'
+import { Key } from '../../ui/key'
 import { Lane } from '../../ui/lane'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuRadioItem, MenuSeparator } from '../../ui/menu'
 import { Sheet } from '../../ui/sheet'
@@ -248,6 +251,31 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
         </div>
       </Island>
 
+      <h2 className="sx-uikit-section-label">Raised key (ui/key)</h2>
+      <Island data-testid="uikit-keys">
+        <IslandHeader
+          title="Raised keys"
+          subtitle="A face on a darker side. Press: down in 70 ms. Let go: back up in 220 ms with a little spring."
+        />
+        <div className="sx-uikit-action-group">
+          <div className="sx-uikit-action-row">
+            <Key width="words" data-testid="uikit-key-ink">Continue</Key>
+            <Key width="words" tone="quiet" data-testid="uikit-key-quiet">Not Now</Key>
+            <Key width="words" tone="danger" data-testid="uikit-key-danger">Delete Everything</Key>
+            <Key width="words" waiting>Waiting</Key>
+          </div>
+          <div className="sx-uikit-action-row">
+            <Key size="small" width="words" tone="quiet" data-testid="uikit-key-small">
+              <Download strokeWidth={2} aria-hidden="true" />Download a Backup
+            </Key>
+            <Key size="small" width="words" tone="danger" data-testid="uikit-key-small-danger">
+              <Trash2 strokeWidth={2} aria-hidden="true" />Delete
+            </Key>
+            <Key size="small" width="words" disabled>Turned Off</Key>
+          </div>
+        </div>
+      </Island>
+
       <h2 className="sx-uikit-section-label">Actions, switches, and inputs (ui/action)</h2>
       <Island data-testid="uikit-actions">
         <IslandHeader
@@ -398,6 +426,45 @@ export function UiKitPage({ colorMode, onChangeColorMode }: UiKitPageProps) {
               />
             ))}
           </Lane>
+        </div>
+      </Island>
+
+      <h2 className="sx-uikit-section-label">Raised link (ui/key, PressFace)</h2>
+      <Island data-testid="uikit-press-section">
+        <IslandHeader
+          title="Course tiles"
+          subtitle="A tile lifts a little under the mouse, and tips toward your finger while held. A big card leans toward the mouse too. The side never moves."
+        />
+        <div className="sx-uikit-press-row">
+          {DEMO_COURSES.slice(0, 3).map(course => (
+            <PressFace
+              key={course.id}
+              href="#/dev/ui"
+              className="sx-uikit-press"
+              style={{ '--course-l': COURSE_HUE_LINE_COLORS[course.hue ?? 'blue'].light } as CSSProperties}
+              onClick={event => event.preventDefault()}
+            >
+              <span className="sx-uikit-press-words">
+                <PressName>{course.name}</PressName>
+              </span>
+            </PressFace>
+          ))}
+          <PressFace
+            feel="lean"
+            href="#/dev/ui"
+            className="sx-uikit-press is-big"
+            style={{ '--course-l': COURSE_HUE_LINE_COLORS.emerald.light } as CSSProperties}
+            onClick={event => event.preventDefault()}
+          >
+            <span className="sx-uikit-press-words">
+              <PressName>A Big Card Leans</PressName>
+            </span>
+          </PressFace>
+          <PressFace href="#/dev/ui" className="sx-uikit-press is-quiet" onClick={event => event.preventDefault()}>
+            <span className="sx-uikit-press-words">
+              <PressName>A Quiet Tile</PressName>
+            </span>
+          </PressFace>
         </div>
       </Island>
 

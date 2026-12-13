@@ -6,9 +6,10 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
-import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin, SettingsTab } from './routeState'
+import { profileTabOf, type CourseOrigin, type PhoneTab, type RouteState, type SettingsOrigin } from './routeState'
+import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreatePhoneBar } from '../create/CreateBar'
+import { CreateOpenButton, CreatePhoneBar } from '../create/CreateBar'
 import { pathToPhoneTab, useTabIntent } from './tabIntent'
 
 export interface PhoneTopBarProps {
@@ -38,12 +39,6 @@ export interface PhoneBottomBarProps {
   pendingPath?: string | null
   onTabGo?: (path: string, onReselect?: () => void) => void
 }
-
-const SETTINGS_TABS: ReadonlyArray<{ id: SettingsTab; label: string; path: string }> = [
-  { id: 'settings', label: 'Settings', path: '/settings' },
-  { id: 'extensions', label: 'Courses and Tools', path: '/settings/extensions' },
-  { id: 'add', label: 'Add', path: '/add' },
-]
 
 function handleTabArrowKeys(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -81,29 +76,11 @@ export const PhoneTopBar = memo(function PhoneTopBar({
     (route.cleanPath === '/' ||
       route.cleanPath === '/welcome' ||
       route.cleanPath === '/library' ||
-      route.cleanPath === '/profile')
+      profileTabOf(route.cleanPath) !== null)
 
   const isSettingsArea = route.area === 'settings'
   const isCreateArea = route.area === 'create'
   const isAdd = route.cleanPath === '/add'
-
-  const [settingsPillReady, setSettingsPillReady] = useState(false)
-  useEffect(() => {
-    if (!isSettingsArea) {
-      setSettingsPillReady(false)
-      return
-    }
-    if (typeof requestAnimationFrame !== 'function') {
-      setSettingsPillReady(true)
-      return
-    }
-    const frame = requestAnimationFrame(() => setSettingsPillReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [isSettingsArea])
-
-  const settingsTabIndex = route.settingsTab
-    ? SETTINGS_TABS.findIndex(tab => tab.id === route.settingsTab)
-    : -1
 
   const backTarget = isSettingsArea
     ? settingsOrigin
@@ -155,6 +132,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 searchContext={searchContext}
               />
             </div>
+            <CreateOpenButton />
             {menu && (
               <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
             )}
@@ -216,40 +194,7 @@ export const PhoneTopBar = memo(function PhoneTopBar({
 
       {isSettingsArea && (
         <div className="sx-phone-settings-subbar">
-          <nav
-            className="sx-capsule sx-tab-capsule-full"
-            aria-label="Settings sections"
-            onKeyDown={handleTabArrowKeys}
-          >
-            {settingsTabIndex >= 0 && (
-              <span
-                className="sx-capsule-pill sx-phone-settings-pill"
-                data-ready={settingsPillReady ? 'true' : undefined}
-                aria-hidden="true"
-                style={{ '--sx-settings-pill-index': settingsTabIndex } as CSSProperties}
-              />
-            )}
-            {SETTINGS_TABS.map(tab => {
-              const active = route.settingsTab === tab.id
-              return (
-                <a
-                  key={tab.id}
-                  href={`#${tab.path}`}
-                  data-nav-tab={tab.id}
-                  data-active={active || undefined}
-                  aria-current={active ? 'page' : undefined}
-                  className="sx-capsule-item sx-tab-item-equal"
-                  onClick={event => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                    event.preventDefault()
-                    onNavigate(tab.path)
-                  }}
-                >
-                  <span className="sx-capsule-label">{tab.label}</span>
-                </a>
-              )
-            })}
-          </nav>
+          <SettingsTabs active={route.settingsTab} onNavigate={onNavigate} />
         </div>
       )}
     </div>

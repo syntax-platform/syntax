@@ -16,9 +16,9 @@ describe('question parts as page kinds', () => {
       'build-from-tiles',
       'choose-many',
       'choose-one',
-      'graph',
       'keypad',
       'match-pairs',
+      'plot',
       'put-in-order',
       'text',
     ])

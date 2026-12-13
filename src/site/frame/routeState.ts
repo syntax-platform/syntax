@@ -3,6 +3,23 @@ export type MainTab = 'home' | 'library'
 export type PhoneTab = 'home' | 'library' | 'profile'
 export type SettingsTab = 'settings' | 'extensions' | 'add'
 
+/** Profile's tabs, each at its own address: `/profile` is Overview, the others are `/profile/<tab>`. */
+export const PROFILE_TABS = ['overview', 'statistics', 'account'] as const
+export type ProfileTab = (typeof PROFILE_TABS)[number]
+
+/** The Profile tab an address opens, or null when it is not a Profile address. */
+export function profileTabOf(path: string): ProfileTab | null {
+  const clean = (path.split('?')[0] ?? '').replace(/\/$/, '')
+  if (clean === '/profile') return 'overview'
+  const tab = clean.startsWith('/profile/') ? clean.slice('/profile/'.length) : ''
+  return tab !== 'overview' && (PROFILE_TABS as readonly string[]).includes(tab) ? (tab as ProfileTab) : null
+}
+
+/** The address of a Profile tab. */
+export function profilePath(tab: ProfileTab): string {
+  return tab === 'overview' ? '/profile' : `/profile/${tab}`
+}
+
 export interface SettingsOrigin {
   path: string
   label: string
@@ -130,7 +147,7 @@ export function parseSiteRoute(
     }
   }
 
-  if (cleanPath === '/profile') {
+  if (profileTabOf(cleanPath)) {
     return {
       cleanPath,
       area: 'main',
@@ -379,8 +396,8 @@ export function nextSettingsOrigin(prev: SettingsOrigin, route: RouteState): Set
     }
   } else if (route.cleanPath === '/library') {
     next = { path: '/library', label: 'Library', phoneTab: 'library' }
-  } else if (route.cleanPath === '/profile') {
-    next = { path: '/profile', label: 'Profile', phoneTab: 'profile' }
+  } else if (profileTabOf(route.cleanPath)) {
+    next = { path: route.cleanPath, label: 'Profile', phoneTab: 'profile' }
   } else {
     next = { path: '/', label: 'Home', phoneTab: 'home' }
   }
@@ -407,7 +424,7 @@ export function nextCourseOrigin(
   let next: CourseOrigin
   if (route.cleanPath === '/library') {
     next = { path: fullPath, label: 'Library', fromHistory: true }
-  } else if (route.cleanPath === '/profile') {
+  } else if (profileTabOf(route.cleanPath)) {
     next = { path: fullPath, label: 'Profile', fromHistory: true }
   } else if (route.cleanPath === '/add') {
     next = { path: fullPath, label: 'Add', fromHistory: true }

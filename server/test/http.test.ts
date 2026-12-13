@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { sampleCourse, setText, setup, token } from './helpers.ts'
+import { publishCourse } from '../src/courses.ts'
+import { exportSPKI, generateKeyPair } from 'jose'
+import { verifyClerkToken } from '../src/auth.ts'
+import { auth, ORIGIN, sampleCourse, setText, setup, token } from './helpers.ts'
 
 let t: Awaited<ReturnType<typeof setup>>
 before(async () => (t = await setup()))
@@ -158,6 +161,72 @@ describe('changes', () => {
     assert.deepEqual([run.status, run.summary, run.actorKind, typeof run.endedAt], ['ended', 'Rewrote lesson 2', 'ai', 'number'])
   })
 
+  it('does not let an earlier publish overwrite a newer one', async () => {
+    const id = await made()
+    const original = t.db.update.bind(t.db)
+    let first = true
+    let release: () => void = () => {}
+    let opened: () => void = () => {}
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    const started = new Promise<void>(resolve => {
+      opened = resolve
+    })
+    t.db.update = ((...args: unknown[]) => {
+      const hit = { delay: false, name: '' }
+      const wrap = (builder: any): any =>
+        new Proxy(builder, {
+          get(target, prop, recv) {
+            if (prop === 'then') {
+              const then = target.then
+              if (typeof then !== 'function') return undefined
+              return (resolve: (value: unknown) => unknown, reject: (error: unknown) => unknown) => {
+                const run = () => then.call(target, resolve, reject)
+                if (!hit.delay) return run()
+                opened()
+                return gate.then(run, reject)
+              }
+            }
+            const value = Reflect.get(target, prop, recv)
+            if (typeof value !== 'function') return value
+            return (...inner: unknown[]) => {
+              const set = inner[0] as { publishedDocument?: { name?: string } } | undefined
+              if (prop === 'set' && set && typeof set === 'object' && set.publishedDocument && first) {
+                first = false
+                hit.delay = true
+                hit.name = set.publishedDocument.name ?? ''
+              }
+              const next = value.apply(target, inner)
+              return next && typeof next === 'object' && typeof next.then === 'function' ? wrap(next) : next
+            }
+          },
+        })
+      return wrap((original as (...a: unknown[]) => unknown)(...args))
+    }) as typeof t.db.update
+    try {
+      const older = publishCourse(t.db, id)
+      await started
+      const edit = t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [{ op: 'course.rename', args: { name: 'Later' } }] })
+      // The edit is given a moment to commit. If publish is outside the edit queue, it does, and the second publish then writes the new course while the first write is still waiting.
+      const edited = await Promise.race([edit.then(result => result.status), new Promise<number>(resolve => setTimeout(() => resolve(0), 1000))])
+      const newer = publishCourse(t.db, id)
+      const newerVersion = await Promise.race([
+        newer.then(result => (result.ok ? result.publishedVersion : 0)),
+        new Promise<number>(resolve => setTimeout(() => resolve(0), 1000)),
+      ])
+      release()
+      assert.equal((await older).ok, true)
+      assert.equal((await edit).status, 200)
+      assert.equal((await newer).ok, true)
+      const published = await t.call('GET', `/api/published/${id}`)
+      assert.deepEqual([published.body.version, published.body.course.name], [2, 'Later'])
+    } finally {
+      release()
+      t.db.update = original
+    }
+  })
+
   it('publishes a copy that learners read while editing goes on', async () => {
     const id = await made()
     assert.equal((await t.call('GET', `/api/published/${id}`)).status, 404)
@@ -182,4 +251,65 @@ describe('changes', () => {
     assert.equal(res.status, 422)
     assert.match(res.body.error, /at id: An id is lowercase/)
   })
+})
+
+describe('the website calling from its own address', () => {
+  it('lets in the website origins and no others', async () => {
+    const ask = (origin: string) =>
+      t.app.request('/api/courses', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type' } })
+    const allowed = await ask(ORIGIN)
+    assert.equal(allowed.headers.get('access-control-allow-origin'), ORIGIN)
+    assert.match(allowed.headers.get('access-control-allow-headers') ?? '', /Authorization/i)
+    const other = await ask('https://elsewhere.example')
+    assert.equal(other.headers.get('access-control-allow-origin'), null)
+  })
+
+  it('replaces a whole course with course.replace, and undo brings the old one back', async () => {
+    const made = await t.call('POST', '/api/courses', 'user_ann', { course: sampleCourse() })
+    const id = made.body.id as string
+    const next = { ...sampleCourse(), name: 'Slopes Made Again' }
+    const replaced = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops: [{ op: 'course.replace', args: { course: next } }] })
+    assert.equal(replaced.status, 200)
+    assert.equal((await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.name, 'Slopes Made Again')
+    assert.equal((await t.call('POST', `/api/courses/${id}/undo`, 'user_ann')).status, 200)
+    assert.equal((await t.call('GET', `/api/courses/${id}`, 'user_ann')).body.course.name, sampleCourse().name)
+  })
+})
+
+describe('more than one signing key', () => {
+  it('accepts a token signed by any of the keys given, and still refuses one signed by none', async () => {
+    const other = await exportSPKI((await generateKeyPair('RS256')).publicKey)
+    const good = await token('user_ann')
+    assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: `${other}\n${auth.jwtKey}` })).ok, true)
+    assert.equal((await verifyClerkToken(good, { ...auth, jwtKey: other })).ok, false)
+  })
+})
+
+it('refuses a broken undo request without undoing the latest edit', async () => {
+  const path = '/api/courses/' + await made()
+  const user = 'user_ann'
+  await t.call('POST', path + '/ops', user, { ops: [setText('steeper', 'compare', 'Keep')] })
+  for (const body of ['{', 'null', '[]', '1', '"oops"']) {
+    const res = await t.app.request(path + '/undo', {
+      method: 'POST', headers: { authorization: 'Bearer ' + await token(user) }, body,
+    })
+    assert.equal(res.status, 400)
+  }
+  assert.equal((await t.call('GET', path, user)).body.version, 2)
+  assert.equal((await t.call('POST', path + '/undo', user)).status, 200)
+})
+
+it('returns a refusal for null registration details', async () => {
+  assert.equal((await t.call('POST', '/oauth/register', undefined, null)).status, 400)
+})
+
+it('bounds requests before any handler can make a change', async () => {
+  const path = '/api/courses/' + await made()
+  const body = 'x'.repeat(8 * 1024 * 1024 + 1)
+  for (const route of ['/oauth/register', '/oauth/token', '/api/check-page', '/api/connect', '/api/courses',
+    path + '/ops', path + '/undo', path + '/redo', path + '/publish', path + '/members', path + '/runs/a', path + '/link']) {
+    const method = /\/(members|runs\/a|link)$/.test(route) ? 'PUT' : 'POST'
+    const result = await t.app.request(route, { method, body })
+    assert.equal(result.status, 413, route)
+  }
 })

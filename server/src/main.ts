@@ -7,6 +7,7 @@ import { openDb } from './db/index.ts'
 import { Live } from './live.ts'
 import { log } from './log.ts'
 import { sweepTokens } from './oauth.ts'
+import { sweepReports } from './reports.ts'
 
 const env = process.env
 const auth = {
@@ -20,10 +21,16 @@ const { db, close } = await openDb(env.DATABASE_URL || './data/pg')
 const port = Number(env.PORT ?? 8787)
 const urls = { server: env.SYNTAX_SERVER_URL ?? `http://localhost:${port}`, site: env.SYNTAX_SITE_URL ?? 'http://localhost:5189' }
 const app = createApp(db, auth, urls)
+const purgeReports = () => void sweepReports(db).catch(() => log('error', 'reports.sweep_failed'))
+purgeReports()
+setInterval(purgeReports, 60 * 60_000).unref()
 setInterval(() => void sweepTokens(db).catch(error => log('error', 'oauth.sweep_failed', { error: String(error) })), 60 * 60_000).unref()
 const live = new Live(db, auth)
 
-const server = serve({ fetch: app.fetch, port }, info => log('info', 'boot.listening', { port: info.port, origins: auth.origins })) as Server
+// HOST keeps the server on one address (127.0.0.1 behind a proxy). Left out, it listens on every address.
+const server = serve({ fetch: app.fetch, port, ...(env.HOST ? { hostname: env.HOST } : {}) }, info =>
+  log('info', 'boot.listening', { port: info.port, host: env.HOST ?? 'all', origins: auth.origins }),
+) as Server
 const sockets = new WebSocketServer({ server, path: '/api/live', maxPayload: 16 * 1024 })
 sockets.on('connection', socket => {
   const handlers = live.connect({ send: data => socket.send(data), close: (code, reason) => socket.close(code, reason) })

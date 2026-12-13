@@ -79,20 +79,20 @@ afterEach(() => {
 
 describe('Search model grouping, accents, case, and See all capping', () => {
   it('groups results in fixed order and matches accents and capitals', () => {
-    const installed = [makeCourse('sample-curves-and-motion', 'Curves in Motion', 'Math')]
+    const installed = [makeCourse('sample-boolean-circuits', 'Circuits That Decide', 'Math')]
     const catalog = [
-      makeCourse('sample-light-and-lenses', 'Curves of Light', 'Science'),
+      makeCourse('sample-light-and-lenses', 'Circuits of Light', 'Science'),
       makeCourse('sample-visual-algebre', 'Visual Algèbre', 'Math'),
     ]
     const lessons = [
       {
-        id: 'cm-1',
-        courseId: 'sample-curves-and-motion',
-        courseName: 'Curves in Motion',
+        id: 'when-is-a-wire-on',
+        courseId: 'sample-boolean-circuits',
+        courseName: 'Circuits That Decide',
         lessonNumber: 1,
         title: 'Distance over time',
         status: 'next' as const,
-        path: '/course/sample-curves-and-motion/lesson/cm-1',
+        path: '/course/sample-boolean-circuits/lesson/when-is-a-wire-on',
       },
     ]
     const settings = buildSettingsEntries({
@@ -116,8 +116,8 @@ describe('Search model grouping, accents, case, and See all capping', () => {
     expect(accentRes.groups[0]?.rows[0]?.title).toBe('Visual Algèbre')
 
     // Fixed group ordering: Your Courses -> Lessons -> More to Add
-    const curvesRes = buildSearchGroups({
-      query: 'cÚrv',
+    const circuitsRes = buildSearchGroups({
+      query: 'cÍrc',
       installedCourses: installed,
       lessons,
       catalogCourses: catalog,
@@ -125,11 +125,11 @@ describe('Search model grouping, accents, case, and See all capping', () => {
       isOffline: false,
       catalogStatus: 'ready',
     })
-    expect(curvesRes.groups.map(g => g.label)).toEqual(['Your Courses', 'Lessons', 'More to Add'])
-    const lessonRow = curvesRes.groups.find(group => group.id === 'lessons')?.rows[0]
+    expect(circuitsRes.groups.map(g => g.label)).toEqual(['Your Courses', 'Lessons', 'More to Add'])
+    const lessonRow = circuitsRes.groups.find(group => group.id === 'lessons')?.rows[0]
     expect(lessonRow?.kind).toBe('lesson')
     expect(lessonRow && lessonRow.kind === 'lesson' ? lessonRow.meta : '').toBe(
-      'Next. Curves in Motion, lesson 1',
+      'Next. Circuits That Decide, lesson 1',
     )
     expect(lessonMarkLine('in-progress')).toBe('In progress, Page 1 of 1')
     expect(lessonMarkLine('finished')).toBe('Finished')
@@ -139,12 +139,12 @@ describe('Search model grouping, accents, case, and See all capping', () => {
   it('caps groups at 4 rows and appends a See all row with exact count', () => {
     const lessons = Array.from({ length: 9 }, (_, i) => ({
       id: `l-${i + 1}`,
-      courseId: 'sample-curves-and-motion',
-      courseName: 'Curves in Motion',
+      courseId: 'sample-boolean-circuits',
+      courseName: 'Circuits That Decide',
       lessonNumber: i + 1,
       title: `Motion Topic ${i + 1}`,
       status: 'not-started' as const,
-      path: `/course/sample-curves-and-motion/lesson/l-${i + 1}`,
+      path: `/course/sample-boolean-circuits/lesson/l-${i + 1}`,
     }))
 
     const res = buildSearchGroups({
@@ -187,7 +187,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     expect(within(panel).getAllByTestId('search-recent-row').length).toBeGreaterThan(0)
     expect(screen.getByTestId('page-home')).toBeTruthy()
 
-    fireEvent.change(searchInput, { target: { value: 'ball' } })
+    fireEvent.change(searchInput, { target: { value: 'gravity' } })
     expect(within(panel).getByTestId('search-group-lessons')).toBeTruthy()
     expect(screen.getByTestId('page-home')).toBeTruthy()
 
@@ -214,11 +214,11 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
 
   it('shows Recent before typing when history exists', () => {
     recordRecentSearch({
-      id: 'sample-curves-and-motion',
+      id: 'sample-boolean-circuits',
       kind: 'course',
-      title: 'Curves in Motion',
+      title: 'Circuits That Decide',
       meta: 'Course',
-      path: '/course/sample-curves-and-motion',
+      path: '/course/sample-boolean-circuits',
       hue: 'blue',
       art: 'arc',
     })
@@ -232,7 +232,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
 
     const recentGroup = within(deskBar).getByTestId('search-group-recent')
     expect(within(recentGroup).getByText('Recent')).toBeTruthy()
-    expect(within(recentGroup).getByText('Curves in Motion')).toBeTruthy()
+    expect(within(recentGroup).getByText('Circuits That Decide')).toBeTruthy()
   })
 
   it('expands a group with See all and returns via the back arrow', () => {
@@ -242,14 +242,15 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'curves' } })
+    fireEvent.change(searchInput, { target: { value: 'does' } })
 
     const seeAllBtn = within(deskBar).getByTestId('search-see-all-lessons')
-    expect(seeAllBtn.textContent).toBe('See all 8 lessons')
+    const total = Number(/^See all (\d+) lessons$/.exec(seeAllBtn.textContent ?? '')?.[1])
+    expect(total).toBeGreaterThan(4)
 
     fireEvent.click(seeAllBtn)
     const expanded = within(deskBar).getByTestId('search-expanded-lessons')
-    expect(within(expanded).getAllByTestId('search-result-row')).toHaveLength(8)
+    expect(within(expanded).getAllByTestId('search-result-row')).toHaveLength(total)
 
     fireEvent.click(within(deskBar).getByTestId('search-expanded-back'))
     expect(within(deskBar).queryByTestId('search-expanded-lessons')).toBeNull()
@@ -263,7 +264,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'sounds' } })
+    fireEvent.change(searchInput, { target: { value: 'sounds off' } })
 
     expect(within(deskBar).getByText('Turn Sounds Off')).toBeTruthy()
     fireEvent.keyDown(searchInput, { key: 'Enter' })
@@ -334,7 +335,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'curves' } })
+    fireEvent.change(searchInput, { target: { value: 'circuits' } })
 
     expect(within(deskBar).getByTestId('search-group-your-courses')).toBeTruthy()
     expect(within(deskBar).getByTestId('search-catalog-loading')).toBeTruthy()
@@ -355,7 +356,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const deskBar2 = screen.getByTestId('desktop-bar')
     const searchInput2 = deskBar2.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput2)
-    fireEvent.change(searchInput2, { target: { value: 'curves' } })
+    fireEvent.change(searchInput2, { target: { value: 'circuits' } })
 
     expect(within(deskBar2).getByTestId('search-group-your-courses')).toBeTruthy()
     expect(within(deskBar2).queryByTestId('search-group-more-to-add')).toBeNull()
@@ -402,7 +403,7 @@ describe('Search panel interaction, keyboard movement, Escape, and states', () =
     const deskBar = screen.getByTestId('desktop-bar')
     const searchInput = deskBar.querySelector('input[type="search"]') as HTMLInputElement
     fireEvent.focus(searchInput)
-    fireEvent.change(searchInput, { target: { value: 'curves' } })
+    fireEvent.change(searchInput, { target: { value: 'circuits' } })
 
     expect(within(deskBar).getByTestId('search-group-your-courses')).toBeTruthy()
     expect(screen.getByTestId('mod-fault-broken-search-extra').textContent).toContain(
@@ -452,10 +453,10 @@ describe('Welcome vs Home root decision rule and Welcome screen', () => {
     fireEvent.click(screen.getByTestId('onboarding-route-matching-course'))
 
     expect(loc.history[loc.history.length - 1]).toBe(
-      '/course/sample-curves-and-motion/lesson/cm-4',
+      '/course/sample-counting-arrangements/lesson/how-many-lunches',
     )
     expect(screen.getByTestId('page-lesson-remake')).toBeTruthy()
-    expect(readInstalledExtensions().some(r => r.id === 'sample-curves-and-motion')).toBe(true)
+    expect(readInstalledExtensions().some(r => r.id === 'sample-counting-arrangements')).toBe(true)
 
     // Returning to / now shows Home
     cleanup()

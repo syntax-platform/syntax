@@ -67,6 +67,17 @@
   /* Light theme palette (default) */
   --sx-bg: #ffffff;
   --sx-tint-1: #f4f5f7;
+  /* A soft tint for round buttons. The capsule arrows keep their stronger glass over text. */
+  --sx-acrylic: rgb(206 216 231 / 22%);
+  --sx-room-light: rgb(255 255 255 / 54%);
+  --sx-glass-bg: rgba(255, 255, 255, 0.84);
+  --sx-glass-bg-hover: rgba(243, 244, 247, 0.96);
+  --sx-glass-bg-down: rgba(232, 234, 238, 0.94);
+  --sx-glass-sheen: rgba(255, 255, 255, 0.75);
+  --sx-glass-edge: rgba(255, 255, 255, 0.95);
+  --sx-glass-line: rgba(17, 19, 24, 0.1);
+  --sx-glass-shadow: rgba(17, 19, 24, 0.14);
+  --sx-glass-blur: blur(10px) saturate(1.8);
   --sx-tint-2: #eaecef;
   --sx-tint-3: #dfe3e8;
 
@@ -81,7 +92,7 @@
   --sx-border: rgba(17, 19, 24, 0.12);
   --sx-border-strong: rgba(17, 19, 24, 0.22);
   --sx-control-border: #808794; /* >= 3.08:1 on bg, tint-1, and tint-2 */
-  --sx-control-border-hover: #525866;
+  --sx-control-border-hover: var(--sx-control-border);
   --sx-tab-line: rgba(0, 0, 0, 0.1);
   --sx-backdrop: rgba(17, 19, 24, 0.38);
 
@@ -89,6 +100,32 @@
   --sx-accent: #1d55ee;
   --sx-accent-hover: #1546cc;
   --sx-accent-ink: #ffffff;
+
+  /* The lesson's keys and verdicts (plan/design/in-course.md section 2.2). Everything a learner presses
+     is one raised key: a face on a darker side. Green only ever means right, amber only ever not yet. */
+  --sx-key-face: #3b3f4a;
+  --sx-key-face-hover: #484d59;
+  --sx-key-side: #0b0c10;
+  --sx-key-ink: #ffffff;
+  --sx-tile-face: #ffffff;
+  --sx-tile-line: #c3c9d3;
+  --sx-tile-side: #8b92a0;
+  --sx-pick-tint: #edf2ff;
+  --sx-pick-side: #1546cc;
+  --sx-right-face: #178442;
+  --sx-right-side: #0d5429;
+  --sx-right-ink: #ffffff;
+  --sx-right-line: #178442;
+  --sx-right-fill: #1fa155;
+  --sx-right-tint: #e7f7ec;
+  --sx-right-text: #0f5f2e;
+  --sx-again-line: #b07400;
+  --sx-again-side: #855800;
+  --sx-again-tint: #fff5dc;
+  --sx-again-text: #6b4700;
+  --sx-again-badge: #9a6500;
+  --sx-again-badge-ink: #ffffff;
+  --sx-again-fill: #f0b52e;
 
   /* Semantic danger palette (AA-safe ink >= 5.8:1 on bg/tint, >= 3:1 line) */
   --sx-danger-ink: #b91c1c;
@@ -158,6 +195,15 @@
 :root[data-theme='dark'] {
   --sx-bg: #111215;
   --sx-tint-1: #1a1c21;
+  --sx-acrylic: rgb(118 133 159 / 14%);
+  --sx-room-light: rgb(255 255 255 / 6%);
+  --sx-glass-bg: rgba(38, 41, 49, 0.84);
+  --sx-glass-bg-hover: rgba(50, 54, 64, 0.94);
+  --sx-glass-bg-down: rgba(30, 32, 38, 0.94);
+  --sx-glass-sheen: rgba(255, 255, 255, 0.09);
+  --sx-glass-edge: rgba(255, 255, 255, 0.12);
+  --sx-glass-line: rgba(244, 245, 247, 0.12);
+  --sx-glass-shadow: rgba(0, 0, 0, 0.45);
   --sx-tint-2: #24272e;
   --sx-tint-3: #2e323b;
 
@@ -172,7 +218,7 @@
   --sx-border: rgba(244, 245, 247, 0.13);
   --sx-border-strong: rgba(244, 245, 247, 0.24);
   --sx-control-border: #737a87; /* >= 3.45:1 on bg, tint-1, and tint-2 */
-  --sx-control-border-hover: #a0a7b5;
+  --sx-control-border-hover: var(--sx-control-border);
   --sx-tab-line: rgba(255, 255, 255, 0.12);
   --sx-backdrop: rgba(0, 0, 0, 0.58);
 
@@ -180,6 +226,30 @@
   --sx-accent: #5c8bff;
   --sx-accent-hover: #749cff;
   --sx-accent-ink: #0b0e17;
+
+  --sx-key-face: #f4f5f7;
+  --sx-key-face-hover: #ffffff;
+  --sx-key-side: #969dab;
+  --sx-key-ink: #111318;
+  --sx-tile-face: #1a1c21;
+  --sx-tile-line: #434853;
+  --sx-tile-side: #6d7482;
+  --sx-pick-tint: #1b2540;
+  --sx-pick-side: #3a62c9;
+  --sx-right-face: #4fd07e;
+  --sx-right-side: #23914c;
+  --sx-right-ink: #06210f;
+  --sx-right-line: #4fd07e;
+  --sx-right-fill: #4fd07e;
+  --sx-right-tint: #12301d;
+  --sx-right-text: #b9efcc;
+  --sx-again-line: #f2c14e;
+  --sx-again-side: #a67c1d;
+  --sx-again-tint: #33270b;
+  --sx-again-text: #f8e0a1;
+  --sx-again-badge: #f2c14e;
+  --sx-again-badge-ink: #2a1e00;
+  --sx-again-fill: #f2c14e;
 
   /* Semantic danger palette (AA-safe ink >= 8.8:1 on bg/tint, >= 6:1 line) */
   --sx-danger-ink: #fca5a5;
@@ -247,6 +317,9 @@
 body {
   margin: 0;
   min-width: 320px;
+  /* The loading screen in index.html gives body a system font. Pop-ups sit directly in body, so they
+     would keep it. */
+  font-family: var(--sx-font-sans);
 }
 
 button,

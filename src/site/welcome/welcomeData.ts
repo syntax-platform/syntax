@@ -87,6 +87,7 @@ export function startWelcomeFirstLesson(
     quietLine: sourceCourse.quietLine,
     cover: sourceCourse.cover,
     lessons: sourceCourse.lessons,
+    doc: sourceCourse.doc,
     source: sourceCourse.isSample ? 'sample' : 'device',
     isSample: sourceCourse.isSample,
   })

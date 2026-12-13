@@ -455,9 +455,10 @@ describe('Library section 7 states render exact words', () => {
       searchValue: 'trigonometry',
     })
     expect(screen.getByTestId('library-count').textContent).toBe('0 of 5 courses')
-    expect(screen.getByText('No course on this yet')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'trigonometry' })).toBeTruthy()
-    expect(screen.getByText('Make one with the AI you already use.')).toBeTruthy()
+    expect(
+      screen.getByText('There is no course on this yet. Make it yourself, with the AI you already use.'),
+    ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Search All of Syntax' }))
     expect(onSearchAllOfSyntax).toHaveBeenCalledTimes(1)
 
@@ -568,9 +569,9 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     expect(searchInput.placeholder).toBe('Search your Library')
 
     // Typing filters in place without opening the global search popover
-    fireEvent.change(searchInput, { target: { value: 'cÚrv' } })
+    fireEvent.change(searchInput, { target: { value: 'cÍrcuits' } })
     expect(screen.queryByTestId('search-results-panel')).toBeNull()
-    expect(screen.getByTestId('library-count').textContent).toBe('1 of 37 courses')
+    expect(screen.getByTestId('library-count').textContent).toBe('1 of 7 courses')
     expect(screen.getByTestId('library-search-all').textContent).toBe('Search All of Syntax')
     await waitFor(() => {
       expect(screen.getAllByTestId('library-course-card').length).toBe(1)
@@ -586,7 +587,7 @@ describe('Library in-place search, real navigation, and isolated slots', () => {
     const libraryPane = screen.getByTestId('page-library').closest('[data-keepalive-tab="library"]')
     expect(libraryPane?.hasAttribute('hidden')).toBe(true)
     expect(libraryPane?.hasAttribute('inert')).toBe(true)
-    expect(screen.getByTestId('page-course-remake')).toBeTruthy()
+    expect(screen.getByTestId('page-course')).toBeTruthy()
   })
 
   it('switches immediately with zero exit delay under reduced motion', () => {

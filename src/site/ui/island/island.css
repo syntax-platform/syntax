@@ -21,7 +21,7 @@
 
 @media (hover: hover) {
   .sx-island.is-interactive:hover {
-    border-color: var(--sx-ink-subtle);
+    border-color: var(--sx-control-border);
   }
 }
 

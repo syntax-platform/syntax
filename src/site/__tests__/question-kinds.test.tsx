@@ -1,3 +1,4 @@
+import { siteCourseFromDoc } from '../courses/fromDoc'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { taskFor } from '../course/pages'
@@ -40,19 +41,7 @@ const order = {
 function courseFrom(raw: unknown): SiteCourse {
   const parsed = validateExtensionPayload(raw)
   if (!parsed.ok) throw new Error(parsed.errors.join(' '))
-  return {
-    id: parsed.draft.id,
-    name: parsed.draft.name,
-    subject: parsed.draft.subject,
-    author: parsed.draft.author,
-    quietLine: parsed.draft.quietLine,
-    cover: parsed.draft.cover!,
-    lessons: parsed.draft.lessons!,
-    progress: { completedLessonIds: [], lastOpenedLessonId: null, lastOpenedAt: null, finishedAt: null },
-    addedAt: 1,
-    enabled: true,
-    isSample: false,
-  }
+  return siteCourseFromDoc(parsed.draft.doc!, { author: parsed.draft.author, quietLine: parsed.draft.quietLine, addedAt: 1 })
 }
 
 function lesson(pages: unknown[]) {
@@ -115,10 +104,10 @@ describe('the three new questions', () => {
     fireEvent.click(screen.getByTestId('lesson-action'))
     expect(screen.getByTestId('lesson-task').textContent).toBe('Choose all that apply')
     const action = () => screen.getByTestId('lesson-action') as HTMLButtonElement
-    expect(action().disabled).toBe(true)
+    expect(action().getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(screen.getByTestId('many-two'))
     fireEvent.click(screen.getByTestId('many-four'))
-    expect(action().disabled).toBe(false)
+    expect(action().getAttribute('aria-disabled')).toBe(null)
     // Leaving and coming back keeps the ticks.
     first.unmount()
     render(<CourseRemakePage courseId={course.id} lessonId="rise" course={course} onNavigate={vi.fn()} />)

@@ -1,5 +1,7 @@
 # Blueprint: Website slice 2, Home (with reserved activity region)
 
+Layout replaced by [home-board.md](home-board.md) (DECISIONS N78). Its data, states, logs and slots still hold.
+
 ## Purpose
 
 This slice builds Home at `/` on top of slice 1's frame, tokens, structured logger, and `Slot` primitive.

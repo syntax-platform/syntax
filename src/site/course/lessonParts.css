@@ -1,0 +1,162 @@
+/* What the four layouts share (plan/design/in-course.md 3.2): the grounds, a lesson's number, the
+   tick, the pages bar and the course card. Each layout's own file arranges them. */
+
+.sx-cp {
+  /* Not started stands on the cool ground; finished and current on the warm one (--course-tint). */
+  --cp-cool: color-mix(in srgb, var(--sx-ink) 4%, var(--sx-bg));
+  /* The tile line and lower edge from the lesson's tokens, with the page's own until those land. */
+  --cp-tile-line: var(--sx-tile-line, var(--sx-border-strong));
+  --cp-tile-side: var(--sx-tile-side, color-mix(in srgb, var(--sx-border-strong), #000 14%));
+  --cp-tile-hover: var(--sx-control-border);
+}
+:root[data-theme='dark'] .sx-cp {
+  --cp-cool: color-mix(in srgb, var(--sx-ink) 7%, var(--sx-bg));
+}
+
+/* Every stop is one link or one button with no look of its own: the layout gives it one. */
+.sx-cp [data-stop] {
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.sx-cp button[data-stop] {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  text-align: inherit;
+}
+.sx-cp [data-stop]:focus-visible {
+  outline: 3px solid var(--sx-accent);
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+
+/* A lesson's number, standing in for its picture. */
+.sx-cp-num {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--course);
+  font-variant-numeric: tabular-nums;
+}
+.is-new .sx-cp-num,
+.is-opened .sx-cp-num,
+.is-locked .sx-cp-num {
+  color: var(--sx-ink-muted);
+}
+.sx-cp-num svg {
+  display: block;
+  width: 0.82em;
+  height: 0.82em;
+}
+
+/* Locked: a lock for a picture, quiet words, and flat on the page where an open lesson stands up. */
+.sx-cp[data-layout] [data-stop].is-locked,
+.sx-cp[data-layout] [data-stop].is-locked .sx-cp-disc {
+  box-shadow: none;
+}
+.sx-cp [data-stop].is-locked [data-name] {
+  color: var(--sx-ink-muted);
+}
+
+/* The round tick at a finished lesson's top right. */
+.sx-cp-tick {
+  position: absolute;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: var(--course);
+  color: var(--course-ink);
+  box-shadow: 0 0 0 4px var(--sx-bg);
+  transition: transform 100ms ease-out;
+}
+.sx-cp-tick svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The current lesson's pages. */
+.sx-cp-pages {
+  display: flex;
+  gap: 3px;
+  max-width: 200px;
+}
+.sx-cp-pages i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--course-mid);
+}
+.sx-cp-pages i.is-on {
+  background: var(--course);
+}
+
+/* The course card: a playing card's shape, leaning a little. */
+.sx-cp-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 300 / 380;
+  border-radius: 16px;
+  overflow: hidden;
+  rotate: -4deg;
+  box-shadow: 0 8px 0 var(--course-side);
+}
+/* Not yet earned: its back, in the course's colour, with a lock. */
+.sx-cp-card.is-locked {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--course) 0 9px,
+    color-mix(in srgb, var(--course) 82%, #fff) 9px 18px
+  );
+}
+.sx-cp-card.is-locked::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 10px;
+  border: 2px solid color-mix(in srgb, #fff 55%, transparent);
+}
+.sx-cp-card-lock {
+  position: relative;
+  width: 44%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sx-bg);
+  color: var(--course);
+}
+.sx-cp-card-lock svg {
+  width: 56%;
+  height: 56%;
+}
+/* Earned: the course's object on a light face, edged in the course's colour. */
+.sx-cp-card.is-earned {
+  border: 3px solid var(--course);
+  background: var(--sx-bg);
+}
+.sx-cp-card.is-earned .sx-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sx-cp-card-letter {
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 750;
+  color: var(--course);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-cp-tick {
+    transition: none;
+  }
+}

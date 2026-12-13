@@ -1,107 +1,127 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
-import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import { Button, IconButton } from '../ui/action'
 import type { RouteState } from '../frame/routeState'
 import type { SiteMenuModel } from '../frame/SiteMenu'
 import { SiteMenu } from '../frame/SiteMenu'
+import { AI_CHOICES } from './ai'
+import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
 import './create.css'
 
-type CreateTab = 'new' | 'courses'
+/**
+ * Where the streak reaches each part, from 0 at the button's left to 1 at its right (create.css, --at). An AI goes as
+ * the streak touches its left edge; a letter comes once the streak has passed its right edge. So an AI is always
+ * gone before a letter appears where it stood.
+ */
+const AI_AT = [0.14, 0.36, 0.57]
+/** Each letter of the word, so each can rise on its own. */
+const WORD = [...'Create']
+/** How long a tap's own movement runs before the pop-up rises over it. */
+const TAP_LEAD_MS = 420
+/** Once a visit the button shows "Create" by itself, after a short while. */
+const TEASE_AFTER_MS = 9_000
+const TEASE_HOLD_MS = 2_200
+const TEASED_KEY = 'syntax.create.teased.v1'
 
-export function createTab(path: string): CreateTab {
-  if (path === '/create/courses' || path.startsWith('/create/course/')) return 'courses'
-  return 'new'
+function teasedThisVisit(): boolean {
+  try {
+    return sessionStorage.getItem(TEASED_KEY) !== null
+  } catch {
+    // No storage, no way to know: stay still.
+    return true
+  }
 }
 
-export function CreateOpenButton({ onNavigate }: { onNavigate: (path: string) => void }) {
+/**
+ * The way into Create from the top bar. It never changes size. At rest it is still and shows the three AIs it works
+ * with. Pointed at, or reached by keyboard, a rainbow streak sweeps across: the AIs fade away and "Create" rises behind
+ * it, letter by letter. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a phone,
+ * where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in create.css.
+ */
+export function CreateOpenButton() {
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [tapped, setTapped] = useState(false)
+  const [teasing, setTeasing] = useState(false)
+  const sheetOpen = useCreateSheet() !== null
+  const still = useReducedMotion()
+
+  useEffect(() => {
+    if (!tapped) return
+    const timer = window.setTimeout(() => {
+      setTapped(false)
+      openCreate('top-bar')
+    }, TAP_LEAD_MS)
+    return () => window.clearTimeout(timer)
+  }, [tapped])
+
+  // Never with reduced motion, and not while the page or this button is out of sight (the phone and desk bars each have
+  // one). A person already on it has seen it, so that counts as the visit's one time.
+  useEffect(() => {
+    if (still || teasedThisVisit()) return
+    let timer = window.setTimeout(function play() {
+      if (teasedThisVisit()) return
+      const button = buttonRef.current
+      if (!button || document.hidden || button.offsetParent === null) {
+        timer = window.setTimeout(play, TEASE_AFTER_MS)
+        return
+      }
+      sessionStorage.setItem(TEASED_KEY, '1')
+      if (button.matches(':hover, :focus-visible, [data-on]')) return
+      setTeasing(true)
+      timer = window.setTimeout(() => setTeasing(false), TEASE_HOLD_MS)
+    }, TEASE_AFTER_MS)
+    return () => {
+      window.clearTimeout(timer)
+      setTeasing(false)
+    }
+  }, [still])
+
   return (
-    <a
-      href="#/create"
-      className="sx-create-open sx-mark-rainbow sx-pressable"
+    <button
+      ref={buttonRef}
+      type="button"
+      className="sx-create-open sx-pressable"
       data-testid="create-open"
-      onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        event.preventDefault()
-        onNavigate('/create')
+      data-on={tapped || sheetOpen || undefined}
+      data-tease={teasing || undefined}
+      aria-label="Create a course with your AI"
+      onClick={() => {
+        if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
+        else openCreate('top-bar')
       }}
     >
-      Create
-    </a>
+      <span className="sx-create-open-glow" aria-hidden="true" />
+      <span className="sx-create-open-inside" aria-hidden="true">
+        <span className="sx-create-open-ais">
+          {AI_CHOICES.map((choice, index) => (
+            <img
+              key={choice.id}
+              src={choice.mark}
+              alt=""
+              width={24}
+              height={24}
+              draggable={false}
+              style={{ '--at': AI_AT[index] } as CSSProperties}
+            />
+          ))}
+        </span>
+        <span className="sx-create-open-word">
+          {WORD.map((letter, index) => (
+            <span key={index} style={{ '--at': 0.13 + ((index + 1) * 0.74) / WORD.length } as CSSProperties}>
+              {letter}
+            </span>
+          ))}
+        </span>
+        <span className="sx-create-open-sheen" />
+      </span>
+    </button>
   )
 }
 
-export function CreateTrail() {
-  return (
-    <span className="sx-create-trail sx-mark-rainbow" data-testid="create-trail">
-      Create
-    </span>
-  )
-}
-
-function CreateTabs({
-  path,
-  onNavigate,
-  label,
-  testId,
-}: {
-  path: string
-  onNavigate: (path: string) => void
-  label: string
-  testId: string
-}) {
-  const navRef = useRef<HTMLElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const active = createTab(path)
-  const pill = useSlidingPill<CreateTab>(active, [navRef, trackRef])
-  const tabs = [
-    { id: 'new' as const, label: 'New', path: '/create' },
-    { id: 'courses' as const, label: 'Your Courses', path: '/create/courses' },
-  ]
-  return (
-    <nav
-      ref={navRef}
-      className="sx-capsule"
-      aria-label={label}
-      data-ready={pill.ready ? 'true' : undefined}
-      data-testid={testId}
-    >
-      <div ref={trackRef} className="sx-capsule-track">
-        <span className="sx-capsule-pill" data-place="measured" aria-hidden="true" ref={pill.pillRef} style={pill.pillStyle} />
-        {tabs.map(tab => {
-          const on = active === tab.id
-          return (
-            <a
-              key={tab.id}
-              ref={pill.register(tab.id)}
-              href={`#${tab.path}`}
-              data-nav-tab={tab.id}
-              data-active={on || undefined}
-              aria-current={on ? 'page' : undefined}
-              className="sx-capsule-item"
-              onClick={event => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onNavigate(tab.path)
-              }}
-            >
-              <span className="sx-capsule-label">{tab.label}</span>
-            </a>
-          )
-        })}
-      </div>
-    </nav>
-  )
-}
-
-export function CreateDeskNav({
-  route,
-  onNavigate,
-}: {
-  route: RouteState
-  onNavigate: (path: string) => void
-}) {
+export function CreateDeskNav({ onNavigate }: { onNavigate: (path: string) => void }) {
   const back = readCreateReturn()
   return (
     <div className="sx-create-desk-nav">
@@ -115,7 +135,6 @@ export function CreateDeskNav({
         <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
         <span className="sx-back-bubble-label">{back.label}</span>
       </Button>
-      <CreateTabs path={route.cleanPath} onNavigate={onNavigate} label="Create" testId="create-tabs" />
     </div>
   )
 }
@@ -137,13 +156,10 @@ export function CreatePhoneBar({
           <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
         </IconButton>
         <span className="sx-phone-top-title">
-          Syntax <CreateTrail />
+          Syntax <span className="sx-create-trail sx-mark-rainbow">Create</span>
         </span>
         {menu && <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />}
       </header>
-      <div className="sx-phone-settings-subbar">
-        <CreateTabs path={route.cleanPath} onNavigate={onNavigate} label="Create" testId="create-tabs-phone" />
-      </div>
     </div>
   )
 }

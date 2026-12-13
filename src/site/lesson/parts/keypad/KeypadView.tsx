@@ -231,7 +231,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
   }
 
   const words = entryWords(state.entry)
-  const faceOf = (key: string) => FACES[key] ?? (SIGN_FACES[key] !== undefined ? <span className="sx-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
+  const faceOf = (key: string) => FACES[key] ?? (SIGN_FACES[key] !== undefined ? <span className="sx-pad-key-sign">{SIGN_FACES[key]}</span> : /^[a-zA-Z]$/.test(key) ? <Tex latex={key} /> : key)
 
   return (
     <div className="sx-keypad" role="group" aria-label="Type your answer" data-mark={mark} data-pad={q.worked.pad}>
@@ -265,7 +265,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
             key ? (
               <button
                 type="button"
-                className="sx-key"
+                className="sx-pad-key"
                 key={`${r}-${key}`}
                 ref={el => { if (el) keyEls.current.set(key, el); else keyEls.current.delete(key) }}
                 data-press={key}
@@ -283,7 +283,7 @@ export function KeypadView({ input: q, state, standing, act }: ViewProps<Q, Keyp
                 {faceOf(key)}
               </button>
             ) : (
-              <span className="sx-key-gap" key={`${r}-gap-${c}`} style={{ gridRow: r + 1, gridColumn: padColumn(c) }} aria-hidden="true" />
+              <span className="sx-pad-key-gap" key={`${r}-gap-${c}`} style={{ gridRow: r + 1, gridColumn: padColumn(c) }} aria-hidden="true" />
             ),
           ),
         )}

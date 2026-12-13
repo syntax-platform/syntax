@@ -43,13 +43,14 @@ jobs:
             fi
           }
 
-          shared=(packages/course/ .github/workflows/ci.yml)
+          shared=(packages/course/ courses/ .github/workflows/ci.yml)
           website=$(changed "${shared[@]}" src/ public/ scripts/ index.html package.json package-lock.json tsconfig.json vite.config.ts vitest.config.ts .env.example)
           course=$(changed "${shared[@]}")
-          server=$(changed "${shared[@]}" server/)
+          server=$(changed "${shared[@]}" server/ src/site/core/dev/reports/reportFormat.ts src/site/core/dev/reports/reportVocabulary.ts)
           printf 'website=%s\ncourse=%s\nserver=%s\n' "$website" "$course" "$server" >> "$GITHUB_OUTPUT"
 
-  website:
+  # The website's build and its tests run as two jobs side by side: neither needs the other's output.
+  website-build:
     needs: changes
     if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-24.04
@@ -62,7 +63,25 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm run build
-      - run: npm test
+
+  # The tests are split across three runners by file (Vitest --shard), so each runner's cores take a third of the files.
+  website-test:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.shard }}/3
 
   course:
     needs: changes

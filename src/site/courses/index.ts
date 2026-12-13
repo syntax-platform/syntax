@@ -20,12 +20,15 @@ import {
 } from './samples'
 import type { SiteCourse, SiteCourseSourceSnapshot, SiteExtensionRecord } from './types'
 import { DEMO_CHANGED_EVENT, isDemoActive } from '../account/accountState'
+import { docFromLegacy, siteCourseFromDoc } from './fromDoc'
+import { realCourses } from './realCourses'
 
 export * from './types'
 export * from './activityStore'
 export * from './deviceStore'
 export * from './stats'
 export * from './finishedLessons'
+export { coverOfDoc, docFromLegacy, lessonsOfDoc, siteCourseFromDoc } from './fromDoc'
 export {
   FIXED_PREVIEW_TODAY,
   SAMPLE_ACTIVITY_COURSE_IDS,
@@ -56,45 +59,41 @@ export function areSamplesEnabled(override?: boolean): boolean {
   return isDemoActive()
 }
 
+function currentProgress(
+  lessons: readonly { id: string }[],
+  ids: readonly string[],
+  finished: number | null | undefined,
+  opened: number | null,
+) {
+  const current = new Set(lessons.map(lesson => lesson.id))
+  const completedLessonIds = ids.filter(id => current.has(id))
+  const complete = current.size > 0 && completedLessonIds.length === current.size
+  return { completedLessonIds, finishedAt: complete ? finished ?? opened : null }
+}
+
 function extensionToSiteCourse(
   record: SiteExtensionRecord,
   progressMap: ReturnType<typeof readAllCourseProgress>,
   recencyMap: ReturnType<typeof readHomeRecency>['lastOpenedByCourse'],
 ): SiteCourse {
-  const lessons = record.lessons && record.lessons.length > 0
-    ? record.lessons
-    : [{ id: 'lesson-1', name: `${record.name} basics` }]
+  // Syntax's own courses always read the current file, so a fix reaches people who added it earlier.
+  // Courses saved before documents were stored get one made from their names and lessons.
+  const doc = (record.isSample ? realCourses().get(record.id) : undefined) ?? record.doc ?? docFromLegacy(record)
   const saved = progressMap[record.id]
   const recency = recencyMap[record.id]
-  const completedLessonIds = saved?.completedLessonIds ?? []
   const lastOpenedAt = Math.max(saved?.lastOpenedAt ?? 0, recency?.at ?? 0) || null
-  const finishedAt =
-    saved?.finishedAt ??
-    (lessons.length > 0 && completedLessonIds.length >= lessons.length ? lastOpenedAt : null)
-
-  return {
-    id: record.id,
-    name: record.name,
-    subject: record.subject,
+  return siteCourseFromDoc(doc, {
     author: record.author,
     quietLine: record.quietLine,
-    cover: record.cover ?? {
-      hue: 'blue',
-      art: 'letter',
-      description: 'Plain course cover',
-    },
-    lessons,
     progress: {
-      completedLessonIds,
+      ...currentProgress(doc.lessons, saved?.completedLessonIds ?? [], saved?.finishedAt, lastOpenedAt),
       lastOpenedLessonId: saved?.lastOpenedLessonId ?? recency?.lessonId ?? null,
       lastOpenedAt,
-      finishedAt,
     },
     addedAt: record.installedAt,
     enabled: record.enabled,
     isSample: record.isSample,
-    needsConnection: false,
-  }
+  })
 }
 
 function mergeSampleCourseWithDeviceState(
@@ -117,28 +116,25 @@ function mergeSampleCourseWithDeviceState(
     ) || null
   const lastOpenedLessonId =
     recency?.lessonId ?? saved?.lastOpenedLessonId ?? sample.progress.lastOpenedLessonId
-  const finishedAt =
-    saved?.finishedAt ??
-    sample.progress.finishedAt ??
-    (sample.lessons.length > 0 && completedLessonIds.length >= sample.lessons.length
-      ? lastOpenedAt
-      : null)
-
   return {
     ...sample,
     progress: {
-      completedLessonIds,
+      ...currentProgress(sample.lessons, completedLessonIds, saved?.finishedAt ?? sample.progress.finishedAt, lastOpenedAt),
       lastOpenedLessonId,
       lastOpenedAt,
-      finishedAt,
     },
   }
+}
+
+/** Syntax's own courses, from the course files, as nobody has started them. */
+export function officialCourses(): SiteCourse[] {
+  return [...realCourses().values()].map(doc => siteCourseFromDoc(doc, { isSample: true }))
 }
 
 /**
  * Single course source function called by every screen in the new site.
  * Outside the demo it returns only courses and extensions saved on this
- * device (empty for a new visitor).
+ * device, with Syntax's own courses waiting in `available` to be added.
  */
 export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourceSnapshot {
   const samplesEnabled = areSamplesEnabled(options?.samples)
@@ -190,6 +186,14 @@ export function getSiteCourses(options?: { samples?: boolean }): SiteCourseSourc
     for (const sample of getSampleAvailableCourses()) pushAvailable(sample)
     for (const sample of getSampleLibraryCourses()) {
       if (leftLibrary.has(sample.id)) pushAvailable(sample)
+    }
+  }
+
+  // Outside the demo, Syntax's own courses are there for everyone to find and add.
+  if (!samplesEnabled) {
+    for (const official of officialCourses()) {
+      if (coursesById.has(official.id)) continue
+      available.push(mergeSampleCourseWithDeviceState(official, progressMap, recency.lastOpenedByCourse))
     }
   }
 

@@ -1,6 +1,9 @@
 // The HTTP door. Every route checks the caller, then calls the same functions in courses.ts that
 // every other writer will use, so a change from the website, the CLI or an AI is checked, logged
 // and announced the same way.
+import { bodyLimit } from 'hono/body-limit'
+import { HTTPException } from 'hono/http-exception'
+import { cors } from 'hono/cors'
 import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { authenticate, type AuthConfig, type Caller } from './auth.ts'
@@ -8,6 +11,7 @@ import * as courses from './courses.ts'
 import type { Actor, Done, Role } from './courses.ts'
 import type { Db } from './db/index.ts'
 import { log, withRequestId } from './log.ts'
+import { reportRoutes } from './reports.ts'
 import { approve, clientOf, listConnections, oauthRoutes, revokeConnection, type OAuthUrls } from './oauth.ts'
 
 type Env = { Variables: { caller: Caller; actor: Actor } }
@@ -31,11 +35,30 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
   })
 
   app.onError((error, c) => {
+    if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
     log('error', 'http.error', { path: c.req.path, error: error instanceof Error ? error.stack : String(error) })
     return c.json({ error: 'Something went wrong on the server. It was logged; try again.' }, 500)
   })
 
+  // The website calls from its own address: only the origins a sign-in token may be made for are allowed.
+  app.use(
+    '*',
+    cors({
+      origin: (origin: string) => (auth.origins.includes(origin) ? origin : null),
+      allowHeaders: ['Authorization', 'Content-Type', 'x-request-id'],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      exposeHeaders: ['x-request-id'],
+      maxAge: 600,
+    }),
+  )
+
+  app.use(bodyLimit({
+    maxSize: 8 * 1024 * 1024,
+    onError: c => c.json({ error: 'This request is too large. Send less than 8 MB at a time.' }, 413),
+  }))
+
   app.get('/health', c => c.json({ ok: true }))
+  app.route('/api/reports', reportRoutes(db))
   app.route('/', oauthRoutes(db, urls))
   app.get('/api/reference', c => c.json(courses.reference()))
   app.post('/api/check-page', async c => {
@@ -185,12 +208,15 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
 }
 
 async function json(c: Context): Promise<Record<string, unknown>> {
+  const text = await c.req.text()
+  if (!text) return {}
   try {
-    const body = await c.req.json()
-    return body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
+    const body: unknown = JSON.parse(text)
+    if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>
   } catch {
-    return {}
+    // A partial request must never mean "undo the latest change".
   }
+  throw new HTTPException(400, { message: 'This request could not be read. Send one complete JSON object.' })
 }
 
 function reply<T extends object>(c: Context, done: Done<T>, status: 200 | 201 = 200) {

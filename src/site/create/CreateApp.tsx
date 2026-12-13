@@ -1,7 +1,9 @@
+import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
-import { installSiteExtension } from '../courses/deviceStore'
+import { newCourseId, sharesLesson } from '../courses/courseIds'
+import { installSiteExtension, readInstalledExtensions } from '../courses/deviceStore'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
@@ -11,12 +13,12 @@ import type { Draft, DraftStore, MessageWriter } from './contract'
 import { draftStore as defaultStore } from './drafts'
 import { messageWriter as defaultWriter } from './message'
 import { CourseFlow } from './flow'
-import { StartScreen } from './StartScreen'
+import { ConnectPanel } from './connect/ConnectPanel'
 import { WaitingScreen } from './WaitingScreen'
 import { YourCoursesScreen } from './YourCoursesScreen'
 import { copyText } from '../core/copyText'
 import { writeHandoff } from './handoff'
-import { usePrefersReducedMotion } from './useMedia'
+import { usePhone, usePrefersReducedMotion } from './useMedia'
 import './create.css'
 
 export interface CreateAppProps {
@@ -61,9 +63,8 @@ export function CreateApp({
   const [location] = useLocation()
   const search = useSearch()
   const reduced = usePrefersReducedMotion()
+  const phone = usePhone()
   const [version, setVersion] = useState(0)
-  const [typing, setTyping] = useState(false)
-  const [watch, setWatch] = useState(0)
   const [perk, setPerk] = useState(false)
   const [libraryProblem, setLibraryProblem] = useState<string | null>(null)
   const topic = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('topic') ?? ''
@@ -81,11 +82,23 @@ export function CreateApp({
     return () => window.clearTimeout(timer)
   }, [perk])
 
+  /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
+  function libraryIdOf(current: Draft): string | null {
+    const copyOf = (id: string) => readInstalledExtensions().find(item => item.id === id)?.doc
+    const id = current.libraryId
+    // A press that added the course but could not note it in the draft is not a second course.
+    if (!id) return JSON.stringify(copyOf(current.course!.id)) === JSON.stringify(current.course) ? current.course!.id : null
+    const copy = copyOf(id)
+    const shared = store.list().some(item => item.id !== current.id && item.libraryId === id)
+    return copy && shared && !sharesLesson(copy, current.course!) ? null : id
+  }
+
   function addToLibrary(current: Draft) {
-    const course = current.course
-    if (!course) return
+    if (!current.course) return
+    const libraryId = libraryIdOf(current)
     // Same id both times: a second press replaces the Library copy with this version.
-    const updating = Boolean(current.libraryId)
+    const updating = Boolean(current.libraryId) && libraryId !== null
+    const course = { ...current.course, id: libraryId ?? newCourseId(current.course.id) }
     const cover = resolveSharedCourseCoverStyle(course.id)
     const saved = installSiteExtension({
       id: course.id,
@@ -100,6 +113,7 @@ export function CreateApp({
         name: lesson.name,
         pages: lesson.pages.map(page => ({ id: page.id, kind: page.kind, ...(page.task ? { task: page.task } : {}), input: page.input })),
       })),
+      doc: course,
       source: 'device',
     })
     if (!saved.ok) {
@@ -109,13 +123,15 @@ export function CreateApp({
       return
     }
     markHasHadCourse()
+    // Saved to the person's account too when they are signed in; this never holds up the screen.
+    void saveCourseOnServer(saved.record)
     if (updating) {
       logInfo('create', 'create.library_updated', `Updated ${course.name} in the Library.`, { id: saved.record.id })
       notify(`${course.name} is up to date in your Library.`, { tone: 'success', source: 'create' })
       setLibraryProblem(null)
       return
     }
-    const next = { ...current, libraryId: saved.record.id }
+    const next = { ...current, course, libraryId: saved.record.id }
     const stored = store.save(next)
     if (!stored.ok) {
       logWarn('create', 'create.storage_full', stored.say, { id: current.id })
@@ -127,9 +143,9 @@ export function CreateApp({
     setLibraryProblem(null)
   }
 
-  function askForChanges(current: Draft) {
+  function askForChanges(current: Draft, only?: 'left') {
     if (!current.course) return
-    const message = writer.change(current.course, current.marks)
+    const message = only === 'left' && current.fixMessage ? current.fixMessage : writer.change(current.course, current.marks)
     const popup = window.open(aiHref(current.ai), '_blank')
     if (popup) popup.opener = null
     void copyText(message, 'create').then(copied => {
@@ -141,16 +157,13 @@ export function CreateApp({
     })
   }
 
-  const look = typing ? { x: Math.sin(watch / 3) * 0.35, y: 0.9 } : null
-
   return (
     <div className="sx-create" data-testid="create-app" data-screen={screen.kind}>
       {showSema && screen.kind !== 'course' && (
         <div className="sx-create-sema">
           <Sema
-            state={perk ? 'celebrate' : typing ? 'focus' : 'idle'}
-            size={112}
-            lookAt={look}
+            state={perk ? 'celebrate' : 'idle'}
+            size={phone ? 64 : 104}
             followCursor={false}
             interactive={false}
             animationPaused={reduced}
@@ -159,27 +172,11 @@ export function CreateApp({
         </div>
       )}
       <LayoutGroup id="create">
-        {screen.kind === 'new' && (
-          <StartScreen
-            topic={topic}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onTyping={(active, words) => {
-              setWatch(words.length)
-              setTyping(active && words.trim().length > 0)
-            }}
-          />
-        )}
-        {screen.kind === 'courses' && (
-          <YourCoursesScreen
-            drafts={drafts}
-            topic={topic}
-            writer={writer}
-            store={store}
-            onNavigate={onNavigate}
-            onTyping={active => setTyping(active)}
-          />
+        {(screen.kind === 'new' || screen.kind === 'courses') && (
+          <div className="sx-create-screen">
+            <ConnectPanel topic={topic} heading />
+            <YourCoursesScreen drafts={drafts} store={store} onNavigate={onNavigate} />
+          </div>
         )}
         {screen.kind === 'waiting' && draft && (
           <WaitingScreen
@@ -201,6 +198,7 @@ export function CreateApp({
               }}
               onAddToLibrary={() => addToLibrary(draft)}
               onAskForChanges={() => askForChanges(draft)}
+              onAskForLeft={() => askForChanges(draft, 'left')}
             />
           </>
         )}

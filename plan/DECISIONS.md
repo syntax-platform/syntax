@@ -975,7 +975,7 @@ The owner, dictated, after seeing the night's work: "way too much usage", revert
 1. Sign in leaves the top bar. It lives on Profile only, where it stays prominent (N46). Signed out, the profile button is the grey person outline with a small accent dot at its top right, and a click opens Profile (#202). This replaces O1's centred Sign in (#196).
 2. The streak ("days in a row") tile is removed from Home; it will be remade, not restyled. "Welcome Back" is much larger and centred (#202).
 3. Labels are Title Case across the site (#202).
-4. The tab nav never shrinks or clips. The owner refused an error or warning for it: the layout itself must leave room. The bar is a flex row; the tabs and the logo never shrink; the search field gives way first, then folds to an icon, and in the tightest case the back label hides (`useBarRoom` in `DesktopBar.tsx`, #204).
+4. The tab nav never shrinks or clips. The owner refused an error or warning for it: the layout itself must leave room. The bar is a flex row; the tabs and the logo never shrink; the search field gives way first, then folds to an icon, and in the tightest case the back label hides (`useBarRoom` in `DesktopBar.tsx`, #204). *(How the bar makes room was replaced by N73 item 2; the tabs still never shrink.)*
 5. The Dev site opens in the demo by default, so the owner can see and test everything without signing in. Leaving the demo from the menu is remembered (#204).
 6. Tests: `npm test` runs a quick sample of the Sema combinations (92 s instead of 8 min); `npm run test:full` runs every combination and is required before merging Sema renderer changes (#203).
 7. The Sema face is a pure function of a small discrete state; smooth inputs reach it only through one place with hysteresis, so the eyes cannot flicker (#205). Further renderer speed that would change body shading by a pixel of tone waits for the owner (N45).
@@ -1199,7 +1199,7 @@ The owner stopped all building on 2026-12-12 and asked for one plan from every m
 
 1. **One lesson loop.** Every kind of page plugs into the same loop: one thing to do, Check, an answer with the reason, Continue, and a missed page comes back near the end. A kind supplies only how it is drawn and how it is judged. This is also how the system grows.
 2. **Making a course is an area of the same website and account**, "Syntax Create", not a separate app. This replaces N66 items 1 and 2. A shared build, an import map and a window opened over the site are not needed.
-3. **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
+3. *(Replaced for new courses by N71.)* **The main road needs no connection.** Syntax writes a message, the person pastes it into the AI they already use, and pastes its answer back. Most fourteen year olds cannot connect an app to their AI, because their school or their age does not allow it. Connecting is a later extra.
 4. **Names.** A course is two to four plain words. A lesson is something you do or a question you can answer. Never "Quiz 1", "Introduction" or a list of topics.
 5. **A course's picture is a small living pixel scene of its own**, in the same world as Sema. Eight are drawn and judged before the rest. Trading cards were tried and rejected by the owner as generic.
 6. **Text.** Size, space and colour make the order, not weight: one large title a screen at 600, names at 500, everything else at 400.
@@ -1228,7 +1228,155 @@ One agent now does all the building (the helper swarm cost too much for what it 
 
 Rejected: merging the helper PRs as they were (each needed fixes the others' work exposed); asking the owner which way to go on each of these.
 
-## N71. A preview link on every pull request (2026-12-12)
+## N70. Decisions made in the data layer, the language and the courses (2026-12-12)
+
+Made by the agent doing the work, as the owner's goal of 2026-12-12 asks.
+
+1. **One shape for a course.** The site reads a course only as the course core's document. Name, picture, colour and facts are fields of the document, and Home, the Library and the course page are worked out from it. A record saved before this gets a document made from its names and lessons the first time it is read.
+2. **An edited lesson keeps the place of every page that did not change.** This replaces N69 item 3, which dropped the whole lesson's place. A page is compared by what it asks; only a changed page is asked again.
+3. **Undo is exact.** Every edit followed by its undo gives back the same file, and a problem is known by the lesson and page it is in, not by its position, so moving a page never looks like a new problem. Publishing waits its turn in the same queue as edits.
+4. **Replacing a whole course is one edit**, `course.replace`, with its own undo. Saving a made course again uses it.
+5. **Made courses live on the course server** for a person who is signed in, and on the device as well. The sign-in profile holds no courses. The server runs on the private preview machine until there is a public host.
+6. **One plot kind.** Sliders, draggable points and curves are data an AI can write, with a goal. The checker refuses a plot whose goal is already met or cannot be reached, so no learner meets an impossible page. This replaces N69 item 7: the message now teaches plot pages. The designed `graph` kind served one pretend course and goes next.
+7. **A pasted answer is never refused for one bad page.** The good pages open, the note names what was left out, and "Ask for It Again" writes the next message.
+8. **Syntax's courses are for everyone.** The eight course files are on Add, in Search and in Welcome for every visitor, with no account and no demo. A new visitor's Home leads with a first lesson. The demo account shows the same courses with a made up place in each. The 35 pretend courses are gone.
+9. **A course of Syntax's own always reads the current file**, even when it was added earlier, so a correction reaches everyone who has it.
+10. **Four subjects for now**: Math, Computing, Data and Science. A subject holding one course is a worse filter than none.
+
+Rejected: keeping the pretend courses behind the demo (they made the Library look fuller than it is); a separate kind for each sort of graph.
+
+## N71. A course's lessons have four layouts, chosen in Settings; the Map is the default (2026-12-12)
+
+The owner rejected the course page's swaying column of lesson tiles with the names beside it. A road, a zigzag and a wave were the same structure restyled, and restyling a structure the owner dislikes is not a change. Shown four different structures side by side, the owner kept all four:
+
+1. **Four layouts:** the Map (round stops on one winding line, the names under them, the next lesson docked at the bottom, the original's structure), the Board (every lesson as a tile, like a level select), the Shelf (large cards in a row you slide through) and the Next Lesson (one large card with every lesson in a strip under it). `plan/design/in-course.md` section 3.2 says exactly how each looks.
+2. **The learner chooses** in Settings, "Course Page Layout". It applies to every course and changes only the layout, never the lessons, the standing or the one button.
+3. **The Map is the default.**
+4. **Sema is not on the course page.** She stays on the lesson's end screen.
+5. **The Map's line connects every stop to the card** and fades softly only around each name. It is never cut hard.
+6. **The course card is always the last stop**, in every layout.
+7. **The lesson pictures are placeholders.** Pixel art with motion and a hover effect replaces them as its own piece of work.
+
+Rejected: one layout for everyone (the owner liked each, and each suits a different learner); a layout switch on the course page itself (the owner put it in Settings); keeping the swaying column with new tiles (rejected by the owner three times).
+
+## N72. Home's board is back, and the in-course system comes first (owner, 2026-12-12 afternoon)
+
+1. **Home is the board of tiles.** #329 replaced it with a bare Continue block that nobody had asked for. The board of 2026-12-11 is restored: Welcome, Continue and Your Progress side by side, every tile outlined.
+2. **The board is simpler.** One row under it, Next Up, replaces two half-empty ones: what is under way first, then what is waiting, then Add a Course. The ring is larger, by subject. Counts that stood on Home twice live on Profile only. The whole board fits a desk screen without scrolling.
+3. **A change that takes away a screen the owner approved is never merged** on the word of a helper, however tidy it looks.
+4. **The lesson, the course page and the data under them come before more courses.** Codex gpt-6.3-astra builds, Claude Opus 5.5 plans and reviews.
+
+Rejected: an older Home, and the first Home of the original app.
+
+## N73. The journey is the owner's pick, and the repositories stay where their pages are (2026-12-12 evening)
+
+1. **A column of stops swaying left and right is rejected**, as a road, a zigzag or a wave. Restyling that same structure is not a change. Four structurally different journeys were drawn (Shelf, Board, Next Lesson, Map), and the owner kept all four as a setting (N71).
+2. **Lesson pictures are placeholders.** They become pixel art with motion and hover later, as their own large job. Only the eight course pictures stay in the site for now.
+3. **The course page shows no Sema.**
+4. **`next` became `main`** at the owner's word (#354). The old `main` is kept on `archive/main-before-next`. Version tags and release runs still need the owner.
+5. **No repository is renamed**, because a rename breaks its GitHub Pages address. `syntax-beta`, `syntax-dev`, `syntax-community` and `syntax-official-extensions` stay.
+6. **Repositories leave by transfer, never deletion.** `syntax-canvas` and `syntax-course` (the owner still needs them) and `syntax-infra` went to the owner's own account.
+7. **READMEs use the 12-05 banners**: A on Syntax and the organisation profile, B on Beta and Community, C on Dev and Official Extensions, with plain black badges instead of hand-lettered buttons, which read worse.
+8. **The rings, dock and levels leave the course page** with `LevelPath`. "Level" and "Lessons 1 to 4" are gone from it.
+
+Rejected: picking the journey for the owner, as was done three times before; renaming repositories; deleting repositories.
+
+## N74. Create shows how to connect an AI, and writes no message to paste (2026-12-12)
+
+The owner, dictated after trying the Create pop-up: Syntax will not have a prompt, because the connection to the AI handles that, and what we are working on is helping people connect it. They had said it once already.
+
+1. **Create is "How to Connect Your AI".** Choose ChatGPT, Gemini or Claude, then follow four steps in that company's own button names: copy Syntax's link, add it, sign in, ask for a course. This replaces N67 item 3 for new courses.
+2. **The link is `VITE_SYNTAX_CONNECT_URL`.** The server already approves AIs (OAuth) but has no endpoint for them yet, so builds leave it out and the first step says the link is not switched on. Nobody is handed a dead link.
+3. **Who may connect is shown beside each AI.** On 2026-12-12 the companies' own pages say: ChatGPT on Business, Enterprise and Edu accounts, on a computer; Gemini for people 18 or over in the US with a personal account; Claude on every plan, free included, and Claude itself is for people 18 or over. So a 14 year old with a free account of their own cannot connect any of the three today. That is still open.
+4. **Courses already made by paste still open, and Ask for Changes still works by paste.** It goes when the connection can change a course.
+
+Rejected: keeping the message inside a ChatGPT project, a Gem or a Claude project (still a message to carry); hiding the steps until the link works (the owner could not judge them).
+
+## N75. Nothing in the top bar jumps (2026-12-12)
+
+The owner, dictated: the Create button's opening was jerky and it glitched up and down when tabs changed; it should swish inside itself on hover instead of growing, with its own animation for a tap on a phone; the search should take less room and glitched when it opened; hovering down the profile menu was not smooth; going back to Library from a course was not smooth. Each movement was measured frame by frame in Chromium and Firefox before and after.
+
+1. **The Create button never changes size, and is quiet.** At rest it is a small pill with the three AIs and the same plain outline as the search button: no plus and no lasting rainbow (owner: the rainbow was distracting, and "+ Create" read as "plus plus Create"). Pointing at it, a narrow rainbow streak sweeps across: each AI pops away as the streak reaches it, and "Create" rises letter by letter behind it. Each part moves on its own, timed by where it sits; nothing is carried inside a sliding cut-out, which is what made the word shimmer and shift. Every 35 to 55 seconds it does this by itself for a moment, while a rainbow ring ripples out once, and goes back; never while the page is hidden, the pointer is on it or the pop-up is open, and never with reduced motion. On a phone a tap plays the streak and the ripple, and the pop-up rises after it. The word is set in Bricolage Grotesque (SIL Open Font License, N10), loaded only with the button; the rest of the site keeps its own font.
+2. **Search in the desk bar rests as a round button**, on every page and at every width, and opens leftwards over the empty room beside it. Where an open search would cover the tabs, they fade while it is open and come back where they were. Narrower windows say things shorter by the window's width alone: the back button drops its label under 1080 pixels, and under 830 the gaps shrink and the mark drops "Dev". This replaces N47 item 4's search that gave way and folded, which was measured from what the bar showed at that moment: in Firefox it went back and forth up to a hundred times a second, for as long as a course was open. The Ctrl K hint moves into the button's tooltip.
+3. **The course tab slides.** Its outline, the pill and its name move on one clock, and it starts to leave on the press of Home or Library, not when the next page is ready.
+4. **The profile menu has one light** that slides to the row under the pointer or the keyboard. The rows touch, so there is no gap to fall into. They are drawn apart from the two Semas, which used to redraw the whole menu on every row. Leave the Demo and Sign Out no longer flash red; a line above them belongs to the row.
+5. **Only transform and opacity move** (N41), every movement turns round halfway, and reduced motion places things at once.
+
+Rejected: animating widths (a layout on every frame, the cause of the old jerk); a search field that folds when the bar is full (the cause of the flicker); hiding motion to make it smooth (N45).
+
+## N76. Work merged early comes back out, and what "finished" means before a merge (owner, 2026-12-12 night)
+
+1. **#362 and #363 are reverted on `next`.** #363 was merged before its checks had finished and with known gaps. #362 was merged after a last change that nobody looked at. Their branches are kept and land again when finished.
+2. **#344, #352, #353, #360, #361 and #365 stay.** Each was green before it was merged, and the owner asked for #344 by name.
+3. **Before any merge:** checks green on the exact commit being merged; every screen it touches looked at in Chromium and Firefox, light and dark, desk and phone, after the last change; every button on those screens pressed; a second agent's review. "Finish quickly" is never a reason to skip one.
+4. **Lessons further along a course are locked until the one before is finished.** This replaces "every lesson stays open to press" in `plan/design/in-course.md` section 1. A finished lesson can always be opened again.
+5. **The lesson screen is built before more course page work is called done.** It was designed first and skipped.
+
+Rejected: leaving the early merges in and fixing on top of them.
+
+## N77. Home is the Stage, with the Board as the other choice (owner, 2026-12-12 night)
+
+1. **Home has two layouts, chosen in Settings: the Stage (the whole screen in the course's colour) and the Board.** The owner liked both, the Stage more, and asked for both to be improved. The Stage is the default, which is our reading of that. The Desk is parked.
+2. **Words on colour must read easily.** The first drafts were hard to read on their backgrounds. Small text is at least 4.5 to 1 against the pixels behind it.
+3. **A drag on the Profile orbit moves only the ring that was grabbed, a little, and it settles.** The version that bent every ring "became like a slinky". Replaced by N80: nothing on the orbit is grabbed now.
+4. **The Create button is still at rest and its edges are clean.** It was "a little bit too active".
+5. **One part at a time.** Home first, then the Library from the same covers, then course cards.
+
+Rejected: turning the whole orbit with a drag; choosing one Home and dropping the other.
+
+## N78. Home is the Board, then the details, then a bug audit, then parts (owner, 2026-12-13)
+
+The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The owner called the lesson screen and the core UI "basically perfect", with text a little small.
+
+1. **Home is the Board.** It replaces N77 item 1: the Stage is parked, "so buggy and doesn't fit the styling". The Board is built in the site, with Your Progress fixed (no gaps between segments, lessons finished by default, an interaction that shows all), a new row under the main card, a smaller and quicker Welcome Back, and a resume card with no Continue button that puts the progress first and glows on hover.
+2. **Now only:** Home, the Library and the small details (the Create button, icon buttons, notices, the profile button, the Map's lesson buttons). Then the owner approves. Then an extensive bug audit.
+3. **The course page shows only Map.** The other layouts are switched off in code and kept, with a learner's saved choice. One switch opens them again: `COURSE_LAYOUT_CHOICE_OPEN` in `src/site/course/courseLayout.ts`.
+4. **Icon buttons across the site** stop bouncing, their circle is centred, and they take the round see-through glass of the top right menu button, whose animation is kept.
+5. **Notifications** keep their look and the close X on the left. The owner narrowed the work to showing them in lessons, clear of every button. Reserve their space at once so the answers stay still while the notice appears. Further changes wait until after the audit ([open questions](design/open-questions.md), question 12).
+6. **The Create button** plays quickly: a gradient sweeps across, the icon slides out behind it, the AI marks come back with a glimmer. Once started it finishes.
+7. **The interactive pieces are called components, or course components; the pieces inside one are its parts** (AGENTS.md, Terminology; the owner's word, replacing "parts" for the whole). After the audit: components with more interaction and play, a trigonometry component first for the owner's test, then the connect pages (an AI's own space in Syntax once one is connected, with what Syntax supports), then the MCP.
+8. Two helpers at most, both Opus High: one on Home and the Library, one on the details.
+
+Rejected: building the Stage now; a setting to show unfinished lessons in Your Progress; "course pieces", "SDK" and "parts" as names for the whole.
+
+## N79. Every icon button is one round piece of glass, and none of them bounce (owner, 2026-12-13)
+
+The owner: icon buttons "bounce", and "the little circle around it is always completely misaligned". They liked the round, see-through menu button and want that glass "on all of those icons", ideally from a liquid glass library, without losing the menu's pancake animation.
+
+1. **One button:** `IconButton` in `src/site/ui/action/` draws a 40 px circle in a 44 px box to press, in the site's one glass (`--sx-glass-*` in `tokens.css`, which the capsule's arrows already used). The menu, search, back, the course's three dots and the dialog, sheet and Sign In close buttons all use it. The lesson's own tools keep the key material (in-course.md 2.1).
+2. **A press darkens the glass and moves nothing.** The old press helper scaled and dropped the button, which read as a bounce.
+3. **The desk search circle is drawn whole at rest.** It used to be two half rings that met with a visible seam at the top and bottom. The two halves now show only while the field opens and closes.
+
+Rejected: `liquid-glass-react` (MIT, 180 kB unpacked). Its bending of the light is an SVG filter that only Chromium applies, so Firefox and Safari would see plain blur. Its blur over scrolling content is what N41 forbids. On a 40 px button over an almost opaque bar, it would show next to nothing. A blur on the buttons was rejected for the same reason.
+
+## N80. The Profile planets only turn, and pointing at one greys out nothing (owner, 2026-12-13)
+
+The owner: "Just make the planet spin and remove any grabbing mechanic for now." In the Profile trial they also found the greying of the other planets, while one is pointed at, made the page worse.
+
+1. **Nothing on the orbit is grabbed.** The drag on a planet or a ring's line, the lean it left, the keyboard ring handles and the hand cursor are deleted, not hidden. This replaces N77 item 3. The planets keep turning on their own, slow down while one is highlighted, and hold still with reduced motion.
+2. **Pointing at a planet, or its subject in the ring, greys out nothing.** The highlighted planet grows a little and shows its name.
+3. **A highlighted planet keeps its depth.** In front of Sema it is drawn over Sema. Behind Sema it stays behind, and Sema turns 80% see-through in a soft circle just where the planet is, so it reads as pulled forward without jumping in front.
+
+Rejected: hiding the grab behind a switch (code nobody can reach still has to be read and kept working); drawing a highlighted planet over Sema wherever it is (it jumped through Sema, which the owner called out); fading the whole of Sema (it lost the face for one small planet).
+
+## N81. The Create system: one machine for courses and classes, and only a person publishes (2026-12-13)
+
+The owner called the system by which a person makes a class and its courses with their own AI "the most important thing of them all", with no progress yet. It is planned in [design/create-system.md](design/create-system.md) and ordered in [design/create-build-order.md](design/create-build-order.md), which merges the data layer, guide, command line and classes step lists into one.
+
+1. **Publishing is only a person's press in Syntax.** The server refuses it from every AI and command line token. Today an AI connected for a course's owner can call the publish route; the first step closes that.
+2. **A course and a class are one machine on the server:** a checked draft with a change log, and numbered releases that never change. Learners only ever get releases.
+3. **Publish means listed on the community site, unofficial.** Everything starts Only You. Only the owner's list places a class under a school or grants the check mark.
+4. **A class points at course releases by a short reference** (`syntax:<id>`, `course:<id>@<n>`). One press of Send Update releases the maker's own changed courses and moves the class's pins with them.
+5. **Make It Your Own** copies a course or class into a new private one that says "Based on ... by ...", and progress comes with it by page.
+6. **A run is one AI job across every document it touched.** Undo What Claude Did reverses it, all or nothing per document, never touching releases.
+7. **One guide and one reply on every door, twelve tools.** Every reply has `next`, and `show` links the person clicks: watch, try, press Publish.
+8. **The run's status line is set by the server from the guide,** so Syntax Create and the chat card always agree.
+9. **Under 16, everything stays on the device.** Making and publishing need an account (16+), and every door to making says so first. A teacher with no AI can make a class by hand.
+10. **Before anything is public:** a public check (no contact details, outside links or fake check marks), daily limits, Report a Problem and owner takedown.
+
+Rejected: a queue of publish requests (a mark on the document is enough); classes in their own code path (two sets of code to test); the AI or the command line publishing with a flag (the owner's rule, and strangers under 18 will see it); a class that follows its courses' newest release by itself (it would change under a student).
+
+## N82. A preview link on every pull request (2026-12-12)
 
 The owner asked for a link to see a pull request, and StackBlitz could not load this repository. Each pull request into `next` is now built and served from GitHub Pages at `pr-<number>/`, with the link left as a comment.
 

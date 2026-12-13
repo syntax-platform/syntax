@@ -3,7 +3,7 @@
 // that undoes it. An edit that would leave the course with a problem it did not already have is
 // refused with what to do instead, so a small model cannot write a broken course one step at a time.
 import { z } from 'zod'
-import { Fact, Id, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
+import { Fact, Id, Page, type CourseDoc, type LessonDoc, type PageDoc } from './doc.js'
 import { checkCourse, type Problem } from './check.js'
 import type { KindRegistry } from './kinds.js'
 
@@ -44,20 +44,6 @@ function noPage(lesson: LessonDoc, pageId: string): OpResult {
   return refuse(`"${lesson.name}" has no page "${pageId}". Its pages are: ${lesson.pages.map(page => page.id).join(', ')}.`)
 }
 
-const PageArg = z
-  .object({
-    id: Id,
-    kind: z.string().min(1),
-    task: z
-      .string()
-      .trim()
-      .min(1, 'A task line cannot be empty. Leave it out to use the usual line for this kind.')
-      .max(60, 'A task line is at most 60 characters.')
-      .optional(),
-    input: z.unknown(),
-  })
-  .strict()
-
 const Position = z.number().int().min(0).optional()
 
 function define<Args>(definition: OpDefinition<Args>): OpDefinition<Args> {
@@ -87,7 +73,9 @@ const OPS = [
       const next: CourseDoc = { ...course }
       const undoArgs: { description?: string; facts?: string[] } = {}
       if (description !== undefined) {
-        next.description = description
+        // An empty description removes the field, so undoing on a course that had none restores it exactly.
+        if (description) next.description = description
+        else delete next.description
         undoArgs.description = course.description ?? ''
       }
       if (facts !== undefined) {
@@ -99,6 +87,15 @@ const OPS = [
     },
   }),
   define({
+    op: 'course.replace',
+    purpose:
+      'Replace the whole course with a new version of it. The id stays. Used when a course is made again elsewhere, such as from a new answer pasted from an AI.',
+    args: z.object({ course: z.record(z.string(), z.unknown()) }).strict(),
+    apply(course, { course: next }) {
+      return { ok: true, course: { ...(next as unknown as CourseDoc), id: course.id }, undo: { op: 'course.replace', args: { course } } }
+    },
+  }),
+  define({
     op: 'lesson.add',
     purpose: 'Add a lesson with its first page. Without "at" it goes last.',
     args: z
@@ -106,7 +103,7 @@ const OPS = [
         id: Id,
         name: z.string().trim().min(1).max(80),
         at: Position,
-        firstPage: PageArg,
+        firstPage: Page,
       })
       .strict(),
     apply(course, { id, name, at, firstPage }) {
@@ -179,7 +176,7 @@ const OPS = [
   define({
     op: 'page.add',
     purpose: 'Add a page to a lesson. Without "at" it goes last.',
-    args: z.object({ lessonId: z.string(), page: PageArg, at: Position }).strict(),
+    args: z.object({ lessonId: z.string(), page: Page, at: Position }).strict(),
     apply(course, { lessonId, page, at }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
@@ -218,12 +215,13 @@ const OPS = [
       .object({
         lessonId: z.string(),
         pageId: z.string(),
+        before: Page.shape.before.nullable(),
         kind: z.string().min(1).optional(),
         task: z.string().trim().max(60, 'A task line is at most 60 characters.').optional(),
         input: z.unknown(),
       })
       .strict(),
-    apply(course, { lessonId, pageId, kind, task, input }) {
+    apply(course, { lessonId, pageId, kind, task, input, before: content }) {
       const index = lessonIndex(course, lessonId)
       if (index < 0) return noLesson(course, lessonId)
       const lesson = course.lessons[index]!
@@ -231,12 +229,15 @@ const OPS = [
       if (at < 0) return noPage(lesson, pageId)
       const before = lesson.pages[at]!
       const next: PageDoc = { ...before, kind: kind ?? before.kind, input }
+      if (content === null) delete next.before
+      else if (content) next.before = content
       if (task !== undefined) {
         if (task) next.task = task
         else delete next.task
       }
       const pages = lesson.pages.map((page, i) => (i === at ? next : page))
       const undoArgs: Record<string, unknown> = { lessonId, pageId, kind: before.kind, input: before.input }
+      if (content !== undefined) undoArgs.before = before.before ?? null
       if (task !== undefined) undoArgs.task = before.task ?? ''
       return {
         ok: true,
@@ -370,8 +371,48 @@ export function listOps(): { op: string; purpose: string; args: unknown }[] {
   return OPS.map(op => ({ op: op.op, purpose: op.purpose, args: z.toJSONSchema(op.args as z.ZodType, { unrepresentable: 'any' }) }))
 }
 
-function problemKey(problem: Problem): string {
-  return `${problem.at}\u0000${problem.message}`
+/**
+ * A problem's key names the lesson and page by id, not by position, so an edit that only shifts
+ * positions (a lesson added in front of a broken one) is not mistaken for one that adds a problem.
+ */
+function problemKey(problem: Problem, course: CourseDoc): string {
+  const at = problem.at.replace(/^lessons\[(\d+)\](?:\.pages\[(\d+)\])?/, (whole, lessonAt: string, pageAt?: string) => {
+    const lesson = course.lessons[Number(lessonAt)]
+    if (!lesson || typeof lesson.id !== 'string') return whole
+    if (pageAt === undefined) return `lesson:${lesson.id}`
+    const page = Array.isArray(lesson.pages) ? lesson.pages[Number(pageAt)] : undefined
+    return page && typeof page.id === 'string' ? `lesson:${lesson.id}.page:${page.id}` : `lesson:${lesson.id}.pages[${pageAt}]`
+  })
+  return `${at}\u0000${problem.message}`
+}
+
+const COURSE_KEYS = ['schemaVersion', 'kind', 'id', 'name', 'description', 'facts', 'subject', 'author', 'colour', 'picture', 'levelSize', 'lessons']
+const LESSON_KEYS = ['id', 'name', 'pages']
+const PAGE_KEYS = ['id', 'kind', 'task', 'input']
+
+function inOrder<T extends object>(value: T, keys: readonly string[]): T {
+  const source = value as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+  for (const key of keys) if (key in source) out[key] = source[key]
+  for (const key of Object.keys(source)) if (!(key in out)) out[key] = source[key]
+  return out as T
+}
+
+/**
+ * The course with its fields in the course format's own order, the order the checker writes. Every edit
+ * returns this, so a field taken away and put back by undo lands where it was, and the saved text is the same.
+ */
+function ordered(course: CourseDoc): CourseDoc {
+  const next = inOrder(course, COURSE_KEYS)
+  if (!Array.isArray(next.lessons)) return next
+  return {
+    ...next,
+    lessons: next.lessons.map(lesson =>
+      lesson && typeof lesson === 'object'
+        ? { ...inOrder(lesson, LESSON_KEYS), pages: Array.isArray(lesson.pages) ? lesson.pages.map(page => (page && typeof page === 'object' ? inOrder(page, PAGE_KEYS) : page)) : lesson.pages }
+        : lesson,
+    ),
+  }
 }
 
 /**
@@ -393,14 +434,15 @@ export function applyOp(course: CourseDoc, call: OpCall, kinds: KindRegistry): O
     const where = issue?.path.length ? ` (at ${issue.path.join('.')})` : ''
     return refuse(`The arguments for ${call.op} do not fit${where}: ${issue?.message ?? 'unknown problem'}.`)
   }
-  const result = definition.apply(course, args.data, kinds)
-  if (!result.ok) return result
+  const applied = definition.apply(course, args.data, kinds)
+  if (!applied.ok) return applied
+  const result = { ...applied, course: ordered(applied.course) }
 
   const before = checkCourse(course, kinds)
   const after = checkCourse(result.course, kinds)
   if (!after.ok) {
-    const known = new Set(before.ok ? [] : before.problems.map(problemKey))
-    const added = after.problems.filter(problem => !known.has(problemKey(problem)))
+    const known = new Set(before.ok ? [] : before.problems.map(problem => problemKey(problem, course)))
+    const added = after.problems.filter(problem => !known.has(problemKey(problem, result.course)))
     if (added.length) return refuse(`${call.op} would leave a problem at ${added[0]!.at}: ${added[0]!.message}`)
   }
   return result

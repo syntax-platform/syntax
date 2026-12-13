@@ -29,22 +29,18 @@ import {
   createActivityFormatters,
   formatCount,
   formatCountUnit,
+  formatFullDayLabelCached,
+  formatSpokenBreakdown,
   getLocale,
   type ActivityCalendarDay,
   type ActivityChartBucket,
+  type ActivityCourseBreakdown,
   type CalendarYearChoice,
   type ChartPeriod,
   type CourseCatalogHint,
 } from './activityModel'
+import { CapsuleControl, type CapsuleChoice } from '../../components/capsule/CapsuleControl'
 import { FilterMenu, type FilterMenuOption } from '../menu/FilterMenu'
-import { Popup, type PopupBody, type PopupInput } from '../popup'
-import {
-  activityRangeSentence,
-  barSpanLabel,
-  daySpoken,
-  popupDayWhen,
-  toPopupCourses,
-} from './activityCopy'
 import './activity.css'
 
 export type ActivityViewState = 'ready' | 'empty' | 'loading' | 'error'
@@ -68,9 +64,11 @@ interface PopupTarget {
   kind: 'day' | 'bar'
   index: number
   key: string
-  input: PopupInput
+  title: string
+  total: number
+  breakdown: readonly ActivityCourseBreakdown[]
+  keyboard: boolean
   element: HTMLElement
-  body: PopupBody
 }
 
 function prefersReducedMotion(): boolean {
@@ -472,6 +470,7 @@ export function ActivityTimeline({
   const monthRulerRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
+  const popupRef = useRef<HTMLElement>(null)
   const dayButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const barButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const lastInputWasKeyboardRef = useRef(false)
@@ -482,6 +481,7 @@ export function ActivityTimeline({
     Math.max(0, chart.buckets.length - 1),
   )
   const [popupTarget, setPopupTarget] = useState<PopupTarget | null>(null)
+  const [popupCoords, setPopupCoords] = useState<{ x: number; y: number } | null>(null)
 
   const shouldResetScrollRef = useRef(true)
   const prevYearRef = useRef<CalendarYearChoice>(selectedYear)
@@ -504,6 +504,7 @@ export function ActivityTimeline({
 
   const hidePopup = useCallback(() => {
     setPopupTarget(null)
+    setPopupCoords(null)
   }, [])
 
   const updateScrollFades = useCallback(() => {
@@ -589,6 +590,35 @@ export function ActivityTimeline({
     return () => observer.disconnect()
   }, [hidePopup, alignEndMonthLabel, updateScrollFades])
 
+  // Position popup whenever target changes
+  useLayoutEffect(() => {
+    if (!popupTarget || !popupRef.current || !rootRef.current) {
+      setPopupCoords(null)
+      return
+    }
+    const anchorEl =
+      popupTarget.kind === 'bar'
+        ? (popupTarget.element.querySelector<HTMLElement>('.sx-activity-stack') ?? popupTarget.element)
+        : popupTarget.element
+    const anchor = anchorEl.getBoundingClientRect()
+    const bounds = rootRef.current.getBoundingClientRect()
+    const pop = popupRef.current.getBoundingClientRect()
+
+    const maxX = Math.max(0, bounds.width - pop.width)
+    const rawX = anchor.left + anchor.width / 2 - bounds.left - pop.width / 2
+    const x = Math.max(0, Math.min(maxX, rawX))
+
+    const topCandidate = anchor.top - 8 - pop.height
+    const viewportH =
+      typeof document !== 'undefined' ? document.documentElement.clientHeight : 800
+    const fitsBelow = anchor.bottom + 8 + pop.height <= viewportH
+    const chosenTop =
+      topCandidate >= 4 || !fitsBelow ? topCandidate : anchor.bottom + 8
+    const y = chosenTop - bounds.top
+
+    setPopupCoords({ x, y })
+  }, [popupTarget])
+
   // Track keyboard vs pointer modality + global Escape and outside-click dismissal
   useEffect(() => {
     const onDocKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -606,7 +636,7 @@ export function ActivityTimeline({
     }
     const onDocPointerMove = (event: globalThis.PointerEvent) => {
       if (event.pointerType !== 'mouse') return
-      if (popupTarget?.input !== 'keyboard') return
+      if (!popupTarget?.keyboard) return
       if (!event.movementX && !event.movementY) return
       const target = event.target instanceof Element ? event.target : null
       if (!target || !target.closest('.sx-activity-grid, .sx-activity-columns')) {
@@ -621,53 +651,57 @@ export function ActivityTimeline({
       document.removeEventListener('pointerdown', onDocPointerDown)
       document.removeEventListener('pointermove', onDocPointerMove)
     }
-  }, [hidePopup, popupTarget?.input])
+  }, [hidePopup, popupTarget?.keyboard])
 
   // Popup open helpers
-  const hueByCourseId = useMemo(() => {
-    const map = new Map<string, (typeof courses)[number]['hue']>()
-    for (const course of courses) map.set(course.id, course.hue)
-    return map
-  }, [courses])
-
   const openDayPopup = useCallback(
-    (day: ActivityCalendarDay, element: HTMLElement, input: PopupInput) => {
-      if (day.total <= 0) {
+    (day: ActivityCalendarDay, element: HTMLElement, keyboard: boolean) => {
+      if (day.total <= 0 && !keyboard) {
         hidePopup()
         return
       }
-      const body: PopupBody = {
-        kind: 'day',
-        when: popupDayWhen(day.utcMs, locale),
-        total: day.total,
-        courses: toPopupCourses(day.breakdown, hueByCourseId),
-      }
       setPopupTarget(prev => {
-        if (prev && prev.kind === 'day' && prev.key === day.dayKey && prev.input === input) return prev
-        return { kind: 'day', index: day.index, key: day.dayKey, input, element, body }
+        if (prev && prev.kind === 'day' && prev.key === day.dayKey) {
+          return prev.keyboard === keyboard ? prev : { ...prev, keyboard }
+        }
+        return {
+          kind: 'day',
+          index: day.index,
+          key: day.dayKey,
+          title: formatters.dayLabel.format(day.utcMs),
+          total: day.total,
+          breakdown: day.breakdown,
+          keyboard,
+          element,
+        }
       })
     },
-    [hidePopup, hueByCourseId, locale],
+    [formatters.dayLabel, hidePopup],
   )
 
   const openBarPopup = useCallback(
-    (bucket: ActivityChartBucket, element: HTMLElement, input: PopupInput) => {
-      if (bucket.total <= 0) {
+    (bucket: ActivityChartBucket, element: HTMLElement, keyboard: boolean) => {
+      if (bucket.total <= 0 && !keyboard) {
         hidePopup()
         return
       }
-      const body: PopupBody = {
-        kind: 'bar',
-        span: barSpanLabel(bucket.utcMs, chart.monthly, index.todayUtc, locale),
-        total: bucket.total,
-        courses: toPopupCourses(bucket.segments, hueByCourseId),
-      }
       setPopupTarget(prev => {
-        if (prev && prev.kind === 'bar' && prev.key === bucket.key && prev.input === input) return prev
-        return { kind: 'bar', index: bucket.index, key: bucket.key, input, element, body }
+        if (prev && prev.kind === 'bar' && prev.key === bucket.key) {
+          return prev.keyboard === keyboard ? prev : { ...prev, keyboard }
+        }
+        return {
+          kind: 'bar',
+          index: bucket.index,
+          key: bucket.key,
+          title: bucket.label,
+          total: bucket.total,
+          breakdown: bucket.segments,
+          keyboard,
+          element,
+        }
       })
     },
-    [chart.monthly, hidePopup, hueByCourseId, index.todayUtc, locale],
+    [hidePopup],
   )
 
   // Calendar pointer & keyboard handlers
@@ -706,7 +740,7 @@ export function ActivityTimeline({
 
   const handleGridPointerHover = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType && event.pointerType !== 'mouse') return
-    if (popupTarget?.input === 'keyboard' && (event.type !== 'pointermove' || (!event.movementX && !event.movementY))) {
+    if (popupTarget?.keyboard && (event.type !== 'pointermove' || (!event.movementX && !event.movementY))) {
       return
     }
     const target = resolveDayCellFromPoint(event, false)
@@ -716,7 +750,7 @@ export function ActivityTimeline({
     }
     const dayIndex = Number(target.dataset.day)
     const day = calendar.days[dayIndex]
-    if (day) openDayPopup(day, target, 'mouse')
+    if (day) openDayPopup(day, target, false)
     else hidePopup()
   }
 
@@ -732,7 +766,7 @@ export function ActivityTimeline({
     const day = calendar.days[dayIndex]
     if (day) {
       // On touch, always show the tapped day's readout (even if 0 finishes) so taps feel responsive.
-      openDayPopup(day, target, isTouch ? 'touch' : 'mouse')
+      openDayPopup(day, target, isTouch ? true : false)
     } else {
       hidePopup()
     }
@@ -754,7 +788,7 @@ export function ActivityTimeline({
     const day = calendar.days[dayIndex]
     if (day) {
       setFocusedDayIndex(dayIndex)
-      openDayPopup(day, target, 'keyboard')
+      openDayPopup(day, target, true)
     }
   }
 
@@ -773,7 +807,7 @@ export function ActivityTimeline({
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      openDayPopup(current, target, 'keyboard')
+      openDayPopup(current, target, true)
       return
     }
 
@@ -809,14 +843,14 @@ export function ActivityTimeline({
     if (nextButton && nextDay) {
       revealDayCell(nextIndex, false)
       nextButton.focus({ preventScroll: true })
-      openDayPopup(nextDay, nextButton, 'keyboard')
+      openDayPopup(nextDay, nextButton, true)
     }
   }
 
   // Bar chart pointer & keyboard handlers
   const handleBarsPointerHover = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType && event.pointerType !== 'mouse') return
-    if (popupTarget?.input === 'keyboard' && (event.type !== 'pointermove' || (!event.movementX && !event.movementY))) {
+    if (popupTarget?.keyboard && (event.type !== 'pointermove' || (!event.movementX && !event.movementY))) {
       return
     }
     const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.sx-activity-bucket') : null
@@ -826,7 +860,7 @@ export function ActivityTimeline({
     }
     const bucketIndex = Number(target.dataset.bucket)
     const bucket = chart.buckets[bucketIndex]
-    if (bucket) openBarPopup(bucket, target, 'mouse')
+    if (bucket) openBarPopup(bucket, target, false)
     else hidePopup()
   }
 
@@ -839,7 +873,7 @@ export function ActivityTimeline({
     }
     const bucketIndex = Number(target.dataset.bucket)
     const bucket = chart.buckets[bucketIndex]
-    if (bucket) openBarPopup(bucket, target, 'mouse')
+    if (bucket) openBarPopup(bucket, target, false)
     else hidePopup()
   }
 
@@ -859,7 +893,7 @@ export function ActivityTimeline({
     const bucket = chart.buckets[bucketIndex]
     if (bucket) {
       setFocusedBarIndex(bucketIndex)
-      openBarPopup(bucket, target, 'keyboard')
+      openBarPopup(bucket, target, true)
     }
   }
 
@@ -878,7 +912,7 @@ export function ActivityTimeline({
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      openBarPopup(current, target, 'keyboard')
+      openBarPopup(current, target, true)
       return
     }
 
@@ -907,16 +941,16 @@ export function ActivityTimeline({
     const nextBucket = chart.buckets[nextIndex]
     if (nextButton && nextBucket) {
       nextButton.focus({ preventScroll: true })
-      openBarPopup(nextBucket, nextButton, 'keyboard')
+      openBarPopup(nextBucket, nextButton, true)
     }
   }
 
   // Capsule choices
-  const yearChoices = useMemo<FilterMenuOption<string>[]>(
+  const yearChoices = useMemo<CapsuleChoice<string>[]>(
     () =>
       index.availableYears.map(choice => ({
         value: choice === 'rolling' ? 'rolling' : String(choice),
-        label: choice === 'rolling' ? 'Last 12 Months' : String(choice),
+        label: choice === 'rolling' ? 'Past Year' : String(choice),
       })),
     [index.availableYears],
   )
@@ -932,11 +966,11 @@ export function ActivityTimeline({
     ? (index.courseById.get(selectedCourseId)?.name ?? null)
     : null
 
-  const periodChoices = useMemo<FilterMenuOption<ChartPeriod>[]>(
+  const periodChoices = useMemo<CapsuleChoice<ChartPeriod>[]>(
     () => [
-      { value: 'week', label: 'Week' },
-      { value: 'month', label: 'Month' },
-      { value: 'year', label: 'Year' },
+      { value: 'week', label: 'Week', ariaLabel: 'Last 7 days' },
+      { value: 'month', label: 'Month', ariaLabel: 'Last 30 days' },
+      { value: 'year', label: 'Year', ariaLabel: 'Last 12 months' },
     ],
     [],
   )
@@ -968,14 +1002,15 @@ export function ActivityTimeline({
   const dayAriaLabels = useMemo(() => {
     const labels: string[] = new Array(calendar.days.length)
     for (const day of calendar.days) {
-      labels[day.index] = daySpoken(
-        popupDayWhen(day.utcMs, locale),
+      labels[day.index] = formatSpokenBreakdown(
+        formatFullDayLabelCached(day.dayKey, day.utcMs, formatters.fullDayLabel, locale),
         day.total,
-        toPopupCourses(day.breakdown, hueByCourseId),
+        day.breakdown,
+        locale,
       )
     }
     return labels
-  }, [calendar.days, hueByCourseId, locale])
+  }, [calendar.days, formatters.fullDayLabel, locale])
 
   const handleYearChange = (next: string) => {
     hidePopup()
@@ -1025,15 +1060,6 @@ export function ActivityTimeline({
       data-state={resolvedViewState}
       data-loading={effectiveStatus === 'loading' ? 'true' : undefined}
       data-reduced-motion={reducedMotion ? 'true' : undefined}
-      data-filtered={selectedCourseId ? 'true' : undefined}
-      style={
-        selectedCourseId && index.courseById.get(selectedCourseId)
-          ? ({
-              '--sx-act-fill-light': index.courseById.get(selectedCourseId)!.color.light,
-              '--sx-act-fill-dark': index.courseById.get(selectedCourseId)!.color.dark,
-            } as CSSProperties)
-          : undefined
-      }
     >
       <h2 id="sx-learning-activity-heading" className="sx-activity-title">
         Learning Activity
@@ -1066,18 +1092,18 @@ export function ActivityTimeline({
           <h3>Study Rhythm</h3>
           <dl>
             <div>
-              <dt>Days With a Finish</dt>
+              <dt>Days You Learned</dt>
               <dd className="sx-activity-number">{formatCount(summary.daysWithFinish, locale)}</dd>
             </div>
             <div>
-              <dt>Longest Run, Days</dt>
+              <dt>Longest Streak, Days</dt>
               <dd className="sx-activity-number">{formatCount(summary.longestRunDays, locale)}</dd>
             </div>
           </dl>
         </section>
 
         <section className="sx-activity-stat">
-          <h3>Finishes by Course</h3>
+          <h3>Lessons by Course</h3>
           <dl>
             {summary.byCourse.length > 0 ? (
               summary.byCourse.map(item => (
@@ -1103,27 +1129,19 @@ export function ActivityTimeline({
             <h3 id="sx-activity-daily-title" className="sx-activity-section-heading">
               Finishes by day
             </h3>
-            <FilterMenu
-              triggerLabel={selectedYear === 'rolling' ? 'Last 12 Months' : String(selectedYear)}
-              ariaLabel="Time"
-              align="end"
+            <CapsuleControl
+              size="small"
+              choices={yearChoices}
+              value={selectedYear === 'rolling' ? 'rolling' : String(selectedYear)}
+              onChange={handleYearChange}
+              ariaLabel="Calendar date range"
               disabled={controlsDisabled}
-              groups={[
-                {
-                  label: 'Time',
-                  options: yearChoices,
-                  value: selectedYear === 'rolling' ? 'rolling' : String(selectedYear),
-                  onSelect: handleYearChange,
-                  itemTestIdPrefix: 'activity-year-option',
-                },
-              ]}
-              testId="activity-year-menu"
-              triggerTestId="activity-year-trigger"
-              panelTestId="activity-year-dropdown"
+              testId="activity-year-capsule"
             />
           </div>
           <p className="sx-activity-headline sx-activity-number" data-testid="activity-day-headline">
-            {activityRangeSentence(calendar.totalCount, selectedYear, calendar.days, locale)}
+            <span>{formatCountUnit(calendar.activeDayCount, 'day', locale)}</span>
+            <span className="sx-sr-only"> with a lesson finish</span>
           </p>
         </div>
 
@@ -1165,7 +1183,7 @@ export function ActivityTimeline({
               className="sx-activity-scroll-window"
               data-testid="activity-scroll-window"
               onScroll={() => {
-                if (popupTarget?.kind === 'day' && popupTarget.input !== 'keyboard') {
+                if (popupTarget?.kind === 'day' && !popupTarget.keyboard) {
                   hidePopup()
                 }
                 updateScrollFades()
@@ -1205,7 +1223,7 @@ export function ActivityTimeline({
                   onPointerDown={handleGridPointerDown}
                   onPointerCancel={hidePopup}
                   onPointerLeave={event => {
-                    if ((!event.pointerType || event.pointerType === 'mouse') && popupTarget?.input !== 'keyboard') {
+                    if ((!event.pointerType || event.pointerType === 'mouse') && !popupTarget?.keyboard) {
                       hidePopup()
                     }
                   }}
@@ -1281,22 +1299,13 @@ export function ActivityTimeline({
               <h3 id="sx-activity-trend-title" className="sx-activity-section-heading">
                 Lessons Over Time
               </h3>
-              <FilterMenu
-                triggerLabel={periodChoices.find(choice => choice.value === period)?.label ?? 'Year'}
+              <CapsuleControl
+                size="small"
+                choices={periodChoices}
+                value={period}
+                onChange={handlePeriodChange}
                 ariaLabel="Chart date range"
-                align="end"
-                groups={[
-                  {
-                    label: 'Range',
-                    options: periodChoices,
-                    value: period,
-                    onSelect: handlePeriodChange,
-                    itemTestIdPrefix: 'activity-period-option',
-                  },
-                ]}
-                testId="activity-period-menu"
-                triggerTestId="activity-period-trigger"
-                panelTestId="activity-period-dropdown"
+                testId="activity-period-capsule"
               />
             </div>
             <p
@@ -1322,7 +1331,7 @@ export function ActivityTimeline({
             onPointerDown={handleBarsPointerDown}
             onPointerCancel={hidePopup}
             onPointerLeave={event => {
-              if ((!event.pointerType || event.pointerType === 'mouse') && popupTarget?.input !== 'keyboard') {
+              if ((!event.pointerType || event.pointerType === 'mouse') && !popupTarget?.keyboard) {
                 hidePopup()
               }
             }}
@@ -1333,10 +1342,11 @@ export function ActivityTimeline({
             {chart.buckets.map(bucket => {
               const isHot = popupTarget?.kind === 'bar' && popupTarget.key === bucket.key
               const heightPercent = `${(bucket.total / chart.maxTotal) * 100}%`
-              const ariaLabel = daySpoken(
-                barSpanLabel(bucket.utcMs, chart.monthly, index.todayUtc, locale),
+              const ariaLabel = formatSpokenBreakdown(
+                bucket.fullLabel,
                 bucket.total,
-                toPopupCourses(bucket.segments, hueByCourseId),
+                bucket.segments,
+                locale,
               )
 
               return (
@@ -1394,18 +1404,43 @@ export function ActivityTimeline({
         </section>
       )}
 
-      <Popup
-        open={popupTarget !== null}
-        anchor={
-          popupTarget?.kind === 'bar'
-            ? (popupTarget.element.querySelector<HTMLElement>('.sx-activity-stack') ?? popupTarget.element)
-            : (popupTarget?.element ?? null)
+      {/* Shared day / bar inspection popup (kept out of SR order; marks carry full aria-label) */}
+      <aside
+        ref={popupRef}
+        className="sx-activity-popup sx-activity-number"
+        aria-hidden="true"
+        hidden={!popupTarget}
+        data-testid="activity-popup"
+        data-kind={popupTarget?.kind}
+        style={
+          popupCoords
+            ? { transform: `translate(${popupCoords.x}px, ${popupCoords.y}px)` }
+            : undefined
         }
-        body={popupTarget?.body ?? null}
-        input={popupTarget?.input}
-        testId="activity-popup"
-        onClose={hidePopup}
-      />
+      >
+        {popupTarget && (
+          <>
+            <p className="sx-activity-minor">{popupTarget.title}</p>
+            <strong>{`${formatCountUnit(popupTarget.total, 'lesson', locale)} finished`}</strong>
+            {popupTarget.breakdown.length > 0 && (
+              <dl>
+                {popupTarget.breakdown.map(item => (
+                  <div key={item.courseId} className="sx-activity-popup-row">
+                    <dt>
+                      <span
+                        className="sx-activity-popup-dot"
+                        style={colorVars(item.color)}
+                      />
+                      <span>{item.name}</span>
+                    </dt>
+                    <dd className="sx-activity-number">{formatCount(item.count, locale)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </>
+        )}
+      </aside>
 
       {/* Initial loading spoken status */}
       <span className="sx-sr-only" role="status" aria-live="polite">
@@ -1416,10 +1451,8 @@ export function ActivityTimeline({
 }
 
 export {
-  ActivityByCoursePart,
   ActivityDailyPart,
   ActivityLessonsOverTimePart,
   ActivityProvider,
-  ActivityRhythmPart,
   ActivitySessionsPart,
 } from './ActivityParts'

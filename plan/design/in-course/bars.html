@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In-course mockup: two top bars</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css">
+<link rel="stylesheet" href="in-course.css">
+<link rel="stylesheet" href="steps.css">
+<style>
+  html, body { height: auto; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+  h2 { font-size: 20px; line-height: 28px; font-weight: 650; margin-top: 48px; }
+  h2:first-child { margin-top: 0; }
+  h2 em { font-style: normal; font-size: 14px; margin-left: 8px; padding: 4px 10px; border-radius: 99px; background: var(--sx-ink); color: var(--sx-bg); }
+  .sub { color: var(--sx-ink-muted); font-size: 14px; margin: 2px 0 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 8px 0 20px; font-size: 14px; }
+  .legend > span { display: flex; align-items: center; gap: 10px; }
+  .legend > span > div { width: 58px; }
+  iframe { border: 2px solid var(--sx-border); border-radius: 16px; display: block; max-width: 100%; margin-bottom: 12px; }
+  .narrow { display: flex; gap: 16px; flex-wrap: wrap; }
+  .play { display: flex; gap: 16px; align-items: center; margin: 16px 0 24px; }
+  .play .tool > span { padding: 0 16px; }
+  .play .steps { width: 420px; max-width: 55vw; }
+</style>
+</head>
+<body>
+<main id="out"></main>
+<script src="steps.js"></script>
+<script>
+  const todo = n => Array(n).fill('todo')
+  const PAGES = {
+    5: ['first', 'miss', 'now', ...todo(2)],
+    9: ['first', 'miss', 'shown', 'first', 'skip', 'now', ...todo(3)],
+    16: ['first', 'first', 'miss', 'first', 'shown', 'first', 'skip', 'first', 'miss', 'now', ...todo(6)],
+  }
+  const icon = d => `<svg viewBox="0 0 24 24">${d}</svg>`
+  const BAR = `<header class="bar"><div class="bar-side"><button class="tool"><span>${icon('<path d="M6 6l12 12M18 6L6 18"/>')}</span></button><button class="tool back"><span>${icon('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</span></button></div><div class="steps"></div><div class="bar-side end"><button class="tool"><span>${icon('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>')}<span class="word">Hint</span></span></button><button class="tool"><span>${icon('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/>')}</span></button></div></header>`
+  const STATES = [['first', 'Right First Time'], ['miss', 'Right After a Miss'], ['shown', 'Shown, Comes Back'], ['skip', 'Skipped'], ['now', 'This Page'], ['todo', 'To Come']]
+
+  function draw() {
+    const words = location.hash.slice(1).split(','), dark = words.includes('dark'), one = words.find(w => w.startsWith('one'))
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    if (one) {
+      const [, n, kind] = one.split('-')
+      document.body.innerHTML = BAR
+      return drawSteps(document.querySelector('.steps'), PAGES[n], kind === 'rail')
+    }
+    const t = dark ? ',dark' : ''
+    const frame = (n, kind, w) => `<iframe title="${n} pages, ${w} wide" width="${w}" height="${w < 640 ? 60 : 72}" src="bars.html?${n}${kind}${w}${t}#one-${n}-${kind}${t}"></iframe>`
+    const part = (kind, name, text, pick) => `<h2>${name}${pick ? ' <em>My Pick</em>' : ''}</h2><p class="sub">${text}</p><div class="legend" data-kind="${kind}"></div>
+      ${pick ? '<div class="play"><button class="tool" id="go"><span>Fill a Piece</span></button><div class="steps" id="demo"></div></div>' : ''}
+      ${innerWidth > 700 ? [5, 9, 16].map(n => frame(n, kind, 1060)).join('') : ''}
+      <div class="narrow">${[390, 320].map(w => `<div>${[5, 9, 16].map(n => frame(n, kind, w)).join('')}</div>`).join('')}</div>`
+    document.getElementById('out').innerHTML = part('keys', '1. The Keys', 'Every page is a small key. Its height, its fill and its sign tell how it went.', true) + part('rail', '2. The Rail', 'One groove that fills, with a marker that carries the page number.', false)
+    for (const legend of document.querySelectorAll('.legend')) for (const [state, name] of STATES) {
+      const s = document.createElement('span')
+      s.innerHTML = `<div></div>${name}`
+      legend.append(s)
+      drawSteps(s.firstChild, [state], legend.dataset.kind === 'rail')
+    }
+    let p = ['first', 'miss', 'now', ...todo(3)]
+    const demo = document.getElementById('demo')
+    drawSteps(demo, p)
+    document.getElementById('go').onclick = () => {
+      const i = p.indexOf('now')
+      if (i < 0) { p = ['now', ...todo(5)]; return drawSteps(demo, p) }
+      p[i] = i === 3 ? 'miss' : 'first'
+      drawSteps(demo, p); fillStep(demo, i)
+      if (i < 5) setTimeout(() => growStep(demo, i + 1, () => { p[i + 1] = 'now'; drawSteps(demo, p) }, () => {}), 900)
+    }
+  }
+  addEventListener('hashchange', draw); draw()
+</script>
+</body>
+</html>

@@ -246,3 +246,34 @@ export function resolveCourseChartColor(options: {
 
   return fallbackSlot
 }
+
+/** The ink a course page puts on its own colour: white in light, near black in dark. */
+export const COURSE_PAGE_INK: ThemeColorPair = { light: '#ffffff', dark: '#111318' }
+
+function mixToward(hex: string, target: number, amount: number): string {
+  return (
+    '#' +
+    parseHexChannels(hex)
+      .map(byte => Math.round(byte + (target - byte) * amount).toString(16).padStart(2, '0'))
+      .join('')
+  )
+}
+
+/**
+ * The course page's one hue (plan/design/in-course.md 3): the cover's line colour, moved
+ * darker in light and lighter in dark only as far as its label needs 4.5 : 1.
+ * Orange is 4.48 as a line colour, so its light value comes out as #b85707.
+ */
+export function coursePageHue(hue: CourseCoverHue): ThemeColorPair {
+  const line = COURSE_HUE_LINE_COLORS[hue] ?? COURSE_HUE_LINE_COLORS.neutral
+  const fit = (start: string, ink: string, target: number) => {
+    let colour = start
+    for (let step = 1; step <= 40 && contrastRatio(colour, ink) < 4.5; step += 1) {
+      colour = mixToward(start, target, step / 40)
+    }
+    return colour
+  }
+  const light = hue === 'orange' ? '#b85707' : fit(line.light, COURSE_PAGE_INK.light, 0)
+  const dark = fit(line.dark, COURSE_PAGE_INK.dark, 255)
+  return { light, dark }
+}

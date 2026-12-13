@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteCourse } from '../courses'
+import { withDoc } from '../courses/fromDoc'
+import { readCourse } from '../course/courseReading'
 import { CourseRemakePage } from '../pages/CourseRemakePage'
 
 function course(): SiteCourse {
-  return {
+  return withDoc({
     id: 'progress-course',
     name: 'Curves in Motion',
     subject: 'Math',
@@ -26,28 +28,32 @@ function course(): SiteCourse {
     addedAt: 1,
     enabled: true,
     isSample: true,
-  }
+  })
 }
 
 describe('course page progress', () => {
   afterEach(() => cleanup())
 
-  it('opens the progress breakdown on the course card and leaves the path alone', () => {
-    const onNavigate = vi.fn()
-    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
+  it('marks a return from a finished lesson once and keeps the next lesson a real link', () => {
+    const props = { courseId: 'progress-course', course: course(), onNavigate: vi.fn() }
+    const { rerender, unmount } = render(<CourseRemakePage {...props} lessonId="l1" />)
+    rerender(<CourseRemakePage {...props} lessonId={null} />)
+    expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(true)
+    expect(screen.getByTestId('course-primary-action').getAttribute('href')).toBe('#/course/progress-course/lesson/l2')
+    unmount()
+    render(<CourseRemakePage {...props} lessonId={null} />)
+    expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(false)
+  })
 
-    const path = screen.getByTestId('course-lesson-list')
-    expect(path.querySelector('.sx-outline-fitness-dock')).toBeNull()
-
-    const rings = screen.getByTestId('course-progress-rings')
-    expect(rings.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(rings)
-    expect(rings.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('region', { name: 'Progress' }).textContent).toContain('This lesson')
-    expect(onNavigate).not.toHaveBeenCalled()
-
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(rings.getAttribute('aria-expanded')).toBe('false')
+  it('has one button, no rings and no levels', () => {
+    render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
+    expect(screen.getAllByTestId('course-primary-action')).toHaveLength(1)
+    expect(screen.queryByTestId('course-progress-rings')).toBeNull()
+    expect(screen.queryByText(/Level \d/)).toBeNull()
+    expect(screen.queryByText(/Lessons \d+ to/)).toBeNull()
+    expect(screen.getByTestId('course-progress-line').textContent).toBe('1 of 4 lessons finished')
+    expect(screen.getByTestId('course-next-name').textContent).toBe('Average speed')
+    expect(screen.getByTestId('course-primary-action').textContent).toBe('Continue')
   })
 
   it('shows what the course lets you do, and opens a lesson on the first press', () => {
@@ -55,7 +61,7 @@ describe('course page progress', () => {
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     expect(screen.getByText('Motion as curves.')).toBeTruthy()
     expect(screen.queryByText('An arc')).toBeNull()
-    expect(screen.getByRole('heading', { level: 2, name: 'Level 1, Lessons 1 to 4' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Lessons' })).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('course-lesson-l2'))
     expect(onNavigate).toHaveBeenCalledWith('/course/progress-course/lesson/l2')
@@ -65,8 +71,60 @@ describe('course page progress', () => {
     const onNavigate = vi.fn()
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={onNavigate} />)
     const current = screen.getByTestId('course-lesson-l2')
+    current.focus()
     fireEvent.keyDown(current, { key: 'ArrowDown' })
-    expect(screen.getByTestId('course-dock').textContent).toContain('Steeper curves')
+    expect(document.activeElement).toBe(screen.getByTestId('course-lesson-l3'))
     expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  describe('lessons locked until the one before is finished (N76)', () => {
+    const withPages = (progress: Partial<SiteCourse['progress']> = {}): SiteCourse => {
+      const base = course()
+      return {
+        ...base,
+        lessons: base.lessons.map(lesson => ({ ...lesson, pages: [{ id: 'p1', kind: 'text', input: {} }, { id: 'p2', kind: 'text', input: {} }] })),
+        progress: { ...base.progress, completedLessonIds: ['l1'], lastOpenedLessonId: 'l2', ...progress },
+      } as SiteCourse
+    }
+    const standings = (value: SiteCourse) => readCourse(value, { owned: true }).lessons.map(lesson => lesson.standing)
+
+    it('locks from finished lessons, and opens the next one when the one before is finished', () => {
+      expect(standings(withPages())).toEqual(['finished', 'current', 'locked', 'locked'])
+      expect(standings(withPages({ completedLessonIds: ['l1', 'l2'] }))).toEqual(['finished', 'finished', 'current', 'locked'])
+      expect(standings(withPages({ completedLessonIds: [], lastOpenedLessonId: null }))).toEqual(['current', 'locked', 'locked', 'locked'])
+    })
+
+    it('never shuts a lesson that was finished, opened last or saved part way', () => {
+      expect(standings(withPages({ completedLessonIds: ['l4'], lastOpenedLessonId: null }))[3]).toBe('finished')
+      expect(standings(withPages({ completedLessonIds: [], lastOpenedLessonId: 'l3' }))[2]).toBe('current')
+      localStorage.setItem('syntax.lesson.loop.v1', JSON.stringify({
+        'progress-course/l4': { version: 2, visits: { p1: { phase: 'passed', repeat: 0 }, p2: { phase: 'read', repeat: 0 } } },
+      }))
+      expect(standings(withPages())[3]).toBe('opened')
+      localStorage.clear()
+    })
+
+    it('a lesson with no pages cannot be finished, so it holds nothing back', () => {
+      const base = withPages()
+      const value = { ...base, lessons: base.lessons.map(lesson => (lesson.id === 'l2' ? { ...lesson, pages: [] } : lesson)) }
+      expect(standings(value)).toEqual(['finished', 'current', 'new', 'locked'])
+    })
+
+    it('says what opens a locked lesson when it is pressed, and opens nothing', () => {
+      const onNavigate = vi.fn()
+      const onNotice = vi.fn()
+      render(<CourseRemakePage courseId="progress-course" lessonId={null} course={withPages()} onNavigate={onNavigate} onNotice={onNotice} />)
+      fireEvent.click(screen.getByTestId('course-lesson-l3'))
+      expect(onNotice).toHaveBeenCalledWith('Finish Lesson 2 and this one opens')
+      expect(onNavigate).not.toHaveBeenCalled()
+    })
+
+    it('refuses the address of a locked lesson with a way back', () => {
+      const onNavigate = vi.fn()
+      render(<CourseRemakePage courseId="progress-course" lessonId="l4" course={withPages()} onNavigate={onNavigate} />)
+      expect(screen.getByTestId('page-lesson-locked').textContent).toContain('Finish Lesson 3')
+      fireEvent.click(screen.getByTestId('lesson-locked-back'))
+      expect(onNavigate).toHaveBeenCalledWith('/course/progress-course')
+    })
   })
 })
