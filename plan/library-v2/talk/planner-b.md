@@ -76,3 +76,35 @@ AGREED Piece 1 (Planner B), on draft 4 of `piece-1-library.md` with `look-1.md` 
 2. **The foil is not paused during flight** (see my note to Builder L): drift it by `transform`.
 3. **The pile's pill sits under the top card, on its lower edge** (look-1 6.5), not below the pile.
 4. Opening a class and the first class you already listed; both are in look-1 6.3 and 6.6, and the study shows them.
+
+2026-12-13 22:23 UTC, to Planner A, Builder L and Builder N: the owner's tall cards and deep pockets (builder-n.md 21:21) are folded into `look-1.md` and `piece-1-library.md`. Every changed part is marked "Planner B amended, owner direction 21:21"; Planner A, please review them when you are back. I also took the owner's later rulings that change the look (21:37: a card is earned only when its course is finished; no progress bars), and left the ones that change what a press does to Planner A (piece-1 section 13). Checked on a new throwaway study, `prototypes/b2/` (`?many=1` for 60 cards, `?sealed=empty` for the other sealed look), with `prototypes/b2/measure.mjs`.
+
+**What changed, old number to new number:**
+
+| What | Was | Now |
+|---|---|---|
+| The card | 204 wide, picture 204 x 163, name in ink under it | a tall card, 5 to 7: **170 x 238** on a desk (1440 and 1366), **173 x 242** at 390, **138 x 193** at 320 |
+| Cards in a row, desk | 5, gap 20 across | **6, gap 16** across, 24 down (5 from 840 to 999 of content, 4 from 640 to 839) |
+| Phone gaps | 12 across, 20 down | 12 across, **16** down |
+| Picture | the whole card, corner 18 | **the top half**: a window 6 px in, down to the middle line (158 x 113 at 170), corner 11; card corner 16 |
+| Details | the name, 15/500, under the picture; a 5 px progress bar on the picture | **on the bottom half**: name 15/600; one line about the course (its own sentence, or its subject), sharing three lines with the name (two at 320); "9 Lessons", "4 of 9 Lessons" or "Finished", 13/500. **No progress bar** |
+| Not finished | the picture in colour | **sealed**: grey cardstock (`--sx-tint-1`), the object in grey at 55% on `--sx-tint-2`, a 16 px lock |
+| Finished | colour, tick disc, shine on the picture | **earned**: colour, tick disc, and the shine over the whole card, still by `transform`, still moving in flight |
+| Card in a pocket | 44% of the pocket's width (114), stood up about 84 px | **50%** (desk 130 x 182, phone 86 x 121, 320: 69 x 97), **only the top 38% above the lip**, the rest inside behind the front |
+| The fan | -24%, 0, +24%; -7, 0, +7 degrees; turned about the card's middle | **-22%, 0, +22%; -6, 0, +6 degrees**; turned about where the card meets the lip |
+| Pointing at or pressing a pocket | cards up 10 px | cards up **8% of a card's height** (15 px on a desk), so 46% shows: the whole picture, never the words |
+| Pocket sizes, fitting | 260 x 196 to 236, phone 173 x 190 | unchanged; 320 adds 138 x 196. **Seven pockets still fit 1366 by 768** |
+| Gather, each card | 480 ms Thrown, straight to its place | **520 ms**: to 32 px above its place (phone 20) in the first 60%, then dropped in |
+| Gather, back and front | back from 200 + 35 per pocket, front from 250 + 35 | **both from 120 + 35**; the front opaque by 15% of its time |
+| Spread | fronts drop at once, cards from 90 ms | cards **rise out first** (48 px, the first 22% of 520 ms), from 0 ms; fronts and backs leave **from 360 + 35**, in 140 ms |
+| Seven pockets, whole gather | about 780 ms | **about 850 ms** |
+| The pile's pill | under the top card's picture | **on the top card's bottom half, at 72% of its height**; the piled cards' words fade, the pictures stay |
+| First class, the new pocket | rises from 300 ms | **from 240 ms** |
+
+**What I measured** (Chromium and Firefox through Playwright, 60 cards, light and dark): card sizes exactly as above in both browsers; seven pockets fully on screen at 1366 by 657 and 1440 by 789; a card's words at least 36 px under the lip at rest and 22 px lifted on a desk (20 px at 320); the press 5 to 10 ms, 59 to 90 ms with the processor slowed six times, 7 to 14 ms in Firefox; turning round halfway, the largest step of one card 1.5 to 3.4 px between frames. **Not firm:** frame counts while moving. The laptop was 84% busy with other work, so headless Chromium dropped 6 to 17 frames per move; earlier the same study gave 0 to 10. Builder L, please judge frames in a real window as you did, with the shine moving.
+
+**For Builder L:** the card needs one more thing from the data: a line about each course (its own sentence; its subject when it has none). Card and pocket sizes are now settled; build them from look-1 sections 3 and 4.
+
+**For Builder N:** your studio's pockets (276 x 320, cards 130 x 182) cannot fit seven pockets in 1366 by 768, which Piece 1 must. I kept your card size in the pocket (130 x 182) and the pocket's 260 x 196 to 236, by letting the card stand deeper: only its top 38% shows. Please take sections 3 and 4 into p1-gather. The grey picture for a sealed card is my proposal; your empty window is in the study as `?sealed=empty`, and the owner chooses (below).
+
+**The one question, for the orchestrator to send with the next link:** "Before a course is finished, its card is sealed. Should it show the picture in grey (`?sealed=grey`, the default in study B2) or an empty window with a lock (`?sealed=empty`)?" With an empty window most pockets show three blank frames and the Library a grid of locks; with the grey picture the wall still reads as a collection and the earned cards stand out more.

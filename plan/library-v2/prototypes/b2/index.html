@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Study B2: Tall Cards, Deep Pockets</title>
+<!-- Throwaway study by Planner B. Open through the site's dev server: /plan/library-v2/prototypes/b2/ (?many=1 for 60 cards, ?view=library, ?theme=dark, ?sealed=empty). measure.mjs beside it gives the numbers in look-1 section 8. -->
+<link rel="stylesheet" href="/src/site/core/theme/tokens.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/plus-jakarta-sans/index.css" />
+<style>
+  body { background: var(--sx-bg); color: var(--sx-ink); font-family: var(--sx-font-sans); margin: 0; }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  @media (max-width: 639px) { .bar, .wrap { margin: 0 16px !important; max-width: none !important; } .bar { height: 56px; } }
+  .bar { height: 64px; max-width: 1100px; margin: 0 auto; padding: 0 0; display: flex; align-items: center; gap: 28px; }
+  .mark { font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+  .tabs { display: flex; padding: 3px; border: 1px solid var(--sx-border); border-radius: 999px; background: var(--sx-tint-1); }
+  .tabs span { padding: 7px 16px; border-radius: 999px; font-size: 15px; color: var(--sx-ink-muted); }
+  .tabs span.on { background: var(--sx-bg); color: var(--sx-ink); box-shadow: var(--sx-shadow-pill); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 0 120px; }
+  @media (max-width: 1148px) { .bar, .wrap { margin: 0 24px; } }
+  body.phone .bar, body.phone .wrap { max-width: 358px; margin: 0 auto; }
+
+  /* The title row is the switch: large words, the one you are in in ink. */
+  .titlerow { display: flex; align-items: baseline; gap: 22px; height: 52px; margin: 24px 0 20px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .place { background: none; border: 0; padding: 0; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em; font-weight: 600;
+    color: color-mix(in srgb, var(--sx-ink) 50%, var(--sx-bg)); transition: color 220ms var(--sx-ease-out); }
+  .place:hover { color: color-mix(in srgb, var(--sx-ink) 70%, var(--sx-bg)); }
+  .divider { width: 1px; height: 22px; background: var(--sx-border); margin: 0 -8px; align-self: center; flex: none; }
+  .place.on { color: var(--sx-ink); }
+  .place .n { font-size: 13px; font-weight: 500; margin-left: 6px; color: var(--sx-ink-subtle); vertical-align: 10px; letter-spacing: 0; }
+  .titlerow .grow { flex: 1; }
+  .titlewrap { position: sticky; top: 0; z-index: 50; background: var(--sx-bg); display: flex; align-items: center; gap: 12px; } .titlewrap .titlerow { flex: 1; min-width: 0; }
+  .quiet { align-self: center; height: 40px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--sx-border); background: transparent; font-size: 15px; font-weight: 500; }
+  .quiet:hover { background: var(--sx-tint-1); }
+  body.phone .place { font-size: 22px; }
+
+  .stage { position: relative; }
+  .item { position: absolute; left: 0; top: 0; will-change: transform; }
+  /* B2: the tall card. Its turning point is 38% down, where the pocket's lip meets it. */
+  .card { transform-origin: 50% 38%; }
+  .heading { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--sx-ink-muted); opacity: 0; }
+
+  /* A course card: the Home tile's material. Deep colour, the object standing on it, the name on the floor. */
+  .card { width: var(--cw); height: var(--ch); transform-origin: 50% 50%; cursor: pointer; }
+  .card .lift { position: absolute; inset: 0; transition: transform 260ms var(--sx-ease-out); }
+  .card .tilt { position: absolute; inset: 0; border-radius: 22px; transform-style: preserve-3d; transition: transform 300ms var(--sx-ease-out); }
+  .card .tilt::before { content: ''; position: absolute; inset: 6px 0 -6px; border-radius: 22px; background: color-mix(in oklab, var(--course-l) 58%, #000); }
+  :root[data-theme='dark'] .card .tilt::before { background: color-mix(in oklab, var(--course-l) 34%, #050608); }
+  .face { position: absolute; inset: 0; border-radius: 22px; overflow: hidden;
+    --ground: color-mix(in oklab, var(--course-l) 92%, #000); --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
+    --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
+    background: linear-gradient(to top, var(--ground-floor) 0 40%, transparent 40.3%), radial-gradient(90% 90% at 50% 20%, var(--ground-lit), var(--ground)); }
+  :root[data-theme='dark'] .face { --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14); --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14); --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11); }
+  .face img { position: absolute; left: 10%; width: 80%; top: 6%; height: 54%; object-fit: contain; object-position: 50% 100%; transition: transform 300ms var(--sx-ease-out); user-select: none; -webkit-user-drag: none; }
+  .face .words { position: absolute; left: 16px; right: 16px; bottom: 14px; color: #fff; display: grid; gap: 6px; }
+  .face .name { font-size: 16px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .face .bar2 { height: 5px; border-radius: 3px; background: rgb(255 255 255 / .28); overflow: hidden; }
+  .face .bar2 i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+  .face .tick { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--course-l); z-index: 3; }
+  /* Finished: foil. A slow band of light that drifts, and follows the pointer when you point. */
+  /* Moved by transform, never by background-position, so it is never painted again while it drifts or while cards fly. */
+  .foil { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; mix-blend-mode: soft-light; opacity: .9; overflow: hidden; }
+  .foil::before { content: ''; position: absolute; left: 0; top: 0; width: 300%; height: 300%;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .0) 38%, rgb(255 236 179 / .75) 45%, rgb(170 226 255 / .75) 50%, rgb(255 170 238 / .7) 55%, transparent 63%);
+    transform: translate(calc(var(--fx, 1) * -66.667%), calc(var(--fy, 0) * -66.667%)); animation: drift 9s ease-in-out infinite alternate; }
+  .card.pointing .foil::before { animation: none; }
+  @keyframes drift { from { transform: translate(-66.667%, 0); } to { transform: translate(0, -66.667%); } }
+  .rim { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); }
+  .card.done .rim { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55); }
+  /* Album card: the picture on its colour, the name in ink under it. */
+  body.album .card .tilt { height: var(--ah); bottom: auto; }
+  body.album .card .face, body.album .card .tilt::before { border-radius: 18px; }
+  body.album .card .tilt::before { inset: 5px 0 -5px; }
+  body.album .face { background: radial-gradient(90% 90% at 50% 25%, var(--ground-lit), var(--ground)); }
+  body.album .face img { top: 9%; height: 78%; }
+  body.album .face .name { display: none; }
+  body.album .face .words { left: 12px; right: 12px; bottom: 12px; }
+  body.album .rim, body.album .foil { border-radius: 18px; }
+  .cap { display: none; }
+  body.album .cap { display: grid; gap: 2px; position: absolute; left: 0; right: 0; top: calc(var(--ah) + 14px); transition: opacity 200ms; }
+  .cname2 { font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--sx-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cmeta { font-size: 13px; color: var(--sx-ink-subtle); }
+  .stage.in-classes .cap { opacity: 0; }
+  .card.notmine .pic { filter: saturate(.85); }
+  /* ---------- B2: the tall card, a collectable. Picture on the top half, its details on the bottom half. ---------- */
+  body.tall .card .tilt { height: auto; inset: 0; }
+  body.tall .card .tilt::before { inset: 5px 0 -5px; border-radius: 16px; }
+  body.tall .face { border-radius: 16px; background: var(--plate); box-shadow: inset 0 0 0 1px var(--edge);
+    --plate: color-mix(in oklab, var(--course-l) 6%, var(--sx-bg)); --edge: color-mix(in oklab, var(--course-l) 26%, var(--sx-border)); }
+  :root[data-theme='dark'] body.tall .face { --plate: color-mix(in oklab, var(--course-l) 12%, #12141a); --edge: color-mix(in oklab, var(--course-l) 34%, rgb(255 255 255 / .1)); }
+  body.tall .pic { position: absolute; left: 6px; right: 6px; top: 6px; height: calc(50% - 6px); border-radius: 11px; overflow: hidden;
+    background: radial-gradient(90% 90% at 50% 25%, var(--ground-lit), var(--ground)); }
+  body.tall .pic img { position: absolute; left: 8%; width: 84%; top: 9%; height: 82%; object-fit: contain; object-position: 50% 100%; transition: transform 300ms var(--sx-ease-out); }
+  body.tall .pic::after { content: ''; position: absolute; inset: 0; border-radius: 11px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); pointer-events: none; }
+  body.tall .card.done .pic::after { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55); }
+  body.tall .face > img, body.tall .face .words { display: none; }
+  body.tall .plate { position: absolute; left: 0; right: 0; top: 50%; bottom: 0; padding: 10px 12px 11px; display: flex; flex-direction: column; gap: 3px; transition: opacity 160ms; }
+  /* The name and the line about the course share three lines: a short name leaves two for the line about it. */
+  body.tall .ptext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 19px; }
+  body.tall .pname { display: block; font-size: 15px; font-weight: 600; line-height: 19px; color: var(--sx-ink); letter-spacing: -0.01em; margin-bottom: 2px; }
+  body.tall .pabout { display: block; font-size: 13px; line-height: 18px; color: var(--sx-ink-subtle); }
+  body.tall .pfoot { margin-top: auto; display: grid; gap: 6px; }
+  body.tall .pbar { height: 4px; border-radius: 2px; background: color-mix(in oklab, var(--course-l) 16%, var(--sx-tint-2)); overflow: hidden; }
+  body.tall .pbar i { display: block; height: 100%; border-radius: 2px; background: var(--course-l); }
+  :root[data-theme='dark'] body.tall .pbar i { background: color-mix(in oklab, var(--course-l) 70%, #fff); }
+  body.tall .pwords { font-size: 13px; font-weight: 500; color: var(--sx-ink-muted); display: flex; align-items: center; gap: 6px; }
+  body.tall .card.done .pwords { color: var(--sx-ink); }
+  body.tall .card .tick { top: 10px; right: 10px; }
+  body.tall .card .add { top: 10px; right: 10px; }
+  body.tall .foil, body.tall .rim { border-radius: 16px; }
+  body.tall .rim { box-shadow: none; }
+  body.tall .card.done .rim { box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--course-l) 40%, #fff); }
+  body.tall .cap { display: none !important; }
+  /* Sealed: a course not yet finished. Plain cardstock, an empty window with a small lock; the picture and colour are earned. */
+  body.tall .card.sealed .face { --plate: var(--sx-tint-1); --edge: var(--sx-border); }
+  body.tall .card.sealed .tilt::before { background: color-mix(in srgb, var(--sx-ink) 14%, var(--sx-bg)); }
+  :root[data-theme='dark'] body.tall .card.sealed .face { --plate: color-mix(in srgb, var(--sx-ink) 6%, var(--sx-bg)); }
+  :root[data-theme='dark'] body.tall .card.sealed .tilt::before { background: color-mix(in srgb, var(--sx-bg) 70%, #000); }
+  body.tall .card.sealed .pic { background: var(--sx-tint-2); display: grid; place-items: center; color: var(--sx-ink-subtle); }
+  :root[data-theme='dark'] body.tall .card.sealed .pic { background: color-mix(in srgb, var(--sx-ink) 10%, var(--sx-bg)); }
+  body.tall .card.sealed .pic::after { box-shadow: inset 0 1px 3px rgb(0 0 0 / .08); }
+  body.tall .card.sealed .lock { opacity: .7; position: absolute; }
+  body.tall .card.sealed .pic img { display: none; }
+  /* Default; ?sealed=empty shows the empty window instead. The other reading of "greyed out": the picture in grey, its colour and shine earned. */
+  body.greyseal.tall .card.sealed .pic img { display: block; filter: grayscale(1) contrast(.9); opacity: .55; }
+  body.greyseal.tall .card.sealed .lock { right: 10px; top: 10px; width: 16px; height: 16px; }
+  body.tall .card.sealed .pname { color: var(--sx-ink-muted); }
+  body.tall .card[data-pile='1'] .plate { opacity: 0; }
+  body.tall .edge i { height: var(--ch); border-radius: 16px; background: color-mix(in oklab, var(--course-l) 14%, var(--sx-bg)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--course-l) 26%, var(--sx-border)), 0 5px 0 color-mix(in oklab, var(--course-l) 50%, #000); }
+  :root[data-theme='dark'] body.tall .edge i { background: color-mix(in oklab, var(--course-l) 18%, #12141a); }
+  @media (max-width: 359px) { body.tall .plate { padding: 8px 9px 9px; gap: 2px; } body.tall .pname { font-size: 14px; } body.tall .ptext { -webkit-line-clamp: 2; } body.tall .pwords { font-size: 12px; } }
+  .card .add { position: absolute; top: 12px; right: 12px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgb(255 255 255 / .92); color: #111; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+
+  /* A class: a pocket. The back stands behind the cards, the front in front of them. */
+  .back, .front { width: var(--pw); border-radius: 22px; }
+  .back { background: color-mix(in oklab, var(--class-l) 62%, #000); opacity: 0; }
+  :root[data-theme='dark'] .back { background: color-mix(in oklab, var(--class-l) 30%, #08090c); }
+  .front { opacity: 0; cursor: pointer; color: #fff; padding: 18px 18px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+    background: color-mix(in oklab, var(--class-l) 88%, #000);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .28); }
+  :root[data-theme='dark'] .front { background: color-mix(in oklab, var(--class-l) 58%, #0c0e14); }
+  .front::after { content: ''; position: absolute; inset: auto 0 -6px; height: 12px; border-radius: 0 0 22px 22px; background: color-mix(in oklab, var(--class-l) 50%, #000); z-index: -1; }
+  .front .school { position: absolute; top: 16px; left: 18px; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 500; opacity: .92; }
+  .front .cname { font-size: 20px; font-weight: 600; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
+  .front .teacher { font-size: 14px; opacity: .88; }
+  .front .live { font-size: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgb(255 255 255 / .22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .front.own { color: var(--sx-ink); background: var(--sx-tint-1); box-shadow: inset 0 0 0 2px var(--sx-tab-line); }
+  .front.own .live { border-top-color: var(--sx-border); }
+  .back.own { background: var(--sx-tint-2); }
+  @media (max-width: 359px) { .front .cname { font-size: 15px !important; white-space: nowrap; } .front .cname, .front .live { overflow: hidden; text-overflow: ellipsis; } .front .live { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
+  @media (max-width: 639px) { .front { padding: 12px !important; } .front .cname { font-size: 16px !important; } .front .school { top: 10px; left: 12px; font-size: 11px; } .front .teacher, .front .live { font-size: 12px !important; } .front .live { white-space: normal !important; } .place { font-size: 22px !important; } .titlerow { height: 44px !important; margin: 16px 0 16px !important; } }
+  body.phone .front { padding: 12px; } body.phone .front .cname { font-size: 16px; } body.phone .front .school { top: 10px; left: 12px; font-size: 11px; } body.phone .front .teacher, body.phone .front .live { font-size: 12px; } body.phone .front .live { white-space: normal; }
+
+  /* The pile of finished cards, last in the wall. */
+  .header { width: 100%; height: 150px; border-radius: 22px; color: #fff; padding: 22px 26px; display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; pointer-events: none;
+    background: color-mix(in oklab, var(--class-l) 88%, #000); clip-path: inset(0 round 22px); }
+  :root[data-theme='dark'] .header { background: color-mix(in oklab, var(--class-l) 58%, #0c0e14); }
+  .header .hw { opacity: 0; display: grid; gap: 4px; }
+  .header .hs { position: absolute; top: 20px; left: 26px; display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; }
+  .header h2 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; display: flex; gap: 8px; align-items: center; }
+  .header p { font-size: 15px; opacity: .9; }
+  .heading.topic { font-size: 18px; font-weight: 500; color: var(--sx-ink); }
+  .back-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--sx-glass-line); background: var(--sx-glass-bg); align-self: center; display: grid; place-items: center; margin-right: -6px; }
+  .card[data-pile='1'] .cap { opacity: 0; }
+  .edge { pointer-events: none; opacity: 0; }
+  .edge i { position: absolute; left: 0; right: 0; top: 0; height: var(--ah); border-radius: 18px; background: color-mix(in oklab, var(--course-l) 62%, var(--sx-bg)); box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 50%, #000); }
+  :root[data-theme='dark'] .edge i { background: color-mix(in oklab, var(--course-l) 40%, #0c0e14); box-shadow: 0 5px 0 color-mix(in oklab, var(--course-l) 28%, #050608); }
+  .titlerow { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 40px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 40px), #0000); }
+  .pilelabel { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; display: grid; place-items: center; }
+  .pilelabel span { background: var(--sx-bg); color: var(--sx-ink); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; box-shadow: var(--sx-shadow-float); }
+
+  .panel { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 6px; padding: 12px; border-radius: 16px; background: var(--sx-float-bg); border: 1px solid var(--sx-float-border); box-shadow: var(--sx-shadow-overlay); font-size: 13px; z-index: 999; }
+  .panel b { font-weight: 600; }
+  .panel button, .panel select { font: inherit; font-size: 13px; border: 1px solid var(--sx-border); background: var(--sx-bg); color: var(--sx-ink); border-radius: 8px; padding: 4px 8px; }
+  .panel .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<div class="bar"><span class="mark">Syntax</span><div class="tabs"><span>Home</span><span class="on" id="tabword">Classes</span></div></div>
+<div class="wrap">
+  <div class="titlewrap"><div class="titlerow" id="titlerow"></div><div id="titleend"></div></div>
+  <div class="stage" id="stage"></div>
+</div>
+<div class="panel">
+  <b>Study B2: Tall Cards</b>
+  <div class="row">Curve <select id="ease"><option value="calm">Calm</option><option value="throw" selected>Thrown</option><option value="settle">Settle</option></select></div>
+  <div class="row"><button id="slow">Slow x5: Off</button><button id="theme">Dark</button><button id="phone">Phone</button></div>
+  <div class="row"><button id="story">Story: First Class</button><button id="all">Story: Ana</button></div>
+  <div class="row"><button id="hide">Hide Finished: Off</button></div>
+</div>
+<script type="module">
+const ART = n => `/course-art/object-sample-${n}.webp`
+const HUE = { blue:'#2656e8', violet:'#6c3ce5', amber:'#9c6b09', rose:'#ca2a56', green:'#177f46', teal:'#0c7e7a', indigo:'#4348d6', emerald:'#117c5b', sky:'#146ec2', orange:'#be5b08', coral:'#c84426', plum:'#8632ae' }
+const SCHOOLS = { ea: { name: 'Example Academy', short: 'EA', col: '#7a1f2b' }, et: { name: 'Example Tutoring', short: 'ET', col: '#1f4f7a' } }
+const CLASSES = [
+  { id: 'm9', name: 'Math 9', teacher: 'Teacher A', school: 'ea', hue: 'blue', live: 'Circle Worksheet, Tomorrow' },
+  { id: 's9', name: 'Science 9', teacher: 'Teacher B', school: 'ea', hue: 'green', live: 'Orbits, 1 of 4 Lessons' },
+  { id: 'e9', name: 'English 9', teacher: 'Teacher C', school: 'ea', hue: 'rose', live: 'Essay Plan, Friday' },
+  { id: 'h9', name: 'History 9', teacher: 'Teacher D', school: 'ea', hue: 'amber', live: 'Nothing Due' },
+  { id: 'f9', name: 'French 9', teacher: 'Teacher E', school: 'ea', hue: 'violet', live: 'Sounds of French, 1 of 6' },
+  { id: 'mb', name: 'Math Booster', teacher: 'Teacher A', school: 'et', hue: 'orange', live: 'Practice Set, Saturday' },
+  { id: 'own', name: 'Other Courses', own: true },
+]
+const C = (id, name, art, hue, cls, done, total, mine = true) => ({ id, name, art, hue, cls, done, total, mine })
+const TOPIC = { c1: 'Circles', c3: 'Circles', c5: 'Circles', c2: 'Angles', c4: 'Angles', c6: 'Orbits', c9: 'Orbits', c7: 'Motion', c8: 'Electricity', c10: 'Arguing Well', c11: 'Reading Charts', c12: 'Reading Charts', c13: 'Timelines', c14: 'Numbers in History', c15: 'Sounds', c16: 'Logic', c19: 'Logic', c17: 'Remainders', c18: 'Remainders' }
+const COURSES = [
+  C('c1','Circles in Ten Minutes','modular-clocks','blue','m9',2,4), C('c2','Angle Hunt','counting-arrangements','indigo','m9',0,4),
+  C('c3','Arc Length Practice','springs-and-pendulums','sky','m9',0,3), C('c4','Counting Arrangements','counting-arrangements','rose','m9',4,4),
+  C('c5','Clocks and Leftovers','modular-clocks','sky','m9',5,5),
+  C('c6','Orbits and Gravity','orbits-and-gravity','indigo','s9',1,4), C('c7','Springs and Pendulums','springs-and-pendulums','orange','s9',0,4),
+  C('c8','Circuits at Home','boolean-circuits','emerald','s9',0,4), C('c9','Patterns in Sound','patterns-in-sound','teal','s9',4,4),
+  C('c10','Sorting Arguments','sorting-and-order','plum','e9',3,5), C('c11','Charts That Tell the Truth','charts-that-tell-truth','violet','e9',0,4), C('c12','Graphs in Stories','charts-that-tell-truth','rose','e9',4,4),
+  C('c13','Timelines in Order','sorting-and-order','amber','h9',0,4), C('c14','Counting the Census','charts-that-tell-truth','emerald','h9',0,4),
+  C('c15','Sounds of French','patterns-in-sound','rose','f9',1,6),
+  C('c16','Circuits That Decide','boolean-circuits','green','mb',2,4), C('c17','Modular Clocks','modular-clocks','coral','mb',0,4), C('c18','Remainders','modular-clocks','indigo','mb',0,3), C('c19','Order of Operations','sorting-and-order','blue','mb',4,4),
+  C('c20','Waves at the Beach','patterns-in-sound','sky','own',0,4), C('c21','Gravity Games','orbits-and-gravity','violet','own',3,3), C('c22','Logic Gates','boolean-circuits','teal','own',1,3), C('c23','Pendulum Clocks','springs-and-pendulums','amber','own',0,4), C('c24','Dice and Chance','counting-arrangements','coral','own',0,4),
+  C('x1','Grade 10 Algebra','charts-that-tell-truth','blue','ea:10',0,6,false), C('x2','Chemistry Basics','patterns-in-sound','green','ea:10',0,5,false), C('x3','Poetry Patterns','patterns-in-sound','plum','ea:10',0,4,false), C('x4','World Maps','orbits-and-gravity','amber','ea:10',0,4,false),
+]
+// ?many=1 adds 36 more courses, for measuring a full Library (the same 36 as Builder L's 60-card copy).
+if (new URLSearchParams(location.search).get('many')) COURSES.push(C('m0','Extra Course 1','modular-clocks','blue','m9',4,4), C('m1','Extra Course 2','counting-arrangements','indigo','s9',1,4), C('m2','Extra Course 3','springs-and-pendulums','sky','e9',2,4), C('m3','Extra Course 4','orbits-and-gravity','rose','h9',0,4), C('m4','Extra Course 5','boolean-circuits','orange','f9',1,4), C('m5','Extra Course 6','patterns-in-sound','emerald','mb',4,4), C('m6','Extra Course 7','sorting-and-order','teal','own',0,4), C('m7','Extra Course 8','charts-that-tell-truth','plum','m9',1,4), C('m8','Extra Course 9','modular-clocks','violet','s9',2,4), C('m9','Extra Course 10','counting-arrangements','amber','e9',0,4), C('m10','Extra Course 11','springs-and-pendulums','coral','h9',4,4), C('m11','Extra Course 12','orbits-and-gravity','green','f9',2,4), C('m12','Extra Course 13','boolean-circuits','blue','mb',0,4), C('m13','Extra Course 14','patterns-in-sound','indigo','own',1,4), C('m14','Extra Course 15','sorting-and-order','sky','m9',2,4), C('m15','Extra Course 16','charts-that-tell-truth','rose','s9',4,4), C('m16','Extra Course 17','modular-clocks','orange','e9',1,4), C('m17','Extra Course 18','counting-arrangements','emerald','h9',2,4), C('m18','Extra Course 19','springs-and-pendulums','teal','f9',0,4), C('m19','Extra Course 20','orbits-and-gravity','plum','mb',1,4), C('m20','Extra Course 21','boolean-circuits','violet','own',4,4), C('m21','Extra Course 22','patterns-in-sound','amber','m9',0,4), C('m22','Extra Course 23','sorting-and-order','coral','s9',1,4), C('m23','Extra Course 24','charts-that-tell-truth','green','e9',2,4), C('m24','Extra Course 25','modular-clocks','blue','h9',0,4), C('m25','Extra Course 26','counting-arrangements','indigo','f9',4,4), C('m26','Extra Course 27','springs-and-pendulums','sky','mb',2,4), C('m27','Extra Course 28','orbits-and-gravity','rose','own',0,4), C('m28','Extra Course 29','boolean-circuits','orange','m9',1,4), C('m29','Extra Course 30','patterns-in-sound','emerald','s9',2,4), C('m30','Extra Course 31','sorting-and-order','teal','e9',4,4), C('m31','Extra Course 32','charts-that-tell-truth','plum','h9',1,4), C('m32','Extra Course 33','modular-clocks','violet','f9',2,4), C('m33','Extra Course 34','counting-arrangements','amber','mb',0,4), C('m34','Extra Course 35','springs-and-pendulums','coral','own',1,4), C('m35','Extra Course 36','orbits-and-gravity','green','m9',4,4))
+const ABOUT = { 'modular-clocks': 'Numbers that wrap around like a clock', 'counting-arrangements': 'How many ways can it be done?', 'springs-and-pendulums': 'Things that swing and bounce back', 'orbits-and-gravity': 'Why the Moon keeps falling', 'boolean-circuits': 'Yes and no, wired together', 'patterns-in-sound': 'Waves you can hear and see', 'sorting-and-order': 'Putting things in their place', 'charts-that-tell-truth': 'Reading a chart without being fooled' }
+const schoolOf = c => c.cls.startsWith('ea') ? 'ea' : (CLASSES.find(k => k.id === c.cls)?.school ?? null)
+
+let present = { classes: null, courses: null }
+const hasClass = id => !present.classes || present.classes.has(id)
+const hasCourse = c => !present.courses || present.courses.has(c.id)
+const eff = c => (c.cls.includes(':') || hasClass(c.cls)) ? c.cls : 'own'
+const classList = () => CLASSES.filter(k => k.own ? COURSES.some(c => c.mine && hasCourse(c) && eff(c) === 'own') : hasClass(k.id))
+let view = 'classes', hideFinished = false, slow = 1, easeName = 'throw'
+const EASE = { calm: 'cubic-bezier(0.2, 0.8, 0.2, 1)', throw: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  settle: 'linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 20.4%, 1.043 24.3%, 1.04 28.5%, 1.016 38.8%, 0.996 55.1%, 1)' }
+const stage = document.getElementById('stage'), titlerow = document.getElementById('titlerow')
+
+// ---------- elements ----------
+const shield = (s, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z" fill="${SCHOOLS[s].col}" stroke="#fff" stroke-width="1.5"/><text x="12" y="14.5" font-size="7" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">${SCHOOLS[s].short}</text></svg>`
+const people = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".85"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.6c2.4.2 4 1.8 4.5 4.9"/></svg>'
+const cardEls = {}, backEls = {}, frontEls = {}, headEls = {}
+for (const c of COURSES) {
+  const el = document.createElement('div')
+  const isDone = c.done >= c.total
+  el.className = 'item card' + (isDone ? ' done' : ' sealed') + (c.mine ? '' : ' notmine')
+  el.style.setProperty('--course-l', HUE[c.hue])
+  const about = c.cls.includes(':') ? '' : (ABOUT[c.art] ?? '')
+  const pwords = isDone ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Finished' : c.done > 0 ? `${c.done} of ${c.total} Lessons` : `${c.total} Lessons`
+  el.innerHTML = `<div class="lift"><div class="tilt"><div class="face"><div class="pic"><img src="${ART(c.art)}" alt="">${isDone ? '' : '<svg class="lock" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}${isDone ? '<span class="tick"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>' : ''}${c.mine ? '' : '<span class="add">Add</span>'}</div>
+    <div class="plate"><span class="ptext"><span class="pname">${c.name}</span><span class="pabout" data-about="${about}">${about}</span></span><span class="pfoot"><span class="pwords">${pwords}</span></span></div>
+    <div class="words"><span class="name">${c.name}</span>${c.done > 0 && !isDone ? `<span class="bar2"><i style="width:${100 * c.done / c.total}%"></i></span>` : ''}</div>
+    ${isDone ? '<div class="foil"></div>' : ''}<div class="rim"></div></div></div>
+    <div class="cap"><span class="cname2">${c.name}</span><span class="cmeta"></span></div></div>`
+  el.addEventListener('click', () => { if (el.dataset.pile === '1') { setHide(false) } })
+  stage.appendChild(el); cardEls[c.id] = el
+}
+for (const k of CLASSES) {
+  const b = document.createElement('div'); b.className = 'item back' + (k.own ? ' own' : ''); b.style.setProperty('--class-l', HUE[k.hue] ?? '#888')
+  const f = document.createElement('div'); f.dataset.cls = k.id; f.className = 'item front' + (k.own ? ' own' : ''); f.style.setProperty('--class-l', HUE[k.hue] ?? '#888')
+  f.innerHTML = k.own ? `<span class="cname">Other Courses</span><span class="live" data-own-count></span>`
+    : `<span class="cname">${shield(k.school, 20)}${k.name} ${people}</span><span class="teacher">${k.teacher}</span><span class="live">${k.live}</span>`
+  f.addEventListener('click', () => k.own ? go('library') : go('class:' + k.id))
+  f.addEventListener('pointerenter', () => hoverClass(k.id, true)); f.addEventListener('pointerleave', () => hoverClass(k.id, false)); f.addEventListener('pointerdown', () => hoverClass(k.id, true))
+  stage.appendChild(b); stage.appendChild(f); backEls[k.id] = b; frontEls[k.id] = f
+}
+for (const s of Object.keys(SCHOOLS)) { const h = document.createElement('div'); h.className = 'heading'; h.innerHTML = `${shield(s, 20)}${SCHOOLS[s].name}`; stage.appendChild(h); headEls[s] = h }
+const header = document.createElement('div'); header.className = 'item header'; stage.appendChild(header)
+const topicEls = []; for (let i = 0; i < 6; i++) { const t = document.createElement('div'); t.className = 'heading topic'; stage.appendChild(t); topicEls.push(t) }
+const pileLabels = [0,1,2,3,4,5].map(() => { const l = document.createElement('div'); l.className = 'pilelabel'; stage.appendChild(l); return l })
+// A pile always shows at least two edges behind its top card: blank backs for a pile of one or two.
+const pileEdges = [...Array(12)].map(() => { const e = document.createElement('div'); e.className = 'item card edge'; e.innerHTML = '<i></i>'; stage.appendChild(e); return e })
+
+function hoverClass(id, on) {
+  if (view !== 'classes') return
+  const ch = sizes().ch
+  COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === id).slice(0, 3).forEach((c, i) => {
+    const lift = cardEls[c.id].querySelector('.lift')
+    lift.style.transitionDelay = on ? `${i * 30}ms` : '0ms'
+    lift.style.transform = on ? `translateY(${-Math.round(ch * 0.08)}px)` : ''
+  })
+}
+
+// ---------- layout ----------
+function sizes() {
+  const W = stage.clientWidth, phone = W < 600
+  // B2: six tall cards across 1100 (170 by 238), two on a phone. 5 to 7, like a trading card.
+  const g = phone ? 12 : 16, gy = phone ? 16 : 24
+  const cols = phone ? 2 : W >= 1000 ? 6 : W >= 840 ? 5 : 4
+  const cw = (W - g * (cols - 1)) / cols, album = true, ch = Math.round(cw * 1.4), ah = ch
+  const pg = phone ? 12 : 20, pcols = phone ? 2 : Math.max(2, Math.floor((W + pg) / (250 + pg)))
+  const pw = (W - pg * (pcols - 1)) / pcols, ph = phone ? (W < 300 ? 196 : 190) : Math.round(Math.max(196, Math.min(236, (innerHeight - 268) / 2)))
+  return { W, phone, g, gy, pg, cols, cw, ch, ah, album, pcols, pw, ph, head: phone ? 30 : 34, ORY: 0.38, drop: phone ? 20 : 32 }
+}
+function layout() {
+  const S = sizes(), out = { cards: {}, backs: {}, fronts: {}, heads: {}, pile: null, height: 0 }
+  stage.style.setProperty('--cw', S.cw + 'px'); stage.style.setProperty('--ch', S.ch + 'px'); stage.style.setProperty('--ah', S.ah + 'px'); stage.classList.toggle('in-classes', view === 'classes'); stage.style.setProperty('--ch', S.ch + 'px'); stage.style.setProperty('--pw', S.pw + 'px')
+  const cardAt = (i) => ({ x: (i % S.cols) * (S.cw + S.g), y: Math.floor(i / S.cols) * (S.ch + S.gy) })
+  const CY = y => y + S.ch * S.ORY // a card's turning point, 42% down
+  if (view === 'classes') {
+    // One grid of pockets. A school's heading sits over its first pocket; the next school carries on in the same row.
+    const s = (S.pw * 0.5) / S.cw, frontH = Math.round(S.ph * 0.6), rowH = S.head + S.ph + S.gy
+    let i = 0
+    const CL = classList()
+    for (const k of CL) {
+      const col = i % S.pcols, row = Math.floor(i / S.pcols)
+      const px = col * (S.pw + S.pg), py = row * rowH + S.head
+      const prev = CL[i - 1]
+      if (!k.own && (!prev || prev.school !== k.school)) out.heads[k.school] = { x: px, y: py - S.head, o: 1 }
+      out.backs[k.id] = { x: px, y: py + S.ph * 0.16, h: S.ph * 0.84, o: 1, s: 1 }
+      out.fronts[k.id] = { x: px, y: py + S.ph - frontH, h: frontH, o: 1 }
+      const inside = COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === k.id)
+      inside.forEach((c, j) => {
+        // Fewer than three cards: the fan is centred, so the back never shows a hole.
+        const fan = (inside.length === 1 ? [[0, 0, 0]] : inside.length === 2 ? [[-0.12, 4, -4], [0.12, 4, 4]] : S.phone ? [[-0.22, 6, -6], [0, 0, 0], [0.22, 6, 6]] : [[-0.22, 8, -6], [0, 0, 0], [0.22, 8, 6]])[j]
+        // Deep in the pocket: the card's turning point (38% down) sits on the front's lip, so only its picture stands out.
+        const lip = py + S.ph - frontH
+        const cx = px + S.pw / 2 + (fan ? fan[0] * S.pw : 0)
+        const cy = lip + (fan ? fan[1] : S.ch * s * 0.3)
+        out.cards[c.id] = { cx, cy, s, r: fan ? fan[2] : 0, o: fan ? 1 : 0, z: fan ? (j === 1 && inside.length > 2 ? 4 : 3 + j) : 2, pocket: k.id }
+      })
+      i++
+    }
+    for (const c of COURSES) if (!out.cards[c.id]) out.cards[c.id] = null
+    for (const k of CLASSES) if (out.backs[k.id] === undefined) { out.backs[k.id] = null; out.fronts[k.id] = null }
+    out.height = Math.ceil(i / S.pcols) * rowH
+  } else if (view.startsWith('class:')) {
+    const k = CLASSES.find(x => x.id === view.slice(6)), HH = S.phone ? 120 : 150
+    out.header = { k, h: HH }
+    const inClass = COURSES.filter(c => c.cls === k.id), topics = [...new Set(inClass.map(c => TOPIC[c.id] ?? 'More'))]
+    let y = HH + 32; out.topics = []; out.firstId = inClass.find(c => c.done < c.total)?.id
+    topics.forEach(t => {
+      out.topics.push({ text: t, x: 0, y }); y += 36
+      const items = inClass.filter(c => (TOPIC[c.id] ?? 'More') === t), open = items.filter(c => c.done < c.total), fin = items.filter(c => c.done >= c.total)
+      open.forEach((c, i) => { const p = cardAt(i); out.cards[c.id] = { cx: p.x + S.cw / 2, cy: CY(y + p.y), s: 1, r: 0, o: 1, z: 5 } })
+      let n = open.length
+      if (fin.length) { const p = cardAt(n); fin.forEach((c, j) => { const q = fin.length - 1 - j; out.cards[c.id] = { cx: p.x + S.cw / 2 + q * 3, cy: CY(y + p.y) - q * 5, s: 0.94, r: [-4, 3, -2][j % 3], o: 1, z: 5 + j, pile: true } }); out.piles = (out.piles ?? []).concat([{ x: p.x, y: y + p.y + S.ch * 0.72 - 16, w: S.cw, count: fin.length, cx: p.x + S.cw / 2, cy: CY(y + p.y), top: fin[fin.length - 1] }]); n++ }
+      y += Math.ceil(n / S.cols) * (S.ch + S.gy) + 8
+    })
+    for (const c of COURSES) if (out.cards[c.id] === undefined) out.cards[c.id] = null
+    for (const kk of CLASSES) { out.backs[kk.id] = null; out.fronts[kk.id] = null }
+    out.height = y
+  } else {
+    const list = COURSES.filter(c => hasCourse(c) && (view === 'library' ? c.mine : schoolOf(c) === view))
+    const shown = hideFinished ? list.filter(c => c.done < c.total) : list
+    shown.forEach((c, i) => { const p = cardAt(i); out.cards[c.id] = { cx: p.x + S.cw / 2, cy: CY(p.y), s: 1, r: 0, o: 1, z: 5 } })
+    let n = shown.length
+    const finished = list.filter(c => c.done >= c.total)
+    if (hideFinished && finished.length) {
+      const p = cardAt(n)
+      finished.forEach((c, j) => {
+        const k = finished.length - 1 - j
+        out.cards[c.id] = { cx: p.x + S.cw / 2 + k * 3, cy: CY(p.y) - k * 5, s: 0.94, r: [-4, 3, -2, 5, -3][j % 5], o: 1, z: 5 + j, pile: true }
+      })
+      out.pile = { x: p.x, y: p.y + S.ch * 0.72 - 16, w: S.cw, count: finished.length, cx: p.x + S.cw / 2, cy: CY(p.y), top: finished[finished.length - 1] }
+      n++
+    }
+    for (const c of COURSES) if (out.cards[c.id] === undefined) out.cards[c.id] = null
+    for (const k of CLASSES) { out.backs[k.id] = null; out.fronts[k.id] = null }
+    out.height = Math.ceil(n / S.cols) * (S.ch + S.gy)
+  }
+  for (const s of Object.keys(SCHOOLS)) if (!out.heads[s]) out.heads[s] = null
+  return { S, out }
+}
+
+// ---------- motion: every move starts from where the thing is now, so a second press turns it round ----------
+const last = new Map()
+const snap = new Map()
+// Read every position before writing any: one read in the middle of the writes makes the page work out every card again.
+const opacityAtPress = el => +(snap.get(el)?.[1] ?? 0)
+// Each element's own move, kept here: asking the page for its animations makes it work out every style again, once per card.
+const moving = new WeakMap()
+const stop = el => { moving.get(el)?.cancel(); moving.delete(el) }
+function snapshot(els) { snap.clear(); for (const el of els) { const cs = getComputedStyle(el); snap.set(el, [cs.transform, cs.opacity]) } }
+function moveTo(el, to, { duration, delay = 0, easing, via, viaAt = 0.6, viaEase, oAt }) {
+  const [t0, o0] = snap.get(el) ?? (cs => [cs.transform, cs.opacity])(getComputedStyle(el))
+  const fromT = t0 === 'none' ? 'translate(0px, 0px)' : t0, fromO = o0
+  stop(el)
+  el.style.transform = to.transform; el.style.opacity = to.opacity
+  if (fromT === to.transform && +fromO === +to.opacity) return
+  // via: a place on the way (the card above its pocket, before it drops in). oAt: opacity done early.
+  const kf = via ? [{ transform: fromT, opacity: fromO, easing }, { transform: via, offset: viaAt, easing: viaEase }, { transform: to.transform, opacity: to.opacity }]
+    : oAt ? [{ transform: fromT, opacity: fromO }, { opacity: to.opacity, offset: oAt }, { transform: to.transform, opacity: to.opacity }]
+    : [{ transform: fromT, opacity: fromO }, { transform: to.transform, opacity: to.opacity }]
+  moving.set(el, el.animate(kf, { duration: duration * slow, delay: delay * slow, easing: via ? 'linear' : easing, fill: 'backwards' }))
+}
+const T = { x: (x, y, r = 0, s = 1) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})` }
+
+function render(animate = true) {
+  const { S, out } = layout()
+  stage.style.height = out.height + 'px'
+  const ease = EASE[easeName], fly = 480
+  const prev = last.get('view'), gathering = view === 'classes' && prev && prev !== 'classes', spreading = view !== 'classes' && prev === 'classes'
+  // Cards leave in reading order of where they are now.
+  snapshot([...Object.values(cardEls), ...Object.values(backEls), ...Object.values(frontEls), ...Object.values(headEls), ...topicEls, ...pileLabels, ...pileEdges])
+  const order = COURSES.map(c => { const r = cardEls[c.id].getBoundingClientRect(); return [c, r.top * 4 + r.left] }).sort((a, b) => a[1] - b[1]).map(a => a[0])
+  const classIx = id => classList().findIndex(k => k.id === id)
+  const opening = view.startsWith('class:'), leavingClass = prev && prev.startsWith('class:')
+  const groupDelay = (c, i) => firstMoment ? (eff(c) === 'own' ? 320 : 0) + (COURSES.filter(x => eff(x) === eff(c)).indexOf(c) % 6) * 30 : gathering || spreading ? Math.max(0, classIx(eff(c))) * 35 + (COURSES.filter(x => eff(x) === eff(c)).indexOf(c) % 6) * 12
+    : opening ? 60 + i * 20 : Math.min(i * 14, 280)
+  order.forEach((c, i) => {
+    const el = cardEls[c.id], t = out.cards[c.id]
+    const was = last.get(c.id)
+    if (!t) { // leaves the view where it stands
+      const w = was ?? { cx: S.cw / 2, cy: S.ch / 2, s: 1, r: 0 }
+      moveTo(el, { transform: T.x(w.cx - S.cw / 2, w.cy - S.ch * S.ORY, w.r, w.s * 0.92), opacity: 0 }, { duration: 220, easing: 'ease-out' })
+      el.style.pointerEvents = 'none'; return
+    }
+    el.dataset.cls = eff(c); el.style.zIndex = t.z; el.style.pointerEvents = view === 'classes' ? 'none' : 'auto'; el.dataset.pile = t.pile ? '1' : ''
+    const appearing = !was || opacityAtPress(el) === 0
+    if (appearing && animate) { stop(el); el.style.transform = T.x(t.cx - S.cw / 2, t.cy - S.ch * S.ORY + 16, t.r, t.s * 0.96); el.style.opacity = 0 }
+    const to = { transform: T.x(t.cx - S.cw / 2, t.cy - S.ch * S.ORY, t.r, t.s), opacity: t.o }
+    // Into a pocket: fly to just above it, then drop in. Out of a pocket: rise out first, then fly.
+    const intoPocket = !!t.pocket && !(was && was.pocket === t.pocket), outOfPocket = !!(was && was.pocket) && !t.pocket
+    let opt = animate ? { duration: appearing ? 320 : fly, delay: appearing ? 120 + Math.min(i * 14, 200) : groupDelay(c, i), easing: ease } : { duration: 0 }
+    if (animate && !appearing && intoPocket) opt = { ...opt, duration: 520, via: T.x(t.cx - S.cw / 2, t.cy - S.ch * S.ORY - S.drop, t.r, t.s), viaAt: 0.6, easing: ease, viaEase: 'cubic-bezier(0.45, 0, 0.25, 1)' }
+    if (animate && !appearing && outOfPocket) opt = { ...opt, duration: 520, via: T.x(was.cx - S.cw / 2, was.cy - S.ch * S.ORY - S.drop * 1.5, was.r, was.s), viaAt: 0.22, easing: 'cubic-bezier(0.3, 0, 0.4, 1)', viaEase: ease }
+    moveTo(el, to, opt)
+    last.set(c.id, t)
+  })
+  CLASSES.forEach((k, i) => {
+    const b = out.backs[k.id], f = out.fronts[k.id]
+    backEls[k.id].style.zIndex = 1; frontEls[k.id].style.zIndex = 10
+    frontEls[k.id].style.pointerEvents = f ? 'auto' : 'none'
+    if (b) { backEls[k.id].style.height = b.h + 'px'; frontEls[k.id].style.height = f.h + 'px' }
+    if (b && !last.has('b' + k.id)) { stop(backEls[k.id]); stop(frontEls[k.id]); backEls[k.id].style.transform = T.x(b.x, b.y + 18); frontEls[k.id].style.transform = T.x(f.x, f.y + 28); backEls[k.id].style.opacity = 0; frontEls[k.id].style.opacity = 0; snap.delete(backEls[k.id]); snap.delete(frontEls[k.id]) }
+    const bt = b ?? last.get('b' + k.id), ft = f ?? last.get('f' + k.id)
+    if (!bt) return
+    const A = animate ? 1 : 0
+    // Gather: the back rises first, cards drop in, then the front closes over them. Spread: the front opens first.
+    const gx = gathering ? 1 : 0, lead = firstMoment && !k.own ? 24 : 0, wait = firstMoment && k.own ? 320 : 0
+    if (lead && b) { backEls[k.id].style.transform = T.x(bt.x, bt.y + 42); frontEls[k.id].style.transform = T.x(ft.x, ft.y + 52); snap.delete(backEls[k.id]); snap.delete(frontEls[k.id]) }
+    const ci = Math.max(0, classList().findIndex(x => x.id === k.id)), sx = spreading ? 360 + ci * 35 : 0
+    moveTo(backEls[k.id], { transform: T.x(bt.x, bt.y + (b ? 0 : 18)), opacity: b ? 1 : 0 }, { duration: (b ? 240 + lead * 8 : 120) * A, delay: (b ? (firstMoment ? 240 + wait : gx * (120 + ci * 35)) : sx) * A, easing: b ? ease : 'ease-in', oAt: b ? 0.3 : undefined })
+    const isOpened = opening && view === 'class:' + k.id
+    moveTo(frontEls[k.id], { transform: T.x(ft.x, ft.y + (f ? 0 : isOpened ? 0 : 28)), opacity: f ? 1 : 0 }, { duration: (f ? 300 : isOpened ? 120 : spreading ? 140 : 180) * A, delay: (f ? (firstMoment ? 240 + wait : gathering ? 120 + ci * 35 : leavingClass ? 260 : 0) : (isOpened ? 0 : spreading ? sx : 120)) * A, easing: f ? ease : 'ease-in', oAt: f ? 0.15 : undefined })
+    if (b) { last.set('b' + k.id, b); last.set('f' + k.id, f) }
+  })
+  for (const s of Object.keys(SCHOOLS)) {
+    const h = out.heads[s] ?? last.get('h' + s); if (!h) continue
+    moveTo(headEls[s], { transform: T.x(h.x, h.y + (out.heads[s] ? 0 : 6)), opacity: out.heads[s] ? 1 : 0 }, { duration: 240 * (animate ? 1 : 0), delay: (out.heads[s] && gathering ? 200 : 0) * (animate ? 1 : 0), easing: ease })
+    if (out.heads[s]) last.set('h' + s, out.heads[s])
+  }
+  if (out.header) {
+    const k = out.header.k, fr = last.get('f' + k.id)
+    header.style.setProperty('--class-l', HUE[k.hue]); header.style.height = out.header.h + 'px'
+    header.innerHTML = `<div class="hs">${shield(k.school)}${SCHOOLS[k.school].name}, Grade 9</div><div class="hw"><h2>${k.name} ${people}</h2><p>${k.teacher}. Unofficial, made by Maker One.</p></div>`
+    const W = S.W, H = out.header.h
+    const from = fr ? `inset(${fr.y}px ${W - fr.x - S.pw}px ${H - fr.y - fr.h}px ${fr.x}px round 22px)` : 'inset(0 round 22px)'
+    header.getAnimations().forEach(a => a.cancel()); header.style.opacity = 1; header.style.transform = 'none'
+    // The front's own place on the page is below the header's box, so the header box starts there too.
+    const dy = fr ? fr.y : 0
+    header.style.clipPath = 'inset(0 round 22px)'
+    if (animate && fr && !prev?.startsWith('class:')) {
+      header.animate([{ clipPath: `inset(0px ${W - fr.x - S.pw}px ${Math.max(0, H - fr.h)}px ${fr.x}px round 22px)`, transform: `translateY(${dy}px)` }, { clipPath: 'inset(0px 0px 0px 0px round 22px)', transform: 'translateY(0px)' }], { duration: 440 * slow, easing: ease })
+    }
+    header.querySelector('.hw').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260 * slow, delay: (animate ? 200 : 0) * slow, fill: 'both', easing: ease })
+    last.set('header', k.id)
+  } else if (last.get('header')) {
+    const id = last.get('header'), fr = last.get('f' + id), W = S.W, H = header.offsetHeight
+    header.getAnimations().forEach(a => a.cancel())
+    if (animate && fr && view === 'classes') header.animate([{ clipPath: 'inset(0px 0px 0px 0px round 22px)', transform: 'translateY(0px)', opacity: 1 }, { clipPath: `inset(0px ${W - fr.x - S.pw}px ${Math.max(0, H - fr.h)}px ${fr.x}px round 22px)`, transform: `translateY(${fr.y}px)`, opacity: 1 }], { duration: 400 * slow, easing: ease })
+    header.style.opacity = 0; last.delete('header')
+  }
+  topicEls.forEach((el, i) => { const t = out.topics?.[i]; el.textContent = t?.text ?? el.textContent; moveTo(el, { transform: T.x(t?.x ?? 0, (t?.y ?? 0)), opacity: t ? 1 : 0 }, { duration: 260 * (animate ? 1 : 0), delay: (t ? 160 + i * 40 : 0) * (animate ? 1 : 0), easing: ease }) })
+  for (const c of COURSES) { const m = cardEls[c.id].querySelector('.pabout'); m.textContent = out.firstId === c.id ? (k => k?.live.split(', ').pop() ?? '')(CLASSES.find(k => k.id === c.cls)) : view === 'ea' ? (k => k ? `${k.name}, ${k.teacher}` : 'Grade 10')(CLASSES.find(k => k.id === c.cls)) : m.dataset.about }
+  const piles = out.piles ?? (out.pile ? [out.pile] : [])
+  pileLabels.forEach((l, i) => {
+    const pl = piles[i]; if (pl) { l.style.width = pl.w + 'px'; l.innerHTML = `<span>${pl.count} Finished</span>`; last.set('pile' + i, pl) }
+    const p = pl ?? last.get('pile' + i); l.style.zIndex = 30
+    if (p) moveTo(l, { transform: T.x(p.x, p.y + (pl ? 0 : 8)), opacity: pl ? 1 : 0 }, { duration: 260 * (animate ? 1 : 0), delay: (pl ? 380 : 0) * (animate ? 1 : 0), easing: ease })
+  })
+  // Edges: for each pile of one or two, the missing layers behind, continuing its offsets and turns.
+  const edgeT = []
+  piles.forEach(pl => { for (let q = pl.count; q < 3; q++) edgeT.push({ pl, q }) })
+  pileEdges.forEach((e, i) => {
+    const t = edgeT[i], w = last.get('edge' + i)
+    if (t) { e.style.setProperty('--course-l', HUE[t.pl.top.hue]); e.style.zIndex = 4 - t.q; last.set('edge' + i, t) }
+    const u = t ?? w; if (!u) return
+    const tr = T.x(u.pl.cx - S.cw / 2 + u.q * 3, u.pl.cy - S.ch * S.ORY - u.q * 5, [5, -3, 4][u.q], 0.94)
+    if (t && opacityAtPress(e) === 0) { stop(e); e.style.transform = T.x(u.pl.cx - S.cw / 2, u.pl.cy - S.ch * S.ORY, 0, 0.94); snap.delete(e) }
+    moveTo(e, { transform: tr, opacity: t ? 1 : 0 }, { duration: (t ? 300 : 120) * (animate ? 1 : 0), delay: (t ? 300 : 0) * (animate ? 1 : 0), easing: t ? ease : 'ease-in' })
+  })
+  const own = frontEls.own.querySelector('[data-own-count]'); own.textContent = COURSES.filter(c => c.mine && hasCourse(c) && eff(c) === 'own').length + ' Courses'
+  last.set('view', view)
+  drawTitle(); arriveWords()
+}
+
+let shownWords = new Set()
+function arriveWords() {
+  const now = new Set([...titlerow.querySelectorAll('[data-go], .divider')].map(b => b.dataset.go ?? 'div'))
+  if (shownWords.size) titlerow.querySelectorAll('[data-go], .divider').forEach((b, i) => { if (!shownWords.has(b.dataset.go ?? 'div')) b.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320 * slow, delay: (180 + i * 50) * slow, fill: 'backwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }) })
+  shownWords = now
+}
+function drawTitle() {
+  const mine = COURSES.filter(c => c.mine && hasCourse(c)).length
+  if (!classList().some(k => !k.own)) { titlerow.innerHTML = `<button class="place on" data-go="library">Library<span class="n">${mine}</span></button>`; document.getElementById('titleend').innerHTML = '<button class="quiet" id="addclass">+ Add a Class</button>'; document.getElementById('addclass').onclick = firstClass; return }
+  const places = [['classes', 'Classes'], ['library', 'Library', mine], ['ea', 'Example Academy', COURSES.filter(c => schoolOf(c) === 'ea').length], ['et', 'Example Tutoring', COURSES.filter(c => schoolOf(c) === 'et').length]].filter(([id]) => !['ea', 'et'].includes(id) || classList().some(k => k.school === id))
+  if (view.startsWith('class:')) {
+    titlerow.innerHTML = '<button class="back-btn" data-go="classes" aria-label="Back to Classes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      CLASSES.filter(k => !k.own).map(k => `<button class="place${view === 'class:' + k.id ? ' on' : ''}" data-go="class:${k.id}">${k.name}</button>`).join('')
+    titlerow.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go)); document.getElementById('titleend').innerHTML = ''; return
+  }
+  titlerow.innerHTML = places.map(([id, word, n], i) => (i === 2 ? '<span class="divider"></span>' : '') + `<button class="place${view === id ? ' on' : ''}" data-go="${id}">${word}${view === id && n ? `<span class="n">${n}</span>` : ''}</button>`).join('') + ''; document.getElementById('titleend').innerHTML = '<button class="quiet">+ Add a Class</button>'
+  titlerow.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go))
+}
+function go(v) { view = v; render() }
+function setTab(word, animate) {
+  const t = document.getElementById('tabword'); if (t.textContent === word) return
+  if (!animate) { t.textContent = word; return }
+  t.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-10px)', opacity: 0 }], { duration: 120 * slow, easing: 'ease-in' }).onfinish = () => {
+    t.textContent = word; t.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 160 * slow, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }) }
+}
+function startFirst() { present = { classes: new Set(), courses: new Set(['c1', 'c4', 'c9', 'c20', 'c21', 'c22', 'c23', 'c24']) }; view = 'library'; setTab('Library'); render(false) }
+let firstMoment = false
+function firstClass() { firstMoment = true; setTimeout(() => firstMoment = false, 1500 * slow); present = { classes: new Set(['m9']), courses: new Set(['c1', 'c2', 'c3', 'c4', 'c5', 'c9', 'c20', 'c21', 'c22', 'c23', 'c24']) }; view = 'classes'; render(); setTimeout(() => setTab('Classes', true), 260 * slow) }
+function setHide(on) { hideFinished = on; document.getElementById('hide').textContent = 'Hide Finished: ' + (on ? 'On' : 'Off'); render() }
+
+// ---------- tilt and foil, only on the wall ----------
+for (const c of COURSES) {
+  const el = cardEls[c.id], tilt = el.querySelector('.tilt'), img = el.querySelector('img')
+  el.addEventListener('pointermove', e => {
+    if (view === 'classes' || el.dataset.pile === '1' || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5
+    tilt.style.transition = 'transform 80ms linear'
+    tilt.style.transform = `perspective(700px) rotateX(${-py * 8}deg) rotateY(${px * 8}deg)`
+    if (img) img.style.transform = `translate(${px * 10}px, ${py * 8}px)`
+    el.classList.add('pointing'); el.style.setProperty('--fx', 0.5 + px * 1.2); el.style.setProperty('--fy', 0.5 + py * 1.2)
+  })
+  el.addEventListener('pointerleave', () => { tilt.style.transition = ''; tilt.style.transform = ''; if (img) img.style.transform = ''; el.classList.remove('pointing') })
+}
+
+document.getElementById('ease').onchange = e => { easeName = e.target.value }
+document.getElementById('slow').onclick = e => { slow = slow === 1 ? 5 : 1; e.target.textContent = 'Slow x5: ' + (slow === 1 ? 'Off' : 'On') }
+document.getElementById('theme').onclick = () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark' }
+document.getElementById('phone').onclick = () => { document.body.classList.toggle('phone'); render(false) }
+document.getElementById('hide').onclick = () => setHide(!hideFinished)
+document.getElementById('story').onclick = startFirst
+document.getElementById('all').onclick = () => { present = { classes: null, courses: null }; view = 'classes'; setTab('Classes'); render(false) }
+const q = new URLSearchParams(location.search)
+if (q.get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+document.body.classList.add('album', 'tall'); if (q.get('sealed') !== 'empty') document.body.classList.add('greyseal')
+if (q.get('phone')) document.body.classList.add('phone')
+if (q.get('view')) view = q.get('view')
+if (q.get('hide')) hideFinished = true
+addEventListener('resize', () => render(false))
+document.fonts.ready.then(() => { if (q.get('story') === 'first') startFirst(); else render(false) })
+window.__go = go; window.__hide = setHide; window.__first = firstClass; window.__slow = v => { slow = v }; window.__hover = hoverClass; window.__classes = () => classList().map(k => k.id)
+</script>
+</body>
+</html>

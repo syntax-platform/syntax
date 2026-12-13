@@ -4,7 +4,7 @@ Draft 4, 2026-12-13, by Planner A, with Planner B's idea and research folded in 
 
 ## 1. The idea
 
-**One set of cards, gathered or spread.** A course is a card. A class is a **pocket** that holds its cards: its front is the class's own colour with the school's mark, the class and the teacher, and the tops of its first three cards stick up behind it.
+**One set of cards, gathered or spread.** A course is a card: **a tall card you collect, like a trading card,** with the course's picture on its top half and its details on its bottom half. **You earn it by finishing the course:** until then it is sealed, its picture in grey with a small lock; finished, it is in its colour and shines. A class is a **pocket** that holds its cards deep inside, like fries in a carton: its front is the class's own colour with the school's mark, the class and the teacher, and only the top part of its first three cards, their pictures, stands up behind it. *(Planner B amended, owner direction 21:21; for Planner A to review.)*
 
 The second tab is one place with two faces:
 
@@ -70,7 +70,7 @@ There is no control row on Classes: no strip, no order, no search box. Pockets s
 
 One press area. Pressing it opens the class (section 7): the pocket grows into the top of the page and its cards are dealt out by topic.
 
-- **Behind:** the tops of three cards, the next things in the class. Anything due, soonest first; then anything started; then not started, in the class's order. Finished ones only if nothing else is left. Fewer things, fewer cards. None: no cards.
+- **Behind:** three cards standing deep inside, only their pictures above the front's edge, never their words; pointing at the pocket or pressing it lifts them a little (look-1 section 4). *(Planner B amended, owner direction 21:21; for Planner A to review.)* They are the next things in the class. Anything due, soonest first; then anything started; then not started, in the class's order. Finished ones only if nothing else is left. Fewer things, fewer cards. None: no cards.
 - **The front,** in the class's colour: the school's mark; the class, "Math 9"; the teacher, "Teacher A"; the live line (5.3).
 - **Who made it,** on the front beside the class's name: the **community symbol** for a class made by someone other than the teacher or school, or the **check mark** for one the school or teacher agreed to. Resting on it, or pressing it on a phone, says "Unofficial. Made by Maker One." or "Official. Agreed by Teacher A."
 - **At the top right of the front,** under the fanned cards, never on them: **Update**, only when the class has one; then the three dots (shown on pointing on a desk, always on a phone).
@@ -122,7 +122,7 @@ Plain and uncoloured, always last in the grid, only when you have courses in no 
 
 - **Under the title row, one control row:** the strip as approved (All, In Progress, Not Started, Finished; a word that would show nothing or everything is left out); at the right, the menu and **Add a Course**.
 - **The menu:** Order (**Recently Added**, the default, which never moves a card by itself; In Progress First; Recently Opened; Name), Subject (only with two or more subjects), and **Hide Finished**, a switch. Each choice shows its count; a choice with nothing in it is not offered.
-- **A card:** the picture standing on the course's colour, the name, and a progress line only once started. Finished cards shine (a course is a card you earn). The card does not name its class: that is what Classes is for.
+- **A card** *(Planner B amended, owner direction 21:21; for Planner A to review.)*: the top half is the picture; the bottom half has the course's name, one line about it (its own sentence, or its subject), and how far you are: "9 Lessons", "4 of 9 Lessons" or "Finished". No progress bar (owner). **Not finished, it is sealed:** plain grey cardstock, the picture in grey, a small lock. **Finished, it is earned:** in the course's colour, with a tick, shining. Only these two in Piece 1; the better editions you can earn after are a later piece. The card does not name its class: that is what Classes is for.
 
 ### 6.2 A school's Library
 
@@ -135,14 +135,14 @@ Every course any class at that school uses, whether you are in the class or not.
 - **Hide Finished hides what you finished,** the same as in your own Library.
 - **The menu:** Order (**By Class**, the default: your grade first, then subject, then class, then the class's own order; **Newest**; **Name**), Subject, Hide Finished.
 - **Ordered By Class, small headings run between the classes** ("Math 9, Teacher A") and stay at the top while their cards scroll. Every card stays the same size. Newest and Name have no headings. (In your own Library there are none: there you look at your collection; here you look for something.)
-- **A card** looks as it does everywhere. If you have the course, it shows your progress or shine, so nobody adds it twice. Its one quiet line is the class that uses it, "Math 9, Teacher A", only when not ordered By Class.
+- **A card** looks as it does everywhere. If you have the course, it shows how far you are, or is earned, so nobody adds it twice; if not, it is sealed with **Add** where the lock would be. Its one quiet line is the class that uses it, "Math 9, Teacher A", only when not ordered By Class.
 - Pressing a card opens the course. If you do not have it, that page offers **Add to Library**. Nothing is added by looking.
 - **Remembered per school:** the grade last chosen and the menu.
 
 ### 6.3 Hiding what is finished
 
 - **Off when you first arrive** in your Library and in a school's. Finished cards are your collection and they shine.
-- **On:** finished cards fly to **one pile at the end of the wall**, a small stack with its number: "12 Finished". The rest close up. The pile is the way back: pressing it spreads them into their places and turns the switch off. Nobody is left thinking they lost something (a Steam user spent 40 minutes finding hidden games).
+- **On:** finished cards fly to **one pile at the end of the wall**, a small stack of their pictures (their words fade) with its number on the top card: "12 Finished". The rest close up. The pile is the way back: pressing it spreads them into their places and turns the switch off. Nobody is left thinking they lost something (a Steam user spent 40 minutes finding hidden games).
 - The pile appears only under **All**. Choosing **Finished** on the strip shows them spread, whatever the switch says.
 - Remembered per library, on the account.
 - **In a class it is automatic:** each topic ends in its own pile of what is finished there (section 7).
@@ -164,11 +164,11 @@ Only position, size and opacity move (N41). Nothing visible is cut for speed (N4
 
 ### 8.1 Gather: Library to Classes
 
-The cards you can see fly **class by class**: each class's cards travel together into their pocket, the next class a moment after (in reading order the eye lost every card and pockets stood empty, look-1 section 9). Each pocket rises in as its first card arrives. A card past a pocket's third slides down inside it. Cards in no class go into Other Courses. Cards below the screen are simply there when you scroll. About 780 milliseconds for seven pockets (look-1 6.1).
+The cards you can see fly **class by class**, and each is **carried to just above its pocket and dropped in** *(Planner B amended, owner direction 21:21; for Planner A to review.)*: each class's cards travel together into their pocket, the next class a moment after (in reading order the eye lost every card and pockets stood empty, look-1 section 9). Each pocket rises in as its first card arrives. A card past a pocket's third slides down inside it. Cards in no class go into Other Courses. Cards below the screen are simply there when you scroll. About 850 milliseconds for seven pockets (look-1 6.1; was 780).
 
 ### 8.2 Spread: Classes to Library
 
-Exactly backwards: the pockets empty onto the wall and fade.
+Backwards: each card rises out of its pocket and flies to the wall; the pockets fade once their cards are out.
 
 ### 8.3 One library to another
 
@@ -241,6 +241,9 @@ Classes, Library, Add a Class, Add a Course, Add to Library, Pinned, Made by You
 
 ## 13. Not in this piece
 
+**For Planner A, from the owner's later rulings (relayed by Builder N, 21:37 to 21:53), not yet decided here:** pressing an earned card to lift it to the middle of the screen and turn it over (it opens the course today); moving through a class's cards inside its pocket (swiping on a phone, pressing a side card on a desk), while pressing the front opens the class; and the better editions you can earn after finishing. Each changes what a press does, which this file owns. The look and the pocket's size in look-1 already leave room for them.
+
+
 How a class and a school are added (Piece 2), Class Settings and swapping inside a class (Piece 3), what opening an assignment shows and how finished work leaves for good (Piece 4). Create's side is designed with each piece: in this one, only that a class you made has **Edit Class**, and Add a Course and Add a Class are never hidden from a teacher.
 
 ## 14. Checks before Piece 1 is called done
@@ -253,3 +256,4 @@ How a class and a school are added (Piece 2), Class Settings and swapping inside
 6. Seven pockets in three schools fit 1366 by 768.
 7. Every school's and class's colour keeps white words at 4.5 to 1 on the front, light and dark (look-1: 5.5 at worst on the 13 hues).
 8. Reduced motion: every change of face is a 160 millisecond cross fade, nothing flies.
+9. A card in a pocket never shows its words above the front's edge, at rest or lifted, desk and phone (look-1 8.1: 36 px clear on a desk at rest, 20 at 320 lifted). *(Planner B amended, owner direction 21:21; for Planner A to review.)*
