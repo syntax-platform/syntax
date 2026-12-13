@@ -23,6 +23,8 @@ const NODE_UNIT_TESTS = [
 export default defineConfig(({ mode }) => {
   const env = { SEMA_SWEEP: mode === 'full' ? 'full' : 'quick' }
   return {
+    // A developer's local sign-in settings must not change account tests.
+    envDir: false,
     plugins: [react()],
     resolve: { alias: coursePackageAlias() },
     test: {
