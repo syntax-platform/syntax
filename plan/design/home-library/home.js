@@ -2,7 +2,13 @@
 // The Desk is a third idea, kept here and parked.
 const what = c => c.fin ? 'See Your Card' : c.going ? 'Continue' : 'Start'
 const lead = o => [...o.mine, ...o.more].find(c => o.has(c.key)) || o.mine.find(c => !c.fin) || o.mine[0] || o.more[0]
-const short = c => c.about.split(/(?<=\.) /)[0]
+// One line for each course, short enough that it is never cut off.
+const LINE = {
+  circuits: 'Build the gates a computer thinks with.', sound: 'See a sound as a wave, then change it.',
+  springs: 'Find out what sets a bounce or a swing.', orbits: 'Why the Moon falls and never lands.',
+  sorting: 'Put a muddled line in order, four ways.', charts: 'Spot the tricks a chart can play on you.',
+  counting: 'Count every way without listing them all.', clocks: 'Use a clock to solve what is left over.' }
+const short = c => LINE[c.key]
 const eyebrow = (c, none) => none ? `${c.subject}<i></i>${c.n} Lessons` : c.fin ? `${ICON.tick}Course Finished<i></i>${c.opened}` : `${c.name}<i></i>Lesson ${c.done + 1} of ${c.n}`
 const title = (c, none) => none || c.fin ? c.name : c.next.name
 const below = (c, none) => none ? `<p>${short(c)}</p>` : pips(c)
@@ -24,7 +30,7 @@ function board(o) {
   const tile = (c, add) => `<a class="bt c-${c.key}" ${open(c)}>${cover(c, `<span class="bt-w"><strong>${c.name}</strong>${add ? '<small>From Syntax</small>' : c.going ? pips(c) : `<small>${standing(c)}</small>`}</span>${add ? `<span class="tick add">${ICON.plus}</span>` : ''}`)}</a>`
   return bar('Home') + `<main class="board">
     <section class="tile hello">${sema()}<div><h1>${none ? 'Welcome to Syntax' : 'Welcome Back, Ada'}</h1><p class="small">${none ? 'Press a course to begin.' : o.mine.every(c => c.fin) ? 'You have finished everything here.' : 'Pick up where you left off.'}</p></div></section>
-    <a class="lead c-${L.key}" ${open(L)}><span class="ground"></span>${obj(L)}${L.fin ? tick : ''}<span class="lead-w words"><span><small class="eb">${eyebrow(L, none)}</small><h2>${title(L, none)}</h2></span><span>${below(L, none)}${key(what(L), 'white')}</span></span></a>
+    <a class="lead c-${L.key}" ${open(L)}><span class="ground"></span>${obj(L)}${L.fin ? tick : ''}<span class="lead-w words"><span><small class="eb">${eyebrow(L, none)}</small><h2>${title(L, none)}</h2>${none ? below(L, none) : ''}</span><span>${none ? '' : below(L, none)}${key(what(L), 'white')}</span></span></a>
     <a class="tile prog" href="#"><h3>Your Progress</h3>${dial(o.mine)}<ul>${none ? '<li class="first">Finish a lesson and it shows here.</li>' : subjects(o.mine).filter(s => s.done).slice(0, 3).map(s => `<li><b>${s.done}</b>${s.s}</li>`).join('')}</ul></a>
     <section class="row"><h3>${none ? 'Or Start With' : 'Next Up'}</h3><div class="row-in">${rest.slice(0, 4).map(c => tile(c)).join('')}${sugg.map(c => tile(c, 1)).join('')}<a class="bt newc" href="#"><span><span class="add-ic">${ICON.plus}</span><strong>${none ? 'Make a Course' : 'Add a Course'}</strong></span></a></div></section>
   </main>` + dock('Home')
