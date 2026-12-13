@@ -10,6 +10,7 @@ import {
 import { getChannel, type SyntaxChannel } from '../core/channel'
 import { HOME_RECENCY_EVENT, LESSON_ACTIVITY_EVENT } from '../courses/activityStore'
 import { SITE_COURSES_EVENT } from '../courses/deviceStore'
+import { SHELF_KEYS } from '../library/shelf/store'
 import { logInfo, logWarn } from '../core/log'
 
 /*
@@ -120,6 +121,7 @@ export const DEMO_DEVICE_KEYS = [
   'syntax.home.recency.v1',
   'syntax.library.order.v1',
   'syntax.library.last-count.v1',
+  ...SHELF_KEYS,
   'syntax.search.recent.v1',
   'syntax.site.had-course.v1',
 ] as const
