@@ -7,7 +7,7 @@
 @media (min-width: 1024px) and (hover: hover) {
   .sx-press-feel-switch {
     position: fixed;
-    z-index: 60;
+    z-index: calc(var(--sx-z-bar) + 1);
     top: 14px;
     left: 50%;
     display: grid;

@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { PRESS_FEELS, onPressFeel, pressFeel, setPressFeel } from '../ui/key/pressFeel'
 import './pressFeelSwitch.css'
@@ -11,7 +12,8 @@ export function PressFeelSwitch() {
   const feel = useSyncExternalStore(onPressFeel, pressFeel, pressFeel)
   const [open, setOpen] = useState(false)
   const chosen = PRESS_FEELS.find(item => item.feel === feel)
-  return (
+  // On the page itself, so it stands above the top bar.
+  return createPortal(
     <div className="sx-press-feel-switch" onKeyDown={event => event.key === 'Escape' && setOpen(false)}>
       <button type="button" className="sx-press-feel-pill" aria-expanded={open} onClick={() => setOpen(!open)}>
         Press: {chosen?.short}
@@ -39,6 +41,7 @@ export function PressFeelSwitch() {
           ))}
         </fieldset>
       )}
-    </div>
+    </div>,
+    document.body,
   )
 }
