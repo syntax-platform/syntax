@@ -5,10 +5,10 @@ import './pressFace.css'
 /**
  * In pixels, over a side 6 deep. Under a resting finger the middle goes in by REST; the edge nearest the finger goes in
  * LEAN further and the edge across from it LEAN less, so nothing ever rises. A full press takes the whole face to FULL. Resting is a hint, not a press: the
- * owner found 2.6 far too strong (2026-12-13).
+ * owner found 2.6 too strong and 0.9 too weak (2026-12-13).
  */
-const REST = 0.9
-const LEAN = 0.9
+const REST = 1.5
+const LEAN = 1.5
 const FULL = 4.5
 
 /** Follows the finger closely and settles without a bounce: a key has no wobble. */
@@ -48,10 +48,10 @@ export function PressFace({ children, className, onPointerEnter, onPointerMove, 
     const share = (LEAN * lean) / Math.max(1, Math.abs(px) + Math.abs(py))
     const slant = Math.atan((px * share) / (width / 2))
     const stretch = 1 + (py * share) / (height / 2)
-    const turn = (half: number) => Math.asin(Math.min(0.5, 1.4 / half)) * lean
+    const turn = (half: number) => Math.asin(Math.min(0.5, 2.3 / half)) * lean
     return (
       `translateY(${(REST * lean + FULL * down).toFixed(3)}px) skewY(${slant.toFixed(5)}rad) scaleY(${stretch.toFixed(5)}) ` +
-      `perspective(${Math.max(900, width * 4.6).toFixed(0)}px) translateZ(${(-1.4 * lean).toFixed(2)}px) rotateX(${(-py * turn(height / 2)).toFixed(5)}rad) rotateY(${(px * turn(width / 2)).toFixed(5)}rad)`
+      `perspective(${Math.max(900, width * 4.6).toFixed(0)}px) translateZ(${(-2.3 * lean).toFixed(2)}px) rotateX(${(-py * turn(height / 2)).toFixed(5)}rad) rotateY(${(px * turn(width / 2)).toFixed(5)}rad)`
     )
   })
   // The dent: soft shade that sits under the pointer. It is 1.6 times the face's size (pressFace.css).

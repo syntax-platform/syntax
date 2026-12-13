@@ -36,11 +36,26 @@
 }
 
 /* The dent: shade with its middle under the pointer, gone well before its own edges. It is under the words, so they
-   stay crisp. */
+   stay crisp. It fades along a curve with no point in the middle, and a fine grain breaks up the steps between one
+   shade and the next: without both, the eye sees rings round the pointer. The grain (pressGrain.png) is plain random noise, made for this;
+   it takes about an eighth off the shade. */
 .sx-press-dent {
   position: absolute;
   z-index: 1;
   inset: -30%;
   pointer-events: none;
-  background: radial-gradient(closest-side, var(--press-dent, rgb(0 0 0 / 0.08)), transparent);
+  --dent: var(--press-dent, rgb(0 0 0 / 0.24));
+  background: radial-gradient(
+    closest-side,
+    var(--dent),
+    color-mix(in srgb, var(--dent) 95%, transparent) 14%,
+    color-mix(in srgb, var(--dent) 80%, transparent) 28%,
+    color-mix(in srgb, var(--dent) 58%, transparent) 42%,
+    color-mix(in srgb, var(--dent) 35%, transparent) 56%,
+    color-mix(in srgb, var(--dent) 16%, transparent) 70%,
+    color-mix(in srgb, var(--dent) 5%, transparent) 85%,
+    transparent
+  );
+  -webkit-mask: url('./pressGrain.png') 0 0 / 64px;
+  mask: url('./pressGrain.png') 0 0 / 64px;
 }
