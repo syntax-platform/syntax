@@ -21,17 +21,25 @@ const AI_AT = [0.14, 0.36, 0.57]
 const WORD = [...'Create']
 /** How long a tap's own movement runs before the pop-up rises over it. */
 const TAP_LEAD_MS = 420
-/** Now and then the button shows "Create" by itself: first after a short while, then rarely. */
-const TEASE_FIRST_MS = 9_000
-const TEASE_EVERY_MS = 35_000
-const TEASE_SPREAD_MS = 20_000
-const TEASE_HOLD_MS = 1_800
+/** Once a visit the button shows "Create" by itself, after a short while. */
+const TEASE_AFTER_MS = 9_000
+const TEASE_HOLD_MS = 2_200
+const TEASED_KEY = 'syntax.create.teased.v1'
+
+function teasedThisVisit(): boolean {
+  try {
+    return sessionStorage.getItem(TEASED_KEY) !== null
+  } catch {
+    // No storage, no way to know: stay still.
+    return true
+  }
+}
 
 /**
- * The way into Create from the top bar. It never changes size. At rest it shows the three AIs it works with. Pointing
- * at it, a rainbow streak sweeps across: the AIs pop away and "Create" rises behind it, letter by letter. Now and then
- * it does that by itself, with a rainbow ring rippling out once, and goes back. A tap on a phone, where nothing can
- * hover, plays the streak and the ripple, and then the pop-up rises. The movement is all in create.css.
+ * The way into Create from the top bar. It never changes size. At rest it is still and shows the three AIs it works
+ * with. Pointed at, or reached by keyboard, a rainbow streak sweeps across: the AIs fade away and "Create" rises behind
+ * it, letter by letter. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a phone,
+ * where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in create.css.
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -49,28 +57,26 @@ export function CreateOpenButton() {
     return () => window.clearTimeout(timer)
   }, [tapped])
 
-  // Never while the page is hidden, the pointer is on it or the pop-up is open, and never with reduced motion.
+  // Never with reduced motion, and not while the page or this button is out of sight (the phone and desk bars each have
+  // one). A person already on it has seen it, so that counts as the visit's one time.
   useEffect(() => {
-    if (still) return
-    let timer = 0
-    const later = (wait: number) => {
-      timer = window.setTimeout(play, wait)
-    }
-    const play = () => {
+    if (still || teasedThisVisit()) return
+    let timer = window.setTimeout(function play() {
+      if (teasedThisVisit()) return
       const button = buttonRef.current
-      const wait = TEASE_EVERY_MS + Math.random() * TEASE_SPREAD_MS
-      if (!button || document.hidden || button.matches(':hover') || button.hasAttribute('data-on')) {
-        later(wait)
+      if (!button || document.hidden || button.offsetParent === null) {
+        timer = window.setTimeout(play, TEASE_AFTER_MS)
         return
       }
+      sessionStorage.setItem(TEASED_KEY, '1')
+      if (button.matches(':hover, :focus-visible, [data-on]')) return
       setTeasing(true)
-      timer = window.setTimeout(() => {
-        setTeasing(false)
-        later(wait)
-      }, TEASE_HOLD_MS)
+      timer = window.setTimeout(() => setTeasing(false), TEASE_HOLD_MS)
+    }, TEASE_AFTER_MS)
+    return () => {
+      window.clearTimeout(timer)
+      setTeasing(false)
     }
-    later(TEASE_FIRST_MS)
-    return () => window.clearTimeout(timer)
   }, [still])
 
   return (
