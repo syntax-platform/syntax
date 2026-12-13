@@ -1,6 +1,36 @@
 # State
 
-Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+Last updated 2026-12-13 morning. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+
+## Now (2026-12-13, morning, N84)
+
+The owner is asleep and asked for the work to go on end to end. Merged overnight, each built, checked in both browsers where a screen changed, and green:
+
+| Pull request | What it does |
+|---|---|
+| #425 | Create sits in the phone menu, and the menu scrolls to its last row on a short phone |
+| #426 | The wordmark: the tabs and the right side compact first, then "Syntax" goes and only the rainbow word stays, then that word goes too |
+| #430 | A friendly page for an address that does not exist |
+| #431 | Create step 1: only the person can publish, never an AI or the command line |
+| #432 | Create step 2: one `page.move`, and a test that op names are unique |
+| #433 | A course title on a 320 wide phone breaks between words |
+| #434 | With reduced motion, a finger presses a raised tile in level |
+| #435 | On a phone, Continue stays joined to the bottom, above the tabs, at every scroll position |
+| #436 | Create step 8: runs across courses, undo stays with its maker, a whole AI job can be taken back, and a course it made goes to Removed for 30 days |
+| #437 | Create step 4: every problem has a code and a fix |
+| #438 | Create step 3: `course.set` for colour, picture, subject, author and level size, with exact undo |
+
+Waiting for the owner, not to merge without them:
+
+| Work | Where |
+|---|---|
+| Classes and the Library as one page of shelves (N84) | Draft #424, with the text first design and a clickable mockup |
+| The course page, One at a Time | Draft #419 |
+| The Library's course tiles on Home's raised tiles | #428 and #429, held: the owner asked for a calm Library with pixel art |
+| The Create button trial | Never to merge |
+| #336, #255 and #400 | Only with the owner |
+
+Next, by the build order in [design/create-build-order.md](design/create-build-order.md): step 5 (the server works out keypad and tiles answers), step 6 (a repeated request changes nothing twice) and step 12 (releases, maker names and the public check). Both Codex builders stopped on their usage limit at 13:15Z with steps 5 and 12 half done, and restart at 17:55Z.
 
 ## Now (2026-12-13, N78)
 
