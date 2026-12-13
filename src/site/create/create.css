@@ -795,9 +795,10 @@
 /*
  * The Create button. One size, always, so nothing in the bar ever moves for it. At rest it says "Create". Pointing at
  * it, or now and then by itself, a rainbow streak sweeps across: each letter drops away as the streak reaches it, and
- * the three AIs it works with swipe in just behind it (owner, 2026-12-13). Pointing away runs it all backwards.
- * Every part moves on its own transform and opacity (N41), timed by --at, where it sits along the button from 0 at
- * the left to 1 at the right; nothing is cut out or carried by another part, so nothing shimmers.
+ * the three AIs it works with swipe in just behind it (owner, 2026-12-13). Pointing away, a streak comes back from the
+ * right: the AIs slip away with it and the letters slide in behind it. openLoop.ts moves every part, each on its own
+ * transform and opacity (N41); here is only how each looks at rest. Nothing is cut out or carried by another part, so
+ * nothing shimmers.
  */
 /* The rainbow streak, the same wherever Create shows it. */
 .sx-create-open,
@@ -817,12 +818,8 @@
 }
 
 .sx-create-open {
+  /* CreateBar.tsx, WIDE, says the same. */
   --wide: 84px;
-  /* The streak crosses in --cross, entering at --enter; a part at --at is reached at --enter + --at * --cross. */
-  --sweep: 850ms;
-  --cross: calc(var(--sweep) * 0.54);
-  --enter: calc(var(--sweep) * 0.23);
-  --shown: 0;
   /* Where the ring ends: 7px out. */
   --ring-end: scale(1.043, 1.08);
   position: relative;
@@ -898,11 +895,7 @@
   background: #fff;
   box-shadow: 0 0 0 1.5px var(--sx-tint-1);
   opacity: 0;
-  transform: translateX(-12px) scale(0.8);
-  /* Going back, each slips away as the returning streak reaches it. */
-  transition:
-    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + (1 - var(--at)) * var(--cross) - 20ms),
-    opacity 90ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross));
+  transform: translate(-12px, 0) scale(0.8);
 }
 
 .sx-create-open-ais > img + img {
@@ -921,10 +914,6 @@
 
 .sx-create-open-word > span {
   display: inline-block;
-  /* Coming back, each letter rises just behind the returning streak. */
-  transition:
-    transform 420ms var(--sx-ease-out) calc(var(--enter) + (1 - var(--at)) * var(--cross) + 30ms),
-    opacity 160ms linear calc(var(--enter) + (1 - var(--at)) * var(--cross) + 30ms);
 }
 
 /* Where the streak shows: it brightens as it comes in and dims as it leaves, so the round ends never cut a hard slice
@@ -938,8 +927,7 @@
 }
 
 /* The streak: a slanted band of rainbow with a bright edge, waiting off one end and leaving off the other. */
-.sx-create-open-sheen::before {
-  content: '';
+.sx-create-open-streak {
   position: absolute;
   top: -12px;
   bottom: -12px;
@@ -947,63 +935,13 @@
   width: 18px;
   background: var(--create-streak);
   opacity: 0.75;
-  transform: translateX(calc(var(--shown) * (var(--wide) + 72px))) skewX(-20deg);
-  transition: transform var(--sweep) linear;
-}
-
-/* Shown: by a pointer, by the keyboard, by the button itself once a visit, by a tap, and while the pop-up is open. */
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) {
-  --shown: 1;
-}
-
-/* A tap opens the pop-up soon after, so its streak is quicker. */
-.sx-create-open[data-on] {
-  --sweep: 600ms;
+  transform: translateX(0) skewX(-20deg);
 }
 
 @media (hover: hover) {
-  .sx-create-open:hover {
-    --shown: 1;
-  }
-
   .sx-create-open:hover::before {
     background-color: var(--sx-tint-2);
   }
-}
-
-/* Going: each letter drops away as the streak reaches it, and each AI swipes in just behind it. */
-@media (hover: hover) {
-  .sx-create-open:hover .sx-create-open-word > span {
-    opacity: 0;
-    transform: translateY(-8px);
-    transition:
-      transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 60ms),
-      opacity 120ms linear calc(var(--enter) + var(--at) * var(--cross) - 20ms);
-  }
-
-  .sx-create-open:hover .sx-create-open-ais > img {
-    opacity: 1;
-    transform: none;
-    transition:
-      transform 420ms var(--sx-ease-out) calc(var(--enter) + var(--at) * var(--cross) + 30ms),
-      opacity 160ms linear calc(var(--enter) + var(--at) * var(--cross) + 30ms);
-  }
-}
-
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-word > span {
-  opacity: 0;
-  transform: translateY(-8px);
-  transition:
-    transform 200ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--enter) + var(--at) * var(--cross) - 60ms),
-    opacity 120ms linear calc(var(--enter) + var(--at) * var(--cross) - 20ms);
-}
-
-.sx-create-open:is(:focus-visible, [data-on], [data-tease]) .sx-create-open-ais > img {
-  opacity: 1;
-  transform: none;
-  transition:
-    transform 420ms var(--sx-ease-out) calc(var(--enter) + var(--at) * var(--cross) + 30ms),
-    opacity 160ms linear calc(var(--enter) + var(--at) * var(--cross) + 30ms);
 }
 
 /* Create in the phone's menu: the one raised key above the flat rows (CreateMenuKey.tsx). */
@@ -1320,9 +1258,6 @@
   .sx-create-chat-msg,
   .sx-create-chat-copy,
   .sx-create-open::before,
-  .sx-create-open-ais > img,
-  .sx-create-open-word > span,
-  .sx-create-open-sheen::before,
   .sx-create-open-glow,
   .sx-create-course-dot,
   .sx-connect-ai-go,

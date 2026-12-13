@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '@fontsource-variable/bricolage-grotesque/wght.css'
 import { useReducedMotion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
@@ -9,17 +9,14 @@ import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
+import { useOpenLoop, type LoopParts } from './openLoop'
 import { markTeased, teasedThisVisit } from './tease'
 import './create.css'
 
-/**
- * Where the streak reaches each part, from 0 at the button's left to 1 at its right (create.css, --at). A letter goes
- * as the streak touches its left edge; an AI comes once the streak has passed its right edge. So a letter is always
- * gone before an AI appears where it stood.
- */
-const AI_AT = [0.43, 0.64, 0.86]
-/** Each letter of the word, so each can rise on its own. */
+/** Each letter of the word, so each can move on its own. */
 const WORD = [...'Create']
+/** The button's width (create.css, --wide), which the streak crosses. */
+const WIDE = 84
 /** How long a tap's own movement runs before the pop-up rises over it. */
 const TAP_LEAD_MS = 420
 /** Once a visit the button shows "Create" by itself, after a short while. */
@@ -29,16 +26,21 @@ const TEASE_HOLD_MS = 2_200
 /**
  * The way into Create from the top bar. It never changes size. At rest it is still and says "Create". Pointed at, or
  * reached by keyboard, a rainbow streak sweeps across: the letters drop away and the three AIs it works with swipe in
- * behind it. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a
- * tablet, where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in
- * create.css. A phone has no room for it in the bar: there Create is in the menu (CreateMenuKey).
+ * behind it. Pointed away, a streak comes back from the right, the AIs slip away with it and "Create" slides back in.
+ * Once a visit it does that by itself, with a soft rainbow ring. A tap on a tablet, where nothing can hover, plays the
+ * streak and the ring, and then the pop-up rises. The movement is one loop that never runs backwards (openLoop.ts). A
+ * phone has no room for it in the bar: there Create is in the menu (CreateMenuKey).
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [tapped, setTapped] = useState(false)
   const [teasing, setTeasing] = useState(false)
+  const [pointed, setPointed] = useState(false)
+  const [focused, setFocused] = useState(false)
   const sheetOpen = useCreateSheet() !== null
-  const still = useReducedMotion()
+  const still = useReducedMotion() ?? false
+  const parts = useRef<LoopParts>({ streak: null, letters: [], ais: [] }).current
+  useOpenLoop(parts, WIDE, pointed || focused || tapped || sheetOpen || teasing, tapped, still)
 
   useEffect(() => {
     if (!tapped) return
@@ -80,6 +82,10 @@ export function CreateOpenButton() {
       data-on={tapped || sheetOpen || undefined}
       data-tease={teasing || undefined}
       aria-label="Create a course with your AI"
+      onPointerEnter={event => event.pointerType === 'mouse' && setPointed(true)}
+      onPointerLeave={() => setPointed(false)}
+      onFocus={event => setFocused(event.currentTarget.matches(':focus-visible'))}
+      onBlur={() => setFocused(false)}
       onClick={() => {
         if (!still && window.matchMedia?.('(hover: none)').matches) setTapped(true)
         else openCreate('top-bar')
@@ -96,18 +102,32 @@ export function CreateOpenButton() {
               width={24}
               height={24}
               draggable={false}
-              style={{ '--at': AI_AT[index] } as CSSProperties}
+              ref={element => {
+                parts.ais[index] = element
+              }}
             />
           ))}
         </span>
         <span className="sx-create-open-word">
           {WORD.map((letter, index) => (
-            <span key={index} style={{ '--at': 0.13 + (index * 0.74) / WORD.length } as CSSProperties}>
+            <span
+              key={index}
+              ref={element => {
+                parts.letters[index] = element
+              }}
+            >
               {letter}
             </span>
           ))}
         </span>
-        <span className="sx-create-open-sheen" />
+        <span className="sx-create-open-sheen">
+          <span
+            className="sx-create-open-streak"
+            ref={element => {
+              parts.streak = element
+            }}
+          />
+        </span>
       </span>
     </button>
   )

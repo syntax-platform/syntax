@@ -30,8 +30,9 @@ The grey line at rest is `--sx-tile-line` (#c3c9d3 light, #434853 dark), and the
 ## 3. The Create button
 
 - **At a desk** it is in the top bar, is 84 by 40 and never changes size. It says "Create". Pointed at or reached by keyboard, a rainbow streak crosses it, the letters drop and the three AIs swipe in. Once a visit it does this by itself.
+- **Pointed away**, it does not play backwards. A streak comes back from the right, the AIs slip away with it, and "Create" slides in from the right behind it (owner, 2026-12-13). The whole movement is one loop that only ever goes forward (`openLoop.ts`): leaving or coming back part way carries on from exactly where it is, at the same speed, and never cuts off, jumps or starts again. In and out quickly, it finishes the loop round to where the pointer left it.
 - **On a phone** it is not in the top bar. It is the first thing in the menu, the one raised key above the flat rows: "Create" at the left, the three AIs at the right. The first time the menu is opened in a visit, the streak crosses it once. Pressing it closes the menu and opens Create.
-- With reduced motion there is no streak.
+- With reduced motion there is no streak: the word and the AIs cross-fade.
 
 ## 4. What live changes need
 
