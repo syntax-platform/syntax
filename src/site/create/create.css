@@ -865,18 +865,12 @@
   justify-content: center;
 }
 
-.sx-create-open-ais {
-  /* One AI's size, and how far each one tucks under the one before it. */
-  --ai: 24px;
-  --lap: 6px;
-}
-
 .sx-create-open-ais > img {
   /* Always stacked left to right, or a moving one jumps in front of its neighbour. */
   position: relative;
   z-index: 0;
-  width: var(--ai);
-  height: var(--ai);
+  width: 24px;
+  height: 24px;
   padding: 3px;
   box-sizing: border-box;
   /* A border, not an inset shadow: Firefox draws a round inset shadow as squares and crosses while it moves. */
@@ -891,110 +885,7 @@
 }
 
 .sx-create-open-ais > img + img {
-  margin-left: calc(0px - var(--lap));
-}
-
-/* Home again (data-wiggle, set by CreateBar.tsx once the last one is back): each AI tilts back and forth once and
-   settles, left to right, a little ripple along the row. Only a turn about its middle, so it never grows or shifts.
-   It turns with rotate, apart from the transform the streak uses, so pointing at it again mid-wiggle never makes an
-   AI jump: the wiggle finishes as it shrinks and fades. */
-.sx-create-open[data-wiggle] .sx-create-open-ais > img {
-  animation: sx-create-wiggle 520ms ease-in-out calc(var(--at) * 400ms);
-}
-
-@keyframes sx-create-wiggle {
-  0%,
-  100% {
-    rotate: 0deg;
-  }
-
-  18% {
-    rotate: -8deg;
-  }
-
-  40% {
-    rotate: 6deg;
-  }
-
-  62% {
-    rotate: -3.5deg;
-  }
-
-  82% {
-    rotate: 1.5deg;
-  }
-}
-
-/* As they settle, a soft glint passes over them once. It lies over the row and only shows inside the three circles,
-   just within their borders, so it reads as light on the icons, not a second streak. A turning circle stays the same
-   circle, so the wiggle never takes an icon out from under it. */
-.sx-create-open-glint {
-  --row: calc(3 * var(--ai) - 2 * var(--lap));
-  --r: calc(var(--ai) / 2 - 1px);
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  width: var(--row);
-  height: var(--ai);
-  margin: calc(var(--ai) / -2) 0 0 calc(var(--row) / -2);
-  overflow: hidden;
-  pointer-events: none;
-  /* Gone as soon as the AIs start to go, so it never lights the spots they leave. */
-  opacity: calc(1 - var(--shown));
-  transition: opacity 120ms linear;
-  -webkit-mask:
-    radial-gradient(circle at calc(var(--ai) / 2) 50%, #000 calc(var(--r) - 0.5px), transparent var(--r)),
-    radial-gradient(circle at 50% 50%, #000 calc(var(--r) - 0.5px), transparent var(--r)),
-    radial-gradient(circle at calc(100% - var(--ai) / 2) 50%, #000 calc(var(--r) - 0.5px), transparent var(--r));
-  mask:
-    radial-gradient(circle at calc(var(--ai) / 2) 50%, #000 calc(var(--r) - 0.5px), transparent var(--r)),
-    radial-gradient(circle at 50% 50%, #000 calc(var(--r) - 0.5px), transparent var(--r)),
-    radial-gradient(circle at calc(100% - var(--ai) / 2) 50%, #000 calc(var(--r) - 0.5px), transparent var(--r));
-}
-
-/* The glint: a thin slanted band, white in the middle with a faint rainbow either side, like a quiet echo of the
-   streak. It waits off the left end and leaves off the right. */
-.sx-create-open-glint::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  left: -16px;
-  width: 10px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(168, 85, 247, 0.4) 18%,
-    rgba(59, 130, 246, 0.5) 34%,
-    rgba(255, 255, 255, 0.95) 50%,
-    rgba(250, 204, 21, 0.5) 66%,
-    rgba(255, 59, 92, 0.4) 82%,
-    transparent
-  );
-  opacity: 0;
-  transform: skewX(-20deg);
-}
-
-.sx-create-open[data-wiggle] .sx-create-open-glint::before {
-  animation: sx-create-glint 640ms cubic-bezier(0.45, 0, 0.55, 1) 60ms;
-}
-
-@keyframes sx-create-glint {
-  0% {
-    opacity: 0;
-    transform: translateX(0) skewX(-20deg);
-  }
-
-  20%,
-  80% {
-    opacity: 0.85;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateX(calc(var(--row) + 32px)) skewX(-20deg);
-  }
+  margin-left: -6px;
 }
 
 .sx-create-open-word {
@@ -1147,13 +1038,14 @@
     --wide: 56px;
   }
 
-  .sx-desk-bar .sx-create-open-ais {
-    --ai: 20px;
-    --lap: 8px;
+  .sx-desk-bar .sx-create-open-ais > img {
+    width: 20px;
+    height: 20px;
+    padding: 2px;
   }
 
-  .sx-desk-bar .sx-create-open-ais > img {
-    padding: 2px;
+  .sx-desk-bar .sx-create-open-ais > img + img {
+    margin-left: -8px;
   }
 
   .sx-desk-bar .sx-create-open-word {
@@ -1376,8 +1268,6 @@
   .sx-create-open-ais > img,
   .sx-create-open-word > span,
   .sx-create-open-sheen::before,
-  .sx-create-open-glint,
-  .sx-create-open-glint::before,
   .sx-create-open-glow,
   .sx-create-course-dot,
   .sx-connect-ai-go,
