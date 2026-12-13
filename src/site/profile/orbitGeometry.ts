@@ -92,14 +92,15 @@ export interface RingBasis {
 /**
  * The ring's two in-plane unit vectors at time t (seconds): a flat ring
  * (u across the screen, v toward the viewer), rocked round its precession
- * cone, tipped toward the viewer, then leaned on screen.
+ * cone, tipped toward the viewer, then leaned on screen. `lean` (degrees)
+ * tips it further, or less when negative.
  */
-export function ringBasis(ringIndex: 0 | 1 | 2, t: number): RingBasis {
+export function ringBasis(ringIndex: 0 | 1 | 2, t: number, lean = 0): RingBasis {
   const plane = RING_PLANES[ringIndex]
   const psi = plane.phaseDeg * DEG + (t / plane.precessSec) * TAU
   const h: Vec3 = [Math.cos(psi), 0, Math.sin(psi)]
   const cone = plane.coneDeg * DEG
-  const tilt = -plane.tiltDeg * DEG
+  const tilt = -(plane.tiltDeg + lean) * DEG
   const roll = plane.rollDeg * DEG
   let u: Vec3 = rotate(X_AXIS, h, cone)
   let v: Vec3 = rotate(Z_AXIS, h, cone)
@@ -155,6 +156,22 @@ export function projectRingPoint(
     behind: zNorm < 0,
     depthScale: s,
   }
+}
+
+/** Screen direction a small step along the ring moves, and how many px one radian moves. */
+export function ringScreenTangent(
+  basis: RingBasis,
+  radius: number,
+  theta: number,
+  outerRadius: number = radius,
+): { x: number; y: number; perRad: number } {
+  const step = 0.01
+  const a = projectRingPoint(basis, radius, theta, outerRadius)
+  const b = projectRingPoint(basis, radius, theta + step, outerRadius)
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len = Math.hypot(dx, dy)
+  return { x: dx / (len || 1), y: dy / (len || 1), perRad: len / step }
 }
 
 /**
