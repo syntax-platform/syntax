@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Classes: mockup, not yet judged</title>
 <!--
-  A mockup of classes in the Library (plan/design/classes.md), second version. Not kept code.
-  The model: one Library. Your classes are a shelf at its top; tapping one opens the class. No new tab,
-  no mode, no switch. Adding and changing classes is one short pop-up: school, grade, teachers.
-  Parts and values come from the Syntax Create trial (branch trial/create-space, commit 8895e644):
-  ui/key's raised key, the raised tile with its grey hover line and 3px press, the swipe sheet on a phone.
-  The Library's course cards are a stand-in for the current site's card; that page is being redesigned
-  elsewhere. The school, the teachers, the classes and the drawings are placeholders of our own.
+  A mockup of classes (plan/design/classes.md), third version. Not kept code.
+  Two places, never three: Home, and Library. With a class, Library becomes Classes, and Classes opens the
+  full Library, whose back arrow returns to where the person was. A class has a Stream and Classwork, and
+  always says who teaches it, who made it, and whether it is official. Making a class hands over to Syntax
+  Create. Parts and values come from the Syntax Create trial (branch trial/create-space, 8895e644) and the
+  site's own phone bar. The Library's course cards stand in for the current ones. Schools, people, classes
+  and drawings are placeholders of our own.
 -->
 <style>
+  @font-face { font-family: 'Plus Jakarta Sans Variable'; font-weight: 200 800; font-display: swap; src: url('../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2'); }
   :root {
     --bg: #ffffff; --tint-1: #f4f5f7; --tint-2: #eaecef; --tint-3: #dfe3e8;
     --ink: #111318; --ink-muted: #525866; --ink-subtle: #5a6170; --border: rgba(17,19,24,.12);
@@ -27,7 +28,7 @@
     --text-display: 1.75rem; --text-item: 1rem; --text-body: .9375rem; --text-meta: .8125rem;
     --ease: cubic-bezier(.22,1,.36,1); --spring: cubic-bezier(.2,1.4,.36,1);
     --font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --maths: #e8efff; --maths-ink: #1d55ee; --english: #fdeee4; --english-ink: #b4530f;
+    --math: #e8efff; --math-ink: #1d55ee; --english: #fdeee4; --english-ink: #b4530f;
     --science: #e3f5ef; --science-ink: #17795f; --history: #f1ebff; --history-ink: #6a47d6;
     --art: #fdebf1; --art-ink: #b4235a; --own: #eef0f3; --own-ink: #3b3f4a;
     color-scheme: light;
@@ -41,7 +42,7 @@
     --tile-face: #1a1c21; --tile-line: #434853; --tile-side: #6d7482;
     --pick-tint: #1b2540; --pick-side: #3a62c9; --right-face: #4fd07e;
     --danger-ink: #fca5a5; --overlay: rgba(0,0,0,.6);
-    --maths: #1b2540; --maths-ink: #8fb0ff; --english: #33230f; --english-ink: #ffb27a;
+    --math: #1b2540; --math-ink: #8fb0ff; --english: #33230f; --english-ink: #ffb27a;
     --science: #102b24; --science-ink: #6fd6b6; --history: #241c3d; --history-ink: #b9a3ff;
     --art: #351726; --art-ink: #ff94bb; --own: #24272e; --own-ink: #d5d9e0;
     color-scheme: dark;
@@ -58,14 +59,20 @@
   .mock { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px dashed var(--border); font-size: 13px; color: var(--ink-muted); }
   .mock b { color: var(--ink); font-weight: 600; }
   .mock span { flex: 1; min-width: 0; }
+  .mock select { height: 30px; padding: 0 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
   .mock button { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--pill); background: none; cursor: pointer; font-size: 13px; white-space: nowrap; }
 
-  /* ---- Stand-in for the site frame: Home and Library, nothing new ---- */
+  /* ---- The site frame: Home, and Library or Classes ---- */
   .frame { display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 24px; border-bottom: 1px solid var(--border); }
   .brand { font-weight: 700; letter-spacing: -0.02em; font-size: 1.0625rem; }
   .capsule { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--pill); background: var(--tint-1); }
-  .capsule span { padding: 6px 16px; border-radius: var(--pill); font-size: var(--text-meta); font-weight: 500; color: var(--ink-muted); }
-  .capsule span.on { background: var(--pill-bg); color: var(--ink); box-shadow: var(--shadow-pill); }
+  .capsule .tab { min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--pill); background: none; color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; white-space: nowrap; cursor: pointer; }
+  .capsule .tab:is([aria-current], [aria-selected='true']) { background: var(--pill-bg); color: var(--ink); box-shadow: var(--shadow-pill); }
+  [data-theme='dark'] .capsule .tab:is([aria-current], [aria-selected='true']) { background: var(--tint-3); }
+  @media (hover: hover) { .capsule .tab:hover { color: var(--ink); } }
+  .word { display: inline-block; }
+  .arrives { animation: arrive 340ms var(--ease) both; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
   .phonetabs { display: none; }
 
   /* ---- The raised key (ui/key .sx-key): a face on a darker side ---- */
@@ -108,7 +115,8 @@
   .title { font-size: var(--text-display); font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; }
   .section { margin-top: 30px; }
   .section:first-of-type { margin-top: 18px; }
-  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .section > .h2 { margin-bottom: 14px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .h2 { font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.015em; }
   .school { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .school-words { display: flex; flex-direction: column; min-width: 0; }
@@ -123,14 +131,22 @@
   .classes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 16px; }
   .class { width: 100%; height: 100%; }
   .banner { position: relative; aspect-ratio: 16 / 8; border-radius: 19px 19px 0 0; overflow: hidden; }
-  .banner svg { position: absolute; right: 6%; bottom: 0; height: 92%; width: auto; }
+  .banner > svg { position: absolute; right: 6%; bottom: 0; height: 92%; width: auto; }
   .class-words { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 22px 14px 14px; }
   .avatar { position: absolute; left: 12px; top: -22px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 13px; font-weight: 700; box-shadow: 0 0 0 3px var(--tile-face); }
   .tile[aria-pressed='true'] .avatar { box-shadow: 0 0 0 3px var(--pick-tint); }
   .class-name { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.015em; }
   .class-meta { font-size: var(--text-meta); color: var(--ink-muted); }
-  .bar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--tint-2); overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 100%; background: var(--right-face); transform-origin: left; }
+  .class-meta.is-ink { color: var(--ink); }
+  .seal { display: inline-block; width: 18px; height: 18px; margin-left: 5px; vertical-align: -3px; color: var(--accent); }
+  .seal svg { display: block; width: 100%; height: 100%; } .seal-tick { stroke: var(--bg); }
+  .hero .seal { width: 24px; height: 24px; margin-left: 8px; vertical-align: -2px; }
+  .class-foot { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--border); font-size: var(--text-meta); color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who { display: inline-flex; align-items: center; gap: 5px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 9px; border-radius: var(--pill); background: var(--tint-2); color: var(--ink-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge.is-new { background: var(--accent); color: #fff; }
+  [data-theme='dark'] .badge.is-new, [data-theme='dark'] .fresh { color: #0b1430; }
+  .fresh { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: var(--pill); background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
   @media (hover: hover) { .class:hover .class-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; } }
   .more { align-items: flex-start; justify-content: flex-end; gap: 3px; min-height: 100%; padding: 16px; }
   .more-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 16px; background: var(--key-face); color: var(--key-ink); box-shadow: 0 4px 0 var(--key-side); transition: transform 220ms var(--spring), box-shadow 220ms var(--spring); }
@@ -139,7 +155,7 @@
   @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 
   /* Course cards: stand-in for the current site's card (cover, then caption) */
-  .courses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 16px; }
+  .courses { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 16px; }
   .card { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
   .cover { position: relative; aspect-ratio: 4 / 3; border-radius: var(--radius-md); overflow: hidden; outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 150ms var(--ease), transform 90ms var(--ease); }
   .cover svg { position: absolute; left: 50%; bottom: 10%; height: 62%; transform: translateX(-50%); }
@@ -152,15 +168,60 @@
   /* One class */
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 9px; border: 0; border-radius: var(--pill); background: var(--tint-1); color: var(--ink); font-size: var(--text-meta); font-weight: 500; cursor: pointer; }
   .hero { position: relative; margin-top: 16px; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 16 / 4.6; min-height: 150px; }
-  .hero svg { position: absolute; right: 5%; bottom: 0; height: 94%; width: auto; }
+  .hero > svg { position: absolute; right: 5%; bottom: 0; height: 94%; width: auto; }
   .hero-words { position: absolute; left: 24px; bottom: 20px; display: flex; flex-direction: column; gap: 2px; }
   .hero-words h1 { font-size: 2rem; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
   .hero-words p { font-size: var(--text-body); font-weight: 500; opacity: .85; }
-  .teacher { display: flex; align-items: center; gap: 12px; margin: 18px 0 24px; }
-  .teacher .avatar { position: static; box-shadow: none; }
-  .teacher-words { display: flex; flex-direction: column; }
+  .people { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin: 18px 0 20px; }
+  .person { display: flex; align-items: center; gap: 12px; }
+  .person .avatar { position: static; box-shadow: none; }
+  .people-say { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--ink-muted); font-size: var(--text-meta); }
+  .teacher-words { display: flex; flex-direction: column; line-height: 1.35; }
   .teacher-words small { color: var(--ink-muted); font-size: var(--text-meta); }
-  .leave { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--ink-muted); font-size: var(--text-meta); }
+  .teacher-words b { font-weight: 600; }
+  .people-say b { color: var(--ink); font-weight: 600; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .top-row .back { margin: 0; }
+  .waiting { display: grid; gap: 12px; grid-column: 2; padding: 14px 16px 16px; border-radius: 18px; background: var(--pick-tint, var(--tint-1)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .waiting ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .waiting li { display: flex; align-items: flex-start; gap: 12px; } .waiting li .badge { flex: none; min-width: 78px; justify-content: center; background: var(--bg); color: var(--ink); }
+  .waiting b { font-weight: 600; } .waiting small { color: var(--ink-muted); font-size: var(--text-meta); }
+  .top-row + .err { margin-top: 10px; color: var(--danger-ink); font-size: var(--text-meta); }
+  .key[aria-disabled='true'] > span { opacity: .7; }
+  .class-tabs { margin-bottom: 20px; }
+  .h3 { font-size: var(--text-item); font-weight: 600; letter-spacing: -0.01em; }
+  .stream { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 12px 20px; align-items: start; grid-template-rows: auto 1fr; }
+  .posts { grid-column: 2; } .is-over .posts { grid-column: 1 / -1; }
+  .soon[hidden] { display: none; }
+  .soon { grid-row: 1 / span 2; padding: 16px; border-radius: 18px; background: var(--tint-1); }
+  .soon ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+  .soon p { margin-top: 6px; color: var(--ink-muted); font-size: var(--text-meta); }
+  .soon button { width: calc(100% + 16px); margin: 0 -8px; padding: 8px; display: grid; gap: 1px; border: 0; border-radius: 12px; background: none; text-align: left; cursor: pointer; font-size: var(--text-meta); }
+  .soon b { font-weight: 600; } .soon small { color: var(--ink-muted); font-size: var(--text-meta); }
+  @media (hover: hover) { .soon button:hover { background: var(--tint-2); } }
+  .posts ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .post { padding: 14px 16px 15px; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--border); display: grid; gap: 3px; }
+  .post-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
+  .post small { color: var(--ink-muted); font-size: var(--text-meta); }
+  .post b { font-weight: 600; } .post p { color: var(--ink-muted); }
+  .topic + .topic { margin-top: 26px; }
+  .worklist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+  .swatch { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; overflow: hidden; }
+  .swatch svg { height: 62%; width: auto; max-width: 80%; }
+  .swatch.is-task { background: var(--tint-2); color: var(--ink-muted); }
+  .due { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; }
+  .due.is-soon { color: var(--ink); }
+  .tiny { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--right-face); color: var(--bg); }
+  .tiny svg { width: 12px; height: 12px; }
+  .work-more { margin: 0 14px; padding: 14px 16px 16px; border-radius: 0 0 18px 18px; background: var(--tint-1); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .work-more[hidden], .worklist[hidden] { display: none; }
+  .work-more p { flex: 1 0 100%; } .work-more small { color: var(--ink-muted); font-size: var(--text-meta); }
+  .fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 16px; background: var(--tint-1); text-align: left; cursor: pointer; }
+  .fold > span:first-child { font-weight: 600; } .fold small { flex: 1; color: var(--ink-muted); font-size: var(--text-meta); }
+  .fold[aria-expanded='true'] .go { transform: rotate(90deg); }
+  .over { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 18px; padding: 18px 20px; border-radius: 18px; background: var(--tint-1); }
+  .over .row-words { flex: 1 1 320px; } .over p { color: var(--ink-muted); }
+  .leave { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--ink-muted); font-size: var(--text-meta); }
 
   /* ---- The pop-up: a dialog on a desk, a swipe sheet on a phone ---- */
   .overlay { position: fixed; inset: 0; z-index: 9; background: var(--overlay); opacity: 0; pointer-events: none; transition: opacity 260ms var(--ease); }
@@ -168,7 +229,7 @@
   .is-open .overlay { opacity: 1; pointer-events: auto; }
   .is-open .pop { opacity: 1; pointer-events: auto; }
   @media (min-width: 640px) {
-    .pop { left: 50%; top: 50%; width: min(600px, 100% - 48px); max-height: min(760px, 100dvh - 64px); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 0 0 1px var(--border);
+    .pop { left: 50%; top: 50%; width: min(600px, 100% - 48px); max-height: min(760px, 100dvh - 32px); border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 0 0 1px var(--border);
       transform: translate(-50%, -48%) scale(.97); transition: transform 260ms var(--ease), opacity 200ms var(--ease); }
     .is-open .pop { transform: translate(-50%, -50%); }
     .pop .grab { display: none; }
@@ -185,7 +246,7 @@
   .pop-step { text-align: center; font-size: var(--text-meta); font-weight: 500; color: var(--ink-muted); }
   .round { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--tint-1); cursor: pointer; }
   .round[hidden] { visibility: hidden; display: grid; }
-  .pop-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 28px 0; }
+  .pop-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px 28px 28px; overscroll-behavior: contain; }
   .pop-foot { flex: none; padding: 14px 28px calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
   .pop-foot:empty { display: none; }
   .slide { animation: slide-in 260ms var(--ease); }
@@ -202,7 +263,6 @@
   .row-words { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .row-name { display: flex; align-items: center; gap: 8px; font-size: var(--text-item); font-weight: 600; letter-spacing: -0.01em; }
   .row-meta { font-size: var(--text-meta); color: var(--ink-muted); }
-  .chip { padding: 2px 8px; border-radius: var(--pill); background: var(--tint-2); font-size: 11px; font-weight: 600; color: var(--ink-muted); }
   .go { flex: none; color: var(--ink-subtle); transition: transform 150ms var(--ease); }
   @media (hover: hover) { .row:hover .go { transform: translateX(3px); } }
   .plain { margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: var(--tint-1); display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left; cursor: pointer; }
@@ -210,65 +270,122 @@
   .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding-bottom: 6px; }
   .grade { align-items: center; justify-content: center; gap: 0; padding: 14px 8px 12px; border-radius: 18px; }
   .grade small { font-size: var(--text-meta); color: var(--ink-muted); font-weight: 500; }
+  .grades.is-row .grade { padding: 8px 4px 7px; border-radius: 16px; }
+  .grades.is-row .grade b { font-size: 1.375rem; }
   .grade b { font-size: 2.25rem; font-weight: 650; letter-spacing: -0.04em; line-height: 1.1; }
   .subject { margin: 18px 0 10px; font-size: var(--text-meta); font-weight: 600; color: var(--ink-muted); }
-  .subject:first-child { margin-top: 0; }
+  .pop-lead + .subject { margin-top: 0; }
   .teachers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .teachers .tile { width: 100%; height: 100%; }
   .teachers .banner { aspect-ratio: 16 / 6; border-radius: 15px 15px 0 0; }
   .teachers .class-words { padding: 20px 12px 12px; }
   .teachers .avatar { width: 36px; height: 36px; top: -20px; font-size: 12px; }
   .teachers .class-name { font-size: var(--text-item); }
-  .field { display: grid; gap: 6px; font-size: var(--text-meta); font-weight: 600; }
-  .field input { height: 48px; padding: 0 14px; border: 2px solid var(--tile-line); border-radius: var(--radius-md); background: var(--tile-face); font-size: var(--text-body); font-weight: 400; }
-  .field input:focus-visible { outline: none; border-color: var(--accent); }
-  .field .err { color: var(--danger-ink); font-weight: 500; }
-  .picks { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .pick { flex-direction: row; align-items: center; gap: 10px; width: 100%; padding: 8px 10px 8px 8px; border-radius: 16px; }
-  .pick .swatch { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
-  .pick .swatch svg { height: 70%; }
-  .pick span:last-of-type { font-size: var(--text-meta); font-weight: 600; line-height: 1.3; }
   .note { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--tint-1); color: var(--ink-muted); font-size: var(--text-meta); line-height: 1.45; }
+  .note.is-flat { margin: 0 0 18px; }
   .choices { display: grid; gap: 12px; margin-top: 8px; }
-  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 8; padding: 10px 16px; border-radius: var(--pill); background: var(--key-face); color: var(--key-ink); font-size: var(--text-meta); font-weight: 500; opacity: 0; transform: translate(-50%, 12px); transition: opacity 200ms ease, transform 260ms var(--ease); pointer-events: none; }
+  .ai-mark { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgba(17,19,24,.1); }
+  .quiet-lines { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .quiet-lines button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; cursor: pointer; }
+  @media (hover: hover) { .quiet-lines button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
+
+  /* ---- Syntax Create, as the trial draws it ---- */
+  .create { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--bg); opacity: 0; pointer-events: none; transform: translateY(24px); transition: transform 280ms var(--ease), opacity 280ms var(--ease); }
+  .in-create .create { opacity: 1; pointer-events: auto; transform: none; }
+  .create-bar { position: relative; flex: none; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; border-bottom: 1px solid var(--border); }
+  .create-back { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; color: var(--ink-muted); cursor: pointer; }
+  @media (hover: hover) { .create-back:hover { background: var(--tint-1); color: var(--ink); } }
+  .create-name { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .create-x, .create .grab { display: none; }
+  .create-tabs { position: absolute; left: 50%; transform: translateX(-50%); }
+  .create-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .create-page { width: min(1040px, 100% - 48px); margin: 0 auto; padding: 36px 0 72px; }
+  .narrow { max-width: 560px; }
+  .steps { list-style: none; margin: 0 0 22px; padding: 0; }
+  .steps li { display: flex; gap: 14px; padding: 14px 0; }
+  .steps li + li { border-top: 1px solid var(--border); }
+  .steps b, .share b { font-weight: 600; }
+  .num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border); color: var(--ink-muted); font-size: var(--text-meta); font-weight: 500; }
+  .hint { min-height: 1.5em; margin-top: 12px; text-align: center; color: var(--ink-muted); font-size: var(--text-meta); }
+  .hint.is-left { text-align: left; }
+  .made-top { display: flex; align-items: center; gap: 22px; margin: 18px 0; }
+  .made-top .pop-lead { margin-bottom: 14px; }
+  .made-art { position: relative; flex: none; width: 220px; aspect-ratio: 16 / 10; border-radius: var(--radius-lg); overflow: hidden; }
+  .made-art svg { position: absolute; left: 50%; bottom: 0; height: 80%; transform: translateX(-50%); }
+  .made-keys, .share-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+  .share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 16px 18px; border-radius: 18px; background: var(--tint-1); }
+  .share .row-words { flex: 1 1 280px; }
+  .class-words.is-flat { padding-top: 14px; }
+  .make { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; padding: 16px; border-radius: 18px; background: var(--tint-1); }
+  .make label { display: grid; gap: 6px; flex: 1 1 200px; font-size: var(--text-meta); font-weight: 600; }
+  .make input { min-width: 0; width: 100%; height: 44px; padding: 0 12px; border: 2px solid var(--tile-line); border-radius: 14px; background: var(--tile-face); font-size: 16px; font-weight: 400; }
+  .make input:focus-visible { outline: none; border-color: var(--accent); }
+  .make .err:empty { display: none; } .make .err { flex: 1 0 100%; color: var(--danger-ink); font-size: var(--text-meta); }
+  .managed { list-style: none; margin: 12px 0 0; padding: 0; }
+  .managed li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; }
+  .managed li + li { border-top: 1px solid var(--border); }
+  .managed .row-words { flex: 1 1 180px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; padding: 10px 16px; border-radius: var(--pill); background: var(--key-face); color: var(--key-ink); font-size: var(--text-meta); font-weight: 500; opacity: 0; transform: translate(-50%, 12px); transition: opacity 200ms ease, transform 260ms var(--ease); pointer-events: none; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
   @media (max-width: 639px) {
     .frame { display: none; }
-    .phonetabs { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; justify-content: space-around; padding: 8px 0 calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--bg); }
-    .phonetabs span { font-size: 11px; font-weight: 600; color: var(--ink-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; }
-    .phonetabs span::before { content: ''; width: 22px; height: 22px; border-radius: 7px; background: var(--tint-3); }
-    .phonetabs span.on { color: var(--ink); }
-    .phonetabs span.on::before { background: var(--ink); }
-    main { width: calc(100% - 32px); padding: 18px 0 120px; }
+    .mock { flex-wrap: wrap; padding: 6px 16px; }
+    .mock span { flex: 1 0 100%; }
+    .mock label { flex: 1; }
+    /* The site's own phone bar (frame.css) */
+    .phonetabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); box-shadow: 0 6px 20px rgba(17,19,24,.09), 0 1px 3px rgba(17,19,24,.06); }
+    .phonetabs .tab { min-width: 0; min-height: 54px; padding: 0; border: 0; border-radius: 18px; background: none; color: var(--ink-muted); font-size: var(--text-meta); line-height: 1.15; cursor: pointer; }
+    .phonetabs .word { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .phonetabs .tab[aria-current] { background: var(--tint-1); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-pill); }
+    [data-theme='dark'] .phonetabs .tab[aria-current] { background: var(--pill-bg); }
+    .create { inset: auto 0 0; height: 94dvh; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18); transform: translateY(100%); transition: transform 340ms var(--ease), opacity .01s linear .34s; }
+    .in-create .create { transform: translateY(var(--drag, 0px)); transition: transform 340ms var(--ease); }
+    .in-create .create.dragging { transition: none; }
+    .in-create .overlay { opacity: 1; pointer-events: auto; }
+    .create-bar { flex-wrap: wrap; justify-content: space-between; height: auto; gap: 8px; padding: 0 16px 10px; touch-action: none; }
+    .create-back { display: none; }
+    .create-x { display: grid; } .create .grab { display: flex; }
+    .create-tabs { position: static; transform: none; display: flex; width: 100%; }
+    .create-tabs .tab { flex: 1; padding: 0 4px; }
+    .create-page { width: calc(100% - 32px); padding: 20px 0 48px; }
+    .made-top { flex-direction: column; align-items: stretch; gap: 14px; }
+    .made-art { width: 100%; aspect-ratio: 16 / 8; }
+    .class-tabs { display: flex; } .class-tabs .tab { flex: 1; }
+    .stream { grid-template-columns: minmax(0, 1fr); } .stream > * { grid-column: 1; grid-row: auto; } .waiting { order: -1; }
+    .people { gap: 14px 22px; }
+    .worklist .row { flex-wrap: wrap; } .worklist .row .row-words { flex: 1 1 55%; } .worklist .row > :is(.due, .badge) { margin-left: 62px; }
+    main { width: calc(100% - 32px); padding: 18px 0 calc(112px + env(safe-area-inset-bottom)); }
     .classes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .class-words { padding: 20px 10px 12px; }
     .avatar { width: 34px; height: 34px; top: -18px; left: 10px; font-size: 11px; }
     .class-name { font-size: var(--text-item); }
     .courses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
-    .hero { aspect-ratio: 16 / 9; }
-    .hero-words { left: 16px; bottom: 14px; }
+    .hero { aspect-ratio: auto; min-height: 0; height: 132px; }
+    .hero-words { left: 16px; right: 112px; bottom: 14px; }
     .hero-words h1 { font-size: 1.625rem; }
-    .pop-body { padding: 4px 16px 0; }
+    .pop-body { padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); }
     .pop-foot { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
     .pop-title { font-size: 1.5rem; }
-    .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grades:not(.is-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grades.is-row { gap: 8px; }
     .teachers { gap: 12px; }
-    .picks { grid-template-columns: minmax(0, 1fr); }
-    .toast { bottom: calc(76px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; }
-    .hero svg { height: 78%; right: 3%; }
+    .toast { bottom: calc(88px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); text-align: center; }
+    .hero > svg { height: 64%; right: 10px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pop, .overlay, .key > span, .tick, .go, .more-mark, .cover, .toast { transition: none !important; }
-    .slide, .new { animation: none; }
+    .pop, .create, .overlay, .key > span, .tick, .go, .more-mark, .cover, .toast { transition: none !important; }
+    .slide, .new, .arrives { animation: none; }
   }
 </style>
 </head>
 <body>
-<div class="mock"><span><b>Classes</b>, second mockup, not yet judged. School, teachers, classes and drawings are placeholders.</span><button type="button" id="reset">Start Again</button><button type="button" id="theme">Dark</button></div>
-<header class="frame" aria-hidden="true"><span class="brand">Syntax</span><span class="capsule"><span>Home</span><span class="on">Library</span></span></header>
-<main id="main"></main>
-<nav class="phonetabs" aria-hidden="true"><span>Home</span><span class="on">Library</span><span>Profile</span></nav>
+<div class="mock"><span><b>Classes</b>, third mockup, not yet judged. Names are placeholders.</span>
+  <label>Show <select id="scene"><option value="start">No Classes Yet</option><option value="classes">With Classes</option><option value="made">A Class You Made</option><option value="fails">An Update That Fails</option><option value="over">School Year Over</option></select></label>
+  <button type="button" id="ai"></button><button type="button" id="theme">Dark</button></div>
+<header class="frame"><span class="brand">Syntax</span><nav class="capsule" id="deskTabs" aria-label="Main"></nav></header>
+<main id="main" tabindex="-1"></main>
+<nav class="phonetabs" id="phoneTabs" aria-label="Main"></nav>
 <div class="toast" id="toast" role="status"></div>
 
 <div class="overlay" id="overlay"></div>
@@ -283,249 +400,518 @@
   <div class="pop-foot" id="popFoot"></div>
 </div>
 
+<!-- Syntax Create, as the trial has it: the whole window on a desk, the tall sheet on a phone -->
+<div class="create" id="create" inert role="dialog" aria-modal="true" aria-label="Syntax Create">
+  <div class="grab" id="createGrab"><i></i></div>
+  <header class="create-bar" id="createHead">
+    <button class="create-back" type="button" id="createBack" aria-label="Back to Syntax"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <span class="create-name">Syntax Create</span>
+    <button class="round create-x" type="button" id="createClose" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <div class="capsule create-tabs" id="createTabs" role="tablist" aria-label="Syntax Create"></div>
+  </header>
+  <div class="create-body" id="createBody"><div class="create-page" id="createPage"></div></div>
+</div>
+
 <script>
 // ---- Drawings of our own, one per subject ----
 const ART = {
-  maths: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><circle cx="58" cy="46" r="30" opacity=".35"/><path d="M14 46h92M58 8v78" opacity=".35"/><path d="M14 46c10-26 20-26 30 0s20 26 30 0 20-26 30 0"/><circle cx="84" cy="25" r="5" fill="currentColor"/></svg>',
+  math: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><circle cx="58" cy="46" r="30" opacity=".35"/><path d="M14 46h92M58 8v78" opacity=".35"/><path d="M14 46c10-26 20-26 30 0s20 26 30 0 20-26 30 0"/><circle cx="84" cy="25" r="5" fill="currentColor"/></svg>',
   english: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M60 24c-12-8-28-9-42-5v58c14-4 30-3 42 5 12-8 28-9 42-5V19c-14-4-30-3-42 5z"/><path d="M60 24v58"/><path d="M28 36h20M28 48h20M72 36h20M72 48h14" opacity=".5"/></svg>',
   science: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10h20M54 10v26L32 80h56L66 36V10"/><path d="M41 62h38" opacity=".5"/><circle cx="56" cy="70" r="3.5" fill="currentColor"/><circle cx="68" cy="64" r="2.5" fill="currentColor"/><circle cx="92" cy="22" r="6" opacity=".45"/></svg>',
-  history: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34l38-20 38 20z"/><path d="M28 40v34M46 40v34M74 40v34M92 40v34" /><path d="M18 82h84M24 34h72" opacity=".55"/></svg>',
+  history: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34l38-20 38 20z"/><path d="M28 40v34M46 40v34M74 40v34M92 40v34"/><path d="M18 82h84M24 34h72" opacity=".55"/></svg>',
   art: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M60 12c-26 0-44 16-44 34 0 16 14 28 30 28 8 0 8-8 4-12s0-10 8-10h12c14 0 24-8 24-18 0-12-14-22-34-22z"/><circle cx="40" cy="38" r="5" fill="currentColor"/><circle cx="58" cy="28" r="5" fill="currentColor" opacity=".6"/><circle cx="78" cy="32" r="5" fill="currentColor"/></svg>',
-  own: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="44" cy="36" r="12"/><circle cx="78" cy="36" r="12" opacity=".55"/><path d="M22 78c2-14 12-22 22-22s20 8 22 22M58 78c2-14 10-22 20-22s18 8 20 22" /></svg>',
+  own: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="44" cy="36" r="12"/><circle cx="78" cy="36" r="12" opacity=".55"/><path d="M22 78c2-14 12-22 22-22s20 8 22 22M58 78c2-14 10-22 20-22s18 8 20 22"/></svg>',
 }
-const tick = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>'
-const chev = '<svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
-const plus = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>'
+const line = (d, size = 16, w = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const I = {
+  tick: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  chev: `<span class="go">${line('<path d="M9 6l6 6-6 6"/>', 18, 2.2)}</span>`,
+  plus: (s = 16) => line('<path d="M12 5v14M5 12h14"/>', s, 2.4),
+  back: line('<path d="M15 6l-6 6 6 6"/>', 16, 2.2),
+  lock: line('<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 13),
+  globe: line('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', 13),
+  out: line('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V8a1.5 1.5 0 0 1 1.5-1.5H10"/>', 15),
+  refresh: line('<path d="M20 11a8 8 0 0 0-14.300-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.300 4L20 15"/><path d="M20 20v-5h-5"/>', 16, 2.2),
+  sheet: line('<path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>', 22, 1.8),
+}
+// Official, beside a name: a scalloped seal with a tick. The word is there for a screen reader and on hover.
+const SEAL = (() => {
+  const at = (i, n = 8, r = 8.6) => [12 + r * Math.cos(i / n * 2 * Math.PI), 12 + r * Math.sin(i / n * 2 * Math.PI)].map(x => x.toFixed(2)).join(' ')
+  const d = `M${at(0)}` + [1, 2, 3, 4, 5, 6, 7, 8].map(i => `A3.700 3.700 0 0 1 ${at(i)}`).join('') + 'Z'
+  return `<span class="seal" role="img" aria-label="Official" title="Official"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/><path d="m8.200 12.200 2.600 2.600 5-5.400" fill="none" class="seal-tick" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
+})()
+// The site's own tab icons (components/FrameIcons.tsx). Classes is new: a board with a person in front.
+const TAB_ICON = {
+  home: ['<path d="M3.5 10.6 12 3.4l8.5 7.2V19a2 2 0 0 1-2 2h-4v-5.5a2.5 2.5 0 0 0-5 0V21h-4a2 2 0 0 1-2-2v-8.4Z"/>', '<path stroke="none" fill="currentColor" d="M11.3 2.7a1.1 1.1 0 0 1 1.4 0l8.2 7c.5.43.8 1.05.8 1.71V19.5A2.5 2.5 0 0 1 19.2 22H15a1 1 0 0 1-1-1v-5.2a2 2 0 0 0-4 0V21a1 1 0 0 1-1 1H4.8a2.5 2.5 0 0 1-2.5-2.5v-8.09c0-.66.3-1.28.8-1.71l8.2-7Z"/>'],
+  classes: ['<path d="M8 19H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><circle cx="12" cy="12" r="2.600"/><path d="M7.500 21c.5-2.500 2.200-3.800 4.500-3.800s4 1.300 4.500 3.800"/>', '<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M5 3a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h1.300c.5-1.700 1.500-2.900 2.900-3.600a4.800 4.800 0 1 1 5.600 0c1.400.7 2.400 1.900 2.900 3.600H19a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H5Z"/><circle cx="12" cy="12.500" r="3" fill="currentColor" stroke="none"/><path stroke="none" fill="currentColor" d="M7.700 21.500c.5-2.600 2.100-4.200 4.300-4.200s3.800 1.600 4.300 4.200Z"/>'],
+  library: ['<rect x="3.5" y="4.5" width="4.5" height="15" rx="1.3"/><rect x="10" y="4.5" width="4.5" height="15" rx="1.3"/><path d="M16.8 5.2 20.6 18.8"/>', '<g stroke="none" fill="currentColor"><rect x="3" y="4" width="4.8" height="16" rx="1.6"/><rect x="9.6" y="4" width="4.8" height="16" rx="1.6"/><path d="M16.2 5.4a1.5 1.5 0 0 1 1.2-1.47l1.8-.32a1.5 1.5 0 0 1 1.74 1.22l2.1 13.38a1.5 1.5 0 0 1-1.24 1.71l-1.8.32a1.5 1.5 0 0 1-1.73-1.22L16.2 5.4Z"/></g>'],
+  profile: ['<circle cx="12" cy="8" r="3.8"/><path d="M5 19.5c.6-3.1 3.3-5 7-5s6.4 1.9 7 5"/>', '<g stroke="none" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M4.5 19.6c0-3.3 3.4-5.4 7.5-5.4s7.5 2.1 7.500 5.400c0 .8-.6 1.400-1.400 1.400H5.900c-.8 0-1.400-.6-1.400-1.400Z"/></g>'],
+}
+const AIS = [
+  { id: 'chatgpt', name: 'ChatGPT', who: 'School and work accounts', mark: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjEuNjggMS43NSAxNi42NSAxNi41Ij48cGF0aCBmaWxsPSIjMTExIiBkPSJNMTEuMjQ4IDE4LjI1cS0uODI1IDAtMS41NjgtLjMxNGE0LjMgNC4zIDAgMCAxLTEuMzItLjg3NCA0IDQgMCAwIDEtMS4zMDQuMjE0IDQgNCAwIDAgMS0yLjA0Ni0uNTQ0IDQuMjcgNC4yNyAwIDAgMS0xLjUxOC0xLjQ4NSA0IDQgMCAwIDEtLjU2LTIuMDk1cTAtLjQ4LjEzMS0xLjA0QTQuNCA0LjQgMCAwIDEgMi4wNCAxMC43MWE0LjA3IDQuMDcgMCAwIDEgLjAxNy0zLjQgNC4yIDQuMiAwIDAgMSAxLjA1Ni0xLjQxOCAzLjggMy44IDAgMCAxIDEuNi0uODQyIDMuOSAzLjkgMCAwIDEgLjc2LTEuNjgzcS41OTMtLjc1OSAxLjQ1MS0xLjE4OGE0LjA0IDQuMDQgMCAwIDEgMS44MzItLjQyOXEuODI1IDAgMS41NjcuMzEzLjc0Mi4zMTQgMS4zMi44NzVhNCA0IDAgMCAxIDEuMzA0LS4yMTVxMS4xMDYgMCAyLjA0Ni41NDVhNC4xNCA0LjE0IDAgMCAxIDEuNTAxIDEuNDg1cS41NzguOTQxLjU3OCAyLjA5NSAwIC40OC0uMTMyIDEuMDQuNjYuNjEgMS4wMjMgMS40MTkuMzYzLjc5Mi4zNjMgMS42NjYgMCAuODkyLS4zOCAxLjcxN2E0LjMgNC4zIDAgMCAxLTEuMDcyIDEuNDM1IDMuOCAzLjggMCAwIDEtMS41ODQuODI1IDMuOCAzLjggMCAwIDEtLjc3NSAxLjY4MyA0LjA2IDQuMDYgMCAwIDEtMS40MzYgMS4xODggNC4wNCA0LjA0IDAgMCAxLTEuODMyLjQyOW0tNC4wNzYtMi4wNjJxLjgyNSAwIDEuNDM1LS4zNDdsMy4xMDMtMS43ODJhLjM2LjM2IDAgMCAwIC4xNjQtLjMxM3YtMS40Mkw3Ljg4MSAxNC42MmEuNjcuNjcgMCAwIDEtLjcyNiAwbC0zLjExOC0xLjc5OGEuNS41IDAgMCAxLS4wMTcuMTE1di4xOThxMCAuODQxLjM5NiAxLjU1MS40MTMuNjkzIDEuMTM5IDEuMDg5YTMuMiAzLjIgMCAwIDAgMS42MTcuNDEybS4xNjUtMi42OWEuNC40IDAgMCAwIC4xODEuMDVxLjA4MyAwIC4xNjUtLjA1bDEuMjM4LS43MS0zLjk3Ny0yLjMxYS43LjcgMCAwIDEtLjM2My0uNjQzdi0zLjU4cS0uODI1LjM2Mi0xLjMyIDEuMTIyYTIuOSAyLjkgMCAwIDAtLjQ5NSAxLjY1cTAgLjgwOS40MTMgMS41NS40MTIuNzQzIDEuMDcyIDEuMTIzem0zLjkxIDMuNjYzcS44NzUgMCAxLjU4NS0uMzk2YTIuOTYgMi45NiAwIDAgMCAxLjUzNC0yLjY0di0zLjU2NGEuMzIuMzIgMCAwIDAtLjE2NS0uMjk3bC0xLjI1NC0uNzI2djQuNjA0YS43LjcgMCAwIDEtLjM2My42NDNsLTMuMTE5IDEuNzk5YTMgMyAwIDAgMCAxLjc4My41NzdtLjYyNy02LjAzOVY4Ljg3OEwxMC4wMSA3LjgyMiA4LjEyOSA4Ljg3OHYyLjI0NGwxLjg4MSAxLjA1NnpNNy4wNTcgNS44NTlhLjcuNyAwIDAgMSAuMzYzLS42NDRsMy4xMTktMS43OThhMyAzIDAgMCAwLTEuNzgyLS41NzhxLS44NzQgMC0xLjU4NC4zOTZBMi45NiAyLjk2IDAgMCAwIDYuMDUgNC4zMjRhMy4wNyAzLjA3IDAgMCAwLS4zOTYgMS41NTF2My41NDdxMCAuMTk5LjE2NS4zMTRsMS4yMzcuNzI2em04LjM4MyA3Ljg4N3EuODI1LS4zNjQgMS4zMDMtMS4xMjMuNDk1LS43NTguNDk1LTEuNjVhMy4xNSAzLjE1IDAgMCAwLS40MTItMS41NXEtLjQxMy0uNzQzLTEuMDczLTEuMTIzbC0zLjA4Ni0xLjc4MnEtLjA5OS0uMDY1LS4xODEtLjA0OWEuMy4zIDAgMCAwLS4xNjUuMDVsLTEuMjM4LjY5MiAzLjk5MyAyLjMyN2EuNi42IDAgMCAxIC4yNjQuMjY0LjY0LjY0IDAgMCAxIC4xLjM2M3ptLTMuMzE3LTguMzgyYS42My42MyAwIDAgMSAuNzI2IDBsMy4xMzUgMS44MzF2LS4yOTdxMC0uNzkyLS4zOTYtMS41MDFhMi44NiAyLjg2IDAgMCAwLTEuMTA1LTEuMTU1cS0uNzEtLjQzLTEuNjUtLjQzLS44MjUgMC0xLjQzNi4zNDdMOC4yOTQgNS45NDFhLjM2LjM2IDAgMCAwLS4xNjUuMzE0djEuNDE4eiIvPjwvc3ZnPg==' },
+  { id: 'gemini', name: 'Gemini', who: '18 and over, in the US', mark: 'data:image/svg+xml;base64,PHN2ZyBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NSA2NSI+PG1hc2sgaWQ9Im1hc2ttZSIgc3R5bGU9Im1hc2stdHlwZTphbHBoYSIgbWFza1VuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeD0iMCIgeT0iMCIgd2lkdGg9IjY1IiBoZWlnaHQ9IjY1Ij48cGF0aCBkPSJNMzIuNDQ3IDBjLjY4IDAgMS4yNzMuNDY1IDEuNDM5IDEuMTI1YTM4LjkwNCAzOC45MDQgMCAwMDEuOTk5IDUuOTA1YzIuMTUyIDUgNS4xMDUgOS4zNzYgOC44NTQgMTMuMTI1IDMuNzUxIDMuNzUgOC4xMjYgNi43MDMgMTMuMTI1IDguODU1YTM4Ljk4IDM4Ljk4IDAgMDA1LjkwNiAxLjk5OWMuNjYuMTY2IDEuMTI0Ljc1OCAxLjEyNCAxLjQzOCAwIC42OC0uNDY0IDEuMjczLTEuMTI1IDEuNDM5YTM4LjkwMiAzOC45MDIgMCAwMC01LjkwNSAxLjk5OWMtNSAyLjE1Mi05LjM3NSA1LjEwNS0xMy4xMjUgOC44NTQtMy43NDkgMy43NTEtNi43MDIgOC4xMjYtOC44NTQgMTMuMTI1YTM4Ljk3MyAzOC45NzMgMCAwMC0yIDUuOTA2IDEuNDg1IDEuNDg1IDAgMDEtMS40MzggMS4xMjRjLS42OCAwLTEuMjcyLS40NjQtMS40MzgtMS4xMjVhMzguOTEzIDM4LjkxMyAwIDAwLTItNS45MDVjLTIuMTUxLTUtNS4xMDMtOS4zNzUtOC44NTQtMTMuMTI1LTMuNzUtMy43NDktOC4xMjUtNi43MDItMTMuMTI1LTguODU0YTM4Ljk3MyAzOC45NzMgMCAwMC01LjkwNS0yQTEuNDg1IDEuNDg1IDAgMDEwIDMyLjQ0OGMwLS42OC40NjUtMS4yNzIgMS4xMjUtMS40MzhhMzguOTAzIDM4LjkwMyAwIDAwNS45MDUtMmM1LTIuMTUxIDkuMzc2LTUuMTA0IDEzLjEyNS04Ljg1NCAzLjc1LTMuNzQ5IDYuNzAzLTguMTI1IDguODU1LTEzLjEyNWEzOC45NzIgMzguOTcyIDAgMDAxLjk5OS01LjkwNUExLjQ4NSAxLjQ4NSAwIDAxMzIuNDQ3IDB6IiBmaWxsPSIjMDAwIi8+PHBhdGggZD0iTTMyLjQ0NyAwYy42OCAwIDEuMjczLjQ2NSAxLjQzOSAxLjEyNWEzOC45MDQgMzguOTA0IDAgMDAxLjk5OSA1LjkwNWMyLjE1MiA1IDUuMTA1IDkuMzc2IDguODU0IDEzLjEyNSAzLjc1MSAzLjc1IDguMTI2IDYuNzAzIDEzLjEyNSA4Ljg1NWEzOC45OCAzOC45OCAwIDAwNS45MDYgMS45OTljLjY2LjE2NiAxLjEyNC43NTggMS4xMjQgMS40MzggMCAuNjgtLjQ2NCAxLjI3My0xLjEyNSAxLjQzOWEzOC45MDIgMzguOTAyIDAgMDAtNS45MDUgMS45OTljLTUgMi4xNTItOS4zNzUgNS4xMDUtMTMuMTI1IDguODU0LTMuNzQ5IDMuNzUxLTYuNzAyIDguMTI2LTguODU0IDEzLjEyNWEzOC45NzMgMzguOTczIDAgMDAtMiA1LjkwNiAxLjQ4NSAxLjQ4NSAwIDAxLTEuNDM4IDEuMTI0Yy0uNjggMC0xLjI3Mi0uNDY0LTEuNDM4LTEuMTI1YTM4LjkxMyAzOC45MTMgMCAwMC0yLTUuOTA1Yy0yLjE1MS01LTUuMTAzLTkuMzc1LTguODU0LTEzLjEyNS0zLjc1LTMuNzQ5LTguMTI1LTYuNzAyLTEzLjEyNS04Ljg1NGEzOC45NzMgMzguOTczIDAgMDAtNS45MDUtMkExLjQ4NSAxLjQ4NSAwIDAxMCAzMi40NDhjMC0uNjguNDY1LTEuMjcyIDEuMTI1LTEuNDM4YTM4LjkwMyAzOC45MDMgMCAwMDUuOTA1LTJjNS0yLjE1MSA5LjM3Ni01LjEwNCAxMy4xMjUtOC44NTQgMy43NS0zLjc0OSA2LjcwMy04LjEyNSA4Ljg1NS0xMy4xMjVhMzguOTcyIDM4Ljk3MiAwIDAwMS45OTktNS45MDVBMS40ODUgMS40ODUgMCAwMTMyLjQ0NyAweiIgZmlsbD0idXJsKCNwcmVmaXhfX3BhaW50MF9saW5lYXJfMjAwMV82NykiLz48L21hc2s+PGcgbWFzaz0idXJsKCNtYXNrbWUpIj48ZyBmaWx0ZXI9InVybCgjcHJlZml4X19maWx0ZXIwX2ZfMjAwMV82NykiPjxwYXRoIGQ9Ik0tNS44NTkgNTAuNzM0YzcuNDk4IDIuNjYzIDE2LjExNi0yLjMzIDE5LjI0OS0xMS4xNTIgMy4xMzMtOC44MjEtLjQwNi0xOC4xMzEtNy45MDQtMjAuNzk0LTcuNDk4LTIuNjYzLTE2LjExNiAyLjMzLTE5LjI1IDExLjE1MS0zLjEzMiA4LjgyMi40MDcgMTguMTMyIDcuOTA1IDIwLjc5NXoiIGZpbGw9IiNGRkU0MzIiLz48L2c+PGcgZmlsdGVyPSJ1cmwoI3ByZWZpeF9fZmlsdGVyMV9mXzIwMDFfNjcpIj48cGF0aCBkPSJNMjcuNDMzIDIxLjY0OWMxMC4zIDAgMTguNjUxLTguNTM1IDE4LjY1MS0xOS4wNjIgMC0xMC41MjgtOC4zNS0xOS4wNjItMTguNjUxLTE5LjA2MlM4Ljc4LTcuOTQgOC43OCAyLjU4N2MwIDEwLjUyNyA4LjM1IDE5LjA2MiAxOC42NTIgMTkuMDYyeiIgZmlsbD0iI0ZDNDEzRCIvPjwvZz48ZyBmaWx0ZXI9InVybCgjcHJlZml4X19maWx0ZXIyX2ZfMjAwMV82NykiPjxwYXRoIGQ9Ik0yMC4xODQgODIuNjA4YzEwLjc1My0uNTI1IDE4LjkxOC0xMi4yNDQgMTguMjM3LTI2LjE3NC0uNjgtMTMuOTMtOS45NS0yNC43OTctMjAuNzAzLTI0LjI3MUM2Ljk2NSAzMi42ODktMS4yIDQ0LjQwNy0uNTE5IDU4LjMzN2MuNjgxIDEzLjkzIDkuOTUgMjQuNzk3IDIwLjcwMyAyNC4yNzF6IiBmaWxsPSIjMDBCOTVDIi8+PC9nPjxnIGZpbHRlcj0idXJsKCNwcmVmaXhfX2ZpbHRlcjNfZl8yMDAxXzY3KSI+PHBhdGggZD0iTTIwLjE4NCA4Mi42MDhjMTAuNzUzLS41MjUgMTguOTE4LTEyLjI0NCAxOC4yMzctMjYuMTc0LS42OC0xMy45My05Ljk1LTI0Ljc5Ny0yMC43MDMtMjQuMjcxQzYuOTY1IDMyLjY4OS0xLjIgNDQuNDA3LS41MTkgNTguMzM3Yy42ODEgMTMuOTMgOS45NSAyNC43OTcgMjAuNzAzIDI0LjI3MXoiIGZpbGw9IiMwMEI5NUMiLz48L2c+PGcgZmlsdGVyPSJ1cmwoI3ByZWZpeF9fZmlsdGVyNF9mXzIwMDFfNjcpIj48cGF0aCBkPSJNMzAuOTU0IDc0LjE4MWM5LjAxNC01LjQ4NSAxMS40MjctMTcuOTc2IDUuMzg5LTI3LjktNi4wMzgtOS45MjUtMTguMjQxLTEzLjUyNC0yNy4yNTYtOC4wNC05LjAxNSA1LjQ4Ni0xMS40MjggMTcuOTc3LTUuMzkgMjcuOTAyIDYuMDQgOS45MjQgMTguMjQyIDEzLjUyMyAyNy4yNTcgOC4wMzh6IiBmaWxsPSIjMDBCOTVDIi8+PC9nPjxnIGZpbHRlcj0idXJsKCNwcmVmaXhfX2ZpbHRlcjVfZl8yMDAxXzY3KSI+PHBhdGggZD0iTTY3LjM5MSA0Mi45OTNjMTAuMTMyIDAgMTguMzQ2LTcuOTEgMTguMzQ2LTE3LjY2NiAwLTkuNzU3LTguMjE0LTE3LjY2Ny0xOC4zNDYtMTcuNjY3cy0xOC4zNDYgNy45MS0xOC4zNDYgMTcuNjY3YzAgOS43NTcgOC4yMTQgMTcuNjY2IDE4LjM0NiAxNy42NjZ6IiBmaWxsPSIjMzE4NkZGIi8+PC9nPjxnIGZpbHRlcj0idXJsKCNwcmVmaXhfX2ZpbHRlcjZfZl8yMDAxXzY3KSI+PHBhdGggZD0iTS0xMy4wNjUgNDAuOTQ0YzkuMzMgNy4wOTQgMjIuOTU5IDQuODY5IDMwLjQ0Mi00Ljk3MiA3LjQ4My05Ljg0IDUuOTg3LTIzLjU2OS0zLjM0My0zMC42NjNDNC43MDQtMS43ODYtOC45MjQuNDM5LTE2LjQwOCAxMC4yOGMtNy40ODMgOS44NC01Ljk4NiAyMy41NyAzLjM0MyAzMC42NjR6IiBmaWxsPSIjRkJCQzA0Ii8+PC9nPjxnIGZpbHRlcj0idXJsKCNwcmVmaXhfX2ZpbHRlcjdfZl8yMDAxXzY3KSI+PHBhdGggZD0iTTM0Ljc0IDUxLjQzYzExLjEzNSA3LjY1NiAyNS44OTYgNS41MjQgMzIuOTY4LTQuNzY0IDcuMDczLTEwLjI4NyAzLjc3OS0yNC44MzItNy4zNTctMzIuNDg4QzQ5LjIxNSA2LjUyIDM0LjQ1NSA4LjY1NCAyNy4zODIgMTguOTRjLTcuMDcyIDEwLjI4OC0zLjc3OSAyNC44MzMgNy4zNTcgMzIuNDl6IiBmaWxsPSIjMzE4NkZGIi8+PC9nPjxnIGZpbHRlcj0idXJsKCNwcmVmaXhfX2ZpbHRlcjhfZl8yMDAxXzY3KSI+PHBhdGggZD0iTTU0Ljk4NC0yLjMzNmMyLjgzMyAzLjg1Mi0uODA4IDExLjM0LTguMTMxIDE2LjcyNy03LjMyNCA1LjM4Ny0xNS41NTcgNi42MzEtMTguMzkgMi43OC0yLjgzMy0zLjg1My44MDctMTEuMzQyIDguMTMtMTYuNzI4IDcuMzI0LTUuMzg3IDE1LjU1OC02LjYzMSAxOC4zOS0yLjc4eiIgZmlsbD0iIzc0OUJGRiIvPjwvZz48ZyBmaWx0ZXI9InVybCgjcHJlZml4X19maWx0ZXI5X2ZfMjAwMV82NykiPjxwYXRoIGQ9Ik0zMS43MjcgMTYuMTA0QzQzLjA1MyA1LjU5OCA0Ni45NC04LjYyNiA0MC40MS0xNS42NjZjLTYuNTMtNy4wNC0yMS4wMDYtNC4yMzItMzIuMzMyIDYuMjc0cy0xNS4yMTQgMjQuNzMtOC42ODMgMzEuNzdjNi41MyA3LjA0IDIxLjAwNiA0LjIzMiAzMi4zMzItNi4yNzR6IiBmaWxsPSIjRkM0MTNEIi8+PC9nPjxnIGZpbHRlcj0idXJsKCNwcmVmaXhfX2ZpbHRlcjEwX2ZfMjAwMV82NykiPjxwYXRoIGQ9Ik04LjUxIDUzLjgzOGM2LjczMiA0LjgxOCAxNC40NiA1LjU1IDE3LjI2MiAxLjYzNiAyLjgwMi0zLjkxNS0uMzg0LTEwLjk5NC03LjExNi0xNS44MTItNi43MzEtNC44MTgtMTQuNDYtNS41NS0xNy4yNjEtMS42MzYtMi44MDIgMy45MTUuMzgzIDEwLjk5NCA3LjExNSAxNS44MTJ6IiBmaWxsPSIjRkZFRTQ4Ii8+PC9nPjwvZz48ZGVmcz48ZmlsdGVyIGlkPSJwcmVmaXhfX2ZpbHRlcjBfZl8yMDAxXzY3IiB4PSItMTkuODI0IiB5PSIxMy4xNTIiIHdpZHRoPSIzOS4yNzQiIGhlaWdodD0iNDMuMjE3IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlRmxvb2QgZmxvb2Qtb3BhY2l0eT0iMCIgcmVzdWx0PSJCYWNrZ3JvdW5kSW1hZ2VGaXgiLz48ZmVCbGVuZCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJCYWNrZ3JvdW5kSW1hZ2VGaXgiIHJlc3VsdD0ic2hhcGUiLz48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIyLjQ2IiByZXN1bHQ9ImVmZmVjdDFfZm9yZWdyb3VuZEJsdXJfMjAwMV82NyIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9InByZWZpeF9fZmlsdGVyMV9mXzIwMDFfNjciIHg9Ii0xNS4wMDEiIHk9Ii00MC4yNTciIHdpZHRoPSI4NC44NjgiIGhlaWdodD0iODUuNjg4IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlRmxvb2QgZmxvb2Qtb3BhY2l0eT0iMCIgcmVzdWx0PSJCYWNrZ3JvdW5kSW1hZ2VGaXgiLz48ZmVCbGVuZCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJCYWNrZ3JvdW5kSW1hZ2VGaXgiIHJlc3VsdD0ic2hhcGUiLz48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMS44OTEiIHJlc3VsdD0iZWZmZWN0MV9mb3JlZ3JvdW5kQmx1cl8yMDAxXzY3Ii8+PC9maWx0ZXI+PGZpbHRlciBpZD0icHJlZml4X19maWx0ZXIyX2ZfMjAwMV82NyIgeD0iLTIwLjc3NiIgeT0iMTEuOTI3IiB3aWR0aD0iNzkuNDU0IiBoZWlnaHQ9IjkwLjkxNiIgZmlsdGVyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUZsb29kIGZsb29kLW9wYWNpdHk9IjAiIHJlc3VsdD0iQmFja2dyb3VuZEltYWdlRml4Ii8+PGZlQmxlbmQgaW49IlNvdXJjZUdyYXBoaWMiIGluMj0iQmFja2dyb3VuZEltYWdlRml4IiByZXN1bHQ9InNoYXBlIi8+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMTAuMTA5IiByZXN1bHQ9ImVmZmVjdDFfZm9yZWdyb3VuZEJsdXJfMjAwMV82NyIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9InByZWZpeF9fZmlsdGVyM19mXzIwMDFfNjciIHg9Ii0yMC43NzYiIHk9IjExLjkyNyIgd2lkdGg9Ijc5LjQ1NCIgaGVpZ2h0PSI5MC45MTYiIGZpbHRlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVGbG9vZCBmbG9vZC1vcGFjaXR5PSIwIiByZXN1bHQ9IkJhY2tncm91bmRJbWFnZUZpeCIvPjxmZUJsZW5kIGluPSJTb3VyY2VHcmFwaGljIiBpbjI9IkJhY2tncm91bmRJbWFnZUZpeCIgcmVzdWx0PSJzaGFwZSIvPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEwLjEwOSIgcmVzdWx0PSJlZmZlY3QxX2ZvcmVncm91bmRCbHVyXzIwMDFfNjciLz48L2ZpbHRlcj48ZmlsdGVyIGlkPSJwcmVmaXhfX2ZpbHRlcjRfZl8yMDAxXzY3IiB4PSItMTkuODQ1IiB5PSIxNS40NTkiIHdpZHRoPSI3OS43MzEiIGhlaWdodD0iODEuNTA1IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlRmxvb2QgZmxvb2Qtb3BhY2l0eT0iMCIgcmVzdWx0PSJCYWNrZ3JvdW5kSW1hZ2VGaXgiLz48ZmVCbGVuZCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJCYWNrZ3JvdW5kSW1hZ2VGaXgiIHJlc3VsdD0ic2hhcGUiLz48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMC4xMDkiIHJlc3VsdD0iZWZmZWN0MV9mb3JlZ3JvdW5kQmx1cl8yMDAxXzY3Ii8+PC9maWx0ZXI+PGZpbHRlciBpZD0icHJlZml4X19maWx0ZXI1X2ZfMjAwMV82NyIgeD0iMjkuODMyIiB5PSItMTEuNTUyIiB3aWR0aD0iNzUuMTE3IiBoZWlnaHQ9IjczLjc1OCIgZmlsdGVyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUZsb29kIGZsb29kLW9wYWNpdHk9IjAiIHJlc3VsdD0iQmFja2dyb3VuZEltYWdlRml4Ii8+PGZlQmxlbmQgaW49IlNvdXJjZUdyYXBoaWMiIGluMj0iQmFja2dyb3VuZEltYWdlRml4IiByZXN1bHQ9InNoYXBlIi8+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iOS42MDYiIHJlc3VsdD0iZWZmZWN0MV9mb3JlZ3JvdW5kQmx1cl8yMDAxXzY3Ii8+PC9maWx0ZXI+PGZpbHRlciBpZD0icHJlZml4X19maWx0ZXI2X2ZfMjAwMV82NyIgeD0iLTM4LjU4MyIgeT0iLTE2LjI1MyIgd2lkdGg9Ijc4LjEzNSIgaGVpZ2h0PSI3OC43NTgiIGZpbHRlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVGbG9vZCBmbG9vZC1vcGFjaXR5PSIwIiByZXN1bHQ9IkJhY2tncm91bmRJbWFnZUZpeCIvPjxmZUJsZW5kIGluPSJTb3VyY2VHcmFwaGljIiBpbjI9IkJhY2tncm91bmRJbWFnZUZpeCIgcmVzdWx0PSJzaGFwZSIvPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjguNzA2IiByZXN1bHQ9ImVmZmVjdDFfZm9yZWdyb3VuZEJsdXJfMjAwMV82NyIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9InByZWZpeF9fZmlsdGVyN19mXzIwMDFfNjciIHg9IjguMTA3IiB5PSItNS45NjYiIHdpZHRoPSI3OC44NzciIGhlaWdodD0iNzcuNTM5IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlRmxvb2QgZmxvb2Qtb3BhY2l0eT0iMCIgcmVzdWx0PSJCYWNrZ3JvdW5kSW1hZ2VGaXgiLz48ZmVCbGVuZCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJCYWNrZ3JvdW5kSW1hZ2VGaXgiIHJlc3VsdD0ic2hhcGUiLz48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSI3Ljc3NSIgcmVzdWx0PSJlZmZlY3QxX2ZvcmVncm91bmRCbHVyXzIwMDFfNjciLz48L2ZpbHRlcj48ZmlsdGVyIGlkPSJwcmVmaXhfX2ZpbHRlcjhfZl8yMDAxXzY3IiB4PSIxMy41ODciIHk9Ii0xOC40ODgiIHdpZHRoPSI1Ni4yNzIiIGhlaWdodD0iNTEuODEiIGZpbHRlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVGbG9vZCBmbG9vZC1vcGFjaXR5PSIwIiByZXN1bHQ9IkJhY2tncm91bmRJbWFnZUZpeCIvPjxmZUJsZW5kIGluPSJTb3VyY2VHcmFwaGljIiBpbjI9IkJhY2tncm91bmRJbWFnZUZpeCIgcmVzdWx0PSJzaGFwZSIvPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjYuOTU3IiByZXN1bHQ9ImVmZmVjdDFfZm9yZWdyb3VuZEJsdXJfMjAwMV82NyIvPjwvZmlsdGVyPjxmaWx0ZXIgaWQ9InByZWZpeF9fZmlsdGVyOV9mXzIwMDFfNjciIHg9Ii0xNS41MjYiIHk9Ii0zMS4yOTciIHdpZHRoPSI3MC44NTYiIGhlaWdodD0iNjkuMzA2IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlRmxvb2QgZmxvb2Qtb3BhY2l0eT0iMCIgcmVzdWx0PSJCYWNrZ3JvdW5kSW1hZ2VGaXgiLz48ZmVCbGVuZCBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJCYWNrZ3JvdW5kSW1hZ2VGaXgiIHJlc3VsdD0ic2hhcGUiLz48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSI1Ljg3NiIgcmVzdWx0PSJlZmZlY3QxX2ZvcmVncm91bmRCbHVyXzIwMDFfNjciLz48L2ZpbHRlcj48ZmlsdGVyIGlkPSJwcmVmaXhfX2ZpbHRlcjEwX2ZfMjAwMV82NyIgeD0iLTE0LjE2OCIgeT0iMjAuOTY0IiB3aWR0aD0iNTUuNTAxIiBoZWlnaHQ9IjUxLjU3MSIgZmlsdGVyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUZsb29kIGZsb29kLW9wYWNpdHk9IjAiIHJlc3VsdD0iQmFja2dyb3VuZEltYWdlRml4Ii8+PGZlQmxlbmQgaW49IlNvdXJjZUdyYXBoaWMiIGluMj0iQmFja2dyb3VuZEltYWdlRml4IiByZXN1bHQ9InNoYXBlIi8+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iNy4yNzMiIHJlc3VsdD0iZWZmZWN0MV9mb3JlZ3JvdW5kQmx1cl8yMDAxXzY3Ii8+PC9maWx0ZXI+PGxpbmVhckdyYWRpZW50IGlkPSJwcmVmaXhfX3BhaW50MF9saW5lYXJfMjAwMV82NyIgeDE9IjE4LjQ0NyIgeTE9IjQzLjQyIiB4Mj0iNTIuMTUzIiB5Mj0iMTUuMDA0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iIzQ4OTNGQyIvPjxzdG9wIG9mZnNldD0iLjI3IiBzdG9wLWNvbG9yPSIjNDg5M0ZDIi8+PHN0b3Agb2Zmc2V0PSIuNzc3IiBzdG9wLWNvbG9yPSIjOTY5REZGIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQkQ5OUZFIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PC9zdmc+' },
+  { id: 'claude', name: 'Claude', who: '18 and over, free accounts too', mark: 'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRDk3NzU3IiB2aWV3Qm94PSIwIDAgMjQgMjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0ibTQuNzE0NCAxNS45NTU1IDQuNzE3NC0yLjY0NzEuMDc5LS4yMzA3LS4wNzktLjEyNzVoLS4yMzA3bC0uNzg5My0uMDQ4Ni0yLjY5NTYtLjA3MjktMi4zMzc1LS4wOTcxLTIuMjY0Ni0uMTIxNC0uNTcwNy0uMTIxNS0uNTM0My0uNzA0Mi4wNTQ2LS4zNTIyLjQ3OTctLjMyMTguNjg2LjA2MDggMS41MTc5LjEwMzIgMi4yNzY3LjE1NzggMS42NTE0LjA5NzIgMi40NDY4LjI1NWguMzg4NmwuMDU0Ni0uMTU3OS0uMTMzNi0uMDk3MS0uMTAzMi0uMDk3Mkw2Ljk3MyA5LjgzNTZsLTIuNTUtMS42ODc5LTEuMzM1Ni0uOTcxNC0uNzIyNS0uNDkxOC0uMzY0My0uNDYxNC0uMTU3OC0xLjAwNzguNjU1Ny0uNzIyNS44ODAzLjA2MDcuMjI0Ni4wNjA3Ljg5MjUuNjg2IDEuOTA2NCAxLjQ3NTQgMi40ODkzIDEuODMzNi4zNjQzLjMwMzUuMTQ1Ny0uMTAzMi4wMTgyLS4wNzI4LS4xNjQtLjI3MzMtMS4zNTM5LTIuNDQ2Ny0xLjQ0NS0yLjQ4OTMtLjY0MzUtMS4wMzItLjE3LS42MTk0Yy0uMDYwNy0uMjU1LS4xMDMyLS40Njc0LS4xMDMyLS43Mjg1TDYuMjg3LjEzMzUgNi42OTk3IDBsLjk5NTcuMTMzNi40MTkuMzY0Mi42MTkyIDEuNDE0NyAxLjAwMTggMi4yMjgyIDEuNTU0MyAzLjAyOTYuNDU1My44OTg1LjI0MjkuODMxOC4wOTEuMjU1aC4xNTc5di0uMTQ1N2wuMTI3NS0xLjcwNi4yMzY4LTIuMDk0Ny4yMzA3LTIuNjk1Ny4wNzg5LS43NTg5LjM3NjQtLjkxMDcuNzQ2OC0uNDkxOC41ODI4LjI3OTMuNDc5Ny42ODYtLjA2NjguNDQzMy0uMjg1MyAxLjg1MTctLjU1ODYgMi45MDIxLS4zNjQzIDEuOTQyOWguMjEyNWwuMjQyOS0uMjQyOS45ODM1LTEuMzA1MyAxLjY1MTQtMi4wNjQzLjcyODYtLjgxOTYuODUtLjkwNDYuNTQ2NC0uNDMxMWgxLjAzMjFsLjc1OSAxLjEyOTMtLjM0IDEuMTY1Ny0xLjA2MjUgMS4zNDc4LS44ODA0IDEuMTQxNC0xLjI2MjggMS43LS43ODkzIDEuMzYuMDcyOS4xMDkzLjE4ODItLjAxODMgMi44NTM1LS42MDcgMS41NDIxLS4yNzk0IDEuODM5Ni0uMzE1Ny44MzE4LjM4ODYuMDkxLjM5NDYtLjMyNzguODA3NS0xLjk2Ny40ODU3LTIuMzA3Mi40NjE0LTMuNDM2NC44MTM2LS4wNDI1LjAzMDQuMDQ4Ni4wNjA3IDEuNTQ4Mi4xNDU3LjY2MTguMDM2NGgxLjYyMWwzLjAxNzUuMjI0Ny43ODkyLjUyMi40NzM2LjYzNzYtLjA3OS40ODU3LTEuMjE0Mi42MTkzLTEuNjM5My0uMzg4Ni0zLjgyNS0uOTEwNy0xLjMxMTMtLjMyNzloLS4xODIydi4xMDkzbDEuMDkyOSAxLjA2ODYgMi4wMDM1IDEuODA5MiAyLjUwNzUgMi4zMzE0LjEyNzUuNTc2OC0uMzIxOC40NTU0LS4zNC0uMDQ4Ni0yLjIwMzktMS42NTc1LS44NS0uNzQ2OC0xLjkyNDYtMS42MjFoLS4xMjc1di4xN2wuNDQzMi42NDk2IDIuMzQzNiAzLjUyMTQuMTIxNCAxLjA4MDctLjE3LjM1MjEtLjYwNzEuMjEyNS0uNjY3OS0uMTIxNC0xLjM3MjEtMS45MjQ2TDE0LjM4IDE3Ljk1OWwtMS4xNDE0LTEuOTQyOC0uMTM5Ny4wNzktLjY3NCA3LjI1NTItLjMxNTYuMzcwMy0uNzI4Ni4yNzkzLS42MDcxLS40NjE0LS4zMjE4LS43NDY4LjMyMTgtMS40NzUzLjM4ODYtMS45MjQ2LjMxNTctMS41My4yODUzLTEuOTAwNC4xNy0uNjMxNC0uMDEyMS0uMDQyNS0uMTM5Ny4wMTgyLTEuNDMyOCAxLjk2NzItMi4xNzk2IDIuOTQ0Ni0xLjcyNDMgMS44NDU2LS40MTI4LjE2NC0uNzE2NC0uMzcwNC4wNjY3LS42NjE4LjQwMDgtLjU4ODkgMi4zODYtMy4wMzU3IDEuNDM4OS0xLjg4Mi45MjktMS4wODY4LS4wMDYyLS4xNTc5aC0uMDU0NmwtNi4zMzg1IDQuMTE2NC0xLjEyOTMuMTQ1Ny0uNDg1Ny0uNDU1NC4wNjA4LS43NDY3LjIzMDctLjI0MjkgMS45MDY0LTEuMzExNFoiLz48L3N2Zz4=' },
+]
 
-// ---- Placeholder data: one official pack and the courses it names ----
+// ---- Placeholder data. In the mockup today is always Sunday, December 13. ----
+const TODAY = '2026-12-13'
 const COURSES = {
-  circle: ['The Unit Circle', 'maths'], slopes: ['Slopes and Lines', 'maths'], counting: ['Counting Arrangements', 'maths'],
+  circle: ['The Unit Circle', 'math'], slopes: ['Slopes and Lines', 'math'], counting: ['Counting Arrangements', 'math'],
   springs: ['Springs and Pendulums', 'science'], orbits: ['Orbits and Gravity', 'science'],
   time: ['Patterns in Time', 'history'], sound: ['Patterns in Sound', 'art'], sorting: ['Sorting and Order', 'english'],
+  bounce: ['Why Springs Bounce', 'science'], period: ['Timing a Swing', 'science'],
 }
 const MINE = ['springs', 'sound', 'sorting']           // courses already in this person's Library
-const PACK = {
-  school: { name: 'Example Academy', short: 'EA' },
-  grades: [9, 10, 11, 12],
-  classes: [                                             // the same teachers teach every grade in this placeholder
-    { id: 'a', subject: 'Maths', art: 'maths', teacher: 'Teacher A', courses: ['circle', 'slopes'] },
-    { id: 'b', subject: 'Maths', art: 'maths', teacher: 'Teacher B', courses: ['counting'] },
-    { id: 'c', subject: 'English', art: 'english', teacher: 'Teacher C', courses: [] },
-    { id: 'd', subject: 'Science', art: 'science', teacher: 'Teacher D', courses: ['springs', 'orbits'] },
-    { id: 'e', subject: 'History', art: 'history', teacher: 'Teacher E', courses: ['time'] },
-    { id: 'f', subject: 'Art', art: 'art', teacher: 'Teacher F', courses: ['sound'] },
-  ],
+const DONE = { springs: 1, sound: .4, circle: .25, counting: .5 }     // progress per course, 0 to 1
+const course = (id, topic, due, more) => ({ id, kind: 'course', course: id, title: COURSES[id][0], topic, due, ...more })
+const task = (id, title, topic, due, text) => ({ id, kind: 'task', title, topic, due, text })
+const post = (date, title, text = '', more = {}) => ({ date, title, text, ...more })
+const NEW = { isNew: true }
+const KLASS = {
+  a: { subject: 'Math', art: 'math', teacher: 'Teacher A', maker: 'Maker One', agreed: null,
+    work: [course('circle', 'Angles and Circles', '2026-12-18'), course('slopes', 'Lines', null), course('counting', 'Counting', null)],
+    posts: [post('2026-12-12', 'The Unit Circle is due Friday', 'The first two lessons cover what we did this week.', NEW), post('2026-11-30', 'Welcome', 'New work goes up every Monday.')],
+    update: { size: 'New Work', lines: [['New', 'Circle Worksheet', 'Assignment, due Wednesday, December 16'], ['Changed', 'The Unit Circle', 'Two new pages. The lessons you finished stay finished.'], ['Outdated', 'Counting Arrangements', 'It moves to Past Work. You are halfway, and can still finish it.']],
+      work: [course('circle', 'Angles and Circles', '2026-12-18', { better: true }), task('sheet', 'Circle Worksheet', 'Angles and Circles', '2026-12-16', 'Questions 1 to 8 on the sheet from class. Hand it in on paper.'), course('slopes', 'Lines', null), { ...course('counting', 'Counting', null), outdated: true }] } },
+  b: { subject: 'Math', art: 'math', teacher: 'Teacher B', maker: 'Teacher B', agreed: 'Teacher B', work: [course('counting', 'Counting', '2026-12-18')], posts: [post('2026-12-10', 'New course: Counting Arrangements', '', { ...NEW, auto: true })] },
+  c: { subject: 'English', art: 'english', teacher: 'Teacher C', maker: 'Maker Two', agreed: 'Teacher C', work: [], posts: [] },
+  d: { subject: 'Science', art: 'science', teacher: 'Teacher D', maker: 'Maker One', agreed: null, work: [course('orbits', 'Gravity', '2026-12-17'), course('springs', 'Motion', '2026-12-04')], posts: [post('2026-12-09', 'New course: Orbits and Gravity', '', { auto: true })],
+    update: { size: 'Small Fix', small: true, lines: [['Fixed', 'Springs and Pendulums', 'A spelling mistake on one page.']] } },
+  e: { subject: 'History', art: 'history', teacher: 'Teacher E', maker: 'Teacher E', agreed: 'Example Academy', work: [course('time', 'Calendars', null)], posts: [post('2026-12-02', 'New course: Patterns in Time', '', { auto: true })] },
+  f: { subject: 'Art', art: 'art', teacher: 'Teacher F', maker: 'Maker One', agreed: null, stopped: '2026-11-20', work: [course('sound', 'Rhythm', null)], posts: [post('2026-11-20', 'This class is no longer updated', 'Maker One stopped updating it. Everything here still works.', { auto: true })] },
+  g: { subject: 'Math', art: 'math', teacher: 'Teacher G', maker: 'Teacher G', agreed: 'Teacher G', work: [course('slopes', 'Lines', null)], posts: [post('2026-12-01', 'New course: Slopes and Lines', '', { auto: true })] },
+  h: { subject: 'Science', art: 'science', teacher: 'Teacher H', maker: 'Maker Two', agreed: null, work: [course('orbits', 'Gravity', null)], posts: [post('2026-12-01', 'New course: Orbits and Gravity', '', { auto: true })] },
 }
-const DONE = { springs: 1, sound: .4, circle: .25 }     // progress per course, 0 to 1
+const SCHOOLS = {
+  ea: { name: 'Example Academy', short: 'EA', colour: '#0f3d8a', grades: [9, 10, 11, 12], classes: ['a', 'b', 'c', 'd', 'e', 'f'] },
+  sh: { name: 'Sample High School', short: 'SH', colour: '#7a2e2e', grades: [9, 10, 11, 12], classes: ['g', 'h'] },
+}
 
 // ---- State ----
-const fresh = () => ({ school: false, grade: null, picked: [], own: [], signedIn: false, library: [...MINE] })
-let S = fresh()
-let view = 'library', strip = 'all', added = []
-let flow = null                                           // { step, grade, picked, ownName, ownCourses, error, editing }
+// schools: [{ id, grade, picks: { 9: ['a'] } }]; past: classes of a school year that is over
+const fresh = () => ({ schools: [], own: [], past: [], over: false, signedIn: false, library: [...MINE], seen: new Set(), handed: new Set(), updated: new Set(), fails: false })
+let updating = null, updateError = null
+let S = fresh(), AI = 'claude', made = 0
+let view = 'library', part = 'stream', strip = 'all', added = [], flow = null, create = null
 const $ = id => document.getElementById(id)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const phone = () => matchMedia('(max-width: 639px)').matches
-const klass = id => PACK.classes.find(c => c.id === id)
+const aiName = () => AIS.find(a => a.id === AI)?.name ?? 'your AI'
+const aiMark = (id, size) => `<img src="${AIS.find(a => a.id === id).mark}" alt="" width="${size}" height="${size}">`
 const initials = n => n.split(' ').map(w => w[0]).join('')
-const progress = ids => ids.length ? ids.reduce((s, id) => s + (DONE[id] ?? 0), 0) / ids.length : 0
-const myClasses = () => [...S.picked.map(id => ({ ...klass(id), key: id, grade: S.grade })), ...S.own.map((o, i) => ({ key: 'own' + i, subject: o.name, art: 'own', teacher: 'You', courses: o.courses, own: true }))]
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const day = (d, long) => new Date(d + 'T12:00').toLocaleDateString('en-US', long ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric' })
+const weekday = d => new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' })
+const picks = s => s.picks[s.grade] ?? []
+/** A class as this person has it: what an update changes is not here until they press Update. */
+function asAdded(id) {
+  const c = KLASS[id], u = c.update
+  if (!u || !S.updated.has(id)) return c
+  return { ...c, work: u.work ?? c.work, update: null, posts: [post('2026-12-13', u.small ? 'Small fix' : 'Updated', u.lines.map(([what, name]) => `${what}: ${name}`).join('. ') + '.', { auto: true, isNew: true }), ...c.posts] }
+}
+const schoolClasses = s => picks(s).map(id => ({ ...asAdded(id), id, key: `${s.id}-${id}`, school: SCHOOLS[s.id], grade: s.grade }))
+const ownClasses = () => S.own.map(o => ({ ...o, key: o.id, subject: o.name, art: 'own', maker: 'You', own: o }))
+const current = () => [...S.schools.flatMap(schoolClasses), ...ownClasses()]
+const allClasses = () => [...current(), ...S.past]
+const colours = art => `background:var(--${art});color:var(--${art}-ink)`
+const mark = (school, big) => `<span class="mark${big ? ' big' : ''}" style="background:${school.colour}">${school.short}</span>`
+const state = o => o.published ? `<span class="who">${I.globe}Published</span>` : `<span class="who">${I.lock}Only You</span>`
+const seal = c => c.agreed ? SEAL : ''
+const live = c => c.work.filter(w => !w.outdated)
+const isDone = w => w.kind === 'course' ? (DONE[w.course] ?? 0) >= 1 : S.handed.has(w.id)
+/** What is due next, with work that waits in an update, so a due date is never missed for want of a press. */
+const nextDue = c => c.ended || c.stopped ? null : [...live(c), ...(c.update?.work ?? []).filter(w => !w.outdated && !c.work.some(x => x.id === w.id)).map(w => ({ ...w, waiting: true }))].filter(w => w.due && w.due >= TODAY && !isDone(w)).sort((x, y) => x.due < y.due ? -1 : 1)
+const news = c => S.seen.has(c.key) ? 0 : c.posts.filter(p => p.isNew).length
 
-// ---- The Library ----
+// ---- Two places: Home, and Library or Classes. Addresses are real, so Back in the browser works too. ----
+const address = v => v === 'home' ? '#/' : v.startsWith('class:') ? `#/classes/${v.slice(6)}` : `#/${v}`
+const fromAddress = () => { const h = location.hash.replace(/^#\/?/, ''); return h.startsWith('classes/') ? 'class:' + h.slice(8) : ['classes', 'library', 'profile'].includes(h) ? h : h === '' && location.hash ? 'home' : null }
+function leaveView() { if (view.startsWith('class:')) S.seen.add(view.slice(6)) }
+function show(next, replace = false) {
+  leaveView(); part = 'stream'
+  history[replace ? 'replaceState' : 'pushState']({ from: replace ? history.state?.from ?? null : view }, '', address(next))
+  view = next; render(); scrollTo(0, 0)
+}
+addEventListener('popstate', () => { leaveView(); part = 'stream'; view = fromAddress() ?? 'library'; render(); scrollTo(0, 0); $('main').focus({ preventScroll: true }) })
+const placeName = v => v === 'home' ? 'Home' : v === 'classes' ? 'Classes' : v?.startsWith('class:') ? allClasses().find(c => c.key === v.slice(6))?.subject ?? null : null
+/** Where the back arrow in the Library goes: the view the person came from, or Classes from a direct link. */
+function libraryBack() { const from = history.state?.from; return placeName(from) ? { name: placeName(from), go: () => history.back() } : { name: 'Classes', go: () => show('classes') } }
+
+let second = null
+function renderTabs() {
+  const has = allClasses().length > 0, place = has ? ['classes', 'Classes'] : ['library', 'Library']
+  // The Library opened from Classes is inside it, so the same tab stays marked.
+  const at = view === 'home' || view === 'profile' ? view : place[0]
+  const turned = second !== null && second !== place[0] ? ' arrives' : ''
+  const tabs = [['home', 'Home'], place]
+  const draw = (list, inside) => list.map(([id, l]) => `<button type="button" class="tab" data-tab="${id}" ${at === id ? 'aria-current="page"' : ''}>${inside(id, l, id === place[0] ? turned : '')}</button>`).join('')
+  $('deskTabs').innerHTML = draw(tabs, (id, l, t) => `<span class="word${t}">${l}</span>`)
+  $('phoneTabs').innerHTML = draw([...tabs, ['profile', 'Profile']], (id, l, t) => `<span class="word${t}">${line(TAB_ICON[id][at === id ? 1 : 0], 20, 1.8)}${l}</span>`)
+  for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => { const bar = b.parentElement.id, id = b.dataset.tab; show(id); $(bar).querySelector(`[data-tab="${id}"]`)?.focus({ preventScroll: true }) }
+  second = place[0]
+}
+
+// ---- Pages ----
 function courseCard(id) {
   const [name, art] = COURSES[id], p = DONE[id] ?? 0
-  return `<li><button type="button" class="card"><span class="cover" style="background:var(--${art});color:var(--${art}-ink)">${ART[art]}</span><span class="card-title">${name}</span><span class="card-meta">${p >= 1 ? 'Finished' : p > 0 ? 'In progress' : '4 lessons'}</span></button></li>`
+  return `<li><button type="button" class="card" data-course><span class="cover" style="${colours(art)}">${ART[art]}</span><span class="card-title">${name}</span><span class="card-meta">${p >= 1 ? 'Finished' : p > 0 ? 'In progress' : '4 lessons'}</span></button></li>`
 }
+const madeBy = c => `Made by ${c.maker === c.teacher ? 'this teacher' : c.maker}${c.agreed ? '' : ', unofficial'}`
 function classCard(c) {
-  const p = progress(c.courses), n = c.courses.length
+  const due = nextDue(c), fresh = news(c)
+  const foot = c.ended ? 'School year over' : c.stopped ? 'No longer updated' : c.own ? '' : !c.work.length ? 'No work yet' : due[0] ? `Due ${weekday(due[0].due)}: ${esc(due[0].title)}` : 'Nothing due'
   return `<li class="${added.includes(c.key) ? 'new' : ''}"><button type="button" class="tile class" data-class="${c.key}">
-    <span class="banner" style="background:var(--${c.art});color:var(--${c.art}-ink)">${ART[c.art]}</span>
-    <span class="class-words"><span class="avatar" style="background:var(--${c.art});color:var(--${c.art}-ink)">${initials(c.teacher)}</span>
-      <span class="class-name">${c.subject}</span><span class="class-meta">${c.own ? 'Your class' : c.teacher}, ${n ? `${n} ${n === 1 ? 'course' : 'courses'}` : 'no courses yet'}</span>
-      <span class="bar" aria-hidden="true"><i style="transform:scaleX(${p})"></i></span></span></button></li>`
+    <span class="banner" style="${colours(c.art)}">${ART[c.art]}${c.update && !c.update.small && !c.ended ? '<span class="fresh">Update</span>' : fresh ? `<span class="fresh">${fresh} New</span>` : ''}</span>
+    <span class="class-words">${c.teacher ? `<span class="avatar" style="${colours(c.art)}">${initials(c.teacher)}</span>` : `<span class="avatar" style="${colours('own')}">You</span>`}
+      <span class="class-name">${esc(c.subject)}${seal(c)}</span>
+      ${c.teacher ? `<span class="class-meta is-ink">${c.teacher}</span>` : ''}
+      <span class="class-meta">${c.own ? state(c.own) : madeBy(c)}</span>
+      ${foot ? `<span class="class-foot">${foot}</span>` : ''}</span></button></li>`
+}
+function renderClasses() {
+  const own = ownClasses()
+  $('main').innerHTML = `<div class="head"><h1 class="title">Classes</h1><button type="button" class="key quiet small" data-library><span>Open Library</span></button></div>
+    ${S.over ? `<section class="over"><div class="row-words"><h2 class="h2">The School Year Is Over</h2><p>Your old classes are kept below, with everything you did. Pick your new ones when you are ready.</p></div><button type="button" class="key small" data-change="${S.schools[0]?.id ?? 'ea'}"><span>Pick New Classes</span></button></section>` : ''}
+    ${S.schools.filter(s => picks(s).length).map((s, i) => { const school = SCHOOLS[s.id]; return `<section class="section" aria-label="${school.name}">
+      <div class="section-head"><span class="school">${mark(school)}<span class="school-words"><b>${school.name}</b><small>Grade ${s.grade}, ${S.signedIn ? 'on every device' : 'on this device'}</small></span></span>
+        ${i === 0 && !S.signedIn ? '<button type="button" class="key quiet small" data-signin><span>Sign In</span></button>' : ''}</div>
+      <ul class="classes">${schoolClasses(s).map(classCard).join('')}
+        <li><button type="button" class="tile more" data-change="${s.id}"><span class="more-mark">${I.plus(20)}</span><span class="class-name">Add or Change Classes</span><span class="class-meta">Your grade and your teachers</span></button></li></ul></section>` }).join('')}
+    ${own.length ? `<section class="section" aria-labelledby="own"><h2 class="h2" id="own">Made by You</h2><ul class="classes">${own.map(classCard).join('')}</ul></section>` : ''}
+    ${S.past.length ? `<section class="section" aria-labelledby="past"><h2 class="h2" id="past">Past Classes</h2><ul class="classes">${S.past.map(classCard).join('')}</ul></section>` : ''}
+    ${S.schools.length || S.over ? '' : '<div class="quiet-lines"><button type="button" data-add>Add Your School</button></div>'}`
 }
 function renderLibrary() {
-  const mine = myClasses()
-  const shown = S.library.filter(id => strip === 'all' || (strip === 'progress' && (DONE[id] ?? 0) > 0 && DONE[id] < 1) || (strip === 'new' && !DONE[id]) || (strip === 'done' && DONE[id] >= 1))
-  const classSection = mine.length ? `<section class="section" aria-labelledby="yc">
-      <div class="section-head"><h2 class="h2" id="yc">Your Classes</h2>
-        ${S.school ? `<span class="school"><span class="mark">${PACK.school.short}</span><span class="school-words"><b>${PACK.school.name}</b><small>Grade ${S.grade}, ${S.signedIn ? 'on every device' : 'on this device'}</small></span>${S.signedIn ? '' : `<button type="button" class="key quiet small" data-signin><span>Sign In</span></button>`}</span>` : ''}</div>
-      <ul class="classes">${mine.map(classCard).join('')}
-        <li><button type="button" class="tile more" data-add><span class="more-mark">${plus.replace('<svg', '<svg width="20" height="20"')}</span><span class="class-name">Add More Classes</span><span class="class-meta">Or change your grade and teachers</span></button></li></ul></section>` : ''
-  $('main').innerHTML = `<div class="head"><h1 class="title">Library</h1>${mine.length ? '' : `<button type="button" class="key quiet small" data-add><span>${plus}Add Your Classes</span></button>`}</div>
-    ${classSection}
-    <section class="section" aria-labelledby="ac"><div class="section-head"><h2 class="h2" id="ac">${mine.length ? 'All Your Courses' : 'Your Courses'}</h2>
-      <div class="strip" role="group" aria-label="Show">${[['all', 'All'], ['progress', 'In Progress'], ['new', 'Not Started'], ['done', 'Finished']].map(([k, l]) => `<button type="button" data-strip="${k}" aria-pressed="${strip === k}">${l}</button>`).join('')}</div></div>
+  const has = allClasses().length > 0, p = id => DONE[id] ?? 0
+  const shown = S.library.filter(id => strip === 'all' || (strip === 'progress' && p(id) > 0 && p(id) < 1) || (strip === 'new' && !p(id)) || (strip === 'done' && p(id) >= 1))
+  $('main').innerHTML = `${has ? `<button type="button" class="back" data-home>${I.back}${esc(libraryBack().name)}</button>` : ''}
+    <div class="head"><h1 class="title">Library</h1>${has ? '' : `<button type="button" class="key quiet small" data-add><span>${I.plus()}Add Your Classes</span></button>`}</div>
+    <section class="section" aria-label="Your Courses"><div class="strip" role="group" aria-label="Show">${[['all', 'All'], ['progress', 'In Progress'], ['new', 'Not Started'], ['done', 'Finished']].map(([k, l]) => `<button type="button" data-strip="${k}" aria-pressed="${strip === k}">${l}</button>`).join('')}</div>
       ${shown.length ? `<ul class="courses">${shown.map(courseCard).join('')}</ul>` : '<p class="empty">Nothing here yet.</p>'}</section>`
-  added = []
-  wireMain()
+}
+
+// ---- One class: who is behind it, then Stream and Classwork ----
+const person = (name, role, art) => `<span class="person"><span class="avatar" style="${colours(art)}">${name === 'You' ? 'You' : initials(name)}</span><span class="teacher-words"><small>${role}</small><b>${name}</b></span></span>`
+function behindIt(c) {
+  if (c.own) return `<div class="people">${person('You', 'Made By', 'own')}<span class="people-say">${state(c.own)}</span><button type="button" class="key quiet small" data-manage="${c.key}"><span>Open in Syntax Create</span></button></div>`
+  const same = c.teacher === c.maker
+  return `<div class="people">${same ? person(c.teacher, 'Teacher, Made This', c.art) : person(c.teacher, 'Teacher', c.art) + person(c.maker, 'Made By', 'own')}
+    <span class="people-say"><b>${c.agreed ? 'Official' : 'Unofficial'}</b><span>${c.agreed ? (same ? 'Made by the teacher of this class.' : `${c.agreed} agreed to this class.`) : `Not made or checked by ${c.teacher} or ${c.school.name}.`}</span></span></div>`
+}
+const workPicture = w => w.kind === 'course' ? `<span class="swatch" style="${colours(COURSES[w.course][1])}">${ART[COURSES[w.course][1]]}</span>` : `<span class="swatch is-task">${I.sheet}</span>`
+function workState(w, c) {
+  if (isDone(w)) return `<span class="due is-done"><span class="tiny">${I.tick}</span>Done</span>`
+  if (w.outdated) return '<span class="badge">Outdated</span>'
+  if (!w.due || c.ended) return '<span class="due">No due date</span>'
+  return `<span class="due${w.due >= TODAY ? ' is-soon' : ''}">${w.due >= TODAY ? `Due ${day(w.due)}` : `Was due ${day(w.due)}`}</span>`
+}
+function workRow(w, c) {
+  const p = w.kind === 'course' ? DONE[w.course] ?? 0 : 0, half = p > 0 && p < 1
+  const meta = w.kind === 'task' ? 'Assignment' : half ? (w.better ? 'Course, in progress, 2 new pages' : w.outdated ? `Course. You are ${p === .5 ? 'halfway' : 'part way'}, and can still finish it.` : 'Course, in progress') : w.better ? 'Course, 2 new pages' : 'Course, 4 lessons'
+  return `<li><div class="work"><button type="button" class="tile row" ${w.kind === 'task' ? `data-task="${w.id}" aria-expanded="false"` : 'data-course'}>${workPicture(w)}<span class="row-words"><span class="row-name">${esc(w.title)}</span><span class="row-meta">${meta}</span></span>${workState(w, c)}</button>
+    ${w.kind === 'task' ? `<div class="work-more" hidden><p>${esc(w.text || 'No more details.')}</p><button type="button" class="key quiet small" data-handed="${w.id}"><span>${S.handed.has(w.id) ? 'Mark as Not Done' : 'Mark as Done'}</span></button><small>Only you see this.</small></div>` : ''}</div></li>`
+}
+/** What pressing Update will change, said before it is pressed. */
+const waiting = c => `<section class="waiting" aria-label="In This Update"><span class="post-top"><b>In This Update</b><small>${c.update.size}</small></span>
+  <ul>${c.update.lines.map(([what, name, text]) => `<li><span class="badge">${what}</span><span class="row-words"><b>${esc(name)}</b><small>${esc(text)}</small></span></li>`).join('')}</ul>
+  <small>Nothing changes until you press Update. Your progress is always kept.</small></section>`
+function stream(c) {
+  const due = nextDue(c) ?? [], posts = c.posts
+  return `<div class="stream${c.ended ? ' is-over' : ''}"><aside class="soon" aria-labelledby="soon" ${c.ended ? 'hidden' : ''}><h2 class="h3" id="soon">Due Soon</h2>${due.length ? `<ul>${due.slice(0, 3).map(w => `<li><button type="button" data-work="${w.waiting ? 'update' : ''}"><b>${esc(w.title)}</b><small>${day(w.due, true)}${w.waiting ? '. In this update.' : ''}</small></button></li>`).join('')}</ul>` : '<p>Nothing due. Nice.</p>'}</aside>
+    ${c.update && !c.ended ? waiting(c) : ''}<div class="posts">${posts.length ? `<ol>${posts.map(p => `<li class="post"><span class="post-top"><small>${p.auto ? 'Update' : c.own ? 'You' : c.maker}, ${day(p.date)}</small>${p.isNew && !S.seen.has(c.key) ? '<span class="badge is-new">New</span>' : ''}</span><b>${esc(p.title)}</b>${p.text ? `<p>${esc(p.text)}</p>` : ''}</li>`).join('')}</ol>` : `<p class="empty">Nothing posted yet. ${c.own ? 'Add work or write a post in Syntax Create.' : `When ${c.maker} adds something, it shows up here.`}</p>`}</div></div>`
+}
+function classwork(c) {
+  const now = [...live(c)].sort((x, y) => (x.due ?? '9') < (y.due ?? '9') ? -1 : 1), old = c.work.filter(w => w.outdated), topics = [...new Set(now.map(w => w.topic))]
+  return `${topics.map(t => `<section class="topic"><h2 class="h3">${esc(t)}</h2><ul class="worklist">${now.filter(w => w.topic === t).map(w => workRow(w, c)).join('')}</ul></section>`).join('') || '<p class="empty">No work yet. It shows up here when it is added.</p>'}
+    ${old.length ? `<section class="topic"><button type="button" class="fold" aria-expanded="false" data-fold><span>Past Work</span><small>${count(old.length, 'thing that is', 'things that are')} no longer needed</small>${I.chev}</button><ul class="worklist" hidden>${old.map(w => workRow(w, c)).join('')}</ul></section>` : ''}`
 }
 function renderClass(key) {
-  const c = myClasses().find(x => x.key === key)
-  if (!c) { view = 'library'; return renderLibrary() }
-  $('main').innerHTML = `<button type="button" class="back" data-home><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Library</button>
-    <div class="hero" style="background:var(--${c.art});color:var(--${c.art}-ink)">${ART[c.art]}<div class="hero-words"><h1>${c.subject}</h1><p>${c.own ? 'A class you made' : `Grade ${c.grade}, ${PACK.school.name}`}</p></div></div>
-    <div class="teacher"><span class="avatar" style="background:var(--${c.art});color:var(--${c.art}-ink)">${initials(c.teacher)}</span><span class="teacher-words"><b>${c.teacher}</b><small>${c.own ? 'You made this class' : 'Your teacher'}</small></span></div>
-    <div class="section-head"><h2 class="h2">Courses</h2></div>
-    ${c.courses.length ? `<ul class="courses">${c.courses.map(courseCard).join('')}</ul>` : `<p class="empty">${c.own ? 'No courses yet. Add some from Add More Classes.' : `${c.teacher} has not added courses yet. They show up here when they do.`}</p>`}
-    <div class="leave"><span>${c.own ? 'Only you can see this class.' : 'Leaving keeps your progress in every course.'}</span><button type="button" class="key danger small" data-leave="${c.key}"><span>${c.own ? 'Delete This Class' : 'Leave This Class'}</span></button></div>`
-  wireMain()
-  scrollTo(0, 0)
+  const c = allClasses().find(x => x.key === key)
+  if (!c) return show(allClasses().length ? 'classes' : 'library', true)
+  const u = c.ended ? null : c.update, busy = updating === c.id
+  $('main').innerHTML = `<div class="top-row"><button type="button" class="back" data-home>${I.back}Classes</button>${u ? `<button type="button" class="key small" data-update="${c.id}" ${busy ? 'aria-disabled="true"' : ''}><span>${busy ? 'Updating' : `${I.refresh}${updateError === c.id ? 'Try Again' : 'Update'}`}</span></button>` : ''}</div>
+    ${u && updateError === c.id ? '<p class="err" role="alert">The update did not finish, so nothing changed. Check your connection and try again.</p>' : ''}
+    <div class="hero" style="${colours(c.art)}">${ART[c.art]}<div class="hero-words"><h1>${esc(c.subject)}${seal(c)}</h1><p>${c.own ? 'Your own class' : `Grade ${c.grade}, ${c.school.name}`}</p></div></div>
+    ${behindIt(c)}
+    ${c.ended ? '<p class="note is-flat">This school year is over, so nothing here is due. Everything you did is kept.</p>' : c.stopped ? `<p class="note is-flat">${c.maker} stopped updating this class on ${day(c.stopped)}. Everything here still works.</p>` : ''}
+    <div class="capsule class-tabs" role="tablist" aria-label="${esc(c.subject)}">${[['stream', 'Stream'], ['classwork', 'Classwork']].map(([id, l]) => `<button type="button" role="tab" class="tab" data-part="${id}" aria-selected="${part === id}">${l}</button>`).join('')}</div>
+    <div role="tabpanel">${part === 'stream' ? stream(c) : classwork(c)}</div>
+    ${c.own ? '' : `<div class="leave"><button type="button" class="key quiet small" data-report><span>Report a Problem</span></button><button type="button" class="key danger small" data-leave="${c.key}"><span>Leave This Class</span></button><span>Leaving keeps your progress in every course.</span></div>`}`
 }
-function render() { view === 'library' ? renderLibrary() : renderClass(view) }
-function wireMain() {
-  const m = $('main')
-  m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => openFlow())
-  m.querySelectorAll('[data-signin]').forEach(b => b.onclick = () => openFlow('age'))
-  m.querySelectorAll('[data-strip]').forEach(b => b.onclick = () => { strip = b.dataset.strip; renderLibrary() })
-  m.querySelectorAll('[data-class]').forEach(b => b.onclick = () => { view = b.dataset.class; render() })
-  m.querySelectorAll('[data-home]').forEach(b => b.onclick = () => { view = 'library'; render(); m.querySelector(`[data-add]`)?.focus() })
-  m.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => {
-    const k = b.dataset.leave
-    if (k.startsWith('own')) S.own.splice(Number(k.slice(3)), 1)
-    else { S.picked = S.picked.filter(x => x !== k); if (!S.picked.length) { S.school = false; S.grade = null; S.signedIn = false } }
-    view = 'library'; render(); toast(k.startsWith('own') ? 'Class deleted' : 'You left the class. Your progress is kept.')
+function render() {
+  if (view === 'classes' && !allClasses().length) return show('library', true)
+  if (view === 'library') renderLibrary()
+  else if (view === 'classes') renderClasses()
+  else if (view.startsWith('class:')) { renderClass(view.slice(6)); if (!view.startsWith('class:')) return }
+  else $('main').innerHTML = `<h1 class="title">${view === 'home' ? 'Home' : 'Profile'}</h1><p class="empty" style="margin-top:18px">This page is not part of this mockup.</p>${view === 'home' ? '<p style="margin-top:16px"><button type="button" class="key quiet small" data-library><span>Open Library</span></button></p>' : ''}`
+  renderTabs(); added = []
+  const m = $('main'), on = (attr, run) => m.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => run(b.dataset[attr], b))
+  const refocus = selector => m.querySelector(selector)?.focus({ preventScroll: true })
+  on('add', () => openFlow('school')); on('change', id => openFlow('change', id)); on('signin', () => openFlow('age'))
+  on('library', () => { show('library'); refocus('[data-home]') })
+  on('strip', k => { strip = k; render(); refocus(`[data-strip="${k}"]`) })
+  on('class', k => { show('class:' + k); refocus('[data-home]') })
+  on('home', () => { if (view === 'library') return libraryBack().go(); const k = view.slice(6); if (history.state?.from === 'classes') history.back(); else show('classes'); setTimeout(() => m.querySelector(`[data-class="${k}"]`)?.focus(), 60) })
+  on('part', id => { part = id; render(); refocus(`[data-part="${id}"]`) })
+  on('work', where => { if (where === 'update') return refocus('[data-update]'); part = 'classwork'; render(); refocus('[data-part="classwork"]') })
+  on('fold', (_, b) => { const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.nextElementSibling.hidden = !open })
+  on('task', (_, b) => { const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.nextElementSibling.hidden = !open })
+  on('handed', id => { S.handed.has(id) ? S.handed.delete(id) : S.handed.add(id); render(); refocus(`[data-task="${id}"]`) })
+  on('course', () => toast('Courses do not open in this mockup'))
+  on('update', id => {
+    if (updating) return
+    updating = id; updateError = null; render(); refocus('[data-update]')
+    setTimeout(() => {
+      updating = null
+      if (S.fails) { S.fails = false; updateError = id; render(); return refocus('[data-update]') }
+      S.updated.add(id); render(); refocus(`[data-part="${part}"]`); toast('Updated. Your progress is kept.')
+    }, 1100)
+  })
+  on('report', () => toast('This opens the site’s own Report a Problem'))
+  on('manage', id => openCreate({ page: 'class', id }))
+  on('leave', key => {
+    if (key.startsWith('past-')) S.past = S.past.filter(c => c.key !== key)
+    else { const [sid, cid] = key.split('-'), s = S.schools.find(x => x.id === sid); s.picks[s.grade] = picks(s).filter(x => x !== cid); if (!picks(s).length) S.schools = S.schools.filter(x => x !== s) }
+    show(allClasses().length ? 'classes' : 'library', true); m.focus({ preventScroll: true }); toast('You left the class. Your progress is kept.')
   })
 }
 
-// ---- The pop-up: school, grade, teachers. The same flow adds and changes. ----
-const ORDER = ['school', 'grade', 'teachers', 'own', 'age', 'age-no']
-function openFlow(step) {
-  const editing = S.school && !step
-  flow = { step: step ?? (editing ? 'teachers' : 'school'), grade: S.grade, picked: [...S.picked], ownName: '', ownCourses: [], error: '', editing, query: '' }
+// ---- The pop-up: school, grade, teachers the first time; one page, already ticked, after that ----
+const ORDER = ['school', 'grade', 'teachers', 'change', 'connect', 'age', 'age-no']
+let opener = null
+function openFlow(step, id = null) {
+  opener = document.activeElement?.dataset ?? {}
+  const s = S.schools.find(x => x.id === id)
+  flow = { step, school: id, grade: s?.grade ?? null, picks: s ? structuredClone(s.picks) : {}, query: '', from: null }
   document.body.classList.add('is-open'); $('pop').style.removeProperty('--drag')
-  $('pop').inert = false; $('main').inert = true           // the keyboard stays in the pop-up, and out of it once closed
+  $('pop').inert = false; behind(true)
   renderFlow(true)
-  requestAnimationFrame(() => ($('page').querySelector(phone() ? '.tile, .key' : 'input, .tile, .key') ?? $('close')).focus())
+  requestAnimationFrame(() => ($('page').querySelector(phone() ? '.tile, .key' : 'input, .tile, .key') ?? $('close')).focus({ preventScroll: true }))
 }
+function behind(hidden) { for (const el of [$('main'), $('phoneTabs'), document.querySelector('.frame')]) el.inert = hidden; document.documentElement.style.overflow = hidden ? 'hidden' : '' }
 function closeFlow() {
   const landed = added[0]
-  document.body.classList.remove('is-open'); $('pop').inert = true; $('main').inert = false; flow = null; render()
-  const m = $('main'); (m.querySelector(`[data-class="${landed}"]`) ?? m.querySelector('[data-add]') ?? m.querySelector('button'))?.focus({ preventScroll: true })
+  document.body.classList.remove('is-open'); $('pop').inert = true; behind(false); flow = null; render()
+  const m = $('main'), was = Object.keys(opener ?? {})[0]
+  ;(m.querySelector(`[data-class="${landed}"]`) ?? (was && m.querySelector(`[data-${was}]`)) ?? m).focus({ preventScroll: true })
 }
-function go(step) { const back = ORDER.indexOf(step) < ORDER.indexOf(flow.step); flow.step = step; renderFlow(false, back) }
+function go(step, back = ORDER.indexOf(step) < ORDER.indexOf(flow.step)) { if (!back) flow.from = flow.step; flow.step = step; renderFlow(false, back) }
+function teacherCards(school, chosen) {
+  const list = school.classes.map(id => ({ ...KLASS[id], id }))
+  return [...new Set(list.map(c => c.subject))].map(s => `<h3 class="subject">${s}</h3><ul class="teachers">${list.filter(c => c.subject === s).map(c => `<li><button type="button" class="tile" data-teacher="${c.id}" aria-pressed="${chosen.includes(c.id)}"><span class="tick">${I.tick}</span>
+    <span class="banner" style="${colours(c.art)}">${ART[c.art]}</span>
+    <span class="class-words"><span class="avatar" style="${colours(c.art)}">${initials(c.teacher)}</span><span class="class-name">${c.teacher}${seal(c)}</span><span class="class-meta">${madeBy(c)}</span></span></button></li>`).join('')}</ul>`).join('')
+}
 function renderFlow(still, back) {
-  const f = flow, page = $('page'), foot = $('popFoot')
-  let html = '', footer = '', stepText = '', backTo = null
+  const f = flow, page = $('page'), school = f.school && SCHOOLS[f.school], chosen = f.picks[f.grade] ?? []
+  let html = '', footer = '', stepText = '', backTo = ''
   if (f.step === 'school') {
-    stepText = '1 of 3'
-    const q = f.query.trim().toLowerCase(), hit = !q || PACK.school.name.toLowerCase().includes(q)
-    html = `<h2 class="pop-title" id="popTitle">Find Your School</h2><p class="pop-lead">Your school's classes come with their teachers and courses.</p>
-      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search Schools" aria-label="Search Schools" value="${f.query}" autocomplete="off"></label>
-      <ul class="list">${hit ? `<li><button type="button" class="tile row" data-school><span class="mark big">${PACK.school.short}</span><span class="row-words"><span class="row-name">${PACK.school.name}<span class="chip">Official</span></span><span class="row-meta">Grades 9 to 12</span></span>${chev}</button></li>` : `<li class="note">No school called "${f.query.replace(/</g, '&lt;')}" yet. You can make your own class below.</li>`}</ul>
-      <button type="button" class="plain" data-own><span class="row-words"><span class="row-name">Make Your Own Class</span><span class="row-meta">For a club, a study group, or a school that is not here yet.</span></span>${chev}</button>`
+    stepText = '1 of 3'; if (f.from === 'change') { backTo = 'change'; stepText = 'Another School' }
+    const q = f.query.trim().toLowerCase(), hits = Object.entries(SCHOOLS).filter(([, x]) => !q || x.name.toLowerCase().includes(q))
+    html = `<h2 class="pop-title" id="popTitle">Find Your School</h2><p class="pop-lead">Then pick your grade and your teachers. No account needed.</p>
+      <label class="search">${line('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 18, 2.2)}<input id="q" type="search" placeholder="Search Schools" aria-label="Search Schools" value="${esc(f.query)}" autocomplete="off"></label>
+      <ul class="list">${hits.map(([id, x]) => `<li><button type="button" class="tile row" data-school="${id}">${mark(x, true)}<span class="row-words"><span class="row-name">${x.name}${S.schools.some(s => s.id === id) ? '<span class="badge">Added</span>' : ''}</span><span class="row-meta">Grades 9 to 12, ${count(x.classes.length, 'class', 'classes')}</span></span>${I.chev}</button></li>`).join('') || `<li class="note">No school called "${esc(f.query)}" yet. You can make your own class below.</li>`}</ul>
+      <button type="button" class="plain" data-own><span class="row-words"><span class="row-name">Make Your Own Class</span><span class="row-meta">For a club, a study group, or a school that is not here yet.</span></span>${I.chev}</button>`
   } else if (f.step === 'grade') {
     stepText = '2 of 3'; backTo = 'school'
-    html = `<h2 class="pop-title" id="popTitle">Which Grade Are You In?</h2><p class="pop-lead">${PACK.school.name} has classes for these grades.</p>
-      <div class="grades">${PACK.grades.map(g => `<button type="button" class="tile grade" data-grade="${g}" aria-pressed="${f.grade === g}"><span class="tick">${tick}</span><small>Grade</small><b>${g}</b></button>`).join('')}</div>`
+    html = `<h2 class="pop-title" id="popTitle">Which Grade Are You In?</h2><p class="pop-lead">${school.name} has classes for these grades.</p>
+      <div class="grades">${school.grades.map(g => `<button type="button" class="tile grade" data-grade="${g}" aria-pressed="${f.grade === g}"><span class="tick">${I.tick}</span><small>Grade</small><b>${g}</b></button>`).join('')}</div>`
   } else if (f.step === 'teachers') {
-    stepText = f.editing ? `${PACK.school.name}, Grade ${f.grade}` : '3 of 3'; backTo = 'grade'
-    const subjects = [...new Set(PACK.classes.map(c => c.subject))]
-    html = `<h2 class="pop-title" id="popTitle">Select Your Teachers</h2><p class="pop-lead">Pick the teachers you have in Grade ${f.grade}. Each one is a class in your Library.</p>
-      ${subjects.map(s => `<h3 class="subject">${s}</h3><ul class="teachers">${PACK.classes.filter(c => c.subject === s).map(c => `<li><button type="button" class="tile" data-teacher="${c.id}" aria-pressed="${f.picked.includes(c.id)}"><span class="tick">${tick}</span>
-        <span class="banner" style="background:var(--${c.art});color:var(--${c.art}-ink)">${ART[c.art]}</span>
-        <span class="class-words"><span class="avatar" style="background:var(--${c.art});color:var(--${c.art}-ink)">${initials(c.teacher)}</span><span class="class-name">${c.teacher}</span><span class="class-meta">${c.courses.length ? `${c.courses.length} ${c.courses.length === 1 ? 'course' : 'courses'}` : 'No courses yet'}</span></span></button></li>`).join('')}</ul>`).join('')}`
-    const n = f.picked.length
-    const label = f.editing ? (n ? `Save ${n} ${n === 1 ? 'Class' : 'Classes'}` : 'Remove All Classes') : (n ? `Add ${n} ${n === 1 ? 'Class' : 'Classes'}` : 'Pick Your Teachers')
-    footer = `<button type="button" class="key full" data-finish ${!f.editing && !n ? 'disabled' : ''}><span>${label}</span></button>`
-  } else if (f.step === 'own') {
-    stepText = 'Your Own Class'; backTo = 'school'
-    html = `<h2 class="pop-title" id="popTitle">Make Your Own Class</h2><p class="pop-lead">Give it a name and pick its courses. You can share it once you are signed in.</p>
-      <label class="field">Class Name<input id="ownName" value="${f.ownName.replace(/"/g, '&quot;')}" placeholder="Physics Study Group" autocomplete="off" ${f.error ? 'aria-invalid="true" aria-describedby="ownErr"' : ''}>${f.error ? `<span class="err" id="ownErr">${f.error}</span>` : ''}</label>
-      <h3 class="subject" style="margin-top:22px">Its Courses</h3>
-      <ul class="picks">${S.library.map(id => { const [name, art] = COURSES[id]; return `<li><button type="button" class="tile pick" data-pick="${id}" aria-pressed="${f.ownCourses.includes(id)}"><span class="tick">${tick}</span><span class="swatch" style="background:var(--${art});color:var(--${art}-ink)">${ART[art]}</span><span>${name}</span></button></li>` }).join('')}</ul>`
-    footer = `<button type="button" class="key full" data-make><span>Make Class</span></button>`
+    stepText = '3 of 3'; backTo = 'grade'
+    html = `<h2 class="pop-title" id="popTitle">Select Your Teachers</h2><p class="pop-lead">Pick the ones you have in Grade ${f.grade}. Each one is a class.</p>${teacherCards(school, chosen)}`
+    footer = `<button type="button" class="key full" data-finish ${chosen.length ? '' : 'disabled'}><span>${chosen.length ? `Add ${count(chosen.length, 'Class', 'Classes')}` : 'Pick Your Teachers'}</span></button>`
+  } else if (f.step === 'change') {
+    stepText = school.name
+    const had = S.schools.some(s => s.id === f.school && s.grade === f.grade)
+    html = `<h2 class="pop-title" id="popTitle">Your Grade and Teachers</h2><p class="pop-lead">Tap to add a class. Tap again to take it away.</p>
+      <div class="grades is-row" role="group" aria-label="Your Grade">${school.grades.map(g => `<button type="button" class="tile grade" data-grade="${g}" aria-pressed="${f.grade === g}" aria-label="Grade ${g}"><small>Grade</small><b>${g}</b></button>`).join('')}</div>
+      ${f.grade ? teacherCards(school, chosen) : '<p class="note">Pick your grade to see its teachers.</p>'}
+      <div class="quiet-lines"><button type="button" data-another>Add Another School</button><button type="button" data-own>Make Your Own Class</button></div>`
+    footer = chosen.length ? `<button type="button" class="key full" data-finish><span>Save ${count(chosen.length, 'Class', 'Classes')}</span></button>` : had ? `<button type="button" class="key full danger" data-finish><span>Leave ${school.name}</span></button>` : '<button type="button" class="key full" disabled><span>Pick Your Teachers</span></button>'
+  } else if (f.step === 'connect') {
+    stepText = 'Make Your Own Class'; backTo = f.from ?? ''
+    html = `<h2 class="pop-title" id="popTitle">How to Connect Your AI</h2><p class="pop-lead">Your AI makes the class and its courses with you. Connect it once. Then ask it for anything.</p>
+      <ul class="list">${AIS.map(a => `<li><button type="button" class="tile row" data-ai="${a.id}"><span class="ai-mark">${aiMark(a.id, 26)}</span><span class="row-words"><span class="row-name">${a.name}</span><span class="row-meta">${a.who}</span></span>${I.chev}</button></li>`).join('')}</ul>
+      <p class="note">None of these for you? A teacher or a parent can make the class and publish it. Then you can add it.</p>`
   } else if (f.step === 'age') {
     stepText = 'Sign In'
     html = `<h2 class="pop-title" id="popTitle">Are You 16 or Older?</h2><p class="pop-lead">Signing in keeps your classes on every device. It is for students 16 and older. Syntax does not keep your answer.</p>
-      <div class="choices"><button type="button" class="key full" data-age="yes"><span><span class="mark" style="width:26px;height:26px;font-size:10px">${PACK.school.short}</span>Yes, Sign In With ${PACK.school.name}</span></button>
+      <div class="choices"><button type="button" class="key full" data-age="yes"><span>Yes, Sign In With My School</span></button>
       <button type="button" class="key quiet full" data-age="no"><span>No</span></button></div>
-      <p class="note">Signing in tells Syntax only your school email, so it knows you are at ${PACK.school.name}. Syntax never reads Google Classroom and never shows you to other students.</p>`
+      <p class="note">Signing in tells Syntax only your school email, so it knows your school. Syntax never shows you to other students.</p>`
   } else if (f.step === 'age-no') {
     stepText = 'Sign In'; backTo = 'age'
-    html = `<h2 class="pop-title" id="popTitle">Your Classes Stay Here</h2><p class="pop-lead">Everything works the same. Your classes are kept on this device, and nothing about you leaves it.</p>`
-    footer = `<button type="button" class="key full" data-closeflow><span>Got It</span></button>`
+    html = '<h2 class="pop-title" id="popTitle">Your Classes Stay Here</h2><p class="pop-lead">Everything works the same. Your classes are kept on this device, and nothing about you leaves it.</p>'
+    footer = '<button type="button" class="key full" data-closeflow><span>Got It</span></button>'
   }
-  page.innerHTML = html; foot.innerHTML = footer
-  $('step').textContent = stepText
-  $('back').hidden = !backTo; $('back').dataset.to = backTo ?? ''
+  page.innerHTML = html; $('popFoot').innerHTML = footer
+  $('step').textContent = stepText; $('back').hidden = !backTo; $('back').dataset.to = backTo
   page.classList.remove('slide', 'from-left'); void page.offsetWidth
   if (!still && !reduced.matches) { page.classList.add('slide'); if (back) page.classList.add('from-left') }
-  if (!still) $('popBody').scrollTop = 0
+  if (!still) { $('popBody').scrollTop = 0; (page.querySelector('.tile, .key') ?? $('popFoot').querySelector('.key') ?? $('close')).focus({ preventScroll: true }) }
   wireFlow()
 }
+/** Draws the page again where it stands, with the keyboard on the same button. */
+function redraw(selector) { const y = $('popBody').scrollTop; renderFlow(true); $('popBody').scrollTop = y; $('page').querySelector(selector)?.focus({ preventScroll: true }) }
 function wireFlow() {
-  const p = $('page'), foot = $('popFoot'), f = flow
-  const q = p.querySelector('#q'); if (q) q.oninput = () => { f.query = q.value; renderFlow(true); const n = $('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
-  p.querySelectorAll('[data-school]').forEach(b => b.onclick = () => go('grade'))
-  p.querySelectorAll('[data-own]').forEach(b => b.onclick = () => go('own'))
-  p.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
-    const g = Number(b.dataset.grade); if (g !== f.grade) f.picked = []
-    f.grade = g; b.setAttribute('aria-pressed', 'true'); setTimeout(() => go('teachers'), reduced.matches ? 0 : 180)
+  const f = flow, on = (attr, run) => $('pop').querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => run(b.dataset[attr], b))
+  const q = $('q'); if (q) q.oninput = () => { f.query = q.value; renderFlow(true); const n = $('q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }
+  on('school', id => {
+    const s = S.schools.find(x => x.id === id)
+    f.school = id; f.grade = s?.grade ?? null; f.picks = s ? structuredClone(s.picks) : {}
+    go(s ? 'change' : 'grade'); f.from = null
   })
-  p.querySelectorAll('[data-teacher]').forEach(b => b.onclick = () => {
-    const id = b.dataset.teacher; f.picked = f.picked.includes(id) ? f.picked.filter(x => x !== id) : [...f.picked, id]
-    const y = $('popBody').scrollTop; renderFlow(true); $('popBody').scrollTop = y; p.querySelector(`[data-teacher="${id}"]`).focus({ preventScroll: true })
+  on('another', () => { f.query = ''; go('school', false) })
+  on('own', () => AI ? handOver() : go('connect'))
+  on('ai', id => { AI = id; mockAi(); handOver() })
+  on('grade', (g, b) => {
+    f.grade = Number(g)
+    if (f.step === 'change') return redraw(`[data-grade="${g}"]`)
+    b.setAttribute('aria-pressed', 'true'); setTimeout(() => flow === f && f.step === 'grade' && go('teachers'), reduced.matches ? 0 : 180)
   })
-  p.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
-    const id = b.dataset.pick; f.ownName = $('ownName').value; f.ownCourses = f.ownCourses.includes(id) ? f.ownCourses.filter(x => x !== id) : [...f.ownCourses, id]
-    const y = $('popBody').scrollTop; renderFlow(true); $('popBody').scrollTop = y; p.querySelector(`[data-pick="${id}"]`).focus({ preventScroll: true })
-  })
-  p.querySelectorAll('[data-age]').forEach(b => b.onclick = () => {
-    if (b.dataset.age === 'yes') { S.signedIn = true; closeFlow(); toast(`Signed in with ${PACK.school.name}. Your classes are on every device.`) } else go('age-no')
-  })
-  foot.querySelectorAll('[data-closeflow]').forEach(b => b.onclick = closeFlow)
-  foot.querySelectorAll('[data-finish]').forEach(b => b.onclick = () => {
-    const before = S.picked
-    added = f.picked.filter(id => !before.includes(id))
-    S.school = f.picked.length > 0; S.grade = S.school ? f.grade : null; S.picked = [...f.picked]
-    if (!S.school) S.signedIn = false
-    for (const id of S.picked) for (const c of klass(id).courses) if (!S.library.includes(c)) S.library.push(c)
-    view = 'library'; closeFlow()
-    const n = S.picked.length
-    toast(n ? `${n} ${n === 1 ? 'class' : 'classes'} in your Library` : 'Your classes were removed. Your progress is kept.')
-  })
-  foot.querySelectorAll('[data-make]').forEach(b => b.onclick = () => {
-    const name = $('ownName').value.trim()
-    if (!name) { f.error = 'Give the class a name first.'; f.ownName = ''; renderFlow(true); $('ownName').focus(); return }
-    S.own.push({ name, courses: [...f.ownCourses] }); added = ['own' + (S.own.length - 1)]; view = 'library'; closeFlow(); toast(`${name} is in your Library`)
+  on('teacher', id => { const c = f.picks[f.grade] ?? []; f.picks[f.grade] = c.includes(id) ? c.filter(x => x !== id) : [...c, id]; redraw(`[data-teacher="${id}"]`) })
+  on('age', a => { if (a === 'yes') { S.signedIn = true; closeFlow(); toast('Signed in. Your classes are on every device.') } else go('age-no') })
+  on('closeflow', closeFlow)
+  on('finish', () => {
+    const chosen = f.picks[f.grade] ?? [], old = S.schools.find(x => x.id === f.school), before = old ? schoolClasses(old).map(c => c.key) : []
+    const next = { id: f.school, grade: f.grade, picks: f.picks }
+    S.schools = old ? S.schools.map(s => s === old ? next : s) : [...S.schools, next]
+    if (!chosen.length) S.schools = S.schools.filter(s => s !== next)
+    else { added = schoolClasses(next).map(c => c.key).filter(k => !before.includes(k)); S.over = false }
+    for (const c of current()) keepCourses(c)
+    const keep = added
+    show(allClasses().length ? 'classes' : 'library', view === 'classes'); added = keep; closeFlow()
+    toast(chosen.length ? (old ? 'Your classes are saved' : `${count(chosen.length, 'class', 'classes')} added`) : 'You left the school. Your progress is kept.')
   })
 }
+const keepCourses = c => { for (const w of c.work) if (w.kind === 'course' && !S.library.includes(w.course)) S.library.push(w.course) }
+
+// ---- Make Your Own Class hands over to Syntax Create ----
+function handOver() { document.body.classList.remove('is-open'); $('pop').inert = true; flow = null; openCreate({ page: 'ask' }) }
+function openCreate(at) {
+  create = { tab: 'courses', sure: false, busy: false, form: null, ...at }
+  document.body.classList.add('in-create'); $('create').inert = false; $('create').style.removeProperty('--drag'); behind(true); renderCreate()
+  requestAnimationFrame(() => (phone() ? $('createClose') : $('createBack')).focus({ preventScroll: true }))
+}
+function closeCreate() {
+  const id = create?.id
+  document.body.classList.remove('in-create'); $('create').inert = true; behind(false); create = null; render()
+  ;($('main').querySelector(`[data-manage="${id}"], [data-class="${id}"], [data-change], [data-add]`) ?? $('main')).focus({ preventScroll: true })
+}
+function ownClassPage(c, o, ai) {
+  const form = c.form === 'task' ? `<form class="make" data-form><label>Assignment<input name="title" placeholder="Chapter 4 Questions" autocomplete="off"></label><label>Due Date<input name="due" type="date" min="${TODAY}" value="2026-12-18"></label><div class="made-keys"><button type="submit" class="key small"><span>Add It</span></button><button type="button" class="key quiet small" data-noform><span>Cancel</span></button></div><p class="err" role="alert"></p></form>`
+    : c.form === 'post' ? `<form class="make" data-form><label>Post<input name="title" placeholder="No meeting this Thursday" autocomplete="off"></label><div class="made-keys"><button type="submit" class="key small"><span>Post It</span></button><button type="button" class="key quiet small" data-noform><span>Cancel</span></button></div><p class="err" role="alert"></p></form>` : ''
+  return `<button type="button" class="key quiet small" data-list><span>${I.back}Your Courses</span></button>
+      <div class="made-top"><span class="made-art" style="${colours('own')}">${ART.own}</span><div><h1 class="pop-title">${esc(o.name)}</h1><p class="pop-lead">Class, made with ${ai} today</p>
+        <div class="made-keys"><button type="button" class="key small" data-seeclass><span>See It in Classes</span></button><button type="button" class="key quiet small" data-pretend><span>Ask ${ai}${I.out}</span></button><button type="button" class="key danger small" data-delete><span>${c.sure ? 'Press Again to Delete' : 'Delete'}</span></button></div></div></div>
+      <div class="share"><span class="row-words"><b>${state(o)}</b><span class="row-meta">${c.busy ? `Waiting for ${ai} to get it ready. In this mockup ${ai} is pretend.` : o.ready && !o.published ? `Every page is checked and it is ready. Once you press Publish, anyone on the community site can see it and add it. It shows you as the maker.` : !o.published ? `Want others to have it? Ask ${ai} to publish it. The class and its courses go on the community site, where anyone can add them. It shows as unofficial.` : o.waiting ? `You changed ${count(o.waiting, 'thing', 'things')}. Send the update, and people in the class get an Update button.` : 'It is on the community site, shown as unofficial. Anyone can add it.'}</span></span>
+        ${o.ready && !o.published ? '<span class="share-keys"><button type="button" class="key small" data-press><span>Publish</span></button><button type="button" class="key quiet small" data-notyet><span>Not Yet</span></button></span>' : !o.published ? `<button type="button" class="key quiet small" data-publish ${c.busy ? 'disabled' : ''}><span>Ask ${ai} to Publish${I.out}</span></button>` : `<span class="share-keys">${o.waiting ? `<button type="button" class="key small" data-send><span>Send Update</span></button>` : ''}<button type="button" class="key quiet small" data-private><span>Make It Private</span></button></span>`}</div>
+      <div class="section-head" style="margin-top:26px"><h2 class="h2">Classwork</h2></div>
+      <div class="made-keys"><button type="button" class="key quiet small" data-form-open="task"><span>${I.plus()}Assignment</span></button><button type="button" class="key quiet small" data-form-open="post"><span>${I.plus()}Post</span></button></div>${form}
+      <ul class="managed">${o.work.map(w => `<li>${workPicture(w)}<span class="row-words"><span class="row-name">${esc(w.title)}${w.outdated ? '<span class="badge">Outdated</span>' : ''}</span><span class="row-meta">${w.kind === 'task' ? 'Assignment' : 'Course'}${w.due && !w.outdated ? `, due ${day(w.due)}` : ''}</span></span><button type="button" class="key quiet small" data-old="${w.id}"><span>${w.outdated ? 'Use It Again' : 'Mark as Outdated'}</span></button></li>`).join('')}</ul>
+      <p class="hint is-left">Outdated work moves to Past Work. Anyone in the middle of it can still finish.</p>`
+}
+function renderCreate() {
+  const c = create, o = S.own.find(x => x.id === c.id), ai = aiName()
+  $('createTabs').innerHTML = [['courses', 'Your Courses'], ['ai', 'Your AI'], ['connect', 'Connect']].map(([id, l]) => `<button type="button" role="tab" class="tab" data-ctab="${id}" aria-selected="${c.tab === id}">${l}</button>`).join('')
+  let html
+  if (c.tab !== 'courses') html = `<h1 class="pop-title">${c.tab === 'ai' ? 'Your AI' : 'Connect'}</h1><p class="pop-lead">This tab stays as it is in the Syntax Create trial.</p>`
+  else if (c.page === 'list') html = `<h1 class="pop-title">Your Courses</h1><p class="pop-lead">Everything you made with ${ai}. Open one to see every page, share it, or change it.</p>
+      <ul class="classes">${S.own.map(x => `<li><button type="button" class="tile class" data-open="${x.id}"><span class="banner" style="${colours('own')}">${ART.own}</span><span class="class-words is-flat"><span class="class-name">${esc(x.name)}</span><span class="class-meta">Class</span><span class="class-meta">${state(x)}</span></span></button></li>`).join('')}
+        <li><button type="button" class="tile more" data-ask><span class="more-mark">${I.plus(20)}</span><span class="class-name">Make Another</span><span class="class-meta">Ask ${ai} for a class or a course.</span></button></li></ul>`
+  else if (c.page === 'ask') html = `<div class="narrow"><button type="button" class="key quiet small" data-list><span>${I.back}Your Courses</span></button>
+      <h1 class="pop-title" style="margin-top:18px">Make a Class With ${ai}</h1><p class="pop-lead">Tell ${ai} who the class is for. It makes the class and its courses with you.</p>
+      <ol class="steps">
+        <li><span class="num">1</span><span class="row-words"><b>Open ${ai}</b><span class="row-meta">Turn Syntax on in a new chat.</span></span></li>
+        <li><span class="num">2</span><span class="row-words"><b>Say what the class is about</b><span class="row-meta">Like a class for your physics study group, with two courses on springs.</span></span></li>
+        <li><span class="num">3</span><span class="row-words"><b>Come back here</b><span class="row-meta">Your class shows up here and in Classes. Only you can see it.</span></span></li>
+      </ol>
+      <button type="button" class="key full" data-ask-ai ${c.busy ? 'disabled' : ''}><span>${c.busy ? `Waiting for ${ai}` : `Open ${ai}${I.out}`}</span></button>
+      <p class="hint" role="status">${c.busy ? `In this mockup ${ai} is pretend, and answers in a moment.` : ''}</p></div>`
+  else html = ownClassPage(c, o, ai)
+  $('createPage').innerHTML = html
+  const camel = t => t.replace(/-(.)/g, (_, l) => l.toUpperCase())
+  const on = (attr, run) => $('create').querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => run(b.dataset[camel(attr)]))
+  const turn = next => { Object.assign(create, { sure: false, busy: false, form: null }, next); renderCreate(); $('createBody').scrollTop = 0; $('createPage').querySelector('button')?.focus({ preventScroll: true }) }
+  const changed = () => { if (o.published) o.waiting = (o.waiting ?? 0) + 1 }
+  on('ctab', tab => { turn({ tab, page: tab === 'courses' ? 'list' : c.page }); $('createTabs').querySelector(`[data-ctab="${tab}"]`).focus() })
+  on('list', () => turn({ page: 'list' })); on('open', id => turn({ page: 'class', id })); on('ask', () => turn({ page: 'ask' }))
+  on('ask-ai', () => wait(() => { const id = makeOwn(); turn({ page: 'class', id }) }))
+  on('publish', () => wait(() => { o.ready = true; redrawCreate('[data-press]') }))
+  on('press', () => { o.published = true; o.ready = false; o.waiting = 0; redrawCreate('[data-private]'); toast('Published') }); on('notyet', () => { o.ready = false; redrawCreate('[data-publish]') })
+  on('private', () => { o.published = false; o.waiting = 0; redrawCreate('[data-publish]'); toast('Private again. People who already added it keep their copy.') })
+  on('send', () => { o.waiting = 0; redrawCreate('[data-private]'); toast('Sent. People in the class can update now.') })
+  on('pretend', () => toast(`${ai} is pretend in this mockup`))
+  on('form-open', kind => { c.form = kind; redrawCreate('.make input') }); on('noform', () => { const was = c.form; c.form = null; redrawCreate(`[data-form-open="${was}"]`) })
+  const form = $('createPage').querySelector('[data-form]')
+  if (form) form.onsubmit = e => {
+    e.preventDefault(); const kind = c.form
+    const field = form.querySelector('[name="title"]'), name = field.value.trim()
+    if (!name) { form.querySelector('.err').textContent = 'Write something first.'; field.focus(); return }
+    if (kind === 'task') { const due = form.querySelector('[name="due"]').value || null; o.work.unshift(task('t' + Date.now(), name, 'This Week', due, '')); o.posts.unshift(post(TODAY, `New assignment: ${name}`, '', { auto: true })); changed() }
+    else o.posts.unshift(post(TODAY, name))
+    c.form = null; redrawCreate(`[data-form-open="${kind}"]`); toast(kind === 'task' ? 'Assignment added' : 'Posted to the Stream')
+  }
+  on('old', id => { const w = o.work.find(x => x.id === id); w.outdated = !w.outdated; if (w.outdated) o.posts.unshift(post(TODAY, `${w.title} is now outdated`, 'If you are in the middle of it, you can still finish it in Past Work.', { auto: true })); changed(); redrawCreate(`[data-old="${id}"]`) })
+  on('seeclass', () => { closeCreate(); show('class:' + c.id); $('main').querySelector('[data-home]')?.focus({ preventScroll: true }) })
+  on('delete', () => { if (!c.sure) { c.sure = true; return redrawCreate('[data-delete]') } S.own = S.own.filter(x => x !== o); if (view === 'class:' + o.id) view = 'classes'; turn({ page: S.own.length ? 'list' : 'ask', id: null }); toast('Class deleted. Its courses stay in your Library.') })
+}
+function makeOwn() {
+  made += 1; const id = 'own' + made
+  S.own.push({ id, name: made === 1 ? 'Physics Study Group' : `Physics Study Group ${made}`, published: false, waiting: 0, work: [course('bounce', 'Springs', null), course('period', 'Springs', null)], posts: [post(TODAY, 'New course: Timing a Swing', '', { auto: true }), post(TODAY, 'New course: Why Springs Bounce', '', { auto: true })] })
+  keepCourses(S.own.at(-1)); return id
+}
+function redrawCreate(selector) { const y = $('createBody').scrollTop; renderCreate(); $('createBody').scrollTop = y; $('createPage').querySelector(selector)?.focus({ preventScroll: true }) }
+/** The person is in their AI's window. Here it is pretended. */
+function wait(done) { const now = create; now.busy = true; redrawCreate('none'); setTimeout(() => { if (create !== now || !now.busy) return; now.busy = false; done() }, 1300) }
+
 let toastTimer
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600) }
 
 // ---- Closing: the cross, Escape, the dim behind, or a swipe down on a phone ----
-$('close').onclick = closeFlow; $('overlay').onclick = closeFlow
-$('back').onclick = () => { const to = $('back').dataset.to; if (to) go(to) }
+$('close').onclick = closeFlow; $('overlay').onclick = () => flow ? closeFlow() : closeCreate(); $('createBack').onclick = closeCreate; $('createClose').onclick = closeCreate
+$('back').onclick = () => { const to = $('back').dataset.to; if (to) go(to, true) }
 addEventListener('keydown', e => {
-  if (!flow) return
-  if (e.key === 'Escape') closeFlow()
-  if (e.key === 'Tab') {                                   // keep the keyboard inside the pop-up
-    const all = [...$('pop').querySelectorAll('button:not([hidden]):not(:disabled), input')].filter(el => el.offsetParent !== null)
-    const first = all[0], last = all[all.length - 1]
+  const box = flow ? $('pop') : create ? $('create') : null
+  if (!box) return
+  if (e.key === 'Escape') return flow ? closeFlow() : closeCreate()
+  if (e.key === 'Tab') {
+    const all = [...box.querySelectorAll('button:not([hidden]):not(:disabled), input')].filter(el => el.offsetParent !== null), first = all[0], last = all[all.length - 1]
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
   }
 })
-let startY = null
-for (const el of [$('grab'), $('popHead')]) {
-  el.addEventListener('pointerdown', e => { if (!phone() || e.target.closest('button')) return; startY = e.clientY; el.setPointerCapture(e.pointerId); $('pop').classList.add('dragging') })
-  el.addEventListener('pointermove', e => { if (startY !== null) $('pop').style.setProperty('--drag', Math.max(0, e.clientY - startY) + 'px') })
-  const end = e => {
-    if (startY === null) return; const moved = e.clientY - startY; startY = null; $('pop').classList.remove('dragging')
-    if (moved > $('pop').offsetHeight * 0.25) closeFlow(); else $('pop').style.setProperty('--drag', '0px')
+function swipe(sheet, handles, close) {
+  let startY = null
+  for (const el of handles) {
+    el.addEventListener('pointerdown', e => { if (!phone() || e.target.closest('button')) return; startY = e.clientY; el.setPointerCapture(e.pointerId); sheet.classList.add('dragging') })
+    el.addEventListener('pointermove', e => { if (startY !== null) sheet.style.setProperty('--drag', Math.max(0, e.clientY - startY) + 'px') })
+    const end = e => { if (startY === null) return; const moved = e.clientY - startY; startY = null; sheet.classList.remove('dragging'); if (moved > sheet.offsetHeight * 0.25) close(); else sheet.style.setProperty('--drag', '0px') }
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end)
   }
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end)
 }
+swipe($('pop'), [$('grab'), $('popHead')], closeFlow); swipe($('create'), [$('createGrab'), $('createHead')], closeCreate)
 
-// ---- Mockup controls: ?state=classes starts with three classes; ?theme=dark ----
+// ---- Mockup controls. ?show=classes, made, fails or over starts further on; ?theme=dark; ?ai=none ----
 const setTheme = t => { document.documentElement.dataset.theme = t; $('theme').textContent = t === 'dark' ? 'Light' : 'Dark' }
+function mockAi() { $('ai').textContent = AI ? 'AI Connected' : 'No AI Yet' }
+function scene(name) {
+  S = fresh(); made = 0; strip = 'all'; part = 'stream'; second = null; updating = updateError = null; $('scene').value = name
+  if (name === 'over') { S.over = true; S.past = ['a', 'c', 'd'].map(id => ({ ...KLASS[id], id, key: 'past-' + id, school: SCHOOLS.ea, grade: 9, ended: true, update: null, posts: KLASS[id].posts.map(p => ({ ...p, isNew: false })) })); S.past.forEach(keepCourses) }
+  else if (name !== 'start') { S.fails = name === 'fails'; S.schools.push({ id: 'ea', grade: 9, picks: { 9: ['a', 'c', 'd'] } }); if (name === 'made') makeOwn() }
+  current().forEach(keepCourses)
+}
 const params = new URLSearchParams(location.search)
 setTheme(params.get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
 $('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
-$('reset').onclick = () => { S = fresh(); view = 'library'; strip = 'all'; render() }
-if (params.get('state') === 'classes') { S.school = true; S.grade = 9; S.picked = ['a', 'c', 'd']; for (const id of S.picked) for (const c of klass(id).courses) if (!S.library.includes(c)) S.library.push(c) }
-render()
+$('ai').onclick = () => { AI = AI ? null : 'claude'; mockAi() }
+$('scene').onchange = e => { scene(e.target.value); show(allClasses().length ? 'classes' : 'library') }
+if (params.get('ai') === 'none') AI = null
+scene(['classes', 'made', 'fails', 'over'].includes(params.get('show')) ? params.get('show') : 'start')
+mockAi()
+// A typed address still opens its page, and the Library's back arrow then goes to Classes.
+show(fromAddress() ?? (allClasses().length ? 'classes' : 'library'), true)
 </script>
 </body>
 </html>
