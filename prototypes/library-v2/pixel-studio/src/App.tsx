@@ -265,6 +265,7 @@ function ClassPocketCarousel({
                   forceUnlocked={forceUnlocked}
                   slow={slow}
                   compact
+                  staticOnly={!isFront}
                   maxTilt={0}
                 />
               </div>

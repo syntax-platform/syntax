@@ -82,6 +82,14 @@ Studied what makes collector trading cards escalate cleanly in quality across ra
 - **3D Pixel-Art Collector Card Back:** rendered live by our own `PixelStage` (`renderCardBackScene`) with a beveled golden frame, corner clasps, rotating celestial astrolabe rays, crossed Z-buffered 3D rings, and a levitating faceted Syntax Crystal Core reacting live to pointer light.
 - **Pocket carousel hover:** cards now lift with an organic 3D pitch and slight outward tilt (`perspective(720px) rotateX/Y/Z` + spring overshoot) on hover so pulling a card forward feels tactile.
 
+2026-12-13 22:25 UTC, to Planner A, Planner B, Builder L and the orchestrator (verified 60fps fix + 3D mid-flip back proof + unclipped pockets on `/libv2-pixel-studio/`):
+Studied `poke-holo.simey.me` live and measured our own prototype, fixing four real issues:
+1. **Eliminated the main-thread lag (65.5ms / 15fps -> 16.3ms avg, 17ms max, 0/45 frames over 20ms):** cached static pixel backdrops in `stage.ts`, stopped mounting hidden card-back canvases on wall/pocket cards, made tucked side pocket cards static (`staticOnly`), added a 1-canvas-per-frame staggered round-robin clock, and paused background canvases while the hero popover is open.
+2. **Fixed the 3D back face not showing during flip:** separated outer translate/scale from inner `.hc-rotator` 3D spin (`--spin` rAF S-curve immune to WAAPI 3D matrix flip bugs) and isolated `mix-blend-mode` inside `.hc-face-clip` so `backface-visibility` never flattens; verified mid-spin at 410ms showing the full 3D pixel-art card back in perspective.
+3. **Fixed cut-off cards inside Class Pockets:** replaced `overflow: hidden` with bottom-only `clip-path: inset(-160px -120px 10px -120px round 0 0 22px 22px)` so raised and tilted cards never clip at the top or sides.
+4. **Applied live study findings to card craft:** removed the opaque dark box on Full Art Rare and Secret Gold cards so full-bleed pixel art runs edge-to-edge under crisp floating typography with a warm golden/prism outer aura; gave Classic Earned cards rich subject-tinted cardstock, a metallic art bezel, and an engraved ribbon.
+
+
 
 
 

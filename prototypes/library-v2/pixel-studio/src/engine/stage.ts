@@ -31,6 +31,8 @@ function dot3(a: V3, b: V3): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+const backdropCache = new Map<string, Uint8ClampedArray>()
+
 export class PixelStage {
   readonly w: number
   readonly h: number
@@ -40,6 +42,8 @@ export class PixelStage {
   readonly shade: Uint8Array
   /** Vertical scene offset when rendering a 96x72 composition onto a tall 96x134 portrait canvas. */
   oy = 0
+  /** True when user is actively steering light on this specific stage (bypasses static backdrop cache). */
+  liveLight = false
 
   constructor(w = STAGE_W, h = STAGE_H) {
     this.w = w
@@ -56,7 +60,8 @@ export class PixelStage {
   rimLight: V3 = norm3(0.78, -0.35, -0.25)
   halfVec: V3 = norm3(-0.35, -0.45, 0.82)
 
-  setLightOffset(lx: number, ly: number): void {
+  setLightOffset(lx: number, ly: number, active = false): void {
+    this.liveLight = active
     // Shift key light smoothly with user pointer (-1..1) so 3D pixel shading reacts live!
     const kx = -0.46 + clamp(lx, -1, 1) * 0.58
     const ky = -0.58 + clamp(ly, -1, 1) * 0.48
@@ -164,6 +169,18 @@ export class PixelStage {
    */
   drawStudioBackdrop(pal: PixelPalette, floorY = 54, opts?: { grid?: boolean; space?: boolean }): void {
     const effFloorY = opts?.space || floorY >= 72 ? this.h : floorY + this.oy
+    const cacheKey = !this.liveLight
+      ? `${this.w}x${this.h}:${effFloorY}:${this.oy}:${opts?.grid ? 1 : 0}:${opts?.space ? 1 : 0}:${pal.wallLit.join(',')}:${pal.wallDeep.join(',')}`
+      : null
+
+    if (cacheKey) {
+      const cached = backdropCache.get(cacheKey)
+      if (cached) {
+        this.pixels.set(cached)
+        return
+      }
+    }
+
     const lx = this.w * 0.5 + this.keyLight[0] * 18
     const ly = (this.h > 90 ? 44 : this.h * 0.28) + this.keyLight[1] * 10
 
@@ -234,6 +251,9 @@ export class PixelStage {
     }
 
     this.oy = savedOy
+    if (cacheKey) {
+      backdropCache.set(cacheKey, new Uint8ClampedArray(this.pixels))
+    }
   }
 
   /** Soft Bayer-dithered directional ground shadow underneath a floating 3D object. */
