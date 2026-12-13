@@ -6,6 +6,10 @@ DesktopBar and PhoneTopBar share SettingsTabs. Its three links keep their own wi
 
 ## Purpose
 
+### Saving Choices
+
+Settings confirms a change only after the device accepts it. Reset attempts every write and checks all three results. A failed write keeps the choice working for this visit, explains how to try again and logs a warning. Test denied writes for color, sound, Sema and reset, as well as successful changes across a reload.
+
 This slice builds the three screens of the settings area on top of the slice 1 frame (`DesktopBar`, `PhoneTopBar`, `PhoneBottomBar`, `SiteFrame`), the shared capsule (`src/site/components/capsule/`), the slice 1 design tokens, and the slice 3 `CourseCover`:
 
 1. **Settings** at `/settings`: changes color mode, sounds, how Sema looks, and what the Syntax mark opens, with quiet immediate saving and a confirmed reset of all settings.

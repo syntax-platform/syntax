@@ -204,8 +204,9 @@ function SiteAppInner({
     useColorMode()
   const setColorMode = useCallback(
     (next: Parameters<typeof setColorModeRaw>[0]) => {
-      setColorModeRaw(next)
+      const saved = setColorModeRaw(next)
       markCloudSyncDirty()
+      return saved
     },
     [setColorModeRaw],
   )
@@ -376,10 +377,6 @@ function SiteAppInner({
     window.addEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
     return () => window.removeEventListener(CLOUD_SYNC_APPLIED_EVENT, onCloudApplied)
   }, [setColorModeRaw])
-
-  useEffect(() => {
-    saveSitePrefs(prefs)
-  }, [prefs])
 
   useEffect(() => {
     if (installedCourses.length > 0 && !hasEverHadCourse) {
@@ -624,9 +621,10 @@ function SiteAppInner({
   )
 
   const updateSound = useCallback((next: boolean) => {
-    writeSoundPreference(next)
+    const saved = writeSoundPreference(next)
     setSoundOn(next)
     markCloudSyncDirty()
+    return saved
   }, [])
 
   useState(() => {
@@ -755,18 +753,15 @@ function SiteAppInner({
   }, [])
 
   const patchPrefs = useCallback((patch: Partial<SitePrefs>) => {
-    setPrefs(prev => ({ ...prev, ...patch }))
-    markCloudSyncDirty()
-  }, [])
-
-  const updateOnboarding = useCallback((next: OnboardingState): boolean => {
-    const merged: SitePrefs = { ...prefsRef.current, onboarding: next }
+    const merged = { ...prefsRef.current, ...patch }
     prefsRef.current = merged
     setPrefs(merged)
     const saved = saveSitePrefs(merged)
     markCloudSyncDirty()
     return saved
   }, [])
+
+  const updateOnboarding = useCallback((onboarding: OnboardingState) => patchPrefs({ onboarding }), [patchPrefs])
 
   const siteMenu = useMemo(
     () => ({
@@ -796,11 +791,11 @@ function SiteAppInner({
   }, [siteCourses, prefs.semaShape, prefs.semaTail, prefs.semaExpression, handleSignOut])
 
   const resetAllSettings = useCallback(() => {
-    setColorMode(DEFAULT_COLOR_MODE)
-    updateSound(DEFAULT_SOUND_ON)
-    setPrefs(prev => ({ ...DEFAULT_SITE_PREFS, onboarding: prev.onboarding }))
-    markCloudSyncDirty()
-  }, [setColorMode, updateSound])
+    const colorSaved = setColorMode(DEFAULT_COLOR_MODE)
+    const soundSaved = updateSound(DEFAULT_SOUND_ON)
+    const prefsSaved = patchPrefs({ ...DEFAULT_SITE_PREFS, onboarding: prefsRef.current.onboarding })
+    return colorSaved && soundSaved && prefsSaved
+  }, [setColorMode, updateSound, patchPrefs])
 
   const firstName = account
     ? account.firstName || account.displayName.trim().split(/\s+/)[0] || null
@@ -1080,6 +1075,7 @@ function SiteAppInner({
                   prefs={prefs}
                   onPatchPrefs={patchPrefs}
                   onResetAllSettings={resetAllSettings}
+                  onNotice={pushNotice}
                   onNavigate={navigate}
                 />
               </Route>
