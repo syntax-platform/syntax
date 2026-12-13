@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 const routes = ['','library','profile','settings','settings/extensions','add','welcome',
   'course/sample-boolean-circuits','course/sample-boolean-circuits/lesson/when-is-a-wire-on',
   'course/sample-charts-that-tell-truth','create','create/courses','create/waiting/example','create/course/example',
-  'dev/sema','dev/ui','dev/planets','dev/parts','dev/flow','missing-page']
+  'dev/sema','dev/sema-3d','dev/ui','dev/planets','dev/parts','dev/flow','missing-page']
 
 export async function survey(browser, origin) {
   for (const width of [1440,390]) {

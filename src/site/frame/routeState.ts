@@ -316,6 +316,23 @@ export function parseSiteRoute(
     }
   }
 
+  if (allowDevRoutes && cleanPath === '/dev/sema-3d') {
+    return {
+      cleanPath,
+      area: 'main',
+      pageKey: 'dev-sema-3d',
+      screenTitle: 'Sema in 3D',
+      mainTab: null,
+      phoneTab: 'home',
+      settingsTab: null,
+      courseId: null,
+      courseName: null,
+      lessonId: null,
+      isNotHere: false,
+      showSearchInPhoneTop: false,
+    }
+  }
+
   if (allowDevRoutes && cleanPath === '/dev/ui') {
     return {
       cleanPath,
