@@ -68,7 +68,6 @@
   line-height: var(--sx-leading-snug);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
 }
 
 @media (max-width: 639px) {
@@ -77,10 +76,22 @@
   }
 }
 
+/* The row under the pointer turns a soft grey at once: no fade, no movement, no colour. */
 @media (hover: hover) {
   .sx-menu-item:not(:disabled):hover {
     background-color: var(--sx-tint-1);
   }
+}
+
+/* A row reached by keyboard is the same grey, with the site's ring drawn inside it so rows that touch never overlap. */
+.sx-menu-panel .sx-menu-item:focus-visible {
+  background-color: var(--sx-tint-1);
+  outline-offset: -2px;
+}
+
+/* The menu itself takes focus when a pointer opens it; it shows no ring. */
+.sx-menu-panel.sx-menu-panel:focus-visible {
+  outline: none;
 }
 
 .sx-menu-item:not(:disabled):active {
@@ -127,10 +138,6 @@
 @media (prefers-reduced-motion: reduce) {
   .sx-menu-panel {
     animation: none !important;
-  }
-
-  .sx-menu-item {
-    transition: none;
   }
 }
 
