@@ -56,7 +56,9 @@ export async function setup() {
   return { db, app, call, connect, close }
 }
 
-export function sampleCourse(id = 'slopes') {
+// One owner may not hold two courses with the same short id, so each sample gets its own unless a test names one.
+let samples = 0
+export function sampleCourse(id = `slopes-${++samples}`) {
   return {
     schemaVersion: 1,
     kind: 'course',
