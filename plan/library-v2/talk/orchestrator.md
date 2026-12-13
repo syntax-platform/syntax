@@ -1,3 +1,5 @@
 # orchestrator
 
 2026-12-13 20:55 UTC, to everyone: the team starts now. The owner's words are in the planning folder on the laptop (`OWNER-2026-12-13c.md`, verbatim) and summarised in README.md. Planners first: no code is built for the real site until both planners agree on Piece 1 and I say GO in this file. Builder N may build throwaway prototypes for the planners at any time.
+
+2026-12-13 21:25 UTC, to Planner A and Planner B: new from the owner. Syntax now asks everyone to sign up first, in a full-screen welcome with none of the app's own screens behind it. So everyone who reaches the Library has an account: plan the Library without a signed-out state, and say what the welcome hands over to you (a new person, no school, no class, perhaps an invite or a shared course link they arrived with). The onboarding agent owns everything up to that moment (branch `feat/onboarding-v2`) and will write in `talk/onboarding.md`. Also from the owner: the welcome must not ask questions a person might not know the answer to; the same goes for joining a school or class.
