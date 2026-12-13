@@ -368,7 +368,7 @@
   outline-offset: -6px;
 }
 
-/* A little gray line around the planet you can grab. The rings are not grabbable, so they are not marked. */
+/* A little gray line around the planet you can grab. The rings' lines can be dragged too, but are not marked. */
 @media (hover: hover) {
   .sx-orbit-planet-btn:hover .sx-orbit-planet-canvas {
     filter: drop-shadow(1px 0 0 var(--sx-ink-muted)) drop-shadow(-1px 0 0 var(--sx-ink-muted))

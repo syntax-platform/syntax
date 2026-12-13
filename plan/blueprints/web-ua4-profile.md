@@ -10,3 +10,11 @@ Profile keeps the layout from #132 and uses the shared controls and type scale. 
 The Profile route tests cover notch geometry inputs, both layouts, keyboard and pointer highlighting, all categories in a populated orbit, and account confirmation. Chromium captures and 4x scroll traces cover Home and Profile at phone and desktop sizes, with the original Profile screenshots as a visual reference for the outline and spacing.
 
 Moving progress into the hero would change the owner's desktop arrangement. A separate category list would add a second place to learn about the same progress. Keeping the existing structure and shared parts avoids both. The changes draw on the existing Syntax implementation and UI final plan.
+
+## Turning a ring
+
+The owner, after playing with an orbit that turned as one globe: "it became like a slinky ... way too strong in effect ... I just want a cool orbiting thing, but it does a little bit and it should be per ring not all the rings."
+
+A drag moves one ring: the planet's own, or on empty space the ring whose line is near the press. Anywhere else a press does nothing. The other two rings carry on untouched. A pull along the ring sends its planets round at a lap in four seconds at most, and they coast back to the calm orbit in about two and a half seconds. A pull across the ring gives less speed and leans that ring a few degrees, and the lean eases back with no swing. Both limits hold however often the ring is flicked. Planets always stay on their ring. A tap still selects, and reduced motion does not coast.
+
+`RingSpin` in `orbitPose.ts` holds one ring's speed and lean and knows nothing of the screen. `ProfileOrbit.tsx` finds the ring and splits a pull into along and across. `ringBasis` takes the lean. `orbit-pose.test.ts` checks the limits after forty flicks, the return to calm, and that a stopped hand stops the ring.
