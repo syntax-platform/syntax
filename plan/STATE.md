@@ -1,6 +1,6 @@
 # State
 
-Last updated 2026-12-13 morning. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
+Last updated 2026-12-13 noon. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
 ## Now (2026-12-13, morning, N84)
 
@@ -30,7 +30,9 @@ Waiting for the owner, not to merge without them:
 | The Create button trial | Never to merge |
 | #336, #255 and #400 | Only with the owner |
 
-Next, by the build order in [design/create-build-order.md](design/create-build-order.md): step 5 (the server works out keypad and tiles answers), step 6 (a repeated request changes nothing twice) and step 12 (releases, maker names and the public check). Both Codex builders stopped on their usage limit at 13:15Z with steps 5 and 12 half done, and restart at 17:55Z.
+Merged later that morning: #440 (Create step 5: the server works out keypad and tiles answers) and #441 (Create step 12: numbered releases, maker names, a daily publish limit and the public check, narrowed so big numbers, dates and code are not mistaken for phone numbers or links).
+
+**Building is paused.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time. Step 6 (a repeated request changes nothing twice) is half done on the branch `feat/course-request-ids`: it needs a rebase on `next` and its migration made again as 0004. The owner decides whether to wait, add Codex credits, or let a Claude helper build. The classes design (draft #424) took a hard review in the meantime, and all 15 findings are in it.
 
 ## Now (2026-12-13, N78)
 
