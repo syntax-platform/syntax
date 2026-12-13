@@ -743,3 +743,61 @@ button { font: inherit; color: inherit; }
 .tile-face { flex: 1; min-width: 0; }
 .dev[data-size='phone'] .floor b { min-height: 42px; }
 .dev[data-size='phone'] .sheet:not(.is-joined) { background: color-mix(in srgb, var(--sx-tint-1) 50%, var(--sx-bg)); }
+
+/* ---- The wide Map: the card lies across the top, the road crosses the whole desk under it ---- */
+.cp.is-wide { display: block; max-width: none; padding: 16px 0 0; }
+.is-wide .panel {
+  position: relative;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  width: min(1240px, 100% - 48px);
+  margin: 0 auto;
+}
+.is-wide .panel .wall { height: auto; min-height: 218px; }
+.is-wide .panel .wall img { height: 200px; }
+.is-wide .more { left: 248px; right: auto; }
+.is-wide .pbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-rows: auto auto auto 1fr auto;
+  column-gap: 34px;
+  padding: 18px 26px 18px 28px;
+}
+.is-wide .pbody > * { grid-column: 1; }
+.is-wide .greet { margin-bottom: 0; }
+.is-wide .about { margin-top: 8px; }
+.is-wide .facts { margin-top: 8px; }
+.is-wide .pprog { margin-top: 12px; padding-top: 0; border-top: 0; }
+.is-wide .pprog small { margin-top: 6px; }
+.is-wide .pbody > .upnext {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  align-content: center;
+  margin: 0;
+  padding-left: 30px;
+  border-left: 1.5px solid var(--sx-border);
+}
+.is-wide .upnext .key.quiet { margin-top: 2px; }
+.is-wide .map { margin-top: 0; overflow: hidden; }
+.is-wide .disc .num { font-size: 46px; }
+.is-wide .disc { box-shadow: 0 8px 0 var(--course-side); }
+.is-wide .stop:hover .disc { box-shadow: 0 9px 0 var(--course-side); }
+.is-wide .stop[data-down] .disc { transform: translateY(8px); box-shadow: 0 0 0 var(--course-side); }
+.is-wide .stop.is-locked .disc { box-shadow: none; transform: translateY(8px); background: var(--sx-bg); }
+.is-wide .badge { scale: 1.12; box-shadow: 0 0 0 3px var(--course-tint); }
+.is-wide .lbl b { font-size: 16px; line-height: 21px; }
+.is-wide .is-current-lbl b { font-size: 18px; line-height: 23px; }
+.is-wide .lbl small { font-size: 13px; }
+.is-wide .is-locked-lbl b, .is-wide .lbl small { color: var(--sx-ink-muted); }
+.is-wide .is-current-lbl small { color: var(--course); }
+.land .far { fill: color-mix(in srgb, var(--course) 4%, var(--sx-bg)); }
+.land .mid { fill: color-mix(in srgb, var(--course) 7%, var(--sx-bg)); }
+.land .near { fill: color-mix(in srgb, var(--course) 11%, var(--sx-bg)); }
+.is-road .bed { stroke: color-mix(in srgb, var(--course) 18%, var(--sx-bg)); }
+.is-road .dots { stroke: color-mix(in srgb, var(--course) 46%, var(--sx-bg)); }
+.line .lit.is-edge { stroke: var(--course-side); }
+.line .lit.is-shine { stroke: rgba(255, 255, 255, 0.28); }
+.dev[data-theme='dark'] .is-wide .stop.is-locked .disc img { opacity: 0.62; }

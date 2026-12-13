@@ -17,15 +17,22 @@ The mockup is [course-page/index.html](course-page/index.html): open it and pres
 
 ## 2. What changes
 
-The structure stays the Map the owner chose (N71): round stops on one winding road, names under them, the course card last. The other three layouts stay switched off (N78) and unchanged.
+**On a desk there are two choices for the owner,** on one switch in the mockup:
+
+- **Wide Map (recommended).** The course card lies across the top. Under it the road runs left to right over the whole screen, on quiet hills in the course's colour, with lesson buttons about 150 wide and their names under them. The road leaves each button sideways, so it never meets a name. After five or six lessons it turns and comes back on a second row.
+- **Column Map.** The course card stands on the left and the road runs down beside it, as today, with everything below applied.
+
+The owner called today's page ugly, and restyling a structure they dislike is not a change. That is why the wide one exists and why it is recommended: the column leaves most of a desk empty. A phone has room for one column only, so there the road runs down the page in both.
+
+The course card is still the last stop (N71). The Board, the Shelf and the Next Lesson stay switched off (N78) and unchanged.
 
 1. **Every lesson shows its picture** on a round raised button. Raised means it can be pressed; a locked lesson lies flat, grey, with a small lock.
-2. **The next lesson** is larger, with a soft ring and a small tag: "Start Here" or "Continue Here". On a desk the tag stands beside it, on a phone above it.
+2. **The next lesson** is larger, with a soft ring and a small tag: "Start Here" or "Continue Here". The tag stands above it, and beside it on the Column Map.
 3. **The road behind is solid, the road ahead is dotted.**
 4. **A greeting** under the course's name, in the course's colour. Words are in section 4.
 5. **On a desk the next lesson and its button are on the course card.** There is no dock. This replaces the Map's dock in in-course.md 3.2.
 6. **On a phone the next lesson and its button are joined to the tabs** as one sheet, flush with the bottom of the screen.
-7. **A four lesson course fits one desk screen.** At 1440 by 900 nothing scrolls. Lesson buttons, gaps and the card shrink together, never below 80%; words never shrink. Past that it scrolls.
+7. **A four lesson course fits one desk screen.** From 1280 by 720 up nothing scrolls on the Wide Map, and at 1440 by 900 on the Column Map. Lesson buttons, gaps and the card shrink together within limits; words never shrink. Past that it scrolls.
 8. **The earned card turns over** when pressed, in place, and See Your Card does the same. Today both lead to the Library.
 
 Sema is not on this page.
@@ -66,17 +73,17 @@ Each is small and leaves the site whole. Each is checked in Chromium and Firefox
 | # | Change | Check |
 |---|---|---|
 | CP1 | **Continue joined to the bottom on a phone.** The frame offers a place above the tabs (`PhoneFrame.tsx`); the Map puts its next lesson there. Delete the phone dock and its overlap rules from `lessonMap.css` | The gap under it is 0 at the top, middle and end of the page. The card at the end clears it. Other pages keep their floating tabs. At 320 the button is whole |
-| CP2 | **The desk card holds the next lesson.** The panel takes the button, as the Board's already does, with the lesson's picture and name. The desk dock goes | One button to the next lesson on the page at every width. All six standings |
-| CP3 | **The stops:** pictures, raised, flat and locked, the ring, the tag, the dotted road. The 32 lesson pictures move from `in-course/art` to `public/course-art`, loaded only when near the screen. A lesson with no picture shows its number | No name touches a stop or the card with 1, 4, 8 and 24 lessons and 80 letter names. No sideways scroll. Size of the pictures reported |
-| CP4 | **The fit and the greeting** | No scroll with four lessons at 1440 by 900 in three standings. Every line in section 4 |
+| CP2 | **The desk card holds the next lesson,** in the place the owner picks: across the top, or on the left. The desk dock goes | One button to the next lesson on the page at every width. All six standings |
+| CP3 | **The stops:** pictures, raised, flat and locked, the ring, the tag, the dotted road, and the Wide Map's road if it is picked. The 32 lesson pictures move from `in-course/art` to `public/course-art`, loaded only when near the screen. A lesson with no picture shows its number | No name touches a stop or the card with 1, 4, 8 and 24 lessons and 80 letter names. No sideways scroll. Size of the pictures reported |
+| CP4 | **The fit and the greeting** | No scroll with four lessons at the sizes in section 2, in three standings. Every line in section 4 |
 | CP5 | **The earned card turns over** | Press, Enter and See Your Card all turn it. A locked card says what earns it |
-| CP6 | **The opening and the way back,** from the Library and from Home. Needs `PressFace` merged | Section 3, row by row. Pressing three cards quickly opens the last one. Back halfway. A trace at 4x slowdown with no layout work while it moves |
+| CP6 | **The opening and the way back,** from the Library and from Home. The press is the shared `PressFace` (#403) | Section 3, row by row. Pressing three cards quickly opens the last one. Back halfway. A trace at 4x slowdown with no layout work while it moves |
 
 CP1 goes first: it fixes what the owner asked for and stands alone.
 
 ## 6. Checked in the mockup, and not
 
-Checked in Chromium and Firefox: every button, both sizes, three standings, 4 and 8 lessons, no sideways scroll, no name touching a stop, the desk fit at 1440 by 900, and the phone row at four scroll positions.
+Checked in Chromium and Firefox: every button, both desk Maps and the phone, three standings, 4 and 8 lessons, no sideways scroll, no name touching a stop or the wide road, the desk fit, and the phone row at four scroll positions.
 
 Not checked: a real phone, 320 wide, long names, reduced motion by eye, a screen reader, and smoothness on a slow computer. The mockup blocks a second press while the card moves; section 3 asks for better.
 

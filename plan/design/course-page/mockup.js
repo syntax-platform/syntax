@@ -27,6 +27,7 @@ const state = {
   theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   standing: 'part',
   count: '4',
+  map: 'wide',
   view: 'library',
   key: 'sound',
 }
@@ -67,6 +68,9 @@ function greeting(r) {
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
 const hueOf = course => (state.theme === 'dark' ? course.colour[1] : course.colour[0])
 
+// The wide Map is a desk drawing. A phone keeps the road down the screen.
+const isWide = () => state.size === 'desk' && state.map === 'wide'
+
 // ---------- Drawing ----------
 const dev = $('#dev')
 const scr = $('#scr')
@@ -80,7 +84,7 @@ function stepsHtml(r) {
 }
 
 function tileHtml(course) {
-  const r = reading(course, course.key === state.key ? state.standing : ['new', 'part', 'done'][COURSES.indexOf(course) % 3])
+  const r = reading(course)
   const quiet = r.done ? 'Finished' : r.finished === 0 ? `${r.n} lessons` : `Lesson ${r.finished + 1} of ${r.n}`
   return `<button class="tile" data-key="${course.key}" style="--tc:${hueOf(course)}" aria-label="${course.name}">
     <span class="tile-face">
@@ -130,7 +134,7 @@ function courseHtml(course, r) {
         ${phone ? '' : upNextHtml(course, r, 'panel')}
       </div>
     </div>`
-  return `<section class="cp">${head}<div class="map" id="map" aria-label="Lessons"></div></section>`
+  return `<section class="cp ${isWide() ? 'is-wide' : ''}">${head}<div class="map" id="map" aria-label="Lessons"></div></section>`
 }
 
 function mapHtml(course, r) {
@@ -192,6 +196,7 @@ function render() {
 function layoutMap(r) {
   const map = $('#map')
   if (!map) return
+  if (isWide()) return placeWide(map, r)
   map.style.setProperty('--u', 1)
   const natural = placeMap(map, r, 1)
   if (state.size !== 'desk') return
@@ -255,16 +260,16 @@ function placeMap(map, r, u) {
   }
   const segs = pts.slice(1).map((b, i) => seg(pts[i], b))
   const litCount = r.done ? segs.length : r.finished
+  // One hole for the whole name, as wide as its widest line, so the road never shows between its words.
   const holes = pts
     .map(p => {
-      const L = p.lbl
-      const words = $$('small, b, em', L)
-      return words
-        .map(w => {
-          const ww = Math.min(w.scrollWidth, L.offsetWidth)
-          return `<rect x="${p.x - ww / 2 - 8}" y="${L.offsetTop + w.offsetTop - 4}" width="${ww + 16}" height="${w.offsetHeight + 8}" rx="9"/>`
-        })
-        .join('')
+      const words = Array.from(p.lbl.children, w => {
+        const range = document.createRange()
+        range.selectNodeContents(w)
+        return range.getBoundingClientRect().width
+      })
+      const w = Math.max(...words) + 28
+      return `<rect x="${p.x - w / 2}" y="${p.lbl.offsetTop - 14}" width="${w}" height="${p.lbl.offsetHeight + 22}" rx="14"/>`
     })
     .join('')
   drawLine(map, W, segs, litCount, holes)
@@ -281,6 +286,97 @@ function drawLine(map, W, segs, litCount, holes) {
     <g mask="url(#mk)" fill="none" stroke-linecap="round" stroke-linejoin="round">
       <path class="rest" d="${segs.slice(litCount).join(' ')}" stroke-width="9" stroke-dasharray="0 17"/>
       <path class="lit" d="${segs.slice(0, litCount).join(' ')}" stroke-width="10"/>
+    </g>`
+}
+
+// ---------- The wide Map: the road crosses the whole desk, left to right, and turns back for more ----------
+function placeWide(map, r) {
+  map.style.setProperty('--u', 1)
+  const W = map.clientWidth
+  const stops = $$('.stop', map)
+  const n = stops.length + 1
+  const inner = Math.min(W - 48, 1280)
+  const perRow = Math.min(n, Math.max(3, Math.floor(inner / 210)))
+  const rows = Math.ceil(n / perRow)
+  const space = inner / perRow
+  const mapTop = map.getBoundingClientRect().top - scr.getBoundingClientRect().top + scr.scrollTop
+  const avail = scr.clientHeight - mapTop
+  const roomy = Math.max(0.74, Math.min(1.14, avail / 470))
+  const d = Math.min(136, space * 0.62) * roomy
+  const dc = d * 1.24
+  const wave = 46 * roomy
+  const above = 62 // the tag over the next lesson
+  const below = 84 // a name of two lines and its small line
+  const rowH = dc + wave + above + below
+  const height = Math.max(avail, rows * rowH + 24)
+  const pad = (height - rows * rowH) / 2
+  map.style.height = `${height}px`
+  const at = i => {
+    const row = Math.floor(i / perRow)
+    const col = i % perRow
+    const side = row % 2 ? perRow - 1 - col : col
+    return { x: (W - inner) / 2 + space * (side + 0.5), y: pad + row * rowH + above + dc / 2 + (i % 2 ? wave : 0), row }
+  }
+  const pts = []
+  stops.forEach((stop, i) => {
+    const p = at(i)
+    const size = r.lessons[i].standing === 'current' ? dc : d
+    stop.style.setProperty('--d', `${size}px`)
+    stop.style.left = `${p.x}px`
+    stop.style.top = `${p.y}px`
+    stop.classList.remove('flag-side', 'flag-left')
+    const lbl = $(`.lbl[data-for="${i}"]`, map)
+    lbl.style.width = `${space - 20}px`
+    lbl.style.marginLeft = `${(space - 20) / -2}px`
+    lbl.style.left = `${p.x}px`
+    lbl.style.top = `${p.y + size / 2 + 18}px`
+    pts.push(p)
+  })
+  const end = at(n - 1)
+  const card = $('.cardstop', map)
+  const ch = 150 * roomy
+  card.style.setProperty('--ch', `${ch}px`)
+  card.style.setProperty('--cw', `${ch * 0.76}px`)
+  card.style.left = `${end.x}px`
+  card.style.top = `${end.y}px`
+  const cl = $('.lbl[data-for="card"]', map)
+  cl.style.width = `${space - 20}px`
+  cl.style.marginLeft = `${(space - 20) / -2}px`
+  cl.style.left = `${end.x}px`
+  cl.style.top = `${end.y + ch / 2 + 18}px`
+  pts.push(end)
+
+  // The road leaves a stop sideways, so it never meets the name under it. At a row's end it turns round.
+  const road = list =>
+    list.length < 2
+      ? ''
+      : `M${list[0].x},${list[0].y} ` +
+        list
+          .slice(1)
+          .map((b, i) => {
+            const a = list[i]
+            if (a.row !== b.row) {
+              const out = a.row % 2 ? -space * 0.72 : space * 0.72
+              return `C${a.x + out},${a.y} ${b.x + out},${b.y} ${b.x},${b.y}`
+            }
+            const m = (a.x + b.x) / 2
+            return `C${m},${a.y} ${m},${b.y} ${b.x},${b.y}`
+          })
+          .join(' ')
+  const here = r.done ? n - 1 : r.finished
+  const behind = road(pts.slice(0, here + 1))
+  const ahead = road(pts.slice(here))
+  const svg = $('svg.line', map)
+  svg.setAttribute('width', W)
+  svg.setAttribute('height', height)
+  const hill = (y, a, b) => `M0,${y} C${W * 0.2},${y - a} ${W * 0.34},${y + b} ${W * 0.55},${y - b * 0.4} S${W * 0.86},${y - a} ${W},${y - b} V${height} H0 Z`
+  svg.innerHTML = `
+    <g class="land"><path class="far" d="${hill(height * 0.3, 70, 46)}"/><path class="mid" d="${hill(height * 0.56, -50, -60)}"/><path class="near" d="${hill(height * 0.82, 60, 30)}"/></g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g class="rest is-road"><path class="bed" d="${ahead}" stroke-width="22"/><path class="dots" d="${ahead}" stroke-width="6" stroke-dasharray="0 18"/></g>
+      <path class="lit is-edge" d="${behind}" stroke-width="22" transform="translate(0 6)"/>
+      <path class="lit" d="${behind}" stroke-width="22"/>
+      <path class="lit is-shine" d="${behind}" stroke-width="4" transform="translate(0 -5)"/>
     </g>`
 }
 
@@ -403,14 +499,13 @@ function arriveMap(map, svg, parts, after) {
     l.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: after + 80 + i * 60, easing: EASE, fill: 'backwards' })
   })
   svg.style.opacity = ''
-  const lit = $('.lit', svg)
   const rest = $('.rest', svg)
   rest?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: after + 160, fill: 'backwards' })
-  if (lit && lit.getAttribute('d')) {
+  $$('.lit', svg).filter(lit => lit.getAttribute('d')).forEach(lit => {
     const len = lit.getTotalLength()
     lit.style.strokeDasharray = `${len}`
     lit.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 520, delay: after + 80, easing: EASE, fill: 'backwards' }).finished.then(() => (lit.style.strokeDasharray = ''))
-  }
+  })
   const cur = $('.stop.is-current', map)
   if (cur) {
     const t = after + 80 + Number(cur.dataset.i) * 60 + 300
@@ -532,6 +627,6 @@ what.addEventListener('click', e => e.target === what && (what.hidden = true))
 window.addEventListener('resize', () => state.view === 'course' && layoutMap(reading(courseOf(state.key))))
 
 const params = new URLSearchParams(location.search)
-for (const k of ['size', 'theme', 'standing', 'count', 'view', 'key']) if (params.get(k)) state[k] = params.get(k)
+for (const k of ['size', 'theme', 'standing', 'count', 'map', 'view', 'key']) if (params.get(k)) state[k] = params.get(k)
 render()
 document.fonts?.ready.then(() => state.view === 'course' && layoutMap(reading(courseOf(state.key))))
