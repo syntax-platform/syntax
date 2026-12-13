@@ -113,7 +113,7 @@
   transform: none;
 }
 
-/* The icon button: a round piece of glass, 40 drawn in a 44 box to press. One element draws the
+/* The icon button: a round piece of the site's glass (no blur: N41), 40 drawn in a 44 box to press. One element draws the
    whole circle, so its edge never has a seam. A press darkens it; nothing moves or bounces. */
 .sx-icon-btn {
   position: relative;
@@ -127,9 +127,13 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background-color: var(--sx-glass-fill);
-  background-image: var(--sx-glass-shine);
-  box-shadow: var(--sx-glass-shadow);
+  background-color: var(--sx-glass-bg);
+  background-image: linear-gradient(180deg, var(--sx-glass-sheen), transparent 70%);
+  box-shadow:
+    inset 0 0 0 1px var(--sx-glass-line),
+    inset 0 1px 0 var(--sx-glass-edge),
+    0 1px 2px var(--sx-glass-shadow),
+    0 4px 12px -6px var(--sx-glass-shadow);
   color: var(--sx-ink);
   cursor: pointer;
   transition: background-color var(--sx-dur-fast) var(--sx-ease-out);
@@ -150,13 +154,13 @@
 
 @media (hover: hover) and (pointer: fine) {
   .sx-icon-btn:not(:disabled):hover {
-    background-color: var(--sx-glass-fill-hover);
+    background-color: var(--sx-glass-bg-hover);
   }
 }
 
 .sx-icon-btn:not(:disabled):active,
 .sx-icon-btn[aria-expanded='true'] {
-  background-color: var(--sx-glass-fill-down);
+  background-color: var(--sx-glass-bg-down);
 }
 
 .sx-icon-btn:focus-visible {
