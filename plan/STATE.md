@@ -10,7 +10,7 @@ Read from the code on `next` at 1ffdbc92, step by step of the private finish pla
 |---|---|---|
 | 1.1 One course shape | Done | The Library's courses come from `realCourses()` through `siteCourseFromDoc` (`src/site/courses/samples.ts`); picture, colour and three facts are fields of each course file |
 | 1.2 Progress by lesson and page id | Done | `src/site/courses/progress.ts` keeps progress by course and lesson id, and page answers by page id |
-| 1.3 Made courses on one host | Waits on the owner | `server/` is complete and tested (54 tests), but putting it on a host is an outside step the owner decides |
+| 1.3 Made courses on one host | Waits on the owner | `server/` is complete and tested (54 tests), but putting it on a host is an outside step the owner decides. Second device proven 2026-12-13 with the server run on this machine: a course made by paste and added to the Library in Chromium was saved to the server (version 1), then appeared in Firefox's Library, signed in as the same throwaway Clerk test user, and opened with its lesson; 0 page errors. The test user was deleted afterwards |
 | 1.4 Exact undo, problems by id | Done | Exact undo for every op, undo kept with its maker (#436), every problem has a code and a fix (#437) |
 | 1.5 Publish on the edit queue | Done | `publishCourse` runs on the same per-course queue as edits (#441) |
 | 2.1 An interactive kind an AI can write | Done | `packages/course/src/kinds/plot.ts`; 32 plot pages across five courses |
@@ -109,7 +109,7 @@ Working through the owner's goal of 2026-12-12, in the order of the finish plan 
 | Step | Where it stands |
 |---|---|
 | Milestone A | Done: the lesson loop (#332), real courses (#333), Create by paste (#334) |
-| 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Being finished: 18 glue fixes between Create, the Library, accounts and the server (#352) and Dev logging (#353), both moved onto `next` by a helper, then reviewed and merged here. Owed: a proof of a course arriving on a second device. |
+| 1. Data layer | Done: one course shape (#338), exact undo and queued publish (#339), made courses on the course server (#340). Being finished: 18 glue fixes between Create, the Library, accounts and the server (#352) and Dev logging (#353), both moved onto `next` by a helper, then reviewed and merged here. Second device proven 2026-12-13 (Chromium to Firefox through the server on this machine). Owed: the server on a host, which the owner decides. |
 | 2. The language | Done: the plot kind (#342), plot lines in the message and asking again for left-out pages (#343) |
 | 3. Courses | Eight real courses for everyone, the pretend ones removed. Owed: plot pages in the five older courses, removing the old `graph` kind. |
 | 4. Website | The new lesson engine is merged (#348, #351). The course page is rebuilt on `feat/course-road` (panel, six standings, phone title fix, rings, dock and levels removed), with a plain list where the journey goes. The journey waits for the owner's pick of four layouts (N73). Profile fixes are on `fix/profile-and-library` (the #326 activity undone, planet ring streaks, a new drag). Create's connect door (#344) waits for the connect link on the server. Not started: Library for eight courses, signed-out site, landing (#324, #336), style clean-up. |
