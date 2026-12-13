@@ -156,7 +156,8 @@ export function MenuPanel({
     .filter(Boolean)
     .join(' ')
 
-  const style: CSSProperties | undefined = maxHeightPx ? { maxHeight: `${maxHeightPx}px` } : undefined
+  // The room below the trigger, as a value menu.css takes the smaller of, so a placement can add its own limit.
+  const style = maxHeightPx ? ({ '--sx-menu-room': `${maxHeightPx}px` } as CSSProperties) : undefined
 
   return (
     <Part id="ui.menu@1" model={{ open, align }}>

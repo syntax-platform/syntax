@@ -191,6 +191,8 @@ first item in the menu, and stands out "but not in a weird way".
   three AIs on the right. It is always there, so nothing has to be learned.
 - Pressing it closes the menu and opens Create. Closing Create puts focus back
   on the menu's button.
+- The menu always ends at least 12px above the tab bar, measured in `dvh`, and
+  scrolls inside itself when it is taller than that (320 by 568).
 - The phone bar is then the mark, Search and the menu. From 640px wide Create
   is in the top bar as before and not in the menu.
 - Rejected: a flat row like the others (what the menu had before), because it

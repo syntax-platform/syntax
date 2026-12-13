@@ -1324,7 +1324,9 @@
   color: var(--sx-ink-subtle);
 }
 
-/* On phones the menu opens below the top bar with 16px outer clearance (C25, C67). */
+/* On phones the menu opens below the top bar with 16px outer clearance (C25, C67), and ends at least 12px above the
+   tab bar, which is 64 high and stands 12 above the screen's foot. In dvh, so the browser's own bars count. A menu
+   taller than that scrolls inside itself. */
 @media (max-width: 639px) {
   .sx-site-dropdown.is-align-end {
     position: fixed;
@@ -1333,6 +1335,10 @@
     right: var(--sx-gutter);
     width: auto;
     max-width: none;
+    max-height: min(
+      var(--sx-menu-room, 440px),
+      calc(100dvh - var(--sx-phone-bar-height) - 8px - 64px - 12px - env(safe-area-inset-bottom, 0px) - 12px)
+    );
   }
 }
 
