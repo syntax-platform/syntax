@@ -119,7 +119,7 @@ Cards travel together with their class, class after class, so the eye can follow
 
 ### 6.2 Spread: Classes to Library
 
-The fronts drop 28 px and fade in 180 ms `ease-in`; the backs fade in 200 ms from 40 ms; the cards fly to the wall 480 ms Thrown from 90 ms, class after class as in 6.1. Cards that were hidden inside a pocket fade in as they leave it.
+The fronts drop 28 px and fade in 180 ms `ease-in`; the backs fade in 120 ms at once (slower, and a press back halfway finds them still there as pale empty boxes); the cards fly to the wall 480 ms Thrown from 90 ms, class after class as in 6.1. Cards that were hidden inside a pocket fade in as they leave it.
 
 ### 6.3 Opening a class
 
@@ -168,3 +168,4 @@ Once moving, every frame was 16.7 ms: the work happens off the page's own thread
 3. **Cards must travel grouped by class,** not in reading order across the screen, or the eye cannot follow any of them and the pockets wait empty.
 4. **A pocket's back must not arrive before its cards.** Seen empty, it is a dark box.
 5. **Cards hidden inside a pocket show through a fading front.** They are kept clear until they leave.
+6. **Turning round halfway** was tracked frame by frame on one card at a fifth of the speed: the largest step between two frames was 2 px in Chromium and 4 px in Firefox. No jump.

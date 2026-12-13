@@ -333,7 +333,7 @@ function render(animate = true) {
     const A = animate ? 1 : 0
     // Gather: the back rises first, cards drop in, then the front closes over them. Spread: the front opens first.
     const gx = gathering ? 1 : 0
-    moveTo(backEls[k.id], { transform: T.x(bt.x, bt.y + (b ? 0 : 18)), opacity: b ? 1 : 0 }, { duration: (b ? 240 : 200) * A, delay: (b ? gx * (200 + i * 35) : 40) * A, easing: b ? ease : 'ease-in' })
+    moveTo(backEls[k.id], { transform: T.x(bt.x, bt.y + (b ? 0 : 18)), opacity: b ? 1 : 0 }, { duration: (b ? 240 : 120) * A, delay: (b ? gx * (200 + i * 35) : 0) * A, easing: b ? ease : 'ease-in' })
     const isOpened = opening && view === 'class:' + k.id
     moveTo(frontEls[k.id], { transform: T.x(ft.x, ft.y + (f ? 0 : isOpened ? 0 : 28)), opacity: f ? 1 : 0 }, { duration: (f ? 300 : isOpened ? 120 : 180) * A, delay: (f ? (gathering ? 250 + i * 35 : leavingClass ? 260 : 0) : 0) * A, easing: f ? ease : 'ease-in' })
     if (b) { last.set('b' + k.id, b); last.set('f' + k.id, f) }
