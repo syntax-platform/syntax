@@ -101,15 +101,21 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const loc = memoryLocation({ path: '/profile/statistics', record: true })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} samplesOverride={true} />)
 
-    // Opening the address opens the tab: the numbers, the rhythm, the activity, its charts, by course.
+    // Opening the address opens the tab: four numbers, the activity, its charts, each course.
     const stats = screen.getByTestId('profile-tab-statistics')
     expect(Array.from(stats.firstElementChild!.children).map(el => el.getAttribute('data-testid'))).toEqual([
       'profile-figures',
-      'profile-rhythm-island',
       'profile-activity-island',
       'profile-chart-pair',
-      'profile-summary-island',
+      'profile-by-course',
     ])
+    // Each course says how far into it you are, furthest first.
+    const shares = Array.from(screen.getByTestId('profile-by-course').querySelectorAll('.sx-pt-course-count')).map(el => {
+      const [done, , all] = (el.textContent ?? '').split(' ')
+      return Number(done) / Number(all)
+    })
+    expect(shares.length).toBeGreaterThan(1)
+    expect(shares).toEqual([...shares].sort((a, b) => b - a))
     expect(screen.queryByTestId('profile-hero')).toBeNull()
 
     // Pressing a tab changes the address.
