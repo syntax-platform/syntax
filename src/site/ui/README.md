@@ -4,7 +4,7 @@ Each shared UI part lives in its own folder with its own stylesheet and is regis
 
 - `activity/`: Learning activity calendar heatmap and lessons-over-time bar chart (`ActivityTimeline`).
 - `action/`: Shared 14px-radius buttons (`Button`), 44px icon button (`IconButton`), 3:1-outlined boolean `Switch`, and 3:1-edged `TextInput` (part target `ui.action@1`).
-- `key/`: The raised key (`Key`), the one main button of a lesson and of a course page: tones `ink`, `right` and `course` (needs only `--course` around it), widths `set`, `full` and `words`. `sx-key-tile` is an answer, `sx-key-tool` a small bar button. No other file draws a raised edge.
+- `key/`: The raised key (`Key`), the one main button of a lesson and of a course page: tones `ink`, `right` and `course` (needs only `--course` around it), widths `set`, `full` and `words`. `sx-key-tile` is an answer, `sx-key-tool` a small bar button. No other file draws a raised edge. `PressFace` is a large raised link (a course tile): its face goes in under the pointer and its base stays still.
 - `card/`: Shared course card wrapping `CourseCover` with 14px corners, hover underline, and 2px focus ring (`CourseCard`, part target `ui.card@1`).
 - `countMark/`: Small outline count mark beside headings and nav items with numeric `value`, accessible `label`, and crisp 1.5px SVG stroke (`CountMark`, part target `ui.count-mark@1`).
 - `dialog/`: Accessible modal dialog and confirm dialog with focus trap, inert background, Escape close, focus restoration, and iOS-safe scroll lock (`Dialog`, `ConfirmDialog`, part target `ui.dialog@1`).

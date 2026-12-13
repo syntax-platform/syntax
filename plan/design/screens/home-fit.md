@@ -1,0 +1,67 @@
+# Home at a desk: one screen, and tiles you press
+
+Owner, 2026-12-13. Two rulings: Home should fit the desktop screen without scrolling, like a dashboard, shrinking only within limits and scrolling when it still does not fit; and a course tile under the pointer should feel like a raised key with a finger on it, with its base still. The trial is the branch `trial/home-hover`. This file is the plan the kept change follows.
+
+## 1. The fit
+
+From 1024px wide, everything on the Board is measured in one length, `--u`. It is 1px when the window has room. When the window is lower it shrinks so the whole Board still fits:
+
+`--u = (window height - bar - space above - space below) / 792`, never more than 1px and never less than 0.64px.
+
+792 is the Board's whole height at full size. The length is written in rem, so a person who asks their browser for larger words gets a larger Board, which then scrolls sooner.
+
+| What | Rule | Full size | Least |
+|---|---|---|---|
+| Lead card, course tiles | Height in `--u`. The Board is at most 1320 `--u` wide, so a low window makes the Board narrower and the pieces keep their shape. At most a fifth wider for their height than at full size | lead 441, tile 208 high | lead 295, tile 137 at 1280x620 |
+| Ring | in `--u` | 144 | 100 |
+| Gaps and the space inside a tab | in `--u` | 24 | 15 |
+| Space above and below the Board | 2.6% and 3% of the window's height | 32 and 48 | 12 and 16 |
+| Welcome, lead title | in `--u` | 28 and 35 | 20 and 25 |
+| Section titles | in `--u` | 22 | 17 |
+| Course names | in `--u` | 16 | 14 |
+| Body words | in `--u` | 15 | 13 |
+| Quiet lines | in `--u` | 13 | 12 |
+| A tile's floor, where its words stand | 46% of the tile, never under 76px, so a name of two lines always fits. The picture takes what is left | 96 | 76 |
+| Sema | two drawn sizes, never in between, because it is pixel art | 88 | 64 in a window under 800 high |
+| "Lessons finished by subject" | left out in a window under 700 high. The ring says "lessons" | shown | gone |
+| Corner radius, lines, the 6px side of a key, the bar | do not change | | |
+
+Below the least length, Home scrolls like any page. It never shrinks further, hides a course or cuts a word. Under 1024px wide, and on a phone, nothing here applies.
+
+A window wider than the Board does not make it larger: at 1920x1080 the Board is at full size and lines up with the bar.
+
+### What was measured
+
+No vertical or sideways scroll and no cut word, in Chromium and Firefox, light and dark: 1280x720, 1366x768, 1440x900, 1536x864, 1920x1080, and each 100px shorter. At 1280x520 it scrolls by 85px, as meant.
+
+Two things can still make it scroll by their own height: a notice strip under the bar, and an island an extension adds.
+
+## 2. The press
+
+One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a raised edge. The lead card, the course tiles and Add a Course use it. Course tiles elsewhere follow.
+
+- The base never moves. It is the key's side, 6px deep, and it stands behind the whole face.
+- A mouse over the key is a finger resting on it. The middle of the face goes in 2.6px. The edge nearest the pointer goes in about 5px and its side looks shorter. The edge across from it stays where it was. Nothing rises.
+- The deep spot follows the pointer, closely and without a bounce. A soft shade sits under the pointer, beneath the words.
+- A press sends the whole face down 4.5px, flat and fast. Enter and Space show the same press.
+- The picture moves with the face, never by itself. No light comes up behind it. The name is underlined, as before.
+- Touch has no resting finger, only the press. With reduced motion nothing leans, and the press is instant.
+- The tile is measured once, when the pointer comes in, so moving the pointer or scrolling reads no layout.
+
+## 3. Conformance
+
+| # | What a person sees | Check |
+|---|---|---|
+| 1 | Home has no scrollbar at the ten sizes above | measure in both browsers, both themes |
+| 2 | Every word is whole at all ten, and none is under 12px | same run |
+| 3 | At 1440x900 Home looks as it did at full size | side by side |
+| 4 | The far corner of a pressed tile stays within half a pixel of its place | nine pointer places |
+| 5 | The base does not move during hover, press or release | same run |
+| 6 | With reduced motion the tiles stay flat | run with reduced motion |
+| 7 | Phone and tablet layouts are unchanged | pictures at 390 and 800 |
+
+## 4. Pull requests
+
+1. `PressFace` with its test and its place in the parts gallery.
+2. Home's tiles and lead on `PressFace`; `tiltHandlers` removed.
+3. The fit, with the ten-size check kept as a script.

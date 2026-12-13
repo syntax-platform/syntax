@@ -1,0 +1,46 @@
+/* A large raised link (PressFace.tsx). The outer box never moves: whoever uses it gives it a size, a radius and
+   --press-side, the colour of its side. The face inside is the only thing that moves. */
+.sx-press {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The side: 6px deep. It stands behind the whole face, so a face that goes in never shows the page through it. */
+.sx-press::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 6px 0 -6px;
+  border-radius: inherit;
+  background: var(--press-side);
+}
+
+.sx-press-face {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--press-face);
+}
+
+.sx-press:focus-visible {
+  outline: 2px solid var(--sx-accent);
+  outline-offset: 2px;
+}
+
+/* The dent: shade with its middle under the pointer, gone well before its own edges. It is under the words, so they
+   stay crisp. */
+.sx-press-dent {
+  position: absolute;
+  z-index: 1;
+  inset: -30%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--press-dent, rgb(0 0 0 / 0.24)), transparent);
+}

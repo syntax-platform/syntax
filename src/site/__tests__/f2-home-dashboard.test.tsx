@@ -448,10 +448,11 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
   })
 
   it('restores the hover cover selection outline alongside the title underline and focus ring', async () => {
-    const [coverCss, cardCss, homeCss, welcomeCss] = await Promise.all([
+    const [coverCss, cardCss, homeCss, pressCss, welcomeCss] = await Promise.all([
       readSiteCss('../components/courseCover.css'),
       readSiteCss('../ui/card/card.css'),
       readSiteCss('../home/home.css'),
+      readSiteCss('../ui/key/pressFace.css'),
       readSiteCss('../welcome/welcome.css'),
     ])
 
@@ -463,9 +464,10 @@ describe('F3 owner fixes: calm Welcome island and restored course card selection
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):not\(:focus-visible\):hover\s+\.sx-lib-cover\s*\{[\s\S]*?outline-color:\s*var\(--sx-ink-subtle\);/)
     expect(cardCss).toMatch(/\.sx-card:not\(\.is-disabled\):hover\s+\.sx-card-title\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
-    // Home's course list: a focus ring, and on hover a light on the wall behind the picture and its name underlined
-    expect(homeCss).toMatch(/\.sx-home-up:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
-    expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover \.sx-course-ground::after\s*\{[\s\S]*?opacity:\s*1;/)
+    // Home's course list is raised keys: a focus ring, and on hover the key goes in under the pointer (owner,
+    // 2026-12-13: no light behind the picture) and its name is underlined
+    expect(pressCss).toMatch(/\.sx-press:focus-visible\s*\{[\s\S]*?outline:\s*2px solid var\(--sx-accent\);/)
+    expect(homeCss).not.toMatch(/\.sx-course-ground::after/)
     expect(homeCss).toMatch(/\.sx-home-up:not\(\[aria-disabled='true'\]\):hover\s+\.sx-course-card-name\s*\{[\s\S]*?text-decoration:\s*underline;/)
 
     // Welcome uses the same shared CourseCard rules checked above.
@@ -515,10 +517,11 @@ describe('U3 Home rebuilt to HOME-SPEC.md (Board, Streak, Lead, Lanes, Bugs B15/
 
     // The Board (owner, 2026-12-13): welcome and progress beside the lead, the course list below
     expect(homeCss).toMatch(/grid-template-areas:\s*'w l'\s*'p l'\s*'n n';/)
-    // B34: no covers set at alternating angles. A course picture may grow a little on hover, from where it stands,
-    // because its shadow is drawn into it (owner, 2026-12-13: the hover was "not smooth, something is missing").
+    // B34: no covers set at alternating angles, and a picture never moves apart from its tile on hover
     expect(homeCss).not.toMatch(/rotate\(-?3deg\)|rotate\(2\.5deg\)/)
-    expect(homeCss).toMatch(/\.sx-home-lead-object\s*\{[\s\S]*?transform-origin:\s*50% 100%;/)
+    expect(homeCss).not.toMatch(/:hover \.sx-home-(?:lead|up)-object/)
+    // The fit: the whole Board is measured in one length that follows the window's height, down to a least
+    expect(homeCss).toMatch(/--u: clamp\(var\(--u-least\), calc\(\(100dvh /)
     // B35: on hover the lead's title is underlined, with a soft light behind it (owner, 2026-12-13)
     expect(homeCss).not.toMatch(/\.sx-lead-title-stage::before/)
     expect(homeCss).toMatch(/\.sx-home-lead:not\(\[aria-disabled='true'\]\):hover\s+\.sx-lead-lesson-title > span\s*\{[\s\S]*?text-decoration-color:\s*currentColor;/)

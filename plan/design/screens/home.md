@@ -2,6 +2,8 @@
 
 ## 1. Status
 
+At a desk, how Home fits one screen and how its tiles are pressed is in [home-fit.md](home-fit.md) (owner, 2026-12-13). It replaces section 5.8 below for the lead and the course cards.
+
 Status: draft, merged from three, 2026-12-06. Home, as `SITE.md` names it.
 
 Merged by a judge from three independent drafts (`drafts/home.U1.md`, `home.U2.md`, `home.U3.md`). What was taken from each and why is in `reviews/judge-home-library.md`. Words in quotation marks are the exact words on the screen. A time such as "12-06 00:42" is the owner's message of that time. "The reference build" is the original app, and "the Dev site" is the later one.
