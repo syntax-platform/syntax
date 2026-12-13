@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Page Mockup</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!-- A mockup only. Nothing here is product code. Plan: course-page.md beside this file. -->
+<header class="mk-bar" aria-label="Mockup controls">
+  <strong class="mk-title">Course Page</strong>
+  <div class="mk-group" role="group" aria-label="Size">
+    <button data-set="size" data-value="desk">Desk</button>
+    <button data-set="size" data-value="phone">Phone</button>
+  </div>
+  <div class="mk-group" role="group" aria-label="Theme">
+    <button data-set="theme" data-value="light">Light</button>
+    <button data-set="theme" data-value="dark">Dark</button>
+  </div>
+  <div class="mk-group" role="group" aria-label="Where you are">
+    <button data-set="standing" data-value="new">Not Started</button>
+    <button data-set="standing" data-value="part">Part Way</button>
+    <button data-set="standing" data-value="done">Finished</button>
+  </div>
+  <div class="mk-group" role="group" aria-label="Lessons">
+    <button data-set="count" data-value="4">4 Lessons</button>
+    <button data-set="count" data-value="8">8 Lessons</button>
+  </div>
+  <button class="mk-plain" id="mk-replay">Replay Opening</button>
+  <button class="mk-plain" id="mk-what">What Changed</button>
+</header>
+
+<main class="mk-stage">
+  <div class="dev" id="dev">
+    <div class="scr" id="scr"></div>
+    <div class="top" id="top"></div>
+    <div class="sheet" id="sheet"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="flyer-layer" id="flyers" aria-hidden="true"></div>
+  </div>
+</main>
+
+<div class="mk-what" id="mk-what-panel" hidden>
+  <div class="mk-what-card" role="dialog" aria-labelledby="mk-what-h">
+    <h2 id="mk-what-h">What Changed From the Course Page Today</h2>
+    <ol>
+      <li><b>It opens from the card you pressed.</b> The card presses in, then grows into the course page. Back shrinks it into its place again.</li>
+      <li><b>It greets you.</b> One line under the name that changes with how far you are: "Good pick", "Halfway there", "Well done".</li>
+      <li><b>Every lesson shows its picture</b> on a round raised button, the same 3D buttons as the rest of the site.</li>
+      <li><b>Raised means you can press it.</b> Finished and next lessons stand up. Locked lessons lie flat and grey.</li>
+      <li><b>The next lesson is marked</b> with a small "Up Next" tag and a soft ring, instead of a big dark play button.</li>
+      <li><b>The road ahead is dotted.</b> The road behind you is solid in the course colour.</li>
+      <li><b>A four lesson course fits one desk screen.</b> Longer courses scroll.</li>
+      <li><b>On a desk, Continue lives on the course card</b>, so it never floats over the lessons.</li>
+      <li><b>On a phone, Continue is joined to the bottom</b>, on top of the tabs, at every scroll position.</li>
+      <li><b>The card at the end flips</b> when you have earned it.</li>
+    </ol>
+    <button class="mk-plain" id="mk-what-close">Close</button>
+  </div>
+</div>
+
+<script src="../in-course/courses.js"></script>
+<script src="mockup.js"></script>
+</body>
+</html>
