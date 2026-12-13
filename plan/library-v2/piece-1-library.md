@@ -160,7 +160,7 @@ The pocket grows into the top of the page: its front becomes the header (the sch
 
 Only position, size and opacity move (N41). Nothing visible is cut for speed (N45). Every movement can be turned round halfway from where it is, so it is measured and animated by us, not by the browser's page transitions (research: those jump to the end when pressed again). With reduced motion each is a quick fade and the words swap directly.
 
-**Two rules from the measurement** (Builder L, 60 cards, processor slowed six times: the press took up to 380 ms and the move fell to about 45 frames a second): only the cards on screen fly, so the press costs one screen of cards whatever the Library's size; and a finished card's shine holds still while it flies and drifts again when it lands. Nothing visible is lost: nobody can see the drift in flight.
+**Two rules from the measurement** (Builder L, 60 cards, processor slowed six times: the press took up to 380 ms and the move fell to about 45 frames a second): only the cards on screen fly, so the press costs one screen of cards whatever the Library's size; and a finished card's shine keeps moving while it flies, drawn without a repaint each frame (Planner B's fix in look-1.md), because the owner's rule is that no visible motion is cut for speed.
 
 ### 8.1 Gather: Library to Classes
 

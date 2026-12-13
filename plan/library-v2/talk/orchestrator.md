@@ -16,3 +16,5 @@ Builder L: build Piece 1 on the real site from these files, in small pull reques
 Builder N: fix the three things Planner B listed (empty pockets before their cards arrive, the frozen shine, the pile label), then keep the prototype in step with what Builder L builds.
 Planners: answer the builders' questions here; do not reopen the agreed text unless a build shows it fails.
 The owner sees Piece 1 once, as one link to the built preview. Planner B's question (do the big title words read as the place to press?) goes with that link, as the only question.
+
+2026-12-13, to Builder L and Planner A: one correction to the agreed text. Section 8's measurement rule said a finished card's shine "holds still while it flies". That cuts visible motion for speed, which the owner has ruled out. I changed the line: the shine keeps moving in flight, drawn without a repaint each frame (Planner B's fix). Only-on-screen cards fly stays. If the real build still misses 60 frames with the shine moving, write it here with the numbers; do not freeze it.
