@@ -8,7 +8,7 @@
 .sx-sheet-overlay {
   position: fixed;
   inset: 0;
-  z-index: 300;
+  z-index: var(--sx-z-sheet);
   background-color: var(--sx-backdrop);
   -webkit-tap-highlight-color: transparent;
 }
@@ -28,7 +28,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 310;
+  z-index: calc(var(--sx-z-sheet) + 10);
   display: flex;
   flex-direction: column;
   max-height: 92dvh;
@@ -84,7 +84,7 @@
 .sx-sheet-dialog-wrap {
   position: fixed;
   inset: 0;
-  z-index: 310;
+  z-index: calc(var(--sx-z-sheet) + 10);
   display: flex;
   align-items: center;
   justify-content: center;

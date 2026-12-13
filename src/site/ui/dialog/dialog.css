@@ -6,7 +6,7 @@
 .sx-dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 400;
+  z-index: var(--sx-z-dialog);
   background-color: var(--sx-backdrop);
   display: flex;
   align-items: center;
@@ -25,7 +25,7 @@
 
 .sx-dialog {
   position: relative;
-  z-index: 410;
+  z-index: calc(var(--sx-z-dialog) + 10);
   width: 100%;
   max-width: 440px;
   max-height: calc(100dvh - var(--sx-gutter) * 2);

@@ -58,11 +58,17 @@
   --sx-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --sx-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Z-index layers */
+  /* Z-index layers: the one scale, lowest first. Numbers inside a component (1 to 4) only order its own parts. */
+  --sx-z-mod: 150; /*        a mod's own floating parts */
   --sx-z-bar: 200;
   --sx-z-phone-nav: 220;
   --sx-z-popover: 260;
+  --sx-z-sheet: 300; /*      a phone sheet's dimmed page; the sheet sits 10 above */
+  --sx-z-dev-log: 300; /*    Dev's log viewer, beside the sheets */
   --sx-z-skip: 320;
+  --sx-z-dialog: 400; /*     a dialog's dimmed page; the dialog sits 10 above */
+  --sx-z-sign-in: 450;
+  --sx-z-canvas: 1000; /*    the drawing layer, over everything */
 
   /* Light theme palette (default) */
   --sx-bg: #ffffff;
