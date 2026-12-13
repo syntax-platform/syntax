@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   Download,
   HardDrive,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useAuthActions } from '../core/auth/clerkAuth'
 import { useCloudSync } from '../core/sync/clerkSync'
+import { resolveCourseChartColor } from '../components/courseColors'
 import { ProgressDonut } from '../components/ProgressDonut'
 import {
   computeLearningStats,
@@ -34,11 +35,9 @@ import { useGlance, usePointerIdle } from '../sema/useGlance'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
 import { Button } from '../ui/action'
 import {
-  ActivityByCoursePart,
   ActivityDailyPart,
   ActivityLessonsOverTimePart,
   ActivityProvider,
-  ActivityRhythmPart,
   ActivitySessionsPart,
 } from '../ui/activity/ActivityTimeline'
 import { CourseCard } from '../ui/card'
@@ -571,12 +570,40 @@ function ProfileAccountPage({
         : 'Lessons finished by course'
       : 'Lessons Finished'
 
-  const courseMetrics = [
-    { key: 'lessonsFinished', value: stats.lessonsFinished, label: 'Lessons Finished' },
-    { key: 'totalLessons', value: stats.totalLessons, label: 'Total Lessons' },
-    { key: 'coursesInLibrary', value: stats.coursesInLibrary, label: 'Courses' },
-    { key: 'coursesInProgress', value: stats.coursesInProgress, label: 'In Progress' },
+  // Statistics leads with four numbers, each said once on Profile.
+  const figures = [
+    {
+      key: 'lessonsFinished',
+      value: stats.lessonsFinished,
+      label: stats.lessonsFinished === 1 ? 'Lesson Finished' : 'Lessons Finished',
+    },
+    {
+      key: 'coursesFinished',
+      value: stats.coursesFinished,
+      label: stats.coursesFinished === 1 ? 'Course Finished' : 'Courses Finished',
+    },
+    {
+      key: 'daysActive',
+      value: stats.daysActive,
+      label: stats.daysActive === 1 ? 'Day You Learned' : 'Days You Learned',
+    },
+    { key: 'bestStreak', value: streaks.bestStreak, label: 'Most Days in a Row' },
   ] as const
+
+  // How far into each course it is, furthest first. Overview's ring already
+  // compares the subjects with each other.
+  const courseRows = useMemo(
+    () =>
+      courses
+        .filter(course => course.lessons.length > 0 && finishedLessonCount(course) > 0)
+        .map(course => ({
+          course,
+          done: Math.min(finishedLessonCount(course), course.lessons.length),
+          color: resolveCourseChartColor({ courseId: course.id, hue: course.cover.hue }),
+        }))
+        .sort((a, b) => b.done / b.course.lessons.length - a.done / a.course.lessons.length),
+    [courses],
+  )
   // The avatar keeps its size (UI-FINAL section 5: 144px desk, 120px phone).
   const avatarSize = isPhone ? AVATAR_PX.phone : AVATAR_PX.desk
 
@@ -750,44 +777,44 @@ function ProfileAccountPage({
     </Island>
   )
 
-  const numbersIsland = (
+  const figuresIsland = (
     <Island as="section" aria-label="In Numbers" data-testid="profile-figures">
-      <dl
-        className="sx-profile-metrics-grid"
-        data-testid="profile-summary-stats"
-        data-count={courseMetrics.length}
-      >
-        {courseMetrics.map(item => (
-          <div key={item.key} className="sx-profile-metric-cell">
-            <dd className="sx-profile-metric-value" data-testid={`stat-value-${item.key}`}>
-              {item.value}
-            </dd>
-            <dt className="sx-profile-metric-label">{item.label}</dt>
+      <dl className="sx-pt-figures" data-testid="profile-summary-stats">
+        {figures.map(item => (
+          <div key={item.key} className="sx-pt-figure">
+            <dt>{item.label}</dt>
+            <dd data-testid={`stat-value-${item.key}`}>{item.value}</dd>
           </div>
         ))}
       </dl>
     </Island>
   )
 
-  const rhythmIsland = (
-    <Island
-      as="section"
-      className="sx-profile-rhythm-island"
-      aria-labelledby="sx-activity-rhythm-title"
-      data-testid="profile-rhythm-island"
-    >
-      <ActivityRhythmPart currentStreak={streaks.currentStreak} lessonsThisWeek={lessonsThisWeek} />
-    </Island>
-  )
-
   const byCourseIsland = (
-    <Island
-      as="section"
-      className="sx-profile-by-course-island"
-      aria-labelledby="sx-activity-by-course-title"
-      data-testid="profile-summary-island"
-    >
-      <ActivityByCoursePart />
+    <Island as="section" aria-labelledby="profile-by-course-heading" data-testid="profile-by-course">
+      <IslandHeader title="Progress by Course" titleId="profile-by-course-heading" />
+      {courseRows.length > 0 ? (
+        <ol className="sx-pt-courses">
+          {courseRows.map(({ course, done, color }) => (
+            <li
+              key={course.id}
+              className="sx-pt-course"
+              style={{ '--course-color-light': color.light, '--course-color-dark': color.dark } as CSSProperties}
+            >
+              <span className="sx-pt-course-name">{course.name}</span>
+              <span className="sx-pt-course-count">
+                {`${done} of ${course.lessons.length}`}
+                <span className="sx-sr-only"> lessons finished</span>
+              </span>
+              <span className="sx-pt-course-bar" aria-hidden="true">
+                <span style={{ transform: `scaleX(${done / course.lessons.length})` }} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="sx-pt-none">Finish a lesson to see it here.</p>
+      )}
     </Island>
   )
 
@@ -1096,8 +1123,7 @@ function ProfileAccountPage({
               </div>
             ) : tab === 'statistics' ? (
               <div className="sx-pt-stack">
-                {numbersIsland}
-                {rhythmIsland}
+                {figuresIsland}
                 {activityIsland}
                 {chartPair}
                 {byCourseIsland}

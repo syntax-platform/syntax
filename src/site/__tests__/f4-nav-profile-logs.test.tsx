@@ -158,15 +158,15 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.queryByTestId('profile-summary-stats')).toBeNull()
     const tabs = within(screen.getByTestId('profile-tabs'))
 
-    // Statistics: the numbers, Study Rhythm and the activity.
+    // Statistics: four numbers, the activity, and how far into each course.
     fireEvent.click(tabs.getByRole('button', { name: 'Statistics' }))
     expect(screen.queryByTestId('profile-hero')).toBeNull()
-    const rhythm = screen.getByTestId('profile-hero-rhythm')
-    expect(screen.getByTestId('profile-rhythm-island').contains(rhythm)).toBe(true)
-    expect(rhythm.textContent).toContain('Days Active')
-    expect(rhythm.textContent).toContain('Longest Run')
-    expect(screen.getByTestId('profile-lessons-this-week').textContent).toMatch(/^\d+$/)
-    expect(screen.getByTestId('profile-summary-stats')).toBeTruthy()
+    const figures = screen.getByTestId('profile-summary-stats')
+    expect(screen.getByTestId('stat-value-lessonsFinished').textContent).toBe('1')
+    expect(figures.textContent).toContain('Lesson Finished')
+    expect(figures.textContent).toContain('Day You Learned')
+    expect(figures.textContent).toContain('Most Days in a Row')
+    expect(screen.getByTestId('profile-by-course').textContent).toContain('Linear Algebra1 of 2 lessons finished')
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
 

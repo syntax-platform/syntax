@@ -320,14 +320,7 @@ describe('F2 dashboard islands and responsive phone stacking', () => {
 
 describe('F2 single data source: Home and Profile totals agree', () => {
   function readDisplayedStats(container: HTMLElement) {
-    const keys = [
-      'lessonsFinished',
-      'totalLessons',
-      'coursesInLibrary',
-      'coursesInProgress',
-      'coursesNotStarted',
-      'coursesFinished',
-    ] as const
+    const keys = ['lessonsFinished', 'totalLessons', 'coursesFinished', 'daysActive', 'bestStreak'] as const
     const values: Record<string, string> = {}
     for (const key of keys) {
       values[key] =
@@ -429,11 +422,12 @@ describe('F2 single data source: Home and Profile totals agree', () => {
       { label: 'Math', lessons: '3 lessons' },
       { label: 'Physics', lessons: '2 lessons' },
     ])
+    // Wave Motion is finished; the lessons were on 5 and 6 December.
     expect(profileStats.values).toMatchObject({
       lessonsFinished: '5',
-      totalLessons: '6',
-      coursesInLibrary: '2',
-      coursesInProgress: '1',
+      coursesFinished: '1',
+      daysActive: '2',
+      bestStreak: '2',
     })
     expect(profileStats.slices).toEqual([
       { label: 'Math', lessons: '3 lessons' },
