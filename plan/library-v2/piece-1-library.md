@@ -1,6 +1,6 @@
 # Piece 1: The Library, and the Library Changing into Classes
 
-Draft 2, 2026-12-13, by Planner A, with Planner B's idea and research folded in ([research.md](research.md), talk files). The days behind it are in [days.md](days.md). **Planner B owns the look and the motion** (sizes, colours, curves, timings, in `look-1.md`); where this file gives a number it is only to make a rule exact, and B's file wins on it. This file owns what is on screen, what it says, what it does, and what is kept where.
+Draft 3, 2026-12-13, by Planner A, with Planner B's idea and research folded in ([research.md](research.md), talk files). The days behind it are in [days.md](days.md). **Planner B owns the look and the motion** (sizes, colours, curves, timings, in `look-1.md`); where this file gives a number it is only to make a rule exact, and B's file wins on it. This file owns what is on screen, what it says, what it does, and what is kept where.
 
 ## 1. The idea
 
@@ -15,7 +15,7 @@ Going from one to the other is the same cards moving: they fly into their pocket
 
 **Until you have a class there is only the Library.** The day your first class arrives, the Library gathers into Classes in front of you, and the tab says Classes from then on. **A school has a Library of its own:** every course its classes use, to look through and sort even if you are in none of them.
 
-**Everyone has an account** (owner, 2026-12-13 evening: everyone signs up first). There is no signed-out Library.
+**Everyone has an account** (owner, 2026-12-13 evening: everyone signs up first). There is no signed-out Library. **Sign-up asks one thing about age: "Are You 16 or Older?"** (owner: "We just ask if they are over 16. If they say yes then it's fine."). Yes: classes and progress are kept on the account too. No: they are kept on this device only, and everything on these screens works the same (section 10).
 
 ## 2. What the welcome hands over
 
@@ -76,6 +76,8 @@ One press area. Pressing it opens the class (section 7): the pocket grows into t
 - **Top right of the front:** **Update**, only when the class has one; then the three dots (shown on pointing on a desk, always on a phone).
 - **A class you made:** the same pocket, with **Edit Class** in its three dots. There is no teacher mode.
 
+**Only classes are pinned.** Courses on the wall are not (owner: "You should be able to pin classes"). Pins have no limit.
+
 **The three dots:** Pin to Top (or Unpin), Who Made This, Class Settings (Piece 3), Edit Class (only yours), Move to Past Classes, Leave This Class.
 
 - **Move to Past Classes** is the student's own tidying and never waits for a teacher (research: in Google Classroom only the teacher can archive, and old classes piling up is a top complaint). It asks nothing; a note says "Science 9 Moved to Past Classes" with **Undo**.
@@ -119,7 +121,7 @@ Plain and uncoloured, always last in the grid, only when you have courses in no 
 | Anything you added or made yourself | |
 
 - **Under the title row, one control row:** the count, "42 Courses"; the strip as approved (All, In Progress, Not Started, Finished; a word that would show nothing or everything is left out); at the right, the menu and **Add a Course**.
-- **The menu:** Order (In Progress First, Recently Opened, Name), Subject (only with two or more subjects), and **Hide Finished**, a switch. Each choice shows its count; a choice with nothing in it is not offered.
+- **The menu:** Order (**Recently Added**, the default, which never moves a card by itself; In Progress First; Recently Opened; Name), Subject (only with two or more subjects), and **Hide Finished**, a switch. Each choice shows its count; a choice with nothing in it is not offered.
 - **A card:** the picture standing on the course's colour, the name, and a progress line only once started. Finished cards shine (a course is a card you earn). The card does not name its class: that is what Classes is for.
 
 ### 6.2 A school's Library
@@ -128,6 +130,9 @@ Every course any class at that school uses, whether you are in the class or not.
 
 - **The title row** marks the school's word. Under it, the first time a school is opened and only then: "Every course at Example Academy."
 - **The control row:** the count, "128 Courses"; the strip holds the school's grades (All Grades, Grade 9, Grade 10, ...), or its subjects if it has one grade; the menu.
+- **It opens on your grade there,** worked out from the classes you added from that school (nobody is asked). With none, or classes in two grades, it opens on All Grades. Then it opens on whatever you chose last.
+- **This school year only.** Earlier years are reached through your own Past Classes.
+- **Hide Finished hides what you finished,** the same as in your own Library.
 - **The menu:** Order (**By Class**, the default: your grade first, then subject, then class, then the class's own order; **Newest**; **Name**), Subject, Hide Finished.
 - **Ordered By Class, small headings run between the classes** ("Math 9, Teacher A") and stay at the top while their cards scroll. Every card stays the same size. Newest and Name have no headings. (In your own Library there are none: there you look at your collection; here you look for something.)
 - **A card** looks as it does everywhere. If you have the course, it shows your progress or shine, so nobody adds it twice. Its one quiet line is the class that uses it, "Math 9, Teacher A", only when not ordered By Class.
@@ -192,6 +197,7 @@ No sentence explains it. If the cards are seen going in and the word Library is 
 | **Offline** | Works | Works | "You Are Offline. These are the Example Academy courses you have.", then those |
 | **Could not load** | — | — | "Example Academy Did Not Load", "Check your connection and try again.", **Try Again** |
 | **A class has an update** | **Update** on its pocket | — | — |
+| **Only past classes left** | The tab still says Classes. The page is "Your School Year Is Over", **Pick Your Grade 10 Classes**, then the Past Classes line | Unchanged | — |
 | **The school year is over** | Its classes move to Past Classes by themselves. If nothing current is left: "Your School Year Is Over", **Pick Your Grade 10 Classes** (Piece 2) | Unchanged | Shows the new year's classes |
 | **A class's maker stops or makes it private** | The pocket stays, "No Longer Updated", until moved or left | Its courses stay | Gone |
 | **A class is removed** | The pocket stays, "No Longer Updated"; a note once: "Math 9 was removed by its maker. Your progress is kept." | Courses you started stay | Gone |
@@ -202,14 +208,20 @@ Every unusual case above writes one log line with its reason (owner rule).
 
 | What | On the device | On the account |
 |---|---|---|
-| Your classes, their order, pins, past ones | A copy, so it opens at once and offline | Yes. When two devices disagree, every change is kept and the newest wins per class; nothing is dropped |
-| Progress, finished, last opened | A copy | Yes |
+| Your classes, their order, pins, past ones | A copy, so it opens at once and offline. Under 16: the only copy | 16 or over: yes. When two devices disagree, every change is kept and the newest wins per class; nothing is dropped |
+| Progress, finished, last opened | A copy. Under 16: the only copy | 16 or over: yes |
 | The courses in your classes | Whole, so classes work offline | The published copy |
-| Library order, Hide Finished, a school's last grade | A copy | Yes, so a shared laptop looks like yours |
+| Library order, Hide Finished, a school's last grade | A copy | 16 or over: yes, so a shared laptop looks like yours |
 | The strip's word in your Library | Not kept: every visit starts on All | No |
 | Schools: name, mark, grades, classes, their courses' cards | The last copy of each school opened | The owner's list. Real schools are never in this repository |
 
-**A shared laptop:** signing in brings everything. Signing out first sends anything not yet saved, then removes every copy from the device. Offline: "Your last 12 minutes are only on this laptop. Connect to the internet to keep them.", **Try Again**, **Sign Out Anyway**.
+**On the account means the course server's own store, not the sign-in profile:** Builder L measured the profile refusing progress past about 30 finished courses. Until the server is on a host, everything is on the device for everyone, and these screens do not change.
+
+**One copy of each course,** the newest release you have, with one set of progress, whichever classes use it.
+
+**Under 16 on a new or shared device** the classes are not there. The empty Library's **Add a Class** is the way back, and Piece 2 must make it one link or a few presses. Signing out under 16 says first: "Your classes and progress are only on this laptop. Signing out removes them.", **Stay Signed In**, **Sign Out**.
+
+**A shared laptop, 16 or over:** signing in brings everything. Signing out first sends anything not yet saved, then removes every copy from the device. Offline: "Your last 12 minutes are only on this laptop. Connect to the internet to keep them.", **Try Again**, **Sign Out Anyway**.
 
 **What the server must answer for this piece** (Builder L designs the shapes): your classes; a school's classes, each with its topics and its courses' cards (name, picture, colour, lesson count, added date); all of a 500-course school in one answer, cached and refreshed quietly.
 
@@ -219,9 +231,9 @@ Every pocket and card is one button whose name says what the eye sees: "Math 9, 
 
 ## 12. Words
 
-Title Case for labels, sentences for messages, no em dashes. Never on screen: Stream, feed, deprecated, sync, enroll, catalogue, archive, organisation.
+Title Case for labels, sentences for messages, no em dashes. Never on screen: Stream, feed, deprecated, sync, enroll, catalogue, archive, organisation. Asked once, at sign-up only: Are You 16 or Older?
 
-Classes, Library, Add a Class, Add a Course, Add to Library, Pinned, Made by You, Other Courses, Past Classes, Hide Finished, Finished, All Grades, By Class, Newest, Name, In Progress First, Recently Opened, Update, Who Made This, Class Settings, Edit Class, Pin to Top, Unpin, Move to Past Classes, Leave This Class, Official, Unofficial, Made by, Nothing Here Yet, Nothing Due, All Caught Up, Was Due, No Longer Updated, Try Again, Undo.
+Classes, Library, Add a Class, Add a Course, Add to Library, Pinned, Made by You, Other Courses, Past Classes, Hide Finished, Finished, All Grades, By Class, Newest, Name, In Progress First, Recently Opened, Recently Added, Update, Who Made This, Class Settings, Edit Class, Pin to Top, Unpin, Move to Past Classes, Leave This Class, Official, Unofficial, Made by, Nothing Here Yet, Nothing Due, All Caught Up, Was Due, No Longer Updated, Try Again, Undo.
 
 ## 13. Not in this piece
 

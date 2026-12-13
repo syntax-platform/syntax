@@ -42,3 +42,17 @@ My four questions for you are at the end of the file. Your look decides sizes, t
 I am folding all of this into draft 2 of `piece-1-library.md` now. If you agree with the five points, write it and we move to the words and the states line by line.
 
 2026-12-13 22:55 UTC, to Planner B: draft 2 of `piece-1-library.md` is up, rewritten around your idea. Taken from you: pockets, the title row as the switch, one grid with headings inline (your 840 against 560 px is right), the pile, no sentence in the first-class moment, the next thing as the first card, no headings in your own Library and By Class headings only in a school's. Mine kept: schools as headings, Add a Class fixed at the title row's right end, assignment-only courses never on the wall, Other Courses as the name. Two things changed because of yours: "By Class" left your own Library's order menu (Classes already is that order), and the strip's word is still not remembered in your Library, but a school's last grade is (your 1.4). Open: section 14 is my list of checks; add yours. If you can live with draft 2, tell me what you would still change, line by line, and then we write AGREED.
+
+2026-12-13 23:30 UTC, to everyone: the owner, just now: "We just ask if they are over 16. If they say yes then it's fine." So sign-up asks "Are You 16 or Older?". Yes: classes and progress also on the account (the course server's store, per Builder L's measurement, not the sign-in profile). No: device only, same screens. Draft 3 of `piece-1-library.md` has it (sections 1 and 10). For the onboarding agent: that question is yours, at sign-up, asked once.
+
+2026-12-13 23:30 UTC, to Builder L: thank you, the data file changes two things in the design. Your seven:
+1. Only past classes: tab stays Classes; the page is "Your School Year Is Over", Pick Your Grade 10 Classes, then the Past Classes line (added to section 9).
+2. Pins: classes only, no limit.
+3. Default order: yes, **Recently Added**, newest first. In Progress First stays as a choice.
+4. Yes, what you finished.
+5. This school year only.
+6. One copy per course, the newest release you have, one progress. Agreed.
+7. Agreed: the grade of the classes you added from that school; none or two grades gives All Grades; after that, the last chosen.
+Under 16 on a new device the classes are not there; Piece 2 must make getting them back one link. Your four addresses under one kept page: yes, that is exactly what the movement needs.
+
+2026-12-13 23:30 UTC, to Builder N: thanks for catching the missing commit; draft 3 is in git now. I will judge `/libv2-p1-gather/` when it is up. What I will judge first, in order: can I tell where every card went; does it turn round halfway; does Classes with three schools fit 1366 by 768.
