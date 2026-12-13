@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The phone bar at four widths</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="ai.css">
+<style>
+.strip { padding: 32px 24px 60px; } .strip > p { max-width: 70ch; }
+.rowh { margin: 28px 0 10px; font-size: 16px; }
+.phones { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+.phones figure { flex: none; } .phones figcaption { font-size: 13px; color: var(--sx-ink-muted); margin-bottom: 6px; }
+.phones iframe { display: block; height: 380px; border: 1px solid var(--sx-border); border-radius: 22px; background: var(--sx-bg); }
+</style>
+</head>
+<body>
+<main class="strip">
+  <h1 class="pg-h">The Phone Bar</h1>
+  <p class="pg-lead">With Create moved into the menu, the bar holds the wordmark, search and the menu. The wordmark takes whatever room is left and says less as the room runs out: Syntax Dev, then S Dev, then Dev, then nothing. Opening search is what takes the room. Nothing is ever under a button. Each frame is the real mockup at that width; press search or the menu inside it.</p>
+  <h2 class="rowh">Search Shut</h2><div class="phones" data-hash="closed"></div>
+  <h2 class="rowh">Search Open</h2><div class="phones" data-hash="closed,search"></div>
+  <h2 class="rowh">Menu Open</h2><div class="phones" data-hash="closed,menu"></div>
+  <p class="meta" style="margin-top:24px">Later, not now: on Stable the wordmark is only Syntax, with the rainbow on it. Stable does not change in this work.</p>
+</main>
+<script>
+const dark = location.hash.includes('dark'); if (dark) document.documentElement.dataset.theme = 'dark'
+document.querySelectorAll('.phones').forEach(row => { row.innerHTML = [430, 390, 360, 320].map(w => `<figure><figcaption>${w} wide</figcaption><iframe style="width:${w + 2}px" src="layer.html#${row.dataset.hash}${dark ? ',dark' : ''}" title="The bar at ${w} wide"></iframe></figure>`).join('') })
+</script>
+</body>
+</html>

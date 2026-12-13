@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create, direction C: the Room</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="ai.css">
+<style>
+/* C: Create is a place in the site, like Home and Library: the bar stays, and everything is one page of
+   separate cards you scroll down, with the parts listed beside it. A course opens its own page. */
+.site { min-height: 0; }
+.create.on { border-color: var(--sx-ink); box-shadow: inset 0 0 0 1px var(--sx-ink); }
+.room { width: var(--page); margin: 8px auto 0; display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 56px; justify-content: center; padding-bottom: 100px; }
+.r-side { position: sticky; top: 24px; align-self: start; padding-top: 34px; }
+.r-side .sema { width: 48px; margin: 0 0 14px 8px; } .r-side a { display: block; padding: 8px 10px; border-radius: 10px; font-size: 15px; color: var(--sx-ink-muted); }
+.r-side a:hover { color: var(--sx-ink); background: var(--sx-tint-1); } .r-side a.on { color: var(--sx-ink); font-weight: 600; }
+.r-main { padding-top: 34px; } .r-main section { scroll-margin-top: 20px; } .r-main section + section { margin-top: 44px; }
+.r-main .pg-h + .pg-lead { margin-bottom: 18px; }
+.r-main h2.part { font-size: var(--sx-text-title, 22px); line-height: 28px; margin-bottom: 4px; }
+.r-in { animation: page-in 260ms var(--ease); } @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+.r-main .pop { position: absolute; }
+.r-main { position: relative; }
+.lone .room { grid-template-columns: minmax(0, 720px); } .lone .r-side { display: none; } .lone .r-main { padding-top: 7vh; }
+@media (max-width: 1023px) { .room { grid-template-columns: minmax(0, 720px); } .r-side { display: none; } }
+@media (max-width: 767px) { .r-main { padding-top: 18px; } .lone .r-main { padding-top: 24px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="ai.js"></script>
+<script>
+const app = document.getElementById('app')
+const PARTS = [['courses', 'Your Courses'], ['ai', 'Your AI'], ['connect', 'Connect'], ['components', 'Course Components']]
+function roomHtml() {
+  const none = !S.connected.length
+  document.body.classList.toggle('lone', none)
+  if (none) return `<section>${connectPage()}</section>`
+  if (course(S.page)) return `<section>${coursePage(S.page)}</section>`
+  // One page: each part is its own section, made of the same cards the separate pages use.
+  const strip = h => h.replace(/<h1 class="pg-h">([^<]+)<\/h1>/, '<h2 class="part">$1</h2>')
+  return `<section><h1 class="pg-h">Create</h1><p class="pg-lead">Ask ${aiNames()} for a course on anything. Everything it makes is here, and so is everything it may do.</p></section>
+    <section id="part-courses">${strip(coursesPage())}</section><section id="part-ai">${strip(aiPage())}</section>
+    <section id="part-connect">${strip(connectPage().split('<h2 class="sec-h">These Are')[0])}</section><section id="part-components">${components().replace('class="sec-h"', 'class="part"')}</section>`
+}
+const D = {
+  render(fresh) {
+    const top = scrollY
+    app.innerHTML = siteHtml(true, false) +
+      `<div class="room"><nav class="r-side" aria-label="On this page">${sema()}${PARTS.map(([id, l]) => `<a href="#" data-jump="${id}">${l}</a>`).join('')}</nav><main class="r-main ${fresh ? 'r-in' : ''}">${roomHtml()}${S.pop ? popHtml(S.pop) : ''}</main></div>`
+    document.body.classList.toggle('menu-open', S.menu)
+    if (!fresh) scrollTo(0, top)
+    placePop(app); writeHash(); watch()
+  },
+  go(p) { S.page = p; D.render(true); scrollTo(0, 0) },
+  open() { S.page = 'courses'; D.render(true); scrollTo(0, 0) },
+  close() {},
+}
+// The side list lights the part you are reading, told by the browser rather than measured while scrolling (N41).
+let seen
+function watch() {
+  seen?.disconnect()
+  seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll('.r-side a').forEach(a => a.classList.toggle('on', 'part-' + a.dataset.jump === e.target.id)) }), { rootMargin: '-20% 0px -70% 0px' })
+  PARTS.forEach(([id]) => { const el = document.getElementById('part-' + id); if (el) seen.observe(el) })
+}
+app.addEventListener('click', e => { const j = e.target.closest('[data-jump]'); if (!j) return; e.preventDefault(); if (course(S.page)) { S.page = 'courses'; D.render(true) } document.getElementById('part-' + j.dataset.jump)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) })
+readHash()
+const startAt = ['ai', 'connect'].includes(S.page) ? S.page : null
+if (startAt) S.page = 'courses'
+wire(document.body, D); D.render(true)
+if (startAt) document.getElementById('part-' + startAt)?.scrollIntoView()
+</script>
+</body>
+</html>

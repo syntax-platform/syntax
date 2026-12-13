@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create, direction A: the Layer</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="ai.css">
+<style>
+/* A: the old Syntax Canvas layer, grown up. The whole window rises over Syntax, with the back arrow where it was,
+   and the pages down the side. */
+.layer { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--sx-bg); transition: transform 280ms var(--ease), opacity 280ms var(--ease); }
+.layer.shut { opacity: 0; transform: translateY(24px); pointer-events: none; }
+.l-bar { flex: none; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--sx-border); }
+.l-back { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--sx-ink-muted); } .l-back:hover { background: var(--sx-tint-1); color: var(--sx-ink); } .l-back svg { width: 20px; }
+.l-title { font-weight: 600; font-size: 16px; } .l-bar .face { margin-left: auto; }
+.l-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 264px 1fr; }
+.l-nav { padding: 28px 16px; border-right: 1px solid var(--sx-border); display: flex; flex-direction: column; gap: 2px; }
+.l-hi { display: flex; align-items: center; gap: 12px; padding: 0 10px 22px; } .l-hi .sema { width: 40px; } .l-hi b { display: block; font-size: 15px; line-height: 20px; } .l-hi small { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sx-ink-muted); }
+.l-nav a { position: relative; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; color: var(--sx-ink-muted); }
+.l-nav a:hover { color: var(--sx-ink); } .l-nav a svg { width: 19px; } .l-nav a em { margin-left: auto; font-style: normal; font-size: 13px; }
+.l-rows { position: relative; display: grid; gap: 2px; } .l-nav .light { position: absolute; left: 0; right: 0; top: 0; height: 44px; border-radius: 12px; background: var(--sx-tint-1); transition: transform 240ms var(--ease); }
+.l-nav a.on { color: var(--sx-ink); font-weight: 600; }
+.l-main { overflow-y: auto; position: relative; } .l-page { max-width: 820px; margin: 0 auto; padding: 44px 40px 80px; }
+.l-page.in { animation: page-in 260ms var(--ease); } @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+/* Before any AI is connected there is only one page, so there is no side: Sema alone in the middle, as before. */
+.lone .l-body { grid-template-columns: 1fr; } .lone .l-nav { display: none; } .lone .l-page { margin: 0 auto; max-width: 720px; padding-top: 8vh; }
+@media (max-width: 767px) {
+  .l-bar { height: 56px; padding: 0 8px; } .l-bar .face { display: none; }
+  .l-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .l-nav { flex-direction: row; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--sx-border); gap: 4px; overflow-x: auto; }
+  .l-hi { display: none; } .l-rows { display: flex; gap: 4px; } .l-nav a { flex: none; height: 38px; font-size: 14px; } .l-nav a svg, .l-nav a em { display: none; }
+  .l-nav .light { display: none; } .l-nav a.on { background: var(--sx-tint-1); }
+  .l-page { padding: 22px 16px 60px; } .lone .l-page { padding-top: 28px; }
+}
+</style>
+</head>
+<body>
+<div id="site"></div>
+<div class="layer" id="layer" role="dialog" aria-modal="true" aria-label="Create"></div>
+<script src="ai.js"></script>
+<script>
+const NAV = [['courses', 'Your Courses', ICON.book, () => COURSES.length], ['ai', 'Your AI', ICON.gear, () => ''], ['connect', 'Connect', ICON.plus, () => '']]
+const layer = document.getElementById('layer'), site = document.getElementById('site')
+const D = {
+  render(fresh) {
+    const none = !S.connected.length, at = ['courses', 'ai', 'connect'].includes(S.page) ? S.page : 'courses'
+    layer.classList.toggle('lone', none)
+    layer.innerHTML = `<header class="l-bar"><button class="l-back" data-act="close" aria-label="Back to Syntax">${ICON.back}</button><span class="l-title">Create</span><img class="face" src="art/sema-face.png" alt=""></header>
+      <div class="l-body"><nav class="l-nav" aria-label="Create"><div class="l-hi">${sema()}<div><b>Create</b><small><i class="dot-on"></i>${aiNames()} is connected</small></div></div>
+        <div class="l-rows"><span class="light" style="transform:translateY(${NAV.findIndex(n => n[0] === at) * 46}px)"></span>
+        ${NAV.map(([id, label, ic, n]) => `<a href="#" class="${id === at ? 'on' : ''}" data-go="${id}" ${id === at ? 'aria-current="page"' : ''}>${ic}<span>${label}</span><em>${n()}</em></a>`).join('')}</div></nav>
+      <div class="l-main"><div class="l-page ${fresh ? 'in' : ''}">${pageHtml()}</div>${S.pop ? popHtml(S.pop) : ''}</div></div>`
+    placePop(layer); writeHash()
+  },
+  go(p) { S.page = p; D.render(true); layer.querySelector('.l-main').scrollTop = 0 },
+  open() { layer.classList.remove('shut'); D.render(true); setTimeout(() => layer.querySelector('.l-back').focus(), 60) },
+  close() { layer.classList.add('shut'); site.querySelector('[data-act="open"]')?.focus() },
+}
+readHash()
+site.innerHTML = siteHtml(); document.body.classList.toggle('menu-open', S.menu)
+wire(document.body, D)
+// It rises the way the old one did: up 24 pixels and in, over 0.28 seconds.
+layer.classList.add('shut'); D.render()
+if (!S.closed && !S.menu) requestAnimationFrame(() => setTimeout(() => layer.classList.remove('shut'), 120))
+</script>
+</body>
+</html>

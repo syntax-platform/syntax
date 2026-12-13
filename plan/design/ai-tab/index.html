@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create: three directions</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="ai.css">
+<style>
+.hub { width: min(880px, 100vw - 32px); margin: 0 auto; padding: 48px 0 80px; }
+.hub > .sema { width: 52px; margin-bottom: 14px; }
+.dir { margin-top: 18px; padding: 22px; border-radius: 22px; border: 1px solid var(--sx-border); background: var(--card); }
+.dir h2 { font-size: 22px; line-height: 28px; } .dir p { margin-top: 6px; color: var(--sx-ink-muted); font-size: 15px; line-height: 22px; max-width: 64ch; }
+.dir nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hub .tg { position: fixed; top: 16px; right: 16px; }
+</style>
+</head>
+<body>
+<main class="hub">
+  <img class="sema" src="art/sema.png" alt="">
+  <h1 class="pg-h">Create: Three Directions</h1>
+  <p class="pg-lead">The space your AI works in, opened from the Create button. Each one has the same four parts: Connect, Your AI, Your Courses with a page to manage each, and the course components. Mockups, not yet judged. Nothing here is the site.</p>
+
+  <section class="dir"><h2>A. The Layer</h2><p>The old Syntax Canvas placeholder, grown up. The whole window rises over Syntax the way it did, with the back arrow in the same place, and the pages listed down the side. Before any AI is connected there is only Sema in the middle and the three AIs.</p>
+    <nav><a class="btn ink" href="layer.html">Open</a><a class="btn line" href="layer.html#new">Before Connecting</a><a class="btn line" href="layer.html#ai">Your AI</a><a class="btn line" href="layer.html#unit">A Course</a></nav></section>
+
+  <section class="dir"><h2>B. The Sheet</h2><p>A tall sheet you swipe away, with Sema sitting on its top edge. Its first page has three doors, and each page slides in from the side. Drag the top down, or press outside it, and it goes. In the site the swipe is vaul, which Syntax already has.</p>
+    <nav><a class="btn ink" href="sheet.html">Open</a><a class="btn line" href="sheet.html#new">Before Connecting</a><a class="btn line" href="sheet.html#ai">Your AI</a><a class="btn line" href="sheet.html#unit">A Course</a></nav></section>
+
+  <section class="dir"><h2>C. The Room</h2><p>Create is a place in the site, beside Home and Library. Everything is one page of separate cards, with the parts listed beside it. A course opens a page of its own.</p>
+    <nav><a class="btn ink" href="room.html">Open</a><a class="btn line" href="room.html#new">Before Connecting</a><a class="btn line" href="room.html#ai">Your AI</a><a class="btn line" href="room.html#unit">A Course</a></nav></section>
+
+  <section class="dir"><h2>On a Phone</h2><p>The Create button leaves the top bar and becomes the first item in the menu: the three AIs, and whether yours is connected. A soft ring in their colours sets it apart; it is the same size and type as the rest. Open any direction on a phone, or narrow the window, and press the menu.</p>
+    <nav><a class="btn line" href="layer.html#closed,menu">The Menu, Light</a><a class="btn line" href="layer.html#closed,menu,dark">The Menu, Dark</a><a class="btn line" href="layer.html#closed,menu,new">Before Connecting</a></nav></section>
+
+  <p class="meta" style="margin-top:22px">Add <b>dark</b> to any address after the #, separated by a comma, for the dark look.</p>
+</main>
+<script>if (location.hash.includes('dark')) document.documentElement.dataset.theme = 'dark'</script>
+</body>
+</html>

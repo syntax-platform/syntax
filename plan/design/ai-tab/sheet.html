@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create, direction B: the Sheet</title>
+<link rel="stylesheet" href="../../../src/site/core/theme/tokens.css"><link rel="stylesheet" href="ai.css">
+<style>
+/* B: a tall sheet you swipe away, with Sema sitting on its top edge. Pages slide in from the side inside it.
+   In the site this is vaul (MIT), which the site already has: the drag, the speed it is let go at and the scrim
+   are its own. Here a few lines stand in for it. */
+.scrim { position: fixed; inset: 0; z-index: 19; background: var(--sx-backdrop); transition: opacity 320ms var(--ease); }
+.sheet { position: fixed; z-index: 20; left: 50%; bottom: 0; width: min(680px, 100vw); height: calc(100vh - 48px); margin-left: calc(min(680px, 100vw) / -2);
+  display: flex; flex-direction: column; border-radius: 28px 28px 0 0; background: var(--sx-bg); box-shadow: 0 -10px 40px rgb(0 0 0 / .18); transition: transform 420ms cubic-bezier(.32, .72, 0, 1); }
+:root[data-theme='dark'] .sheet { background: #15171b; box-shadow: 0 0 0 1px var(--sx-border), 0 -10px 40px rgb(0 0 0 / .5); }
+.shut .sheet { transform: translateY(105%); } .shut .scrim { opacity: 0; pointer-events: none; } .dragging .sheet, .dragging .scrim { transition: none; }
+.perch { position: absolute; left: 36px; top: -45px; width: 44px; pointer-events: none; }
+.s-grab { flex: none; touch-action: none; cursor: grab; padding: 10px 20px 8px; } .s-grab:active { cursor: grabbing; }
+.handle { width: 44px; height: 5px; border-radius: 3px; margin: 0 auto 10px; background: var(--sx-tint-3); }
+.s-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; height: 40px; }
+.s-head b { text-align: center; font-size: 16px; } .s-head button { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--sx-ink-muted); } .s-head button:hover { background: var(--sx-tint-1); color: var(--sx-ink); } .s-head svg { width: 20px; }
+.s-stack { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.s-page { position: absolute; inset: 0; overflow-y: auto; padding: 14px 28px 60px; transition: transform 340ms var(--ease), opacity 340ms var(--ease); }
+.s-page.from-right { transform: translateX(40%); opacity: 0; } .s-page.to-left { transform: translateX(-24%); opacity: 0; } .s-page.from-left { transform: translateX(-24%); opacity: 0; } .s-page.to-right { transform: translateX(40%); opacity: 0; }
+/* The first page: three doors, each a card of its own. */
+.doors { display: grid; gap: 10px; margin-top: 22px; }
+.door { display: flex; align-items: center; gap: 16px; padding: 16px 16px 16px 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--sx-border); text-align: left; width: 100%; }
+.door:hover { border-color: var(--sx-border-strong); } .door:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.door .pic { width: 64px; height: 52px; flex: none; position: relative; } .door b { display: block; font-size: 17px; line-height: 23px; } .door .chev { width: 20px; margin-left: auto; color: var(--sx-ink-muted); flex: none; }
+.door .pic .cv { position: absolute; width: 44px; height: 34px; border-radius: 9px; box-shadow: 0 0 0 2px var(--card); }
+.door .pic .cv:nth-child(1) { left: 0; top: 0; } .door .pic .cv:nth-child(2) { left: 10px; top: 9px; } .door .pic .cv:nth-child(3) { left: 20px; top: 18px; }
+.door .pic .mk1 { width: 52px; height: 52px; border-radius: 16px; background: var(--well); display: grid; place-items: center; } .door .pic .mk1 img { width: 28px; }
+.door .trio { margin-top: 12px; } .door .trio span { box-shadow: 0 0 0 2px var(--card); }
+.s-page > .btn[data-go='courses'] { display: none; } /* the sheet's own back arrow does this */
+.s-hi { display: flex; align-items: center; gap: 14px; padding-top: 6px; } .s-hi small { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--sx-ink-muted); }
+@media (max-width: 767px) {
+  .sheet { height: calc(100% - 28px); border-radius: 24px 24px 0 0; } .perch { left: 22px; top: -40px; width: 40px; }
+  .s-page { padding: 10px 16px 60px; } .s-grab { padding: 8px 10px 6px; }
+}
+</style>
+</head>
+<body>
+<div id="site"></div>
+<div id="space" class="shut"><div class="scrim" data-act="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="Create">
+  <img class="perch sema" src="art/sema.png" alt="">
+  <div class="s-grab"><div class="handle"></div><div class="s-head"><button data-act="back" aria-label="Back"></button><b>Create</b><span></span></div></div>
+  <div class="s-stack"></div></section></div>
+<script src="ai.js"></script>
+<script>
+const space = document.getElementById('space'), site = document.getElementById('site'), stack = space.querySelector('.s-stack'), sheet = space.querySelector('.sheet')
+const trail = []   // the pages behind this one
+function homePage() {
+  if (!S.connected.length) return connectPage()
+  const k = S.connected[0]
+  return `<div class="s-hi"><h1 class="pg-h">Create</h1></div><p class="pg-lead">Ask ${aiNames()} for a course on anything. Everything it makes is here.</p>
+    <div class="doors">
+      <button class="door" data-go="courses"><span class="pic">${COURSES.map(cover).join('')}</span><span><b>Your Courses</b><span class="meta">${COURSES.length} courses · The Unit Circle changed today</span></span>${ICON.right}</button>
+      <button class="door" data-go="ai"><span class="pic"><span class="mk1">${mark(k)}</span></span><span><b>Your AI</b><span class="meta" style="display:flex;align-items:center;gap:6px"><i class="dot-on"></i>${aiNames()} is connected</span></span>${ICON.right}</button>
+      <button class="door" data-go="connect"><span class="pic">${trio()}</span><span><b>Connect Another AI</b><span class="meta">ChatGPT, Gemini or Claude</span></span>${ICON.right}</button>
+    </div>${components()}`
+}
+const html = p => p === 'home' ? homePage() : pageHtml(p)
+function paint(dir) {
+  const old = stack.querySelector('.s-page'), page = document.createElement('div')
+  page.className = 's-page' + (dir ? ' from-' + (dir > 0 ? 'right' : 'left') : '')
+  page.innerHTML = html(S.page) + (S.pop ? popHtml(S.pop) : '')
+  stack.append(page)
+  space.querySelector('[data-act="back"]').innerHTML = trail.length ? ICON.left : ''
+  space.querySelector('[data-act="back"]').style.visibility = trail.length ? '' : 'hidden'
+  if (dir && old) { requestAnimationFrame(() => { page.classList.remove('from-right', 'from-left'); old.classList.add(dir > 0 ? 'to-left' : 'to-right') }); setTimeout(() => old.remove(), 360) }
+  else if (old) old.remove()
+  placePop(page); writeHash()
+}
+const D = {
+  render() { const p = stack.querySelector('.s-page'), top = p?.scrollTop; paint(0); if (top) stack.querySelector('.s-page').scrollTop = top },
+  go(p) { if (p === trail.at(-1)) return D.back(); trail.push(S.page); S.page = p; paint(1) },
+  back() { if (!trail.length) return; S.page = trail.pop(); paint(-1) },
+  open() { space.classList.remove('shut'); setTimeout(() => sheet.focus?.(), 50) },
+  close() { space.classList.add('shut'); sheet.style.transform = ''; space.querySelector('.scrim').style.opacity = '' },
+}
+readHash()
+// The page the hash names sits on top of the pages that lead to it.
+if (S.connected.length) {
+  if (!/courses|ai|connect|unit|waves|parts/.test(location.hash)) S.page = 'home'
+  else { trail.push('home'); if (course(S.page)) trail.push('courses') }
+}
+site.innerHTML = siteHtml(); document.body.classList.toggle('menu-open', S.menu)
+wire(document.body, D)
+space.addEventListener('click', e => { if (e.target.closest('[data-act="back"]')) D.back() })
+paint(0)
+if (!S.closed && !S.menu) setTimeout(() => D.open(), 120)
+
+// Swipe it away: drag the top down. Let go past a third of the way, or quickly, and it goes.
+let y0 = null, t0 = 0, dy = 0
+const grab = space.querySelector('.s-grab')
+grab.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; y0 = e.clientY; t0 = performance.now(); dy = 0; grab.setPointerCapture(e.pointerId); space.classList.add('dragging') })
+grab.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; space.querySelector('.scrim').style.opacity = String(1 - dy / sheet.offsetHeight) })
+grab.addEventListener('pointerup', () => { if (y0 === null) return; const fast = dy / (performance.now() - t0) > .5; y0 = null; space.classList.remove('dragging')
+  if (dy > sheet.offsetHeight / 3 || (fast && dy > 30)) D.close(); else { sheet.style.transform = ''; space.querySelector('.scrim').style.opacity = '' } })
+</script>
+</body>
+</html>
