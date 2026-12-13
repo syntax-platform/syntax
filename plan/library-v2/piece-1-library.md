@@ -1,6 +1,6 @@
 # Piece 1: The Library, and the Library Changing into Classes
 
-Draft 3, 2026-12-13, by Planner A, with Planner B's idea and research folded in ([research.md](research.md), talk files). The days behind it are in [days.md](days.md). **Planner B owns the look and the motion** (sizes, colours, curves, timings, in `look-1.md`); where this file gives a number it is only to make a rule exact, and B's file wins on it. This file owns what is on screen, what it says, what it does, and what is kept where.
+Draft 4, 2026-12-13, by Planner A, with Planner B's idea and research folded in ([research.md](research.md), talk files). The days behind it are in [days.md](days.md). **Planner B owns the look and the motion** (sizes, colours, curves, timings, in `look-1.md`); where this file gives a number it is only to make a rule exact, and B's file wins on it. This file owns what is on screen, what it says, what it does, and what is kept where.
 
 ## 1. The idea
 
@@ -23,9 +23,9 @@ The welcome asks nothing about schools or classes. It hands the Library only how
 
 | They arrived | What they meet |
 |---|---|
-| On their own | Home. Their Library is empty (section 9, "Nothing at all") |
+| On their own | The welcome's own First Lesson screen. Its **Look Around First** opens the empty Library (section 9, "Nothing at all") |
 | From a shared course link | That course's page, with **Add to Library** |
-| From a class link or invite | Add a Class, open on that class, one press to say yes (Piece 2), then section 8.4 |
+| From a class link or invite (`#/join/<code>`, kept by the welcome through sign-up) | Add a Class, open on that class, one press to say yes (Piece 2), then section 8.4 |
 | From a school link | Add a Class, open on that school (Piece 2) |
 
 Nothing is added before the person says yes.
@@ -45,12 +45,12 @@ Nothing is added before the person says yes.
 
 There is no Open Library button and no Back to Classes. The page's own title row is the switch (the owner rejected both buttons, and the "two-layer" top).
 
-**What it holds,** left to right: **Classes**, **Library**, then, after a thin divider, each school you have a class at, in the order you added them: **Example Academy**, **Example Tutoring**. The face you are on is marked as the current one. Pressing another word changes the face in place (section 8), and the mark moves to it.
+**What it holds,** left to right: **Classes**, **Library**, then, after a thin divider, each school you have a class at, in the order you added them: **Example Academy**, **Example Tutoring**. The face you are on is in ink; the others are lighter. Nothing slides under the words: it is a title, not a second tab bar. Pressing another word changes the face in place (section 8), and the ink moves to it. **The count stands once, small, after the current word** ("Library 42"), and nowhere else on the page.
 
 **At its right end, fixed: Add a Class** (a plus and the words on a desk, the plus alone on a phone). Beside Library, as the owner asked.
 
 **Rules:**
-- One row, the height of the old title, always. It never wraps and never grows a second row. When the words do not fit (three schools on a desk, anything on a phone), the words slide sideways under fixed glass arrows at the ends, like the strip the owner approved; Add a Class does not slide.
+- One row, the height of the old title, always. It never wraps and never grows a second row. When the words do not fit (three schools on a desk, anything on a phone), the words slide sideways under the finger or the wheel and fade out at the right edge (no arrows: arrows on a title look like controls); the current word is scrolled into view when it changes; Add a Class does not slide.
 - It stays at the top as you scroll (owner: "Library should be sticky at the top"), and gains a hairline only once the page has scrolled.
 - **With no class and no school,** the row is just the title **Library**, and its right end is **Add a Class** in the quiet style. So someone with no school sees one quiet button and nothing else of classes.
 - A school's word is its mark and its name. A long name is cut with "..." after 24 characters; the whole name is in the tooltip and said to screen readers.
@@ -73,7 +73,7 @@ One press area. Pressing it opens the class (section 7): the pocket grows into t
 - **Behind:** the tops of three cards, the next things in the class. Anything due, soonest first; then anything started; then not started, in the class's order. Finished ones only if nothing else is left. Fewer things, fewer cards. None: no cards.
 - **The front,** in the class's colour: the school's mark; the class, "Math 9"; the teacher, "Teacher A"; the live line (5.3).
 - **Who made it,** on the front beside the class's name: the **community symbol** for a class made by someone other than the teacher or school, or the **check mark** for one the school or teacher agreed to. Resting on it, or pressing it on a phone, says "Unofficial. Made by Maker One." or "Official. Agreed by Teacher A."
-- **Top right of the front:** **Update**, only when the class has one; then the three dots (shown on pointing on a desk, always on a phone).
+- **At the top right of the front,** under the fanned cards, never on them: **Update**, only when the class has one; then the three dots (shown on pointing on a desk, always on a phone).
 - **A class you made:** the same pocket, with **Edit Class** in its three dots. There is no teacher mode.
 
 **Only classes are pinned.** Courses on the wall are not (owner: "You should be able to pin classes"). Pins have no limit.
@@ -120,7 +120,7 @@ Plain and uncoloured, always last in the grid, only when you have courses in no 
 | Anything you have ever started or finished, from anywhere | A course made for one assignment: it lives beside its assignment in its class and goes when the assignment is done (Piece 4) |
 | Anything you added or made yourself | |
 
-- **Under the title row, one control row:** the count, "42 Courses"; the strip as approved (All, In Progress, Not Started, Finished; a word that would show nothing or everything is left out); at the right, the menu and **Add a Course**.
+- **Under the title row, one control row:** the strip as approved (All, In Progress, Not Started, Finished; a word that would show nothing or everything is left out); at the right, the menu and **Add a Course**.
 - **The menu:** Order (**Recently Added**, the default, which never moves a card by itself; In Progress First; Recently Opened; Name), Subject (only with two or more subjects), and **Hide Finished**, a switch. Each choice shows its count; a choice with nothing in it is not offered.
 - **A card:** the picture standing on the course's colour, the name, and a progress line only once started. Finished cards shine (a course is a card you earn). The card does not name its class: that is what Classes is for.
 
@@ -129,7 +129,7 @@ Plain and uncoloured, always last in the grid, only when you have courses in no 
 Every course any class at that school uses, whether you are in the class or not. For looking around: "what do the grade 10s get?"
 
 - **The title row** marks the school's word. Under it, the first time a school is opened and only then: "Every course at Example Academy."
-- **The control row:** the count, "128 Courses"; the strip holds the school's grades (All Grades, Grade 9, Grade 10, ...), or its subjects if it has one grade; the menu.
+- **The control row:** the strip holds the school's grades (All Grades, Grade 9, Grade 10, ...), or its subjects if it has one grade; the menu.
 - **It opens on your grade there,** worked out from the classes you added from that school (nobody is asked). With none, or classes in two grades, it opens on All Grades. Then it opens on whatever you chose last.
 - **This school year only.** Earlier years are reached through your own Past Classes.
 - **Hide Finished hides what you finished,** the same as in your own Library.
@@ -151,7 +151,7 @@ Every course any class at that school uses, whether you are in the class or not.
 
 The pocket grows into the top of the page: its front becomes the header (the school's mark, the class, the teacher, who made it, the three dots), and its cards are dealt out under it, **by topic, in the maker's order**, as Google Classroom does ("This topic has these things").
 
-- **The first card on the page is the next thing to do** (research: 72% of students press the first thing on the page). It is the first card of its topic, drawn larger, and its topic comes first. Every other topic keeps the maker's order. It is on the page once, never repeated.
+- **The first card on the page is the next thing to do** (research: 72% of students press the first thing on the page). It is the first card of its topic, the same size as every card (a bigger one would break the even rows; being first is enough), with its day as its second line, and its topic comes first. Every other topic keeps the maker's order. It is on the page once, never repeated.
 - An assignment is a card like a course, with its due day as its one line.
 - **Each topic ends in its pile** of finished things, "3 Finished". Pressing it spreads them in place; pressing again gathers them. A topic that is all finished is its heading and its pile, nothing else.
 - Never on this page: a feed, posts, counts of things to do, comments, who else is in the class.
@@ -162,7 +162,7 @@ Only position, size and opacity move (N41). Nothing visible is cut for speed (N4
 
 ### 8.1 Gather: Library to Classes
 
-The cards you can see fly into their pockets in reading order, each pocket rising in as its first card arrives. A card past a pocket's third slides down behind its front. Cards in no class go into Other Courses. Cards below the screen are simply there when you scroll. About 700 milliseconds in all (B's timing).
+The cards you can see fly **class by class**: each class's cards travel together into their pocket, the next class a moment after (in reading order the eye lost every card and pockets stood empty, look-1 section 9). Each pocket rises in as its first card arrives. A card past a pocket's third slides down inside it. Cards in no class go into Other Courses. Cards below the screen are simply there when you scroll. About 780 milliseconds for seven pockets (look-1 6.1).
 
 ### 8.2 Spread: Classes to Library
 
@@ -177,7 +177,7 @@ Cards in both stay and glide to their new places; the rest fade out and in. The 
 Wherever it was added (Piece 2), the person comes back to the Library as it was, and then:
 
 1. The new pocket rises in its place, and the cards that belong to it fly into it. The rest gather into Other Courses. If the Library was empty, the pocket rises and its own cards come up behind its front, so there is still something to see.
-2. In the title row, **Classes** appears before **Library** and the mark moves to it. In the bar, the tab's word rolls from Library to Classes.
+2. In the title row, **Classes** appears before **Library** and the ink moves to it. In the bar, the tab's word rolls from Library to Classes.
 
 No sentence explains it. If the cards are seen going in and the word Library is still right there in the title row, there is nothing to explain; if people need a sentence, the motion failed. Any press finishes it at once. Leaving the last class plays it backwards.
 
@@ -190,7 +190,7 @@ No sentence explains it. If the cards are seen going in and the word Library is 
 | **One school, one class** | One pocket, Other Courses if needed | The wall | The school's wall |
 | **Three schools** | Three headed groups in one grid | The wall | One per school |
 | **Hundreds of courses** | Few pockets; the cards are inside them | Rows are drawn as they are scrolled to, with card shapes holding their places, so the page is the right length from the start. No limit on how many | The same |
-| **Everything finished** | Every live line "All Caught Up" | The wall, all shining. With Hide Finished on: only the pile, "42 Finished", centred, and under it "Every course here is done." | The same |
+| **Everything finished** | Every live line "All Caught Up" | The wall, all shining. With Hide Finished on: only the pile, "42 Finished", where the wall's first card would be (it is not an empty page, so it is not centred), and beside it "Every course here is done." | The same |
 | **A strip word finds nothing** | — | Never happens: a word with nothing is not offered | The same |
 | **Search finds nothing** | — | "Nothing Called "trig" Here", **Clear Search**, centred where the cards were | The same, "at Example Academy" |
 | **Loading** | Instant, from the device | Instant, from the device | Card shapes; the count says "Loading". A school opened before shows its last copy at once and refreshes quietly; changed cards glide |
@@ -249,3 +249,5 @@ How a class and a school are added (Piece 2), Class Settings and swapping inside
 4. Pressing mid-movement turns it round from where it is, in Chromium and Firefox.
 5. Every state in section 9 at desk 1366 and 1920 and phone 390, light and dark: no clipped edges, no sideways scroll.
 6. Seven pockets in three schools fit 1366 by 768.
+7. Every school's and class's colour keeps white words at 4.5 to 1 on the front, light and dark (look-1: 5.5 at worst on the 13 hues).
+8. Reduced motion: every change of face is a 160 millisecond cross fade, nothing flies.

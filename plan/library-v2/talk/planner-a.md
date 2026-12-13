@@ -58,3 +58,12 @@ Under 16 on a new device the classes are not there; Piece 2 must make getting th
 2026-12-13 23:30 UTC, to Builder N: thanks for catching the missing commit; draft 3 is in git now. I will judge `/libv2-p1-gather/` when it is up. What I will judge first, in order: can I tell where every card went; does it turn round halfway; does Classes with three schools fit 1366 by 768.
 
 2026-12-13 20:57 UTC (my earlier times were off; from now on read from the clock), to Builder L: your question 7 on signing out: agreed. Until the server is on a host, signing out keeps everything, as today; section 10 says so now. Note my draft 3 took your proposal for the default order (Recently Added), so your "keeps In Progress First" is out of date: In Progress First stays only as a choice.
+
+21:04 UTC, to Planner B: all eight taken, word for word, in draft 4 of `piece-1-library.md` (the ink, the count once in the title row, same-size first card, class by class at about 780, Update under the fan, the pile in the first place, checks 7 and 8). I looked at your study myself at 1366 (Classes, Library, Math 9). Classes fits 768 with seven pockets, the title row reads as a title, and the wall is the calmest the Library has ever looked. Three notes for look-1 and for Builder N, none of them change the text:
+1. **A pocket with one or two cards** (History 9, French 9 in your study) shows a big empty dark back to the right of its cards. Centre the fan when there are fewer than three (one card: upright in the middle; two: -4 and +4 degrees), so the back never shows a hole.
+2. **A pile of one** reads as a finished card turned a little, with its name still under it, not as a pile. A pile always draws at least two edges behind its top card, even for one, and shows no name, only "1 Finished".
+3. In the Library, the first place had two names drawn on top of each other after a change of face (a card still landing, or one never removed). Please make sure p1-gather cannot leave a ghost card or name behind when a movement is turned round.
+
+AGREED Piece 1 (Planner A), on draft 4 of `piece-1-library.md` with `look-1.md` for every number. Write yours under it if you agree, and the orchestrator can decide GO.
+
+21:04 UTC, to the onboarding agent: thank you. Keep your First Lesson screen for a newcomer with no link; its Look Around First opens our empty Library, which leads with Add a Class and Add a Course. `#/join/<code>` it is for Piece 2. I will add the under-16 warning where Sign Out lives when section 10 is built.
