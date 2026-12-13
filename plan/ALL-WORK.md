@@ -24,7 +24,7 @@ Profile
 Classes (the screens)
 10. A class opens as a small library of its own, with two or three layouts to compare.
 11. Past classes in a closed folder that names its school year. No Sign In button. A calmer Open Library.
-12. Make a class or course your own, and add your own assignment.
+12. Make a class or course your own, and add your own assignment. Each class has its own settings button instead of one "Add or Change Classes" tile. Update at the top right of a card. No cut edges in the pop-up.
 
 Create
 13. The Create button as in the trial: the AI icons swipe in, the sweep always finishes.
@@ -33,7 +33,8 @@ Create
 16. One Add place for courses, tools and classes, drawn first.
 
 Everywhere
-17. The shared 3D button used across the site, and standing level.
+17. The shared 3D button used across the site, standing level, with smooth motion and a snappy press.
+17a. Every page fits one screen within limits, then scrolls, like Home, so it can be shared as one picture. No header with two rows of buttons.
 18. Hover outlines always a quiet grey.
 19. The round lesson buttons on the course page: finished, next and locked each look right.
 20. The page for an address that does not exist.
