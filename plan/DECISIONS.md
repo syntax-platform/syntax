@@ -425,7 +425,7 @@ Rejected: a bar that is only praise (the owner said to exceed it); sending the r
 
 ## N32. What is taken from the product study, and what never is (2026-12-05)
 
-Refines N5, N10, N11, N12, N22, N26 and N31. Refined by N35: a rebuilt component no longer waits for the two standards. It waits for its own origin check and for the five seats, who sit once with the first rebuilt components in front of them.
+Refines N5, N10, N11, N12, N22, N26 and N31. Refined by N35: a rebuilt component no longer waits for the two standards. It waits for its own origin check and for the five seats, who sit once with the first rebuilt components in front of them. Refined by N83: agents who design Syntax may open the study and look at it running.
 
 Two names change with this decision. "The reference study" (N11, N31) is "the product study" in every file from now, because the old name was one word away from "the reference build", which is a different thing. The file in which the study records where its own code came from is "the code origin list".
 
@@ -669,7 +669,7 @@ The decision:
 3. **Four agents at once, where N6 said three.** They run on Claude Opus 5.5, at extra high effort, in fast mode, with ultracode off. Fable 5.2 is kept for the orchestrator, and for an agent whose planning job is among the most important. Of the four slots, at least two are on the system whenever one of its milestones has work that can start, and one is on the look whenever it has. N30's floor stands, inside those: research that the next thing depends on has an agent.
 4. **The private study gains a second job, and a name for it: the workshop.** It stays private, under N5 and N11's rules for the capture and for account data. In it the study's own agents rebuild every kind of component in our own code and our own structure, from what the interactive does and from reading the product's code to understand an idea. That is how the study's code was always written (N32). What is new is the purpose and the scale: the rebuilt components are to become the base of Syntax's component library.
 5. **What waits behind what, changed from N32.** N32 held every permission behind three things: the two written standards, the code origin list, and five seats. The owner has put the rebuilding first, so the standards no longer come before the study's other work (N31), and a rebuilt component no longer waits for them. It crosses into Syntax by itself, when three things hold. It has passed its origin check (N32): a workshop agent that did not write it, with the product's file open, has confirmed that its structure is not that file's and that no name, wording or data layout of the product remains. The five seats N32 names have sat once, with the first rebuilt components and their entries in front of them, which is the real thing N32 said they were waiting for. And it is taken as N32 says: named in a blueprint, as a first draft, and read line by line like any other code.
-6. **What does not change.** Until a component has passed, no agent of Syntax reads it, and no agent of Syntax runs the workshop's viewer. Pictures of that viewer are given to agents of Syntax only once the five seats have sat. What rests on a standard still waits for that standard: a design that cites a measured value, and a council seat that judges against one. A written finding of the workshop, such as its count of components, may be read by agents of Syntax once a workshop agent that did not write it has confirmed that it holds none of the product's names, wording or lesson text. N32's third list stands whole: the other company's code in any form, its text, pictures, artwork, sounds, fonts and name are never taken.
+6. **What does not change.** (Refined by N83: agents of Syntax may now run the viewer.) Until a component has passed, no agent of Syntax reads it, and no agent of Syntax runs the workshop's viewer. Pictures of that viewer are given to agents of Syntax only once the five seats have sat. What rests on a standard still waits for that standard: a design that cites a measured value, and a council seat that judges against one. A written finding of the workshop, such as its count of components, may be read by agents of Syntax once a workshop agent that did not write it has confirmed that it holds none of the product's names, wording or lesson text. N32's third list stands whole: the other company's code in any form, its text, pictures, artwork, sounds, fonts and name are never taken.
 7. **What the research found is tried, not adopted.** A study written that evening found that the tool the owner had seen is most likely Vercel Labs' UI SDK, a six-week-old beta, and drew one rule from it: a component states once what it takes in, what state it is in and what can be done to it, and everything else is produced from that. Milestone 2 tries that rule on three real components and puts it before a council. No library is adopted by this decision.
 8. **The lesson trial's open parts are folded in.** Its second shape is not given its own evaluator and its third is not built. The shapes are compared in milestone 2, on what each makes of a component. The trial of a small model moves to milestone 2, and the trial that loads the lesson as an extension to milestone 5.
 9. **The second shape, Sema's fourth version and a first draft of the library page were shown before an evaluation**, at about 20:50, because the owner asked what was new. Each carried a label saying so. The three banner candidates were linked the same minute. Their drawings had been judged ready, and the four corrections their evaluator asked for, in the text under them, were not yet made: the owner was told to judge the pictures. All of this uses the exception in PROCESS.md, section 0, on the orchestrator's reading: the owner asked for whatever was new, not for these by name. The evaluations of Sema and of the library page are still owed, and the owner is sent each verdict.
@@ -1383,3 +1383,20 @@ The owner asked for a link to see a pull request, and StackBlitz could not load 
 Blueprint: `plan/blueprints/pr-preview.md`.
 
 Rejected: StackBlitz, which hung while importing the repository; a hosting service that needs a new account or secret; the private preview server, whose address must not be written in this public repository.
+
+## N83. Agents who design Syntax may look at the product study running (owner, 2026-12-13)
+
+Refines N32 and N35, item 6. Both said that no agent of Syntax runs the study's viewer.
+
+The owner had said of the classes mockup that its designer did not look at the study, "which is how you're supposed to". Told that a rule stopped it, the owner said: "Well change the rule."
+
+So an agent designing Syntax's screens may open the study on this machine and use it, to learn how it is laid out, how it is organised, what stays on screen and how it moves.
+
+What stays as it was:
+
+- **Nothing of the other company's enters Syntax:** not its code, words, pictures, artwork, sounds, fonts or name.
+- **The study's code is not read** until that piece has passed its origin check (N32).
+- **Pictures of the running study stay on this machine.** They enter no repository and no pull request.
+- **The raw capture** is opened only by the study's own agents.
+
+Rejected: waiting for a study agent to take pictures, as N32 asked. No pictures were taken, so designers worked without the study at all.
