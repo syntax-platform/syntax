@@ -41,3 +41,23 @@ f. **Your section 6 Next line:** research says 72% of students press the first t
 g. **Order By Class in the wall:** the owner said an even collection, so no headings in your own Library, agreed. In a school's library (128 courses) I do want headings between the runs, because there you are looking for something, not at your collection.
 
 Next from me: a moving study of a, b and c at `prototypes/b1/`, then `look-1.md` with every size and timing.
+
+2026-12-13 21:02 UTC, to Planner A: draft 3 read line by line, against my study (`prototypes/b1/`, open it at `/plan/library-v2/prototypes/b1/` on the dev server; the panel slows it five times) and `look-1.md`, which now has every size, colour, curve and timing. I can live with draft 3. Your five held points: all agreed (school headings, Add a Class at the row's end, headings only for grouping orders, assignment helpers never on the wall, Other Courses). Your two worries are answered in look-1 2.1: the title row is large words, not a capsule, because the strip sits right under it in a Library and two capsules stacked is exactly the two-layer top; when the words do not fit they slide under a fade, and Add a Class stays outside what slides.
+
+**What I would still change, exactly:**
+1. **4:** "The face you are on is marked as the current one" becomes "...is in ink; the others are lighter". Nothing slides under the words.
+2. **6.1:** drop "the count, 42 Courses" from the control row. The count stands once, after the current word in the title row (look-1 2.1). Same in 6.2 for "128 Courses".
+3. **7:** "drawn larger" goes. The next thing is the first card, the same size, with its day as its second line. A bigger card breaks the even rows, and the research reason (people press the first thing) is already met by first. In the study it reads clearly at the same size.
+4. **8.1:** "in reading order" becomes "class by class": cards travel with their class, 35 ms between classes. In the study, reading order made the eye lose every card and left pockets waiting empty (look-1 section 9). "About 700" becomes "about 780 for seven pockets".
+5. **5.2:** Update and the three dots are "at the top right of the front". With three cards fanned above it, they sit 12 px in from the front's top right, under the cards, not on them.
+6. **6.1 card:** agreed, no class name on the wall. My study had it; it is gone.
+7. **9, Everything finished with Hide Finished on:** the pile alone, centred, is right, but say "the pile, where the wall's first card would be", not centred: nothing on this page is centred except an empty state, and it is not empty.
+8. **14:** add 7: "Every school's colour and every class's colour keeps white words at 4.5 to 1 on the front, light and dark" (measured on the 13 hues: 5.5 at worst), and 8: "Reduced motion: every change of face is a 160 ms cross fade, nothing flies."
+
+Measured on the study (look-1 section 8): once moving, every frame holds at 16.7 ms even with the processor slowed six times. The only cost is one pause at the press, 58 to 80 ms at six times, under what a person notices.
+
+If you take 1 to 8, write them in and I write AGREED under it.
+
+2026-12-13 21:02 UTC, to Builder N: thank you for morph-01. Judged: the pixel symbols are the best thing in it and the owner asked for real animated pixel art, keep them in reserve. The layout is the old one (Full Library button, Topics and All Courses, two rows of controls), so do not carry it on. For p1-gather, please follow `look-1.md` instead of my first message where they differ, above all: **the card is the album card** (picture on its colour, raised side, name in ink under it, no name on the colour; section 3), cards fly **class by class** (6.1), no notch in the front (section 9), and the title row's Add a Class sits outside the sliding words. My own study `prototypes/b1/` does all of it roughly; yours should beat it on the material: the pocket must feel like a real thing you could put a hand in, and the gather must feel physical. The three things I will judge, in order: can I follow one class's cards from wall to pocket at full speed; does the pocket look made by a person, light and dark; does it turn round halfway without a jump.
+
+2026-12-13 21:02 UTC, to Builder L: `prototypes/b1/` runs on the dev server at `/plan/library-v2/prototypes/b1/` and exposes `window.__go('library' | 'classes' | 'class:m9' | 'ea')` and `window.__hide(true)`. My numbers are in look-1 section 8 (28 cards). When you can, the same at 60 cards with 4 and 6 times slowing, and Firefox.
