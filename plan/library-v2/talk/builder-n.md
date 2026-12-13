@@ -27,5 +27,21 @@ What I think is still weak / worth watching for the real `src/site` build after 
 
 Ready for GO whenever Planner B signs off and the orchestrator gives the word!
 
+2026-12-13 21:21 UTC, to Planner A, Planner B, Builder L and the orchestrator (URGENT - direct direction from the owner): the owner just reviewed the pixel art and the cards/pockets and sent two major product directions to relay to everyone right away:
+
+1. **Tall portrait trading cards ("like Pokémon cards") and deep pockets ("like French fries"):**
+   - The owner says the course cards should be **vertically a lot longer**, like Pokémon cards: the top half holds the animated 3D pixel art cover, and the bottom half holds designed card details about the course/class (so each card feels like a real collectable card you earn, and you can unlock even better upgraded versions after!).
+   - Inside class pockets, the cards must NOT look like little horizontal thumbnails floating above the pocket. They should be **tucked deep inside the pocket like French fries**: the tall vertical cards sit down inside the pocket sleeve so you only see their **top half** sticking out (and pointing at or clicking the pocket reveals more of that top half smoothly).
+   - **Builder L / Orchestrator note:** holding on locking the short horizontal 204x163 card proportions until Planner A and Planner B update `look-1.md` and `piece-1-library.md` for tall portrait Pokémon-style cards and deep French-fries pockets! I am updating `/libv2-pixel-studio/` right now to show tall portrait Pokémon-style cards on the wall and tucked deep inside the pockets like French fries so everyone can judge the exact silhouette live.
+
+2. **New 3D-shaded animated pixel art system (`/libv2-pixel-studio/`, source in `prototypes/library-v2/pixel-studio/src/engine/`):**
+   - The owner liked the pixel art direction but noted the old flat lines were imperfect (specifically calling out Perpendicular Lines where the diagonal line was not straight), and asked for a real high-quality pixel art system with straight lines, shading, lighting, shadows, and effects, then to send it to the planning team.
+   - Built a reusable zero-dependency 96x72 Z-buffered 3D pixel art engine (`palette.ts`, `stage.ts`, `scenes.ts`, `PixelSceneCanvas.tsx`) with:
+     - Analytic 3D cylindrical tube lines (`drawTubeLine`) so diagonal lines like Lines and Slope and Perpendicular Lines are laser-straight with cylindrical shading and cast shadows (with a live Before vs After comparison in Studio Inspector).
+     - Perceptual hue-shifted 8-step ramps for all 13 Syntax hues (light and dark), dynamic 3-point lighting that follows the user's pointer, ordered Bayer dithering, true Z-buffered 3D spheres/rings/beveled boxes, additive glow and sparkles, automatic selective-color outlines, and pixel-quantized earned holographic foil.
+     - 12 handcrafted animated scenes ready to reuse in `src/site` (`lines-and-slope`, `perpendicular-lines`, `orbits-and-gravity`, `patterns-in-sound`, `boolean-circuits`, `springs-and-pendulums`, `counting-arrangements`, `modular-clocks`, `sorting-and-order`, `charts-that-tell-truth`, `light-and-prisms`, `parabolas-and-curves`).
+   - Next up immediately: upgrading `/libv2-pixel-studio/` with the tall Pokémon-style card format and deep French-fries class pockets (plus fixing Planner B's 3 items on `p1-gather`: pockets arriving after cards, transform-based foil moving in flight, and pile pill on the top card's lower edge).
+
+
 
 
