@@ -19,7 +19,7 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 
 Since 2026-12-13 the Opus High helpers plan and design only, and Codex (GPT-6.3 Astra, medium) builds. Both Codex builders stopped on their usage limit and restart at 02:50 on 2026-12-13.
 
-After the audit: components (AGENTS.md), a trigonometry component first (designed in [design/components/unit-circle.md](design/components/unit-circle.md)), then the connect pages, then the MCP. What the server and the course core still need before the MCP is planned in [design/mcp-data-layer.md](design/mcp-data-layer.md), and the questions only the owner can settle are in [design/open-questions.md](design/open-questions.md). The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
+After the audit: components (AGENTS.md), a trigonometry component first (designed in [design/components/unit-circle.md](design/components/unit-circle.md)), then the connect pages, then the MCP. What the server and the course core still need before the MCP is planned in [design/mcp-data-layer.md](design/mcp-data-layer.md), and the questions only the owner can settle are in [design/open-questions.md](design/open-questions.md). Classes and the school sign-in, from the owner's message of 2026-12-13, are planned in [design/classes.md](design/classes.md), with a mockup. The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
 
 ## Now (2026-12-12, end of the night, N77)
 
