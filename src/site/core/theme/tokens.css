@@ -67,6 +67,16 @@
   /* Light theme palette (default) */
   --sx-bg: #ffffff;
   --sx-tint-1: #f4f5f7;
+  /* Glass: the round icon buttons (ui/action IconButton). See-through, lit from above, one edge. */
+  --sx-glass-fill: rgba(255, 255, 255, 0.58);
+  --sx-glass-fill-hover: rgba(236, 238, 242, 0.82);
+  --sx-glass-fill-down: rgba(222, 225, 231, 0.9);
+  --sx-glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 58%);
+  --sx-glass-shadow:
+    inset 0 0 0 1px rgba(17, 19, 24, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(17, 19, 24, 0.06),
+    0 5px 14px -7px rgba(17, 19, 24, 0.22);
   --sx-tint-2: #eaecef;
   --sx-tint-3: #dfe3e8;
 
@@ -184,6 +194,15 @@
 :root[data-theme='dark'] {
   --sx-bg: #111215;
   --sx-tint-1: #1a1c21;
+  --sx-glass-fill: rgba(255, 255, 255, 0.07);
+  --sx-glass-fill-hover: rgba(255, 255, 255, 0.12);
+  --sx-glass-fill-down: rgba(255, 255, 255, 0.04);
+  --sx-glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 58%);
+  --sx-glass-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 6px 16px -8px rgba(0, 0, 0, 0.6);
   --sx-tint-2: #24272e;
   --sx-tint-3: #2e323b;
 
