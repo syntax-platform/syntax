@@ -21,14 +21,14 @@ Measured on `next` with the demo account:
 
 ## 3. The tabs
 
-The tabs are the site's own capsule control, centred on a desk and four equal parts across a phone. Each tab has its own address, so a link opens it, a reload keeps it and the browser's Back steps through them. Changing tab moves the page to the top and slides the new tab in by 18 px (only `transform` and `opacity`; nothing moves with reduced motion).
+The tabs are the site's own capsule control, centred on a desk and four equal parts across a phone. Each tab has its own address, so a link opens it, a reload keeps it and the browser's Back steps through them. Changing tab moves the page to the top and slides the new tab in by 18 px (only `transform` and `opacity`; nothing moves with reduced motion). The tabs stick under the site bar while the page scrolls, on a phone too, with a hairline under them once they are held there. A marker just above them, watched without reading the layout while scrolling, says when.
 
 The trial wrote the tab as `#/profile?tab=classes`. The site's router moves `?tab=` in front of the `#` when such a link is opened, so the kept code uses real addresses instead: `#/profile`, `#/profile/classes`, `#/profile/statistics`, `#/profile/account`.
 
 ### Overview
 
 - **Left, on a desk:** the orbit, the name, and one small line saying where things are kept (Demo Account, On This Device, Saved to Your Account). The three numbers under the name go: they are in the column beside it.
-- **Right, on a desk:** Your Progress (the donut by course, with no number grid under it) and **This Week**: seven squares for the last seven days, today last, each with the lessons finished that day. No flame and no streak tile, as the owner asked.
+- **Right, on a desk:** Your Progress (the ring, with no number grid under it) and **This Week**: seven squares for the last seven days, today last, each saying what that day added ("+3"), and a line saying the week's total ("+7 lessons in the last 7 days"). The squares are made like the site's keys, a face on a darker side; a day with no lessons is the same square, quiet. No flame and no streak tile, as the owner asked.
 - **Below, full width:** Courses You Finished, as course cards in a row. With none: one quiet line.
 - **On a phone** it is one column in the same order.
 
@@ -61,31 +61,45 @@ The signed-out page stays as it is (grey planets, a smaller orbit, Sign Up and S
 
 One record per finished lesson: the course, the lesson and the local day. From it: lessons finished per course, days, weekdays, months, runs of days. The site also knows when a course was last opened. It records **no time spent and no scores**. Answers inside a lesson are kept on the device and only for the last run, so they are not a statistic. Nothing on Profile may claim more than this.
 
-## 6. Planets
+## 6. The ring
 
-The planets only turn. Every grab, pull and keyboard ring handle is removed, with the hand cursor. Pointing at a planet still shows its name and slows the orbit, never stops it. The trial hides the grabbing behind one switch; the kept change deletes it, and is already with a Codex builder on `next`.
+Your Progress on Profile and on Home is one shared part, `ProgressDonut`, so a fix lands in both. The owner's rules, 2026-12-13:
 
-## 7. The build
+- **By subject, in percent.** One slice per subject (Math, Science, Computing), never per course name. The list beside it gives each subject's share ("Math 62%").
+- **Resting on a slice only hints.** The slice turns a touch lighter and a hair larger. Nothing else changes: no slice, row or planet greys out.
+- **Pressing selects.** A click, a tap, or Enter on a row selects a subject: the middle shows its share, its name and its lessons ("62%, Math, 8 lessons"), and the other slices step back to 62% opacity, still clearly there. Pressing it again, pressing elsewhere, or Escape clears it.
+- **The words in the middle always fit.** A name may take two lines, broken between words. The ring grows to fit its longest name, up to 1.3 times the size the page gives it. A name longer than that is shortened with an ellipsis on purpose, and the browser's console says so in development, so nobody finds out by looking.
+
+No charting library is needed for one ring: the shared part already draws it in a few lines of SVG and has its tests, and a library would add a second way to draw charts.
+
+## 7. Planets
+
+The planets only turn. Every grab, pull and keyboard ring handle is removed, with the hand cursor. Pointing at a planet still shows its name, slows the orbit (never stops it) and hints at its subject in the ring. Like the ring, it never greys out the other planets. A test on `next` expects the greying, and changes with this. The trial hides the grabbing behind one switch; the kept change deletes it, and is already with a Codex builder on `next`.
+
+## 8. The build
 
 Each is one small pull request into `next`, in this order, each with pictures at 1440 and 390, light and dark.
 
 | | What | Done when |
 |---|---|---|
 | PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark |
-| PF2 | Tabs with their own addresses, and Overview | A link to each tab opens it; reload and Back work; Overview has no repeated numbers |
+| PF2 | Tabs with their own addresses, stuck under the bar, and Overview | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3" |
+| PF2a | The ring, section 6, in the shared part for Home and Profile | Subjects in percent; hover only hints; a press selects; the longest name fits at 1440 and 390, light and dark |
 | PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else |
 | PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key |
 | PF5 | Classes tab | After classes stage 1 (classes.md section 11), with real classes and the same change page |
 
 Signed out with two tabs goes with PF2. The trial's code is a guide only: its classes are placeholders, and in the demo it shows made-up saved progress so the list can be seen.
 
-## 8. Checked in the trial, and not
+## 9. Checked in the trial, and not
 
 Checked in Chromium and Firefox, on the local site and on the published copy: each tab at 1440x900 and 390x844, light and dark, and 360x640; no sideways scroll except the activity grid, which scrolls on purpose and opens on the newest weeks; no console errors. With the keyboard: Tab and Enter change tabs, Update and the change page work, Escape closes it, and the keyboard returns to the key that opened it. Chromium at 390 ran with touch turned on, but its presses were clicks, so real taps are not proved. Reduced motion at 390. The bottom of every tab ends 32 px above the phone's bar. A pull on the orbit moves nothing, and no hand cursor shows. Lengths: Overview 1,130 px on a desk (was 2,693 for the whole page), Statistics 1,405, Account 1,069, Classes 900.
 
+The ring and the tabs were checked again on 2026-12-13, 84 checks in each run, locally and on the published copy: Chromium and Firefox, 1440x900 and 390x844, light and dark; the list in percent by subject; hover hints at one slice and dims nothing; each subject selected with the keyboard, its words whole and inside the hole; Escape clears; the tabs held under the bar on every tab that scrolls; the day squares raised.
+
 Not checked: a real phone, a screen reader, Safari, a signed-in account with Clerk (the demo stood in for it), and a scroll trace at 4x CPU slowdown.
 
-## 9. Rejected
+## 10. Rejected
 
 - **Tabs on the side** like Settings. Four short tabs fit across a phone, and a side list makes Profile feel like Settings, which the owner did not want inside Profile.
 - **Keeping one long page with jump links.** The repeated numbers and the empty half stay.
