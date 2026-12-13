@@ -187,6 +187,7 @@ function ProfileAccountPage({
         courses: siteCoursesToStatInputs(courses),
         activityRecords,
         todayKey,
+        groupBy: 'subject',
       }),
     [courses, activityRecords, todayKey],
   )
@@ -671,6 +672,7 @@ function ProfileAccountPage({
             donut={stats.donut}
             highlightedSliceId={highlightedDonutSliceId}
             onActiveSliceChange={setActiveDonutSliceId}
+            lessonsInAll={stats.totalLessons}
           />
         </div>
         <dl
