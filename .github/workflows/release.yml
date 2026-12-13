@@ -38,7 +38,7 @@ jobs:
   resolve:
     name: Resolve release commit & version
     if: github.repository == 'syntax-platform/syntax' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 5
     outputs:
       should_release: ${{ steps.meta.outputs.should_release }}
@@ -55,7 +55,7 @@ jobs:
       vite_channel: ${{ steps.meta.outputs.vite_channel }}
     steps:
       - name: Checkout scripts
-        uses: actions/checkout@v4
+        uses: useblacksmith/checkout@v1
         with:
           sparse-checkout: |
             .github/scripts
@@ -200,11 +200,11 @@ jobs:
     name: Verify & build (${{ needs.resolve.outputs.channel }})
     needs: [resolve]
     if: needs.resolve.result == 'success' && needs.resolve.outputs.should_release == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 15
     steps:
       - name: Checkout target commit
-        uses: actions/checkout@v4
+        uses: useblacksmith/checkout@v1
         with:
           ref: ${{ needs.resolve.outputs.ref }}
 
@@ -251,7 +251,7 @@ jobs:
     name: Publish GitHub Release
     needs: [resolve, build]
     if: needs.build.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 10
     permissions:
       contents: write
@@ -259,7 +259,7 @@ jobs:
       models: read
     steps:
       - name: Checkout history for release notes
-        uses: actions/checkout@v4
+        uses: useblacksmith/checkout@v1
         with:
           ref: ${{ needs.resolve.outputs.ref }}
           fetch-depth: 0
@@ -353,7 +353,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       pages: write
       id-token: write
@@ -366,7 +366,7 @@ jobs:
     name: Deploy Syntax Dev (syntax-platform.github.io/syntax-dev)
     needs: [resolve, build, release]
     if: needs.release.result == 'success' && needs.resolve.outputs.channel == 'nightly'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 10
     steps:
       - name: Download Dev bundle
