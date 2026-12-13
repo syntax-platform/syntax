@@ -2,7 +2,8 @@ import { saveCourseOnServer } from '../courses/serverCourses'
 import { useEffect, useMemo, useState } from 'react'
 import { LayoutGroup } from 'framer-motion'
 import { useLocation, useSearch } from 'wouter'
-import { installSiteExtension } from '../courses/deviceStore'
+import { newCourseId, sharesLesson } from '../courses/courseIds'
+import { installSiteExtension, readInstalledExtensions } from '../courses/deviceStore'
 import { resolveSharedCourseCoverStyle } from '../components/courseColors'
 import { logInfo, logWarn } from '../core/log'
 import { notify } from '../notice/notify'
@@ -81,11 +82,23 @@ export function CreateApp({
     return () => window.clearTimeout(timer)
   }, [perk])
 
+  /** The Library copy this draft made. Two drafts could once be saved over each other under one id. */
+  function libraryIdOf(current: Draft): string | null {
+    const copyOf = (id: string) => readInstalledExtensions().find(item => item.id === id)?.doc
+    const id = current.libraryId
+    // A press that added the course but could not note it in the draft is not a second course.
+    if (!id) return JSON.stringify(copyOf(current.course!.id)) === JSON.stringify(current.course) ? current.course!.id : null
+    const copy = copyOf(id)
+    const shared = store.list().some(item => item.id !== current.id && item.libraryId === id)
+    return copy && shared && !sharesLesson(copy, current.course!) ? null : id
+  }
+
   function addToLibrary(current: Draft) {
-    const course = current.course
-    if (!course) return
+    if (!current.course) return
+    const libraryId = libraryIdOf(current)
     // Same id both times: a second press replaces the Library copy with this version.
-    const updating = Boolean(current.libraryId)
+    const updating = Boolean(current.libraryId) && libraryId !== null
+    const course = { ...current.course, id: libraryId ?? newCourseId(current.course.id) }
     const cover = resolveSharedCourseCoverStyle(course.id)
     const saved = installSiteExtension({
       id: course.id,
@@ -118,7 +131,7 @@ export function CreateApp({
       setLibraryProblem(null)
       return
     }
-    const next = { ...current, libraryId: saved.record.id }
+    const next = { ...current, course, libraryId: saved.record.id }
     const stored = store.save(next)
     if (!stored.ok) {
       logWarn('create', 'create.storage_full', stored.say, { id: current.id })
