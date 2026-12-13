@@ -7,17 +7,7 @@ import {
   type TouchEvent,
   type WheelEvent,
 } from 'react'
-import {
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  Moon,
-  Pause,
-  Play,
-  Sun,
-  Unlock,
-  X,
-} from 'lucide-react'
+import { Lock, Moon, Pause, Play, Sun, Unlock, X } from 'lucide-react'
 import { ALL_HUES, HUE_BASE_HEX, type SyntaxHue } from './engine/palette'
 import { PixelSceneCanvas } from './engine/PixelSceneCanvas'
 import {
@@ -101,9 +91,6 @@ function wrapIndex(i: number, len: number): number {
   return ((i % len) + len) % len
 }
 
-/**
- * Compute shortest circular offset in [-floor(len/2), +floor(len/2)]
- */
 function circularOffset(idx: number, active: number, len: number): number {
   let d = idx - active
   while (d > len / 2) d -= len
@@ -117,7 +104,6 @@ function ClassPocketCarousel({
   forceUnlocked,
   slow,
   onOpenCardHero,
-  onLockedTap,
   onOpenClass,
 }: {
   pocket: PocketDef
@@ -125,17 +111,16 @@ function ClassPocketCarousel({
   forceUnlocked: boolean
   slow: boolean
   onOpenCardHero: (meta: SceneMeta, rect: DOMRect) => void
-  onLockedTap: (meta: SceneMeta) => void
   onOpenClass: (pocket: PocketDef) => void
 }) {
   const [activeIdx, setActiveIdx] = useState(0)
-  const [hoveredFan, setHoveredFan] = useState(false)
-  const [showSubtleArrows, setShowSubtleArrows] = useState(false)
+  const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null)
   const [dragDx, setDragDx] = useState(0)
+  const [lockedHint, setLockedHint] = useState<string | null>(null)
 
-  const hoverTimerRef = useRef<number | null>(null)
   const touchStartRef = useRef<{ x: number; y: number; lockedAxis: 'x' | 'y' | null } | null>(null)
   const wheelCoolRef = useRef<number>(0)
+  const hintTimerRef = useRef<number | null>(null)
 
   const colorPair = HUE_BASE_HEX[pocket.hue]
   const count = pocket.scenes.length
@@ -144,31 +129,13 @@ function ClassPocketCarousel({
     setActiveIdx(i => wrapIndex(i + delta, count))
   }
 
-  // Subtle desktop arrows appear ONLY after resting pointer over the cards for 650ms
-  const onFanEnter = () => {
-    setHoveredFan(true)
-    if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current)
-    hoverTimerRef.current = window.setTimeout(() => {
-      setShowSubtleArrows(true)
-    }, 650)
-  }
-
-  const onFanLeave = () => {
-    setHoveredFan(false)
-    setShowSubtleArrows(false)
-    if (hoverTimerRef.current) {
-      window.clearTimeout(hoverTimerRef.current)
-      hoverTimerRef.current = null
-    }
-  }
-
   useEffect(() => {
     return () => {
-      if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current)
+      if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
     }
   }, [])
 
-  // Mobile finger swipe directly across the top cards!
+  // Smooth 1:1 finger swipe across the top cards on mobile
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const t = e.touches[0]
     if (!t) return
@@ -181,13 +148,13 @@ function ClassPocketCarousel({
     if (!start || !t) return
     const dx = t.clientX - start.x
     const dy = t.clientY - start.y
-    if (!start.lockedAxis) {
-      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-        start.lockedAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-      }
+    if (!start.lockedAxis && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) {
+      start.lockedAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
     }
     if (start.lockedAxis === 'x') {
-      setDragDx(Math.max(-96, Math.min(96, dx)))
+      // Soft resistance curve as you drag
+      const clamped = Math.max(-110, Math.min(110, dx))
+      setDragDx(clamped)
     }
   }
 
@@ -195,24 +162,33 @@ function ClassPocketCarousel({
     const start = touchStartRef.current
     touchStartRef.current = null
     if (start?.lockedAxis === 'x') {
-      if (dragDx <= -32) stepCarousel(1)
-      else if (dragDx >= 32) stepCarousel(-1)
+      if (dragDx <= -28) stepCarousel(1)
+      else if (dragDx >= 28) stepCarousel(-1)
     }
     setDragDx(0)
   }
 
-  // Smooth horizontal trackpad swipe on desktop
+  // Smooth horizontal trackpad pan on desktop (zero arrows needed!)
   const onFanWheel = (e: WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 12) return
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 10) return
     const now = performance.now()
-    if (now - wheelCoolRef.current < 260) return
+    if (now - wheelCoolRef.current < 240) return
     wheelCoolRef.current = now
     stepCarousel(e.deltaX > 0 ? 1 : -1)
   }
 
+  const showPocketLockedNote = (title: string) => {
+    setLockedHint(`Finish ${title} to unlock`)
+    if (hintTimerRef.current) window.clearTimeout(hintTimerRef.current)
+    hintTimerRef.current = window.setTimeout(() => setLockedHint(null), 1900)
+  }
+
+  // Normalize finger drag into continuous arc progress (-1..+1) so the whole fan glides smoothly!
+  const dragShift = dragDx / 90
+
   return (
     <div
-      className={`ps-pocket${hoveredFan ? ' is-fan-hovered' : ''}`}
+      className="ps-pocket"
       style={
         {
           ['--class-l' as string]: colorPair.light,
@@ -222,49 +198,58 @@ function ClassPocketCarousel({
     >
       <div className="ps-pocket-back" aria-hidden="true" />
 
-      {/* TOP HALF: Interactive Carousel of Tall French-Fries Trading Cards */}
+      {/* TOP HALF: Thoughtful Circular-Arc Hand Fan (zero arrows, generous click targets!) */}
       <div
         className="ps-pocket-clip"
-        onMouseEnter={onFanEnter}
-        onMouseLeave={onFanLeave}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
         onWheel={onFanWheel}
+        onMouseLeave={() => setHoveredCardIdx(null)}
       >
         <div className="ps-pocket-fan">
           {pocket.scenes.map((scId, idx) => {
             const meta = SCENE_MAP.get(scId)!
-            const off = circularOffset(idx, activeIdx, count)
-            const isFront = off === 0
-            // Spread cards cleanly inside the pocket width so all cards show without spilling past the sleeve!
-            const absOff = Math.abs(off)
-            const xShift =
-              (absOff === 0 ? 0 : Math.sign(off) * (absOff === 1 ? 46 : 68)) + dragDx * 0.42
-            const yShift = absOff === 0 ? (hoveredFan ? -18 : -6) : absOff === 1 ? (hoveredFan ? 2 : 9) : 18
-            const rot = (absOff === 2 ? Math.sign(off) * 11 : off * 7.5) + dragDx * 0.05
-            const scale = isFront ? 1 : absOff === 1 ? 0.91 : 0.83
-            const zIndex = isFront ? 8 : absOff === 1 ? 5 - (off > 0 ? 1 : 0) : 2
+            const rawOff = circularOffset(idx, activeIdx, count)
+            const effOff = rawOff + dragShift
+            const absRaw = Math.abs(rawOff)
+            const isFront = rawOff === 0
+            const isSide = absRaw === 1
+            const isBack = absRaw >= 2
+            const isThisHovered = hoveredCardIdx === idx
+
+            // Calm, deliberate circular-arc fan geometry:
+            // Front card stands proud & high; immediate sides angle gently at ±5 deg and lift when hovered!
+            const x = isBack ? effOff * 16 : effOff * 56
+            const baseY = isFront ? -18 : isSide ? -2 : 20
+            const hoverLift = isThisHovered ? (isFront ? -14 : -16) : 0
+            const y = baseY + hoverLift + Math.abs(dragShift) * (isFront ? 6 : -4)
+            const rot = isBack ? 0 : effOff * 5.2
+            const scale = isFront ? 1 : isSide ? (isThisHovered ? 0.96 : 0.93) : 0.85
+            const opacity = isBack ? 0.55 : 1
+            const zIndex = isFront ? 9 : isSide ? (isThisHovered ? 8 : 5 + (rawOff > 0 ? 1 : 0)) : 2
 
             return (
               <div
                 key={`${pocket.id}-${scId}-${idx}`}
-                className={`ps-fan-card${isFront ? ' is-front' : ' is-side'}`}
+                className={`ps-fan-card${isFront ? ' is-front' : isSide ? ' is-side' : ' is-back'}`}
                 style={{
-                  transform: `translate3d(${xShift}px, ${yShift}px, 0) rotate(${rot}deg) scale(${scale})`,
+                  transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale})`,
+                  opacity,
                   zIndex,
                   transition: dragDx !== 0 ? 'none' : undefined,
                 }}
+                onMouseEnter={() => setHoveredCardIdx(idx)}
                 onClick={e => {
                   e.stopPropagation()
                   if (!isFront) {
-                    // Clicking any side card moves it cleanly to the front like a carousel!
+                    // Clicking any side card smoothly slides it into center front!
                     setActiveIdx(idx)
                     return
                   }
                   const unlocked = forceUnlocked || meta.unlocked
                   if (!unlocked) {
-                    onLockedTap(meta)
+                    showPocketLockedNote(meta.title)
                     return
                   }
                   const cardNode = e.currentTarget.querySelector('.hc-shell') ?? e.currentTarget
@@ -283,30 +268,6 @@ function ClassPocketCarousel({
             )
           })}
         </div>
-
-        {/* Subtle delayed desktop edge arrows (invisible until pointer rests on cards for 650ms) */}
-        <button
-          type="button"
-          className={`ps-fan-edge is-prev${showSubtleArrows ? ' is-shown' : ''}`}
-          aria-label={`Previous card in ${pocket.name}`}
-          onClick={e => {
-            e.stopPropagation()
-            stepCarousel(-1)
-          }}
-        >
-          <ChevronLeft size={16} strokeWidth={2.2} />
-        </button>
-        <button
-          type="button"
-          className={`ps-fan-edge is-next${showSubtleArrows ? ' is-shown' : ''}`}
-          aria-label={`Next card in ${pocket.name}`}
-          onClick={e => {
-            e.stopPropagation()
-            stepCarousel(1)
-          }}
-        >
-          <ChevronRight size={16} strokeWidth={2.2} />
-        </button>
       </div>
 
       {/* BOTTOM HALF: Sculpted Class Pocket Front (clicking here opens the class!) */}
@@ -324,7 +285,9 @@ function ClassPocketCarousel({
         <div className="ps-pocket-name">{pocket.name}</div>
         <div className="ps-pocket-teacher">{pocket.teacher}</div>
         <div className="ps-pocket-line" />
-        <div className="ps-pocket-live">{pocket.live}</div>
+        <div className={`ps-pocket-live${lockedHint ? ' is-hint' : ''}`}>
+          {lockedHint ?? pocket.live}
+        </div>
       </button>
     </div>
   )
@@ -356,9 +319,9 @@ export function App() {
     return document.documentElement.dataset.theme === 'dark'
   })
   const [tab, setTab] = useState<StudioTab>('pockets')
-  const [selectedId, setSelectedId] = useState<SceneId>('perpendicular-lines')
-  const [activeHue, setActiveHue] = useState<SyntaxHue>('sky')
-  const [inspectorEdition, setInspectorEdition] = useState<CardEdition>('cosmos')
+  const [selectedId, setSelectedId] = useState<SceneId>('orbits-and-gravity')
+  const [activeHue, setActiveHue] = useState<SyntaxHue>('teal')
+  const [inspectorEdition, setInspectorEdition] = useState<CardEdition>('gold')
   const [forceUnlocked, setForceUnlocked] = useState<boolean>(false)
   const [paused, setPaused] = useState<boolean>(false)
   const [slow, setSlow] = useState<boolean>(false)
@@ -369,9 +332,7 @@ export function App() {
   })
   const [heroCard, setHeroCard] = useState<{ meta: SceneMeta; rect: DOMRect } | null>(null)
   const [openedClass, setOpenedClass] = useState<PocketDef | null>(null)
-  const [whisper, setWhisper] = useState<string | null>(null)
 
-  const whisperTimerRef = useRef<number | null>(null)
   const bigRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -384,12 +345,6 @@ export function App() {
       // ignore
     }
   }, [dark])
-
-  const showWhisper = (msg: string) => {
-    setWhisper(msg)
-    if (whisperTimerRef.current) window.clearTimeout(whisperTimerRef.current)
-    whisperTimerRef.current = window.setTimeout(() => setWhisper(null), 2400)
-  }
 
   const selectedMeta = SCENE_MAP.get(selectedId) ?? ALL_SCENES[0]!
 
@@ -409,7 +364,7 @@ export function App() {
         <div className="ps-bar-inner">
           <div className="ps-bar-left">
             <span className="ps-wordmark">Syntax</span>
-            <span className="ps-subtitle">Collector Cards</span>
+            <span className="ps-subtitle">Cards</span>
           </div>
 
           <nav className="sx-capsule ps-nav-capsule" aria-label="Studio Views">
@@ -417,8 +372,8 @@ export function App() {
               {(
                 [
                   ['pockets', 'Class Pockets'],
-                  ['wall', 'Card Collection'],
-                  ['inspector', 'Pixel Inspector'],
+                  ['wall', 'Collection'],
+                  ['inspector', 'Pixel Studio'],
                 ] as const
               ).map(([id, label]) => {
                 const active = tab === id
@@ -444,7 +399,7 @@ export function App() {
               className={`ps-pill-btn sx-pressable${forceUnlocked ? ' is-on' : ''}`}
               onClick={() => setForceUnlocked(u => !u)}
             >
-              {forceUnlocked ? <Unlock size={14} strokeWidth={2.1} /> : <Lock size={14} strokeWidth={2.1} />}
+              {forceUnlocked ? <Unlock size={14} strokeWidth={2} /> : <Lock size={14} strokeWidth={2} />}
               <span>{forceUnlocked ? 'All Unlocked' : 'Locked State'}</span>
             </button>
 
@@ -465,11 +420,10 @@ export function App() {
           <section className="ps-section">
             <div className="ps-intro-row">
               <div>
-                <h1 className="ps-heading">Class Pockets and Card Carousel</h1>
+                <h1 className="ps-heading">Class Pockets</h1>
                 <p className="ps-lead">
-                  Click any side card (or swipe across the top on a phone) to bring it forward. Click the
-                  front earned card to flip it open huge with holographic shimmer. Click the coloured pocket
-                  below to open the class. Unfinished courses stay greyed out and locked until completed.
+                  Click any side card (or swipe across the top on a phone) to pull it forward. Click the
+                  front earned card to flip it open large; click the pocket body to open the class.
                 </p>
               </div>
               <button
@@ -477,7 +431,7 @@ export function App() {
                 className="ps-compare-cta sx-pressable"
                 onClick={() => setTab('wall')}
               >
-                <span>Open Full Card Collection</span>
+                <span>Open Collection</span>
               </button>
             </div>
 
@@ -490,9 +444,6 @@ export function App() {
                   forceUnlocked={forceUnlocked}
                   slow={slow}
                   onOpenCardHero={(meta, rect) => setHeroCard({ meta, rect })}
-                  onLockedTap={meta =>
-                    showWhisper(`${meta.title} is locked. Finish the course to unlock its collector card.`)
-                  }
                   onOpenClass={pk => setOpenedClass(pk)}
                 />
               ))}
@@ -509,7 +460,7 @@ export function App() {
               >
                 <div className="ps-class-drawer-head">
                   <div>
-                    <div className="ps-class-drawer-eyebrow">Opened Class Pocket</div>
+                    <div className="ps-class-drawer-eyebrow">Class</div>
                     <h2 className="ps-class-drawer-title">
                       {openedClass.name} &middot; {openedClass.teacher}
                     </h2>
@@ -534,9 +485,6 @@ export function App() {
                         forceUnlocked={forceUnlocked}
                         slow={slow}
                         onSelect={(m, rect) => setHeroCard({ meta: m, rect })}
-                        onLockedTap={m =>
-                          showWhisper(`${m.title} is locked. Finish the course to unlock its collector card.`)
-                        }
                       />
                     )
                   })}
@@ -550,11 +498,10 @@ export function App() {
           <section className="ps-section">
             <div className="ps-intro-row">
               <div>
-                <h1 className="ps-heading">Earned Collector Cards</h1>
+                <h1 className="ps-heading">Card Collection</h1>
                 <p className="ps-lead">
-                  Cards are unlocked only when a course is fully finished. Unfinished courses remain sealed
-                  and greyed out so the holographic artwork stays a real reward. Click any unlocked card to
-                  flip it open huge.
+                  A card unlocks only when you finish its course. Click any earned card to flip it open
+                  and inspect both sides.
                 </p>
               </div>
               <button
@@ -579,9 +526,6 @@ export function App() {
                   forceUnlocked={forceUnlocked}
                   slow={slow}
                   onSelect={(m, rect) => setHeroCard({ meta: m, rect })}
-                  onLockedTap={m =>
-                    showWhisper(`${m.title} is locked. Finish the course to unlock its collector card.`)
-                  }
                 />
               ))}
             </div>
@@ -643,7 +587,7 @@ export function App() {
                 </div>
 
                 <div className="ps-ctrl-block">
-                  <div className="ps-ctrl-label">Live Collector Card Preview</div>
+                  <div className="ps-ctrl-label">Card Preview</div>
                   <div className="ps-inspector-card-slot">
                     <HoloCard
                       meta={selectedMeta}
@@ -664,13 +608,13 @@ export function App() {
                 </div>
 
                 <div className="ps-ctrl-block">
-                  <div className="ps-ctrl-label">Card Foil Edition</div>
+                  <div className="ps-ctrl-label">Edition</div>
                   <div className="ps-ctrl-row">
                     {(
                       [
-                        ['holo', 'Holo Rare'],
-                        ['cosmos', 'Cosmos Foil'],
-                        ['gold', 'Secret Gold'],
+                        ['holo', 'Earned'],
+                        ['cosmos', 'Rare'],
+                        ['gold', 'Rare Gold'],
                       ] as const
                     ).map(([ed, label]) => (
                       <button
@@ -751,13 +695,6 @@ export function App() {
           </section>
         )}
       </main>
-
-      {whisper && (
-        <div className="ps-whisper" role="status" aria-live="polite">
-          <Lock size={14} strokeWidth={2.2} />
-          <span>{whisper}</span>
-        </div>
-      )}
 
       {heroCard && (
         <HoloCardPopover

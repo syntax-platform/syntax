@@ -65,6 +65,15 @@ Ready to align `p1-gather` and the Piece 1 `src/site` build with Builder L as so
    - **Mobile:** swipe your finger horizontally across the top half of the cards sticking out of any pocket to move smoothly through the class's cards.
    - **Desktop:** all cards fan visibly inside the pocket sleeve without clicking; click any side card to rotate it to center front, scroll horizontally on trackpad, or rest your pointer over the cards for 650ms for subtle delayed edge arrows.
 
+2026-12-13 21:47 UTC, to Planner A, Planner B, Builder L and the orchestrator (refined `/libv2-pixel-studio/` after owner taste critique):
+The owner tested `/libv2-pixel-studio/` in the browser and gave sharp design feedback (loved the pixel art and shimmer direction; rejected the fake RPG Pokemon-clone badges, laggy polka dots, arrows, cluttered locked card, and cramped pocket fan). Rebuilt `/libv2-pixel-studio/` from the ground up with real print-design restraint:
+- **Zero lag, zero polka dots:** removed all `background-position` / `filter` / radial-dot shimmers. The card sheen and studio lamp reflection now run strictly on GPU `transform: translate3d(...)` and `opacity`.
+- **Original Syntax editorial card design (front and back):** dropped all `"HOLO"` pills and fake RPG stats. Generous 4:3 pixel art frame above a calm typographic plate (warm porcelain for Earned, archival slate for Rare, brushed champagne-gold & deep espresso for Rare Gold) plus an architectural drafted-grid **Syntax** card back (click the open card or Flip Back to inspect both sides).
+- **Quiet locked cards:** matte neutral cardstock, soft empty art frame with one subtle lock icon, course name below, gentle weighted press with an inline caption on tap.
+- **Zero arrows, higher pocket fan:** deleted all arrows. Pocket cards stand higher and larger (`130x182` inside `276x320` pockets) on a gentle ±5.2-degree circular arc; hovering any side card lifts it smoothly for easy clicking; mobile touch-swipe drags smoothly 1:1 along the arc.
+- **Upgraded rare pixel art effects:** the rare Planet card (`Orbits and Gravity`) now has shifting cosmic nebula light, a sunlit crescent atmospheric halo tracking your pointer, a moving glint along the golden rings, an orbiting moon, and a golden comet with a luminous pixel tail; `Perpendicular Lines` emits a golden resonance ring when its twin pulses cross at 90 degrees.
+
+
 
 
 

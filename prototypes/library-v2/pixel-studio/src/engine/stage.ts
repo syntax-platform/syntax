@@ -551,45 +551,57 @@ export class PixelStage {
   }
 
   /**
-   * Earned/Finished Card Pixel Holographic Sheen + Floating Diamond Sparkles!
-   * Pure pixel-quantized diagonal rainbow-pearl ribbon that drifts calmly or follows pointer.
+   * Pixel-Crisp Earned Light & Rare Card Atmosphere!
+   * Catches the lit 3D ridges of foreground objects with a subtle pearlescent sweep
+   * and drifts gentle ambient light & twinkling pixel starlight across rare scenes.
    */
   applyFoilEffect(t: number, pointerX: number | null): void {
     const sweep =
       pointerX !== null
-        ? 0.15 + pointerX * 0.7
-        : 0.5 + 0.42 * Math.sin(t * 0.75)
+        ? 0.14 + pointerX * 0.72
+        : 0.5 + 0.4 * Math.sin(t * 0.65)
 
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < this.w; x++) {
-        const diag = (x / this.w) * 0.7 + (y / this.h) * 0.5
+        const diag = (x / this.w) * 0.68 + (y / this.h) * 0.46
         const dist = Math.abs(diag - sweep)
-        if (dist > 0.24) continue
-        const strength = (1 - dist / 0.24) * 0.36
-        if (strength < bayer(x, y) * 0.28) continue
-        // Pearlescent gold -> ice cyan -> rose shift across the diagonal band
-        const phase = (diag - sweep + 0.24) / 0.48
+        if (dist > 0.2) continue
+
+        const idx = y * this.w + x
+        const isObj = this.mask[idx]! > 0
+        const sh = this.shade[idx]!
+
+        // Stronger specular gleam on lit 3D foreground ridges, whisper-soft light shaft on backdrop
+        const falloff = 1 - dist / 0.2
+        const strength = isObj
+          ? (sh >= 4 ? falloff * falloff * 0.42 : falloff * 0.12)
+          : falloff * falloff * 0.16
+
+        if (strength < bayer(x, y) * 0.22) continue
+
+        const phase = (diag - sweep + 0.2) / 0.4
         const col: RGB =
-          phase < 0.33
-            ? [255, 226, 146]
-            : phase < 0.66
-              ? [154, 234, 255]
-              : [255, 174, 224]
+          phase < 0.34
+            ? [255, 238, 178]
+            : phase < 0.68
+              ? [186, 240, 255]
+              : [255, 206, 236]
         this.blendBgPixel(x, y, col, strength, true)
       }
     }
 
-    // Crisp twinkling pixel sparkles on earned cards
-    const stars: [number, number, number][] = [
-      [14, 12, 0.0],
-      [78, 14, 1.7],
-      [82, 46, 3.2],
-      [16, 48, 4.6],
+    // Gentle drifting luminous dust motes & crisp 4-point starlight glints
+    const glints: [number, number, number][] = [
+      [14, 13, 0.0],
+      [80, 15, 1.8],
+      [82, 52, 3.4],
+      [16, 54, 4.9],
     ]
-    for (const [sx, sy, ph] of stars) {
-      const pulse = Math.sin(t * 2.6 + ph)
-      if (pulse > 0.35) {
-        this.drawSparkle(sx, sy, pulse > 0.78 ? 3 : 2, [255, 255, 255], [255, 240, 190])
+    for (const [gx, gy, ph] of glints) {
+      const driftY = Math.sin(t * 0.9 + ph) * 2.2
+      const pulse = Math.sin(t * 2.1 + ph)
+      if (pulse > 0.55) {
+        this.drawSparkle(gx, gy + driftY, pulse > 0.85 ? 2 : 1, [255, 255, 255], [255, 242, 198])
       }
     }
   }

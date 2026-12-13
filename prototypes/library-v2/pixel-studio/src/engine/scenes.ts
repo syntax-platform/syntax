@@ -457,13 +457,26 @@ function drawPerpendicularLines(s: PixelStage, pal: PixelPalette, t: number) {
   })
 
   // Traveling energy pulses gliding along both beams and converging at the 90-degree intersection!
-  const phase = (t * 0.55) % 1
+  const phase = (t * 0.52) % 1
   const aX = 14 + phase * 68
   const aY = 52 - phase * 34
   const bX = 35 + phase * 26
   const bY = 9 + phase * 52
   s.drawGlow(aX, aY, 7, [255, 255, 255], 0.65)
   s.drawGlow(bX, bY, 7, pal.gold[4], 0.65)
+
+  // Expanding golden pixel resonance ring when the twin pulses cross the exact 90-degree lock!
+  const crossDist = Math.abs(phase - 0.5)
+  if (crossDist < 0.24) {
+    const ringT = (0.24 - crossDist) / 0.24
+    const rad = 5 + (1 - ringT) * 16
+    for (let k = 0; k < 28; k++) {
+      const ang = (k / 28) * Math.PI * 2
+      const rx = ix + Math.cos(ang) * rad
+      const ry = iy + Math.sin(ang) * rad
+      s.blendBgPixel(rx, ry, pal.gold[4], ringT * 0.55, true)
+    }
+  }
 
   // Gleaming 3D golden jewel locking the intersection
   s.drawSphere3D(ix, iy, 19, 3.8, pal.gold, { glossy: true, specColor: [255, 255, 255] })
@@ -473,61 +486,107 @@ function drawPerpendicularLines(s: PixelStage, pal: PixelPalette, t: number) {
 }
 
 /* ==========================================================================
-   3. ORBITS AND GRAVITY
-   Deep cosmic backdrop, twinkling starlight, 3D banded spinning planet,
-   true Z-buffered tilted rings (behind AND in front!), orbiting moon!
+   3. ORBITS AND GRAVITY (Rare Masterpiece Edition!)
+   Shifting cosmic nebula glow, twinkling deep-space stars, rotating 3D banded
+   planet with live sunlit atmospheric halo, Z-buffered tilted golden rings with
+   moving glint, orbiting porcelain moon, and a luminous golden comet with tail!
    ========================================================================== */
 function drawOrbitsAndGravity(s: PixelStage, pal: PixelPalette, t: number) {
   s.drawStudioBackdrop(pal, 72, { space: true })
 
-  // Crisp twinkling deep-space stars
+  // Soft drifting cosmic nebula bands (reacts subtly to live key light!)
+  const nebX = 48 + Math.sin(t * 0.35) * 10 + s.keyLight[0] * 14
+  const nebY = 32 + Math.cos(t * 0.28) * 6 + s.keyLight[1] * 8
+  s.drawGlow(nebX - 16, nebY - 6, 30, [110, 210, 255], 0.22)
+  s.drawGlow(nebX + 18, nebY + 8, 28, [255, 168, 226], 0.18)
+  s.drawGlow(nebX, nebY + 2, 24, pal.gold[3], 0.16)
+
+  // Crisp twinkling deep-space stars & diamond lens-flares
   const stars: [number, number, number][] = [
-    [12, 12, 0.2], [24, 22, 1.4], [78, 13, 2.1], [84, 26, 3.5],
-    [15, 56, 4.1], [76, 58, 5.2], [36, 9, 1.9], [66, 8, 4.8],
-    [9, 36, 2.9], [87, 46, 0.7],
+    [11, 11, 0.2], [23, 21, 1.4], [79, 12, 2.1], [85, 25, 3.5],
+    [14, 57, 4.1], [77, 59, 5.2], [35, 8, 1.9], [67, 8, 4.8],
+    [8, 37, 2.9], [88, 47, 0.7], [28, 62, 1.1], [63, 64, 3.9],
   ]
   for (const [sx, sy, ph] of stars) {
-    const glow = Math.sin(t * 2.2 + ph)
-    if (glow > 0.55) {
-      s.drawSparkle(sx, sy, 2, [255, 255, 255], pal.ramp[6])
+    const glow = Math.sin(t * 2.1 + ph)
+    if (glow > 0.62) {
+      s.drawSparkle(sx, sy, glow > 0.9 ? 3 : 2, [255, 255, 255], pal.gold[3])
     } else {
-      s.blendBgPixel(sx, sy, pal.ivory[3], 0.45 + 0.3 * glow)
+      s.blendBgPixel(sx, sy, pal.ivory[3], 0.38 + 0.28 * glow)
     }
   }
 
   const cx = 48
   const cy = 37
   const cz = 20
+  const tilt = -0.28
+  const cosT = Math.cos(tilt)
+  const sinT = Math.sin(tilt)
 
-  // Soft atmospheric halo behind planet
-  s.drawGlow(cx, cy, 26, pal.ramp[5], 0.36)
+  // Atmospheric volumetric glow shifting around the sunlit crescent of the planet!
+  s.drawGlow(cx + s.keyLight[0] * 11, cy + s.keyLight[1] * 11, 24, [156, 238, 255], 0.42)
+  s.drawGlow(cx - s.keyLight[0] * 8, cy - s.keyLight[1] * 8, 22, pal.gold[3], 0.26)
 
-  // True 3D Z-buffered tilted ring (wraps behind AND in front of the sphere!)
-  s.drawRing3D(cx, cy, cz, 18.5, 28.5, 0.34, -0.28, pal.gold, 2)
+  // True 3D Z-buffered tilted golden ring (wraps behind AND in front of the sphere!)
+  s.drawRing3D(cx, cy, cz, 18.2, 28.8, 0.34, tilt, pal.gold, 2)
 
   // 3D spinning banded planet sphere
   s.drawSphere3D(cx, cy, cz, 14.5, pal.accent, {
     glossy: true,
-    rimColor: pal.rim,
-    bandSpin: t * 0.65,
+    rimColor: [188, 246, 255],
+    bandSpin: t * 0.62,
     bandFreq: 6.2,
   })
 
-  // Orbiting 3D moon with exact Z-depth occlusion behind/in-front of planet!
-  const ma = t * 1.1
-  const rx = 31
-  const ry = 10.5
-  const tilt = -0.28
+  // Glint light traveling cleanly along the front golden ring arc!
+  const glintA = ((t * 0.85) % Math.PI)
+  const glx = Math.cos(glintA) * 23.5
+  const gly = Math.sin(glintA) * 23.5 * 0.34
+  const gx = cx + glx * cosT - gly * sinT
+  const gy = cy + glx * sinT + gly * cosT
+  if (Math.sin(glintA) > 0.2) {
+    s.drawGlow(gx, gy, 7, [255, 252, 214], 0.55)
+    s.drawSparkle(gx, gy, 2, [255, 255, 255], pal.gold[4])
+  }
+
+  // Orbiting 3D porcelain moon with exact Z-depth occlusion behind/in-front of planet!
+  const ma = t * 1.05
+  const rx = 31.5
+  const ry = 10.8
   const lx = Math.cos(ma) * rx
   const ly = Math.sin(ma) * ry
-  const mx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt)
-  const my = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt)
+  const mx = cx + lx * cosT - ly * sinT
+  const my = cy + lx * sinT + ly * cosT
   const mz = cz + Math.sin(ma) * 18
 
   if (mz > cz) {
-    s.drawGlow(mx, my, 8, pal.ivory[4], 0.4)
+    s.drawGlow(mx, my, 8, pal.ivory[4], 0.45)
   }
-  s.drawSphere3D(mx, my, mz, 4.0, pal.ivory, { glossy: true, specColor: [255, 255, 255] })
+  s.drawSphere3D(mx, my, mz, 3.9, pal.ivory, { glossy: true, specColor: [255, 255, 255] })
+
+  // Rare Golden Comet sweeping on a high opposite orbit with a fading luminous pixel tail!
+  const ca = -t * 0.72 + 2.2
+  const crx = 37
+  const cry = 16
+  const ctilt = 0.22
+  for (let step = 7; step >= 0; step--) {
+    const a = ca + step * 0.085
+    const clx = Math.cos(a) * crx
+    const cly = Math.sin(a) * cry
+    const px = cx + clx * Math.cos(ctilt) - cly * Math.sin(ctilt)
+    const py = cy + clx * Math.sin(ctilt) + cly * Math.cos(ctilt)
+    const pz = cz + Math.sin(a) * 22
+    const fade = 1 - step / 8
+    if (step === 0) {
+      if (pz > cz) s.drawGlow(px, py, 7, pal.gold[4], 0.7)
+      s.drawSphere3D(px, py, pz, 2.0, pal.gold, { glossy: true, specColor: [255, 255, 255] })
+    } else if (pz > cz || Math.hypot(px - cx, py - cy) > 15.5) {
+      s.blendBgPixel(px, py, step < 3 ? [255, 252, 224] : pal.gold[3], fade * 0.65, true)
+      if (step < 4) {
+        s.blendBgPixel(px, py + 1, pal.gold[2], fade * 0.35, true)
+      }
+    }
+  }
 }
 
 /* ==========================================================================
