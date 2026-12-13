@@ -1,8 +1,18 @@
 import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { LazyMotion, domAnimation } from 'framer-motion'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PressFace, PressName } from '../ui/key'
+
+// Whether the person asked for reduced motion, as framer-motion reports it. Off unless a test turns it on.
+const motion = vi.hoisted(() => ({ reduced: false }))
+vi.mock('framer-motion', async original => ({
+  ...(await original<typeof import('framer-motion')>()),
+  useReducedMotion: () => motion.reduced,
+}))
+afterEach(() => {
+  motion.reduced = false
+})
 
 const show = (link: ReactNode) => render(<LazyMotion features={domAnimation} strict>{link}</LazyMotion>)
 const face = () => screen.getByRole('link').querySelector<HTMLElement>('.sx-press-face')!
@@ -35,5 +45,17 @@ describe('PressFace: a link that is a raised key', () => {
     await settle()
     expect(onPointerDown).toHaveBeenCalledOnce()
     expect(face().style.transform).toBe('none')
+  })
+
+  it('goes in level under a finger near a corner when motion is reduced', async () => {
+    motion.reduced = true
+    show(<PressFace href="#/course/one">One</PressFace>)
+    const link = screen.getByRole('link')
+    fireEvent.pointerDown(link, { button: 0, pointerType: 'touch', pageX: 2, pageY: 2 })
+    await settle()
+    const transform = face().style.transform
+    expect(transform).toMatch(/translateY\(3/)
+    expect(transform).toMatch(/skewY\(-?0\.00000rad\)/)
+    expect(transform).toMatch(/rotateX\(-?0\.00000rad\) rotateY\(-?0\.00000rad\)/)
   })
 })

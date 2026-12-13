@@ -194,8 +194,8 @@ export function PressFace({ feel = 'ready', children, className, onPointerEnter,
       onPointerDown={event => {
         onPointerDown?.(event)
         if (off || event.button !== 0) return
-        // The finger lands where it lands, and the tip starts there.
-        if (event.pointerType !== 'mouse') {
+        // The finger lands where it lands, and the tip starts there. With reduced motion nothing tips: it goes in level.
+        if (event.pointerType !== 'mouse' && !still) {
           const [px, py] = place(event)
           heavyX.jump(px)
           heavyY.jump(py)
