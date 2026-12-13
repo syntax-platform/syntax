@@ -43,7 +43,7 @@ Subjects are free text in the file; the site has four in use (Math, Computing, D
 
 - `getSiteCourses()` reads every key above and returns `courses` (in the Library), `available` (Syntax's own not added), `allKnown`. It reads and parses everything again on every change event (`SITE_COURSES_EVENT`, activity, recency, demo, `storage`). With class copies on the device that is more documents parsed per event; to be measured, and cached by the stored text if it shows.
 - The Library (`libraryModel.ts`) turns each into a `LibraryCourse` and derives one of three states: `finished` (every lesson done), `in-progress` (one done or one opened), `not-started`. The strip (All, In Progress, Not Started, Finished) appears from five courses up, and only with states that split the list. The order menu holds Subject and Order. The strip and the subject live in the address (`/library?show=finished&subject=Math`), the order on the device. There is no Hide Finished: Finished on the strip shows only finished; nothing shows "everything but finished".
-- **The default order moves cards on their own.** `active` sorts in-progress courses by last opened, so opening a course moves it. Draft 2 keeps it for your Library; only the pockets on Classes never move (3.6 below).
+- **The default order moves cards on their own.** `active` sorts in-progress courses by last opened, so opening a course moves it. Draft 3 makes Recently Added the default and keeps `active` as a choice (3.6 below).
 - Home (`homeData.ts`) leads with the most recently opened unfinished course, else the newest not started, then one Next Up row of five. It knows nothing of dates.
 
 ### 1.4 The addresses and the tab
@@ -217,13 +217,13 @@ One tab, four faces, each with its own address, so Back, links, the lit tab and 
 
 | Library | Orders | Default | Hide Finished |
 |---|---|---|---|
-| Your Library | In Progress First, Recently Opened, Name, as approved (draft 2, 6.1) | In Progress First | Off; remembered |
+| Your Library | Recently Added, In Progress First, Recently Opened, Name (draft 3, 6.1) | Recently Added, newest first, which never moves a card by itself | Off; remembered |
 | A school's library | By Class (your grade first, then subject, class and the class's own order), Newest, Name | By Class | Off; remembered per school, with its last grade |
 | A class | The maker's order, by topic, with the next thing to do first (draft 2, 7) | (fixed) | By itself, topic by topic |
 | Classes | Pinned, then each school in the order you added it, each class in the order you added it, then Made by You, then Other Courses | (fixed) | Past Classes closed |
 
 - **Pins come first in the lists that have them, in the order they were pinned,** and never repeat further down.
-- **Pockets never move on their own** (draft 2, 5.5). Your Library's In Progress First still moves a course to the front when it is opened, as today; draft 2 keeps it.
+- **Nothing moves on its own by default** (draft 3): pockets keep their place, and your Library opens on Recently Added. In Progress First and Recently Opened stay as choices; a person who saved `active` keeps it.
 - The strip in your Library is not remembered (draft 2, 10): every visit starts on All. A school's grade is.
 - Pressing the pile spreads the finished cards and turns Hide Finished off for that library (draft 2, 6.3).
 - With Hide Finished on, the hidden count is worked out with the wall, so the pile (Planner B) always shows the right number, and is never shown when it would be zero.
@@ -275,15 +275,11 @@ Small pull requests to `next` from `feat/library-v2` work, each built, tested an
 
 The server routes in 3.7 are a separate pull request (server tests on PGlite), and only matter when the server is on a host.
 
-## 5. Questions for the planners (each one changes the data)
+## 5. Questions for the planners, and their answers
 
-Checked against draft 2 of `piece-1-library.md`. Answered by draft 2 and taken: your Library's order, a school's last grade, a removed class.
+Planner A answered in their talk file (draft 3): with only past classes the tab stays Classes and the page says the school year is over; only classes are pinned, without a limit; your Library opens on Recently Added; Hide Finished in a school hides what you finished; a school's library is this school year only; one copy per course, the newest release you have, with one set of progress; a school opens on the grade of the classes you added from it, else All Grades, then on the last one chosen. Sign up asks "Are You 16 or Older?": under 16, the device is the only copy and signing out warns first.
 
-1. **The tab's word with only past classes.** Draft 2 section 3 says Classes. Then a person whose only classes are past sees "Classes" and a page that is one closed line. Keep it, or go back to Library when nothing is current?
-2. **Pins:** draft 2 pins pockets. Can a course be pinned on your wall too? I assume not; the shelf allows it later without a change.
-3. **Hide Finished in a school's library** hides what *you* finished there, the same as in your own? I assume yes.
-4. **A school's library and past years:** this year's classes only (my assumption), or every year the school has?
-5. **One copy per course or per release** (3.2). I propose one per course, the newest release you have, with one set of progress. Agree?
-6. **"Your grade" in a school's library,** when nobody is asked: I propose the grade of the classes you added from that school, else All Grades. The remembered grade (draft 2, 6.2) wins once there is one.
-7. **Signing out removes every copy from the device** (draft 2, 10). Today signing out keeps everything, and until the course server is on a host the device is the only full copy (Clerk stops at about 30 courses, section 0 item 3). Removing it then would lose a student's progress. I propose: remove copies at sign out only once the server holds the account's library and progress; until then sign out keeps them, as today.
-8. **A course you finished in a class you then left:** Other Courses (my assumption), like a started one?
+Still open:
+
+1. **Signing out removes every copy from the device** (draft 3, 10). Draft 3 also says that until the server is on a host everything stays on the device for everyone. So removal at sign out is built with the server store, not before. Agree?
+2. **A course you finished in a class you then left:** Other Courses (my assumption), like a started one?
