@@ -1,27 +1,29 @@
 // Syntax's own tokens for a lesson: ink and its tints on one surface, one accent for the one main
 // action and the focus ring, a good and a not-quite colour for verdicts, and one hue for figures.
-// The first block of each list is the set already used by Syntax's screens. The second block is
-// what a lesson needed that was missing, added here and listed for the people who own the tokens.
+// One palette: ink, accent and good are the site's own colours (core/theme/tokens.css), read
+// through var(), so a lesson and the rest of Syntax can never drift apart again. The steps stay
+// see-through on purpose, so they work on any surface. The second block is what a lesson needed
+// that the site does not have, kept here.
 export const light: Record<string, string> = {
-  ink: '#0b0b0c',
-  'ink-2': 'rgb(0 0 0 / .66)',
-  'ink-3': 'rgb(0 0 0 / .56)',
+  ink: 'var(--sx-ink)',
+  'ink-2': 'var(--sx-ink-muted)',
+  'ink-3': 'var(--sx-ink-subtle)',
   'step-1': 'rgb(0 0 0 / .04)',
   'step-2': 'rgb(0 0 0 / .07)',
   'step-3': 'rgb(0 0 0 / .12)',
-  hair: 'rgb(0 0 0 / .1)',
-  accent: '#3f66fa',
-  'accent-deep': '#2a4bd0',
-  'on-accent': '#fff',
-  ring: '#3f66fa',
-  good: '#16803f',
-  'on-good': '#fff',
+  hair: 'var(--sx-border)',
+  accent: 'var(--sx-accent)',
+  'accent-deep': 'var(--sx-accent-hover)',
+  'on-accent': 'var(--sx-accent-ink)',
+  ring: 'var(--sx-accent)',
+  good: 'var(--sx-right-line)',
+  'on-good': 'var(--sx-right-ink)',
   // Added for lessons.
   edge: 'rgb(0 0 0 / .42)', //           the outline of a control at rest: 3 to 1 against the page (3.04; .41 falls under)
   'edge-closed': 'rgb(0 0 0 / .26)', //   the outline of a control that can no longer be used
   'on-ink': '#fff', //                    a mark drawn on ink
-  'accent-wash': 'rgb(63 102 250 / .08)', // behind the chosen option
-  'good-wash': 'rgb(22 128 63 / .1)', //  behind a right answer
+  'accent-wash': 'color-mix(in srgb, var(--sx-accent) 8%, transparent)', // behind the chosen option
+  'good-wash': 'color-mix(in srgb, var(--sx-right-line) 10%, transparent)', //  behind a right answer
   wrong: '#c7361b', //                    a wrong answer: a warm red, not an alarm
   'on-wrong': '#fff',
   'wrong-wash': 'rgb(199 54 27 / .09)',
@@ -34,24 +36,24 @@ export const light: Record<string, string> = {
 }
 
 export const dark: Record<string, string> = {
-  ink: '#f4f4f5',
-  'ink-2': 'rgb(255 255 255 / .76)',
-  'ink-3': 'rgb(255 255 255 / .62)',
+  ink: 'var(--sx-ink)',
+  'ink-2': 'var(--sx-ink-muted)',
+  'ink-3': 'var(--sx-ink-subtle)',
   'step-1': 'rgb(255 255 255 / .07)',
   'step-2': 'rgb(255 255 255 / .11)',
   'step-3': 'rgb(255 255 255 / .18)',
-  hair: 'rgb(255 255 255 / .14)',
-  accent: '#3f66fa',
-  'accent-deep': '#2a4bd0',
-  'on-accent': '#fff',
-  ring: '#8aa2ff',
-  good: '#4ad08a',
-  'on-good': '#0b2a18',
+  hair: 'var(--sx-border)',
+  accent: 'var(--sx-accent)',
+  'accent-deep': 'var(--sx-accent-hover)',
+  'on-accent': 'var(--sx-accent-ink)',
+  ring: 'var(--sx-accent)',
+  good: 'var(--sx-right-line)',
+  'on-good': 'var(--sx-right-ink)',
   edge: 'rgb(255 255 255 / .4)',
   'edge-closed': 'rgb(255 255 255 / .26)',
   'on-ink': '#131316',
-  'accent-wash': 'rgb(138 162 255 / .14)',
-  'good-wash': 'rgb(74 208 138 / .14)',
+  'accent-wash': 'color-mix(in srgb, var(--sx-accent) 14%, transparent)',
+  'good-wash': 'color-mix(in srgb, var(--sx-right-line) 14%, transparent)',
   wrong: '#ff8a70',
   'on-wrong': '#2c0d05',
   'wrong-wash': 'rgb(255 138 112 / .15)',

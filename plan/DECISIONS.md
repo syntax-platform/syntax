@@ -1400,3 +1400,11 @@ What stays as it was:
 - **The raw capture** is opened only by the study's own agents.
 
 Rejected: waiting for a study agent to take pictures, as N32 asked. No pictures were taken, so designers worked without the study at all.
+
+## N85. A lesson draws with the site's own colours (2026-12-13)
+
+The finish plan asks for one palette (step 4.6). The lesson parts kept their own copy of the site's colours in `src/site/lesson/parts/core/tokens.ts`, and the copy had drifted: its blue was #3f66fa where the site's is #1d55ee, its ink #0b0b0c where the site's is #111318, and its greens a shade apart. The file itself said its first block was meant to be "the set already used by Syntax's screens".
+
+Decided, in the owner's place while the owner was asleep: ink, muted and subtle ink, the hairline, the accent and the colour on it, the focus ring and the right-answer green now read the site's tokens through `var()`, so they can no longer drift. The see-through steps stay, so a part works on any surface. The wrong-answer red stays the lesson's own: the site's "try again" is amber and the lesson frame already uses it, so whether a wrong row turns red or amber is the owner's to judge, and nothing about it changed here. N84 is taken by the classes design in draft #424.
+
+Rejected: moving the site to the lesson's blue. The site's blue is on every other screen and on the lesson's own Check button already.
