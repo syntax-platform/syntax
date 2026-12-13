@@ -69,16 +69,31 @@
   .cj-turn:hover .cj-art { transform: translateY(-10px); }
 }
 .cj-turn:active .cj-turn-in { transform: translateY(6px) scale(0.985); transition-duration: 90ms; }
-.cj-one-foot { position: absolute; left: 0; right: 0; bottom: 92px; display: grid; justify-items: center; gap: 24px; pointer-events: none; }
+.cj-one-foot { position: absolute; left: 0; right: 0; bottom: 114px; display: grid; justify-items: center; gap: 24px; pointer-events: none; }
 .cj-one-foot > * { pointer-events: auto; }
 .cj-one-foot h1 { font-size: 46px; line-height: 52px; text-align: center; max-width: 18em; padding: 0 24px; animation: cj-swap 260ms var(--sx-ease-out); }
 @keyframes cj-swap { from { opacity: 0; transform: translateY(8px); } }
-.cj-pips { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; }
+.cj-finder { position: absolute; left: 0; right: 0; bottom: 22px; touch-action: none; }
+.cj-pips { display: flex; justify-content: center; }
 .cj-pips button { width: 40px; height: 44px; display: grid; place-items: center; }
-.cj-pips span { width: 28px; height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--course) 30%, transparent); transition: transform 300ms var(--spring); }
-.cj-pips [data-standing='finished'] span { background: var(--course); }
-.cj-pips [data-kind='card'] span { width: 14px; height: 18px; border-radius: 4px; }
-.cj-pips [data-picked] span { background: var(--sx-ink); transform: scaleY(1.5); }
+.cj-pip { width: 28px; height: 8px; border-radius: 4px; background: color-mix(in oklab, var(--course) 30%, transparent); transition: transform 300ms var(--spring), background-color 200ms; }
+.cj-pips [data-standing='finished'] .cj-pip { background: var(--course); }
+.cj-pips [data-kind='card'] .cj-pip { width: 14px; height: 18px; border-radius: 4px; }
+.cj-pips :is([data-picked], [data-aim]) .cj-pip { background: var(--sx-ink); transform: scaleY(1.5); }
+.cj-pips [data-aim]:not([data-picked]) .cj-pip { background: var(--course); }
+/* With names: each stop is a short column, bar above, name below. */
+.cj-finder.is-named { bottom: 18px; }
+.cj-finder.is-named .cj-pips { gap: 4px; padding: 0 24px; }
+.cj-finder.is-named button { flex: 0 1 128px; min-width: 0; width: auto; height: auto; display: grid; grid-template-rows: 20px auto; justify-items: center; align-items: center; gap: 4px; padding: 4px 6px 6px; border-radius: 12px; }
+.cj-pip-name { font-size: 13px; line-height: 17px; font-weight: 550; text-align: center; color: var(--sx-ink-subtle); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 34px; transition: color 200ms; }
+.cj-pips [data-standing='locked'] .cj-pip-name { color: color-mix(in oklab, var(--sx-ink-subtle) 70%, transparent); }
+.cj-pips [data-picked] .cj-pip-name { color: var(--sx-ink); font-weight: 700; }
+@media (hover: hover) { .cj-finder.is-named button:hover .cj-pip-name { color: var(--sx-ink); } }
+/* The name under the finger, above the bars. */
+.cj-aim { position: absolute; bottom: calc(100% + 10px); translate: -50% 0; max-width: 216px; display: grid; gap: 1px; padding: 8px 14px 9px; border-radius: 14px; background: var(--sx-ink); color: var(--sx-bg); text-align: center; box-shadow: 0 8px 24px rgb(17 19 24 / 0.18); pointer-events: none; animation: cj-aim-in 140ms var(--sx-ease-out); }
+.cj-aim small { font-size: 12px; line-height: 16px; font-weight: 600; opacity: 0.7; }
+.cj-aim b { font-size: 15px; line-height: 20px; font-weight: 700; text-wrap: balance; }
+@keyframes cj-aim-in { from { opacity: 0; scale: 0.9; } }
 
 /* ---- B. Poster and list ---- */
 .cj-pl { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 600px); gap: clamp(40px, 6vw, 88px); justify-content: center; align-items: center; min-height: calc(100dvh - 72px); padding: 32px 40px; box-sizing: border-box; }
@@ -155,7 +170,7 @@ button.cj-tile:active { transform: translateY(6px); box-shadow: 0 0 0 var(--rail
   .cj-turn .cj-art { width: 284px; height: 284px; margin-left: -142px; bottom: 48px; }
   .cj-shade { width: 200px; height: 52px; margin-left: -100px; bottom: 42px; }
   .cj-turn .cj-badge { width: 44px; height: 44px; right: 22px; bottom: 24px; }
-  .cj-pips { bottom: 34px; }
+  .cj-finder { bottom: 34px; }
 
   .cj-pl { display: block; padding: 0 12px 190px; min-height: 0; }
   .cj-poster { height: 236px; min-height: 0; margin-bottom: 14px; }

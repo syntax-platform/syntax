@@ -1,9 +1,12 @@
 // Trial, structure A. One lesson in the middle of the screen; the others wait either side.
-import { useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { Check, Lock } from 'lucide-react'
 import { Key } from '../../ui/key'
 import { Art } from './Art'
-import type { Trial } from './model'
+import type { Stop, Trial } from './model'
+
+/** Up to this many stops, a desk has room to name each one under the stage. */
+const NAMED_UP_TO = 12
 
 export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
   const { stops, picked, pick, action } = trial
@@ -13,7 +16,7 @@ export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
   const speed = useRef(0)
   const frame = useRef(0)
   const drag = useRef<{ x: number; from: number; moved: number; lastX: number; lastT: number; v: number } | null>(null)
-  const step = phone ? 250 : 360
+  const step = phone ? 214 : 360
 
   const draw = () => {
     const items = ring.current?.children
@@ -56,7 +59,7 @@ export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
     const fit = () => {
       const box = view.current
       if (!box || !ring.current) return
-      const [high, words] = phone ? [350, 78] : [500, 238]
+      const [high, words] = phone ? [350, 78] : [500, 282]
       const room = box.clientHeight - words - 20
       const scale = Math.min(phone ? 1.12 : 1.16, room / high)
       ring.current.style.top = `${16 + room / 2 + 20 * scale}px`
@@ -146,11 +149,7 @@ export function OneAtATime({ trial, phone }: { trial: Trial; phone: boolean }) {
           <Key tone={action.quiet ? 'quiet' : 'course'} onClick={action.press}>{action.word}</Key>
         </div>
       )}
-      <div className="cj-pips" data-open="rest">
-        {stops.map((item, index) => (
-          <button key={item.id} type="button" data-standing={item.standing} data-kind={item.kind} data-picked={index === picked || undefined} aria-label={item.name} onClick={() => pick(index)}><span /></button>
-        ))}
-      </div>
+      <Finder stops={stops} picked={picked} pick={pick} named={!phone && stops.length <= NAMED_UP_TO} />
     </div>
   )
 }
@@ -165,5 +164,58 @@ function Plinth({ done }: { done: number }) {
       <ellipse cx="200" cy="66" rx="168" ry="51" className="cj-plinth-track" />
       <ellipse cx="200" cy="66" rx="168" ry="51" className="cj-plinth-done" pathLength="100" strokeDasharray={`${done * 100} 100`} transform="rotate(180 200 66)" />
     </svg>
+  )
+}
+
+/**
+ * Finding one lesson among many, never by scrolling. With room, each stop is named under the stage,
+ * quietly, and the one on the stage strongly. Without room the stops are bars: pressing or sliding
+ * along them shows the name of the one under the finger, and letting go there picks it.
+ */
+function Finder({ stops, picked, pick, named }: { stops: Stop[]; picked: number; pick: (index: number) => void; named: boolean }) {
+  const [aim, setAim] = useState<{ index: number; x: number } | null>(null)
+  const row = useRef<HTMLDivElement>(null)
+  const boxes = useRef<DOMRect[]>([])
+
+  const aimAt = (x: number) => {
+    const all = boxes.current
+    let index = all.findIndex(box => x < box.right)
+    if (index < 0) index = all.length - 1
+    const box = all[index]
+    // The name stays on the screen near either edge.
+    const room = Math.min(window.innerWidth / 2 - 8, 116)
+    setAim({ index, x: Math.min(window.innerWidth - room, Math.max(room, box.left + box.width / 2)) })
+  }
+  const down = (event: PointerEvent<HTMLDivElement>) => {
+    if (named || event.button !== 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    boxes.current = [...(row.current?.children ?? [])].map(child => child.getBoundingClientRect())
+    aimAt(event.clientX)
+  }
+  const move = (event: PointerEvent<HTMLDivElement>) => { if (aim) aimAt(event.clientX) }
+  const up = () => { if (aim) { pick(aim.index); setAim(null) } }
+  const swallowClick = aim !== null
+
+  return (
+    <div className={named ? 'cj-finder is-named' : 'cj-finder'} data-open="rest" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setAim(null)}>
+      <div className="cj-pips" ref={row}>
+        {stops.map((item, index) => (
+          <button
+            key={item.id} type="button" data-standing={item.standing} data-kind={item.kind} data-picked={index === picked || undefined} data-aim={aim?.index === index || undefined}
+            aria-label={named ? undefined : item.name} aria-current={index === picked ? 'step' : undefined}
+            onClick={() => { if (!swallowClick) pick(index) }}
+          >
+            <span className="cj-pip" />
+            {named && <span className="cj-pip-name">{item.name}</span>}
+          </button>
+        ))}
+      </div>
+      {aim && (
+        <div className="cj-aim" style={{ left: aim.x }} aria-hidden="true">
+          <small>{stops[aim.index].kind === 'card' ? 'At the End' : `Lesson ${aim.index + 1}`}</small>
+          <b>{stops[aim.index].name}</b>
+        </div>
+      )}
+    </div>
   )
 }
