@@ -113,12 +113,45 @@ describe('lesson loop', () => {
   })
 
   it('a damaged list of places is put aside and the lesson saves again', () => {
+    localStorage.setItem('syntax.lesson.loop.v1.unreadable', 'earlier')
     localStorage.setItem('syntax.lesson.loop.v1', '{broken')
     const view = open()
     fireEvent.click(screen.getByTestId('lesson-action'))
     view.unmount()
     open()
     expect(screen.getByText('Second.')).toBeTruthy()
-    expect(localStorage.getItem('syntax.lesson.loop.v1.unreadable')).toBe('{broken')
+    expect(localStorage.getItem('syntax.lesson.loop.v1.unreadable')).toBe('earlier')
+    expect(localStorage.getItem('syntax.lesson.loop.v1.unreadable.2')).toBe('{broken')
+  })
+
+  it('keeps the last page until a failed finish is saved again', () => {
+    open()
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    const previous = localStorage.getItem('syntax.lesson.loop.v1')
+    const write = Storage.prototype.setItem
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'syntax.site.progress.v1') throw new Error('Full')
+      write.call(this, key, value)
+    })
+    try {
+      fireEvent.click(screen.getByTestId('lesson-action'))
+      window.dispatchEvent(new Event('pagehide'))
+      expect(localStorage.getItem('syntax.lesson.loop.v1')).toBe(previous)
+      expect(screen.getByTestId('lesson-action').textContent).toBe('Try Saving Again')
+    } finally {
+      spy.mockRestore()
+    }
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByTestId('lesson-action').textContent).toBe('Next Lesson')
+    expect(JSON.parse(localStorage.getItem('syntax.site.progress.v1')!)['loop-course'].completedLessonIds).toEqual(['one'])
+  })
+
+  it('counts the current lessons already finished in the course when replaying', () => {
+    const sample = course(twoPages)
+    sample.progress.completedLessonIds = ['one', 'two']
+    render(<CourseRemakePage courseId="loop-course" lessonId="one" course={sample} onNavigate={vi.fn()} />)
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    fireEvent.click(screen.getByTestId('lesson-action'))
+    expect(screen.getByText('Course Finished')).toBeTruthy()
   })
 })

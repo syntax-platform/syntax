@@ -54,6 +54,7 @@ export function LessonScreen({
   const { engine, progress: store } = player
   const [reading, setReading] = useState(() => engine.read())
   const [hintOpen, setHintOpen] = useState(false)
+  const [retryFinish, setRetryFinish] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const column = useRef<HTMLDivElement>(null)
   const key = useRef<HTMLElement>(null)
@@ -65,7 +66,9 @@ export function LessonScreen({
   const pageKey = `${page?.id ?? phase}-${reading.visit}`
 
   const save = (finished = false) => {
-    store.set(course.id, lessonId, { save: engine.save(), pageId: engine.read().page?.id, finished })
+    const saved = store.set(course.id, lessonId, { save: engine.save(), pageId: engine.read().page?.id, finished })
+    if (finished) setRetryFinish(!saved)
+    if (!saved) return
     player.last = JSON.stringify(store.get(course.id)[lessonId]?.save)
   }
 
@@ -104,6 +107,8 @@ export function LessonScreen({
     // Leaving only adds the time spent. Another tab, or clearing this device, may have changed the
     // save since, and that newer work wins.
     const onLeave = () => {
+      // A failed finish must leave the last answer available on reload.
+      if (engine.read().phase === 'done') return
       if (JSON.stringify(store.get(course.id)[lessonId]?.save) === player.last) save()
     }
     window.addEventListener('pagehide', onLeave)
@@ -139,6 +144,10 @@ export function LessonScreen({
   }
 
   const press = () => {
+    if (retryFinish) {
+      save(true)
+      return
+    }
     const now = engine.read()
     if (now.button === 'Check') {
       const next = send({ type: 'check' })
@@ -193,6 +202,7 @@ export function LessonScreen({
   }, [])
 
   const startOver = () => {
+    setRetryFinish(false)
     send({ type: 'restart' })
     logInfo('navigation', 'course.lesson_restarted', `Started "${lessonName}" over.`, { courseId: course.id, lessonId })
   }
@@ -202,9 +212,12 @@ export function LessonScreen({
     ? { tone: 'quiet', icon: 'lamp', title: 'Hint', body: reading.hint }
     : noteFor(reading)
   const saying = words ? `${words.icon}-${pageKey}-${reading.misses}` : ''
-  const finished = ended ? Object.values(store.get(course.id)).filter(item => item.finished).length : 0
+  const finished = ended ? course.lessons.filter(item =>
+    course.progress.completedLessonIds.includes(item.id) || (item.id === lessonId && !retryFinish),
+  ).length : 0
   const allFinished = finished >= course.lessons.length
-  const label = empty || (button === 'Finish Course' && !allFinished) ? 'Back to Course' : button
+  const label = retryFinish ? 'Try Saving Again'
+    : empty || (button === 'Finish Course' && !allFinished) ? 'Back to Course' : button
   const waiting = button === 'Check' && !reading.canCheck
   const canHint = !!reading.hint && (phase === 'ask' || phase === 'hint')
 
