@@ -41,8 +41,8 @@ Two things can still make it scroll by their own height: a notice strip under th
 One part, `PressFace` in `src/site/ui/key/`, because no other folder draws a raised edge. The lead card, the course tiles and Add a Course use it. Course tiles elsewhere follow.
 
 - The base never moves. It is the key's side, 6px deep, and it stands behind the whole face.
-- A mouse over the key is a finger resting on it. The middle of the face goes in 2.6px. The edge nearest the pointer goes in about 5px and its side looks shorter. The edge across from it stays where it was. Nothing rises.
-- The deep spot follows the pointer, closely and without a bounce. A soft shade sits under the pointer, beneath the words.
+- A mouse over the key is a finger resting on it, and it is only a hint. The middle of the face goes in 0.9px, the edge nearest the pointer about 1.8px, and the edge across from it stays where it was. Nothing rises. The first version went in three times as far and the owner found it "way too intense" (2026-12-13).
+- The deep spot follows the pointer, closely and without a bounce. A very faint shade (8% black) sits under the pointer, beneath the words.
 - A press sends the whole face down 4.5px, flat and fast. Enter and Space show the same press.
 - The picture moves with the face, never by itself. No light comes up behind it. The name is underlined, as before.
 - Touch has no resting finger, only the press. With reduced motion nothing leans, and the press is instant.

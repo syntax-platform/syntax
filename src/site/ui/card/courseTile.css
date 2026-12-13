@@ -135,7 +135,7 @@
 :root[data-theme='dark'] .sx-course-tile.is-make {
   --press-face: var(--sx-tint-1);
   --press-side: var(--sx-tab-line);
-  --press-dent: rgb(0 0 0 / 0.1);
+  --press-dent: rgb(0 0 0 / 0.035);
   color: var(--sx-ink);
 }
 
