@@ -33,6 +33,17 @@ export interface ProgressDonutProps {
    * lesson: each subject's finished part, then the part still to do, pale.
    */
   everything?: readonly SubjectProgress[]
+  /**
+   * Every lesson in the courses this person added. When given, the middle of the ring at rest shows
+   * the share of them finished. The percent lives in the middle and the lessons in the list.
+   */
+  lessonsInAll?: number
+}
+
+/** The share of every lesson that is finished, in whole percent, never 0 once one is finished. */
+function finishedShare(done: number, all: number): number {
+  const share = Math.floor((done / all) * 100)
+  return done > 0 ? Math.max(1, share) : 0
 }
 
 /** The part of a subject still to do, when the ring shows every lesson. */
@@ -103,6 +114,7 @@ export function ProgressDonut({
   highlightedSliceId = null,
   onActiveSliceChange,
   everything,
+  lessonsInAll = 0,
 }: ProgressDonutProps) {
   const maskId = useId().replace(/:/g, '')
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -171,13 +183,15 @@ export function ProgressDonut({
   }, [pinnedId])
 
   // A pointer or the keyboard resting on a slice only hints at it. Pressing it selects it: then the
-  // middle names it and the others step back a little (owner, 2026-12-13).
+  // middle names it and the others step back a little (owner, 2026-12-13). A selection holds
+  // wherever the pointer goes, until it is pressed again, a press lands elsewhere, or Escape: while
+  // one is selected nothing else hints, and the page is told only about the selection.
   const externalHintId =
     highlightedSliceId && sliceById.has(highlightedSliceId) ? highlightedSliceId : null
-  const hintId = hoveredId ?? focusedId ?? externalHintId
   const activeId = pinnedId
   const activeSlice = activeId ? (sliceById.get(activeId) ?? null) : null
-  const reportedId = hoveredId ?? focusedId ?? pinnedId
+  const hintId = activeId ? null : (hoveredId ?? focusedId ?? externalHintId)
+  const reportedId = pinnedId ?? hoveredId ?? focusedId
 
   useEffect(() => {
     onActiveSliceChange?.(reportedId)
@@ -429,8 +443,19 @@ export function ProgressDonut({
               >
                 {activeSlice.label}
               </span>
-              <span className="sx-donut-center-sub" data-testid="donut-center-sub">
-                {all ? `of ${activeSlice.total}` : `${activeSlice.count} ${activeSlice.count === 1 ? 'lesson' : 'lessons'}`}
+              {all && (
+                <span className="sx-donut-center-sub" data-testid="donut-center-sub">
+                  of {activeSlice.total}
+                </span>
+              )}
+            </>
+          ) : lessonsInAll > 0 && !all ? (
+            <>
+              <span className="sx-donut-center-count" data-testid="donut-center-count">
+                {finishedShare(donut.total, lessonsInAll)}%
+              </span>
+              <span className="sx-donut-center-label" data-testid="donut-center-label">
+                Finished
               </span>
             </>
           ) : (
@@ -460,9 +485,9 @@ export function ProgressDonut({
                 className={`sx-donut-legend-row${isActive ? ' is-active' : ''}${isDimmed ? ' is-dimmed' : ''}${isHint ? ' is-hint' : ''}`}
                 style={sliceColorVars(slice.color)}
                 aria-pressed={isPinned}
-                aria-label={`${slice.label}: ${all ? '' : `${slice.percentage}%, `}${slice.count} ${
-                  slice.count === 1 ? 'lesson' : 'lessons'
-                } finished`}
+                aria-label={`${slice.label}: ${slice.count} ${slice.count === 1 ? 'lesson' : 'lessons'} finished${
+                  all ? ` of ${slice.total}` : `, ${slice.percentage}% of all you finished`
+                }`}
                 data-testid={`donut-legend-row-${slice.id}`}
                 data-slice-id={slice.id}
                 onPointerEnter={event => {
@@ -473,7 +498,11 @@ export function ProgressDonut({
                     setHoveredId(prev => (prev === slice.id ? null : prev))
                   }
                 }}
-                onFocus={() => setFocusedId(slice.id)}
+                onFocus={event => {
+                  // Only the keyboard's focus hints. A press focuses the row too, and must not
+                  // keep its subject lit after a second press has cleared it.
+                  if (event.currentTarget.matches(':focus-visible')) setFocusedId(slice.id)
+                }}
                 onBlur={() => setFocusedId(prev => (prev === slice.id ? null : prev))}
                 onClick={() => togglePin(slice.id)}
               >
@@ -482,8 +511,8 @@ export function ProgressDonut({
                   {slice.label}
                 </span>
                 <span className="sx-donut-pct" data-testid={`donut-legend-pct-${slice.id}`}>
-                  {all ? slice.count : `${slice.percentage}%`}
-                  {all && <small>/{slice.total}</small>}
+                  {slice.count}
+                  <small>{all ? `/${slice.total}` : slice.count === 1 ? ' lesson' : ' lessons'}</small>
                 </span>
               </button>
             </li>

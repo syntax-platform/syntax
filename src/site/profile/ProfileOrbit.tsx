@@ -561,6 +561,15 @@ export interface ProfileOrbitStageProps {
 export const ORBIT_SLOW_SPEED = 0.25
 const ORBIT_EASE_SEC = 0.35
 
+/**
+ * A highlighted planet passing behind Sema shows through it: Sema turns see-through in a soft circle
+ * just where the planet is, so the planet reads as pulled forward (owner, 2026-12-13). How see-through,
+ * how soft the edge is (px), and how quickly it eases in and out.
+ */
+const SEE_THROUGH = 0.8
+const SEE_THROUGH_EDGE_PX = 7
+const SEE_THROUGH_EASE_SEC = 0.12
+
 /** Extra spin one arrow key press gives a focused ring. */
 export const SPIN_KEY_IMPULSE = 0.6
 /**
@@ -633,6 +642,11 @@ export function ProfileOrbitStage({
   const anchorRefs = useRef<Map<string, HTMLDivElement>>(new Map())
   const canvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map())
   const paintKeys = useRef<Map<string, string>>(new Map())
+  const avatarSlotRef = useRef<HTMLDivElement | null>(null)
+  const avatarSizeRef = useRef(avatarSize)
+  avatarSizeRef.current = avatarSize
+  /** How far Sema's see-through circles have eased in (0 to 1), when, and for which planets. */
+  const seeThroughRef = useRef<{ s: number; at: number; ids: ReadonlySet<string> }>({ s: 0, at: 0, ids: new Set() })
   const orbitElapsedRef = useRef<number>(0)
   const spinsRef = useRef<[number, number, number]>([0, 0, 0])
   const dragRef = useRef<DragState | null>(null)
@@ -705,6 +719,16 @@ export function ProfileOrbitStage({
     const spins = spinsRef.current
     const occluders: RingOccluder[] = []
     const order: { id: string; z: number; highlighted: boolean; behind: boolean }[] = []
+    const see = seeThroughRef.current
+    const now = performance.now()
+    const seeTarget = activeSet && activeSet.size > 0 ? 1 : 0
+    if (activeSet && activeSet.size > 0) see.ids = activeSet
+    const seeEase = 1 - Math.exp(-Math.min(0.1, (now - see.at) / 1000) / SEE_THROUGH_EASE_SEC)
+    see.at = now
+    see.s = reducedMotion || paused ? seeTarget : see.s + (seeTarget - see.s) * seeEase
+    if (Math.abs(see.s - seeTarget) < 0.03) see.s = seeTarget
+    const holes: string[] = []
+    const slotPx = avatarSizeRef.current
     const gridCx = grid.w / 2
     const gridCy = grid.cy
     for (let i = 0; i < placed.length; i += 1) {
@@ -776,6 +800,23 @@ export function ProfileOrbitStage({
         scale: pt.depthScale,
       })
       order.push({ id: planet.categoryId, z: pos[2], highlighted: isHighlighted, behind: pt.behind })
+
+      // Behind Sema and highlighted: a soft see-through circle in Sema where the planet is. The mask
+      // is three times Sema's box, so a stretched Sema is never cut off at its own edge.
+      const r = (sphereGrid * artPx) / 2 + 4
+      if (see.s > 0 && pt.behind && see.ids.has(planet.categoryId) && Math.hypot(x, y) < slotPx / 2 + r) {
+        const alpha = (1 - SEE_THROUGH * see.s).toFixed(3)
+        const at = `${x + slotPx * 1.5}px ${y + slotPx * 1.5}px`
+        holes.push(`radial-gradient(circle ${r}px at ${at}, rgb(0 0 0 / ${alpha}) ${Math.max(0, r - SEE_THROUGH_EDGE_PX)}px, #000 ${r}px)`)
+      }
+    }
+
+    const slot = avatarSlotRef.current
+    const mask = holes.join(', ')
+    if (slot && (slot.dataset.seeThrough ?? '') !== mask) {
+      slot.dataset.seeThrough = mask
+      slot.style.maskImage = mask
+      slot.style.setProperty('-webkit-mask-image', mask)
     }
 
     // Depth order, every frame: back planets under the back rings and the
@@ -788,7 +829,8 @@ export function ProfileOrbitStage({
       const anchor = anchorRefs.current.get(item.id)
       if (!anchor) continue
       const grabbed = dragRef.current?.pending === false && dragRef.current.planetId === item.id
-      const z = grabbed ? '96' : item.highlighted ? '90' : item.behind ? String(10 + backRank++) : String(50 + frontRank++)
+      // A highlighted planet behind Sema stays behind it, over every other back planet: Sema shows it through.
+      const z = grabbed ? '96' : item.highlighted ? (item.behind ? '39' : '90') : item.behind ? String(10 + backRank++) : String(50 + frontRank++)
       if (anchor.style.zIndex !== z) anchor.style.zIndex = z
     }
 
@@ -1003,7 +1045,7 @@ export function ProfileOrbitStage({
         />
       </div>
 
-      <div className="sx-profile-avatar-slot" style={{ width: avatarSize, height: avatarSize }}>
+      <div ref={avatarSlotRef} className="sx-profile-avatar-slot" style={{ width: avatarSize, height: avatarSize }}>
         {avatar}
       </div>
 

@@ -527,6 +527,7 @@ function ProfileAccountPage({
             donut={stats.donut}
             highlightedSliceId={highlightedDonutSliceId}
             onActiveSliceChange={setActiveDonutSliceId}
+            lessonsInAll={stats.totalLessons}
           />
         </div>
       </div>
