@@ -2,6 +2,26 @@
 
 Last updated 2026-12-13 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`, and everything left to do, in order, in [ALL-WORK.md](ALL-WORK.md).
 
+## The finish plan, checked against `next` (2026-12-13 evening)
+
+Read from the code on `next` at 1ffdbc92, step by step of the private finish plan of 2026-12-12.
+
+| Step | Where it stands | Evidence |
+|---|---|---|
+| 1.1 One course shape | Done | The Library's courses come from `realCourses()` through `siteCourseFromDoc` (`src/site/courses/samples.ts`); picture, colour and three facts are fields of each course file |
+| 1.2 Progress by lesson and page id | Done | `src/site/courses/progress.ts` keeps progress by course and lesson id, and page answers by page id |
+| 1.3 Made courses on one host | Waits on the owner | `server/` is complete and tested (54 tests), but putting it on a host is an outside step the owner decides |
+| 1.4 Exact undo, problems by id | Done | Exact undo for every op, undo kept with its maker (#436), every problem has a code and a fix (#437) |
+| 1.5 Publish on the edit queue | Done | `publishCourse` runs on the same per-course queue as edits (#441) |
+| 2.1 An interactive kind an AI can write | Done | `packages/course/src/kinds/plot.ts`; 32 plot pages across five courses |
+| 2.2 Paste message from the kinds, with a repair loop | Done | `kindGuide` builds from `kindReference` (`src/site/create/message/guide.ts`); `askAgain` writes the follow-up (`read.ts`) |
+| 3 Eight real courses | Done | Eight `.syntax` files in `courses/`, each with 4 lessons (33 to 36 pages) |
+| 4.1, 4.2 Lesson loop, Create by paste | Done | Milestone A |
+| 4.3 Library | Waits on the owner | The classes and Library design (draft #424) waits for the owner's look |
+| 4.4 to 4.6 Signed out, landing, style | Waits on the owner | The landing (#336) is the owner's to merge; by the owner's order of 12-13 these come after classes and the Library |
+| 5 Proof | Partly waits on the owner | A ChatGPT round trip needs a real account, which no agent may use |
+| 6 The link to the owner | Sent | The classes preview, with the one question, is the owner's link for this stretch |
+
 ## Now (2026-12-13, morning, N84)
 
 The owner is asleep and asked for the work to go on end to end. Merged overnight, each built, checked in both browsers where a screen changed, and green:
