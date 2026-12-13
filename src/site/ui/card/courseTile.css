@@ -5,40 +5,16 @@
    ========================================================================== */
 
 .sx-course-tile {
-  position: relative;
-  display: block;
+  --press-side: color-mix(in oklab, var(--course-l) 58%, #000);
   aspect-ratio: 4 / 5;
   border-radius: 22px;
-  background: var(--ground);
   color: #fff;
-  text-decoration: none;
-  outline: none;
-  --edge: color-mix(in oklab, var(--course-l) 58%, #000);
-  box-shadow: 0 6px 0 var(--edge);
-  transition:
-    transform 240ms cubic-bezier(0.2, 1.4, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.2, 1.4, 0.36, 1);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sx-course-tile,
-.sx-course-tile-art {
-  --ground: color-mix(in oklab, var(--course-l) 92%, #000);
-  --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
-  --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
-}
-
-:root[data-theme='dark'] :is(.sx-course-tile, .sx-course-tile-art) {
-  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
-  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
-  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
 }
 
 :root[data-theme='dark'] .sx-course-tile {
-  --edge: color-mix(in oklab, var(--course-l) 26%, #050608);
+  --press-side: color-mix(in oklab, var(--course-l) 34%, #050608);
 }
 
-.sx-course-tile:focus-visible,
 .sx-course-tile.is-just-added {
   outline: 2px solid var(--sx-accent);
   outline-offset: 3px;
@@ -49,76 +25,31 @@
   cursor: default;
 }
 
-.sx-course-tile:not([aria-disabled='true']):active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 var(--edge);
-  transition-duration: 70ms;
-  transition-timing-function: ease-out;
-}
-
-/* Home's tile hover: it rises onto a deeper edge and leans toward the mouse (--tx, --ty from tiltHandlers), its
-   picture grows from where it stands (the shadow is drawn into it), and a light comes up on the wall. */
 @media (hover: hover) {
-  .sx-course-tile:not([aria-disabled='true']):hover:not(:active) {
-    transform: perspective(900px) translateY(-2px) rotateX(calc(var(--ty, 0) * -7deg)) rotateY(calc(var(--tx, 0) * 7deg));
-    box-shadow: 0 8px 0 var(--edge);
-    transition-duration: 160ms, 240ms;
-    transition-timing-function: ease-out, cubic-bezier(0.2, 1.4, 0.36, 1);
-  }
-
   .sx-course-tile:not([aria-disabled='true']):hover .sx-course-tile-name {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-
-  .sx-course-tile:not([aria-disabled='true']):hover .sx-course-tile-object {
-    transform: translate(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 6px)) scale(1.06);
-    transition-duration: 180ms;
-    transition-timing-function: ease-out;
-  }
-
-  .sx-course-tile:not([aria-disabled='true']):hover .sx-course-ground::after {
-    opacity: 1;
-  }
-}
-
-.sx-course-tile .sx-course-ground::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 var(--floor, 30%);
-  background: radial-gradient(60% 75% at 50% 55%, rgb(255 255 255 / 0.22), transparent 70%);
-  opacity: 0;
-  transition: opacity 240ms var(--sx-ease-out);
-}
-
-:root[data-theme='dark'] .sx-course-tile .sx-course-ground::after {
-  background: radial-gradient(60% 75% at 50% 55%, rgb(255 255 255 / 0.12), transparent 70%);
 }
 
 .sx-course-tile-art {
   --ground: color-mix(in oklab, var(--course-l) 92%, #000);
   --ground-lit: color-mix(in oklab, var(--course-l) 90%, #fff);
   --ground-floor: color-mix(in oklab, var(--ground) 82%, #000);
-}
-
-:root[data-theme='dark'] :is(.sx-course-tile, .sx-course-tile-art) {
-  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
-  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
-  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
-}
-
-:root[data-theme='dark'] .sx-course-tile {
-  box-shadow: 0 6px 0 color-mix(in oklab, var(--course-l) 26%, #050608);
-}
-
-.sx-course-tile-art {
-  --floor: 46%;
+  /* Room for a name of two lines on the narrowest tile; the picture takes what is left. */
+  --floor: max(46%, 6rem);
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
   background: var(--ground);
+}
+
+:root[data-theme='dark'] .sx-course-tile-art {
+  --ground: color-mix(in oklab, var(--course-l) 52%, #0c0e14);
+  --ground-lit: color-mix(in oklab, var(--course-l) 64%, #0c0e14);
+  --ground-floor: color-mix(in oklab, var(--course-l) 36%, #0a0c11);
 }
 
 .sx-course-tile-art .sx-lib-cover {
@@ -130,12 +61,10 @@
   position: absolute;
   inset: 8% 8% auto;
   width: 84%;
-  height: 50%;
+  height: calc(96% - var(--floor));
   object-fit: contain;
   object-position: 50% 100%;
-  transform-origin: 50% 100%;
   user-select: none;
-  transition: transform 320ms cubic-bezier(0.2, 1.4, 0.36, 1);
 }
 
 .sx-course-tile-words {
@@ -204,14 +133,18 @@
 /* Make a course: a quiet tile in the page's own colours (Home's Add a Course). */
 .sx-course-tile.is-make,
 :root[data-theme='dark'] .sx-course-tile.is-make {
-  --edge: var(--sx-tab-line);
+  --press-face: var(--sx-tint-1);
+  --press-side: var(--sx-tab-line);
+  --press-dent: rgb(0 0 0 / 0.1);
+  color: var(--sx-ink);
+}
+
+.sx-course-tile.is-make > .sx-press-face {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 12px;
-  background: var(--sx-tint-1);
   border: 2px solid var(--sx-tab-line);
-  color: var(--sx-ink);
 }
 
 .sx-course-tile-plus {
@@ -226,7 +159,8 @@
 }
 
 .sx-course-tile.is-make .sx-course-tile-words {
-  position: static;
+  position: relative;
+  inset: auto;
   justify-items: center;
   text-align: center;
   padding: 0 12px;
@@ -235,17 +169,4 @@
 .sx-course-tile.is-make .sx-course-tile-meta {
   color: var(--sx-ink-muted);
   white-space: normal;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sx-course-tile,
-  .sx-course-tile-object {
-    transition: none;
-  }
-
-  .sx-course-tile:not([aria-disabled='true']):active,
-  .sx-course-tile:not([aria-disabled='true']):hover:not(:active),
-  .sx-course-tile:hover .sx-course-tile-object {
-    transform: none;
-  }
 }

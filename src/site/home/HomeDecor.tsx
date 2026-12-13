@@ -1,4 +1,4 @@
-import type { CSSProperties, PointerEvent } from 'react'
+import type { CSSProperties } from 'react'
 import { COURSE_HUE_LINE_COLORS } from '../components/courseColors'
 import { coursePatternUrl } from '../course/coursePattern'
 import type { CourseCoverHue } from '../library/libraryModel'
@@ -81,29 +81,4 @@ export function LessonSteps({
       ))}
     </span>
   )
-}
-
-const tileBoxes = new WeakMap<HTMLElement, DOMRect>()
-
-/**
- * A course tile leans a little toward a mouse pointer. These set --tx and --ty on the tile, each from -0.5 to 0.5 across
- * it, and home.css turns them into the lean. The tile is measured once as the pointer comes in, never while it moves.
- * Touch and pen leave it flat.
- */
-export const tiltHandlers = {
-  onPointerEnter(event: PointerEvent<HTMLElement>) {
-    if (event.pointerType === 'mouse') tileBoxes.set(event.currentTarget, event.currentTarget.getBoundingClientRect())
-  },
-  onPointerMove(event: PointerEvent<HTMLElement>) {
-    const box = tileBoxes.get(event.currentTarget)
-    if (!box || event.pointerType !== 'mouse') return
-    const tile = event.currentTarget.style
-    tile.setProperty('--tx', Math.max(-0.5, Math.min(0.5, (event.clientX - box.left) / box.width - 0.5)).toFixed(3))
-    tile.setProperty('--ty', Math.max(-0.5, Math.min(0.5, (event.clientY - box.top) / box.height - 0.5)).toFixed(3))
-  },
-  onPointerLeave(event: PointerEvent<HTMLElement>) {
-    tileBoxes.delete(event.currentTarget)
-    event.currentTarget.style.removeProperty('--tx')
-    event.currentTarget.style.removeProperty('--ty')
-  },
 }

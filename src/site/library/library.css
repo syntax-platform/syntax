@@ -97,42 +97,6 @@
   margin-left: auto;
 }
 
-/* The place for a switch between ways of showing the Library (the classes plan's), first in the row. */
-.sx-lib-mode {
-  flex: none;
-  display: flex;
-  align-items: center;
-}
-
-/* Grouped: each group a name and one quiet line over its own even grid. */
-.sx-lib-sections {
-  display: grid;
-  gap: 36px;
-}
-
-.sx-lib-sections.is-updating {
-  animation: sx-lib-grid-settle var(--sx-dur-enter) var(--sx-ease-out) both;
-}
-
-.sx-lib-section-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.sx-lib-section-title {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.sx-lib-section-detail {
-  font-size: var(--sx-text-meta);
-  color: var(--sx-ink-muted);
-}
-
 /* Before-grid extension slot */
 .sx-lib-before-grid-slot {
   display: flex;
@@ -251,6 +215,19 @@
     display: none;
   }
 
+  /* Two buttons do not fit beside the title: they share a line of their own under it. */
+  .sx-lib-title-row.has-two-keys {
+    flex-wrap: wrap;
+  }
+
+  .has-two-keys .sx-lib-title {
+    flex: 1 0 60%;
+  }
+
+  .has-two-keys :is(.sx-lib-add-btn, .sx-lib-add-classes) {
+    flex: 1 1 0;
+    margin: 0;
+  }
 
   .sx-lib-controls-row {
     flex-wrap: wrap;
@@ -310,8 +287,7 @@
     transition: none !important;
   }
 
-  .sx-lib-grid.is-updating,
-  .sx-lib-sections.is-updating {
+  .sx-lib-grid.is-updating {
     animation: none !important;
   }
 

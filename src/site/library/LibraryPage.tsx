@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { openCreate } from '../create/createSheetState'
 import { useLocation, useSearch } from 'wouter'
 import { usePageVisible } from '../frame/pageVisibility'
@@ -7,7 +7,7 @@ import { logDebug, logInfo, logWarn } from '../core/log'
 import { Part, Slot } from '../slots/Part'
 import { CourseTile } from '../ui/card'
 import { CountMark } from '../ui/countMark'
-import { Key } from '../ui/key'
+import { Key, PressFace } from '../ui/key'
 import {
   readLastKnownCourseCount,
   recordCourseOpened,
@@ -55,23 +55,10 @@ export interface LibraryPageProps {
   isOfflineOverride?: boolean
   loadingTimeoutMs?: number
   samplesOverride?: boolean
-  /**
-   * The one place a switch between ways of showing the Library sits (for example the classes plan's Classes and
-   * All Courses): the start of the controls row. Nothing is there today.
-   */
-  modeSwitch?: ReactNode
-  /**
-   * The courses in labelled groups, each its own even grid under a name and one quiet line. Left out, the Library is
-   * one grid. Whatever shows the Library grouped (classes, later) passes these in; the Library only lays them out.
-   */
-  sections?: LibrarySection[]
-}
-
-export interface LibrarySection {
-  id: string
-  title: string
-  detail?: string
-  courseIds: string[]
+  /** Opens the way to add classes. Passed only while the person has none; then the header shows the button. */
+  onAddClasses?: () => void
+  /** Passed when the Library was opened from Classes: the header starts with an arrow back there. */
+  onBackToClasses?: () => void
 }
 
 const DEFAULT_LOADING_TIMEOUT_MS = 8000
@@ -168,8 +155,8 @@ export function LibraryPage({
   isOfflineOverride,
   loadingTimeoutMs = DEFAULT_LOADING_TIMEOUT_MS,
   samplesOverride,
-  modeSwitch,
-  sections,
+  onAddClasses,
+  onBackToClasses,
 }: LibraryPageProps) {
   const [, setLocation] = useLocation()
   const searchString = useSearch()
@@ -295,31 +282,6 @@ export function LibraryPage({
       }),
     [courses, activeState, showControls, activeSubject, searchValue, effectiveOrder],
   )
-
-  // TRIAL ONLY: ?libraryPreview=sections groups the samples by subject, to prove the grouped layout. Classes will pass
-  // their own sections; this preview is not a feature.
-  const previewSections = useMemo<LibrarySection[] | undefined>(() => {
-    if (typeof location === 'undefined' || new URLSearchParams(location.search).get('libraryPreview') !== 'sections') return undefined
-    const bySubject = new Map<string, string[]>()
-    for (const course of courses) {
-      const key = course.subject ?? 'Other'
-      bySubject.set(key, [...(bySubject.get(key) ?? []), course.id])
-    }
-    return [...bySubject].map(([subject, courseIds]) => ({ id: subject, title: subject, detail: `${courseIds.length} courses`, courseIds }))
-  }, [courses])
-  const shownSections = sections ?? previewSections
-
-  // Each section keeps the Library's filter and order; a section left empty by them is not shown.
-  const groups = useMemo(() => {
-    if (!shownSections?.length) return null
-    const byId = new Map(filteredCourses.map(course => [course.id, course]))
-    return shownSections
-      .map(section => ({
-        ...section,
-        courses: section.courseIds.map(id => byId.get(id)).filter((course): course is LibraryCourse => Boolean(course)),
-      }))
-      .filter(section => section.courses.length > 0)
-  }, [shownSections, filteredCourses])
 
   // Count how many courses across the whole Library match the typed search query
   const allSearchMatchesCount = useMemo(() => {
@@ -507,7 +469,7 @@ export function LibraryPage({
   const makeTile =
     searchValue.trim().length === 0 ? (
       <li className="sx-lib-grid-item">
-        <a
+        <PressFace
           href="#/create"
           className="sx-course-tile is-make"
           data-testid="library-make-course"
@@ -525,13 +487,27 @@ export function LibraryPage({
             <span className="sx-course-tile-name">Make Your Own Course</span>
             <span className="sx-course-tile-meta">With the AI you already use</span>
           </span>
-        </a>
+        </PressFace>
       </li>
     ) : null
 
   return (
     <section className="sx-lib-page" data-testid="page-library">
-      <div className="sx-lib-title-row">
+      <div className={`sx-lib-title-row${onAddClasses ? ' has-two-keys' : ''}`}>
+        {onBackToClasses && (
+          <Key
+            tone="quiet"
+            size="small"
+            width="words"
+            type="button"
+            className="sx-lib-back"
+            aria-label="Back to Classes"
+            data-testid="library-back-to-classes"
+            onClick={onBackToClasses}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Key>
+        )}
         <h1 className="sx-lib-title">Library</h1>
         {!hideHeaderExtras && (
           <CountMark
@@ -565,6 +541,19 @@ export function LibraryPage({
             </Key>
           </Part>
         )}
+        {onAddClasses && !hideHeaderExtras && (
+          <Key
+            tone="quiet"
+            size="small"
+            width="words"
+            type="button"
+            className="sx-lib-add-classes"
+            data-testid="library-add-classes"
+            onClick={onAddClasses}
+          >
+            Add Your Classes
+          </Key>
+        )}
       </div>
 
       {addedAnnouncement && (
@@ -578,7 +567,6 @@ export function LibraryPage({
           className={`sx-lib-controls-row${showControls ? '' : ' is-count-only-phone'}`}
           data-testid="library-controls-row"
         >
-          {modeSwitch && <div className="sx-lib-mode">{modeSwitch}</div>}
           {showStrip && (
             <Part
               id="library.strip@1"
@@ -662,35 +650,16 @@ export function LibraryPage({
       ) : (
         <>
           <Part id="library.grid@1" model={gridModel}>
-            {groups ? (
-              <div className={hasFilterChanged && !reducedMotion ? 'sx-lib-sections is-updating' : 'sx-lib-sections'} key={hasFilterChanged && !reducedMotion ? filterKey : 'grid'}>
-                {groups.map((group, index) => (
-                  <section key={group.id} className="sx-lib-section" aria-labelledby={`library-section-${index}`}>
-                    <div className="sx-lib-section-head">
-                      <h2 id={`library-section-${index}`} className="sx-lib-section-title">
-                        {group.title}
-                      </h2>
-                      {group.detail && <span className="sx-lib-section-detail">{group.detail}</span>}
-                    </div>
-                    <ul className="sx-lib-grid" role="list" aria-label={group.title} data-testid={index === 0 ? 'library-grid' : undefined}>
-                      {group.courses.map(renderCard)}
-                      {index === groups.length - 1 && makeTile}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <ul
-                key={hasFilterChanged && !reducedMotion ? filterKey : 'grid'}
-                className={hasFilterChanged && !reducedMotion ? 'sx-lib-grid is-updating' : 'sx-lib-grid'}
-                role="list"
-                aria-label={gridAriaLabel}
-                data-testid="library-grid"
-              >
-                {filteredCourses.map(renderCard)}
-                {makeTile}
-              </ul>
-            )}
+            <ul
+              key={hasFilterChanged && !reducedMotion ? filterKey : 'grid'}
+              className={hasFilterChanged && !reducedMotion ? 'sx-lib-grid is-updating' : 'sx-lib-grid'}
+              role="list"
+              aria-label={gridAriaLabel}
+              data-testid="library-grid"
+            >
+              {filteredCourses.map(renderCard)}
+              {makeTile}
+            </ul>
           </Part>
 
           {searchValue.trim().length > 0 && (

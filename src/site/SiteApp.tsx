@@ -101,6 +101,11 @@ export const SPLIT_PAGES = [ProfilePage, SettingsPage, ExtensionsPage, AddPage, 
 
 const MemoHomePage = memo(HomePage)
 const MemoLibraryPage = memo(LibraryPage)
+// TRIAL ONLY: Classes are not built yet, so the Library's two places for them are shown with stand-ins.
+// ?libraryPreview=from-classes shows the Library as opened from Classes.
+const trialFromClasses = new URLSearchParams(window.location.search).get('libraryPreview') === 'from-classes'
+const trialAddClasses = trialFromClasses ? undefined : () => void notify('Adding classes is still being designed.', { id: 'trial-classes' })
+const trialBackToClasses = trialFromClasses ? () => void notify('This goes back to Classes.', { id: 'trial-classes' }) : undefined
 const MemoProfilePage = memo(ProfilePage)
 
 export interface SiteAppProps {
@@ -1007,6 +1012,8 @@ function SiteAppInner({
             onSearchAllOfSyntax={handleSearchAllOfSyntax}
             searchActionSignal={librarySearchAction}
             samplesOverride={samplesOverride}
+            onAddClasses={trialAddClasses}
+            onBackToClasses={trialBackToClasses}
           />
         </KeepAlivePane>
       )}

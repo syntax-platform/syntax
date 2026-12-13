@@ -2,6 +2,8 @@
 
 ## 1. Status
 
+The card and the header below are replaced by [library-tiles.md](library-tiles.md) (owner, 2026-12-13).
+
 Status: draft, merged from three, 2026-12-06. Library, as `SITE.md` names it.
 
 Merged by a judge from three independent drafts (`drafts/library.U1.md`, `library.U2.md`, `library.U3.md`). What was taken from each and why is in `reviews/judge-home-library.md`. Words in quotation marks are the exact words on the screen. A time such as "12-06 00:42" is the owner's message of that time. "The reference build" is the original app, and "the Dev site" is the later one.

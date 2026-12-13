@@ -1,14 +1,15 @@
 import { forwardRef, type MouseEvent, type ReactNode } from 'react'
 import { CourseCover, type CourseCoverCourse } from '../../components/CourseCover'
 import { CourseObject, hasCourseObject } from '../../course/pictures'
-import { CourseGround, LessonSteps, courseColorVars, tiltHandlers } from '../../home/HomeDecor'
+import { CourseGround, LessonSteps, courseColorVars } from '../../home/HomeDecor'
 import { Part, Slot } from '../../slots/Part'
+import { PressFace } from '../key'
 import './courseTile.css'
 
 /*
  * One course as a tile in its own colour: its object on the wall, its name and
  * one quiet line in white on the floor. The same tile as Home's Next Up, so a
- * course looks the same wherever it appears (plan/design/library.md).
+ * course looks the same wherever it appears (plan/design/screens/library-tiles.md).
  */
 export interface CourseTileProps {
   course: CourseCoverCourse
@@ -42,7 +43,7 @@ export const CourseTile = forwardRef<HTMLAnchorElement, CourseTileProps>(functio
 
   return (
     <Part id="ui.card@1" model={{ courseId: course.id, disabled: unavailable }}>
-      <a
+      <PressFace
         ref={ref}
         href={href}
         className={`sx-course-tile${justAdded ? ' is-just-added' : ''}`}
@@ -58,7 +59,6 @@ export const CourseTile = forwardRef<HTMLAnchorElement, CourseTileProps>(functio
           event.preventDefault()
           onOpen?.()
         }}
-        {...tiltHandlers}
       >
         <span className="sx-course-tile-art">
           {hasCourseObject(course.id) ? (
@@ -87,7 +87,7 @@ export const CourseTile = forwardRef<HTMLAnchorElement, CourseTileProps>(functio
           <span className="sx-course-tile-meta">{meta}</span>
           {steps && <LessonSteps total={steps.total} done={steps.done} />}
         </span>
-      </a>
+      </PressFace>
     </Part>
   )
 })
