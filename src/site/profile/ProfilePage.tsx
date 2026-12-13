@@ -730,7 +730,7 @@ function ProfileAccountPage({
             data-done={item.count > 0 || undefined}
             data-today={i === week.length - 1 || undefined}
           >
-            <b aria-hidden="true">{item.count ? `+${item.count}` : ''}</b>
+            <b aria-hidden="true">{item.count ? `+${item.count}` : '0'}</b>
             <span aria-hidden="true">{item.day.slice(0, 3)}</span>
             <span className="sx-sr-only">{`${item.day}: ${item.count} ${item.count === 1 ? 'lesson' : 'lessons'}`}</span>
           </li>
