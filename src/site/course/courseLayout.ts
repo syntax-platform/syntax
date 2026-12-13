@@ -6,6 +6,17 @@ export type CourseLayout = 'map' | 'board' | 'shelf' | 'next'
 
 export const DEFAULT_COURSE_LAYOUT: CourseLayout = 'map'
 
+/**
+ * The owner closed the choice on 2026-12-13 (DECISIONS N78): every course shows the Map, and Settings
+ * does not offer the others. Their code and a saved choice are kept. Set this to true to open it again.
+ */
+export const COURSE_LAYOUT_CHOICE_OPEN = false
+
+/** The layout a course page shows: the saved choice when the choice is open, otherwise the Map. */
+export function shownCourseLayout(saved: CourseLayout): CourseLayout {
+  return COURSE_LAYOUT_CHOICE_OPEN ? saved : DEFAULT_COURSE_LAYOUT
+}
+
 /** In the order Settings shows them, with the words it shows. */
 export const COURSE_LAYOUTS: readonly { value: CourseLayout; label: string; hint: string }[] = [
   { value: 'map', label: 'Map', hint: 'Default' },
