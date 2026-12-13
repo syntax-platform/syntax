@@ -8,7 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
-import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, or, TransactionRollbackError } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gt, gte, inArray, isNull, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { applyOps, checkCourse, listOps, publicCheck, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse } from '@syntax-platform/course/work'
@@ -172,6 +172,26 @@ async function firstCreation(db: Db, actor: Actor, requestId: string) {
   return { ok: true as const, id: first.id, version: 1, course: first.ops[0]!.args.course as CourseDoc }
 }
 
+// A short id names a course in links and to an AI, so one owner never holds two with the same one.
+// Removed courses keep theirs: putting one back must not make a pair. Older duplicates stay as they are.
+async function shortIdTaken(tx: Pick<Db, 'select' | 'execute'>, ownerId: string, shortId: string) {
+  // Two creates for one owner at once take turns here, across servers too.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'course-short-id:' + ownerId}))`)
+  const rows = await tx.select({ shortId: sql<string>`${courses.document} ->> 'id'` }).from(courses)
+    .where(and(eq(courses.ownerId, ownerId), or(
+      sql`${courses.document} ->> 'id' = ${shortId}`,
+      sql`${courses.document} ->> 'id' like ${shortId + '-%'}`,
+    )))
+  const taken = new Set(rows.map(r => r.shortId))
+  if (!taken.has(shortId)) return null
+  let n = 2
+  let free = `${shortId}-${n}`
+  while (taken.has(free)) free = `${shortId}-${++n}`
+  if (free.length > 64) free = `${shortId.slice(0, 64 - String(n).length - 1)}-${n}`
+  log('warn', 'course.short_id_taken', { ownerId, shortId, free })
+  return fail(409, `You already have a course with the id "${shortId}". Use "${free}" instead.`)
+}
+
 /** Make a course from `input`, checked by the core. Version 1 of its log is one `course.create`. */
 export async function createCourse(db: Db, actor: Actor, input: unknown, requestId?: unknown): Promise<Done<{ id: string; version: number; course: CourseDoc }>> {
   if (!validRequest(requestId)) return badRequest()
@@ -193,6 +213,8 @@ export async function createCourse(db: Db, actor: Actor, input: unknown, request
   const course = checked.course
   const refused = await db.transaction(async tx => {
     if (actor.runId && !await claimRun(tx, actor, actor.runId)) return wrongRun()
+    const clash = await shortIdTaken(tx, actor.id, course.id)
+    if (clash) return clash
     const [created] = await tx.insert(courses)
       .values({ id, ownerId: actor.id, requestId, document: course, version: 1, createdAt: now, updatedAt: now })
       .onConflictDoNothing({ target: [courses.ownerId, courses.requestId] }).returning({ id: courses.id })
