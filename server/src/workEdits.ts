@@ -55,6 +55,14 @@ export function workEdits(course: CourseDoc, calls: OpCall[]) {
     const { args } = call
     switch (call.op) {
       case 'page.set': return page(args.lessonId, args.pageId, args)
+      case 'page.move': {
+        const { lessonId, toLessonId, pageId } = args
+        if (typeof lessonId === 'string' && typeof toLessonId === 'string' && typeof pageId === 'string') {
+          const moved = pages.get(lessonId + '/' + pageId)
+          if (moved) pages.set(toLessonId + '/' + pageId, moved)
+        }
+        break
+      }
       case 'page.add': return object(args.page) ? page(args.lessonId, args.page.id, args.page) : undefined
       case 'lesson.add': return object(args.firstPage) ? page(args.id, args.firstPage.id, args.firstPage) : undefined
       case 'lesson.restore': return lesson(args.lesson)

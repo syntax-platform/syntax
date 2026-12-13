@@ -133,10 +133,14 @@ describe('changes', () => {
     const ops = [
       { op: 'lesson.add', args: { id: 'more', name: 'More', firstPage } },
       { op: 'page.set', args: { lessonId: 'more', pageId: 'sum', input: { prompt: 'Add.', sameAs: '4+1' } } },
+      { op: 'page.add', args: { lessonId: 'more', page: { id: 'text', kind: 'text', input: { body: 'Read.' } } } },
+      { op: 'page.move', args: { lessonId: 'more', pageId: 'sum', toLessonId: 'steeper', to: 0 } },
+      { op: 'page.set', args: { lessonId: 'steeper', pageId: 'sum', input: { prompt: 'Add.', sameAs: '5+1' } } },
     ]
     const edit = await t.call('POST', `/api/courses/${id}/ops`, 'user_ann', { ops })
     assert.equal(edit.status, 200, edit.body.error)
-    assert.deepEqual(edit.body.course.lessons[2].pages[0].input.worked.shown, ['5'])
+    assert.deepEqual(edit.body.change.ops[1].args.input.worked.shown, ['5'])
+    assert.deepEqual(edit.body.course.lessons[1].pages[0].input.worked.shown, ['6'])
   })
 
   it('works new courses and nested edits and ignores invented or stale answers', async () => {
