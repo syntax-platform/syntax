@@ -133,6 +133,83 @@
   font-weight: 600;
 }
 
+/* ---- Statistics: four numbers in a row, then the charts, then each course ---- */
+.sx-pt-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.sx-pt-figure {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: 0;
+}
+.sx-pt-figure + .sx-pt-figure {
+  padding-left: 24px;
+  border-left: 2px solid var(--sx-tab-line);
+}
+.sx-pt-figure dd {
+  margin: 0;
+  color: var(--sx-ink);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.sx-pt-figure dt {
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+}
+
+/* Progress by Course: the name and "2 of 4" on one line, a bar in the course's colour under them. */
+.sx-pt-courses {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sx-pt-course {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: var(--sx-text-meta);
+  line-height: var(--sx-leading-snug);
+}
+.sx-pt-course-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--sx-ink);
+}
+.sx-pt-course-count {
+  color: var(--sx-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sx-pt-course-bar {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  background: var(--sx-tint-1, var(--sx-border));
+  overflow: hidden;
+}
+.sx-pt-course-bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--course-color-light);
+  transform-origin: left center;
+}
+:root[data-theme='dark'] .sx-pt-course-bar > span {
+  background: var(--course-color-dark);
+}
+
 @media (max-width: 1119px) {
   .sx-pt-overview {
     grid-template-columns: minmax(0, 1fr);
@@ -165,6 +242,21 @@
   }
   .sx-pt-panel .sx-island-header {
     min-height: 0;
+  }
+  /* Two numbers to a row, the line only between the two. */
+  .sx-pt-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 0;
+  }
+  .sx-pt-figure:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sx-pt-figure:nth-child(even) {
+    padding-left: 18px;
+  }
+  .sx-pt-figure dd {
+    font-size: 1.875rem;
   }
 }
 

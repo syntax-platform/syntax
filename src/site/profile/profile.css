@@ -384,11 +384,9 @@
 }
 
 /* --------------------------------------------------------------------------
-   Data cards: Your Progress, Study Rhythm, Finishes by Course
+   Your Progress
    -------------------------------------------------------------------------- */
-.sx-profile-progress-island,
-.sx-profile-rhythm-island,
-.sx-profile-by-course-island {
+.sx-profile-progress-island {
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -511,61 +509,6 @@
 
 .sx-profile-progress-island .sx-donut-segment.is-active {
   transform: scale(1.04);
-}
-
-/* 3x2 Stat Grid below Donut */
-.sx-profile-metrics-grid {
-  margin: 0;
-  padding: 18px 0 0;
-  border-top: 1px solid var(--sx-border);
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-/* Four numbers (split desk): one row when the tab has room, else two even
-   rows, never three and a stray one. */
-.sx-profile-progress-body {
-  container-type: inline-size;
-}
-
-.sx-profile-metrics-grid[data-count='4'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@container (min-width: 440px) {
-  .sx-profile-metrics-grid[data-count='4'] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.sx-profile-metrics-grid {
-  row-gap: 16px;
-  column-gap: 12px;
-}
-
-.sx-profile-metric-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sx-profile-metric-value {
-  margin: 0;
-  font-size: var(--sx-text-title);
-  line-height: var(--sx-leading-snug);
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--sx-ink);
-}
-
-.sx-profile-metric-label {
-  font-size: var(--sx-text-meta);
-  line-height: var(--sx-leading-snug);
-  color: var(--sx-ink-muted);
 }
 
 /* --------------------------------------------------------------------------
