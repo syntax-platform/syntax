@@ -98,6 +98,7 @@ The most common failure on this project is a change that is right where its auth
 ## Checking your work
 
 - `npm ci`, then `npx tsc -b` (no errors) and `npm test` (Vitest, all pass). `npm run build` must pass before a pull request.
+- While you work, run `npm run test:changed`: only the tests your change reaches through imports, or every test when it cannot tell. The laptop is shared, so leave the full `npm test` for the end; CI runs it on every pull request.
 - `npm run dev` serves the rebuild on port 5189. Builds and the dev server show six invented sample courses only with `VITE_SYNTAX_SAMPLES=1`; add `?homePreview=forty-samples` to the address for Home and Profile full of sample progress.
 - Every slice ends with a private preview and screenshots at 1440x900 and 390x844, light and dark (PROCESS.md).
 - Smoothness (DECISIONS N41): animate only `transform` and `opacity`; nothing loops unless it is on screen; no backdrop blur over scrolling content; no layout reads in scroll handlers or animation loops. A change to a page shows a scroll trace at 4x CPU slowdown with Paint near 0 while scrolling.
