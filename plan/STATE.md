@@ -2,21 +2,28 @@
 
 Last updated 2026-12-12 evening. This file says where things stand now. The history is in `git log -p plan/STATE.md`, the reasons in `DECISIONS.md`, the milestones and their checks in `ROADMAP.md`.
 
-## Now (2026-12-12, later that night, N76)
+## Now (2026-12-12, end of the night, N77)
 
-The owner has usage again and wants the work done properly. #362 (orbit, activity cards) and #363 (course page) were merged early and are taken back out of `next`. They land again from their own branches when they pass the rules in N76.
+The lesson screen, the course page, the one-ring drag and the Create button are on `next` (cc097572) and on the private preview `web-next`. The owner has almost no usage left: no helper is running, and nothing new starts until the owner asks.
 
-| Work | Branch | Where it stands |
-|---|---|---|
-| Lesson screen (in-course plan, PR 1 then PR 2) | new | **Never built.** Only the lesson engine under it is on `next` (#348, #351). #366 is a small first pass, not to be merged as it is. |
-| Course page (in-course plan, PR 3) | `feat/course-road` | Built, not finished: the three dots menu, locked lessons, Shelf card height, the arrival motion, the two-browser check |
-| Profile: orbit and activity cards | `fix/profile-and-library` | Built, not looked at since its last change |
-| Create button's edges | new | Not started |
-| Home and Library redesign, then course cards | new | Design first: different structures side by side, the owner picks |
-| One saved list of unfinished lessons shared by every course | new | A lead, not confirmed |
+| Work | Where it stands |
+|---|---|
+| Lesson screen (#371) | On `next`. Plays start to finish in Chromium and Firefox, 91 checks pass. Every kind of page opens. |
+| Course page (#370) | On `next`. Four layouts, the three dots menu, later lessons locked. |
+| Profile rings (#372) | On `next`. A drag moves one ring, gently, and it settles. |
+| Create button (#369) | On `next`. Clean edges, still at rest. |
+| Two courses sharing an id (#368) | On `next`. |
+| Home: the Stage and the Board | Mockups only, on `plan/home-library` (`plan/design/home-library/view.html`, what is left in `LEFT.md`). On the private preview as `home-next`. Waits for the owner's look, then it is built. |
 
-Merged and staying: #344, #350, #352, #353, #359, #360, #361, #365.
-Owed after these: the bug audit, the trig course, then the rest of the finish plan.
+Owed on these, smallest first:
+1. A lesson opened by its address ignores the lock. The lesson screen should read locks and the next lesson from the course page's reading.
+2. On a 320 px wide phone the course page's main button needs a scroll to reach.
+3. The course page uses the shared raised button; the arrival motion after a finished lesson.
+4. The rest of the in-course plan, PR 2: hint, look back, "See Your Card" at the end.
+5. Not tried for lessons: a reload halfway, keyboard only, reduced motion. Not tried for the rings: a real touch screen.
+6. `clerk-auth.test.tsx` can fail a run by a notice timer firing after the test ends. Running it again passes.
+
+Then, in the owner's order: build Home, the Library to the same quality, Settings so things are easy to find, Profile, course cards with our own shimmer, the bug audit, the trig course, the rest of the finish plan. Create (#344) still cannot connect anyone's AI: the server side is not built.
 
 ## Now (2026-12-12 evening, N73)
 
