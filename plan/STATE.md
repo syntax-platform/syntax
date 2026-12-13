@@ -12,7 +12,7 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 | The Library to the same quality | Same helper, after Home | Waiting |
 | The details: Map only, icon buttons, text size, profile button, notices, Create button, the Map's lesson buttons | Opus High helper (the builder of the lesson screen) | Started |
 
-After the audit: components (AGENTS.md), a trigonometry component first, then the connect pages, then the MCP. The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
+After the audit: components (AGENTS.md), a trigonometry component first, then the connect pages, then the MCP. What the server and the course core still need before the MCP is planned in [design/mcp-data-layer.md](design/mcp-data-layer.md), and the questions only the owner can settle are in [design/open-questions.md](design/open-questions.md). The rest of the finish plan (second device proof, plot pages for the five older courses, signed-out site, landing, style clean-up, the proof in both browsers) waits behind these, by the owner's order.
 
 ## Now (2026-12-12, end of the night, N77)
 
@@ -28,12 +28,11 @@ The lesson screen, the course page, the one-ring drag and the Create button are 
 | Home: the Stage and the Board | Mockups only, on `plan/home-library` (`plan/design/home-library/view.html`, what is left in `LEFT.md`). On the private preview as `home-next`. Waits for the owner's look, then it is built. |
 
 Owed on these, smallest first:
-1. A lesson opened by its address ignores the lock. The lesson screen should read locks and the next lesson from the course page's reading.
-2. On a 320 px wide phone the course page's main button needs a scroll to reach.
-3. The course page uses the shared raised button; the arrival motion after a finished lesson.
-4. The rest of the in-course plan, PR 2: hint, look back, "See Your Card" at the end.
-5. Not tried for lessons: a reload halfway, keyboard only, reduced motion. Not tried for the rings: a real touch screen.
-6. `clerk-auth.test.tsx` can fail a run by a notice timer firing after the test ends. Running it again passes.
+1. On a 320 px wide phone the course page's main button needs a scroll to reach.
+2. The course page uses the shared raised button; the arrival motion after a finished lesson.
+3. The rest of the in-course plan, PR 2: hint, look back, "See Your Card" at the end.
+4. Not tried for lessons: a reload halfway, keyboard only, reduced motion. Not tried for the rings: a real touch screen.
+5. `clerk-auth.test.tsx` can fail a run by a notice timer firing after the test ends. Running it again passes.
 
 Then, in the owner's order: build Home, the Library to the same quality, Settings so things are easy to find, Profile, course cards with our own shimmer, the bug audit, the trig course, the rest of the finish plan. Create (#344) still cannot connect anyone's AI: the server side is not built.
 
