@@ -3,6 +3,7 @@
 // come from that one declaration. Courses and extensions are separate systems: a mod adds a kind by
 // registering a declaration here (and a renderer in the view registry), and nothing else.
 import { z } from 'zod'
+import { advice } from './problems.js'
 import { chooseManyKind } from './kinds/choose-many.js'
 import { matchPairsKind } from './kinds/match-pairs.js'
 import { putInOrderKind } from './kinds/put-in-order.js'
@@ -97,6 +98,11 @@ export const textKind: KindDeclaration<{ title?: string; body: string }> = {
   ],
 }
 
+export const chooseOneFixes = {
+  'choose-one-answer-not-an-option': 'Use the id of one of the choices as answer.',
+  'choose-one-duplicate-choice': 'Give each choice a unique id.',
+}
+
 /** One question, a few answers, exactly one right. */
 export const chooseOneKind: KindDeclaration<{
   prompt: string
@@ -139,13 +145,13 @@ export const chooseOneKind: KindDeclaration<{
       const ids = input.choices.map(choice => choice.id)
       if (!ids.includes(input.answer)) {
         ctx.addIssue({
-          code: 'custom',
+          code: 'custom', params: advice(chooseOneFixes, 'choose-one-answer-not-an-option'),
           path: ['answer'],
           message: `"answer" is "${input.answer}", which is not a choice. Use one of: ${ids.join(', ')}.`,
         })
       }
       if (new Set(ids).size !== ids.length) {
-        ctx.addIssue({ code: 'custom', path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
+        ctx.addIssue({ code: 'custom', params: advice(chooseOneFixes, 'choose-one-duplicate-choice'), path: ['choices'], message: 'Two choices share an id. Give each choice its own id.' })
       }
     }),
   example: {

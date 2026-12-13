@@ -261,12 +261,16 @@ describe('changes', () => {
     const bad = await t.call('POST', '/api/check-page', undefined, { kind: 'text', input: {} })
     assert.equal(bad.body.ok, false)
     assert.match(bad.body.problems[0].at, /^page\.input/)
+    assert.equal(bad.body.problems[0].code, 'shape-invalid-type')
+    assert.ok(bad.body.problems[0].fix)
   })
 
   it('refuses an invalid new course with where and what to fix', async () => {
     const res = await t.call('POST', '/api/courses', 'user_ann', { course: { ...sampleCourse(), id: 'Not An Id' } })
     assert.equal(res.status, 422)
     assert.match(res.body.error, /at id: An id is lowercase/)
+    assert.equal(res.body.problems[0].code, 'shape-invalid-format')
+    assert.ok(res.body.problems[0].fix)
   })
 })
 

@@ -3,6 +3,7 @@
 // shape, so the checker, the JSON Schema and the kind reference all come from the same place.
 // It carries no maths library: a page plays a question that `work` already worked out.
 import { z } from 'zod'
+import { advice } from '../problems.js'
 import { builtInKinds, KindRegistry, type KindDeclaration } from '../kinds.js'
 import type { Kind } from './core/contract.js'
 import { buildFromTiles, tilesTask } from './build-from-tiles/declaration.js'
@@ -40,6 +41,10 @@ const tilesAnswer = z.strictObject({
   tried: z.array(z.string()),
 })
 
+export const workedFixes = {
+  'answer-not-worked': 'Run syntax-course work on the course instead of writing worked by hand.',
+}
+
 export const NOT_WORKED =
   'This question has not been worked out. A keypad or tiles page carries its worked answer ("worked"). Run `syntax-course work <file>` to work every such page out; never write "worked" by hand.'
 
@@ -60,7 +65,9 @@ const tileWork = z.object({
 export function playedInput(authorInput: z.ZodType, work: z.ZodType): z.ZodType {
   const inner = (authorInput as unknown as { in?: { shape?: z.ZodRawShape } }).in
   const shape = inner?.shape
-  const worked = z.record(z.string(), z.unknown(), { error: NOT_WORKED }).refine(value => work.safeParse(value).success, NOT_WORKED)
+  const worked = z.record(z.string(), z.unknown(), { error: NOT_WORKED }).refine(value => work.safeParse(value).success, {
+    message: NOT_WORKED, params: advice(workedFixes, 'answer-not-worked'),
+  })
   if (!shape) return z.looseObject({ worked })
   return z.strictObject({ ...shape, worked })
 }

@@ -239,7 +239,7 @@ async function json(c: Context): Promise<Record<string, unknown>> {
 }
 
 function reply<T extends object>(c: Context, done: Done<T>, status: 200 | 201 = 200) {
-  if (!done.ok) return c.json({ error: done.error }, done.status)
+  if (!done.ok) return c.json({ error: done.error, problems: done.problems }, done.status)
   const { ok: _ok, ...rest } = done as { ok: true } & T
   return c.json(rest, status)
 }

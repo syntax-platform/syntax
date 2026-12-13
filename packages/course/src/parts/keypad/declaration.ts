@@ -216,72 +216,95 @@ function answerIn(q: Raw, target: Node, letters: string[]): { text: string } | {
 
 const NOT_EXACT_ENOUGH = 'the maths library and this kind read it differently'
 
+export const keypadFixes = {
+  'keypad-worker': 'Run the question through the course work command.',
+  'keypad-markup': 'Close the maths delimiters in the text.',
+  'keypad-mistake-markup': 'Close the maths delimiters in the mistake feedback.',
+  'keypad-syntax': 'Write sameAs as a keypad expression such as 2(x+1).',
+  'keypad-reserved-letter': 'Use an ordinary variable such as x.',
+  'keypad-letters': 'Reduce the number of variables in sameAs.',
+  'keypad-numbers-pad': 'Use the expressions pad for letters.',
+  'keypad-expanded-pad': 'Use the expressions pad to expand brackets.',
+  'keypad-maths': 'Rewrite sameAs in LaTeX.',
+  'keypad-ambiguous': 'Add brackets to make the order of operations clear.',
+  'keypad-form': 'Choose a form the answer can be written in.',
+  'keypad-display': 'Rewrite sameAs with operations available on the keypad.',
+  'keypad-proof': 'Simplify sameAs until the result can be verified.',
+  'keypad-answer-form': 'Choose a form that fits the computed answer.',
+  'keypad-mistake-syntax': 'Write the mistake as a keypad expression.',
+  'keypad-mistake-letter': 'Use only letters found in the answer.',
+  'keypad-mistake-key': 'Use only the keys on this pad.',
+  'keypad-duplicate-mistake': 'Keep a single explanation for this mistake.',
+  'keypad-mistake-proof': 'Simplify the mistake so it can be checked.',
+  'keypad-correct-mistake': 'Move this feedback to whyRight or give a wrong answer.',
+}
+
 function crossRules(q: Raw, ctx: z.RefinementCtx) {
   let sound = true
-  const say = (path: (string | number)[], message: string) => {
-    ctx.addIssue({ code: 'custom', path, message })
+  const say = (code: keyof typeof keypadFixes, path: (string | number)[], message: string) => {
+    ctx.addIssue({ code: 'custom', path, message, params: { code, fix: keypadFixes[code] } })
     sound = false
   }
   if (!worker) {
-    say([], 'This question has not been worked out, and it cannot be here: the part that works answers out is not loaded. Check questions where it is (components/keypad/authoring.ts).')
+    say('keypad-worker', [], 'This question has not been worked out, and it cannot be here: the part that works answers out is not loaded. Check questions where it is (components/keypad/authoring.ts).')
     return
   }
   for (const [key, text] of [['prompt', q.prompt], ['whyRight', q.whyRight]] as const) {
     const trouble = text ? markTrouble(text) : null
-    if (trouble) say([key], `"${key}" ${trouble}.`)
+    if (trouble) say('keypad-markup', [key], `"${key}" ${trouble}.`)
   }
   q.mistakes.forEach((m, i) => {
     const trouble = markTrouble(m.say)
-    if (trouble) say(['mistakes', i, 'say'], `The "say" of mistake ${i + 1} ${trouble}.`)
+    if (trouble) say('keypad-mistake-markup', ['mistakes', i, 'say'], `The "say" of mistake ${i + 1} ${trouble}.`)
   })
 
   const target = readText(q.sameAs)
-  if ('why' in target) return say(['sameAs'], `"sameAs" does not read as maths a keypad can type: ${target.why} Write the maths from the question, such as "18 \\div 2" or "3(x + 4)".`)
+  if ('why' in target) return say('keypad-syntax', ['sameAs'], `"sameAs" does not read as maths a keypad can type: ${target.why} Write the maths from the question, such as "18 \\div 2" or "3(x + 4)".`)
   const letters = lettersOf(target.node)
   const odd = letters.filter(v => v === 'e' || v === 'i')
-  if (odd.length) return say(['sameAs'], `"sameAs" uses the letter ${odd[0]}, which maths reads as a number of its own. Use another letter.`)
-  if (letters.length > MOST_LETTERS) return say(['sameAs'], `"sameAs" has ${letters.length} letters, and a keypad answer can have at most ${MOST_LETTERS}.`)
-  if (q.pad === 'numbers' && letters.length) say(['pad'], `"pad" is "numbers", but the answer has the ${letters.length === 1 ? 'letter' : 'letters'} ${letters.join(', ')}, which that pad cannot type. Use "expressions", or leave "pad" out.`)
-  if (q.pad === 'numbers' && q.form === 'expanded') say(['pad'], 'An answer "multiplied out" needs letters and brackets: use the "expressions" pad, or leave "pad" out.')
+  if (odd.length) return say('keypad-reserved-letter', ['sameAs'], `"sameAs" uses the letter ${odd[0]}, which maths reads as a number of its own. Use another letter.`)
+  if (letters.length > MOST_LETTERS) return say('keypad-letters', ['sameAs'], `"sameAs" has ${letters.length} letters, and a keypad answer can have at most ${MOST_LETTERS}.`)
+  if (q.pad === 'numbers' && letters.length) say('keypad-numbers-pad', ['pad'], `"pad" is "numbers", but the answer has the ${letters.length === 1 ? 'letter' : 'letters'} ${letters.join(', ')}, which that pad cannot type. Use "expressions", or leave "pad" out.`)
+  if (q.pad === 'numbers' && q.form === 'expanded') say('keypad-expanded-pad', ['pad'], 'An answer "multiplied out" needs letters and brackets: use the "expressions" pad, or leave "pad" out.')
 
   // Our reading of sameAs must agree with the library's, or this kind would judge a different question.
   for (let k = 0; k < 3; k++) {
     const at = pointOf(letters, k)
     const theirs = worker.valueAt(q.sameAs, at)
-    if (theirs === undefined) return say(['sameAs'], `"sameAs" does not read as maths to the maths library. Write it as LaTeX, such as "\\frac{3}{4}" or "2(x + 1)".`)
+    if (theirs === undefined) return say('keypad-maths', ['sameAs'], `"sameAs" does not read as maths to the maths library. Write it as LaTeX, such as "\\frac{3}{4}" or "2(x + 1)".`)
     const ours = valueAt(target.node, Object.fromEntries(Object.entries(at).map(([v, t]) => [v, ratioOfText(t)])))
     const mine = ours.is === 'none' ? null : ours.is === 'decimal' ? ours.n : decimalOfExact(ours.v)
     const agree = (mine === null && theirs === null) || (mine !== null && theirs !== null && Math.abs(mine - theirs) <= 1e-9 * Math.max(1, Math.abs(theirs)))
-    if (!agree) return say(['sameAs'], `"sameAs" is read two ways: ${NOT_EXACT_ENOUGH} (at ${Object.entries(at).map(([v, t]) => `${v} = ${t}`).join(', ') || 'its value'}: ${mine} and ${theirs}). Add brackets to say what is meant.`)
+    if (!agree) return say('keypad-ambiguous', ['sameAs'], `"sameAs" is read two ways: ${NOT_EXACT_ENOUGH} (at ${Object.entries(at).map(([v, t]) => `${v} = ${t}`).join(', ') || 'its value'}: ${mine} and ${theirs}). Add brackets to say what is meant.`)
   }
   if (!sound) return
 
   const made = answerIn(q, target.node, letters)
-  if ('why' in made) return say(['form'], made.why)
+  if ('why' in made) return say('keypad-form', ['form'], made.why)
   const shown = readText(made.text)
-  if ('why' in shown) return say(['form'], `The answer worked out ("${made.text}") does not read as something a keypad can type: ${shown.why}`)
+  if ('why' in shown) return say('keypad-display', ['form'], `The answer worked out ("${made.text}") does not read as something a keypad can type: ${shown.why}`)
   const proof = sameForEveryValue(shown.node, target.node)
-  if (proof.outcome !== 'same') return say(['sameAs'], `The answer worked out ("${made.text}") could not be proved equal to "sameAs". Write "sameAs" more simply.`)
+  if (proof.outcome !== 'same') return say('keypad-proof', ['sameAs'], `The answer worked out ("${made.text}") could not be proved equal to "sameAs". Write "sameAs" more simply.`)
   const form = formTrouble(q.form, shown.node)
-  if (form) return say(['form'], `The answer worked out ("${made.text}") is not in the form "${q.form}" (${FORM_WORDS[q.form]}). Choose another form.`)
+  if (form) return say('keypad-answer-form', ['form'], `The answer worked out ("${made.text}") is not in the form "${q.form}" (${FORM_WORDS[q.form]}). Choose another form.`)
 
   const seen: string[] = []
   q.mistakes.forEach((m, i) => {
     const at = ['mistakes', i, 'entry']
     const name = `Mistake ${i + 1} ("${m.entry}")`
     const read = readText(m.entry)
-    if ('why' in read) return say(at, `${name} does not read as maths a keypad can type: ${read.why}`)
+    if ('why' in read) return say('keypad-mistake-syntax', at, `${name} does not read as maths a keypad can type: ${read.why}`)
     const extra = lettersOf(read.node).filter(v => !letters.includes(v))
-    if (extra.length) return say(at, `${name} uses ${extra.join(', ')}, which the keypad will not have: it only has the letters of the answer${letters.length ? ` (${letters.join(', ')})` : ', and the answer has none'}.`)
+    if (extra.length) return say('keypad-mistake-letter', at, `${name} uses ${extra.join(', ')}, which the keypad will not have: it only has the letters of the answer${letters.length ? ` (${letters.join(', ')})` : ', and the answer has none'}.`)
     const pad = q.pad ?? (letters.length ? 'expressions' : 'numbers')
     const missing = keyMissing(read.row, padRows(pad, letters).flat())
-    if (missing) return say(at, `${name} cannot be typed on this keypad: it has no ${KEY_WORDS[missing] ?? missing} key.`)
+    if (missing) return say('keypad-mistake-key', at, `${name} cannot be typed on this keypad: it has no ${KEY_WORDS[missing] ?? missing} key.`)
     const text = asTyped(read.row)
-    if (seen.includes(text)) return say(at, `${name} is listed twice. Keep one, with one sentence.`)
+    if (seen.includes(text)) return say('keypad-duplicate-mistake', at, `${name} is listed twice. Keep one, with one sentence.`)
     seen.push(text)
     const same = sameForEveryValue(read.node, target.node)
-    if (same.outcome === 'undecided') return say(at, `${name} cannot be judged against the answer: ${same.why}`)
-    if (same.outcome === 'same' && !formTrouble(q.form, read.node)) return say(at, `${name} is a right answer, so it is not a mistake. Move its sentence to "whyRight", or name an answer that is wrong.`)
+    if (same.outcome === 'undecided') return say('keypad-mistake-proof', at, `${name} cannot be judged against the answer: ${same.why}`)
+    if (same.outcome === 'same' && !formTrouble(q.form, read.node)) return say('keypad-correct-mistake', at, `${name} is a right answer, so it is not a mistake. Move its sentence to "whyRight", or name an answer that is wrong.`)
   })
 }
 

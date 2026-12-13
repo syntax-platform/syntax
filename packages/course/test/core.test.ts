@@ -48,7 +48,10 @@ describe('checkCourse', () => {
     bad.extra = 1
     const result = checkCourse(bad, kinds)
     expect(result.ok).toBe(false)
-    expect(result.problems[0]).toEqual({ at: '(the course)', message: 'Remove "extra": the course format has no such field here.' })
+    expect(result.problems[0]).toEqual({
+      at: '(the course)', code: 'shape-unrecognized-keys', fix: 'Remove extra.',
+      message: 'Remove "extra": the course format has no such field here.',
+    })
 
     const worse = sample()
     worse.lessons.push({ id: 'rise', name: 'Again', pages: [] })

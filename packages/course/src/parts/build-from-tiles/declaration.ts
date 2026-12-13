@@ -152,14 +152,43 @@ const TROUBLE: Record<Trouble, string> = {
 const NOT_MATHS = 'a sign needs a value on each side, brackets must pair, and two numbers cannot stand side by side'
 const shown = (fill: readonly string[]) => fill.join('  ')
 
+export const tilesFixes = {
+  'tiles-worker': 'Run the question through the course work command.',
+  'tiles-no-space': 'Put a question mark where the learner places a tile.',
+  'tiles-spaces': 'Remove some spaces from the line.',
+  'tiles-power': 'Put the whole power on one tile.',
+  'tiles-braces': 'Put the entire group on one tile.',
+  'tiles-brackets': 'Use ordinary parentheses.',
+  'tiles-missing-equals': 'Include an equals sign or supply equalTo.',
+  'tiles-extra-equals': 'Use one equals sign.',
+  'tiles-two-targets': 'Keep either equalTo or the equals sign in the line.',
+  'tiles-target': 'Use a single maths expression for equalTo.',
+  'tiles-tile': 'Use a complete maths expression on each tile.',
+  'tiles-too-few': 'Add a tile for every space or allow repeated tiles.',
+  'tiles-duplicate-tile': 'Remove the repeated tile when copies are unlimited.',
+  'tiles-markup': 'Close the maths delimiters in the text.',
+  'tiles-mistake-markup': 'Close the maths delimiters in the feedback.',
+  'tiles-size': 'Reduce the number of tiles or spaces.',
+  'tiles-syntax': 'Write a line that makes a valid expression with the given tiles.',
+  'tiles-undecided': 'Simplify the expressions so each placement can be checked.',
+  'tiles-no-answer': 'Add tiles that make the line true.',
+  'tiles-all-right': 'Include at least one wrong placement.',
+  'tiles-mistake-length': 'Supply one tile per space in the mistake.',
+  'tiles-mistake-tile': 'Use only tiles in the question.',
+  'tiles-mistake-copies': 'Use only as many copies as the question allows.',
+  'tiles-duplicate-mistake': 'Keep a single explanation for this placement.',
+  'tiles-mistake-syntax': 'Use a placement that reads as maths.',
+  'tiles-correct-mistake': 'Move this feedback to whyRight or give a wrong placement.',
+}
+
 function crossRules(q: Raw, ctx: z.RefinementCtx) {
   let sound = true
-  const say = (path: (string | number)[], message: string) => {
-    ctx.addIssue({ code: 'custom', path, message })
+  const say = (code: keyof typeof tilesFixes, path: (string | number)[], message: string) => {
+    ctx.addIssue({ code: 'custom', path, message, params: { code, fix: tilesFixes[code] } })
     sound = false
   }
   if (!solver) {
-    say([], 'This question has not been worked out, and it cannot be here: the part that works answers out is not loaded. Check questions where it is (components/build-from-tiles/authoring.ts).')
+    say('tiles-worker', [], 'This question has not been worked out, and it cannot be here: the part that works answers out is not loaded. Check questions where it is (components/build-from-tiles/authoring.ts).')
     return
   }
   const reads = (text: string): string | null => {
@@ -170,40 +199,40 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
 
   const spaces = count(q.line, SPACE_MARK)
   const equals = count(q.line, '=')
-  if (spaces < 1) say(['line'], 'The line has no space to fill. Mark each space with a "?", as in "2(x + 3) = ? x + ?".')
-  if (spaces > MOST_SPACES) say(['line'], `The line has ${spaces} spaces, and it can have at most ${MOST_SPACES}. Split the question in two.`)
-  if (/[\^_]\s*\?/.test(q.line)) say(['line'], 'A space cannot be a power or a small lowered number. Offer the whole piece as a tile, such as "x^2".')
-  if (spaceInBraces(q.line)) say(['line'], 'A space stands inside braces (a fraction, a power or a root). For now a space can only stand in the open line: write "? \\div ?" in place of "\\frac{?}{?}".')
-  if (/\\left|\\right/.test(q.line)) say(['line'], 'The line uses "\\left" or "\\right". Write plain brackets, "(" and ")": the line is cut at its spaces, and those two must stay together.')
+  if (spaces < 1) say('tiles-no-space', ['line'], 'The line has no space to fill. Mark each space with a "?", as in "2(x + 3) = ? x + ?".')
+  if (spaces > MOST_SPACES) say('tiles-spaces', ['line'], `The line has ${spaces} spaces, and it can have at most ${MOST_SPACES}. Split the question in two.`)
+  if (/[\^_]\s*\?/.test(q.line)) say('tiles-power', ['line'], 'A space cannot be a power or a small lowered number. Offer the whole piece as a tile, such as "x^2".')
+  if (spaceInBraces(q.line)) say('tiles-braces', ['line'], 'A space stands inside braces (a fraction, a power or a root). For now a space can only stand in the open line: write "? \\div ?" in place of "\\frac{?}{?}".')
+  if (/\\left|\\right/.test(q.line)) say('tiles-brackets', ['line'], 'The line uses "\\left" or "\\right". Write plain brackets, "(" and ")": the line is cut at its spaces, and those two must stay together.')
   if (q.equalTo === undefined) {
-    if (equals === 0) say(['line'], 'The line has no "=" sign, so there is nothing for it to equal. Write both sides, as in "? + ? = 10", or say what the built line must equal in "equalTo".')
-    if (equals > 1) say(['line'], `The line has ${equals} "=" signs. Use exactly one.`)
+    if (equals === 0) say('tiles-missing-equals', ['line'], 'The line has no "=" sign, so there is nothing for it to equal. Write both sides, as in "? + ? = 10", or say what the built line must equal in "equalTo".')
+    if (equals > 1) say('tiles-extra-equals', ['line'], `The line has ${equals} "=" signs. Use exactly one.`)
   } else {
-    if (equals > 0) say(['line'], 'The line has an "=" sign and "equalTo" is given as well. Use one or the other.')
+    if (equals > 0) say('tiles-two-targets', ['line'], 'The line has an "=" sign and "equalTo" is given as well. Use one or the other.')
     const why = reads(q.equalTo)
-    if (why) say(['equalTo'], `"equalTo" does not read as one piece of maths: ${why}. Write what the built line must equal, such as "2x + 3".`)
+    if (why) say('tiles-target', ['equalTo'], `"equalTo" does not read as one piece of maths: ${why}. Write what the built line must equal, such as "2x + 3".`)
   }
 
   q.tiles.forEach((tile, i) => {
     if (isSign(tile)) return
     const why = reads(tile)
-    if (why) say(['tiles', i], `Tile ${i + 1} ("${tile}") does not read as maths: ${why}. A tile is a value such as "6", "x", "x^2" or "\\frac{1}{2}", or one of the signs: ${SIGN_LIST}`)
+    if (why) say('tiles-tile', ['tiles', i], `Tile ${i + 1} ("${tile}") does not read as maths: ${why}. A tile is a value such as "6", "x", "x^2" or "\\frac{1}{2}", or one of the signs: ${SIGN_LIST}`)
   })
-  if (q.copies === 'one' && q.tiles.length < spaces) say(['tiles'], `There are ${spaces} spaces and only ${q.tiles.length} tiles. Add tiles, or set "copies" to "any" so a tile can be used more than once.`)
+  if (q.copies === 'one' && q.tiles.length < spaces) say('tiles-too-few', ['tiles'], `There are ${spaces} spaces and only ${q.tiles.length} tiles. Add tiles, or set "copies" to "any" so a tile can be used more than once.`)
   if (q.copies === 'any') {
     q.tiles.forEach((tile, i) => {
       const first = q.tiles.indexOf(tile)
-      if (first !== i) say(['tiles', i], `Tiles ${first + 1} and ${i + 1} both say "${tile}". With "copies" set to "any" one of them is enough: remove the other.`)
+      if (first !== i) say('tiles-duplicate-tile', ['tiles', i], `Tiles ${first + 1} and ${i + 1} both say "${tile}". With "copies" set to "any" one of them is enough: remove the other.`)
     })
   }
 
   for (const [key, text] of [['prompt', q.prompt], ['whyRight', q.whyRight]] as const) {
     const trouble = text ? markTrouble(text) : null
-    if (trouble) say([key], `"${key}" ${trouble}.`)
+    if (trouble) say('tiles-markup', [key], `"${key}" ${trouble}.`)
   }
   q.mistakes.forEach((m, i) => {
     const trouble = markTrouble(m.say)
-    if (trouble) say(['mistakes', i, 'say'], `The "say" of mistake ${i + 1} ${trouble}.`)
+    if (trouble) say('tiles-mistake-markup', ['mistakes', i, 'say'], `The "say" of mistake ${i + 1} ${trouble}.`)
   })
 
   // The rest works the question out, which only makes sense on a line and tiles that are sound.
@@ -211,38 +240,38 @@ function crossRules(q: Raw, ctx: z.RefinementCtx) {
   const result = solver.solve(q.line, q.equalTo ?? null, q.tiles, q.copies === 'any')
   if (!result.ok) {
     const what = result.why === 'too-many-placings' ? `more than ${MOST_PLACINGS.toLocaleString('en')} ways of placing the tiles` : `more than ${MOST_WORKED.toLocaleString('en')} placings that read as maths`
-    say(['tiles'], `This question is too large to work out: there are ${what}. Use fewer spaces or fewer tiles, or put the signs into the line itself so only the values are placed.`)
+    say('tiles-size', ['tiles'], `This question is too large to work out: there are ${what}. Use fewer spaces or fewer tiles, or put the signs into the line itself so only the values are placed.`)
     return
   }
   const { table, right } = result.worked
   const keys = Object.keys(table)
   const undecided = keys.filter(k => table[k]!.is === 'undecided')
   if (!keys.length) {
-    say(['line'], `No placing of the tiles makes this line read as maths. Check the line: ${NOT_MATHS}.`)
+    say('tiles-syntax', ['line'], `No placing of the tiles makes this line read as maths. Check the line: ${NOT_MATHS}.`)
   } else if (undecided.length) {
     const n = undecided.length
-    say(['tiles'], `${n === 1 ? 'One placing' : `${n} placings`} of the tiles could not be judged right or wrong (for example: ${shown(fillOfKey(q.tiles, undecided[0]!))}). The two sides agree wherever they were worked out, but no proof was found that they always do. A question is shown only when every placing can be judged: change the line or the tiles.`)
+    say('tiles-undecided', ['tiles'], `${n === 1 ? 'One placing' : `${n} placings`} of the tiles could not be judged right or wrong (for example: ${shown(fillOfKey(q.tiles, undecided[0]!))}). The two sides agree wherever they were worked out, but no proof was found that they always do. A question is shown only when every placing can be judged: change the line or the tiles.`)
   } else if (!right.length) {
-    say(['tiles'], 'No placing of these tiles makes the line true, so the question has no answer. Add the tile that is missing, or change the line.')
+    say('tiles-no-answer', ['tiles'], 'No placing of these tiles makes the line true, so the question has no answer. Add the tile that is missing, or change the line.')
   } else if (right.length === keys.length) {
-    say(['tiles'], 'Every placing of these tiles that reads as maths is right, so there is nothing to work out. Add a tile that makes a wrong placing possible.')
+    say('tiles-all-right', ['tiles'], 'Every placing of these tiles that reads as maths is right, so there is nothing to work out. Add a tile that makes a wrong placing possible.')
   }
 
   const seen: string[] = []
   q.mistakes.forEach((m, i) => {
     const at = ['mistakes', i, 'tiles']
     const name = `Mistake ${i + 1} (${shown(m.tiles)})`
-    if (m.tiles.length !== spaces) return say(at, `${name} names ${m.tiles.length} ${m.tiles.length === 1 ? 'tile' : 'tiles'}, and the line has ${spaces} ${spaces === 1 ? 'space' : 'spaces'}. Name one tile for every space, in order.`)
+    if (m.tiles.length !== spaces) return say('tiles-mistake-length', at, `${name} names ${m.tiles.length} ${m.tiles.length === 1 ? 'tile' : 'tiles'}, and the line has ${spaces} ${spaces === 1 ? 'space' : 'spaces'}. Name one tile for every space, in order.`)
     const stranger = m.tiles.find(t => !q.tiles.includes(t))
-    if (stranger !== undefined) return say(at, `${name} names "${stranger}", which is not one of the tiles. The tiles: ${shown(q.tiles)}`)
+    if (stranger !== undefined) return say('tiles-mistake-tile', at, `${name} names "${stranger}", which is not one of the tiles. The tiles: ${shown(q.tiles)}`)
     const tooMany = q.copies === 'one' ? m.tiles.find(t => m.tiles.filter(x => x === t).length > q.tiles.filter(x => x === t).length) : undefined
-    if (tooMany !== undefined) return say(at, `${name} uses the tile "${tooMany}" more often than there are tiles that say it.`)
+    if (tooMany !== undefined) return say('tiles-mistake-copies', at, `${name} uses the tile "${tooMany}" more often than there are tiles that say it.`)
     const key = keyOf(q.tiles, m.tiles)
-    if (seen.includes(key)) return say(at, `${name} is listed twice. Keep one, with one sentence.`)
+    if (seen.includes(key)) return say('tiles-duplicate-mistake', at, `${name} is listed twice. Keep one, with one sentence.`)
     seen.push(key)
     const mark = table[key]
-    if (!mark) return say(at, `${name} does not read as maths (${NOT_MATHS}), so a learner can never check it. Remove it.`)
-    if (mark.is === 'right') return say(at, `${name} is a right answer, so it is not a mistake. Move its sentence to "whyRight", or name a placing that is wrong.`)
+    if (!mark) return say('tiles-mistake-syntax', at, `${name} does not read as maths (${NOT_MATHS}), so a learner can never check it. Remove it.`)
+    if (mark.is === 'right') return say('tiles-correct-mistake', at, `${name} is a right answer, so it is not a mistake. Move its sentence to "whyRight", or name a placing that is wrong.`)
   })
 }
 

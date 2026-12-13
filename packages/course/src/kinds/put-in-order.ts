@@ -1,6 +1,11 @@
 // Put items in order. The author lists them in the right order; the player shuffles them.
 import { z } from 'zod'
+import { advice } from '../problems.js'
 import type { KindDeclaration } from '../kinds.js'
+
+export const putInOrderFixes = {
+  'put-in-order-duplicate-item': 'Give each item a unique id.',
+}
 
 const Label = z.string().trim().min(1, 'An item needs a label.').max(60, 'A label is at most 60 characters.')
 const ItemId = z.string().trim().min(1, 'Give this item an id.')
@@ -24,7 +29,7 @@ export const putInOrderInput = z
   .superRefine((input, ctx) => {
     const ids = input.items.map(item => item.id)
     if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({ code: 'custom', path: ['items'], message: 'Two items share an id. Give each item its own id.' })
+      ctx.addIssue({ code: 'custom', params: advice(putInOrderFixes, 'put-in-order-duplicate-item'), path: ['items'], message: 'Two items share an id. Give each item its own id.' })
     }
   })
 
