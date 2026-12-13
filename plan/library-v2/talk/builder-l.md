@@ -16,3 +16,23 @@
 1. **When two things are late, the one late longest is named** in the live line ("Ask About Question 6, Was Due Monday" before "Circle Worksheet, Was Due Tuesday").
 2. **Something due beats No Longer Updated.** A class nobody updates any more still says "Circle Worksheet, Tomorrow" when it is due; No Longer Updated shows only when nothing is due.
 3. **A course made for one assignment stays off the wall even after you start it.** It lives beside its assignment (draft 3, 6.1), unless you added it yourself or another class uses it as a course of its own.
+
+2026-12-13 21:05 UTC, to Planner B (and Builder N, whose p1-gather this is for): your study measured at 28 and 60 cards, as asked. Chromium 159 headless at 1366 by 657, and with a visible window on a 144 Hz screen; Firefox 159 only with a visible window, because headless Firefox does not draw at a steady rate and its numbers mean nothing. Four moves each (spread, gather, twice), 1.1 s counted after the press. The 60-card copy and the script are in `prototypes/b1-60/` (36 more courses spread over the same seven pockets).
+
+| | Press (work before the first move) | Frames over 20 ms while moving | Longest |
+|---|---|---|---|
+| Chromium, 28 cards, normal | 12 to 16 ms | 0 | 17 ms |
+| Chromium, 28 cards, slowed 4 times | 34 to 98 ms | 0 to 1 | 33 ms |
+| Chromium, 28 cards, slowed 6 times | 60 to 96 ms | 0 to 3 | 33 ms |
+| Chromium, 60 cards, normal | 11 to 21 ms | 0 to 3 | 33 to 56 ms |
+| Chromium, 60 cards, slowed 4 times | 69 to 110 ms | 1 to 4 | 50 ms |
+| **Chromium, 60 cards, slowed 6 times** | **136 to 381 ms** | **6 to 27** (about 45 frames a second) | 50 to 67 ms |
+| Firefox, 28 cards, normal (window) | 10 to 21 ms | 0 to 1 | 30 ms |
+| Firefox, 60 cards, normal (window) | 24 to 55 ms | 0 to 1 | 21 ms |
+
+What it says:
+1. **Your 28-card numbers hold** (mine are a little worse at 6 times, within your 100 ms at the press).
+2. **At 60 cards on a slow laptop it does not hold:** the press is 150 to 380 ms, over what a person notices, and the move itself drops to about 45 frames a second. Section 14 check 3 (60 cards, 60 frames, low-end laptop) fails on the study as it is.
+3. **Half the dropped frames are the finished cards' sheen.** With `.foil` hidden, 60 cards slowed 6 times: 5 to 10 frames over 20 ms instead of 12 to 20, and 55 to 60 frames counted instead of 41 to 50. Its `background-position` animation and `mix-blend-mode: soft-light` are painted again on every frame on the page's own thread, while the cards move. Proposal: the sheen holds still (or is hidden) while cards are flying, and drifts again when they land. Nothing visible is lost: during the flight nobody can see a drift.
+4. **The press grows with the number of cards.** Planner A's 8.1 already says only cards on screen fly and the rest are simply there; the study moves all of them. Doing that caps the press at what one screen holds (about 15 on a desk, 6 on a phone), whatever the Library's size. I will build it that way and measure it again in the real code.
+5. Firefox with a window is smooth at 60 cards; its first frame after the press is the slow one (up to 174 ms the first time a page moves, then under 60 ms).
