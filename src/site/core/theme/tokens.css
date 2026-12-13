@@ -67,8 +67,9 @@
   /* Light theme palette (default) */
   --sx-bg: #ffffff;
   --sx-tint-1: #f4f5f7;
-  /* Glass: one material for the round icon buttons (ui/action) and the capsule's arrows. A see-through
-     fill, a sheen from above, a bright top edge, one fine line and a soft shadow. */
+  /* A soft tint for round buttons. The capsule arrows keep their stronger glass over text. */
+  --sx-acrylic: rgb(206 216 231 / 22%);
+  --sx-room-light: rgb(255 255 255 / 54%);
   --sx-glass-bg: rgba(255, 255, 255, 0.84);
   --sx-glass-bg-hover: rgba(243, 244, 247, 0.96);
   --sx-glass-bg-down: rgba(232, 234, 238, 0.94);
@@ -194,6 +195,8 @@
 :root[data-theme='dark'] {
   --sx-bg: #111215;
   --sx-tint-1: #1a1c21;
+  --sx-acrylic: rgb(118 133 159 / 14%);
+  --sx-room-light: rgb(255 255 255 / 6%);
   --sx-glass-bg: rgba(38, 41, 49, 0.84);
   --sx-glass-bg-hover: rgba(50, 54, 64, 0.94);
   --sx-glass-bg-down: rgba(30, 32, 38, 0.94);
