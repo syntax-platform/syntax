@@ -25,7 +25,8 @@ export interface MenuPanelProps {
   ariaLabel: string
   id?: string
   align?: 'start' | 'end'
-  initialFocus?: 'first' | 'last' | 'none'
+  /** Where focus goes on opening. "panel" focuses the menu itself, so a pointer opening lights no row but arrows still work. */
+  initialFocus?: 'first' | 'last' | 'panel' | 'none'
   anchorRef?: RefObject<HTMLElement | null>
   testId?: string
   className?: string
@@ -71,6 +72,10 @@ export function MenuPanel({
     if (!open || initialFocus === 'none') return
     const panel = panelRef.current
     if (!panel) return
+    if (initialFocus === 'panel') {
+      panel.focus()
+      return
+    }
     const items = Array.from(panel.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR))
     if (items.length === 0) return
     const target = initialFocus === 'last' ? items[items.length - 1] : items[0]
@@ -127,6 +132,17 @@ export function MenuPanel({
     } else if (event.key === 'End') {
       event.preventDefault()
       items[items.length - 1]?.focus()
+    } else if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      // A letter moves to the next row that starts with it, so pressing S again goes on from Settings to Sign Out.
+      const letter = event.key.toLowerCase()
+      for (let step = 1; step <= items.length; step++) {
+        const item = items[(currentIndex + step) % items.length]
+        if (item?.textContent?.trim().toLowerCase().startsWith(letter)) {
+          event.preventDefault()
+          item.focus()
+          return
+        }
+      }
     }
   }
 
@@ -152,6 +168,7 @@ export function MenuPanel({
         id={id}
         role="menu"
         aria-label={ariaLabel}
+        tabIndex={-1}
         className={classes}
         style={style}
         data-state={presence.state}

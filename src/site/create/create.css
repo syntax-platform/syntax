@@ -121,7 +121,7 @@
 
 @media (hover: hover) {
   .sx-create-chip:hover {
-    border-color: var(--sx-border-strong);
+    border-color: var(--sx-control-border);
   }
 }
 
@@ -190,7 +190,7 @@
 
 @media (hover: hover) {
   .sx-connect-ai:hover {
-    border-color: var(--sx-ink);
+    border-color: var(--sx-control-border);
   }
 
   .sx-connect-ai:hover .sx-connect-ai-go {
@@ -355,7 +355,7 @@
 
 @media (hover: hover) {
   .sx-connect-action:hover:not(:disabled) {
-    border-color: var(--sx-ink);
+    border-color: var(--sx-control-border);
   }
 }
 

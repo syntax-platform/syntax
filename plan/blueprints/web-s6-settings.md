@@ -1,6 +1,14 @@
 # Blueprint: Website slice 6, the settings area (Settings, Extensions, Add)
 
+## Narrow Tabs
+
+DesktopBar and PhoneTopBar share SettingsTabs. Its three links keep their own widths and share the measured pill, scroller and glass arrows with CapsuleControl. The arrows move the view without changing pages. Arrow keys move focus, Enter follows a link, and resizing keeps the focused or selected item in view. Sema's Shape and Tail rely on this same overflow behavior, with no outer set of arrows. Test focus underneath an arrow and check both browsers at 320, 390 and desktop widths, including touch and reduced motion.
+
 ## Purpose
+
+### Saving Choices
+
+Settings confirms a change only after the device accepts it. Reset attempts every write and checks all three results. A failed write keeps the choice working for this visit, explains how to try again and logs a warning. Test denied writes for color, sound, Sema and reset, as well as successful changes across a reload.
 
 This slice builds the three screens of the settings area on top of the slice 1 frame (`DesktopBar`, `PhoneTopBar`, `PhoneBottomBar`, `SiteFrame`), the shared capsule (`src/site/components/capsule/`), the slice 1 design tokens, and the slice 3 `CourseCover`:
 

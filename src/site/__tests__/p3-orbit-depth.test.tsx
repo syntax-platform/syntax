@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
 import {
   createRingCells,
@@ -18,6 +18,7 @@ import {
 import { buildPlanetPalette } from '../ui/planet/palette'
 import { resetAccountStoreForTest } from '../account'
 import { isDemoActive, leaveDemo, resetAccountStateForTest, setAccountChannel, startDemo } from '../account/accountState'
+import { resetSignInWindowForTest } from '../account/signInWindowStore'
 import { SiteApp } from './site-app-warm'
 
 /** Round 2 of the Profile rebuild (owner and orchestrator, 2026-12-09). */
@@ -180,6 +181,8 @@ describe('the identity piece and its main button', () => {
   afterEach(() => {
     cleanup()
     if (isDemoActive()) leaveDemo('test')
+    // The test before opens Sign In; it must not stay open over the next one.
+    resetSignInWindowForTest()
     resetAccountStoreForTest()
     resetAccountStateForTest()
     vi.restoreAllMocks()
@@ -197,23 +200,24 @@ describe('the identity piece and its main button', () => {
     expect(screen.getByTestId('sign-in-window')).toBeTruthy()
   })
 
-  it('in the demo: the status capsule says Demo Account and leads with Leave the Demo, which works', async () => {
+  it('in the demo: Demo Account under the name, and Leave the Demo on the Account tab, which works', async () => {
     act(() => {
       startDemo('test')
     })
     const loc = memoryLocation({ path: '/profile' })
     render(<SiteApp channelOverride="dev" routerHook={loc.hook} preloadLibraryOnIdle={false} />)
-    const capsule = await screen.findByTestId('profile-hero-actions')
-    expect(screen.getByTestId('profile-status').textContent).toContain('Demo Account')
+    // Overview: the name, then where this is kept. No buttons and no numbers under it.
+    const name = await screen.findByTestId('profile-display-name')
+    const status = screen.getByTestId('profile-status')
+    expect(status.textContent).toContain('Demo Account')
+    expect(name.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(screen.getByTestId('profile-identity')).queryByRole('button')).toBeNull()
+    expect(screen.queryByTestId('profile-leave-demo')).toBeNull()
+
+    fireEvent.click(within(screen.getByTestId('profile-tabs')).getByRole('button', { name: 'Account' }))
     const leave = screen.getByTestId('profile-leave-demo')
-    expect(capsule.contains(leave)).toBe(true)
-    // The capsule sits above the name.
-    const name = screen.getByTestId('profile-display-name')
-    expect(capsule.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // The stat line uses Title Case labels.
-    const stats = screen.getByTestId('profile-id-stats')
-    expect(stats.textContent).toMatch(/Lessons/)
-    expect(stats.textContent).toMatch(/Days in a Row/)
+    expect(screen.getByTestId('profile-account-actions').contains(leave)).toBe(true)
+    expect(screen.getByTestId('profile-status').textContent).toContain('Demo Account')
     act(() => {
       fireEvent.click(leave)
     })

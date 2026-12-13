@@ -3,6 +3,7 @@
 // is always the last stop. A layout arranges these; it never decides what a lesson's standing is.
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Check, Lock } from 'lucide-react'
+import { Key } from '../ui/key'
 import { CoursePicture, hasCoursePicture } from './pictures'
 import { lessonLine, type CourseReading, type LessonReading } from './courseReading'
 import './lessonParts.css'
@@ -36,10 +37,11 @@ const plainClick = (event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boole
 /** The one button, a raised key in the course's colour. There is exactly one on the page. */
 export function PrimaryKey({ primary, className = '' }: { primary: PrimaryAction; className?: string }) {
   const classes = `sx-cp-key ${className}`.trim()
-  const inner = <span>{primary.word}</span>
   if (primary.href) {
     return (
-      <a
+      <Key
+        tone="course"
+        width="full"
         href={primary.href}
         className={classes}
         data-testid="course-primary-action"
@@ -51,21 +53,22 @@ export function PrimaryKey({ primary, className = '' }: { primary: PrimaryAction
           primary.onPress()
         }}
       >
-        {inner}
-      </a>
+        {primary.word}
+      </Key>
     )
   }
   return (
-    <button
-      type="button"
+    <Key
+      tone="course"
+      width="full"
       className={classes}
       data-testid="course-primary-action"
       data-lead-word={primary.word}
       aria-label={primary.label === primary.word ? undefined : primary.label}
       onClick={primary.onPress}
     >
-      {inner}
-    </button>
+      {primary.word}
+    </Key>
   )
 }
 

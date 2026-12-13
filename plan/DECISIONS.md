@@ -1318,7 +1318,7 @@ Rejected: leaving the early merges in and fixing on top of them.
 
 1. **Home has two layouts, chosen in Settings: the Stage (the whole screen in the course's colour) and the Board.** The owner liked both, the Stage more, and asked for both to be improved. The Stage is the default, which is our reading of that. The Desk is parked.
 2. **Words on colour must read easily.** The first drafts were hard to read on their backgrounds. Small text is at least 4.5 to 1 against the pixels behind it.
-3. **A drag on the Profile orbit moves only the ring that was grabbed, a little, and it settles.** The version that bent every ring "became like a slinky".
+3. **A drag on the Profile orbit moves only the ring that was grabbed, a little, and it settles.** The version that bent every ring "became like a slinky". Replaced by N80: nothing on the orbit is grabbed now.
 4. **The Create button is still at rest and its edges are clean.** It was "a little bit too active".
 5. **One part at a time.** Home first, then the Library from the same covers, then course cards.
 
@@ -1332,7 +1332,7 @@ The owner's message is kept in the planning folder (`OWNER-2026-12-13.md`). The 
 2. **Now only:** Home, the Library and the small details (the Create button, icon buttons, notices, the profile button, the Map's lesson buttons). Then the owner approves. Then an extensive bug audit.
 3. **The course page shows only Map.** The other layouts are switched off in code and kept, with a learner's saved choice. One switch opens them again: `COURSE_LAYOUT_CHOICE_OPEN` in `src/site/course/courseLayout.ts`.
 4. **Icon buttons across the site** stop bouncing, their circle is centred, and they take the round see-through glass of the top right menu button, whose animation is kept.
-5. **Notifications show up inside a lesson,** clear of its buttons, in their current look. The owner first asked for better motion and the close X on the left, then said: "Notifications can't be the priority right now. Fixing it so it shows up in lessons." The rest waits until after the audit ([open-questions.md](design/open-questions.md), question 12).
+5. **Notifications** keep their look and the close X on the left. The owner narrowed the work to showing them in lessons, clear of every button. Reserve their space at once so the answers stay still while the notice appears. Further changes wait until after the audit ([open questions](design/open-questions.md), question 12).
 6. **The Create button** plays quickly: a gradient sweeps across, the icon slides out behind it, the AI marks come back with a glimmer. Once started it finishes.
 7. **The interactive pieces are called components, or course components; the pieces inside one are its parts** (AGENTS.md, Terminology; the owner's word, replacing "parts" for the whole). After the audit: components with more interaction and play, a trigonometry component first for the owner's test, then the connect pages (an AI's own space in Syntax once one is connected, with what Syntax supports), then the MCP.
 8. Two helpers at most, both Opus High: one on Home and the Library, one on the details.
@@ -1348,3 +1348,30 @@ The owner: icon buttons "bounce", and "the little circle around it is always com
 3. **The desk search circle is drawn whole at rest.** It used to be two half rings that met with a visible seam at the top and bottom. The two halves now show only while the field opens and closes.
 
 Rejected: `liquid-glass-react` (MIT, 180 kB unpacked). Its bending of the light is an SVG filter that only Chromium applies, so Firefox and Safari would see plain blur. Its blur over scrolling content is what N41 forbids. On a 40 px button over an almost opaque bar, it would show next to nothing. A blur on the buttons was rejected for the same reason.
+
+## N80. The Profile planets only turn, and pointing at one greys out nothing (owner, 2026-12-13)
+
+The owner: "Just make the planet spin and remove any grabbing mechanic for now." In the Profile trial they also found the greying of the other planets, while one is pointed at, made the page worse.
+
+1. **Nothing on the orbit is grabbed.** The drag on a planet or a ring's line, the lean it left, the keyboard ring handles and the hand cursor are deleted, not hidden. This replaces N77 item 3. The planets keep turning on their own, slow down while one is highlighted, and hold still with reduced motion.
+2. **Pointing at a planet, or its subject in the ring, greys out nothing.** The highlighted planet grows a little and shows its name.
+3. **A highlighted planet keeps its depth.** In front of Sema it is drawn over Sema. Behind Sema it stays behind, and Sema turns 80% see-through in a soft circle just where the planet is, so it reads as pulled forward without jumping in front.
+
+Rejected: hiding the grab behind a switch (code nobody can reach still has to be read and kept working); drawing a highlighted planet over Sema wherever it is (it jumped through Sema, which the owner called out); fading the whole of Sema (it lost the face for one small planet).
+
+## N81. The Create system: one machine for courses and classes, and only a person publishes (2026-12-13)
+
+The owner called the system by which a person makes a class and its courses with their own AI "the most important thing of them all", with no progress yet. It is planned in [design/create-system.md](design/create-system.md) and ordered in [design/create-build-order.md](design/create-build-order.md), which merges the data layer, guide, command line and classes step lists into one.
+
+1. **Publishing is only a person's press in Syntax.** The server refuses it from every AI and command line token. Today an AI connected for a course's owner can call the publish route; the first step closes that.
+2. **A course and a class are one machine on the server:** a checked draft with a change log, and numbered releases that never change. Learners only ever get releases.
+3. **Publish means listed on the community site, unofficial.** Everything starts Only You. Only the owner's list places a class under a school or grants the check mark.
+4. **A class points at course releases by a short reference** (`syntax:<id>`, `course:<id>@<n>`). One press of Send Update releases the maker's own changed courses and moves the class's pins with them.
+5. **Make It Your Own** copies a course or class into a new private one that says "Based on ... by ...", and progress comes with it by page.
+6. **A run is one AI job across every document it touched.** Undo What Claude Did reverses it, all or nothing per document, never touching releases.
+7. **One guide and one reply on every door, twelve tools.** Every reply has `next`, and `show` links the person clicks: watch, try, press Publish.
+8. **The run's status line is set by the server from the guide,** so Syntax Create and the chat card always agree.
+9. **Under 16, everything stays on the device.** Making and publishing need an account (16+), and every door to making says so first. A teacher with no AI can make a class by hand.
+10. **Before anything is public:** a public check (no contact details, outside links or fake check marks), daily limits, Report a Problem and owner takedown.
+
+Rejected: a queue of publish requests (a mark on the document is enough); classes in their own code path (two sets of code to test); the AI or the command line publishing with a flag (the owner's rule, and strangers under 18 will see it); a class that follows its courses' newest release by itself (it would change under a student).

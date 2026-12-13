@@ -1,6 +1,6 @@
 /**
- * The profile Sema engine (D1, 2026-12-09): the choreography for the two Semas of the profile dropdown, the small one
- * inside the round profile button and the large one in the dropdown's header.
+ * The profile Sema engine (D1, 2026-12-09): the choreography for the two Semas of the profile menu, the small one
+ * inside the round profile button and the larger one in the menu's header.
  *
  * It does not draw anything and it does not fork the renderer. A reaction name goes in; a timeline of cues comes out,
  * and each cue is what one PixelSema is told: its state, its expression, where it looks, and whether it blinks once.
@@ -12,19 +12,19 @@
  *
  * Reactions:
  * - idle: both Semas at rest, the button Sema glancing around on its own, in the expression chosen in Settings.
- * - open: the button Sema perks up and looks down toward the panel; the header Sema greets with a blink and a happy
- *   look, then settles into "attend".
- * - attend: the open panel at rest: the header Sema looks at you in the chosen expression.
- * - row: a row is hovered or focused: the header Sema glances toward it.
- * - farewell: "Sign Out" or "Leave the Demo" is hovered or focused: a small sad look toward it.
+ * - open: the button Sema perks up and looks down toward the menu; the header Sema greets with a blink and a happy
+ *   look, then settles and looks at you in the chosen expression.
  * - close: both settle back to idle.
+ *
+ * Sema does not react to the rows (owner, 2026-12-13: the hover was "so distracting and annoying"; see
+ * plan/design/profile-menu.md).
  */
 import type { SemaExpressionName, StateId } from '../bloub'
 import { GAZE_CELL } from './faceState'
 
-export type ProfileReactionName = 'idle' | 'open' | 'attend' | 'row' | 'farewell' | 'close'
+export type ProfileReactionName = 'idle' | 'open' | 'close'
 
-export const PROFILE_REACTIONS: readonly ProfileReactionName[] = ['idle', 'open', 'attend', 'row', 'farewell', 'close']
+export const PROFILE_REACTIONS: readonly ProfileReactionName[] = ['idle', 'open', 'close']
 
 /** A gaze in whole cells. Positive yaw looks toward the right of the screen, positive pitch looks up. */
 export interface GazeCells {
@@ -55,37 +55,15 @@ export interface ReactionStep {
 export interface ReactionInput {
   /** The expression chosen in Settings: what both Semas show at rest. */
   rest: SemaExpressionName
-  /** The row a row or farewell reaction looks at (0 is the top row). */
-  row?: number
-  /** How many rows the panel has. */
-  rowCount?: number
 }
 
 /** How long the header Sema's happy greeting holds before it settles. */
 export const GREET_MS = 1200
 
-/** The furthest the look target reaches (PixelSema clamps yaw to 36 degrees and pitch to 30), in cells. */
-const MAX_YAW_CELLS = Math.floor(36 / GAZE_CELL)
-const MAX_PITCH_CELLS = Math.floor(30 / GAZE_CELL)
-
-/** The button Sema looking down and to the left, toward the panel that opens under it. */
+/** The button Sema looking down and to the left, toward the menu that opens under it. */
 const BUTTON_TOWARD_PANEL: GazeCells = { yaw: -4, pitch: -4 }
 /** The header Sema looking straight at you. */
 const AT_YOU: GazeCells = { yaw: 0, pitch: 0 }
-
-function clampCells(value: number, max: number): number {
-  return Math.max(-max, Math.min(max, Math.round(value)))
-}
-
-/** The header Sema's glance toward a row: the rows sit below it and a little to its right. */
-export function gazeTowardRow(row: number, rowCount: number): GazeCells {
-  const count = Math.max(1, Math.round(rowCount))
-  const index = Math.max(0, Math.min(count - 1, Math.round(row)))
-  return {
-    yaw: clampCells(2, MAX_YAW_CELLS),
-    pitch: clampCells(-(3 + index * 2), MAX_PITCH_CELLS),
-  }
-}
 
 function cue(state: StateId, expression: SemaExpressionName, gaze: GazeCells | null, blink = false): SemaCue {
   return { state, expression, gaze, blink }
@@ -114,14 +92,6 @@ export function reactionSteps(name: ProfileReactionName, input: ReactionInput): 
         },
         { atMs: GREET_MS, cues: { button: openButton(), header: cue('idle', rest, AT_YOU) } },
       ]
-    case 'attend':
-      return [{ atMs: 0, cues: { button: openButton(), header: cue('idle', rest, AT_YOU) } }]
-    case 'row':
-    case 'farewell': {
-      const gaze = gazeTowardRow(input.row ?? 0, input.rowCount ?? 1)
-      const expression: SemaExpressionName = name === 'farewell' ? 'sad' : rest
-      return [{ atMs: 0, cues: { button: openButton(), header: cue('idle', expression, gaze) } }]
-    }
   }
 }
 
@@ -156,9 +126,8 @@ export class ProfileSemaEngine {
   }
 
   /** Starts a reaction at `nowMs`. Returns the snapshot it starts with. */
-  react(name: ProfileReactionName, nowMs: number, extra: Omit<ReactionInput, 'rest'> = {}): ProfileSemaSnapshot {
+  react(name: ProfileReactionName, nowMs: number): ProfileSemaSnapshot {
     this.reaction = name
-    this.input = { rest: this.input.rest, ...extra }
     this.steps = reactionSteps(name, this.input)
     this.startedAt = nowMs
     this.stepIndex = 0

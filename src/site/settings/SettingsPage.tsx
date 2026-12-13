@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import {
   SEMA_EXPRESSIONS,
   SEMA_SHAPES,
@@ -7,7 +7,7 @@ import {
   type SemaExpressionName,
 } from '../sema/bloub'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
-import { logInfo } from '../core/log'
+import { logInfo, logWarn } from '../core/log'
 import { Slot } from '../slots/Part'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { SettingsSema } from './SettingsSema'
@@ -23,12 +23,13 @@ import './settings.css'
 
 export interface SettingsPageProps {
   colorMode: ColorModePreference
-  onChangeColorMode: (next: ColorModePreference) => void
+  onChangeColorMode: (next: ColorModePreference) => boolean | void
   soundOn: boolean
-  onChangeSound: (next: boolean) => void
+  onChangeSound: (next: boolean) => boolean | void
   prefs: SitePrefs
-  onPatchPrefs: (patch: Partial<SitePrefs>) => void
-  onResetAllSettings: () => void
+  onPatchPrefs: (patch: Partial<SitePrefs>) => boolean | void
+  onResetAllSettings: () => boolean | void
+  onNotice?: (message: string) => void
   onNavigate: (path: string) => void
 }
 
@@ -98,132 +99,6 @@ const COURSE_LAYOUT_DRAWINGS: Record<CourseLayout, ReactNode> = {
   ),
 }
 
-interface OverflowSwitchRowProps<T extends string> {
-  choices: readonly CapsuleChoice<T>[]
-  value: T
-  onChange: (next: T) => void
-  ariaLabel: string
-  testId: string
-}
-
-function OverflowSwitchRow<T extends string>({
-  choices,
-  value,
-  onChange,
-  ariaLabel,
-  testId,
-}: OverflowSwitchRowProps<T>) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(false)
-
-  const syncOverflow = useCallback(() => {
-    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
-    if (!scroller) return
-    const maxScroll = scroller.scrollWidth - scroller.clientWidth
-    setCanScrollLeft(scroller.scrollLeft > 2)
-    setCanScrollRight(maxScroll - scroller.scrollLeft > 2)
-  }, [])
-
-  useEffect(() => {
-    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
-    if (!scroller) return
-
-    syncOverflow()
-
-    let settleTimer: number | null = null
-    const onScroll = () => {
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer)
-      }
-      settleTimer = window.setTimeout(() => {
-        settleTimer = null
-        syncOverflow()
-      }, 120)
-    }
-
-    const onScrollEnd = () => {
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer)
-        settleTimer = null
-      }
-      syncOverflow()
-    }
-
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    scroller.addEventListener('scrollend', onScrollEnd, { passive: true })
-
-    let ro: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(syncOverflow)
-      ro.observe(scroller)
-    }
-
-    return () => {
-      scroller.removeEventListener('scroll', onScroll)
-      scroller.removeEventListener('scrollend', onScrollEnd)
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer)
-      }
-      ro?.disconnect()
-    }
-  }, [syncOverflow, choices.length, value])
-
-  const scrollByStep = (direction: -1 | 1) => {
-    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
-    if (!scroller) return
-    const reduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    scroller.scrollBy({
-      left: direction * 160,
-      behavior: reduced ? 'auto' : 'smooth',
-    })
-  }
-
-  return (
-    <div
-      ref={wrapRef}
-      className="sx-set-overflow-switch"
-      data-overflow-left={canScrollLeft ? 'true' : undefined}
-      data-overflow-right={canScrollRight ? 'true' : undefined}
-      data-testid={`${testId}-overflow`}
-    >
-      {canScrollLeft && (
-        <button
-          type="button"
-          className="sx-set-overflow-btn is-left sx-pressable"
-          aria-label={`Scroll ${ariaLabel.toLowerCase()} left`}
-          data-testid={`${testId}-scroll-left`}
-          onClick={() => scrollByStep(-1)}
-        >
-          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-        </button>
-      )}
-      <CapsuleControl
-        choices={choices}
-        value={value}
-        onChange={onChange}
-        ariaLabel={ariaLabel}
-        size="small"
-        testId={testId}
-      />
-      {canScrollRight && (
-        <button
-          type="button"
-          className="sx-set-overflow-btn is-right sx-pressable"
-          aria-label={`Scroll ${ariaLabel.toLowerCase()} right`}
-          data-testid={`${testId}-scroll-right`}
-          onClick={() => scrollByStep(1)}
-        >
-          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  )
-}
-
 export function SettingsPage({
   colorMode,
   onChangeColorMode,
@@ -232,13 +107,19 @@ export function SettingsPage({
   prefs,
   onPatchPrefs,
   onResetAllSettings,
+  onNotice,
   onNavigate,
 }: SettingsPageProps) {
   const [savedMessage, setSavedMessage] = useState<string>('')
   const [confirmResetOpen, setConfirmResetOpen] = useState(false)
   const savedTimerRef = useRef<number | null>(null)
 
-  const announceSaved = useCallback((message = 'Saved') => {
+  const announceSaved = useCallback((saved: boolean | void, message = 'Saved') => {
+    if (saved === false) {
+      message = 'Could not save all changes. Check your browser settings and try again.'
+      logWarn('settings', 'settings.save_failed', message)
+      onNotice?.(message)
+    }
     setSavedMessage(message)
     if (savedTimerRef.current !== null) {
       window.clearTimeout(savedTimerRef.current)
@@ -247,7 +128,7 @@ export function SettingsPage({
       setSavedMessage('')
       savedTimerRef.current = null
     }, 2400)
-  }, [])
+  }, [onNotice])
 
   useEffect(() => {
     return () => {
@@ -274,8 +155,7 @@ export function SettingsPage({
   const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
 
   const handleColorMode = (next: ColorModePreference) => {
-    onChangeColorMode(next)
-    announceSaved('Saved')
+    announceSaved(onChangeColorMode(next))
     logInfo('settings', 'settings.color_mode_changed', `Color mode changed to ${next}.`, {
       colorMode: next,
     })
@@ -283,51 +163,44 @@ export function SettingsPage({
 
   const handleSound = (next: SoundChoice) => {
     const enabled = next === 'on'
-    onChangeSound(enabled)
-    announceSaved('Saved')
+    announceSaved(onChangeSound(enabled))
     logInfo('settings', 'settings.sound_changed', `Sounds turned ${next}.`, { soundOn: enabled })
   }
 
   const handleCourseLayout = ({ value: courseLayout, label }: (typeof COURSE_LAYOUTS)[number]) => {
     if (courseLayout === prefs.courseLayout) return
-    onPatchPrefs({ courseLayout })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ courseLayout }))
     logInfo('settings', 'settings.course_layout_changed', `Course page layout set to ${label}.`, { courseLayout })
   }
 
   const handleSemaPatch = (patch: Partial<SitePrefs>) => {
-    onPatchPrefs(patch)
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs(patch))
     logInfo('settings', 'settings.sema_changed', 'Updated Sema appearance.', patch)
   }
 
   const handleShowSema = (next: SoundChoice) => {
     const enabled = next === 'on'
-    onPatchPrefs({ showSema: enabled })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ showSema: enabled }))
     logInfo('settings', 'settings.sema_visibility_changed', `Sema turned ${next}.`, {
       showSema: enabled,
     })
   }
 
   const handleLogoTarget = (next: LogoClickTarget) => {
-    onPatchPrefs({ logoClickTarget: next })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ logoClickTarget: next }))
     logInfo('settings', 'settings.mark_target_changed', `Mark target set to ${next}.`, {
       logoClickTarget: next,
     })
   }
 
   const handleResetLogoTarget = () => {
-    onPatchPrefs({ logoClickTarget: DEFAULT_LOGO_TARGET })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ logoClickTarget: DEFAULT_LOGO_TARGET }))
     logInfo('settings', 'settings.mark_target_reset', 'Mark target reset to Home.')
   }
 
   const handleConfirmResetAll = () => {
     setConfirmResetOpen(false)
-    onResetAllSettings()
-    announceSaved('Settings reset')
+    announceSaved(onResetAllSettings(), 'Settings reset')
     logInfo('settings', 'settings.reset_all', 'Reset all settings to defaults.')
   }
 
@@ -467,9 +340,10 @@ export function SettingsPage({
               />
 
               <div className="sx-set-sema-controls">
-                <div className="sx-set-sema-row">
+                <div className="sx-set-sema-row" data-testid="settings-sema-shape-overflow">
                   <div className="sx-set-row-label">Shape</div>
-                  <OverflowSwitchRow
+                  <CapsuleControl
+                    size="small"
                     choices={shapeChoices}
                     value={prefs.semaShape}
                     onChange={next => handleSemaPatch({ semaShape: next })}
@@ -478,9 +352,10 @@ export function SettingsPage({
                   />
                 </div>
 
-                <div className="sx-set-sema-row">
+                <div className="sx-set-sema-row" data-testid="settings-sema-tail-overflow">
                   <div className="sx-set-row-label">Tail</div>
-                  <OverflowSwitchRow
+                  <CapsuleControl
+                    size="small"
                     choices={tailChoices}
                     value={prefs.semaTail}
                     onChange={next => handleSemaPatch({ semaTail: next })}

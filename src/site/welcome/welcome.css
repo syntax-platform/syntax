@@ -143,7 +143,7 @@
 
 @media (hover: hover) {
   .sx-welcome-lead:not(:focus-visible):hover .sx-lib-cover {
-    outline-color: var(--sx-ink-subtle);
+    outline-color: var(--sx-control-border);
   }
 
   .sx-welcome-lead:hover .sx-welcome-lead-lesson {

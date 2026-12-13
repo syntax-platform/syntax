@@ -44,4 +44,17 @@ describe('capsule overflow arrows', () => {
     expect(screen.getByTestId('two-prev').getAttribute('data-visible')).toBe('false')
     expect(screen.getByTestId('two-next').getAttribute('data-visible')).toBe('false')
   })
+
+  it('reveals keyboard focus clear of the arrows without changing the choice', () => {
+    const change = vi.fn()
+    render(<CapsuleControl choices={choices} value="one" onChange={change} ariaLabel="Count" testId="count" />)
+    const scroller = screen.getByTestId('count').querySelector('.sx-capsule-scroll') as HTMLElement
+    stubScroller(scroller, { client: 200, scroll: 600 })
+    const item = screen.getByText('Four')
+    vi.spyOn(item, 'getBoundingClientRect').mockReturnValue(new DOMRect(175, 0, 60, 40))
+    Object.defineProperty(item, 'offsetWidth', { value: 60 })
+    fireEvent.focus(item)
+    expect(scroller.scrollLeft).toBe(79)
+    expect(change).not.toHaveBeenCalled()
+  })
 })

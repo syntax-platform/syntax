@@ -1,0 +1,178 @@
+/* Profile's tabs and Overview (plan/design/profile.md section 3). Thick tabs (Island) and the
+   outlined capsule are the site's own; only transform and opacity move. */
+
+.sx-profile-page {
+  --pt-top: var(--sx-bar-height);
+}
+
+/* The tabs stay under the site bar. Once held there, a hairline under them fades in. */
+.sx-pt-edge {
+  display: block;
+  height: 0;
+  margin-bottom: -20px;
+}
+.sx-pt-bar {
+  position: sticky;
+  top: var(--pt-top);
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  margin-block: -8px;
+  padding-block: 8px;
+  background: var(--sx-bg);
+}
+.sx-pt-bar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--sx-border);
+  opacity: 0;
+  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
+}
+.sx-pt-bar[data-stuck]::after {
+  opacity: 1;
+}
+
+/* A new tab slides in 18 px from the side of the tab it replaces. */
+.sx-pt-panel {
+  min-width: 0;
+  animation: sx-pt-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sx-pt-panel[data-from='left'] {
+  --from: -18px;
+}
+@keyframes sx-pt-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 18px));
+  }
+}
+.sx-pt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.sx-pt-none {
+  margin: 10px 0 0;
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-body);
+}
+
+/* ---- Overview: the person on the left, how it is going on the right ---- */
+.sx-pt-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: center;
+}
+.sx-pt-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: var(--sx-text-body);
+}
+.sx-pt-who .sx-profile-id-dot {
+  flex: none;
+}
+
+/* Account: the account's buttons, under where it is kept. */
+.sx-pt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* This Week: seven days, today last. The squares are made like the site's keys: a face standing on
+   a darker side. */
+.sx-pt-week {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0 0 4px;
+}
+.sx-pt-day {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--sx-ink-muted);
+  font-size: 12px;
+}
+.sx-pt-day b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 40px;
+  aspect-ratio: 1;
+  border-radius: 11px;
+  border: 2px solid var(--sx-tile-line);
+  background: var(--sx-bg);
+  box-shadow: 0 3px 0 var(--sx-tile-side);
+  color: var(--sx-ink-muted);
+  font-size: var(--sx-text-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sx-pt-day[data-done] b {
+  border-color: var(--sx-accent);
+  background: var(--sx-accent);
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--sx-accent) 62%, black);
+  color: #fff;
+}
+:root[data-theme='dark'] .sx-pt-day[data-done] b {
+  color: #0b1430;
+}
+.sx-pt-day[data-today] {
+  color: var(--sx-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 1119px) {
+  .sx-pt-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .sx-profile-page {
+    --pt-top: var(--sx-phone-bar-height);
+  }
+  .sx-pt-stack,
+  .sx-pt-overview {
+    gap: 16px;
+  }
+  /* The tabs share the width of the screen equally. */
+  .sx-pt-bar .sx-capsule {
+    width: 100%;
+  }
+  .sx-pt-bar .sx-capsule-scroll {
+    flex: 1;
+  }
+  .sx-pt-bar .sx-capsule-track {
+    min-inline-size: 100%;
+  }
+  .sx-pt-bar .sx-capsule-item {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    block-size: 40px;
+    font-size: var(--sx-text-meta);
+  }
+  .sx-pt-panel .sx-island-header {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-pt-panel {
+    animation: none;
+  }
+  .sx-pt-bar::after {
+    transition: none;
+  }
+}

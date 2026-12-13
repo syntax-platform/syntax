@@ -251,7 +251,7 @@
 
 .sx-dev-sema-chip:hover,
 .sx-dev-sema-btn:hover {
-  border-color: var(--sx-ink-subtle);
+  border-color: var(--sx-control-border);
   color: var(--sx-ink);
 }
 

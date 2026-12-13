@@ -92,7 +92,7 @@
   --sx-border: rgba(17, 19, 24, 0.12);
   --sx-border-strong: rgba(17, 19, 24, 0.22);
   --sx-control-border: #808794; /* >= 3.08:1 on bg, tint-1, and tint-2 */
-  --sx-control-border-hover: #525866;
+  --sx-control-border-hover: var(--sx-control-border);
   --sx-tab-line: rgba(0, 0, 0, 0.1);
   --sx-backdrop: rgba(17, 19, 24, 0.38);
 
@@ -218,7 +218,7 @@
   --sx-border: rgba(244, 245, 247, 0.13);
   --sx-border-strong: rgba(244, 245, 247, 0.24);
   --sx-control-border: #737a87; /* >= 3.45:1 on bg, tint-1, and tint-2 */
-  --sx-control-border-hover: #a0a7b5;
+  --sx-control-border-hover: var(--sx-control-border);
   --sx-tab-line: rgba(255, 255, 255, 0.12);
   --sx-backdrop: rgba(0, 0, 0, 0.58);
 

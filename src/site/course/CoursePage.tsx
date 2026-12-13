@@ -31,6 +31,7 @@ export interface CoursePageProps {
   owned: boolean
   /** True when the learner came back here from one of this course's lessons. */
   cameFromLesson: boolean
+  finishedLesson?: boolean
   /** Called once the page has read `cameFromLesson`. */
   onSeen?: () => void
   onNavigate: (path: string) => void
@@ -49,10 +50,11 @@ const LAYOUTS: Record<CourseLayout, { Lessons: ComponentType<LessonsProps>; look
   next: { Lessons: NextLesson, look: 'short-head', buttonInPanel: false },
 }
 
-export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLessonProp, onSeen, onNavigate, onNotice }: CoursePageProps) {
+export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLessonProp, finishedLesson, onSeen, onNavigate, onNotice }: CoursePageProps) {
   const [removeOpen, setRemoveOpen] = useState(false)
   // Read once: the wrapper forgets it after the first look.
   const [cameFromLesson] = useState(cameFromLessonProp)
+  const [arriving] = useState(finishedLesson)
   useEffect(() => {
     onSeen?.()
   }, [onSeen])
@@ -68,7 +70,7 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
   // The page starts at the top, whatever the page before it scrolled to. Back from a lesson in a
   // course longer than the screen, the current lesson is centred instead (3.2, Scroll).
   useEffect(() => {
-    const current = cameFromLesson ? document.querySelector<HTMLElement>('[data-testid="page-course"] [aria-current="step"]') : null
+    const current = cameFromLesson ? document.querySelector<HTMLElement>('[data-testid="page-course"] :is([aria-current="step"], .is-earned)') : null
     if (current && document.documentElement.scrollHeight > window.innerHeight) {
       current.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' as ScrollBehavior })
       return
@@ -199,6 +201,7 @@ export function CoursePage({ course, layout, owned, cameFromLesson: cameFromLess
       style={style}
       data-testid="page-course"
       data-layout={layout}
+      data-arriving={arriving || undefined}
       data-standing={reading.standing}
     >
       <CourseAbout

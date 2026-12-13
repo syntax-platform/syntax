@@ -2,6 +2,8 @@
 
 Written 2026-12-11 for the foundation track (N60, N66 item 6). A plan, not a decision: where the owner's words disagree, they win.
 
+**Since 2026-12-13:** this plan's steps are ordered with the others in [create-build-order.md](create-build-order.md), and [create-system.md](create-system.md) wins where the two disagree (its section 11 lists every change).
+
 ## 0. The words this plan answers
 
 The owner, dictated (read for sense):

@@ -26,11 +26,15 @@ An AI connected to Syntax can make and change your courses. Publishing makes a c
 
 The owner has since said the AI "will handle publishing" and that what you make stays private until it goes to the community (2026-12-13). [agent-guide.md](agent-guide.md) reads that as: the AI does all the work of publishing, and one press from you makes it public.
 
+**Settled 2026-12-13** in [create-system.md](create-system.md): the server refuses publishing from any AI or command line connection, and a person presses Publish in Syntax.
+
 ### 4. Taking back what your AI did
 
 Today Undo takes back one change at a time. An AI can make thirty changes in one go.
 
 **Recommendation: one button, "Undo What Claude Did"** (with the AI's own name), which takes back that whole session in one press. You can still undo one change at a time.
+
+**Settled 2026-12-13** in [create-system.md](create-system.md), section 7.5: Undo What Claude Did takes back the whole run, across every course and class it touched.
 
 ### 5. A course that changes while someone is learning it
 
