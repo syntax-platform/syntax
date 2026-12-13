@@ -297,26 +297,20 @@
   }
 }
 @media (max-width: 639px) {
-  /* A long title can make the dock taller than the space below the panel.
-     Let it slide up over the panel without changing where it rests at the end. */
-  .sx-cp-map ol {
-    padding-bottom: calc(72px + var(--dock-overlap));
-  }
-  .sx-cp-map {
-    --dock-overlap: 240px;
-  }
   .sx-cp-map::before {
     top: var(--sx-phone-bar-height);
   }
   .sx-cp-dock {
-    margin-top: calc(-1 * var(--dock-overlap));
+    position: fixed;
+    inset-inline: 16px;
+    max-width: 528px;
+    margin-inline: auto;
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (max-width: 359px) {
   .sx-cp-dock {
     grid-template-columns: minmax(0, 1fr) auto;
-    position: fixed;
     inset-inline: 12px;
   }
   .sx-cp-dock-picture {
