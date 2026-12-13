@@ -51,7 +51,8 @@ One row of four large numbers: Lessons Finished, Courses Finished, Days You Lear
 - **Your Account** and **This Device** side by side on a desk. Your Account: where things are kept, the email or the demo line, then Manage Account, Save Now and Sign Out (or Leave the Demo). This Device: how much this browser holds, then Download a Backup and Restore a Backup.
 - **Saved Progress:** one row per course with progress, each with its own **Delete**. Removing a course from the Library keeps its progress; this is where it is deleted. A row to **Courses and Tools**.
 - **Delete Everything:** alone at the very end, with its red key. Nothing else is in that box.
-- Every button on the tab is a small raised key; Delete Account Data is the danger tone.
+- Every button on the tab is a small raised key; Delete Account Data is the danger tone. Restore a Backup is the same key on the signed-out page too, with Download a Backup and Settings beside it.
+- Your Courses and Tools, the row of course cards the old page had, leaves Profile: the Library shows the courses, and Courses and Tools in Settings turns them on and off.
 
 ## 4. Signed out
 
@@ -86,8 +87,8 @@ Each is one small pull request into `next`, in this order, each with pictures at
 | PF1 | The raised key's quiet and danger tones and small size, if Create's work has not brought them | `#/dev/ui` shows them, light and dark. Merged (#406) |
 | PF2 | Tabs with their own addresses, stuck under the bar, and Overview | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3". Merged (#415) |
 | PF2a | The ring, section 6, in the shared part for Home and Profile | The percent in the middle and lessons in the list; hover only hints; a selection holds until cleared; the longest name fits at 1440 and 390, light and dark. Merged (#401) |
-| PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else |
-| PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key |
+| PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else. Merged (#417) |
+| PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key. Merged (#420) |
 | PF5 | Classes tab | After classes stage 1 (classes.md section 11), with real classes and the same change page |
 
 PF2 moved the rest of the old page into the other two tabs unchanged, so nothing was lost between steps. PF3 replaces Statistics' number grid, Study Rhythm and Lessons by Course with the four numbers and Progress by Course, and the shared activity parts lose Study Rhythm and Lessons by Course, which nothing else used. Until PF4, Account holds the account's buttons, which leave the hero, with the courses and tools and Account and This Device until PF4. Signed out with two tabs goes with PF5. The trial's code is a guide only: its classes are placeholders, and in the demo it shows made-up saved progress so the list can be seen.

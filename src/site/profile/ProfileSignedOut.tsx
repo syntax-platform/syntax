@@ -8,14 +8,14 @@ import {
   useSiteCourses,
 } from '../courses'
 import { siteCourseToLibraryCourse } from '../library/libraryData'
-import { logInfo } from '../core/log'
+import { logInfo, logWarn } from '../core/log'
 import { downloadSyntaxBackup } from '../search/searchData'
 import { RestoreBackupButton } from './RestoreBackupButton'
 import { Sema } from '../sema/Sema'
 import { DEFAULT_SITE_PREFS, type SitePrefs } from '../settings/settingsModel'
-import { Button } from '../ui/action'
 import { CourseCard } from '../ui/card'
 import { Island } from '../ui/island'
+import { Key } from '../ui/key/Key'
 import { Lane } from '../ui/lane'
 import { resolveCategory } from '../ui/planet'
 import { StateBlock } from '../ui/state'
@@ -249,27 +249,35 @@ export function ProfileSignedOut({
         <div className="sx-so-device-actions">
           <RestoreBackupButton onNotice={onNotice} />
           {courses.length > 0 && (
-            <Button
-              variant="outline"
-              size="compact"
+            <Key
+              size="small"
+              width="words"
+              tone="quiet"
               data-testid="profile-download-backup"
               onClick={() => {
-                if (downloadSyntaxBackup()) onNotice?.('Backup downloaded')
+                if (downloadSyntaxBackup()) {
+                  onNotice?.('Backup downloaded')
+                } else {
+                  const message = 'Could not make a backup. Check your browser settings and try again.'
+                  logWarn('course', 'course.backup_failed', message)
+                  onNotice?.(message)
+                }
               }}
             >
-              <Download size={15} strokeWidth={2} aria-hidden="true" />
-              <span>Download a Backup</span>
-            </Button>
+              <Download strokeWidth={2} aria-hidden="true" />
+              Download a Backup
+            </Key>
           )}
-          <Button
-            variant="quiet"
-            size="compact"
+          <Key
+            size="small"
+            width="words"
+            tone="quiet"
             data-testid="profile-open-settings"
             onClick={() => onNavigate('/settings')}
           >
-            <Settings2 size={15} strokeWidth={2} aria-hidden="true" />
-            <span>Settings</span>
-          </Button>
+            <Settings2 strokeWidth={2} aria-hidden="true" />
+            Settings
+          </Key>
         </div>
       </Island>
     </section>
