@@ -245,7 +245,7 @@ export function buildSettingsEntries({
       icon: 'add',
       action: 'open-add',
     },
-    // Signing in happens only on the welcome (DECISIONS N86), so Search offers only Sign Out.
+    // Signing in happens only on the welcome (DECISIONS N87), so Search offers only Sign Out.
     ...(isSignedIn
       ? [
           {

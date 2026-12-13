@@ -19,7 +19,7 @@ import { WelcomeStage } from './WelcomeStage'
 import type { WelcomeSemaMove } from './WelcomeSema'
 
 /**
- * The way in (plan/blueprints/onboarding-v2.md, DECISIONS N86): the welcome, then an account,
+ * The way in (plan/blueprints/onboarding-v2.md, DECISIONS N87): the welcome, then an account,
  * then You're In, the one age question and the first lesson. Shown instead of the whole site while
  * nobody is signed in, wherever accounts are set up. It is the only place to sign in or sign up.
  */

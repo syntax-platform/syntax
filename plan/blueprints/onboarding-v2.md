@@ -1,6 +1,6 @@
 # The way in: welcome, account and the first lesson
 
-Written 2026-12-13 for the owner's order of that evening (DECISIONS N86). This file is the text-first design: every moment of a new person's first five minutes, why it is there, what they do, what Sema does, the words on screen and the time it takes. The code in `src/site/welcome/` follows it.
+Written 2026-12-13 for the owner's order of that evening (DECISIONS N87). This file is the text-first design: every moment of a new person's first five minutes, why it is there, what they do, what Sema does, the words on screen and the time it takes. The code in `src/site/welcome/` follows it.
 
 ## What the owner asked for
 

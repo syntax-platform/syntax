@@ -129,7 +129,7 @@ export function ProfileSignedOut({
   )
 
   // Only copies of Syntax with no account service reach this page (everywhere else an account comes
-  // first, DECISIONS N86): there is nothing to sign in to, so the top says where progress lives, and
+  // first, DECISIONS N87): there is nothing to sign in to, so the top says where progress lives, and
   // on Dev the demo is one press away.
   const signInBlock = (
     <div className="sx-so-sign-in" data-testid="profile-local-only">

@@ -976,7 +976,7 @@ The owner, dictated, after seeing the night's work: "way too much usage", revert
 2. The streak ("days in a row") tile is removed from Home; it will be remade, not restyled. "Welcome Back" is much larger and centred (#202).
 3. Labels are Title Case across the site (#202).
 4. The tab nav never shrinks or clips. The owner refused an error or warning for it: the layout itself must leave room. The bar is a flex row; the tabs and the logo never shrink; the search field gives way first, then folds to an icon, and in the tightest case the back label hides (`useBarRoom` in `DesktopBar.tsx`, #204). *(How the bar makes room was replaced by N73 item 2; the tabs still never shrink.)*
-5. The Dev site opens in the demo by default, so the owner can see and test everything without signing in. Leaving the demo from the menu is remembered (#204). *(Replaced by N86 wherever accounts are set up: the Dev site opens on the welcome, which has a Try the Demo Account button.)*
+5. The Dev site opens in the demo by default, so the owner can see and test everything without signing in. Leaving the demo from the menu is remembered (#204). *(Replaced by N87 wherever accounts are set up: the Dev site opens on the welcome, which has a Try the Demo Account button.)*
 6. Tests: `npm test` runs a quick sample of the Sema combinations (92 s instead of 8 min); `npm run test:full` runs every combination and is required before merging Sema renderer changes (#203).
 7. The Sema face is a pure function of a small discrete state; smooth inputs reach it only through one place with hysteresis, so the eyes cannot flicker (#205). Further renderer speed that would change body shading by a pixel of tone waits for the owner (N45).
 8. One builder per area at a time, no competing implementations; the orchestrator does small fixes itself.
@@ -985,7 +985,7 @@ Rejected: an error or console warning when the tabs lack room; keeping Sign in i
 
 ## N48. The Sign In window returns, with Demo as a tab and a bubble (2026-12-10)
 
-*Replaced by N86 (2026-12-13): signing in and signing up happen on the full-screen welcome, and the window is gone.*
+*Replaced by N87 (2026-12-13): signing in and signing up happen on the full-screen welcome, and the window is gone.*
 
 The Sign In window from the first pass (`e191a80`) is the one that stays. Sema sits in the bar as it did there. Sign In and Sign Up are tabs, and Clerk's own form sits inside the window. The window's height follows the form. The CRT is that first pass: a point of light at full opacity, gone by 88 percent, stretching into a line that opens into the window, and the same motion backwards to close.
 
@@ -1411,7 +1411,7 @@ Decided, in the owner's place while the owner was asleep: ink, muted and subtle 
 
 Rejected: moving the site to the lesson's blue. The site's blue is on every other screen and on the lesson's own Check button already.
 
-## N86. An account comes first (owner, 2026-12-13)
+## N87. An account comes first (owner, 2026-12-13)
 
 The owner: the onboarding is scrapped. It is full screen and its own thing, sign-up comes first and is required, and existing people sign in from the same place. Nothing a person might not know is asked.
 

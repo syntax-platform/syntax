@@ -1157,7 +1157,7 @@ export function SiteApp({
   const accountState = useAccountState()
   const auth = useAuthActions()
   const welcomeHeld = useWelcomeHold()
-  // An account comes first (DECISIONS N86): wherever accounts are set up, nobody signed in sees the
+  // An account comes first (DECISIONS N87): wherever accounts are set up, nobody signed in sees the
   // welcome instead of the site, and it stays until it has finished with the new account.
   if (auth.isClerkActive && (welcomeHeld || accountState.mode === 'signed-out')) {
     return (
