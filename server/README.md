@@ -56,16 +56,18 @@ The website's approval screen is not part of this PR (the website is being reorg
 |---|---|---|
 | `GET /api/reference` | none | The ops and page kinds with input schemas, examples and advice. |
 | `POST /api/check-page` | none | `{ kind, input }`: a dry run of one page through the checker. |
-| `GET /api/published/:id` | none | The published copy, for learners. |
+| `GET /api/published/:id` | none | The newest listed course, with the original version and course fields. |
+| `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
+| `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`. It starts as null. Choose a name of 1 to 80 characters before publishing. |
 | `GET /api/courses` | signed in | My courses, owned and shared. |
 | `POST /api/courses` | signed in | `{ course }` checked and saved as version 1. On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
-| `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, publishedVersion }` |
+| `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, listed, publishedVersion }` |
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
 | `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
 | `POST /api/courses/:id/ops` summary | | An optional `summary` (one line) is kept on the change. |
 | `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest edit from this sign-in or this exact connection. A connection can only select its own changes. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
 | `POST /api/courses/:id/redo` | editor | Redoes my latest undo from this sign-in or connection, if I made no edit since. |
-| `POST /api/courses/:id/publish` | owner, signed in on Syntax, never a connection | Publishes the current version. |
+| `POST /api/courses/:id/publish` | owner, signed in on Syntax, never a connection | Checks the current course and optional `note`, creates a numbered release and lists it. Returns `{ number, publishedVersion }`. At most 20 per maker per UTC day. A 429 includes `resetAt` in milliseconds and `next`. |
 | `GET /api/courses/:id/members`, `PUT /api/courses/:id/members` | viewer, owner | `{ userId, role }`: editor, commenter, viewer, or null to remove. |
 | `POST /api/runs/:id/undo` | starter or their signed-in user | Returns `{ undone, kept }` with ids, names and a reason for each course kept. One new version per course, newest edits reversed first. New courses go to Removed. Published copies stay available. |
 | `GET /api/courses?removed=1` | owner | Drafts available to put back for 30 days. |

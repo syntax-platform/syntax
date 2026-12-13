@@ -7,6 +7,7 @@ let t: Awaited<ReturnType<typeof setup>>
 let ai: string, other: string
 before(async () => {
   t = await setup()
+  await t.call('PUT', '/api/maker', owner, { displayName: 'Ann' })
   ai = (await t.connect(owner)).tokens.access_token
   other = (await t.connect(owner, 'Other')).tokens.access_token
 })

@@ -1,7 +1,7 @@
 // A course is one checked document with a version; every change to it is a row in
 // course_changes with the ops that made it and the ops that undo it, so history, catch-up and undo
 // all read the same log.
-import { bigint, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
+import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 
 export const courses = pgTable(
@@ -14,12 +14,36 @@ export const courses = pgTable(
     /** Who else may open it with the link: none, viewer, commenter or editor. */
     linkAccess: text('link_access').notNull().default('none'),
     removedAt: bigint('removed_at', { mode: 'number' }),
+    listed: boolean('listed').notNull().default(false),
     publishedVersion: integer('published_version'),
     publishedDocument: jsonb('published_document').$type<CourseDoc>(),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
   table => [index('courses_owner').on(table.ownerId)],
+)
+
+export const makers = pgTable('makers', {
+  userId: text('user_id').primaryKey(),
+  displayName: text('display_name').notNull(),
+})
+
+export const releases = pgTable(
+  'releases',
+  {
+    docType: text('doc_type').notNull(),
+    docId: text('doc_id').notNull(),
+    number: integer('number').notNull(),
+    version: integer('version').notNull(),
+    document: jsonb('document').$type<CourseDoc>().notNull(),
+    note: text('note'),
+    publishedAt: bigint('published_at', { mode: 'number' }).notNull(),
+    publishedBy: text('published_by').notNull(),
+  },
+  table => [
+    primaryKey({ columns: [table.docType, table.docId, table.number] }),
+    index('releases_by_maker').on(table.publishedBy, table.publishedAt),
+  ],
 )
 
 export const courseChanges = pgTable(

@@ -8,14 +8,14 @@
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { EventEmitter } from 'node:events'
-import { and, asc, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm'
-import { applyOps, checkCourse, listOps, type CourseDoc, type OpCall, type Problem } from '@syntax-platform/course'
+import { and, asc, desc, eq, gt, gte, inArray, isNull, or } from 'drizzle-orm'
+import { applyOps, checkCourse, listOps, publicCheck, type Problem, type CourseDoc, type OpCall } from '@syntax-platform/course'
 import { courseKinds } from '@syntax-platform/course/parts'
 import { workCourse } from '@syntax-platform/course/work'
 import { workEdits } from './workEdits.ts'
 import { z } from 'zod'
 import type { Db } from './db/index.ts'
-import { courseChanges, courseMembers, courses, runs } from './db/schema.ts'
+import { courseChanges, courseMembers, courses, makers, releases, runs } from './db/schema.ts'
 import { log } from './log.ts'
 
 export const kinds = courseKinds()
@@ -45,7 +45,14 @@ export interface Change {
   createdAt: number
 }
 
-export type Fail = { ok: false; status: 400 | 403 | 404 | 409 | 422; error: string; problems?: Problem[] }
+export type Fail = {
+  ok: false
+  status: 400 | 403 | 404 | 409 | 422 | 429
+  error: string
+  problems?: Problem[]
+  resetAt?: number
+  next?: string
+}
 export type Done<T> = ({ ok: true } & T) | Fail
 const fail = (status: Fail['status'], error: string): Fail => ({ ok: false, status, error })
 
@@ -124,6 +131,7 @@ export async function listCourses(db: Db, userId: string, removed = false) {
     lessons: row.document.lessons.length,
     role: row.ownerId === userId ? 'owner' : roles.get(row.id),
     version: row.version,
+    listed: row.listed,
     publishedVersion: row.publishedVersion,
     updatedAt: row.updatedAt,
   }))
@@ -356,18 +364,87 @@ export async function changesAfter(db: Db, courseId: string, after: number): Pro
   return rows.map(changeOf)
 }
 
-/**
- * Learners see the published version: a copy of the document as it was when published. Publishing waits
- * its turn behind edits on the same course, so an earlier publish can never land after a newer one.
- */
-export function publishCourse(db: Db, courseId: string): Promise<Done<{ publishedVersion: number }>> {
+export async function makerName(db: Db, userId: string) {
+  const [maker] = await db.select().from(makers).where(eq(makers.userId, userId))
+  return maker?.displayName ?? null
+}
+
+function publicRefusal(problems: Problem[]): Fail {
+  const first = problems[0]!
+  return { ok: false, status: 422, error: first.message + ' ' + first.fix, problems }
+}
+
+export async function setMakerName(db: Db, userId: string, name: unknown): Promise<Done<{ displayName: string }>> {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 80 || /[\r\n]/.test(name))
+    return fail(422, 'Enter a maker name on one line, up to 80 characters.')
+  const displayName = name.trim()
+  const problems = publicCheck({ displayName })
+  if (problems.length) return publicRefusal(problems)
+  await db.insert(makers).values({ userId, displayName }).onConflictDoUpdate({ target: makers.userId, set: { displayName } })
+  return { ok: true, displayName }
+}
+
+const courseReleases = (id: string) => and(eq(releases.docType, 'course'), eq(releases.docId, id))
+
+export async function readRelease(db: Db, id: string, number?: number) {
+  const [release] = await db.select({
+    number: releases.number, version: releases.version, course: releases.document, note: releases.note,
+    publishedAt: releases.publishedAt, maker: makers.displayName,
+  }).from(releases)
+    .innerJoin(courses, eq(courses.id, releases.docId))
+    .leftJoin(makers, eq(makers.userId, releases.publishedBy))
+    .where(and(courseReleases(id), eq(courses.listed, true), number === undefined ? undefined : eq(releases.number, number)))
+    .orderBy(desc(releases.number)).limit(1)
+  return release
+}
+
+type Publication = { number: number; publishedVersion: number }
+
+/** The queue keeps edits ordered. Row locks also serialize submissions from other servers. */
+export function publishCourse(db: Db, courseId: string, userId: string, note?: unknown, site?: string): Promise<Done<Publication>> {
   return serialize(courseId, async () => {
-    const row = await readCourse(db, courseId)
-    if (!row || row.removedAt !== null) return fail(404, 'This course is unavailable. Ask its owner to check Removed.')
-    await db.update(courses).set({ publishedVersion: row.version, publishedDocument: row.document }).where(eq(courses.id, courseId))
-    log('info', 'course.published', { courseId, version: row.version })
-    events.emit('published', courseId, row.version)
-    return { ok: true as const, publishedVersion: row.version }
+    if (note !== undefined && typeof note !== 'string') return fail(400, 'Write an update note or leave it out.')
+    const result = await db.transaction(async (tx): Promise<Done<Publication>> => {
+      // Lock by person before counting, even when two courses publish at once.
+      const [maker] = await tx.select().from(makers).where(eq(makers.userId, userId)).for('update')
+      if (!maker) return fail(409, 'Choose a maker name first, then press Publish again.')
+      const [row] = await tx.select().from(courses)
+        .where(and(eq(courses.id, courseId), eq(courses.ownerId, userId), isNull(courses.removedAt))).for('update')
+      if (!row) return fail(404, 'This course is unavailable. Check your courses in Removed.')
+      const now = Date.now()
+      const day = new Date(now).setUTCHours(0, 0, 0, 0)
+      const total = await tx.$count(releases, and(eq(releases.publishedBy, userId), gte(releases.publishedAt, day)))
+      if (total >= 20) {
+        const resetAt = day + 86_400_000
+        return {
+          ok: false, status: 429, resetAt,
+          error: 'You reached the daily limit of 20 publications or updates. Try again at midnight UTC.',
+          next: 'Stop publishing and tell the person when the daily limit resets.',
+        }
+      }
+      const checked = checkCourse(row.document, kinds)
+      if (!checked.ok) return publicRefusal(checked.problems)
+      const problems = [...publicCheck(checked.course, site), ...publicCheck({ displayName: maker.displayName, note }, site)]
+      if (problems.length) return publicRefusal(problems)
+
+      const [last] = await tx.select({ number: releases.number }).from(releases)
+        .where(courseReleases(courseId)).orderBy(desc(releases.number)).limit(1)
+      const number = (last?.number ?? 0) + 1
+      await tx.insert(releases).values({
+        docType: 'course', docId: courseId, number, version: row.version, document: checked.course,
+        note, publishedAt: now, publishedBy: userId,
+      })
+      await tx.update(courses).set({ listed: true, publishedVersion: row.version, publishedDocument: checked.course })
+        .where(eq(courses.id, courseId))
+      return { ok: true, number, publishedVersion: row.version }
+    })
+    if (result.ok) {
+      log('info', 'course.published', { courseId, number: result.number, version: result.publishedVersion })
+      events.emit('published', courseId, result.publishedVersion)
+    } else {
+      log('warn', 'course.publish_refused', { courseId, status: result.status, code: result.problems?.[0]?.code })
+    }
+    return result
   })
 }
 
