@@ -1,8 +1,10 @@
 # Classes
 
-Written 2026-12-13 from the owner's messages of that day, third pass. It plans how a student keeps their school classes in Syntax, how a person makes a class and keeps it up to date, and how Google Classroom could fit later. It ends in small pull requests for a Codex builder, smallest useful version first.
+Written 2026-12-13 from the owner's messages of that day, fourth pass. It plans how a student keeps their school classes in Syntax, how a person makes a class and keeps it up to date, and how Google Classroom could fit later. It ends in small pull requests for a Codex builder, smallest useful version first.
 
-The mockup is [classes.html](classes.html), not yet judged. Its top bar picks the situation: **No Classes Yet**, **With Classes**, **A Class You Made**, **An Update That Fails**, **School Year Over**. Every school, person and class in it is a placeholder. The owner's school is named nowhere in this repository.
+The mockup is [classes.html](classes.html), not yet judged. The small **Show** button at the bottom picks the situation (**With Classes**, **No Classes Yet**, **School Year Over**), one of three layouts for the inside of a class, whether an AI is connected, and light or dark. Every school, person and class in it is a placeholder. The owner's school is named nowhere in this repository.
+
+**What the fourth pass changed:** a class opens on its work, as a small library, instead of a feed. The owner liked the look and found the layout too hard, so the look stayed and what is on each screen changed. Section 14 has the study behind it.
 
 How an AI is led through making a class, and who presses Publish, is in [agent-guide.md](agent-guide.md). This file only lists the data and the actions classes need from it.
 
@@ -22,29 +24,35 @@ How an AI is led through making a class, and who presses Publish, is in [agent-g
 |---|---|
 | No classes | Home, Library |
 | One class or more | Home, Classes |
-| The last class is left | Home, Library again |
+| The last class is left, and there are no past ones | Home, Library again |
 
 On a phone, Profile is the third item as it is today. The bar never grows past that. There is no mode and no setting.
 
-- **Open Library** on the Classes page shows every course, as the Library is today. The Classes tab stays marked, because the Library is now inside it.
-- **The back arrow** at the top of that Library returns to where the person was, and says its name: Classes, Home, or the class they came from. The browser's own Back does the same.
+- **Library** is one quiet button on the Classes page, level with the title. It shows every course, as the Library is today. The Classes tab stays marked, because the Library is now inside it.
+- **The round back arrow** beside the Library's title returns to where the person was. It is the same arrow, in the same place, as in a class. The browser's own Back does the same.
 - **A direct link to the Library** (`#/library`) always works. With classes, its arrow goes to Classes. With no classes there is no arrow, because the Library is a main place.
 - **A direct link to Classes** with no classes shows the Library, with its one quiet **Add Your Classes** button.
 - The word in the bar changes once, when the first class is added. It rises softly in place, so the eye sees it happen.
 
-## 3. Adding and changing classes
+## 3. The Classes page
 
-**The first time:** find your school, pick your grade, tick your teachers. Three questions, no account. The pop-up closes to Classes with the new cards in place.
+It answers one question: which class? From top to bottom: the title with the school and grade, the class cards, **Add a Class** as the last card, **Past Classes**, and one line about signing in.
 
-**After that,** **Add or Change Classes** opens one page for your own school: your grade in a row, your teachers below, already ticked. Tap to add, tap to take away, **Save 3 Classes**. Ticks are kept for each grade, so touching the wrong grade loses nothing. **Add Another School** and **Make Your Own Class** are two small quiet lines at the end.
+- **A card** has the picture, the subject, the teacher, and the next thing due. **Update** sits on its top right corner, clear of the picture.
+- **Each class has its own three dots:** Change Teacher, Who Made This, Make Your Own Copy, Report a Problem, Leave This Class. Nothing changes several classes at once.
+- **One row at the top, never two.** There is one button in it.
+- **No Sign In button.** Signing in with the school account is offered in two places: after classes are added, and in the quiet line at the bottom. Both say what it gives: your classes on every device.
+- **Past Classes** is always a closed fold at the bottom. It says which school year it holds and that the year is over. Older years are inside it, each under its own heading.
+
+**Adding the first time:** find your school, pick your grade, tap your teachers. Three questions, no account. **After that, Add a Class** opens on the teachers of your own school and grade, without the classes you have. Two small quiet lines at the end are for another grade and for making a class with your AI.
 
 A teacher card shows the teacher, who made the class, and the check mark if it is official. A student who takes one class with another grade finds it there too, because a class can list more than one grade.
 
-**Where classes are managed.** In Profile, not Settings. Profile gets a Classes tab that lists them, with the same page to change them. Profile's own plan designs it.
+**Profile's Classes tab** lists the same classes with the same three dots. Profile's own plan designs it.
 
 ## 4. Who is behind a class
 
-Every class card and page shows the subject, the teacher, and **Made By**. When they are the same person the page says **Teacher, Made This**.
+Every class card and page shows the subject and the teacher. A class nobody at the school checked says **Unofficial** under its name. Pressing that, or **Who Made This** in the three dots, shows the teacher, the maker and what it means.
 
 **Official** is a small check mark beside the name, as on the big social sites. A screen reader says "Official", and so does resting the mouse on it.
 
@@ -52,17 +60,49 @@ Every class card and page shows the subject, the teacher, and **Made By**. When 
 - It means one exact thing: **the teacher or the school agreed to this class.** The class page says who agreed.
 - If a class changes hands, the mark goes until the owner lists it again.
 
-An **unofficial** class has no mark. The word is in its "Made by" line, and its page says plainly: "Not made or checked by Teacher A or Example Academy."
+An **unofficial** class has no check mark. Who Made This says it plainly: "Teacher A and Example Academy have not checked this class. Maker One made it to follow what is taught." Everything the maker does is said in the maker's name, never the teacher's: "Update from Maker One", "News from Maker One".
 
 **Which classes show under a school.** Only those the owner has put in that school's list, official or not. Anyone may publish a class on the community site, but nobody can place one under a real school and a real teacher's name by themselves. A class also has **Report a Problem**. When a teacher asks for their name to go, it goes first and is discussed after.
 
 ## 5. Inside a class
 
-Two tabs, named as in Google Classroom because students already know them.
+It answers one question: what do I do next?
 
-**Stream** is what is new: posts from the maker, newest first, and a line for each change in the work. **Due Soon** sits beside it on a desk and above it on a phone.
+| From the top | What it is |
+|---|---|
+| One row | Back, the name and teacher, **News** with the number of new posts, the three dots |
+| Update, only when there is one | One line that says what is new, with a quiet **Update** button |
+| **Next Up** | One large tile: the thing due soonest, or the course already started. The only dark button on the page is its **Start** or **Continue** |
+| The rest | Tiles like the Library's, soonest first, each with its own due date and progress |
+| **Add Your Own** | The last tile. An assignment only you see, or your own copy of the class |
+| **Finished** | Small rows with a tick |
 
-**Classwork** is the work, by topic, soonest due first. Each piece is either a **course** or an **assignment** (a title, a few words and a date, for work done elsewhere). A person can mark an assignment done. Only they see that. Work that is no longer needed sits folded at the end under **Past Work**.
+- **A course and an assignment are both tiles,** so one grid holds both. An assignment (a title, a few words and a date, for work done elsewhere) has its own plain picture. A person can mark one done. Only they see that.
+- **Each thing is on the page once.** There is no Due Soon box, because the date is on the tile.
+- **Nothing left to do** says All Caught Up. A class with no work yet says Nothing Here Yet. Both say who adds the next thing.
+- **Your own assignment** sits with the rest and is marked **Only You**.
+- **News** is what students know as the Stream: the maker's posts, newest first, one press away. A post about a piece of work has a link to its tile.
+
+**Three layouts to compare,** with the same content, under **Show**:
+
+| | What it is | Good | Weak |
+|---|---|---|---|
+| **A. Next Up and the Shelf** (recommended) | The table above | The answer is the biggest thing on the page, and everything fits one screen | News takes a press |
+| B. Two Shelves, News Beside | Due This Week, then Later, with News always open at the side | The week is clear, and News is seen without a press | Six equal tiles, so the eye has to choose. About 110 pixels too tall for a 768 pixel screen |
+| C. Album and a List | The class's picture and one large Start on the left, the work as a numbered list on the right | The most things on one screen, good for a class with twenty | Looks least like the Library |
+
+**One screen, within limits.** Classes, and a class in layout A with up to six things left, fit a 1366x768 and a 1920x1080 window. Tiles shrink from 214 to 150 pixels tall to do it, never smaller. After that the page scrolls. On a phone the page scrolls, and the first thing to do is always above the tab bar.
+
+**Tonight's homework, counted from Classes:** the third pass took 3 presses (the class, Classwork, the worksheet) and a long scroll on a phone. Now it takes 2 (the class, Start) and no scroll.
+
+### Make it your own
+
+Two things, both offered by **Add Your Own**, and the second also in the three dots:
+
+- **An assignment only you see.** Extra practice or notes, sitting with the class's work.
+- **Your own copy of the class.** You can change anything. The original stays as it is, and your copy is marked unofficial.
+
+Both open Syntax Create with the class ready. With no AI connected, the person picks theirs first, and what they chose is kept.
 
 **Who may post: only the maker.** There are no comments, replies, reactions or messages, and no list of who is in a class. Many of the people in a class are under 18, and a place where strangers can write to them needs people to watch over it. The maker sees how many people added the class and nothing else about them.
 
@@ -72,9 +112,9 @@ Syntax never collects work, gives marks or tells a teacher who did what.
 
 ### The Update button
 
-When the maker sends an update, an **Update** button appears at the top right of the class, and the class card says **Update**. Before it is pressed, the Stream shows **In This Update**: each thing that is new, changed or outdated. Pressing it takes a moment, says "Updated. Your progress is kept.", and the changes are marked New.
+When the maker sends an update, the class card shows **Update** at its top right, and the class shows one line that says what is new. For more than one change the line gives the count, and pressing it opens **In This Update**: each thing that is new, changed or outdated. Pressing Update takes a moment, says "Math is up to date. Your progress is kept.", and the changes are marked New.
 
-**A due date is never missed for want of a press.** New work waiting in an update already counts in Due Soon and on the class card. Due Soon marks it "In this update".
+**A due date is never missed for want of a press.** New work waiting in an update is already named in that line with its date, and counts as the next thing due on the class card.
 
 How it works underneath: the device keeps its own whole copy of the class and its courses. An update downloads the newest copy beside it, checks all of it, then swaps in one step. So the person always has one complete class, the old one or the new one.
 
@@ -87,9 +127,9 @@ How it works underneath: the device keeps its own whole copy of the class and it
 | **Offline** | The class works as it is. The button stays. Pressing it says "You are offline. Update when you are back online." |
 | **Several updates behind** | One press goes straight to the newest. **In This Update** compares what you have with the newest, so a thing that came and went is never mentioned |
 | **Two devices** | Signed in, pressing Update on one is a yes for both: the other gets it the next time it opens. Not signed in, each device has its own button |
-| **A small fix** | Same button, named "Small Fix" in the Stream, with nothing on the class card. Syntax decides what is small, not the maker: only wording changed, and no answer, page, date or piece of work |
+| **A small fix** | Same button, named "Small Fix" in News, with nothing on the class card. Syntax decides what is small, not the maker: only wording changed, and no answer, page, date or piece of work |
 | **A big change** | Finished lessons stay finished. New pages are marked new. If the page someone stopped on has gone, they start at the first page they have not done |
-| **Something half finished is marked Outdated** | It moves to Past Work with its place kept, and can be finished there |
+| **Something half finished is marked Outdated** | It moves down to Finished, marked Outdated, with its place kept, and can still be finished |
 | **Something half finished is removed** | The same. For a learner with progress in it, removed means Outdated. For everyone else it goes |
 | **The download fails, or the device is full** | Nothing changes. "The update did not finish, so nothing changed." with the reason and what to do, and the button says **Try Again** |
 | **The new version is broken** | It is checked before the swap and refused. The person keeps the old one, the reason is logged, and the button goes until the maker sends a good one |
@@ -100,7 +140,7 @@ How it works underneath: the device keeps its own whole copy of the class and it
 ### Outdated, the school year, and a maker who stops
 
 - **Outdated** is the word on screen, never "deprecated". The maker can mark one piece of work, and can use it again later.
-- **The end of the school year.** Each school in the owner's list has an end date. After it, classes move to **Past Classes** by themselves, nothing is due, and a box offers **Pick New Classes** with last year's school ready and the grade one higher. Everything stays open and playable.
+- **The end of the school year.** Each school in the owner's list has an end date. After it, classes move to **Past Classes** by themselves, nothing is due, and one box offers **Pick Your Grade 10 Classes**, with the school ready and the grade one higher. Everything stays open and playable.
 - **A maker stops.** The maker can say so, or Syntax does after 90 days in a school term with no change. The class keeps working and says "Maker One stopped updating this class on November 20." Another person can take it over only if the maker agrees, or the owner, for a class in a school's list.
 
 ## 7. Making your own class
@@ -194,7 +234,7 @@ Clerk's paid ways (organizations with verified domains at $100 a month, or a con
 
 ## 10. Google Classroom, later
 
-A plan only. Nothing here is built until the school says yes. Read from Google's own pages on 2026-12-13.
+Not being worked on (owner, 2026-12-13). The research is kept for later. Read from Google's own pages on 2026-12-13.
 
 ### What works with no connection
 
@@ -204,7 +244,7 @@ There is also **a button that asks for no permission**: Google's [Share to Class
 
 ### What a connection would do
 
-A student presses **Connect Google Classroom** in Profile and picks which of their classes to link. Then that class's assignments show in Classwork with their dates, for that student only.
+A student presses **Connect Google Classroom** in Profile and picks which of their classes to link. Then that class's assignments show as tiles in the class with their dates, for that student only.
 
 | Read | Google's permission | What Google tells the person |
 |---|---|---|
@@ -262,9 +302,9 @@ The owner keeps the classes as files, changed by hand or through their AI, and p
 | C1 | `ClassDoc`, its checked edits and checker in `packages/course`, and a comparison that says what changed and whether it is a small fix | One test per problem, each with its place and what to write. Every edit undone gives the same bytes. Wording only is a small fix; an answer, page, date or piece of work is not |
 | C2 | Classes on the device: the store, the copies, and an update that swaps in one step | Tests for every row in section 6 that can happen here. Stopping the page in the middle of an update leaves the old class whole. Progress is the same before and after |
 | C3 | The school list, two placeholder schools in the samples, and the check mark | Built without the samples switch there is no school. A class file that claims to be official is not |
-| C4 | Home and Classes: the bar, **Open Library** and the back arrow | Every row in section 2, by tap, by address and by the browser's Back, at 320, 390 and 1440 wide |
-| C5 | The pop-up: three questions the first time, one page after | Finished by keyboard alone. At 1366x768, 1280x720, 390x664 and 360x640 the last thing on every step can be reached, with at least 16 px under it |
-| C6 | A class: who is behind it, Stream, Classwork, Past Work | Side by side with the mockup in both browsers, light and dark. Going back from a course opened in a class returns to the class |
+| C4 | Home and Classes: the bar, the Classes page, **Library** and the back arrow | Every row in section 2, by tap, by address and by the browser's Back, at 320, 390 and 1440 wide |
+| C5 | Add a Class: three questions the first time, one page after. The three dots of a class | Finished by keyboard alone. At 1366x768, 1280x720, 390x664 and 360x640 the last thing on every step can be reached, with at least 16 px under it. No card, outline or button side is cut by the edge of a scrolling box. Picking a card changes only that card |
+| C6 | A class in the layout the owner picks: Next Up, tiles, Finished, News, Who Made This | Side by side with the mockup in both browsers, light and dark. The first thing to do is visible without scrolling at 1366x768 and 390x664. Going back from a course opened in a class returns to the class |
 | C7 | The Update button and every message in section 6 | A run for each case: no network, a failure in the middle, a slow download. A lesson open during an update finishes unchanged |
 | C8 | Past Classes and the new school year | With the clock moved past the end date, classes move, nothing is due, and progress is whole |
 
@@ -313,5 +353,37 @@ Waits for the server to run (data layer pull request 10) and for the guide's tri
 | Choosing which parts of an update to take | Every mix would be a version nobody has checked |
 | The maker saying how big an update is | It would be wrong in a hurry. The comparison knows |
 | A coloured "Official" label on every card | The owner asked for a check mark, and it is quieter |
+| A class that opens on the Stream | Nothing to learn was on the first screen, and the owner found it too hard |
+| A Classwork tab beside the work | Two places for one list. The work is the page |
+| **Add or Change Classes** as one tile | The owner's ruling. Each class has its own menu |
 | One pack for each school, holding all its classes | One person would have to publish for everyone, and every small change would update the whole school |
 | Copying a whole Google Classroom into Syntax | Google forbids lasting copies, and it is the teacher's writing |
+
+## 14. The study: what to do next, when a class opens
+
+**The question:** how do the best class and course apps show a student what to do next when they open a class?
+
+**Why the good ones work**
+
+- **They keep talk and work apart.** Google gave Classroom its Classwork page because people ["struggled to find content, and spent too much time scrolling through the Stream"](https://blog.google/outreach-initiatives/education/optimizing-google-classroom-way-you-work/), and a single stream ["became too crowded"](https://blog.google/outreach-initiatives/education/time-refresh-meet-new-google-classroom). Our third pass opened on a Stream, so it had the fault Google had already fixed.
+- **They put one thing first.** Khan Academy's help says its queue points at the assignment due soonest, and lets a student do another first.
+- **They split by left and done, not by type.** Apple's Schoolwork has two lists across all classes, [Due Next and Done](https://support.apple.com/en-al/guide/schoolwork-student/phxbf5931156/ios).
+- **Finished things leave the list by themselves.** Canvas lists what is due in the next seven days and [removes an item once it is handed in](https://community.instructure.com/en/kb/articles/661646-how-do-i-view-the-to-do-list-in-the-canvas-app-on-my-ios-device).
+- **A library people like is pictures, with the last thing used on top.** Steam's library opens on a [row of recent games, then shelves you choose](https://www.techradar.com/news/i-spent-way-too-long-playing-with-the-new-steam-library).
+
+**Ten changes**
+
+| | Change | Used |
+|---|---|---|
+| 1 | Open a class on its work, never on posts | Yes |
+| 2 | One large Next Up tile with the only dark button | Yes, layout A |
+| 3 | The due date on the tile, and no Due Soon box | Yes |
+| 4 | Courses and assignments in one grid of pictures | Yes |
+| 5 | Finished things apart, small and last | Yes |
+| 6 | Posts one press away, with a number when new | Yes. Layout B shows them open instead |
+| 7 | Say so when everything is done | Yes, All Caught Up |
+| 8 | Any order allowed; Next Up is only a suggestion | Yes, nothing is locked |
+| 9 | One list of what is due across all classes | No. Each class card already names its next thing, and Home is the place for such a list |
+| 10 | Headings by topic or unit | No, not for a class this small. They come back when a topic has three or more things and a class has more than about twelve |
+
+**Not proven:** Khan Academy's page could not be opened, so that line comes from a search summary of it. The other pages were read. None of these products was used signed in. No student has tried this mockup.

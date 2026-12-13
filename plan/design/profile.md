@@ -88,7 +88,7 @@ Each is one small pull request into `next`, in this order, each with pictures at
 | PF2 | Tabs with their own addresses, stuck under the bar, and Overview | A link to each tab opens it; reload and Back work; the tabs stay under the bar while scrolling; Overview has no repeated numbers; This Week's squares are raised and say "+3". Merged (#415) |
 | PF2a | The ring, section 6, in the shared part for Home and Profile | The percent in the middle and lessons in the list; hover only hints; a selection holds until cleared; the longest name fits at 1440 and 390, light and dark. Merged (#401) |
 | PF3 | Statistics | Four numbers, the grid, the two charts, Progress by Course; nothing else. Merged (#417) |
-| PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key. In a pull request |
+| PF4 | Account | Delete Everything alone at the end; each course's progress deletable; every button a raised key. Merged (#420) |
 | PF5 | Classes tab | After classes stage 1 (classes.md section 11), with real classes and the same change page |
 
 PF2 moved the rest of the old page into the other two tabs unchanged, so nothing was lost between steps. PF3 replaces Statistics' number grid, Study Rhythm and Lessons by Course with the four numbers and Progress by Course, and the shared activity parts lose Study Rhythm and Lessons by Course, which nothing else used. Until PF4, Account holds the account's buttons, which leave the hero, with the courses and tools and Account and This Device until PF4. Signed out with two tabs goes with PF5. The trial's code is a guide only: its classes are placeholders, and in the demo it shows made-up saved progress so the list can be seen.
