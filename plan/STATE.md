@@ -21,7 +21,7 @@ The lesson screen, the course page, the one-ring drag and the Create button are 
 | Work | Where it stands |
 |---|---|
 | Lesson screen (#371) | On `next`. Plays start to finish in Chromium and Firefox, 91 checks pass. Every kind of page opens. |
-| Course page (#370) | On `next`. Four layouts, the three dots menu, later lessons locked. |
+| Course page (#370) | On `next`. Only the Map is shown (N78); the other three layouts are kept behind one switch. The three dots menu, later lessons locked. |
 | Profile rings (#372) | On `next`. A drag moves one ring, gently, and it settles. |
 | Create button (#369) | On `next`. Clean edges, still at rest. |
 | Two courses sharing an id (#368) | On `next`. |
