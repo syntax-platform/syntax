@@ -1,4 +1,5 @@
-/* TRIAL ONLY: the switch between the three ways a tile can press. Fixed, so it never makes Home scroll. */
+/* TRIAL ONLY: the switch between the ways a tile can press. A pill in the middle of the top bar, fixed, so it covers no
+   tile and never makes Home scroll. */
 .sx-press-feel-switch {
   display: none;
 }
@@ -7,12 +8,39 @@
   .sx-press-feel-switch {
     position: fixed;
     z-index: 60;
-    left: 16px;
-    bottom: 16px;
+    top: 14px;
+    left: 50%;
     display: grid;
+    justify-items: center;
+    transform: translateX(-50%);
+  }
+
+  .sx-press-feel-pill {
+    display: inline-flex;
     gap: 6px;
-    width: 300px;
-    margin: 0;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px 0 14px;
+    border: 1px dashed var(--sx-control-border);
+    border-radius: var(--sx-radius-pill);
+    background: var(--sx-bg);
+    color: var(--sx-ink);
+    font: inherit;
+    font-size: var(--sx-text-meta);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sx-press-feel-pill:focus-visible {
+    outline: 2px solid var(--sx-accent);
+    outline-offset: 2px;
+  }
+
+  .sx-press-feel-list {
+    display: grid;
+    gap: 10px;
+    width: 320px;
+    margin: 8px 0 0;
     padding: 12px 14px 14px;
     border: 2px solid var(--sx-tab-line);
     border-radius: 16px;
@@ -21,26 +49,28 @@
     font-size: var(--sx-text-meta);
   }
 
-  .sx-press-feel-switch legend {
+  .sx-press-feel-list legend {
     float: left;
-    margin-bottom: 4px;
     padding: 0;
     font-weight: 600;
   }
 
-  .sx-press-feel-switch label {
+  .sx-press-feel-list label {
     display: flex;
-    gap: 8px;
-    align-items: center;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--sx-ink-muted);
     cursor: pointer;
   }
 
-  .sx-press-feel-switch input {
-    accent-color: var(--sx-accent);
+  .sx-press-feel-list strong {
+    display: block;
+    color: var(--sx-ink);
+    font-weight: 600;
   }
 
-  .sx-press-feel-switch p {
-    margin: 4px 0 0;
-    color: var(--sx-ink-muted);
+  .sx-press-feel-list input {
+    margin-top: 2px;
+    accent-color: var(--sx-accent);
   }
 }
