@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextStop, poseAt, type LoopPose } from '../create/openLoop'
+import { OpenLoop, poseAt, type LoopPose } from '../create/openLoop'
 
 /**
  * The largest change anyone could see in any part between two poses: its opacity, or how far it moved while it showed.
@@ -38,12 +38,45 @@ describe('the Create button moves as one loop', () => {
     expect(change(poseAt(2 - 1e-9, false), rest)).toBeLessThan(1e-6)
   })
 
-  it('only ever heads forward, to the next place it is fully on or fully off', () => {
-    for (const s of [0, 0.1, 0.5, 0.9, 1, 1.1, 1.5, 1.9]) {
-      expect(nextStop(s, true)).toBeGreaterThanOrEqual(s)
-      expect(nextStop(s, false)).toBeGreaterThanOrEqual(s)
-      expect(nextStop(s, true) % 2).toBe(1)
-      expect(nextStop(s, false) % 2).toBe(0)
+  /**
+   * Plays the loop frame by frame (16ms, one leg 1000ms). `pointer` says, for a time in milliseconds, whether the
+   * pointer is on the button. Returns each time it reached fully on and came to rest, and when it stopped for good.
+   */
+  function play(pointer: (time: number) => boolean) {
+    const loop = new OpenLoop()
+    const turns: string[] = []
+    let before = 0
+    for (let time = 0; time < 10_000; time += 16) {
+      loop.want(pointer(time), time)
+      const moving = loop.step(time, 1000)
+      if (before < 1 && loop.s >= 1) turns.push('on')
+      if (before > 0 && loop.s === 0) turns.push('rest')
+      before = loop.s
+      if (!moving && !pointer(time)) return { turns, end: time }
     }
+    return { turns, end: Infinity }
+  }
+
+  it("on and off ten times in the first half of going: one way there, one way back, then rest (the owner's case)", () => {
+    const { turns, end } = play(time => time < 500 && Math.floor(time / 25) % 2 === 0)
+    expect(turns).toEqual(['on', 'rest'])
+    // The way there and the way back, and no more: under one full loop of two legs, counted from the first touch.
+    expect(end).toBeLessThan(2000 + 32)
+  })
+
+  it('a pointer passing over it on the way back adds nothing', () => {
+    const { turns } = play(time => time < 300 || (time >= 1300 && time < 1400))
+    expect(turns).toEqual(['on', 'rest'])
+  })
+
+  it('a pointer that comes back on the way back and stays makes it go again once the way back is done', () => {
+    const { turns } = play(time => time < 300 || (time >= 1300 && time < 3500))
+    expect(turns.slice(0, 3)).toEqual(['on', 'rest', 'on'])
+  })
+
+  it('a pointer resting on it keeps it on, and leaving brings it back to rest', () => {
+    const { turns, end } = play(time => time < 1500)
+    expect(turns).toEqual(['on', 'rest'])
+    expect(end).toBeLessThan(1500 + 1000 + 32)
   })
 })

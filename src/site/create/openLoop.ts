@@ -7,8 +7,13 @@ import { useEffect, useRef } from 'react'
  * One number, `s`, says where the button is on the loop. From 0 to 1 a rainbow streak crosses left to right: each
  * letter of "Create" drops away as it is reached, and each AI swipes in behind it. From 1 to 2 a streak comes back
  * from the right: each AI slips away with it, and each letter slides in from the right behind it. 2 is 0 again.
- * `s` only ever moves forward, at one speed, to the next place where the button is fully on (1) or fully off (2). So a
- * change of mind part way never reverses or restarts anything: the button carries on from exactly where it is.
+ * `s` only ever moves forward, at one speed, so nothing reverses, restarts or jumps.
+ *
+ * One rule decides where it stops (owner, 2026-12-13: on and off quickly, it finishes what it is doing and does not
+ * queue up more): a move that has started always finishes, and only then does the pointer get a say. At the end of
+ * going it stays on if the pointer is on, and comes back if not. At the end of coming back it rests, and goes again
+ * only on a real hover: one that started after it came to rest, or that has lasted HOLD. A pointer passing over it
+ * part way through adds nothing. So the most it ever does is the rest of the move it is in, plus one more.
  */
 
 /** Where the streak reaches each part, from 0 at the button's left to 1 at its right. */
@@ -25,6 +30,8 @@ const CROSS = SWEEP * 0.54
 const QUICK = 850 / 600
 /** With reduced motion, one leg is a cross-fade this long, with no streak and nothing moving. */
 const FADE = 200
+/** A pointer on the button this long, when a move ends, is a hover and not one passing over. */
+const HOLD = 200
 
 export interface PartPose {
   x: number
@@ -88,10 +95,47 @@ export function poseAt(s: number, still: boolean): LoopPose {
   }
 }
 
-/** Where `s` heads next: the next place, ahead of it, where the button is fully on (an odd number) or off (even). */
-export function nextStop(s: number, on: boolean): number {
-  if (on) return s <= 1 ? 1 : 3
-  return s === 0 ? 0 : 2
+/** Where the loop is, and what the pointer wants. */
+export class OpenLoop {
+  /** Where it is on the loop, from 0 up to (not including) 2. */
+  s = 0
+  private on = false
+  /** When `on` last changed, and when it last came to rest. */
+  private since = 0
+  private rested = 0
+  private last = 0
+
+  want(on: boolean, now: number) {
+    if (on === this.on) return
+    this.on = on
+    this.since = now
+  }
+
+  /** Moves on to `now`, a leg taking `leg` milliseconds. Returns false once it is at rest with nothing to wait for. */
+  step(now: number, leg: number): boolean {
+    const gap = this.last ? Math.min(64, now - this.last) : 16
+    this.last = now
+    const stop = this.stop(now)
+    if (this.s === stop) {
+      // At rest with the pointer on but not yet a hover: wait to see whether it stays.
+      const waiting = stop === 0 && this.on
+      if (!waiting) this.last = 0
+      return waiting
+    }
+    this.s = Math.min(stop, this.s + gap / leg)
+    if (this.s >= 2) {
+      this.s = 0
+      this.rested = now
+    }
+    return true
+  }
+
+  /** Where the move it is in ends: 1 is fully on, 2 is fully off again, and 0 is staying at rest. */
+  private stop(now: number) {
+    if (this.s > 0) return this.s <= 1 && this.on ? 1 : 2
+    const hover = this.on && (this.since >= this.rested || now - this.since >= HOLD)
+    return hover ? 1 : 0
+  }
 }
 
 export interface LoopParts {
@@ -115,38 +159,32 @@ function draw(parts: LoopParts, at: LoopPose, wide: number) {
 }
 
 /**
- * Runs the loop toward on or off. It draws only while `s` is moving, straight onto the parts (transform and opacity,
- * N41), so React does not render as it plays.
+ * Runs the loop, drawing straight onto the parts (transform and opacity, N41) on each frame while it moves, so React
+ * does not render as it plays.
  */
 export function useOpenLoop(parts: LoopParts, wide: number, on: boolean, quick: boolean, still: boolean) {
-  const loop = useRef({ s: 0, stop: 0, frame: 0, last: 0 })
+  const loop = useRef(new OpenLoop()).current
+  const frame = useRef(0)
   const settings = useRef({ quick, still })
   settings.current = { quick, still }
 
   useEffect(() => {
-    const state = loop.current
-    state.stop = nextStop(state.s, on)
-    if (state.frame || state.s === state.stop) return
+    loop.want(on, performance.now())
+    if (frame.current) return
     const step = (now: number) => {
       const { quick: fast, still: calm } = settings.current
-      const leg = calm ? FADE : LEG / (fast ? QUICK : 1)
-      const gap = state.last ? Math.min(64, now - state.last) : 16
-      state.last = now
-      state.s = Math.min(state.stop, state.s + gap / leg)
-      if (state.s >= 2) {
-        state.s -= 2
-        state.stop -= 2
-      }
-      draw(parts, poseAt(state.s, calm), wide)
-      if (state.s === state.stop) {
-        state.frame = 0
-        state.last = 0
-        return
-      }
-      state.frame = requestAnimationFrame(step)
+      const moving = loop.step(now, calm ? FADE : LEG / (fast ? QUICK : 1))
+      draw(parts, poseAt(loop.s, calm), wide)
+      frame.current = moving ? requestAnimationFrame(step) : 0
     }
-    state.frame = requestAnimationFrame(step)
-  }, [on, parts, wide])
+    frame.current = requestAnimationFrame(step)
+  }, [loop, on, parts, wide])
 
-  useEffect(() => () => cancelAnimationFrame(loop.current.frame), [])
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
+    },
+    [],
+  )
 }
