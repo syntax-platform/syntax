@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { coursePackageAlias } from './vite.config'
@@ -28,6 +29,15 @@ export default defineConfig(({ mode }) => {
       env,
       globals: true,
       clearMocks: true,
+      // A CI runner does nothing else, so it uses every core but one (3 on a 4-core runner). A laptop also runs dev
+      // servers, other suites and the person's own work, so it uses half its cores (6 on 12 threads): more than that
+      // pushed a heavy whole-site test past its time limit while the machine was busy. Never fewer than 2: with one
+      // worker the vmForks pool runs every file in one shared context (setup-jsdom.ts stops if that ever happens).
+      maxWorkers: Math.max(2, process.env.CI ? availableParallelism() - 1 : Math.floor(availableParallelism() / 2)),
+      // Keeps transformed files on disk between runs (node_modules/.experimental-vitest-cache). The key covers each file's
+      // content, this config and vite.config.ts, the mode and the Vitest version, so an edit is never served stale.
+      // Files that use import.meta.glob are never cached.
+      experimental: { fsModuleCache: true },
       projects: [
         {
           extends: true,
@@ -42,6 +52,9 @@ export default defineConfig(({ mode }) => {
           extends: true,
           test: {
             name: 'dom',
+            // One process per worker, a fresh VM context per file: module state stays per file, but jsdom is loaded
+            // once per worker instead of once per file. That load is about 2.5 s on Windows, mostly file reads.
+            pool: 'vmForks',
             environment: 'jsdom',
             include: ['src/site/**/*.test.{ts,tsx}'],
             exclude: NODE_UNIT_TESTS,

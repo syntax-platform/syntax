@@ -49,7 +49,8 @@ jobs:
           server=$(changed "${shared[@]}" server/ src/site/core/dev/reports/reportFormat.ts src/site/core/dev/reports/reportVocabulary.ts)
           printf 'website=%s\ncourse=%s\nserver=%s\n' "$website" "$course" "$server" >> "$GITHUB_OUTPUT"
 
-  website:
+  # The website's build and its tests run as two jobs side by side: neither needs the other's output.
+  website-build:
     needs: changes
     if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-24.04
@@ -60,8 +61,30 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: npm
       - run: npm ci
       - run: npm run build
+
+  website-test:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # Vitest's on-disk cache of transformed files (vitest.config.ts, fsModuleCache). Each entry is keyed by the
+      # file's content and the config, so restoring an older run's cache can only skip work, never serve a stale file.
+      - uses: actions/cache@v6
+        with:
+          path: node_modules/.experimental-vitest-cache
+          key: vitest-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: vitest-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - run: npm test
 
   course:
