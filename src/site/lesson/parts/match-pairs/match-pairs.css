@@ -27,7 +27,7 @@
 .sx-match-pair { width: 100%; }
 .sx-match-pair:disabled { cursor: default; }
 .sx-match-pair[data-mark='locked'] { border-color: var(--sx-accent); background: color-mix(in srgb, var(--sx-accent) 14%, var(--sx-bg)); }
-.sx-match-pair[data-mark='right'] { border-color: #29cc57; background: #ebfaef; }
+.sx-match-pair[data-mark='right'] { border-color: var(--sx-right-line); background: var(--sx-right-tint); }
 .sx-match-pair[data-mark='wrong'] { border-color: var(--sx-danger-line); background: var(--sx-danger-tint); }
 .sx-match-pair span:first-child, .sx-match-pair span:nth-child(3) { flex: 1; min-width: 0; }
 .sx-match-join { flex: none; width: 18px; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.45; }
@@ -36,5 +36,4 @@
 .sx-match-line { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .sx-match-line line { stroke: var(--sx-accent); stroke-width: 3; stroke-linecap: round; }
 
-:root[data-theme='dark'] .sx-match-pair[data-mark='right'] { border-color: #29cc57; background: #00370f; }
 :root[data-theme='dark'] .sx-match-pair[data-mark='wrong'] { background: color-mix(in srgb, var(--sx-danger-line) 16%, var(--sx-bg)); }
