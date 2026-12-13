@@ -4,7 +4,9 @@ The rebuild is finished only when every milestone below is done. A milestone is 
 
 ## For the owner
 
-Nothing blocks the rebuild. Two matters are yours to decide and are separate from it:
+**One blocker, 2026-12-13.** Both Codex builders reached their weekly limit, which resets on 2026-12-18 at 23:11 Toronto time, and by the owner's rule Codex builds while Claude plans and reviews. Building waits until the owner chooses: wait for the reset, add Codex credits, or let a Claude helper build. The next step (Create step 6) is half done on `feat/course-request-ids`. Details are in [STATE.md](STATE.md).
+
+Two other matters are yours to decide and are separate from the rebuild:
 
 - **Material from another product in the public repository.** The original commit, which is public, contains fonts, catalogue images and data, lesson text and other assets that appear to come from another product (see DECISIONS N10). The rebuild will not carry them forward. Whether to remove them from the existing public branches and history, or to make the repository private until `next` replaces `main`, is your call. A full list will be in the provenance audit, which milestone 4 owes.
 - **A licence.** GitHub reports no licence for any of the organisation's eight public repositories (read on 2026-12-05). GitHub's own guidance is that without one nobody else may copy, change or share the code. So the READMEs do not say "open source" until you choose a licence. Nothing else waits on it.
