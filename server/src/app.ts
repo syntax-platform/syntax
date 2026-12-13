@@ -65,6 +65,7 @@ export function createApp(db: Db, auth: AuthConfig, urls: OAuthUrls) {
     const body = await json(c)
     return c.json(courses.checkPage(body.kind, body.input))
   })
+  app.post('/api/check-course', async c => c.json(courses.checkWholeCourse((await json(c)).course)))
   app.get('/api/published/course/:id/:number?', async c => {
     const raw = c.req.param('number')
     if (raw !== undefined && !/^[1-9]\d{0,8}$/.test(raw)) return c.json({ error: 'Choose a release number starting at 1.' }, 400)
