@@ -25,12 +25,13 @@ describe('the plot page', () => {
     const course = lesson([{ id: 'p', kind: 'plot', input: line }])
     render(<CourseRemakePage courseId={course.id} lessonId="one" course={course} onNavigate={vi.fn()} />)
     expect(screen.getByTestId('page-plot')).toBeTruthy()
-    expect(screen.getByTestId('lesson-task').textContent).toBe('Move it until it fits')
+    // The sliders show what to do, so no line says it.
+    expect(screen.queryByTestId('lesson-task')).toBeNull()
     expect(document.querySelector('.sx-plot-curve')!.getAttribute('d')).toMatch(/^M/)
     expect(sliders()).toHaveLength(2)
-    expect(action().disabled).toBe(true)
+    expect(action().getAttribute('aria-disabled')).toBe('true')
     fireEvent.change(sliders()[0]!, { target: { value: '1' } })
-    expect(action().disabled).toBe(false)
+    expect(action().getAttribute('aria-disabled')).toBe(null)
   })
 
   it('says what each axis measures, beside the plot and to a screen reader', () => {

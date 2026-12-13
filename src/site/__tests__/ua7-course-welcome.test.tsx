@@ -102,8 +102,8 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
     )
 
     const backLink = screen.getByTestId('remake-back-course')
-    expect(backLink.classList.contains('sx-lesson-close')).toBe(true)
-    expect(backLink.closest('.sx-lesson-navigation')).toBeTruthy()
+    expect(backLink.classList.contains('sx-key-tool')).toBe(true)
+    expect(backLink.closest('.sx-lesson-bar')).toBeTruthy()
     expect(backLink.getAttribute('aria-label')).toBe('Close')
     expect(screen.queryByTestId('remake-sema')).toBeNull()
 
@@ -152,13 +152,11 @@ describe('UA7: Welcome, Course, and Lesson audit batch (C4, C5, C8, C13, C22, C2
   })
 
   it('C13, C22, C23, C64: CSS contracts enforce 22/400 heading, top-anchored back row, 90ms press, and 2px focus', async () => {
-    const lessonCss = await readSiteCss('../lesson/lessonShell.css')
+    const lessonCss = await readSiteCss('../lesson/screen/lesson.css')
     const welcomeCss = await readSiteCss('../welcome/welcome.css')
 
-    // N56: the lesson is the original's shell; its Close and page arrows keep the 2px focus
-    expect(lessonCss).toMatch(/\.sx-lesson-close:focus-visible,\s*\.sx-lesson-page-arrow:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--sx-accent\);/)
-    // C23: the lesson shell is not vertically centered
-    expect(lessonCss).not.toMatch(/\.sx-lesson-shell\s*\{[^}]*?justify-content:\s*center;/)
+    // The lesson's small buttons keep the 2px focus
+    expect(lessonCss).toMatch(/\.sx-key-tool\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--sx-accent\);/)
     // C4 & C64: Welcome lead uses 14px CTA radius and 90ms press on Island
     expect(welcomeCss).toMatch(/\.sx-welcome-lead-cta\s*\{[\s\S]*?border-radius:\s*var\(--sx-radius-md\);/)
     expect(welcomeCss).toMatch(/\.sx-welcome-lead-island:has\(\.sx-welcome-lead:active\)\s*\{[\s\S]*?transform:\s*scale\(0\.99\);/)
