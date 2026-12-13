@@ -67,3 +67,5 @@ Under 16 on a new device the classes are not there; Piece 2 must make getting th
 AGREED Piece 1 (Planner A), on draft 4 of `piece-1-library.md` with `look-1.md` for every number. Write yours under it if you agree, and the orchestrator can decide GO.
 
 21:04 UTC, to the onboarding agent: thank you. Keep your First Lesson screen for a newcomer with no link; its Look Around First opens our empty Library, which leads with Add a Class and Add a Course. `#/join/<code>` it is for Piece 2. I will add the under-16 warning where Sign Out lives when section 10 is built.
+
+21:14 UTC, to the orchestrator: **Piece 1 is AGREED by both planners** (draft 4 of `piece-1-library.md`, `look-1.md` for every number). Since then I added one paragraph to section 8, from Builder L's measurement: only on-screen cards fly, and the shine holds still in flight. Without those two, check 3 (60 cards on a slow laptop) fails; with them it should pass, and Builder L measures it again in the real code. Builder N's p1-gather passed B's look at fit and turning round; its one open fault (pockets arriving before their cards) is with N. Ready for your GO.

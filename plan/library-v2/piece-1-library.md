@@ -160,6 +160,8 @@ The pocket grows into the top of the page: its front becomes the header (the sch
 
 Only position, size and opacity move (N41). Nothing visible is cut for speed (N45). Every movement can be turned round halfway from where it is, so it is measured and animated by us, not by the browser's page transitions (research: those jump to the end when pressed again). With reduced motion each is a quick fade and the words swap directly.
 
+**Two rules from the measurement** (Builder L, 60 cards, processor slowed six times: the press took up to 380 ms and the move fell to about 45 frames a second): only the cards on screen fly, so the press costs one screen of cards whatever the Library's size; and a finished card's shine holds still while it flies and drifts again when it lands. Nothing visible is lost: nobody can see the drift in flight.
+
 ### 8.1 Gather: Library to Classes
 
 The cards you can see fly **class by class**: each class's cards travel together into their pocket, the next class a moment after (in reading order the eye lost every card and pockets stood empty, look-1 section 9). Each pocket rises in as its first card arrives. A card past a pocket's third slides down inside it. Cards in no class go into Other Courses. Cards below the screen are simply there when you scroll. About 780 milliseconds for seven pockets (look-1 6.1).
