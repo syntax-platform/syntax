@@ -9,7 +9,8 @@ import { SearchField, type SiteSearchContext } from '../components/SearchField'
 import { SyntaxMark } from '../components/SyntaxMark'
 import { Part, Slot } from '../slots/Part'
 import { Button } from '../ui/action'
-import type { RouteState, SettingsOrigin, SettingsTab } from './routeState'
+import type { RouteState, SettingsOrigin } from './routeState'
+import { SettingsTabs } from './SettingsTabs'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
 import { CreateDeskNav, CreateOpenButton } from '../create/CreateBar'
 import { ProfileMenu, type ProfileMenuModel } from './ProfileMenu'
@@ -131,11 +132,6 @@ function DesktopSettingsNav({
   onTabClick: (path: string) => void
   reducedMotion: boolean
 }) {
-  const navRef = useRef<HTMLElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const activeKey: SettingsTab | null = route.settingsTab
-  const pill = useSlidingPill<SettingsTab>(activeKey, [navRef, trackRef])
-
   return (
     <m.div
       key="desk-settings-nav"
@@ -156,55 +152,7 @@ function DesktopSettingsNav({
         <span className="sx-back-bubble-label">{settingsOrigin.label}</span>
       </Button>
 
-      <nav
-        ref={navRef}
-        className="sx-capsule"
-        aria-label="Settings sections"
-        data-ready={pill.ready ? 'true' : undefined}
-        onKeyDown={handleTabArrowKeys}
-      >
-        <div ref={trackRef} className="sx-capsule-track">
-          {activeKey !== null && (
-            <span
-              className="sx-capsule-pill"
-              data-place="measured"
-              data-testid="active-tab-pill"
-              aria-hidden="true"
-              ref={pill.pillRef}
-              style={pill.pillStyle}
-            />
-          )}
-          {(
-            [
-              { id: 'settings', label: 'Settings', path: '/settings' },
-              { id: 'extensions', label: 'Courses and Tools', path: '/settings/extensions' },
-              { id: 'add', label: 'Add', path: '/add' },
-            ] as const
-          ).map(tab => {
-            const active = activeKey === tab.id
-            return (
-              <a
-                key={tab.id}
-                ref={pill.register(tab.id)}
-                href={`#${tab.path}`}
-                data-nav-tab={tab.id}
-                data-active={active || undefined}
-                aria-current={active ? 'page' : undefined}
-                className="sx-capsule-item"
-                onClick={event => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                    return
-                  }
-                  event.preventDefault()
-                  onTabClick(tab.path)
-                }}
-              >
-                <span className="sx-capsule-label" data-label={tab.label}>{tab.label}</span>
-              </a>
-            )
-          })}
-        </div>
-      </nav>
+      <SettingsTabs active={route.settingsTab} onNavigate={onTabClick} />
     </m.div>
   )
 }

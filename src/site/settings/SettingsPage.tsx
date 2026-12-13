@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import {
   SEMA_EXPRESSIONS,
   SEMA_SHAPES,
@@ -96,132 +96,6 @@ const COURSE_LAYOUT_DRAWINGS: Record<CourseLayout, ReactNode> = {
       </g>
     </>
   ),
-}
-
-interface OverflowSwitchRowProps<T extends string> {
-  choices: readonly CapsuleChoice<T>[]
-  value: T
-  onChange: (next: T) => void
-  ariaLabel: string
-  testId: string
-}
-
-function OverflowSwitchRow<T extends string>({
-  choices,
-  value,
-  onChange,
-  ariaLabel,
-  testId,
-}: OverflowSwitchRowProps<T>) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const [canScrollLeft, setCanScrollLeft] = useState(false)
-  const [canScrollRight, setCanScrollRight] = useState(false)
-
-  const syncOverflow = useCallback(() => {
-    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
-    if (!scroller) return
-    const maxScroll = scroller.scrollWidth - scroller.clientWidth
-    setCanScrollLeft(scroller.scrollLeft > 2)
-    setCanScrollRight(maxScroll - scroller.scrollLeft > 2)
-  }, [])
-
-  useEffect(() => {
-    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
-    if (!scroller) return
-
-    syncOverflow()
-
-    let settleTimer: number | null = null
-    const onScroll = () => {
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer)
-      }
-      settleTimer = window.setTimeout(() => {
-        settleTimer = null
-        syncOverflow()
-      }, 120)
-    }
-
-    const onScrollEnd = () => {
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer)
-        settleTimer = null
-      }
-      syncOverflow()
-    }
-
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    scroller.addEventListener('scrollend', onScrollEnd, { passive: true })
-
-    let ro: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(syncOverflow)
-      ro.observe(scroller)
-    }
-
-    return () => {
-      scroller.removeEventListener('scroll', onScroll)
-      scroller.removeEventListener('scrollend', onScrollEnd)
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer)
-      }
-      ro?.disconnect()
-    }
-  }, [syncOverflow, choices.length, value])
-
-  const scrollByStep = (direction: -1 | 1) => {
-    const scroller = wrapRef.current?.querySelector<HTMLElement>('.sx-capsule')
-    if (!scroller) return
-    const reduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    scroller.scrollBy({
-      left: direction * 160,
-      behavior: reduced ? 'auto' : 'smooth',
-    })
-  }
-
-  return (
-    <div
-      ref={wrapRef}
-      className="sx-set-overflow-switch"
-      data-overflow-left={canScrollLeft ? 'true' : undefined}
-      data-overflow-right={canScrollRight ? 'true' : undefined}
-      data-testid={`${testId}-overflow`}
-    >
-      {canScrollLeft && (
-        <button
-          type="button"
-          className="sx-set-overflow-btn is-left sx-pressable"
-          aria-label={`Scroll ${ariaLabel.toLowerCase()} left`}
-          data-testid={`${testId}-scroll-left`}
-          onClick={() => scrollByStep(-1)}
-        >
-          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-        </button>
-      )}
-      <CapsuleControl
-        choices={choices}
-        value={value}
-        onChange={onChange}
-        ariaLabel={ariaLabel}
-        size="small"
-        testId={testId}
-      />
-      {canScrollRight && (
-        <button
-          type="button"
-          className="sx-set-overflow-btn is-right sx-pressable"
-          aria-label={`Scroll ${ariaLabel.toLowerCase()} right`}
-          data-testid={`${testId}-scroll-right`}
-          onClick={() => scrollByStep(1)}
-        >
-          <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  )
 }
 
 export function SettingsPage({
@@ -467,9 +341,10 @@ export function SettingsPage({
               />
 
               <div className="sx-set-sema-controls">
-                <div className="sx-set-sema-row">
+                <div className="sx-set-sema-row" data-testid="settings-sema-shape-overflow">
                   <div className="sx-set-row-label">Shape</div>
-                  <OverflowSwitchRow
+                  <CapsuleControl
+                    size="small"
                     choices={shapeChoices}
                     value={prefs.semaShape}
                     onChange={next => handleSemaPatch({ semaShape: next })}
@@ -478,9 +353,10 @@ export function SettingsPage({
                   />
                 </div>
 
-                <div className="sx-set-sema-row">
+                <div className="sx-set-sema-row" data-testid="settings-sema-tail-overflow">
                   <div className="sx-set-row-label">Tail</div>
-                  <OverflowSwitchRow
+                  <CapsuleControl
+                    size="small"
                     choices={tailChoices}
                     value={prefs.semaTail}
                     onChange={next => handleSemaPatch({ semaTail: next })}
