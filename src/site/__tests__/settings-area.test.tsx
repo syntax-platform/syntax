@@ -50,6 +50,26 @@ afterEach(() => {
 })
 
 describe('Settings screen (/settings)', () => {
+  it('does not confirm a change or reset that could not be saved', () => {
+    const loc = memoryLocation({ path: '/settings' })
+    render(<SiteApp channelOverride="dev" routerHook={loc.hook} />)
+    const write = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (['syntax.color-mode.v1', SOUND_STORAGE_KEY, 'syntax.site.prefs.v1'].includes(key)) throw new Error('Full')
+      write.call(this, key, value)
+    })
+    const check = () => expect(screen.getByTestId('settings-saved-status').textContent).toContain('try again')
+    fireEvent.click(within(screen.getByTestId('settings-color-mode')).getByText('Dark'))
+    check()
+    fireEvent.click(within(screen.getByTestId('settings-sound')).getByText('Off'))
+    check()
+    fireEvent.click(within(screen.getByTestId('settings-sema-shape')).getByText('Cloud'))
+    check()
+    fireEvent.click(screen.getByTestId('settings-reset-all'))
+    fireEvent.click(screen.getByTestId('settings-reset-dialog-confirm'))
+    check()
+  })
+
   it('saves every setting immediately, updates live Sema, and survives a reload', () => {
     const loc1 = memoryLocation({ path: '/settings' })
     render(<SiteApp channelOverride="dev" routerHook={loc1.hook} />)

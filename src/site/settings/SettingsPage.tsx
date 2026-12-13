@@ -7,7 +7,7 @@ import {
   type SemaExpressionName,
 } from '../sema/bloub'
 import { CapsuleControl, type CapsuleChoice } from '../components/capsule/CapsuleControl'
-import { logInfo } from '../core/log'
+import { logInfo, logWarn } from '../core/log'
 import { Slot } from '../slots/Part'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { SettingsSema } from './SettingsSema'
@@ -23,12 +23,13 @@ import './settings.css'
 
 export interface SettingsPageProps {
   colorMode: ColorModePreference
-  onChangeColorMode: (next: ColorModePreference) => void
+  onChangeColorMode: (next: ColorModePreference) => boolean | void
   soundOn: boolean
-  onChangeSound: (next: boolean) => void
+  onChangeSound: (next: boolean) => boolean | void
   prefs: SitePrefs
-  onPatchPrefs: (patch: Partial<SitePrefs>) => void
-  onResetAllSettings: () => void
+  onPatchPrefs: (patch: Partial<SitePrefs>) => boolean | void
+  onResetAllSettings: () => boolean | void
+  onNotice?: (message: string) => void
   onNavigate: (path: string) => void
 }
 
@@ -232,13 +233,19 @@ export function SettingsPage({
   prefs,
   onPatchPrefs,
   onResetAllSettings,
+  onNotice,
   onNavigate,
 }: SettingsPageProps) {
   const [savedMessage, setSavedMessage] = useState<string>('')
   const [confirmResetOpen, setConfirmResetOpen] = useState(false)
   const savedTimerRef = useRef<number | null>(null)
 
-  const announceSaved = useCallback((message = 'Saved') => {
+  const announceSaved = useCallback((saved: boolean | void, message = 'Saved') => {
+    if (saved === false) {
+      message = 'Could not save all changes. Check your browser settings and try again.'
+      logWarn('settings', 'settings.save_failed', message)
+      onNotice?.(message)
+    }
     setSavedMessage(message)
     if (savedTimerRef.current !== null) {
       window.clearTimeout(savedTimerRef.current)
@@ -247,7 +254,7 @@ export function SettingsPage({
       setSavedMessage('')
       savedTimerRef.current = null
     }, 2400)
-  }, [])
+  }, [onNotice])
 
   useEffect(() => {
     return () => {
@@ -274,8 +281,7 @@ export function SettingsPage({
   const atDefaults = isAtDefaultSettings({ colorMode, soundOn, prefs })
 
   const handleColorMode = (next: ColorModePreference) => {
-    onChangeColorMode(next)
-    announceSaved('Saved')
+    announceSaved(onChangeColorMode(next))
     logInfo('settings', 'settings.color_mode_changed', `Color mode changed to ${next}.`, {
       colorMode: next,
     })
@@ -283,51 +289,44 @@ export function SettingsPage({
 
   const handleSound = (next: SoundChoice) => {
     const enabled = next === 'on'
-    onChangeSound(enabled)
-    announceSaved('Saved')
+    announceSaved(onChangeSound(enabled))
     logInfo('settings', 'settings.sound_changed', `Sounds turned ${next}.`, { soundOn: enabled })
   }
 
   const handleCourseLayout = ({ value: courseLayout, label }: (typeof COURSE_LAYOUTS)[number]) => {
     if (courseLayout === prefs.courseLayout) return
-    onPatchPrefs({ courseLayout })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ courseLayout }))
     logInfo('settings', 'settings.course_layout_changed', `Course page layout set to ${label}.`, { courseLayout })
   }
 
   const handleSemaPatch = (patch: Partial<SitePrefs>) => {
-    onPatchPrefs(patch)
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs(patch))
     logInfo('settings', 'settings.sema_changed', 'Updated Sema appearance.', patch)
   }
 
   const handleShowSema = (next: SoundChoice) => {
     const enabled = next === 'on'
-    onPatchPrefs({ showSema: enabled })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ showSema: enabled }))
     logInfo('settings', 'settings.sema_visibility_changed', `Sema turned ${next}.`, {
       showSema: enabled,
     })
   }
 
   const handleLogoTarget = (next: LogoClickTarget) => {
-    onPatchPrefs({ logoClickTarget: next })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ logoClickTarget: next }))
     logInfo('settings', 'settings.mark_target_changed', `Mark target set to ${next}.`, {
       logoClickTarget: next,
     })
   }
 
   const handleResetLogoTarget = () => {
-    onPatchPrefs({ logoClickTarget: DEFAULT_LOGO_TARGET })
-    announceSaved('Saved')
+    announceSaved(onPatchPrefs({ logoClickTarget: DEFAULT_LOGO_TARGET }))
     logInfo('settings', 'settings.mark_target_reset', 'Mark target reset to Home.')
   }
 
   const handleConfirmResetAll = () => {
     setConfirmResetOpen(false)
-    onResetAllSettings()
-    announceSaved('Settings reset')
+    announceSaved(onResetAllSettings(), 'Settings reset')
     logInfo('settings', 'settings.reset_all', 'Reset all settings to defaults.')
   }
 

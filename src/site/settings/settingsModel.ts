@@ -115,11 +115,12 @@ export function readSoundPreference(): boolean {
   }
 }
 
-export function writeSoundPreference(next: boolean): void {
+export function writeSoundPreference(next: boolean): boolean {
   try {
     localStorage.setItem(SOUND_STORAGE_KEY, next ? 'true' : 'false')
+    return true
   } catch {
-    // Ignore storage errors.
+    return false
   }
 }
 
