@@ -4,13 +4,12 @@ The rebuild is finished only when every milestone below is done. A milestone is 
 
 ## For the owner
 
-**What blocks the rest, 2026-12-13 evening.** Everything that does not need the owner is done (see the finish plan table in [STATE.md](STATE.md)). What is left needs the owner:
+**What blocks the rest, 2026-12-13 late evening.** The owner set a new order after the site link (see [STATE.md](STATE.md)): the Library turning into classes, piece by piece, with onboarding and Sema in 3D alongside. Each piece comes to the owner as one link. What only the owner can give:
 
-1. **The Library and classes design** (draft #424, preview link sent): the owner's look, and one question, whether a class made by someone under 16 may be stored at all. Finish plan step 4.3 and Create steps 13, 14, 16 and 18 wait on it.
+1. **Their look at each Library piece** as it arrives. Piece 1 (the Library itself) is being planned.
 2. **A host for the course server.** `server/` is complete and tested, and a course already reaches a second device through it when it runs on one machine (2026-12-13), but putting it on a public host is an outside step. Finish plan step 1.3.
-3. **The landing page** (#336) is the owner's to merge. The style clean-up comes after the Library, by the owner's order of 2026-12-13 and the finish plan's own rule ("only when nothing else is open"). The signed-out site is done.
+3. **The landing page** (#336) is the owner's to merge, and by the owner's order it comes last with the MCP.
 4. **A real ChatGPT round trip** (step 5) needs a real account, which no agent may use.
-5. **Who builds next.** The Codex builders are at their weekly limit until 2026-12-18 at 23:11 Toronto time.
 
 Two other matters are yours to decide and are separate from the rebuild:
 
