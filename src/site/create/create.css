@@ -799,6 +799,23 @@
  * Every part moves on its own transform and opacity (N41), timed by --at, where it sits along the button from 0 at
  * the left to 1 at the right; nothing is cut out or carried by another part, so nothing shimmers.
  */
+/* The rainbow streak, the same wherever Create shows it. */
+.sx-create-open,
+.sx-create-menu-key {
+  --create-streak: linear-gradient(
+    90deg,
+    transparent,
+    rgba(168, 85, 247, 0.6) 16%,
+    rgba(59, 130, 246, 0.85) 32%,
+    rgba(34, 197, 94, 0.9) 44%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(250, 204, 21, 0.9) 56%,
+    rgba(255, 140, 0, 0.85) 68%,
+    rgba(255, 59, 92, 0.6) 84%,
+    transparent
+  );
+}
+
 .sx-create-open {
   --wide: 84px;
   /* The streak crosses in --cross, entering at --enter; a part at --at is reached at --enter + --at * --cross. */
@@ -928,18 +945,7 @@
   bottom: -12px;
   left: -36px;
   width: 18px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(168, 85, 247, 0.6) 16%,
-    rgba(59, 130, 246, 0.85) 32%,
-    rgba(34, 197, 94, 0.9) 44%,
-    rgba(255, 255, 255, 0.95) 50%,
-    rgba(250, 204, 21, 0.9) 56%,
-    rgba(255, 140, 0, 0.85) 68%,
-    rgba(255, 59, 92, 0.6) 84%,
-    transparent
-  );
+  background: var(--create-streak);
   opacity: 0.75;
   transform: translateX(calc(var(--shown) * (var(--wide) + 72px))) skewX(-20deg);
   transition: transform var(--sweep) linear;
@@ -998,6 +1004,74 @@
   transition:
     transform 420ms var(--sx-ease-out) calc(var(--enter) + var(--at) * var(--cross) + 30ms),
     opacity 160ms linear calc(var(--enter) + var(--at) * var(--cross) + 30ms);
+}
+
+/* Create in the phone's menu: the one raised key above the flat rows (CreateMenuKey.tsx). */
+.sx-create-menu-key.sx-create-menu-key {
+  margin-bottom: 6px;
+  border-radius: 14px;
+}
+
+.sx-create-menu-key > .sx-key-face {
+  position: relative;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 0 12px 0 14px;
+  border-radius: 14px;
+}
+
+.sx-create-menu-word {
+  font-family: 'Bricolage Grotesque Variable', var(--sx-font-sans);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sx-create-menu-ais {
+  display: flex;
+}
+
+.sx-create-menu-ais > img {
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--key-face);
+}
+
+.sx-create-menu-ais > img + img {
+  margin-left: -6px;
+}
+
+/* As wide as the key, with the bar's streak standing at its left end, so moving it by its own width crosses the key. */
+.sx-create-menu-streak {
+  position: absolute;
+  inset: -12px 0;
+  pointer-events: none;
+  transform: translateX(-20%);
+  animation: sx-create-menu-cross 800ms ease-in-out 260ms both;
+}
+
+.sx-create-menu-streak::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 20px;
+  background: var(--create-streak);
+  opacity: 0.75;
+  transform: skewX(-20deg);
+}
+
+@keyframes sx-create-menu-cross {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(110%);
+  }
 }
 
 /* When it plays by itself, and on a tap, a soft rainbow ring ripples out once. It is laid out 5px outside the button, about where it is

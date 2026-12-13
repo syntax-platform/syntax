@@ -8,7 +8,7 @@ import { Part, Slot } from '../slots/Part'
 import { IconButton } from '../ui/action'
 import type { CourseOrigin, PhoneTab, RouteState, SettingsOrigin, SettingsTab } from './routeState'
 import { SiteMenu, type SiteMenuModel } from './SiteMenu'
-import { CreateOpenButton, CreatePhoneBar } from '../create/CreateBar'
+import { CreatePhoneBar } from '../create/CreateBar'
 import { pathToPhoneTab, useTabIntent } from './tabIntent'
 
 export interface PhoneTopBarProps {
@@ -155,7 +155,6 @@ export const PhoneTopBar = memo(function PhoneTopBar({
                 searchContext={searchContext}
               />
             </div>
-            <CreateOpenButton />
             {menu && (
               <SiteMenu {...menu} onNavigate={onNavigate} path={route.cleanPath} placement="phone" />
             )}

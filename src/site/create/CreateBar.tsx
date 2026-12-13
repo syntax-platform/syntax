@@ -9,6 +9,7 @@ import { SiteMenu } from '../frame/SiteMenu'
 import { AI_CHOICES } from './ai'
 import { openCreate, useCreateSheet } from './createSheetState'
 import { readCreateReturn } from './returnPath'
+import { markTeased, teasedThisVisit } from './tease'
 import './create.css'
 
 /**
@@ -24,22 +25,13 @@ const TAP_LEAD_MS = 420
 /** Once a visit the button shows "Create" by itself, after a short while. */
 const TEASE_AFTER_MS = 9_000
 const TEASE_HOLD_MS = 2_200
-const TEASED_KEY = 'syntax.create.teased.v1'
-
-function teasedThisVisit(): boolean {
-  try {
-    return sessionStorage.getItem(TEASED_KEY) !== null
-  } catch {
-    // No storage, no way to know: stay still.
-    return true
-  }
-}
 
 /**
  * The way into Create from the top bar. It never changes size. At rest it is still and says "Create". Pointed at, or
  * reached by keyboard, a rainbow streak sweeps across: the letters drop away and the three AIs it works with swipe in
- * behind it. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a phone,
- * where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in create.css.
+ * behind it. Once a visit it does that by itself, with a soft rainbow ring, and goes back. A tap on a
+ * tablet, where nothing can hover, plays the streak and the ring, and then the pop-up rises. The movement is all in
+ * create.css. A phone has no room for it in the bar: there Create is in the menu (CreateMenuKey).
  */
 export function CreateOpenButton() {
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -68,7 +60,7 @@ export function CreateOpenButton() {
         timer = window.setTimeout(play, TEASE_AFTER_MS)
         return
       }
-      sessionStorage.setItem(TEASED_KEY, '1')
+      markTeased()
       if (button.matches(':hover, :focus-visible, [data-on]')) return
       setTeasing(true)
       timer = window.setTimeout(() => setTeasing(false), TEASE_HOLD_MS)
