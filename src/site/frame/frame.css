@@ -1326,7 +1326,7 @@
 
 /* On phones the menu opens below the top bar with 16px outer clearance (C25, C67). */
 @media (max-width: 639px) {
-  .sx-site-dropdown {
+  .sx-site-dropdown.is-align-end {
     position: fixed;
     top: calc(var(--sx-phone-bar-height) + 8px);
     left: var(--sx-gutter);

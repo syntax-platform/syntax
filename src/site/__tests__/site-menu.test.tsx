@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { closeCreate, useCreateSheet } from '../create/createSheetState'
 import { SiteMenu } from '../frame/SiteMenu'
 
 function setup(overrides: Partial<Parameters<typeof SiteMenu>[0]> = {}) {
@@ -25,6 +26,27 @@ async function flushFrame() {
 }
 
 describe('Site menu', () => {
+  it('has Create first on a phone, which closes the menu and opens Create, and no Create at a desk', async () => {
+    const { view } = setup({ placement: 'phone' })
+    const trigger = screen.getByTestId('site-menu-trigger')
+    fireEvent.click(trigger)
+    await flushFrame()
+    const create = screen.getByRole('menuitem', { name: 'Create a course with your AI' })
+    expect(screen.getAllByRole('menuitem')[0]).toBe(create)
+    const opened = renderHook(() => useCreateSheet())
+    fireEvent.click(create)
+    expect(opened.result.current?.from).toBe('menu')
+    expect(screen.queryByTestId('site-menu-dropdown')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    act(() => closeCreate())
+    opened.unmount()
+    view.unmount()
+
+    setup()
+    fireEvent.click(screen.getByTestId('site-menu-trigger'))
+    expect(screen.queryByTestId('menu-create')).toBeNull()
+  })
+
   it('opens from the trigger, focuses the first item, and navigates to Settings', async () => {
     const { props } = setup()
     const trigger = screen.getByTestId('site-menu-trigger')

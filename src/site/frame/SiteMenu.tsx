@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Blocks, LogOut, Plus, Settings, Sparkles, Terminal } from 'lucide-react'
+import { Blocks, LogOut, Plus, Settings, Terminal } from 'lucide-react'
 import { openLogViewer } from '../core/dev/logViewerControl'
 import { useSlidingPill } from '../components/capsule/useSlidingPill'
 import type { ColorModePreference } from '../core/theme/colorMode'
 import { IconButton } from '../ui/action'
 import { MenuGroupLabel, MenuItem, MenuPanel, MenuSeparator } from '../ui/menu'
+import { CreateMenuKey } from '../create/CreateMenuKey'
 import { openCreate } from '../create/createSheetState'
 
 /**
@@ -229,13 +230,14 @@ export function SiteMenu({
         className="sx-site-dropdown"
       >
         {placement === 'phone' && (
-          <MenuItem
-            icon={<Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
-            testId="menu-create"
-            onSelect={() => openCreate('menu')}
-          >
-            Create
-          </MenuItem>
+          <CreateMenuKey
+            onOpen={() => {
+              // Closing Create gives focus back to what had it, and this row will be gone by then.
+              triggerRef.current?.focus()
+              close(false)
+              openCreate('menu')
+            }}
+          />
         )}
         {LINKS.map(link => (
           <MenuItem
