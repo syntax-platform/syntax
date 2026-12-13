@@ -75,7 +75,7 @@ No charting library is needed for one ring: the shared part already draws it in 
 
 ## 7. Planets
 
-The planets only turn. Every grab, pull and keyboard ring handle is removed, with the hand cursor. Pointing at a planet still shows its name, slows the orbit (never stops it) and hints at its subject in the ring. Like the ring, it never greys out the other planets. A test on `next` expects the greying, and changes with this. The trial hides the grabbing behind one switch; the kept change deletes it, and is already with a Codex builder on `next`.
+The planets only turn (DECISIONS N80). Every grab, pull and keyboard ring handle is deleted, with the hand cursor, so the whole orbit scrolls the page on a phone. Pointing at a planet still shows its name, slows the orbit (never stops it) and hints at its subject in the ring. Like the ring, it never greys out the other planets. A highlighted planet keeps its depth: in front of Sema it is drawn over Sema; behind Sema, Sema turns see-through in a soft circle just where the planet is (80%, a 7 px soft edge, easing over about a tenth of a second, at once with reduced motion). It is a mask on Sema alone, so nothing else repaints.
 
 ## 8. The build
 

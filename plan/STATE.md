@@ -19,7 +19,7 @@ The owner's message of 2026-12-13 (N78) sets the work. Only these, then the owne
 | Classes | Opus High planner | The owner looked at the third pass (#394): the look is good, the layout must be far simpler. Fourth pass, after the Profile trial: a class opens as a small library of its own. Google Classroom is not being worked on |
 | Profile rework | Opus High planner, then a Codex builder | The plan is [design/profile.md](design/profile.md): four tabs (Overview, Classes, Statistics, Account). Its trial, on `trial/profile`, is published privately and not yet judged |
 | The chat mockup | Orchestrator | What making a course by chat could feel like, played through in both browsers. On the private preview, waiting for the owner |
-| Profile planets | Codex builder | Only spin; every grab is removed, by the owner's word |
+| Profile planets | Opus High planner (Profile is off the Codex list) | Only spin, nothing greys out, a planet behind Sema shows through it (N80): in a pull request |
 | The unit circle component | Opus High planner | Design and mockup merged (#389); seven build steps for Codex wait until after the audit |
 
 Since 2026-12-13 the Opus High helpers plan and design only, and Codex (GPT-6.3 Astra, medium) builds. Both Codex builders stopped on their usage limit and restart at 02:50 on 2026-12-13.
@@ -34,7 +34,7 @@ The lesson screen, the course page, the one-ring drag and the Create button are 
 |---|---|
 | Lesson screen (#371) | On `next`. Plays start to finish in Chromium and Firefox, 91 checks pass. Every kind of page opens. |
 | Course page (#370) | On `next`. Only the Map is shown (N78); the other three layouts are kept behind one switch. The three dots menu, later lessons locked. |
-| Profile rings (#372) | On `next`. A drag moves one ring, gently, and it settles. |
+| Profile rings (#372) | On `next`. The drag is being removed (N80). |
 | Create button (#369) | On `next`. Clean edges, still at rest. |
 | Two courses sharing an id (#368) | On `next`. |
 | Home: the Stage and the Board | Mockups only, on `plan/home-library` (`plan/design/home-library/view.html`, what is left in `LEFT.md`). On the private preview as `home-next`. Waits for the owner's look, then it is built. |
