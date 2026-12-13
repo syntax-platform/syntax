@@ -1,7 +1,7 @@
-// Syntax offline app-shell service worker (syntax-shell-126817e6f529)
+// Syntax offline app-shell service worker (syntax-shell-4933be9ba136)
 const CACHE_PREFIX = "syntax-shell-";
-const CACHE_NAME = "syntax-shell-126817e6f529";
-const PRECACHE_URLS = ["./","./index.html","./favicon.svg","./assets/index-CEzgLlLD.css","./assets/ProfilePage-DNwYtinB.css","./assets/settings-CzrdIJVZ.css","./assets/CourseRemakePage-Cdk0RDJv.css","./assets/DevSemaPage-BLMxJcLU.css","./assets/UiKitPage-DLxn97IQ.css","./assets/Lane-BtnFycfg.css","./assets/Sheet-CtOOkX9u.css","./assets/dialog-YyFSrJI2.css","./assets/DevPlanetsPage-B6ppWI6m.css","./assets/CourseFlow-DuXxC_mK.css","./assets/DevPartsPage-CFZkhly4.css","./assets/pages-AqE-udfl.css","./assets/demoMods-C3mQ10dE.css","./assets/index-BuKVNnhh.js"];
+const CACHE_NAME = "syntax-shell-4933be9ba136";
+const PRECACHE_URLS = ["./","./index.html","./favicon.svg","./assets/index-DFwZTgLg.css","./assets/ProfilePage-BQ5el6BH.css","./assets/settings-CZzFQ8aS.css","./assets/CourseRemakePage-CJzj98S4.css","./assets/DevSemaPage-DcFA4Gjz.css","./assets/UiKitPage-C4vGLmc6.css","./assets/Lane-BtnFycfg.css","./assets/playSound-B6ukBgb5.css","./assets/dialog-C4hU654Q.css","./assets/DevPlanetsPage-WQxIsx9m.css","./assets/CourseFlow-DL6g0m-Z.css","./assets/DevPartsPage-CFZkhly4.css","./assets/pages-DqGXnVWR.css","./assets/key-DyIYrkJv.css","./assets/demoMods-C3mQ10dE.css","./assets/Sheet-yy4Af36s.css","./assets/index-CGz64UYQ.js"];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -44,6 +44,11 @@ self.addEventListener('fetch', event => {
   const scopeUrl = new URL('./', self.registration.scope);
   if (!url.pathname.startsWith(scopeUrl.pathname)) return;
 
+  // A private reply must never become another person's offline page.
+  if (request.headers?.has('authorization')) return;
+  const path = url.pathname.slice(scopeUrl.pathname.length);
+  if (/^(api|oauth|\.well-known)(\/|$)/.test(path)) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -83,17 +88,10 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request)),
-  );
+  // Only the build's public files are safe to serve by URL alone.
+  if (PRECACHE_URLS.some(file => new URL(file, scopeUrl).href === url.href)) {
+    event.respondWith(caches.match(request).then(hit => hit || fetch(request)));
+  }
 });
 
 function offlinePage() {
