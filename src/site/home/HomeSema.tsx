@@ -13,9 +13,12 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function isPhoneViewport(): boolean {
+/** A phone, or a desk window too low for the large Sema (home.css, the fit). */
+const SMALL_SEMA = '(max-width: 639px), (min-width: 1024px) and (max-height: 799px)'
+
+function isSmallViewport(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(max-width: 639px)').matches
+  return window.matchMedia(SMALL_SEMA).matches
 }
 
 function useReducedMotion(): boolean {
@@ -30,16 +33,16 @@ function useReducedMotion(): boolean {
   return reducedMotion
 }
 
-function useIsPhone(): boolean {
-  const [phone, setPhone] = useState<boolean>(isPhoneViewport)
+function useSmallSema(): boolean {
+  const [small, setSmall] = useState<boolean>(isSmallViewport)
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(max-width: 639px)')
-    const onChange = () => setPhone(mq.matches)
+    const mq = window.matchMedia(SMALL_SEMA)
+    const onChange = () => setSmall(mq.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
-  return phone
+  return small
 }
 
 export function useInView(ref: RefObject<HTMLElement | null>): boolean {
@@ -69,7 +72,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   const pageVisible = usePageVisible()
   const inView = useInView(hostRef)
   const reducedMotion = useReducedMotion()
-  const isPhone = useIsPhone()
+  const small = useSmallSema()
   const [hovered, setHovered] = useState(false)
   // Hover is an event with hold times: it starts once the pointer rests on Sema and ends a beat after it leaves, so a
   // pointer passing over Sema does not flip the face between two moods and two looks (E1, faceState.ts).
@@ -77,7 +80,7 @@ export function HomeSema({ lookingAtStateButton = false, size }: HomeSemaProps) 
   useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   const [pausedForReduced, setPausedForReduced] = useState(false)
 
-  const resolvedSize = size ?? (isPhone ? 64 : 88)
+  const resolvedSize = size ?? (small ? 64 : 88)
 
   const restingLook: SemaLookPoint = lookingAtStateButton
     ? { x: 0.3, y: 0.3 }

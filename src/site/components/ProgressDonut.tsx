@@ -512,7 +512,11 @@ export function ProgressDonut({
                 </span>
                 <span className="sx-donut-lessons" data-testid={`donut-legend-lessons-${slice.id}`}>
                   {slice.count}
-                  <small>{all ? `/${slice.total}` : slice.count === 1 ? ' lesson' : ' lessons'}</small>
+                  {all ? (
+                    <small>/{slice.total}</small>
+                  ) : (
+                    <small className="sx-donut-unit">{slice.count === 1 ? ' lesson' : ' lessons'}</small>
+                  )}
                 </span>
               </button>
             </li>
