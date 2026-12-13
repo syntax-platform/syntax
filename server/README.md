@@ -65,7 +65,7 @@ The website's approval screen is not part of this PR (the website is being reorg
 | `POST /api/courses/:id/ops` summary | | An optional `summary` (one line) is kept on the change. |
 | `POST /api/courses/:id/undo` | editor | `{ version? }`: applies the stored inverse as a new change; without a version, my latest change. Undoing an undo is a redo. Refused with a plain reason when it no longer applies. |
 | `POST /api/courses/:id/redo` | editor | Redoes my latest undo, if I made no edit since. |
-| `POST /api/courses/:id/publish` | owner | Publishes the current version. |
+| `POST /api/courses/:id/publish` | owner, signed in on Syntax, never a connection | Publishes the current version. |
 | `GET /api/courses/:id/members`, `PUT /api/courses/:id/members` | viewer, owner | `{ userId, role }`: editor, commenter, viewer, or null to remove. |
 | `GET /api/courses/:id/runs` | viewer | The AI runs, newest first, for the AI Steps panel; their steps are the changes with the same run id. |
 | `PUT /api/courses/:id/runs/:runId` | editor | `{ status: running or ended, summary }`, by whoever started the run. A run also opens on its first change. |
