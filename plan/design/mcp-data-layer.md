@@ -6,7 +6,7 @@ Written 2026-12-13 for a Codex builder. It answers one question: what is still m
 
 The MCP still waits for the owner's word that the website is right ([STATE.md](../STATE.md), the row "6. The link, then the MCP"). Pull requests 1 to 9 do not: they make the server and the core sound for the website too, and each one is small.
 
-## What is there today
+## Starting point before the build
 
 Read before starting: [server/README.md](../../server/README.md), `packages/course/src/ops.ts`, `packages/course/src/check.ts`, `server/src/courses.ts`, `server/src/app.ts`, `src/site/courses/serverCourses.ts`.
 
@@ -16,7 +16,7 @@ Read before starting: [server/README.md](../../server/README.md), `packages/cour
 
 So the base is real. What follows is what breaks, or is missing, once an AI is the one calling.
 
-## What is wrong or missing, found by reading the code
+## Problems found before the build
 
 1. **`page.move` is declared twice** in `ops.ts`. `listOps()` lists it twice, so an MCP tool list built from it would hold two tools with one name.
 2. **An AI's undo and the person's undo are mixed up.** An AI connection acts with the person's own user id (`app.ts`, the `/api/*` middleware), and "undo my latest change" picks by that id (`undoChange` in `courses.ts`). So the person pressing Undo can take back what Claude just did, and Claude's undo can take back the person's edit.
