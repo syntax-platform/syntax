@@ -62,7 +62,7 @@ To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId`
 | `GET /api/published/course/:id` or `GET /api/published/course/:id/:number` | none | The newest or a numbered release, with its course, draft version, release number, note, publication time and maker name. |
 | `GET /api/maker` and `PUT /api/maker` | signed-in person | Read or set your own `displayName`. It starts as null. Choose a name of 1 to 80 characters before publishing. |
 | `GET /api/courses` | signed in | My courses, owned and shared. |
-| `POST /api/courses` | signed in | `{ course }` checked and saved as version 1. On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
+| `POST /api/courses` | signed in | `{ course }` checked and saved as version 1. A short id the owner already has is refused with 409 and a free one to use (`slopes-2`). On creation and edits the server works out keypad and tiles answers. Send the question without `worked`. |
 | `GET /api/courses/:id` | viewer | `{ version, course, role, linkAccess, listed, publishedVersion }` |
 | `GET /api/courses/:id/changes?after=N` | viewer | Changes after version N, oldest first. |
 | `POST /api/courses/:id/ops` | editor | `{ ops, baseVersion?, summary? }`. 409 when stale, 422 with the core's fix when refused. The summary (one line) is kept on the change. |
