@@ -212,7 +212,7 @@ A small pale wrong mark: here a solid 26 px badge (5.0 : 1), and the tile, frame
 
 ## 3. The course page
 
-**Since 2026-12-13:** [course-page.md](course-page.md) redraws this page and wins where the two disagree: the next lesson and its button, the stops, the greeting and the opening from the card. Its mockup waits for the owner.
+**Since 2026-12-13:** [course-page.md](course-page.md) redraws this page as One at a Time and wins where the two disagree (its section 9 lists where). It waits for the owner.
 
 One job: carry on. The first look is the course's picture and the button to the next lesson; the lessons are beside it or under it, in the layout the learner chose (3.2).
 

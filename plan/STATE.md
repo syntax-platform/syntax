@@ -33,7 +33,7 @@ The lesson screen, the course page, the one-ring drag and the Create button are 
 | Work | Where it stands |
 |---|---|
 | Lesson screen (#371) | On `next`. Plays start to finish in Chromium and Firefox, 91 checks pass. Every kind of page opens. |
-| Course page (#370) | On `next`. Only the Map is shown (N78); the other three layouts are kept behind one switch. The three dots menu, later lessons locked. |
+| Course page (#370) | On `next`. Only the Map is shown (N78); the other three layouts are kept behind one switch. The three dots menu, later lessons locked. Its redraw, One at a Time, is planned in [design/course-page.md](design/course-page.md) and waits for the owner. |
 | Profile rings (#372) | On `next`. The drag is removed (#404, N80): the planets only turn, nothing greys out, and a planet behind Sema shows through it. |
 | Create button (#369) | On `next`. Clean edges, still at rest. |
 | Two courses sharing an id (#368) | On `next`. |

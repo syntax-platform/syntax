@@ -1,92 +1,117 @@
-# The course page, opened from its card
+# The course page: One at a Time
 
-Owner, 2026-12-13. The page you reach by pressing a course is "pretty ugly", and it is where to focus. Pressing a course should feel like pressing a button that then "goes out" into the page, and the page should welcome you. On a phone, Continue must stay attached to the bottom.
+Owner, 2026-12-13. The page you reach by pressing a course was "pretty ugly", and the first two redraws were rejected as clutter: a greeting, "Continue Here", progress said three times, and the same column of stops restyled. What the owner kept from them: the card growing into the page when pressed, and Continue joined to the bottom on a phone. What they asked for: a real swipe-up sheet for the next step, with a progress wheel, and a truly different, simple structure.
 
-The mockup is [course-page/index.html](course-page/index.html): open it and press a course. The owner has not judged it yet. This file changes [in-course.md](in-course.md) section 3 only where it says so. Everything else there stands: the six standings, the words on the button, locked lessons, scrolling, keys and spoken words.
+This file is that structure. It was chosen over two others (a poster beside a list, and tiles) because it has the fewest things, the lesson is centred by construction, and it fits every screen from a 320 phone to a desk with no scroll. It is built as a throwaway trial on the branch `trial/course-page-3`, which never merges. The owner has not judged it yet.
 
-## 1. What was wrong
+It wins over [in-course.md](in-course.md) section 3 where the two disagree, listed in section 9. Everything else there stands.
 
-| On the page today | Why it looks bad |
-|---|---|
-| Lessons are pale circles with a number | Nothing to look at, though the plan always asked for a picture on each |
-| The next lesson is a large dark play button | It shouts, and says nothing about the lesson |
-| The road ahead is a thick grey line | It looks broken, not waiting |
-| Continue floats over the lessons and hides them | On a desk it covers the next lesson, while the space under the course card is empty |
-| At the end of the page Continue rides up | It is held inside the list of lessons, so it leaves the bottom when the list ends |
-| The page appears at once | Nothing joins it to the card that was pressed |
+## 1. Who opens it, and what they see
 
-## 2. What changes
+| Who | Wants | In the middle | The button |
+|---|---|---|---|
+| First time | To start | Lesson 1 | Start |
+| Coming back | To carry on | The lesson they were in | Continue |
+| Looking for one lesson | To go back to it | The lesson they pressed or swiped to | Review if finished |
+| Finished | The reward | The course card | Open |
+| Presses a lesson not open yet | To see what it is | That lesson, grey, with a lock | Go to Lesson 3, which brings back the one they are on |
 
-**On a desk there are two choices for the owner,** on one switch in the mockup:
+Nothing on the page is read before acting. There is no greeting, no "continue here", no sentence about how far you are, and no description. The course's description and facts belong on the back of its card (the course card work), not here.
 
-- **Wide Map (recommended).** The course card lies across the top. Under it the road runs left to right over the whole screen, on quiet hills in the course's colour, with lesson buttons about 150 wide and their names under them. The road leaves each button sideways, so it never meets a name. After five or six lessons it turns and comes back on a second row.
-- **Column Map.** The course card stands on the left and the road runs down beside it, as today, with everything below applied.
+## 2. What is on it, top to bottom
 
-The owner called today's page ugly, and restyling a structure they dislike is not a change. That is why the wide one exists and why it is recommended: the column leaves most of a desk empty. A phone has room for one column only, so there the road runs down the page in both.
+**Desk.**
 
-The course card is still the last stop (N71). The Board, the Shelf and the Next Lesson stay switched off (N78) and unchanged.
+1. The site bar, with Home and Library only, Library marked. No third item for the course.
+2. One field of the course's colour, the whole screen below the bar, a soft gradient of its one hue (in-course.md 3, "One hue").
+3. At its top left, a round back arrow and the course's name, 20 px bold.
+4. The stage: the picked lesson's picture, large, standing on a round stand in the exact middle. The stand's rim fills as that lesson's pages are done, and a finished lesson wears a tick. The lessons before and after it peek in at the sides, smaller, higher and paler. A locked lesson is grey with a lock. The course card is the last stop.
+5. The picked lesson's name, 46 px, and under it its one raised key (`Key`, the course tone, or quiet for Go to Lesson N).
+6. The finder: one short bar per stop with the stop's name under it (section 3).
 
-1. **Every lesson shows its picture** on a round raised button. Raised means it can be pressed; a locked lesson lies flat, grey, with a small lock.
-2. **The next lesson** is larger, with a soft ring and a small tag: "Start Here" or "Continue Here". The tag stands above it, and beside it on the Column Map.
-3. **The road behind is solid, the road ahead is dotted.**
-4. **A greeting** under the course's name, in the course's colour. Words are in section 4.
-5. **On a desk the next lesson and its button are on the course card.** There is no dock. This replaces the Map's dock in in-course.md 3.2.
-6. **On a phone the next lesson and its button are joined to the tabs** as one sheet, flush with the bottom of the screen.
-7. **A four lesson course fits one desk screen.** From 1280 by 720 up nothing scrolls on the Wide Map, and at 1440 by 900 on the Column Map. Lesson buttons, gaps and the card shrink together within limits; words never shrink. Past that it scrolls.
-8. **The earned card turns over** when pressed, in place, and See Your Card does the same. Today both lead to the Library.
+**Phone.** The frame's own top bar (back arrow and the course's name), the field and the stage as on a desk, the bars, then the sheet joined to the tabs (section 4). The name and key live in the sheet, not on the stage, so they are said once.
 
-Sema is not on this page.
+**Size.** The stage takes what the words leave and never more: the ring's scale is the smaller of 1.16 (1.12 on a phone) and the room left divided by the stand's height, 500 (350). Nothing scrolls at any size tried, from 320 by 568 to 1440 by 900, with 4 and with 8 lessons. A course of more than 12 stops on a desk shows bars without names, as a phone does.
 
-## 3. The opening
+## 3. Finding one lesson, never by scrolling
+
+The weak spot of one-at-a-time is finding lesson 7 of 9. It is fixed this way:
+
+- **Desk:** each stop's name sits under its bar, 14 px, two lines at most, balanced. The names are quiet and the picked one is strong (full ink, bold). Pressing a name turns that lesson to the middle. Names reach 4.5 : 1 on every course colour: the quiet ink is mixed 40% toward the full ink, and a locked name 22%, which measures 4.81 : 1 at worst over all eight sample courses, light and dark.
+- **Phone:** the bars stay bars. Pressing or sliding along them shows a bubble above the finger with "Lesson 7" and the name of the lesson under it, before you let go. Letting go there picks it. Each bar is 44 tall.
+- **Both:** swipe or drag the stage sideways, or press a lesson at the side, or use the left and right arrow keys. Pressing a lesson picks it; it does not open it. Pressing the picked one, or its key, opens it.
+
+## 4. The Continue sheet (phone)
+
+A sheet from the `vaul` library, joined to the tabs as one surface: square at the bottom, 30 px corners at the top, the tab bar flat inside it. It has two heights and cannot be closed.
+
+- **Small (168 px):** a grab bar, the picked stop's name and its key.
+- **Up (396 px, or half the screen on a short phone, at least 330):** adds a progress wheel (the shared `ProgressDonut`) and beside it what the wheel does not say: "Lesson 3 of 4" and "8 pages". A locked lesson says "Opens after Lesson 3". The card says how many lessons, and "All done" or "Finish every lesson to earn it".
+
+The grab bar is a button too ("Show more about this lesson", "Show less"), so the sheet works without a swipe.
+
+## 5. The opening
+
+Pressing a course in the Library:
 
 | When | What a person sees |
 |---|---|
-| Finger down | The card presses in, the same press as Home's tiles |
-| 0 to 440 ms | The card grows and moves to where the course card stands. Its picture and name travel with it. The Library fades behind it |
-| From 170 ms | The lessons rise one after another, 60 ms apart, and the road draws itself as far as you have come |
-| 440 ms | The greeting and the rest of the card appear, top to bottom |
-| Last | The ring opens around the next lesson and its tag pops out |
+| The press | The pressed cover turns into the course's colour, and the lesson's picture appears in its middle |
+| 0 to 520 ms | The colour grows to fill the screen and the picture flies to its place on the stand. The Library stays whole underneath, then fades |
+| From 120 ms | The stands, the name, the key and the bars rise in, 35 ms apart |
 
-- **Nothing waits for it.** Every button works from the first moment. Pressing Back halfway turns it round from where it is.
-- **Back** sends the card into its own place in the Library, at the scroll position it was pressed from. If that card is no longer on the screen, the page fades instead.
-- **Arriving another way** (an address, Search, a reload, coming back from a lesson): no card grows. Coming back from a lesson keeps its own arrival (in-course.md 3.2).
-- **Reduced motion:** a short fade.
-- **How it moves:** only `transform` and `opacity` (N41). The mockup moves widths and heights because it is a drawing; the built page must not copy that.
+How it stays smooth on a slow computer, measured at four times slower:
 
-## 4. The greeting
+1. **It starts at the press, before the page exists.** A copy of the page's wall and of the picture is put over the Library and animated on the compositor. Only after that frame is painted does the Library give way and the page start to build. A slow computer takes 300 to 500 ms to build the page, and the colour and picture keep moving meanwhile.
+2. **The page takes over the same motion.** Its wall and picture are animated from the same start time, so they continue from where the copy has reached, and the copy goes once the page's picture is decoded and painted. The flying picture lands 0 px from the page's own at every size tried.
+3. **The picture is ready before the press.** It is fetched and decoded while the pointer rests on a card, and on pointer down. It fades in only once decoded.
+4. **The site's own page fade is skipped** for this opening, or the course page would start half see-through.
+5. A page that arrives after 160 ms lets its words settle in rather than fly.
 
-| Where you are | The line |
+Only `transform` and `opacity` move (N41). With reduced motion, the page simply appears. Arriving any other way (an address, Search, a reload) has no opening.
+
+## 6. Turning between lessons
+
+A spring (stiffness 260, damping 29) stepped in fixed 8 ms steps, so a slow screen shows fewer frames and not a slower move. At four times slower, frames are 17 ms and at worst 33 ms. A drag follows the finger with 6 px of slack, stretches at the ends, and lands by its speed. A press straight after a drag is ignored, and the browser is told not to treat the drag as a scroll, so the next tap is never lost. Only the picked lesson takes Tab; the arrow keys move. The stage clips rather than hides its overflow, so focus can never slide it sideways.
+
+## 7. Words
+
+| Where | Words |
 |---|---|
-| Not started, or not in the Library | Good pick. Start whenever you are ready. |
-| Part way | Nice going. 1 down, 3 to go. |
-| Exactly half | Welcome back. You are halfway there. |
-| One lesson left | Welcome back. Just one lesson left. |
-| Finished | You finished every lesson. Well done. |
-| Turned off, no lessons | No greeting |
+| A lesson not started | Start |
+| A lesson part done | Continue |
+| A finished lesson | Review |
+| A locked lesson | Go to Lesson N (quiet) |
+| The card | Open |
+| The finder's bubble | Lesson N, and the name; At the End for the card |
+| The back arrow | Back to Library (spoken) |
 
-One lesson left wins over exactly half. The owner's word could be "compliment" or "complement", so both are here: the page says something kind, and the card carries over into it.
+Each label is said once on a screen.
 
-## 5. The pull requests
+## 8. Checked in the trial, and not
 
-Each is small and leaves the site whole. Each is checked in Chromium and Firefox, light and dark, at 1440 by 900, 390 and 320, by keyboard, and with reduced motion.
+Checked, in Chromium and Firefox, at 1440 by 900, 390 by 844 and 320 by 568, light and dark, four rounds: each of the five people, the stage centred to the pixel, no scroll and no overlap, the sheet up and down, the finder on a desk and on a phone, the keys, Tab and Enter, the desk bar, the raised key going down, back to the Library, and opening the lesson. Round 4 passed 232 checks, and 116 more with Chromium four times slower. The opening was checked as real painted frames at normal speed and four times slower.
+
+Not checked: a real phone with a finger, a screen reader, Firefox slowed down, and reduced motion by eye. On a phone tap at four times slower the picture appears at about 356 ms, because the test's tap gives the decode no time; a real finger is down about 80 ms. The card does not turn over yet; Open goes to the Library until the course card work lands.
+
+## 9. What this changes in in-course.md section 3
+
+- **3.1 The panel** is gone from this page. The name moves to the top left of the field (desk) or the frame's bar (phone); the one button is under the picked lesson (desk) or in the sheet (phone). The description, facts and steps are not on the page.
+- **3.2 The layouts:** One at a Time is the course page. The Settings choice of four layouts (N71) stays exactly as it is, switched off (N78). Whether it stays, and what it would choose between, is for the owner to settle later.
+- **"One press opens the lesson"** becomes: a press picks, a press on the picked lesson or its key opens.
+- **Scroll:** the page does not scroll.
+- **Keys and spoken words:** as in section 6 here.
+
+## 10. The pull requests
+
+Each is small, leaves the site whole, has its blueprint first (`write-a-blueprint`), and is checked as section 8 says. The trial's code is a guide, not a source: it is rewritten to the blueprint.
 
 | # | Change | Check |
 |---|---|---|
-| CP1 | **Continue joined to the bottom on a phone.** The frame offers a place above the tabs (`PhoneFrame.tsx`); the Map puts its next lesson there. Delete the phone dock and its overlap rules from `lessonMap.css` | The gap under it is 0 at the top, middle and end of the page. The card at the end clears it. Other pages keep their floating tabs. At 320 the button is whole |
-| CP2 | **The desk card holds the next lesson,** in the place the owner picks: across the top, or on the left. The desk dock goes | One button to the next lesson on the page at every width. All six standings |
-| CP3 | **The stops:** pictures, raised, flat and locked, the ring, the tag, the dotted road, and the Wide Map's road if it is picked. The 32 lesson pictures move from `in-course/art` to `public/course-art`, loaded only when near the screen. A lesson with no picture shows its number | No name touches a stop or the card with 1, 4, 8 and 24 lessons and 80 letter names. No sideways scroll. Size of the pictures reported |
-| CP4 | **The fit and the greeting** | No scroll with four lessons at the sizes in section 2, in three standings. Every line in section 4 |
-| CP5 | **The earned card turns over** | Press, Enter and See Your Card all turn it. A locked card says what earns it |
-| CP6 | **The opening and the way back,** from the Library and from Home. The press is the shared `PressFace` (#403) | Section 3, row by row. Pressing three cards quickly opens the last one. Back halfway. A trace at 4x slowdown with no layout work while it moves |
+| CP1 | **The page and the stage:** the field, the stage with its spring, drag and keys, the stand, the five standings, the words. Replaces the Map on the course route; the old page's files are deleted | The five people, centred, no scroll from 320 by 568 to 1920 by 1080 |
+| CP2 | **The finder:** names on a desk, the bubble on a phone | Lesson 7 of 9 in one press or one slide; contrast 4.5 : 1 on all 13 hues |
+| CP3 | **The sheet**, joined to the tabs, with `vaul` | Small and up, by swipe and by button; tabs still work; no lost tap |
+| CP4 | **The desk bar** keeps Home and Library on the course page; the back arrow and name on the field | Library marked; back returns to where the course was opened from |
+| CP5 | **The opening**, owned by the site's page change, not a click watcher | Section 5, as painted frames at 1x and 4x, desk and phone; reduced motion |
 
-CP1 goes first: it fixes what the owner asked for and stands alone.
-
-## 6. Checked in the mockup, and not
-
-Checked in Chromium and Firefox: every button, both desk Maps and the phone, three standings, 4 and 8 lessons, no sideways scroll, no name touching a stop or the wide road, the desk fit, and the phone row at four scroll positions.
-
-Not checked: a real phone, 320 wide, long names, reduced motion by eye, a screen reader, and smoothness on a slow computer. The mockup blocks a second press while the card moves; section 3 asks for better.
-
-## 7. Next, not planned here yet
-
-The Library page, and a teacher's own courses beside the official ones.
+CP1 goes first. The pictures move from `plan/design/in-course/art` into `public/course-art` with CP1, loaded only when near the screen.
