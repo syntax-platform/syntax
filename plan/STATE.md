@@ -39,12 +39,12 @@ The lesson screen, the course page, the one-ring drag and the Create button are 
 | Two courses sharing an id (#368) | On `next`. |
 | Home: the Stage and the Board | Mockups only, on `plan/home-library` (`plan/design/home-library/view.html`, what is left in `LEFT.md`). On the private preview as `home-next`. Waits for the owner's look, then it is built. |
 
+The Map uses the shared raised button above the phone tabs, including at 320 px. Returning from a finished lesson draws attention to the next stop. A locked address uses the Map's check and offers Back to Course.
+
 Owed on these, smallest first:
-1. On a 320 px wide phone the course page's main button needs a scroll to reach.
-2. The course page uses the shared raised button; the arrival motion after a finished lesson.
-3. The rest of the in-course plan, PR 2: hint, look back, "See Your Card" at the end.
-4. Not tried for lessons: a reload halfway, keyboard only, reduced motion. Not tried for the rings: a real touch screen.
-5. `clerk-auth.test.tsx` can fail a run by a notice timer firing after the test ends. Running it again passes.
+1. The rest of the in-course plan, PR 2: hint, look back, "See Your Card" at the end.
+2. Not tried for lessons: a reload halfway, keyboard only, reduced motion. Not tried for the rings: a real touch screen.
+3. `clerk-auth.test.tsx` can fail a run by a notice timer firing after the test ends. Running it again passes.
 
 Then, in the owner's order: build Home, the Library to the same quality, Settings so things are easy to find, Profile, course cards with our own shimmer, the bug audit, the trig course, the rest of the finish plan. Create (#344) still cannot connect anyone's AI: the server side is not built.
 

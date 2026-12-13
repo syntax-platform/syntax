@@ -34,6 +34,17 @@ function course(): SiteCourse {
 describe('course page progress', () => {
   afterEach(() => cleanup())
 
+  it('marks a return from a finished lesson once and keeps the next lesson a real link', () => {
+    const props = { courseId: 'progress-course', course: course(), onNavigate: vi.fn() }
+    const { rerender, unmount } = render(<CourseRemakePage {...props} lessonId="l1" />)
+    rerender(<CourseRemakePage {...props} lessonId={null} />)
+    expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(true)
+    expect(screen.getByTestId('course-primary-action').getAttribute('href')).toBe('#/course/progress-course/lesson/l2')
+    unmount()
+    render(<CourseRemakePage {...props} lessonId={null} />)
+    expect(screen.getByTestId('page-course').hasAttribute('data-arriving')).toBe(false)
+  })
+
   it('has one button, no rings and no levels', () => {
     render(<CourseRemakePage courseId="progress-course" lessonId={null} course={course()} onNavigate={vi.fn()} />)
     expect(screen.getAllByTestId('course-primary-action')).toHaveLength(1)
