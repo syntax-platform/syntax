@@ -125,8 +125,7 @@
   background-color: var(--sx-warning, #d08a00);
 }
 
-/* The main action: a filled ink pill, the strongest thing in the piece. */
-.sx-profile-id-cta,
+/* Sign Up, signed out: a filled ink pill, the strongest thing on the page. */
 .sx-profile-signup-btn {
   display: inline-flex;
   align-items: center;
@@ -152,18 +151,15 @@
 }
 
 @media (hover: hover) {
-  .sx-profile-id-cta:hover,
   .sx-profile-signup-btn:hover {
     background-color: color-mix(in srgb, var(--sx-ink) 86%, var(--sx-bg));
   }
 }
 
-.sx-profile-id-cta:active,
 .sx-profile-signup-btn:active {
   transform: scale(0.97);
 }
 
-.sx-profile-id-cta:focus-visible,
 .sx-profile-signup-btn:focus-visible {
   outline: 2px solid var(--sx-accent);
   outline-offset: 3px;
@@ -519,7 +515,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Shared Section Layout (Courses and Tools, Account and This Device)
+   Shared Section Layout (Courses You Finished, Account)
    -------------------------------------------------------------------------- */
 .sx-profile-section {
   display: flex;
@@ -527,92 +523,16 @@
   gap: 16px;
 }
 
-.sx-profile-head-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 6px;
-  font-size: var(--sx-text-meta);
-  font-weight: 400;
-  color: var(--sx-ink-muted);
-  text-decoration: none;
-  border-radius: var(--sx-radius-sm);
-  transition: color var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-@media (hover: hover) {
-  .sx-profile-head-link:hover {
-    color: var(--sx-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
-/* Your Courses and Tools */
+/* Courses You Finished */
 .sx-profile-lane-item {
   min-width: 0;
 }
 
-.sx-profile-lane-item.is-off .sx-lib-cover,
-.sx-profile-lane-item.is-off .sx-profile-tool-cover {
-  filter: grayscale(1);
-  opacity: 0.55;
-  transition: opacity var(--sx-dur-fast) var(--sx-ease-out);
-}
-
-.sx-profile-lane-item.is-off .sx-card-title,
-.sx-profile-lane-item.is-off .sx-card-meta {
-  color: var(--sx-off-ink);
-}
-
-@media (hover: hover) {
-  .sx-profile-lane-item.is-off:hover .sx-lib-cover,
-  .sx-profile-lane-item.is-off:hover .sx-profile-tool-cover {
-    opacity: 0.8;
-  }
-}
-
-.sx-profile-lane-item.is-off .sx-card:focus-visible .sx-lib-cover,
-.sx-profile-lane-item.is-off .sx-card:focus-visible .sx-profile-tool-cover {
-  opacity: 0.8;
-}
-
-.sx-profile-tool-cover {
-  aspect-ratio: 4 / 3;
-  width: 100%;
-  border-radius: var(--sx-radius-md);
-  background-color: var(--sx-tint-1);
-  border: 1px solid var(--sx-border);
-  color: var(--sx-ink-muted);
-  display: grid;
-  place-items: center;
-  outline: 2px solid transparent;
-  outline-offset: 3px;
-  transition:
-    outline-color var(--sx-dur-fast) var(--sx-ease-out),
-    transform var(--sx-dur-press) var(--sx-ease-out);
-}
-
-.sx-profile-tool-card:focus-visible .sx-profile-tool-cover {
-  outline: 2px solid var(--sx-accent);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) {
-  .sx-profile-tool-card:not(:focus-visible):hover .sx-profile-tool-cover {
-    outline-color: var(--sx-ink-subtle);
-  }
-}
-
-.sx-profile-tool-card:active .sx-profile-tool-cover {
-  transform: scale(0.97);
-}
-
-/* Account and This Device */
+/* Account: This Device and Saved Progress */
 .sx-profile-rows {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  margin-top: 14px;
 }
 
 .sx-profile-row {
@@ -620,15 +540,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--sx-border);
-  background-color: transparent;
   flex-wrap: wrap;
-}
-
-.sx-profile-row:first-child {
-  border-top: 0;
-  padding-top: 0;
 }
 
 .sx-profile-row:last-child {
@@ -662,23 +576,10 @@ a.sx-profile-row-copy:focus-visible {
   color: var(--sx-ink);
 }
 
-.sx-profile-row-title.is-danger {
-  color: var(--sx-danger-ink);
-}
-
 .sx-profile-row-meta {
   font-size: var(--sx-text-meta);
   line-height: var(--sx-leading-snug);
   color: var(--sx-ink-muted);
-}
-
-.sx-profile-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-  flex-wrap: wrap;
 }
 
 .sx-profile-restore-file {
@@ -691,32 +592,6 @@ a.sx-profile-row-copy:focus-visible {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.sx-profile-divider {
-  border: 0;
-  border-top: 1px solid var(--sx-border);
-  margin: 4px 0;
-  width: 100%;
-}
-
-.sx-profile-account-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.sx-profile-action-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.sx-profile-danger-row {
-  border-top: 1px solid var(--sx-border);
-  padding-top: 16px;
 }
 
 .sx-profile-meter {
@@ -777,8 +652,7 @@ a.sx-profile-row-copy:focus-visible {
     padding-bottom: 0;
   }
 
-  .sx-profile-row,
-  .sx-profile-action-row {
+  .sx-profile-row {
     gap: 14px;
   }
 }
@@ -808,10 +682,7 @@ a.sx-profile-row-copy:focus-visible {
   .sx-profile-avatar-sema,
   .sx-orbit-planet-btn,
   .sx-orbit-planet-btn .sx-planet,
-  .sx-profile-progress-island .sx-donut-segment,
-  .sx-profile-lane-item.is-off .sx-lib-cover,
-  .sx-profile-lane-item.is-off .sx-profile-tool-cover,
-  .sx-profile-tool-cover {
+  .sx-profile-progress-island .sx-donut-segment {
     transition: none !important;
   }
 }

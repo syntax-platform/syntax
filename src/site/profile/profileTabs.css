@@ -78,13 +78,29 @@
   flex: none;
 }
 
-/* Account: the account's buttons, under where it is kept. */
+/* ---- Account: Your Account and This Device side by side, then Saved Progress, then Delete Everything ---- */
+.sx-pt-account {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
 .sx-pt-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 18px;
+}
+.sx-pt-head,
+.sx-pt-danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.sx-pt-head > .sx-island-header,
+.sx-pt-danger > .sx-island-header {
+  flex: 1 1 auto;
 }
 
 /* This Week: seven days, today last. The squares are made like the site's keys: a face standing on
@@ -216,13 +232,25 @@
   }
 }
 
+@media (max-width: 799px) {
+  .sx-pt-account {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 639px) {
   .sx-profile-page {
     --pt-top: var(--sx-phone-bar-height);
   }
   .sx-pt-stack,
-  .sx-pt-overview {
+  .sx-pt-overview,
+  .sx-pt-account {
     gap: 16px;
+  }
+  .sx-pt-head,
+  .sx-pt-danger {
+    flex-direction: column;
+    align-items: flex-start;
   }
   /* The tabs share the width of the screen equally. */
   .sx-pt-bar .sx-capsule {
