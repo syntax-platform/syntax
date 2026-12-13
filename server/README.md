@@ -52,6 +52,8 @@ The website's approval screen is not part of this PR (the website is being reorg
 
 ## HTTP
 
+To retry a create, edit (`/ops`), undo or redo safely, send the same `requestId` in the JSON body. Use 1 to 64 letters, digits, underscores or hyphens. Use a fresh id for each new action, even after another edit. A retry returns the first successful answer including the course as it was then. A rejected write leaves its id free. Create ids are unique per owner. Edits, undo and redo share ids per course. A different caller or connection gets 409 if it uses an id already taken.
+
 | Route | Role | Does |
 |---|---|---|
 | `GET /api/reference` | none | The ops and page kinds with input schemas, examples and advice. |

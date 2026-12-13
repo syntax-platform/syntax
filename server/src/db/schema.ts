@@ -1,7 +1,7 @@
 // A course is one checked document with a version; every change to it is a row in
 // course_changes with the ops that made it and the ops that undo it, so history, catch-up and undo
 // all read the same log.
-import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
+import { bigint, boolean, index, integer, jsonb, pgTable, primaryKey, text, uniqueIndex } from 'drizzle-orm/pg-core'
 import type { CourseDoc, OpCall } from '@syntax-platform/course'
 
 export const courses = pgTable(
@@ -9,6 +9,7 @@ export const courses = pgTable(
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id').notNull(),
+    requestId: text('request_id'),
     document: jsonb('document').$type<CourseDoc>().notNull(),
     version: integer('version').notNull(),
     /** Who else may open it with the link: none, viewer, commenter or editor. */
@@ -20,7 +21,7 @@ export const courses = pgTable(
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
     updatedAt: bigint('updated_at', { mode: 'number' }).notNull(),
   },
-  table => [index('courses_owner').on(table.ownerId)],
+  table => [index('courses_owner').on(table.ownerId), uniqueIndex('courses_request').on(table.ownerId, table.requestId)],
 )
 
 export const makers = pgTable('makers', {
@@ -59,6 +60,8 @@ export const courseChanges = pgTable(
     actorId: text('actor_id').notNull(),
     connectionId: text('connection_id'),
     runId: text('run_id'),
+    requestId: text('request_id'),
+    resultDocument: jsonb('result_document').$type<CourseDoc>(),
     undoneVersions: integer('undone_versions').array(),
     /** One line saying what the change does, from its sender. */
     summary: text('summary'),
@@ -66,7 +69,11 @@ export const courseChanges = pgTable(
     inverseOps: jsonb('inverse_ops').$type<OpCall[]>().notNull(),
     createdAt: bigint('created_at', { mode: 'number' }).notNull(),
   },
-  table => [primaryKey({ columns: [table.courseId, table.version] }), index('changes_run').on(table.runId)],
+  table => [
+    primaryKey({ columns: [table.courseId, table.version] }),
+    index('changes_run').on(table.runId),
+    uniqueIndex('changes_request').on(table.courseId, table.requestId),
+  ],
 )
 
 export const runs = pgTable('runs', {
