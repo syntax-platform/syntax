@@ -88,7 +88,11 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
       'profile-stats-island',
       'profile-week',
     ])
-    expect(screen.getByTestId('profile-week').querySelectorAll('.sx-pt-day')).toHaveLength(7)
+    const days = Array.from(screen.getByTestId('profile-week').querySelectorAll('.sx-pt-day b')).map(el => el.textContent)
+    expect(days).toHaveLength(7)
+    // Every day says what it added, and a day with no lessons says 0 (owner, 2026-12-13).
+    expect(days.every(text => /^(\+\d+|0)$/.test(text ?? ''))).toBe(true)
+    expect(days).toContain('0')
     expect(screen.getByTestId('profile-finished')).toBeTruthy()
 
     // Nothing from the other tabs, and no number said twice.
