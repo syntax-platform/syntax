@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 import { lessonLine, progressLine } from './courseReading'
 import {
-  CardStop, CourseCardFace, LessonFace, LessonLink, haloClass, moveBetweenStops, PagesBar, PrimaryKey, Tick,
+  CardStop, CourseCardFace, LessonFace, LessonLink, moveBetweenStops, PagesBar, PrimaryKey, Tick,
   type LessonsProps,
 } from './lessonParts'
 import './nextLesson.css'
@@ -33,7 +33,7 @@ export function NextLesson(props: LessonsProps) {
       <ol className="sx-cp-strip">
         {lessons.map(lesson => (
           <li key={lesson.id}>
-            <LessonLink className={`sx-cp-chip${haloClass(lesson)}`} lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen}>
+            <LessonLink className="sx-cp-chip" lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen}>
               <span data-face><LessonFace lesson={lesson} /></span>
               {lesson.standing === 'finished' && <Tick />}
               <span className="sx-cp-chip-words">

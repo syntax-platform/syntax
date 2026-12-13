@@ -35,8 +35,8 @@ export interface CourseRemakePageProps {
   onSoundChange?: (next: boolean) => void
 }
 
-/** The lesson on screen last, so its course page knows the learner came back from it, and if it was finished then. */
-let lastLesson: { courseId: string; lessonId: string; finishedBefore: boolean } | null = null
+/** The course whose lesson was on screen last, so its course page knows the learner came back from it. */
+let lastLessonCourseId: string | null = null
 
 export function CourseRemakePage({
   courseId,
@@ -147,9 +147,7 @@ export function CourseRemakePage({
   }
 
   if (isLessonView && lessonId) {
-    if (lastLesson?.courseId !== course.id || lastLesson.lessonId !== lessonId) {
-      lastLesson = { courseId: course.id, lessonId, finishedBefore: course.progress.completedLessonIds.includes(lessonId) }
-    }
+    lastLessonCourseId = course.id
     return (
       <LessonLoop
         key={lessonId}
@@ -171,16 +169,9 @@ export function CourseRemakePage({
       course={course}
       layout={courseLayout}
       owned={!isAvailableToAdd}
-      cameFrom={
-        lastLesson?.courseId === course.id
-          ? {
-              lessonId: lastLesson.lessonId,
-              finishedNow: !lastLesson.finishedBefore && course.progress.completedLessonIds.includes(lastLesson.lessonId),
-            }
-          : null
-      }
+      cameFromLesson={lastLessonCourseId === course.id}
       onSeen={() => {
-        lastLesson = null
+        lastLessonCourseId = null
       }}
       onNavigate={onNavigate}
       onNotice={onNotice}

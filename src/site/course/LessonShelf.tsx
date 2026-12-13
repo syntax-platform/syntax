@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { lessonLine } from './courseReading'
 import {
   CardStop, CourseCardFace, LessonFace, LessonLink, PagesBar, PrimaryKey, Tick,
-  cardLine, haloClass, moveBetweenStops, type LessonsProps,
+  cardLine, moveBetweenStops, type LessonsProps,
 } from './lessonParts'
 import './lessonShelf.css'
 
@@ -16,17 +16,7 @@ export function LessonShelf(props: LessonsProps) {
   useLayoutEffect(() => {
     const shelf = row.current
     const card = current.current
-    if (!shelf || !card) return
-    const middle = (stop: HTMLElement) => stop.offsetLeft + stop.offsetWidth / 2 - shelf.clientWidth / 2
-    // Back from a finished lesson: its tick lands in the middle, then the shelf slides to the next.
-    const finished = shelf.querySelector<HTMLElement>('.is-arrival-finished')
-    if (!finished || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      shelf.scrollLeft = middle(card)
-      return
-    }
-    shelf.scrollLeft = middle(finished)
-    const slideOn = window.setTimeout(() => shelf.scrollTo({ left: middle(card), behavior: 'smooth' }), 480)
-    return () => window.clearTimeout(slideOn)
+    if (shelf && card) shelf.scrollLeft = card.offsetLeft + card.offsetWidth / 2 - shelf.clientWidth / 2
   }, [courseId, reading.next?.lessonId, earned])
 
   function slide(direction: number) {
@@ -57,7 +47,7 @@ export function LessonShelf(props: LessonsProps) {
           const active = lesson.standing === 'current'
           const finished = lesson.standing === 'finished'
           const link = (
-            <LessonLink key={lesson.id} className={active ? 'sx-cp-shelf-link' : `sx-cp-shelf-card${haloClass(lesson)}`}
+            <LessonLink key={lesson.id} className={active ? 'sx-cp-shelf-link' : 'sx-cp-shelf-card'}
               lesson={lesson} href={hrefOf(lesson.id)} onOpen={onOpen}>
               <span data-face><LessonFace lesson={lesson} /></span>
               {finished && <Tick />}
@@ -70,7 +60,7 @@ export function LessonShelf(props: LessonsProps) {
             </LessonLink>
           )
           return active ? (
-            <div key={lesson.id} ref={current} className={`sx-cp-shelf-card is-current${haloClass(lesson)}`}>
+            <div key={lesson.id} ref={current} className="sx-cp-shelf-card is-current">
               {link}
               {primary && <PrimaryKey primary={primary} />}
             </div>

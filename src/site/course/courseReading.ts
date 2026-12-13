@@ -21,8 +21,6 @@ export interface LessonReading {
   /** The page the learner is on, 1-based, when the lesson has a saved place. */
   page: number | null
   standing: LessonStanding
-  /** Set once, on the way back from a lesson just finished: that lesson, and the one it opened. */
-  arrival: 'finished' | 'opening' | null
 }
 
 export interface CourseReading {
@@ -97,7 +95,7 @@ function authorOf(course: SiteCourse): string | null {
   return author && author.toLowerCase() !== 'syntax' ? author : null
 }
 
-export function readCourse(course: SiteCourse, options: { owned: boolean; justFinished?: string | null }): CourseReading {
+export function readCourse(course: SiteCourse, options: { owned: boolean }): CourseReading {
   const completed = new Set(course.progress.completedLessonIds)
   const lastOpened = course.progress.lastOpenedLessonId
   const base = course.lessons.map((lesson, index) => {
@@ -123,14 +121,7 @@ export function readCourse(course: SiteCourse, options: { owned: boolean; justFi
             ? 'locked'
             : 'new'
     const pagesDone = finished ? pages : page !== null ? Math.min(pages, page - 1) : 0
-    const arrival = !options.justFinished
-      ? null
-      : lesson.id === options.justFinished
-        ? 'finished'
-        : standing === 'current'
-          ? 'opening'
-          : null
-    return { id: lesson.id, name: lesson.name, number: index + 1, pages, pagesDone, page, standing, arrival }
+    return { id: lesson.id, name: lesson.name, number: index + 1, pages, pagesDone, page, standing }
   })
 
   const finishedCount = lessons.filter(item => item.standing === 'finished').length
