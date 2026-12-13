@@ -1,11 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { memoryLocation } from 'wouter/memory-location'
-import {
-  installSiteExtension,
-  markCourseLessonFinished,
-  setSiteExtensionEnabled,
-} from '../courses'
+import { installSiteExtension, markCourseLessonFinished } from '../courses'
 import { SiteApp } from './site-app-warm'
 import { PROFILE_TABS, parseSiteRoute, profilePath, profileTabOf } from '../frame/routeState'
 import { resetAccountStoreForTest, syncClerkUser } from '../account'
@@ -126,15 +122,22 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const tabs = within(screen.getByTestId('profile-tabs'))
     fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
     expect(loc.history?.at(-1)).toBe('/profile/account')
-    const account = screen.getByTestId('profile-tab-account')
-    expect(Array.from(account.firstElementChild!.children).map(el => el.getAttribute('data-testid'))).toEqual([
+    // Account: Your Account beside This Device, then Saved Progress, then Delete Everything alone.
+    const account = screen.getByTestId('profile-tab-account').querySelector('.sx-pt-stack')!
+    const pair = account.querySelector('.sx-pt-account')!
+    expect(Array.from(pair.children).map(el => el.getAttribute('data-testid'))).toEqual([
       'profile-account',
-      'profile-installed-section',
       'profile-storage-section',
     ])
-    expect(screen.getByTestId('profile-danger-zone')).toBeTruthy()
-    expect(screen.getByTestId('profile-open-extensions')).toBeTruthy()
-    expect(screen.getByTestId('profile-delete-account-data')).toBeTruthy()
+    expect(Array.from(account.children).slice(1).map(el => el.getAttribute('data-testid'))).toEqual([
+      'profile-saved',
+      'profile-danger-zone',
+    ])
+    expect(screen.getByTestId('profile-saved').contains(screen.getByTestId('profile-open-extensions'))).toBe(true)
+    // Every button on the tab is a raised key.
+    const buttons = Array.from(account.querySelectorAll('button'))
+    expect(buttons.length).toBeGreaterThan(3)
+    expect(buttons.every(el => el.classList.contains('sx-key'))).toBe(true)
 
     // A new address (the browser's Back, a link) moves the tab with it.
     act(() => loc.navigate('/profile/statistics'))
@@ -325,10 +328,11 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
 
-    const account = screen.getByTestId('profile-storage-section')
-    const danger = within(account).getByTestId('profile-danger-zone')
-    expect(within(danger).queryByTestId('profile-open-extensions')).toBeNull()
+    // Delete Everything is alone: one key, in the danger tone.
+    const danger = screen.getByTestId('profile-danger-zone')
+    expect(within(danger).getAllByRole('button')).toHaveLength(1)
     const remove = within(danger).getByRole('button', { name: 'Delete Account Data' })
+    expect(remove.getAttribute('data-tone')).toBe('danger')
     remove.focus()
     fireEvent.click(remove)
     const confirmation = screen.getByRole('dialog', { name: 'Delete account data?' })
@@ -337,38 +341,37 @@ describe('Profile: open hero, right-hand data column, 3D planets and tilted ring
     expect(document.activeElement).toBe(remove)
   })
 
-  it('renders turned-off courses/tools greyed with Off label and empty state when no courses installed', () => {
+  it('Saved Progress lists what each course has saved, and leads to Courses and Tools', () => {
     const locEmpty = memoryLocation({ path: '/profile/account', record: true })
     const { unmount } = render(
       <SiteApp channelOverride="stable" routerHook={locEmpty.hook} samplesOverride={false} />,
     )
-    expect(screen.getByTestId('profile-installed-empty').textContent).toContain(
-      'No Courses or Tools Yet',
-    )
+    expect(screen.getByTestId('profile-saved').textContent).toContain('Nothing saved yet.')
     unmount()
 
     installSiteExtension({
-      id: 'off-course',
+      id: 'saved-geo',
       kind: 'course',
       name: 'Paused Geometry',
       subject: 'Math',
       author: 'Syntax',
-      quietLine: 'Paused course.',
+      quietLine: 'Lines and angles.',
       cover: { hue: 'violet', art: 'slope', description: 'Violet grid' },
-      lessons: [{ id: 'og-1', name: 'Intro' }],
+      lessons: [
+        { id: 'sg-1', name: 'Intro' },
+        { id: 'sg-2', name: 'Angles' },
+      ],
       source: 'device',
       isSample: false,
     })
-    setSiteExtensionEnabled('off-course', false)
+    markCourseLessonFinished('saved-geo', 'sg-1', 2)
 
     const loc = memoryLocation({ path: '/profile/account', record: true })
     render(<SiteApp channelOverride="stable" routerHook={loc.hook} samplesOverride={false} />)
-
-    const installedSection = screen.getByTestId('profile-installed-section')
-    const offCard = installedSection.querySelector<HTMLElement>('[data-enabled="false"]')
-    expect(offCard).toBeTruthy()
-    expect(offCard?.classList.contains('is-off')).toBe(true)
-    expect(offCard?.textContent).toContain('Paused Geometry')
-    expect(offCard?.textContent).toContain('Off')
+    const row = screen.getByTestId('profile-saved-course-saved-geo')
+    expect(row.textContent).toContain('Paused Geometry1 of 2 lessons finished')
+    expect(within(row).getByRole('button', { name: 'Delete saved progress for Paused Geometry' })).toBeTruthy()
+    fireEvent.click(screen.getByTestId('profile-open-extensions'))
+    expect(loc.history?.at(-1)).toBe('/settings/extensions')
   })
 })

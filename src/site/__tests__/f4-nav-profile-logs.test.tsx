@@ -170,11 +170,13 @@ describe('F4 item 4: Rebuilt Profile page with reused ProgressDonut and local st
     expect(screen.getByTestId('profile-activity-island')).toBeTruthy()
     expect(screen.getByTestId('activity-timeline')).toBeTruthy()
 
-    // Account: where it is kept, the courses and tools, and what is saved.
+    // Account: where it is kept, this device, and each course's saved progress.
     fireEvent.click(tabs.getByRole('button', { name: 'Account' }))
     expect(screen.getByTestId('profile-sync-line')).toBeTruthy()
-    expect(screen.getByTestId('profile-installed-section').textContent).toContain('Linear Algebra')
     expect(screen.getByTestId('profile-storage-section')).toBeTruthy()
+    expect(screen.getByTestId('profile-saved-course-profile-test-course').textContent).toContain(
+      'Linear Algebra1 of 2 lessons finished',
+    )
 
     // Delete progress asks once, and Cancel leaves the lessons finished.
     expect(readCourseProgress('profile-test-course').completedLessonIds).toEqual(['la-1'])
